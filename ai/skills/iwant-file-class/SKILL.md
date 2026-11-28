@@ -72,9 +72,10 @@ description: 处理 iwant 的 file 包（src/file）或任何"文件操作、CLI
 
 1. **先给行号**：任何结论必须附 `src/file/file.cpp:114` 形式的证据；不确定就写"需实测确认"。
 2. **改 `src/file` 前**：先列影响面（哪些动作/哪些重载/是否改变输出或退出码），再给最小 diff 与回归用例。
-3. **不要顺手重排 300 条编号**，也不要改 `doc/file/file-class/data/` 的生成文件（用 `python ai/file-class/tools/kb_check.py all` 重新生成）。
-4. **校验命令**：`python ai/file-class/tools/kb_check.py check`（编号/字段/优先级/引用/近似重复）。
-5. 回答用简体中文，技术名词保留英文；引用文献用 `[Sxx]`（60 条见 `06-filesystem-literature.md`）。
+3. **提交信息**：一行英文、`Add/Update/Fix` + 具体 class/file/function，≤72 字符，无 body/无中文/无 emoji；规范见 `doc/file/file-class/13-commit-convention.md`。示例：`Add class CfileMeta CfileText, update Cfile`。
+4. **不要顺手重排 300 条编号**，也不要改 `doc/file/file-class/data/` 的生成文件（用 `python ai/file-class/tools/kb_check.py all` 重新生成）。
+5. **校验命令**：`python ai/file-class/tools/kb_check.py check`（编号/字段/优先级/引用/近似重复）。
+6. 回答用简体中文，技术名词保留英文；引用文献用 `[Sxx]`（60 条见 `06-filesystem-literature.md`）。
 
 ## 文档索引（按需读）
 

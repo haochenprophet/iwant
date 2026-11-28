@@ -27,6 +27,7 @@
 | [`11-implementation-log.md`](11-implementation-log.md) | **实现记录（2026-11-28）**：29 条命令 + 12 处缺陷修复落地 `src/file`，新增 5 个 worker 类（1620 行）；三轮审查累计再修 28 项（C++ 边界 17 项 + 安全审计 11 项：缺失文件误判、32 位截断、临时文件抢占、无界内存等）；真实 `Cfile::deal_cmd` 编译 0 warning、60/60 断言通过 | 要审代码/复跑验证的人 |
 | [`demo/`](demo/README.md) | **可直接运行的测试包**：`file.exe`（真实代码）+ `test_file.bat`（39 项自测，`struct` 模式打印 72 条命令表） | 想亲手验证的人 |
 | [`12-cli-reference.md`](12-cli-reference.md) | **命令行详细帮助**：调用约定、`silent`、退出码与陷阱、72 条命令逐条用法/参数/默认值/示例、旧命令兼容表、典型脚本、故障排查、动作总表 | 用 CLI / 写脚本的人 |
+| [`13-commit-convention.md`](13-commit-convention.md) | **提交信息规范**：一行英文，`Add/Update/Fix` + class/file/function，≤72 字符；含本仓库历史示例与本轮建议写法 | 提交代码的人 |
 | `data/optimizations.csv` / `.json` | 300 条结构化数据（id/分区/优先级/目标/现状/建议/方案/收益/风险/引用） | 工具链、看板 |
 | `data/commands.json` / `.csv` | 124 条命令的机器可读目录（族/名称/别名/语法/语义/状态/优先级） | 工具链、help 生成 |
 | `data/actions.json` | 43 条动作的机器可读表（动作词/枚举/关系/HELP 宏/行号） | 工具链、生成器 |
