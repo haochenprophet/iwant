@@ -1,0 +1,125 @@
+# AGENTS.md — iwant project rules for coding agents
+
+> Loaded automatically by DSH (`dsh-agent-instructions`) for every session in this workspace.
+> If anything here conflicts with `README.md`, `src/` code, or a newer `doc/` document, the code wins —
+> report the conflict instead of guessing.
+
+## 1. What this repository is
+
+`iwant` is a C++ "universal object" framework plus a self code generator:
+every capability is a package (`src/<pkg>/`) with a namespace (`n_<pkg>`), a command object
+(`C<pkg>`), an action table (`<pkg>_action.i`), and optional worker/POD classes.
+All classes derive from `Object`; actions are dispatched from the command line through `deal_cmd`.
+
+Baseline for the `file` package (before 2026-11-28): 7 files, 1,370 lines, 3 classes, 43 actions.
+Current: **17 files, 8 classes, 72 actions, `file.cpp` 1,280 lines, 5 workers 1,649 lines**.
+Tag `file-class-baseline` marks the pre-change state.
+
+## 2. Hard conventions (do not break)
+
+1. Every class derives from `Object`; constructors set `name` and `alias` (`Ciwant` / `iwant`).
+2. File name and main class: `file.cpp` → `class Cfile`. Worker classes get their own file (`fileMeta.cpp` → `CfileMeta`).
+3. One command object per package (only it implements `deal_cmd`). Workers implement no actions.
+4. Action table lives in `<pkg>_action.i`, single translation unit, ends with an all-zero anchor row,
+   and `FILE_ACTION_COUNT` counts rows including the anchor. Help text is a `FILE_<X>_HELP` macro.
+5. Namespace: `namespace n_<pkg> { ... }` then `using namespace n_<pkg>;` at the end of the header.
+6. Return-code convention: `<0` do nothing/failed, `==0` success, `>0` result/fail — **never** overload a
+   result value (byte count, checksum) as a status code in new code. Legacy commands keep old semantics.
+7. Indentation: tabs. Braces: Allman for functions/blocks. Member access: always `this->`.
+   Platform branches: `#if WINDOWS_OS` / `#if LINUX_OS` (never `#ifdef`).
+8. Every `.cpp` ends with `//#define <TAG>_TEST 0//1` and a guarded `main` for standalone testing.
+9. Headers must be self-sufficient: include what you use (`<vector>`, `<stdio.h>`, `<stdlib.h>`),
+   do not rely on transitively included framework headers.
+10. Edit `src/` only for real fixes; put generated/analysis artifacts under `ai/`, final deliverables under `doc/`.
+
+## 3. Where the truth lives
+
+| Need | Read |
+| --- | --- |
+| Project-wide knowledge (object model, packages, build, pitfalls) | `ai/kb/00-readme.md` … `ai/kb/20-batch-codegen.md` |
+| `file` package session playbook (current numbers, defect taxonomy, verification) | `ai/kb/21-file-class-playbook.md` |
+| `file` package deep docs: framework, API, CLI, style, defects, literature, 300 optimizations, roadmap, ref impl, command catalog, implementation log, CLI reference, commit style | `doc/file/file-class/01…13-*.md` |
+| Loadable skill card | `ai/skills/iwant-file-class/SKILL.md` |
+| Machine-readable data | `doc/file/file-class/data/*.json|csv` (regenerate, never hand-edit) |
+| Runnable self-test | `doc/file/file-class/demo/file.exe` + `test_file.bat` |
+
+## 4. Work protocol
+
+1. Read `AGENTS.md`, then the relevant `ai/kb` / `doc/file/file-class` document before touching code.
+2. Every claim about the code needs a `path/file.cpp:line` reference. If you cannot verify runtime
+   behavior, say "needs measurement" (需实测确认).
+3. Before editing `src/file`, state the impact (which actions/overloads/output/exit codes change),
+   the minimal diff, and the regression cases.
+4. Prefer the existing package style over new frameworks: extend the action table and `do_action`
+   branch, reuse `s_offset/s_size/s_data/s_time/recursive` parameter slots, keep defaults on the
+   declaration only.
+5. After editing, run the verification gates in section 5 and paste the results.
+6. Update the matching document (`doc/file/file-class/*`, `ai/kb/21-*`) in the same change.
+7. Commit in the required one-line format and push per section 7.
+
+## 5. Verification gates (must pass before claiming done)
+
+```powershell
+# compile real src/file with minimal stubs (Zig clang; no MSVC SDK needed)
+powershell -File ai/file-class/validation/build.ps1        # 0 error / 0 warning
+
+# behavior
+powershell -File ai/file-class/validation/smoke.ps1        # 60/60
+powershell -File ai/file-class/validation/security.ps1     # 12/12
+cmd /c "doc/file/file-class/demo/test_file.bat nopause"    # 39/39
+
+# static consistency
+python ai/file-class/tools/file_action_check.py            # enum/table/dispatch: errors=0
+python ai/file-class/tools/kb_check.py check               # 300 items: errors=0
+python ai/file-class/tools/command_catalog.py check        # 124 commands: errors=0
+
+# POSIX branch compiles (not run)
+python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DLINUX_OS=1 \
+  -I ai/file-class/validation/stub -I src -I src/file -o %TEMP%\f.o src/file/file.cpp
+```
+
+Stub boundary: in the demo build, `list/find/fr/replace/insert/crc/md5/different` only validate
+dispatch. Never present them as fully working.
+
+## 6. Robustness and security rules learned the hard way
+
+- Offsets/lengths: `size_t` end-to-end (Windows `long` is 32-bit); use `_fseeki64` / `fseeko`.
+- CLI numbers: `strtoll/strtoull` + `endptr` + explicit range; reject negatives and `>2^63-1`.
+- Temporary files for atomic writes: same-directory exclusive create (`O_CREAT|O_EXCL` / `CREATE_NEW`),
+  retry with counter, `fflush` → `fsync`/`_commit` → `rename`, cleanup on every failure path.
+- Check `fwrite`/`fclose`/`fflush` results; a short write is an error, not success.
+- Missing or unreadable files are errors: never let `compare`/`different` treat two missing files as equal.
+- No `system()`/`popen()`; build files by streaming copies.
+- Directory recursion: cap depth (128); do not follow junctions/reparse points or symlinked dirs.
+- Bound memory: grep line buffer 1 MiB; fixed-size path buffers 1,024/4,096 with `snprintf` checks.
+- Validate `mode` (0..07777), time (0..253402300799), and path components (≤255, ≤4,096 bytes).
+- Default arguments apply only when omitted; an explicit `0` must remain `0` (e.g. `head 0`).
+
+## 7. Git rules
+
+- Baseline tag for pre-2026-11-28 file work: `file-class-baseline` → `03f4828c`.
+- Commit message: **one line, English**, `Add|Update|Fix|Remove|Refactor` + concrete class/file/function,
+  ≤72 chars (hard 80), no body, no Chinese, no emoji, no conventional prefixes.
+  Convention: `doc/file/file-class/13-commit-convention.md`.
+  Examples: `Add class CfileMeta CfileText CfileDir CfileHash CfilePath, update Cfile`,
+  `Fix Cfile::compare for missing file`, `Update src/file/file.cpp`.
+- Never force-push or rewrite pushed history without explicit user confirmation.
+- GitHub pushes from China are unstable: **retry at most 3 times**, then stop and report;
+  leave the commit/tag local and push later when the network recovers.
+- Never commit: `ai/file-class/tools/deps/` (≈363 MB), `ai/file-class/artifacts/`, `*.exe/*.pdb/*.o`
+  (already in `.gitignore`). Never `git add -A` without checking staged paths.
+
+## 8. Known limitations to preserve (do not "fix" silently)
+
+- Output paths of `cut/copy/merge/swap` follow symlinks (POSIX-tool behavior); `write` replaces atomically.
+- `normalize` flattens UNC `\\server\share` to a single leading separator.
+- New commands use ANSI Win32 APIs: long paths (`\\?\`) and non-ACP characters may fail (they error out).
+- `is_exist`/`stat` → later operation still has a TOCTOU window.
+- Cross-volume `rename` fails (no copy+delete fallback).
+- Demo build stubs the legacy modules listed in section 5.
+
+## 9. Definition of done
+
+Code compiles with zero warnings; all five suites/checkers pass; docs and data are regenerated and
+consistent; commit message follows section 7; nothing untracked that belongs in git, nothing
+generated/binary is staged.

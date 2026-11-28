@@ -2,7 +2,7 @@
 
 | 子目录 | 内容 | 状态 |
 | --- | --- | --- |
-| [`kb/`](kb/README.md) | **本项目知识库**（14 篇 + `graph.json`，含缺陷审计）：项目本质、架构、Object 内核、代码生成、101 包地图、构建、存储、约定、术语、坑、存疑、坐标 | 2026-11-12 实测生成 |
+| [`kb/`](kb/README.md) | **本项目知识库**（00–21 共 21 篇 + 机器可读 JSON，含缺陷审计与 2026-11-28 `file` 包会话规程）：项目本质、架构、Object 内核、代码生成、101 包地图、构建、存储、约定、术语、坑、存疑、坐标、file 包 playbook | 2026-11-28 更新 |
 | [`knowledge-base/`](knowledge-base/README.md) | **外部学习笔记知识库**：CSDN「斑马819」46 篇嵌入式/Linux 笔记（Linux 基础、C 语言、数据结构、Linux 系统编程、8051、i.MX6ULL 裸机），6 个系列导读 + 全文章索引 + 57 主题索引 + 可复现采集脚本 | 2026-11-19 抓取归档 |
 | [`plans/`](plans/language-support-plan.md) | **多语言支持评估与可执行 coding 计划**（C/C++/SQL/解释器语言）：现状证据、库选型、目标架构、9 类改造、P0–P6 排期、59 条任务台账（`language-support-tasks.csv`） | 2026-11-17 |
 | [`file-class/`](file-class/_brief.md) | **`src/file` 模块级纵深工作区**：写作契约、11 篇草稿（五层框架/API/CLI/风格/缺陷/文献 + 300 条优化五分区）、8 份子任务自检、校验与提升脚本、构建产物 | 2026-11-28（定稿在 `doc/file/file-class/`） |

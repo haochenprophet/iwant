@@ -41,10 +41,11 @@
 | [12-repo-map.md](12-repo-map.md) | 入口文件坐标、关键文件路径索引 | 需要精确跳转 |
 | [16-object.md](16-object.md) | **Object 内核规格书**：继承链、生命周期、字段地图、70 个虚函数合同、四张表一致性、动作/执行/内存/模板/信号 | 要改内核或写新对象 |
 | [17-object-style.md](17-object-style.md) | **代码风格约束**：10 条必做 / 10 条禁止 / 10 条建议 + 类骨架模板 + 评审清单 + grep 体检 | 提交代码前必读 |
-| [18-file-package.md](18-file-package.md) | **file 包解剖**：package→namespace→class→command→action 五层、43 条动作全表、参数槽映射、worker 分层 | 要建包/学范式 |
+| [18-file-package.md](18-file-package.md) | **file 包解剖（历史基线）**：package→namespace→class→command→action 五层、43 条动作全表、参数槽映射、worker 分层；2026-11-28 已扩到 72 动作，最新见 21 | 学五层范式（注意数字已过期） |
 | [19-package-constraints.md](19-package-constraints.md) | **包级约束**：P1-P14 必做 / Q1-Q10 禁止 / R1-R6 建议 + 包骨架 + 9 步 + CI 检查 | 建包/评审包前必读 |
 | [file-actions.json](file-actions.json) | file 包 43 条动作的机器可读表（enum/命令词/help/argv） | 工具化/比对 |
 | [20-batch-codegen.md](20-batch-codegen.md) | **batch→code→模板 生成机制全解**：两种方言、八步链路、三个模板、脚本家族、12 组实测、G1-G10 缺陷 | 要生成类/改生成器 |
+| [21-file-class-playbook.md](21-file-class-playbook.md) | **file 包 2026-11-28 会话全记录与规程**：29 条新命令、72 动作、8 类、三轮 40 项修复、验证门禁、文档生成链、DSH 技能/提交/推送规则 | 接手 file 包、复跑验证、写新命令前必读 |
 | [codegen-catalog.json](codegen-catalog.json) | 生成机制机器可读目录（方言/命令/模板/脚本统计/实测结果） | 工具化/比对 |
 | [13-defects.md](13-defects.md) | **C++ 缺陷审计**：35 个问题（10 严重/12 逻辑/6 资源并发/7 设计），带行号与修复建议 | 要修 bug、做代码评审 |
 | [14-cli-roadmap.md](14-cli-roadmap.md) | **CLI 化路线图**：现状体检、5 项能力目标、10 个维度差距、分阶段计划与验收 | 要把它做成命令行工具 |
