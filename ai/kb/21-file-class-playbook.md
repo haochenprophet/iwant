@@ -4,6 +4,7 @@
 > 本文把过程、事实、根因、验证方法固化成可复用规程；**当前代码事实以此文与 `doc/file/file-class/12-cli-reference.md` 为准**。
 > 历史基线：`ai/kb/18-file-package.md`（43 条动作时代的解剖，仍可看五层结构，但数字已过期）。
 > 自动约束：仓库根 `AGENTS.md`（DSH 每个会话自动加载）；技能卡：`ai/skills/iwant-file-class/SKILL.md`。
+> 思维体系与"会思考的代码"：`ai/kb/22-iwant-thought-system.md`、`ai/kb/23-thinking-code-blueprint.md`、`ai/kb/24-package-worldview-map.md`。
 
 ## 0. 一页速览
 

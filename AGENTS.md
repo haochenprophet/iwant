@@ -123,3 +123,26 @@ dispatch. Never present them as fully working.
 Code compiles with zero warnings; all five suites/checkers pass; docs and data are regenerated and
 consistent; commit message follows section 7; nothing untracked that belongs in git, nothing
 generated/binary is staged.
+
+## 10. Author's thought system (read before proposing new designs)
+
+The repository is not a toolbox: it is the author's theory of thinking mapped onto C++ objects.
+Before designing a new capability, read:
+
+| Read | Why |
+| --- | --- |
+| `ai/kb/22-iwant-thought-system.md` | handwritten 30-theory system + formula→code mapping + known theory/code gaps |
+| `ai/kb/23-thinking-code-blueprint.md` | concrete `src/think/` design (intent/goal/memory/feedback/halt) built on `Object` + `file` |
+| `ai/kb/24-package-worldview-map.md` | 101 packages as 造物/语词/语法/器官/名册 worlds; how to add a domain package |
+
+Rules distilled from it:
+
+- Name first, implement later is the author's style — but every new "word class" must declare in its
+  comment which behavior is still missing, rather than silently pretending to work.
+- One root (`Object`), flat composition (parts derive `Object`, not their parent), groups via
+  `family`/`exist_family`, types via `name/alias`, time via `Otime`, space via `Orange`.
+- The only fully implemented closed loop is `deal_cmd` six steps; treat it as the canonical
+  "decision" skeleton for new work and extend it with explicit feedback/halt steps.
+- Preserve the three-state return contract; never encode "success with a result value" in new code.
+- When a design cannot be backed by code yet (relation engine, Ctimetree, feedback), write the gap
+  into `ai/kb/22` rather than inventing an implementation.

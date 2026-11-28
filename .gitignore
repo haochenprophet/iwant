@@ -44,3 +44,6 @@ doc/file/file-class/demo/*.exe
 doc/file/file-class/refsrc/*.exe
 doc/file/file-class/refsrc/*.pdb
 doc/file/file-class/refsrc/*.o
+
+# treatise page crops (regenerable analysis artifacts)
+ai/treatise-crops/

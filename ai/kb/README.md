@@ -46,6 +46,9 @@
 | [file-actions.json](file-actions.json) | file 包 43 条动作的机器可读表（enum/命令词/help/argv） | 工具化/比对 |
 | [20-batch-codegen.md](20-batch-codegen.md) | **batch→code→模板 生成机制全解**：两种方言、八步链路、三个模板、脚本家族、12 组实测、G1-G10 缺陷 | 要生成类/改生成器 |
 | [21-file-class-playbook.md](21-file-class-playbook.md) | **file 包 2026-11-28 会话全记录与规程**：29 条新命令、72 动作、8 类、三轮 40 项修复、验证门禁、文档生成链、DSH 技能/提交/推送规则 | 接手 file 包、复跑验证、写新命令前必读 |
+| [22-iwant-thought-system.md](22-iwant-thought-system.md) | **作者思维体系还原**：手稿 30 条理论 + 五层骨架（存在/关系/时序/群/决策/自举）+ 公式→代码映射 + 作者九大思维特征 + 理论↔代码断层 | 想"彻底理解这份代码为什么这样写" |
+| [23-thinking-code-blueprint.md](23-thinking-code-blueprint.md) | **让 C++ 代码具有思维**：九要素模型、八步思维闭环、`src/think/` 类与动作表骨架、阻碍/群效/反馈/收敛算法、P0–P4 路线、10 条验收测试 | 要实现"会思考的代码" |
+| [24-package-worldview-map.md](24-package-worldview-map.md) | **101 包世界观地图**：造物/语词/语法/器官/名册五界、词→类→世界三条生成链、未闭合处、新增域包六步 | 找包、建包、理解分类法 |
 | [codegen-catalog.json](codegen-catalog.json) | 生成机制机器可读目录（方言/命令/模板/脚本统计/实测结果） | 工具化/比对 |
 | [13-defects.md](13-defects.md) | **C++ 缺陷审计**：35 个问题（10 严重/12 逻辑/6 资源并发/7 设计），带行号与修复建议 | 要修 bug、做代码评审 |
 | [14-cli-roadmap.md](14-cli-roadmap.md) | **CLI 化路线图**：现状体检、5 项能力目标、10 个维度差距、分阶段计划与验收 | 要把它做成命令行工具 |
