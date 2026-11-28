@@ -226,6 +226,11 @@
     <ClCompile Include="..\..\..\src\ex_func\ex_func.cpp" />
     <ClCompile Include="..\..\..\src\file\file.cpp" />
     <ClCompile Include="..\..\..\src\file\fileAllot.cpp" />
+    <ClCompile Include="..\..\..\src\file\fileMeta.cpp" />
+    <ClCompile Include="..\..\..\src\file\fileText.cpp" />
+    <ClCompile Include="..\..\..\src\file\fileDir.cpp" />
+    <ClCompile Include="..\..\..\src\file\fileHash.cpp" />
+    <ClCompile Include="..\..\..\src\file\filePath.cpp" />
     <ClCompile Include="..\..\..\src\ftp\ftp.cpp" />
     <ClCompile Include="..\..\..\src\func\func.cpp" />
     <ClCompile Include="..\..\..\src\home\home.cpp" />
@@ -565,6 +570,11 @@
     <ClInclude Include="..\..\..\src\ex_func\ex_func_class.h" />
     <ClInclude Include="..\..\..\src\file\file.h" />
     <ClInclude Include="..\..\..\src\file\fileAllot.h" />
+    <ClInclude Include="..\..\..\src\file\fileMeta.h" />
+    <ClInclude Include="..\..\..\src\file\fileText.h" />
+    <ClInclude Include="..\..\..\src\file\fileDir.h" />
+    <ClInclude Include="..\..\..\src\file\fileHash.h" />
+    <ClInclude Include="..\..\..\src\file\filePath.h" />
     <ClInclude Include="..\..\..\src\file\file_action.h" />
     <ClInclude Include="..\..\..\src\ftp\ftp.h" />
     <ClInclude Include="..\..\..\src\func\func.h" />

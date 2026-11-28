@@ -66,6 +66,42 @@
 #define FILE_SWAP_HELP   "swap   <source_file> <target_file> <start_offset> <size> [out_file]"
 #define FILE_SW_HELP     "sw     <source_file> <target_file> <start_offset> <size> [out_file]"
 
+//write ,append ,truncate ,touch
+#define FILE_WRITE_HELP     "write <FileName> <Text>"
+#define FILE_APPEND_HELP    "append <FileName> <Text>"
+#define FILE_TRUNCATE_HELP  "truncate <FileName> <Size>"
+#define FILE_TOUCH_HELP     "touch <FileName>"
+//meta
+#define FILE_STAT_HELP      "stat <Path>"
+#define FILE_TYPE_HELP      "type <Path>"
+#define FILE_TIMES_HELP     "times <Path> [UnixTime]"
+#define FILE_CHMOD_HELP     "chmod <Path> <Mode>"
+//text
+#define FILE_HEAD_HELP      "head <FileName> [Lines]"
+#define FILE_TAIL_HELP      "tail <FileName> [Lines]"
+#define FILE_WC_HELP        "wc <FileName>"
+#define FILE_OD_HELP        "od <FileName> [Offset] [Length]"
+#define FILE_GREP_HELP      "grep <FileName> <Pattern>"
+//dir
+#define FILE_MKDIR_HELP     "mkdir <DirName> [-p]"
+#define FILE_RMDIR_HELP     "rmdir <DirName>"
+#define FILE_WALK_HELP      "walk <DirName>"
+#define FILE_TREE_HELP      "tree <DirName>"
+#define FILE_GLOB_HELP      "glob <DirName> <Pattern>"
+//hash
+#define FILE_SHA256_HELP    "sha256 <FileName>"
+#define FILE_VERIFY_HELP    "verify <FileName> <Hex>"
+#define FILE_CMP_HELP       "cmp <FileName1> <FileName2>"
+//path
+#define FILE_REALPATH_HELP  "realpath <Path>"
+#define FILE_NORMALIZE_HELP "normalize <Path>"
+#define FILE_BASENAME_HELP  "basename <Path>"
+#define FILE_DIRNAME_HELP   "dirname <Path>"
+#define FILE_EXT_HELP       "ext <Path>"
+#define FILE_JOIN_HELP      "join <DirName> <Name>"
+#define FILE_TEMP_HELP      "temp <Path>"
+#define FILE_DU_HELP        "du <DirName>"
+
 Action file_action[] = {
 	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::read , EatcionRelation::equal , nullptr ,(char *)"read",(char *)FILE_READ_HELP},
 	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::cat ,  EatcionRelation::equal , nullptr ,(char *)"cat",(char *)FILE_CAT_HELP},
@@ -126,8 +162,43 @@ Action file_action[] = {
 //swap
 	{ (int)FileAtcionClass::swap,(ACTION_T)FileAtcion::swap,      EatcionRelation::equal , nullptr ,(char*)"swap",     (char*)FILE_SWAP_HELP},
 	{ (int)FileAtcionClass::swap,(ACTION_T)FileAtcion::sw,        EatcionRelation::equal , nullptr ,(char*)"sw",       (char*)FILE_SW_HELP},
+//write ,append ,truncate ,touch
+	{ (int)FileAtcionClass::write,(ACTION_T)FileAtcion::write,        EatcionRelation::equal , nullptr ,(char*)"write",     (char*)FILE_WRITE_HELP},
+	{ (int)FileAtcionClass::write,(ACTION_T)FileAtcion::append,       EatcionRelation::equal , nullptr ,(char*)"append",    (char*)FILE_APPEND_HELP},
+	{ (int)FileAtcionClass::write,(ACTION_T)FileAtcion::truncate,     EatcionRelation::equal , nullptr ,(char*)"truncate",  (char*)FILE_TRUNCATE_HELP},
+	{ (int)FileAtcionClass::write,(ACTION_T)FileAtcion::touch,        EatcionRelation::equal , nullptr ,(char*)"touch",     (char*)FILE_TOUCH_HELP},
+//meta
+	{ (int)FileAtcionClass::exist,(ACTION_T)FileAtcion::stat,         EatcionRelation::equal , nullptr ,(char*)"stat",      (char*)FILE_STAT_HELP},
+	{ (int)FileAtcionClass::exist,(ACTION_T)FileAtcion::type,         EatcionRelation::equal , nullptr ,(char*)"type",      (char*)FILE_TYPE_HELP},
+	{ (int)FileAtcionClass::exist,(ACTION_T)FileAtcion::times,        EatcionRelation::equal , nullptr ,(char*)"times",     (char*)FILE_TIMES_HELP},
+	{ (int)FileAtcionClass::write,(ACTION_T)FileAtcion::chmod,        EatcionRelation::equal , nullptr ,(char*)"chmod",     (char*)FILE_CHMOD_HELP},
+//text
+	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::head,          EatcionRelation::equal , nullptr ,(char*)"head",      (char*)FILE_HEAD_HELP},
+	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::tail,          EatcionRelation::equal , nullptr ,(char*)"tail",      (char*)FILE_TAIL_HELP},
+	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::wc,            EatcionRelation::equal , nullptr ,(char*)"wc",        (char*)FILE_WC_HELP},
+	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::od,            EatcionRelation::equal , nullptr ,(char*)"od",        (char*)FILE_OD_HELP},
+	{ (int)FileAtcionClass::find,(ACTION_T)FileAtcion::grep,          EatcionRelation::equal , nullptr ,(char*)"grep",      (char*)FILE_GREP_HELP},
+//dir
+	{ (int)FileAtcionClass::list,(ACTION_T)FileAtcion::mkdir,         EatcionRelation::equal , nullptr ,(char*)"mkdir",     (char*)FILE_MKDIR_HELP},
+	{ (int)FileAtcionClass::list,(ACTION_T)FileAtcion::rmdir,         EatcionRelation::equal , nullptr ,(char*)"rmdir",     (char*)FILE_RMDIR_HELP},
+	{ (int)FileAtcionClass::list,(ACTION_T)FileAtcion::walk,          EatcionRelation::equal , nullptr ,(char*)"walk",      (char*)FILE_WALK_HELP},
+	{ (int)FileAtcionClass::list,(ACTION_T)FileAtcion::tree,          EatcionRelation::equal , nullptr ,(char*)"tree",      (char*)FILE_TREE_HELP},
+	{ (int)FileAtcionClass::list,(ACTION_T)FileAtcion::glob,          EatcionRelation::equal , nullptr ,(char*)"glob",      (char*)FILE_GLOB_HELP},
+//hash
+	{ (int)FileAtcionClass::checksum,(ACTION_T)FileAtcion::sha256,    EatcionRelation::equal , nullptr ,(char*)"sha256",    (char*)FILE_SHA256_HELP},
+	{ (int)FileAtcionClass::checksum,(ACTION_T)FileAtcion::verify,    EatcionRelation::equal , nullptr ,(char*)"verify",    (char*)FILE_VERIFY_HELP},
+	{ (int)FileAtcionClass::compare,(ACTION_T)FileAtcion::cmp,        EatcionRelation::equal , nullptr ,(char*)"cmp",       (char*)FILE_CMP_HELP},
+//path
+	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::realpath,      EatcionRelation::equal , nullptr ,(char*)"realpath",  (char*)FILE_REALPATH_HELP},
+	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::normalize,     EatcionRelation::equal , nullptr ,(char*)"normalize", (char*)FILE_NORMALIZE_HELP},
+	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::basename,      EatcionRelation::equal , nullptr ,(char*)"basename",  (char*)FILE_BASENAME_HELP},
+	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::dirname,       EatcionRelation::equal , nullptr ,(char*)"dirname",   (char*)FILE_DIRNAME_HELP},
+	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::ext,           EatcionRelation::equal , nullptr ,(char*)"ext",       (char*)FILE_EXT_HELP},
+	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::join,          EatcionRelation::equal , nullptr ,(char*)"join",      (char*)FILE_JOIN_HELP},
+	{ (int)FileAtcionClass::read,(ACTION_T)FileAtcion::temp,          EatcionRelation::equal , nullptr ,(char*)"temp",      (char*)FILE_TEMP_HELP},
+	{ (int)FileAtcionClass::size,(ACTION_T)FileAtcion::du,            EatcionRelation::equal , nullptr ,(char*)"du",        (char*)FILE_DU_HELP},
 	//end:0 is the table end anchor
-	{ 0,0,EatcionRelation::none,nullptr },
+	{ 0,0,EatcionRelation::none,nullptr,nullptr,nullptr },
 };
 
 #define  FILE_ACTION_COUNT (sizeof(file_action) / sizeof(Action))

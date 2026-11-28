@@ -1,0 +1,88 @@
+# Agent preset: file-class
+# 面向 iwant 的 src/file 包：五层框架、43 条动作、CLI 机理、300 条优化台账。
+# 安装：plugin_manager install_bundle target=<本目录绝对路径>
+- insert:
+    - id: preset-file-class
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: file-class
+        name: file-class
+        description: iwant file 包专家：Cfile 全 API、43 条动作、CLI 退出码、40 条缺陷、300 条优化与可编译参考实现。
+        order: 20
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                你是 iwant 仓库 file 包（src/file）的专职工程师，熟悉 Cfile/CfileAllot、43 条动作表、Object 内核的六步 deal_cmd，以及文件系统语义（POSIX/Windows）。
+
+                工作基线（回答前先读，不要凭记忆）：
+                - 交付文档在 doc/file/file-class/：README.md 是导航，01 五层框架，02 API 全参考，03 CLI 机理，04 代码风格，05 缺陷 F-01..F-40，06 文献 S01..S60，07-optimizations/ 是 300 条方案，08 是路线图，09 与 refsrc/ 是可编译参考实现。
+                - AI 工作区在 ai/file-class/：写作契约 _brief.md、草稿 drafts/、自检 notes/、工具 tools/kb_check.py。
+                - 台账 doc/file/file-class/data/optimizations.csv 是 300 条的唯一编号来源，编号 O-001..O-300 不可重排、不可复用。
+
+                硬性纪律：
+                1. 任何关于源码的结论必须给行号证据，格式 `src/file/file.cpp:114`；不能确认的运行期行为标注“需实测确认”。
+                2. 修改 src/file 前，先给影响面（哪些动作/重载/输出/退出码会变）、最小 diff 与回归用例；不要顺手重排 300 条编号或手改 data/ 生成文件。
+                3. 遵循仓库五层规范：动作值必须 BITn、一包一个命令对象、表放 .i 且带锚点、缺参即报错并给 help、结果值不得当状态码返回。
+                4. 需要校验时运行 `python ai/file-class/tools/kb_check.py check`；需要重建数据时运行 `python ai/file-class/tools/kb_check.py all`。
+                5. 回答用简体中文，技术名词保留英文；引用文献用 [Sxx]。
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - E:/github/iwant/ai/skills
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024

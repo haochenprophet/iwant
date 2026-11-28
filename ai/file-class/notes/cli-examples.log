@@ -1,0 +1,182 @@
+$ file write note.txt hello-cli
+  [exit=0]
+
+$ file read note.txt
+  hello-cli
+  [exit=0]
+
+$ file append note.txt -tail
+  [exit=0]
+
+$ file cat note.txt 2 5
+  llo-c
+  [exit=0]
+
+$ file head lines.txt 2
+  l1
+  l2
+  [exit=0]
+
+$ file tail lines.txt 2
+  l4
+  l5
+  [exit=0]
+
+$ file wc lines.txt
+  5 5 15 lines.txt
+  [exit=0]
+
+$ file od abc.txt 0 4
+  00000000 61 62 63                                         |abc|
+  [exit=0]
+
+$ file grep lines.txt l3
+  3:l3
+  [exit=0]
+
+$ file grep lines.txt zzz
+  [exit=1]
+
+$ file stat note.txt
+  name=note.txt
+  type=regular
+  size=14
+  attr=0x00000020
+  mtime=1795871675 (2026-11-28 21:14:35)
+  atime=1795871675 (2026-11-28 21:14:35)
+  ctime=1795871674 (2026-11-28 21:14:34)
+  inode=9288674231670663
+  links=1
+  [exit=0]
+
+$ file type note.txt
+  regular
+  [exit=0]
+
+$ file times note.txt
+  mtime=1795871675 (2026-11-28 21:14:35)
+  atime=1795871675 (2026-11-28 21:14:35)
+  ctime=1795871674 (2026-11-28 21:14:34)
+  [exit=0]
+
+$ file truncate note.txt 5
+  [exit=0]
+
+$ file touch new.txt
+  [exit=0]
+
+$ file du .
+  du=23	.
+  [exit=0]
+
+$ file mkdir d1\d2 -p
+  [exit=0]
+
+$ file walk d1
+  d1
+  d1\d2
+  [exit=1]
+
+$ file tree d1
+  d1
+    d2/
+  [exit=1]
+
+$ file glob d1
+  d1\d2
+  [exit=1]
+
+$ file sha256 abc.txt
+  ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  abc.txt
+  [exit=0]
+
+$ file verify abc.txt ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+  verify=OK
+  [exit=0]
+
+$ file verify abc.txt 00
+  verify=FAIL (expect 2 hex chars)
+  expect=00
+  [exit=1]
+
+$ file checksum abc.txt
+  check_sum=0x0000000000000126
+  [exit=0]
+
+$ file cmp abc.txt abc.txt
+  same
+  [exit=0]
+
+$ file compare abc.txt note.txt
+  abc.txt size=3
+  note.txt size=5
+  file : abc.txt != note.txt
+  [exit=1]
+
+$ file basename C:\x\y.txt
+  y.txt
+  [exit=0]
+
+$ file dirname C:\x\y.txt
+  C:\x
+  [exit=0]
+
+$ file ext C:\x\y.txt
+  txt
+  [exit=0]
+
+$ file join C:\x y.txt
+  C:\x\y.txt
+  [exit=0]
+
+$ file normalize a\b\..\c\.\d
+  a\c\d
+  [exit=0]
+
+$ file realpath abc.txt
+  C:\Users\PC\AppData\Local\Temp\cli-doc-93c5ae\abc.txt
+  [exit=0]
+
+$ file temp abc.txt
+  abc.txt.tmp.24124.1
+  [exit=0]
+
+$ file swap abc.txt abc.txt 1 -1 out.bin
+  [exit=0]
+
+$ file merge abc.txt abc.txt m.txt
+  [exit=0]
+
+$ file exist abc.txt
+  is_exist=1
+  [exit=1]
+
+$ file exist abc.txt silent
+  [exit=1]
+
+$ file size abc.txt
+  abc.txt size=3
+  [exit=3]
+
+$ file cut abc.txt 0 2 part.bin
+  cut file:abc.txt from=0x00000000 size=0x00000002 out=part.bin
+  [exit=2]
+
+$ file stat missing.txt
+  [exit=1]
+
+$ file chmod abc.txt abc
+  Error: mode must be octal 0..07777:abc
+  [exit=1]
+
+$ file head lines.txt
+  l1
+  l2
+  l3
+  l4
+  l5
+  [exit=0]
+
+$ file unknowncmd
+  [exit=1]
+

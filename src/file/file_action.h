@@ -71,7 +71,37 @@ enum class FileAtcion {
 	different,
 	diff,
 	swap,
-	sw
+	sw,
+	//file capability map: meta,text,dir,hash,path
+	write,
+	append,
+	truncate,
+	touch,
+	stat,
+	type,
+	times,
+	chmod,
+	head,
+	tail,
+	wc,
+	od,
+	grep,
+	mkdir,
+	rmdir,
+	walk,
+	tree,
+	glob,
+	sha256,
+	verify,
+	cmp,
+	realpath,
+	normalize,
+	basename,
+	dirname,
+	ext,
+	join,
+	temp,
+	du
 };
 
 #endif

@@ -1,0 +1,393 @@
+{
+  "source": "src\\file\\file_action.i",
+  "count": 43,
+  "actions": [
+    {
+      "name": "read",
+      "action": "read",
+      "action_class": "read",
+      "relation": "equal",
+      "help_macro": "FILE_READ_HELP",
+      "help": "read <FileName>",
+      "line": 70
+    },
+    {
+      "name": "cat",
+      "action": "cat",
+      "action_class": "read",
+      "relation": "equal",
+      "help_macro": "FILE_CAT_HELP",
+      "help": "cat  <FileName> [start] [size] [DisplayType={string,hex,hex_offset}]",
+      "line": 71
+    },
+    {
+      "name": "cut",
+      "action": "cut",
+      "action_class": "rd_wr",
+      "relation": "equal",
+      "help_macro": "FILE_CUT_HELP",
+      "help": "cut  <FileName> [start] [size] [outfilename]",
+      "line": 72
+    },
+    {
+      "name": "copy",
+      "action": "copy",
+      "action_class": "rd_wr",
+      "relation": "equal",
+      "help_macro": "FILE_COPY_HELP",
+      "help": "copy <FileName> [outfilename]",
+      "line": 73
+    },
+    {
+      "name": "cp",
+      "action": "cp",
+      "action_class": "rd_wr",
+      "relation": "equal",
+      "help_macro": "FILE_CP_HELP",
+      "help": "cp   <FileName> [outfilename]",
+      "line": 74
+    },
+    {
+      "name": "create",
+      "action": "create",
+      "action_class": "create",
+      "relation": "equal",
+      "help_macro": "FILE_CREATE_HELP",
+      "help": "create <FileName>",
+      "line": 75
+    },
+    {
+      "name": "add",
+      "action": "add",
+      "action_class": "create",
+      "relation": "equal",
+      "help_macro": "FILE_ADD_HELP",
+      "help": "add   <FileName>",
+      "line": 76
+    },
+    {
+      "name": "remove",
+      "action": "remove",
+      "action_class": "remove",
+      "relation": "equal",
+      "help_macro": "FILE_REMOVE_HELP",
+      "help": "remove <FileName>",
+      "line": 78
+    },
+    {
+      "name": "rm",
+      "action": "rm",
+      "action_class": "remove",
+      "relation": "equal",
+      "help_macro": "FILE_RM_HELP",
+      "help": "rm   <FileName>",
+      "line": 79
+    },
+    {
+      "name": "delete",
+      "action": "_delete",
+      "action_class": "remove",
+      "relation": "equal",
+      "help_macro": "FILE_DELETE_HELP",
+      "help": "delete <FileName>",
+      "line": 80
+    },
+    {
+      "name": "del",
+      "action": "del",
+      "action_class": "remove",
+      "relation": "equal",
+      "help_macro": "FILE_DEL_HELP",
+      "help": "del   <FileName>",
+      "line": 81
+    },
+    {
+      "name": "rename",
+      "action": "rename",
+      "action_class": "rename",
+      "relation": "equal",
+      "help_macro": "FILE_RENAME_HELP",
+      "help": "rename <OldFileName> [NewFileName]",
+      "line": 83
+    },
+    {
+      "name": "rn",
+      "action": "rn",
+      "action_class": "rename",
+      "relation": "equal",
+      "help_macro": "FILE_RN_HELP",
+      "help": "rn   <OldFileName> [NewFileName]",
+      "line": 84
+    },
+    {
+      "name": "move",
+      "action": "move",
+      "action_class": "rename",
+      "relation": "equal",
+      "help_macro": "FILE_MOVE_HELP",
+      "help": "move   <OldFileName> [NewFileName]",
+      "line": 85
+    },
+    {
+      "name": "mv",
+      "action": "mv",
+      "action_class": "rename",
+      "relation": "equal",
+      "help_macro": "FILE_MV_HELP",
+      "help": "mv   <OldFileName> [NewFileName]",
+      "line": 86
+    },
+    {
+      "name": "exist",
+      "action": "exist",
+      "action_class": "exist",
+      "relation": "equal",
+      "help_macro": "FILE_EXIST_HELP",
+      "help": "exist <FileName>",
+      "line": 88
+    },
+    {
+      "name": "ex",
+      "action": "ex",
+      "action_class": "exist",
+      "relation": "equal",
+      "help_macro": "FILE_EX_HELP",
+      "help": "ex   <FileName>",
+      "line": 89
+    },
+    {
+      "name": "size",
+      "action": "size",
+      "action_class": "size",
+      "relation": "equal",
+      "help_macro": "FILE_SIZE_HELP",
+      "help": "size <FileName>",
+      "line": 91
+    },
+    {
+      "name": "sz",
+      "action": "sz",
+      "action_class": "size",
+      "relation": "equal",
+      "help_macro": "FILE_SZ_HELP",
+      "help": "sz   <FileName>",
+      "line": 92
+    },
+    {
+      "name": "merge",
+      "action": "merge",
+      "action_class": "merge",
+      "relation": "equal",
+      "help_macro": "FILE_MERGE_HELP",
+      "help": "merge file[1] ... file[n] OutputFilename",
+      "line": 94
+    },
+    {
+      "name": "+",
+      "action": "merge_op",
+      "action_class": "merge",
+      "relation": "equal",
+      "help_macro": "FILE_MERGE_OP_HELP",
+      "help": "+ file[1] ... file[n] OutputFilename",
+      "line": 95
+    },
+    {
+      "name": "replace",
+      "action": "replace",
+      "action_class": "replace",
+      "relation": "equal",
+      "help_macro": "FILE_REPLACE_HELP",
+      "help": "replace   <InFileName> <OutFileName> <find> <replace> <type=S:string or F:file> [end_find] [1/0 1:replace_end 0:no replace]",
+      "line": 97
+    },
+    {
+      "name": "rp",
+      "action": "rp",
+      "action_class": "replace",
+      "relation": "equal",
+      "help_macro": "FILE_RP_HELP",
+      "help": "rp   <InFileName> <OutFileName> <find> <replace> <type=S:string or F:file or L:line> [end_find] [1/0 1:replace_end 0:no replace]",
+      "line": 98
+    },
+    {
+      "name": "compare",
+      "action": "compare",
+      "action_class": "compare",
+      "relation": "equal",
+      "help_macro": "FILE_COMPARE_HELP",
+      "help": "compare   <FileName1> <FileName2>",
+      "line": 100
+    },
+    {
+      "name": "fc",
+      "action": "fc",
+      "action_class": "compare",
+      "relation": "equal",
+      "help_macro": "FILE_FC_HELP",
+      "help": "fc  <FileName1> <FileName2>",
+      "line": 101
+    },
+    {
+      "name": "insert",
+      "action": "insert",
+      "action_class": "insert",
+      "relation": "equal",
+      "help_macro": "FILE_INSERT_HELP",
+      "help": "insert   <input_file> <output_file> <instert_data> <data_type:F:file S:string> <offset/linue_number/find_data> <L:linue_number O:insert_offset B:find_data Before A:find_data after>",
+      "line": 103
+    },
+    {
+      "name": "ins",
+      "action": "ins",
+      "action_class": "insert",
+      "relation": "equal",
+      "help_macro": "FILE_INS_HELP",
+      "help": "ins  <input_file> <output_file> <instert_data> <data_type:F:file S:string> <offset/linue_number/find_data> <L:linue_number O:insert_offset B:find_data Before A:find_data after>",
+      "line": 104
+    },
+    {
+      "name": "checksum",
+      "action": "checksum",
+      "action_class": "checksum",
+      "relation": "equal",
+      "help_macro": "FILE_CHECKSUM_HELP",
+      "help": "checksum   <FileName>",
+      "line": 106
+    },
+    {
+      "name": "chksum",
+      "action": "chksum",
+      "action_class": "checksum",
+      "relation": "equal",
+      "help_macro": "FILE_CHKSUM_HELP",
+      "help": "chksum  <FileName>",
+      "line": 107
+    },
+    {
+      "name": "crc",
+      "action": "crc",
+      "action_class": "crc",
+      "relation": "equal",
+      "help_macro": "FILE_CRC_HELP",
+      "help": "crc   <FileName> [math]",
+      "line": 109
+    },
+    {
+      "name": "md5",
+      "action": "md5",
+      "action_class": "md5",
+      "relation": "equal",
+      "help_macro": "FILE_MD5_HELP",
+      "help": "md5   <FileName> [before_print] [after_print]",
+      "line": 111
+    },
+    {
+      "name": "find",
+      "action": "find",
+      "action_class": "find",
+      "relation": "equal",
+      "help_macro": "FILE_FIND_HELP",
+      "help": "find <dir> <term>",
+      "line": 113
+    },
+    {
+      "name": "fd",
+      "action": "fd",
+      "action_class": "find",
+      "relation": "equal",
+      "help_macro": "FILE_FD_HELP",
+      "help": "fd <dir> <term>",
+      "line": 114
+    },
+    {
+      "name": "find_relpace",
+      "action": "find_replace",
+      "action_class": "find",
+      "relation": "equal",
+      "help_macro": "FILE_FIND_RELPACE_HELP",
+      "help": "find_relpace <dir> <term> <find_string> <target_strring>",
+      "line": 116
+    },
+    {
+      "name": "fr",
+      "action": "fr",
+      "action_class": "find",
+      "relation": "equal",
+      "help_macro": "FILE_FR_HELP",
+      "help": "fr <dir> <term> <find_string> <target_strring>",
+      "line": 117
+    },
+    {
+      "name": "list",
+      "action": "list",
+      "action_class": "list",
+      "relation": "equal",
+      "help_macro": "FILE_LIST_HELP",
+      "help": "list <dir> <term>",
+      "line": 119
+    },
+    {
+      "name": "dir",
+      "action": "dir",
+      "action_class": "list",
+      "relation": "equal",
+      "help_macro": "FILE_DIR_HELP",
+      "help": "dir <dir> <term>",
+      "line": 120
+    },
+    {
+      "name": "ll",
+      "action": "ll",
+      "action_class": "list",
+      "relation": "equal",
+      "help_macro": "FILE_LL_HELP",
+      "help": "ll <dir> <term>",
+      "line": 121
+    },
+    {
+      "name": "ls",
+      "action": "ls",
+      "action_class": "list",
+      "relation": "equal",
+      "help_macro": "FILE_LS_HELP",
+      "help": "ls <dir> <term>",
+      "line": 122
+    },
+    {
+      "name": "different",
+      "action": "different",
+      "action_class": "diff",
+      "relation": "equal",
+      "help_macro": "FILE_DIFFERENT_HELP",
+      "help": "different   <FileName1> <FileName2>",
+      "line": 124
+    },
+    {
+      "name": "diff",
+      "action": "diff",
+      "action_class": "diff",
+      "relation": "equal",
+      "help_macro": "FILE_DIFF_HELP",
+      "help": "diff  <FileName1> <FileName2>",
+      "line": 125
+    },
+    {
+      "name": "swap",
+      "action": "swap",
+      "action_class": "swap",
+      "relation": "equal",
+      "help_macro": "FILE_SWAP_HELP",
+      "help": "swap   <source_file> <target_file> <start_offset> <size> [out_file]",
+      "line": 127
+    },
+    {
+      "name": "sw",
+      "action": "sw",
+      "action_class": "swap",
+      "relation": "equal",
+      "help_macro": "FILE_SW_HELP",
+      "help": "sw     <source_file> <target_file> <start_offset> <size> [out_file]",
+      "line": 128
+    }
+  ]
+}

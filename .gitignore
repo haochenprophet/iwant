@@ -33,3 +33,14 @@ file.exe
 .vs/
 winIwant/file/file/x64/
 winIwant/file/x64/
+
+# file-class agent workspace: local toolchain and build artifacts
+ai/file-class/tools/deps/
+ai/file-class/artifacts/
+ai/file-class/validation/*.exe
+ai/file-class/validation/*.pdb
+ai/file-class/validation/*.log
+doc/file/file-class/demo/*.exe
+doc/file/file-class/refsrc/*.exe
+doc/file/file-class/refsrc/*.pdb
+doc/file/file-class/refsrc/*.o

@@ -4,6 +4,11 @@
 #include "memory/myMemory.h"
 #include "algorithm/search.h"
 #include "output/display.h"
+#include "fileMeta.h"
+#include "fileText.h"
+#include "fileDir.h"
+#include "fileHash.h"
+#include "filePath.h"
 
 #define CFILE_FILE_OUT "cfile.out"
 namespace n_file {
@@ -22,6 +27,11 @@ namespace n_file {
 		char* crc_func;//for crc() cmd 
 		size_t swap_start, swap_size;
 		DisplayType display_type;
+		string s_data;//text/data for write,append,grep,verify,glob,join
+		int recursive;//mkdir -p / recursive flag
+		size_t s_offset;//64bit offset for od
+		size_t s_size;//64bit size/length for truncate,od
+		long long s_time;//unix time for times
 	public:
 		Cfile();
 		Cfile(char* fname);
@@ -50,8 +60,9 @@ namespace n_file {
 		size_t f_write(char* f_name, void* addr, size_t size);
 		size_t f_write(char* f_name, uint8_t* start, uint8_t* end);
 		size_t f_write(char* f_name);//output filename
-		int cat(size_t start=0,size_t size=-1,DisplayType t= DisplayType::string);
-		int cut(char *file,long start=0,long size=-1,char *out_file=(char *)CFILE_FILE_OUT);
+		int f_write_atomic(char* f_name, void* addr, size_t size);//temp + rename
+		int cat(size_t start=0,size_t size=(size_t)-1,DisplayType t= DisplayType::string);
+		int cut(char *file,size_t start=0,size_t size=(size_t)-1,char *out_file=(char *)CFILE_FILE_OUT);
 		int cut();
 		int copy();
 		int copy(char * from,char *to);
@@ -72,7 +83,7 @@ namespace n_file {
 		int merge(int argc, char* argv[]);//add file[1]...file[n] outfile
 		int replace(int argc, char* argv[]);
 		int insert(int argc, char* argv[]);
-		int swap(char* source_file, char* target_file, long start = 0, long size = -1, char* out_file = (char*)"out"); //src ==> target   to out_file
+		int swap(char* source_file, char* target_file, size_t start = 0, size_t size = (size_t)-1, char* out_file = (char*)"out"); //src ==> target   to out_file
 		int swap();
 		int do_action(void * a= nullptr);
 		int set_action_parameter(int argc, char* argv[]);//override the functions of the Objet class

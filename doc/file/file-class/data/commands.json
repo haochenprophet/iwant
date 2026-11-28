@@ -1,0 +1,1425 @@
+{
+  "generated_by": "ai/file-class/tools/command_catalog.py",
+  "source": "doc/file/file-class/10-command-catalog.md",
+  "total": 124,
+  "by_priority": {
+    "P0": 24,
+    "P1": 28,
+    "P2": 43,
+    "P3": 29
+  },
+  "by_status": {
+    "新增": 103,
+    "现有": 3,
+    "现有·弃用": 1,
+    "现有·扩展": 16,
+    "重命名": 1
+  },
+  "commands": [
+    {
+      "id": "C-001",
+      "number": 1,
+      "category": "1 读取与显示",
+      "name": "read",
+      "aliases": [
+        "cat"
+      ],
+      "syntax": "read <file> [--offset N] [--length N] [--encoding E]",
+      "summary": "输出内容到 stdout；区间统一 `--offset/--length`",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-002",
+      "number": 2,
+      "category": "1 读取与显示",
+      "name": "head",
+      "aliases": [],
+      "syntax": "head <file> [-n N] [--bytes N]",
+      "summary": "前 N 行（默认 10）；`--bytes` 按字节",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-003",
+      "number": 3,
+      "category": "1 读取与显示",
+      "name": "tail",
+      "aliases": [],
+      "syntax": "tail <file> [-n N] [--bytes N] [--follow]",
+      "summary": "后 N 行；`--follow` 轮询追加",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-004",
+      "number": 4,
+      "category": "1 读取与显示",
+      "name": "wc",
+      "aliases": [],
+      "syntax": "wc <file> [--lines] [--words] [--bytes] [--chars]",
+      "summary": "计数；默认四项全出",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-005",
+      "number": 5,
+      "category": "1 读取与显示",
+      "name": "nl",
+      "aliases": [],
+      "syntax": "nl <file> [--start N] [--width W] [--sep S]",
+      "summary": "加行号输出",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-006",
+      "number": 6,
+      "category": "1 读取与显示",
+      "name": "od",
+      "aliases": [],
+      "syntax": "od <file> [--offset N] [--length N] [--width 16] [--oct]",
+      "summary": "十六/八进制转储，带地址列",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-007",
+      "number": 7,
+      "category": "1 读取与显示",
+      "name": "strings",
+      "aliases": [],
+      "syntax": "strings <file> [--min 4] [--encoding E]",
+      "summary": "提取连续可打印串",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-008",
+      "number": 8,
+      "category": "1 读取与显示",
+      "name": "base64",
+      "aliases": [],
+      "syntax": "base64 <file> [-o OUT] [--wrap N]",
+      "summary": "Base64 编码",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-009",
+      "number": 9,
+      "category": "1 读取与显示",
+      "name": "base64-decode",
+      "aliases": [
+        "unbase64"
+      ],
+      "syntax": "base64-decode <file> [-o OUT] [--strict]",
+      "summary": "Base64 解码；非法字符报错",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-010",
+      "number": 10,
+      "category": "1 读取与显示",
+      "name": "tee",
+      "aliases": [],
+      "syntax": "tee <file> [--append] [--force]",
+      "summary": "同时写 stdout 与文件",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-011",
+      "number": 11,
+      "category": "1 读取与显示",
+      "name": "follow",
+      "aliases": [],
+      "syntax": "follow <file> [--from-end] [--interval MS]",
+      "summary": "轮询式\"持续看\"，不依赖 OS 通知",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-012",
+      "number": 12,
+      "category": "2 写入与内容编辑",
+      "name": "write",
+      "aliases": [],
+      "syntax": "write <file> [--data S] [--from FILE] [-] [--force]",
+      "summary": "原子写；默认不覆盖已存在",
+      "status": "新增",
+      "priority": "P0"
+    },
+    {
+      "id": "C-013",
+      "number": 13,
+      "category": "2 写入与内容编辑",
+      "name": "create",
+      "aliases": [],
+      "syntax": "create <file> [--force] [--perm 0644]",
+      "summary": "创建空文件；`--force` 才允许清空",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-014",
+      "number": 14,
+      "category": "2 写入与内容编辑",
+      "name": "append",
+      "aliases": [],
+      "syntax": "append <file> [--data S] [--from FILE] [-]",
+      "summary": "追加；不存在则创建",
+      "status": "新增",
+      "priority": "P0"
+    },
+    {
+      "id": "C-015",
+      "number": 15,
+      "category": "2 写入与内容编辑",
+      "name": "add",
+      "aliases": [],
+      "syntax": "add <file> ...",
+      "summary": "**语义变更**：改为 `append` 别名；旧\"清空\"行为由 `--legacy-add` 保留一版",
+      "status": "重命名",
+      "priority": "P0"
+    },
+    {
+      "id": "C-016",
+      "number": 16,
+      "category": "2 写入与内容编辑",
+      "name": "truncate",
+      "aliases": [],
+      "syntax": "truncate <file> <size> [--sparse]",
+      "summary": "截断/扩展到指定长度",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-017",
+      "number": 17,
+      "category": "2 写入与内容编辑",
+      "name": "touch",
+      "aliases": [],
+      "syntax": "touch <file>... [--mtime T] [--atime T] [--no-create]",
+      "summary": "创建空文件或更新时间戳",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-018",
+      "number": 18,
+      "category": "2 写入与内容编辑",
+      "name": "insert",
+      "aliases": [
+        "ins"
+      ],
+      "syntax": "insert <in> <out> <data> <type> <where> <pos>",
+      "summary": "插入（保留现有 6 参数语义）",
+      "status": "现有",
+      "priority": "P1"
+    },
+    {
+      "id": "C-019",
+      "number": 19,
+      "category": "2 写入与内容编辑",
+      "name": "replace",
+      "aliases": [
+        "rp"
+      ],
+      "syntax": "replace <in> <out> <find> <rep> <type> [...]",
+      "summary": "字面替换（保留现有语义）",
+      "status": "现有",
+      "priority": "P1"
+    },
+    {
+      "id": "C-020",
+      "number": 20,
+      "category": "2 写入与内容编辑",
+      "name": "sub",
+      "aliases": [],
+      "syntax": "sub <file> --pattern RE --replace S [--global] [-i] [-o OUT]",
+      "summary": "正则替换（按行），`--global` 全匹配",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-021",
+      "number": 21,
+      "category": "2 写入与内容编辑",
+      "name": "patch",
+      "aliases": [],
+      "syntax": "patch <file> <diff> [-o OUT] [--reverse] [--fuzz N]",
+      "summary": "应用 unified diff",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-022",
+      "number": 22,
+      "category": "3 复制、移动、删除、交换",
+      "name": "copy",
+      "aliases": [
+        "cp"
+      ],
+      "syntax": "copy <src> <dst> [-r] [--preserve] [--no-atomic] [--force]",
+      "summary": "复制；`-r` 递归；`--preserve` 保留时间/权限",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-023",
+      "number": 23,
+      "category": "3 复制、移动、删除、交换",
+      "name": "cut",
+      "aliases": [],
+      "syntax": "cut <src> <out> [--offset N] [--length N]",
+      "summary": "字节区间另存（不修改源）",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-024",
+      "number": 24,
+      "category": "3 复制、移动、删除、交换",
+      "name": "move",
+      "aliases": [
+        "mv"
+      ],
+      "syntax": "move <src> <dst> [--force] [--no-clobber]",
+      "summary": "移动/改名；跨卷自动复制+删除",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-025",
+      "number": 25,
+      "category": "3 复制、移动、删除、交换",
+      "name": "rename",
+      "aliases": [
+        "rn"
+      ],
+      "syntax": "rename <old> <new> [--force]",
+      "summary": "同卷原子改名",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-026",
+      "number": 26,
+      "category": "3 复制、移动、删除、交换",
+      "name": "remove",
+      "aliases": [
+        "rm",
+        "delete",
+        "del"
+      ],
+      "syntax": "remove <path>... [-r] [-f] [--dry-run]",
+      "summary": "删除；`-r` 递归；`-f` 不存在不报错",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-027",
+      "number": 27,
+      "category": "3 复制、移动、删除、交换",
+      "name": "swap",
+      "aliases": [
+        "sw"
+      ],
+      "syntax": "swap <src> <target> <offset> <size> [out]",
+      "summary": "把 src 覆盖到 target 的指定区间，输出到 out",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-028",
+      "number": 28,
+      "category": "3 复制、移动、删除、交换",
+      "name": "copytree",
+      "aliases": [],
+      "syntax": "copytree <srcdir> <dstdir> [--include G] [--exclude G] [--preserve]",
+      "summary": "递归复制目录（保留空目录）",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-029",
+      "number": 29,
+      "category": "3 复制、移动、删除、交换",
+      "name": "rmtree",
+      "aliases": [],
+      "syntax": "rmtree <dir> [--force] [--dry-run]",
+      "summary": "递归删除目录（默认需 `--force`）",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-030",
+      "number": 30,
+      "category": "3 复制、移动、删除、交换",
+      "name": "update",
+      "aliases": [],
+      "syntax": "update <src> <dst> [--recursive]",
+      "summary": "仅当目标更旧或缺失时复制",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-031",
+      "number": 31,
+      "category": "3 复制、移动、删除、交换",
+      "name": "backup",
+      "aliases": [],
+      "syntax": "backup <file> [--suffix .bak] [--link]",
+      "summary": "备份；`--link` 用硬链接（O(1)）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-032",
+      "number": 32,
+      "category": "3 复制、移动、删除、交换",
+      "name": "restore",
+      "aliases": [],
+      "syntax": "restore <file> [--suffix .bak]",
+      "summary": "从备份恢复（原子替换）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-033",
+      "number": 33,
+      "category": "3 复制、移动、删除、交换",
+      "name": "sync",
+      "aliases": [],
+      "syntax": "sync <path>... [--dir]",
+      "summary": "刷盘：文件 `fsync` / 目录 `fsync`",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-034",
+      "number": 34,
+      "category": "4 合并、拆分与排序",
+      "name": "merge",
+      "aliases": [
+        "+"
+      ],
+      "syntax": "merge <out> <in>... [--force]",
+      "summary": "顺序拼接为 out（无 shell、原子替换）",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-035",
+      "number": 35,
+      "category": "4 合并、拆分与排序",
+      "name": "split",
+      "aliases": [],
+      "syntax": "split <file> [--lines N] [--bytes N] [--prefix P] [--digits D]",
+      "summary": "拆分分片",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-036",
+      "number": 36,
+      "category": "4 合并、拆分与排序",
+      "name": "unsplit",
+      "aliases": [],
+      "syntax": "unsplit <prefix> <out> [--sort {name,number}]",
+      "summary": "按命名规则合并分片",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-037",
+      "number": 37,
+      "category": "4 合并、拆分与排序",
+      "name": "sort",
+      "aliases": [],
+      "syntax": "sort <file> [-k N] [-n] [-r] [-u] [--stable] [-o OUT]",
+      "summary": "行排序",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-038",
+      "number": 38,
+      "category": "4 合并、拆分与排序",
+      "name": "uniq",
+      "aliases": [],
+      "syntax": "uniq <file> [-c] [-d] [-u] [-o OUT]",
+      "summary": "相邻行去重/计数",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-039",
+      "number": 39,
+      "category": "4 合并、拆分与排序",
+      "name": "interleave",
+      "aliases": [],
+      "syntax": "interleave <a> <b> [-o OUT]",
+      "summary": "两文件按行交错",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-040",
+      "number": 40,
+      "category": "4 合并、拆分与排序",
+      "name": "shuffle",
+      "aliases": [],
+      "syntax": "shuffle <file> [--seed N] [-o OUT]",
+      "summary": "行随机打乱（seed 可复现）",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-041",
+      "number": 41,
+      "category": "5 元数据与属性",
+      "name": "stat",
+      "aliases": [],
+      "syntax": "stat <path>... [--field NAME]... [--json]",
+      "summary": "完整元数据：类型/大小/权限/属主/三个时间/inode/链接数",
+      "status": "新增",
+      "priority": "P0"
+    },
+    {
+      "id": "C-042",
+      "number": 42,
+      "category": "5 元数据与属性",
+      "name": "type",
+      "aliases": [],
+      "syntax": "type <path>",
+      "summary": "类型判定：regular/dir/symlink/fifo/socket/device",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-043",
+      "number": 43,
+      "category": "5 元数据与属性",
+      "name": "size",
+      "aliases": [
+        "sz"
+      ],
+      "syntax": "size <file> [--json] [--apparent]",
+      "summary": "字节大小（64 位）",
+      "status": "现有",
+      "priority": "P0"
+    },
+    {
+      "id": "C-044",
+      "number": 44,
+      "category": "5 元数据与属性",
+      "name": "exist",
+      "aliases": [
+        "ex"
+      ],
+      "syntax": "exist <path>",
+      "summary": "存在性；0 存在 / 2 不存在 / 3 无权限",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-045",
+      "number": 45,
+      "category": "5 元数据与属性",
+      "name": "times",
+      "aliases": [],
+      "syntax": "times <path> [--set mtime=T] [--set atime=T] [--json]",
+      "summary": "读/写时间戳",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-046",
+      "number": 46,
+      "category": "5 元数据与属性",
+      "name": "chmod",
+      "aliases": [],
+      "syntax": "chmod <mode> <path>... [-R]",
+      "summary": "权限（POSIX 八进制；Windows 映射只读）",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-047",
+      "number": 47,
+      "category": "5 元数据与属性",
+      "name": "chown",
+      "aliases": [],
+      "syntax": "chown <user>[:<group>] <path>... [-R]",
+      "summary": "属主（POSIX；Windows 返回 unsupported）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-048",
+      "number": 48,
+      "category": "5 元数据与属性",
+      "name": "chgrp",
+      "aliases": [],
+      "syntax": "chgrp <group> <path>... [-R]",
+      "summary": "属组",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-049",
+      "number": 49,
+      "category": "5 元数据与属性",
+      "name": "attrs",
+      "aliases": [],
+      "syntax": "attrs <path> [--set hidden=on] [--json]",
+      "summary": "文件属性（Windows 4 属性 / POSIX 摘要）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-050",
+      "number": 50,
+      "category": "5 元数据与属性",
+      "name": "xattr",
+      "aliases": [],
+      "syntax": "xattr <path> [--get N] [--set N=V] [--list] [--remove N]",
+      "summary": "扩展属性（含 Windows ADS）",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-051",
+      "number": 51,
+      "category": "5 元数据与属性",
+      "name": "links",
+      "aliases": [],
+      "syntax": "links <path> [--list]",
+      "summary": "硬链接计数与指向",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-052",
+      "number": 52,
+      "category": "5 元数据与属性",
+      "name": "du",
+      "aliases": [],
+      "syntax": "du <dir> [--depth N] [--apparent] [--json]",
+      "summary": "目录占用汇总",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-053",
+      "number": 53,
+      "category": "6 目录与遍历",
+      "name": "list",
+      "aliases": [
+        "ls",
+        "dir",
+        "ll"
+      ],
+      "syntax": "list [dir] [--all] [--sort {name,size,time}] [--json] [--long]",
+      "summary": "列目录；`--long` 等价 `ll`",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-054",
+      "number": 54,
+      "category": "6 目录与遍历",
+      "name": "tree",
+      "aliases": [],
+      "syntax": "tree [dir] [--depth N] [--size] [--json]",
+      "summary": "树形展示",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-055",
+      "number": 55,
+      "category": "6 目录与遍历",
+      "name": "mkdir",
+      "aliases": [],
+      "syntax": "mkdir <dir>... [-p] [--perm 0755]",
+      "summary": "建目录；`-p` 递归且已存在不报错",
+      "status": "新增",
+      "priority": "P0"
+    },
+    {
+      "id": "C-056",
+      "number": 56,
+      "category": "6 目录与遍历",
+      "name": "rmdir",
+      "aliases": [],
+      "syntax": "rmdir <dir>... [-p] [--force]",
+      "summary": "删空目录；`-p` 逐级删空父目录",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-057",
+      "number": 57,
+      "category": "6 目录与遍历",
+      "name": "walk",
+      "aliases": [],
+      "syntax": "walk <dir> [--include G] [--exclude G] [--type {f,d,l}] [--maxdepth N] [--json]",
+      "summary": "递归遍历并输出结构化路径",
+      "status": "新增",
+      "priority": "P0"
+    },
+    {
+      "id": "C-058",
+      "number": 58,
+      "category": "6 目录与遍历",
+      "name": "glob",
+      "aliases": [],
+      "syntax": "glob <pattern> [--root DIR] [--json]",
+      "summary": "通配展开（不递归，`*`/`?`/`[]`）",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-059",
+      "number": 59,
+      "category": "6 目录与遍历",
+      "name": "sync-dir",
+      "aliases": [],
+      "syntax": "sync-dir <dir>",
+      "summary": "目录项落盘（POSIX `fsync(dir)`）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-060",
+      "number": 60,
+      "category": "6 目录与遍历",
+      "name": "tempdir",
+      "aliases": [],
+      "syntax": "tempdir [--prefix P] [--keep]",
+      "summary": "创建 0700 临时目录并打印路径",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-061",
+      "number": 61,
+      "category": "7 路径与名称",
+      "name": "basename",
+      "aliases": [],
+      "syntax": "basename <path> [--suffix S]",
+      "summary": "取文件名",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-062",
+      "number": 62,
+      "category": "7 路径与名称",
+      "name": "dirname",
+      "aliases": [],
+      "syntax": "dirname <path>",
+      "summary": "取目录部分",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-063",
+      "number": 63,
+      "category": "7 路径与名称",
+      "name": "ext",
+      "aliases": [],
+      "syntax": "ext <path> [--set E]",
+      "summary": "扩展名读取/替换（只打印新名）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-064",
+      "number": 64,
+      "category": "7 路径与名称",
+      "name": "join",
+      "aliases": [],
+      "syntax": "join <dir> <name>",
+      "summary": "跨平台拼接（分隔符归一）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-065",
+      "number": 65,
+      "category": "7 路径与名称",
+      "name": "normalize",
+      "aliases": [],
+      "syntax": "normalize <path>",
+      "summary": "消去 `.`/`..`/重复分隔符",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-066",
+      "number": 66,
+      "category": "7 路径与名称",
+      "name": "absolute",
+      "aliases": [],
+      "syntax": "absolute <path>",
+      "summary": "转绝对路径（不解析链接）",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-067",
+      "number": 67,
+      "category": "7 路径与名称",
+      "name": "realpath",
+      "aliases": [],
+      "syntax": "realpath <path>",
+      "summary": "解析符号链接与 `..`（POSIX `realpath`）",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-068",
+      "number": 68,
+      "category": "7 路径与名称",
+      "name": "temp",
+      "aliases": [],
+      "syntax": "temp [--prefix P] [--dir D]",
+      "summary": "生成同目录临时文件名（不创建）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-069",
+      "number": 69,
+      "category": "8 链接",
+      "name": "link",
+      "aliases": [],
+      "syntax": "link <target> <linkpath>",
+      "summary": "硬链接（同卷）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-070",
+      "number": 70,
+      "category": "8 链接",
+      "name": "symlink",
+      "aliases": [],
+      "syntax": "symlink <target> <linkpath> [--dir]",
+      "summary": "符号链接；`--dir` 在 Windows 建 junction",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-071",
+      "number": 71,
+      "category": "8 链接",
+      "name": "readlink",
+      "aliases": [],
+      "syntax": "readlink <link> [-f]",
+      "summary": "读链接目标；`-f` 递归解析",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-072",
+      "number": 72,
+      "category": "8 链接",
+      "name": "junction",
+      "aliases": [],
+      "syntax": "junction <target-dir> <linkpath>",
+      "summary": "Windows 目录联接（无管理员权限时降级 symlink）",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-073",
+      "number": 73,
+      "category": "9 查找与过滤",
+      "name": "find",
+      "aliases": [
+        "fd"
+      ],
+      "syntax": "find <dir> <term> [--type {f,d}] [--maxdepth N]",
+      "summary": "名字/术语匹配（保留现有语义）",
+      "status": "现有·扩展",
+      "priority": "P1"
+    },
+    {
+      "id": "C-074",
+      "number": 74,
+      "category": "9 查找与过滤",
+      "name": "grep",
+      "aliases": [],
+      "syntax": "grep <pattern> <file>... [-r] [-n] [-i] [--binary] [--max-count N] [--json]",
+      "summary": "内容匹配（只读）；`-r` 递归目录",
+      "status": "新增",
+      "priority": "P0"
+    },
+    {
+      "id": "C-075",
+      "number": 75,
+      "category": "9 查找与过滤",
+      "name": "grep-replace",
+      "aliases": [
+        "find_relpace",
+        "fr"
+      ],
+      "syntax": "grep-replace <dir> <term> <find> <target> [--dry-run]",
+      "summary": "递归内容替换（原 `fr` 升级；默认 dry-run）",
+      "status": "新增",
+      "priority": "P0"
+    },
+    {
+      "id": "C-076",
+      "number": 76,
+      "category": "9 查找与过滤",
+      "name": "newer",
+      "aliases": [],
+      "syntax": "newer <dir> <time> [--older] [--json]",
+      "summary": "按时间过滤",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-077",
+      "number": 77,
+      "category": "9 查找与过滤",
+      "name": "bigger",
+      "aliases": [],
+      "syntax": "bigger <dir> <size> [--smaller] [--json]",
+      "summary": "按大小过滤",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-078",
+      "number": 78,
+      "category": "9 查找与过滤",
+      "name": "empty",
+      "aliases": [],
+      "syntax": "empty <dir> [--files] [--dirs]",
+      "summary": "找空文件/空目录",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-079",
+      "number": 79,
+      "category": "9 查找与过滤",
+      "name": "count",
+      "aliases": [],
+      "syntax": "count <pattern> <file> [-r]",
+      "summary": "匹配计数（只输出数字）",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-080",
+      "number": 80,
+      "category": "9 查找与过滤",
+      "name": "xargs",
+      "aliases": [],
+      "syntax": "xargs <listfile> -- <command> [args...]",
+      "summary": "批量调用**内建命令**（不拼 shell）",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-081",
+      "number": 81,
+      "category": "9 查找与过滤",
+      "name": "locate",
+      "aliases": [],
+      "syntax": "locate <term> [--index FILE] [--rebuild]",
+      "summary": "基于索引的快速查找",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-082",
+      "number": 82,
+      "category": "10 校验与摘要",
+      "name": "checksum",
+      "aliases": [
+        "chksum"
+      ],
+      "syntax": "checksum <file>... [--json]",
+      "summary": "校验和（宽位累加，修 O-141）",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-083",
+      "number": 83,
+      "category": "10 校验与摘要",
+      "name": "crc",
+      "aliases": [],
+      "syntax": "crc <file> [--algo {crc32,crc32c}] [--json]",
+      "summary": "CRC 摘要",
+      "status": "现有·扩展",
+      "priority": "P1"
+    },
+    {
+      "id": "C-084",
+      "number": 84,
+      "category": "10 校验与摘要",
+      "name": "md5",
+      "aliases": [],
+      "syntax": "md5 <file> [--json]",
+      "summary": "MD5（打印弃用警告）",
+      "status": "现有·弃用",
+      "priority": "P1"
+    },
+    {
+      "id": "C-085",
+      "number": 85,
+      "category": "10 校验与摘要",
+      "name": "sha1",
+      "aliases": [],
+      "syntax": "sha1 <file> [--json]",
+      "summary": "SHA-1（兼容用，不建议新用）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-086",
+      "number": 86,
+      "category": "10 校验与摘要",
+      "name": "sha256",
+      "aliases": [],
+      "syntax": "sha256 <file>... [--json]",
+      "summary": "SHA-256（推荐默认摘要）",
+      "status": "新增",
+      "priority": "P0"
+    },
+    {
+      "id": "C-087",
+      "number": 87,
+      "category": "10 校验与摘要",
+      "name": "sha512",
+      "aliases": [],
+      "syntax": "sha512 <file> [--json]",
+      "summary": "SHA-512",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-088",
+      "number": 88,
+      "category": "10 校验与摘要",
+      "name": "blake2",
+      "aliases": [],
+      "syntax": "blake2 <file> [--bits 256] [--json]",
+      "summary": "BLAKE2b（高速）",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-089",
+      "number": 89,
+      "category": "10 校验与摘要",
+      "name": "verify",
+      "aliases": [],
+      "syntax": "verify <file> --expect HEX [--algo NAME] [--manifest FILE]",
+      "summary": "与期望值/清单比对",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-090",
+      "number": 90,
+      "category": "10 校验与摘要",
+      "name": "hashtree",
+      "aliases": [],
+      "syntax": "hashtree <dir> [--algo sha256] [--json]",
+      "summary": "目录 Merkle 哈希树",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-091",
+      "number": 91,
+      "category": "11 比较与差分",
+      "name": "compare",
+      "aliases": [
+        "fc"
+      ],
+      "syntax": "compare <a> <b> [--json]",
+      "summary": "内容是否相等（分块 memcmp）",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-092",
+      "number": 92,
+      "category": "11 比较与差分",
+      "name": "different",
+      "aliases": [
+        "diff"
+      ],
+      "syntax": "different <a> <b> [--out FILE] [--json] [--max-edits N]",
+      "summary": "行级差分（Myers）",
+      "status": "现有·扩展",
+      "priority": "P0"
+    },
+    {
+      "id": "C-093",
+      "number": 93,
+      "category": "11 比较与差分",
+      "name": "cmp",
+      "aliases": [],
+      "syntax": "cmp <a> <b> [--brief] [--offset N]",
+      "summary": "首差位置（字节级）",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-094",
+      "number": 94,
+      "category": "11 比较与差分",
+      "name": "diffstat",
+      "aliases": [],
+      "syntax": "diffstat <diff> [--json]",
+      "summary": "差异统计（增/删/改行数）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-095",
+      "number": 95,
+      "category": "11 比较与差分",
+      "name": "bsdiff",
+      "aliases": [],
+      "syntax": "bsdiff <old> <new> <patch>",
+      "summary": "二进制差分补丁生成",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-096",
+      "number": 96,
+      "category": "11 比较与差分",
+      "name": "bspatch",
+      "aliases": [],
+      "syntax": "bspatch <old> <patch> <out>",
+      "summary": "二进制补丁应用",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-097",
+      "number": 97,
+      "category": "11 比较与差分",
+      "name": "delta",
+      "aliases": [],
+      "syntax": "delta <basis> <target> --signature S 或 --apply P",
+      "summary": "rsync 式滚动哈希增量",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-098",
+      "number": 98,
+      "category": "11 比较与差分",
+      "name": "merge3",
+      "aliases": [],
+      "syntax": "merge3 <base> <ours> <theirs> [-o OUT] [--markers]",
+      "summary": "三方合并（冲突标记）",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-099",
+      "number": 99,
+      "category": "12 编码与换行",
+      "name": "encoding",
+      "aliases": [],
+      "syntax": "encoding <file> <from> <to> [-o OUT]",
+      "summary": "转码（UTF-8/UTF-16/GBK，iconv 语义）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-100",
+      "number": 100,
+      "category": "12 编码与换行",
+      "name": "bom",
+      "aliases": [],
+      "syntax": "bom <file> [-o OUT]",
+      "summary": "添加 BOM（按 `--encoding`）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-101",
+      "number": 101,
+      "category": "12 编码与换行",
+      "name": "strip-bom",
+      "aliases": [],
+      "syntax": "strip-bom <file> [-o OUT]",
+      "summary": "去除 BOM",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-102",
+      "number": 102,
+      "category": "12 编码与换行",
+      "name": "dos2unix",
+      "aliases": [],
+      "syntax": "dos2unix <file> [-o OUT] [--keep-cr]",
+      "summary": "CRLF→LF",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-103",
+      "number": 103,
+      "category": "12 编码与换行",
+      "name": "unix2dos",
+      "aliases": [],
+      "syntax": "unix2dos <file> [-o OUT]",
+      "summary": "LF→CRLF",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-104",
+      "number": 104,
+      "category": "12 编码与换行",
+      "name": "utf16",
+      "aliases": [],
+      "syntax": "utf16 <file> [--be] [--to {utf8,utf16}] [-o OUT]",
+      "summary": "UTF-16 与 UTF-8 互转",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-105",
+      "number": 105,
+      "category": "12 编码与换行",
+      "name": "check-encoding",
+      "aliases": [],
+      "syntax": "check-encoding <file> [--expect E] [--json]",
+      "summary": "探测编码/非法字节位置",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-106",
+      "number": 106,
+      "category": "12 编码与换行",
+      "name": "eol",
+      "aliases": [],
+      "syntax": "eol <file> [--set {lf,crlf}] [-o OUT]",
+      "summary": "统一行尾（`--set` 才改写）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-107",
+      "number": 107,
+      "category": "13 归档与压缩",
+      "name": "gzip",
+      "aliases": [],
+      "syntax": "gzip <file> [-o OUT] [-k] [-1..-9]",
+      "summary": "Gzip 压缩",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-108",
+      "number": 108,
+      "category": "13 归档与压缩",
+      "name": "gunzip",
+      "aliases": [],
+      "syntax": "gunzip <file> [-o OUT]",
+      "summary": "Gzip 解压",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-109",
+      "number": 109,
+      "category": "13 归档与压缩",
+      "name": "zip",
+      "aliases": [],
+      "syntax": "zip <archive> <file>... [--exclude G]",
+      "summary": "打包（store/deflate）",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-110",
+      "number": 110,
+      "category": "13 归档与压缩",
+      "name": "unzip",
+      "aliases": [],
+      "syntax": "unzip <archive> [-d DIR] [--filter G]",
+      "summary": "解包（含目录穿越防护）",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-111",
+      "number": 111,
+      "category": "13 归档与压缩",
+      "name": "tar",
+      "aliases": [],
+      "syntax": "tar <archive> <file>... [--format {ustar,pax}]",
+      "summary": "打包 tar",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-112",
+      "number": 112,
+      "category": "13 归档与压缩",
+      "name": "untar",
+      "aliases": [],
+      "syntax": "untar <archive> [-d DIR] [--filter G]",
+      "summary": "解包 tar",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-113",
+      "number": 113,
+      "category": "13 归档与压缩",
+      "name": "archive-list",
+      "aliases": [],
+      "syntax": "archive-list <archive> [--json]",
+      "summary": "列出归档成员/大小",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-114",
+      "number": 114,
+      "category": "13 归档与压缩",
+      "name": "archive-extract",
+      "aliases": [],
+      "syntax": "archive-extract <archive> <member> [-o OUT]",
+      "summary": "按成员解包到指定位置",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-115",
+      "number": 115,
+      "category": "14 锁、安全、空间、监视、批量",
+      "name": "lock",
+      "aliases": [],
+      "syntax": "lock <file> [--wait MS] [--exclusive] [--timeout S]",
+      "summary": "加锁（`flock`/`LockFileEx`）",
+      "status": "新增",
+      "priority": "P1"
+    },
+    {
+      "id": "C-116",
+      "number": 116,
+      "category": "14 锁、安全、空间、监视、批量",
+      "name": "unlock",
+      "aliases": [],
+      "syntax": "unlock <file>",
+      "summary": "解锁",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-117",
+      "number": 117,
+      "category": "14 锁、安全、空间、监视、批量",
+      "name": "shred",
+      "aliases": [],
+      "syntax": "shred <file> [--passes 3] [--zero] [--remove]",
+      "summary": "多遍覆写 + 刷盘 + 可选删除（尽力而为）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-118",
+      "number": 118,
+      "category": "14 锁、安全、空间、监视、批量",
+      "name": "encrypt",
+      "aliases": [],
+      "syntax": "encrypt <file> --key FILE [-o OUT] [--algo aes-256-gcm]",
+      "summary": "认证加密",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-119",
+      "number": 119,
+      "category": "14 锁、安全、空间、监视、批量",
+      "name": "decrypt",
+      "aliases": [],
+      "syntax": "decrypt <file> --key FILE [-o OUT]",
+      "summary": "解密并校验认证标签",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-120",
+      "number": 120,
+      "category": "14 锁、安全、空间、监视、批量",
+      "name": "sign",
+      "aliases": [],
+      "syntax": "sign <file> --key FILE [--algo {ed25519,sha256}]",
+      "summary": "分离签名",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-121",
+      "number": 121,
+      "category": "14 锁、安全、空间、监视、批量",
+      "name": "verify-sign",
+      "aliases": [],
+      "syntax": "verify-sign <file> --sig FILE [--key FILE]",
+      "summary": "验签",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-122",
+      "number": 122,
+      "category": "14 锁、安全、空间、监视、批量",
+      "name": "df",
+      "aliases": [],
+      "syntax": "df [path] [--json]",
+      "summary": "卷容量/可用空间（`statvfs`/`GetDiskFreeSpaceEx`）",
+      "status": "新增",
+      "priority": "P2"
+    },
+    {
+      "id": "C-123",
+      "number": 123,
+      "category": "14 锁、安全、空间、监视、批量",
+      "name": "watch",
+      "aliases": [],
+      "syntax": "watch <dir> [--events c,m,d] [--interval MS] [--json]",
+      "summary": "目录变更监视（inotify/ReadDirectoryChangesW，缺失时轮询降级）",
+      "status": "新增",
+      "priority": "P3"
+    },
+    {
+      "id": "C-124",
+      "number": 124,
+      "category": "14 锁、安全、空间、监视、批量",
+      "name": "batch",
+      "aliases": [],
+      "syntax": "batch <script> [--continue-on-error] [--json]",
+      "summary": "逐行执行内建命令（不拼 shell）",
+      "status": "新增",
+      "priority": "P3"
+    }
+  ]
+}

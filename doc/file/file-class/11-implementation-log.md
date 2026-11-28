@@ -1,0 +1,209 @@
+# 11 实现记录：file 包能力地图落地（2026-11-28）
+
+> 目标：**严格沿用现有代码风格与逻辑结构**，把 `10-command-catalog.md` 里最高频的 29 条命令真正实现进 `src/file`，同时修掉阻碍这些命令的既有缺陷。
+> 结论：新增 10 个文件 / 1620 行，改造 4 个既有文件（+492 / −76 行），**29 条新命令 + 12 处修复**；用真实 `Cfile::deal_cmd` 编译运行，**0 warning、54/54 断言通过**，Linux-musl 交叉编译 6/6。
+
+## 1. 约束与取舍
+
+| 约束 | 落地方式 |
+| --- | --- |
+| 严格沿用风格 | Tab 缩进、`this->` 前缀、Allman 花括号、`int Cfile::func()`、`//` 注释、`printf` 输出、`#if WINDOWS_OS`/`#if LINUX_OS`、`n_<pkg>` 命名空间、包内 worker 角色、`.i` 动作表 + HELP 宏、每个 `.cpp` 末尾 `#if <TAG>_TEST` |
+| 沿用现有逻辑结构 | 命令对象仍只有 `Cfile`（`deal_cmd` 六步 → `set_action_parameter` 落参 → `do_action` 分派）；参数槽复用既有 `range_start/range_amount/s_output_fname`，新增 `s_data` 与 `recursive` 两个字段；动作值继续用**顺序整数**（与现表一致），不引入新框架 |
+| 代码最优化 | 全部 I/O 分块流式（64 KiB），无整文件常驻；`tail` 反向块扫描；查找用 `memchr+memcmp`（二进制安全）；SHA-256 流式 1 MiB；覆盖写走同目录临时文件 + 原子 rename；累加用 64 位 |
+| 不破坏旧命令 | 43 个旧动作词全部保留、行为不变（`exist` 仍返回 1 表示存在）；只修缺陷，不改协议 |
+
+## 2. 变更清单
+
+| 文件 | 行数 | 说明 |
+| --- | ---: | --- |
+| `src/file/fileMeta.h/.cpp` | 30 / 382 | `CfileMeta`：`stat`、`type`、`times`、`chmod`、`truncate`、`touch`、`du` |
+| `src/file/fileText.h/.cpp` | 33 / 364 | `CfileText`：`head`、`tail`、`wc`、`od`、`grep`、`cmp`、`find_bytes` |
+| `src/file/fileDir.h/.cpp` | 28 / 255 | `CfileDir`：`mkdir -p`、`rmdir`、`walk`、`tree`、`glob`、通配匹配 |
+| `src/file/fileHash.h/.cpp` | 23 / 225 | `CfileHash`：流式 SHA-256、`verify` |
+| `src/file/filePath.h/.cpp` | 27 / 253 | `CfilePath`：`basename`、`dirname`、`ext`、`join`、`normalize`、`realpath`、`temp` |
+| `src/file/file_action.h` | +32 | `FileAtcion` 追加 29 个枚举值 |
+| `src/file/file_action.i` | +73 | 29 个 HELP 宏 + 29 行动作表（锚点补 6 字段初始化） |
+| `src/file/file.h` | +11 | 引入 5 个 worker 头、`s_data`/`recursive`/`s_offset`/`s_size`/`s_time` 字段、`f_write_atomic` 声明 |
+| `src/file/file.cpp` | +442/−76 | 12 处修复 + 参数校验/默认值 + 29 个派发分支 + `f_write_atomic` + 原子 merge |
+| `winIwant/file/file/file.vcxproj` | +10 | 新 `.cpp`/`.h` 登记（MSVC 工程显式列文件；Makefile 用通配符无需改） |
+
+工程上仍保持"一包一个命令对象"：`Cfile` 是唯一实现 `deal_cmd` 的类，5 个 worker 只提供能力方法，符合仓库"包内三角色"约定。
+
+## 3. 新增命令（29 条）
+
+| 命令 | 语法（`file <cmd> ...`） | 作用 | 目录编号 | 主要优化条目 |
+| --- | --- | --- | --- | --- |
+| `write` | `write <FileName> <Text>` | 原子覆盖写 | C-012 | `O-121` `O-034` |
+| `append` | `append <FileName> <Text>` | 追加（不存在则创建） | C-014 | `O-012` `O-136` |
+| `truncate` | `truncate <FileName> <Size>` | 截断/扩展到指定长度 | C-016 | `O-174` |
+| `touch` | `touch <FileName>` | 创建空文件/刷新时间 | C-017 | `O-168` |
+| `stat` | `stat <Path>` | 类型、大小、时间、链接数、inode | C-041 | `O-061` `O-080` |
+| `type` | `type <Path>` | 类型判定（不跟随链接） | C-042 | `O-061` |
+| `times` | `times <Path> [UnixTime]` | 读/写时间戳 | C-045 | `O-103` |
+| `chmod` | `chmod <Path> <Mode>` | 权限（Windows 映射只读位） | C-046 | `O-168` |
+| `du` | `du <DirName>` | 目录占用汇总 | C-052 | `O-077` |
+| `head` | `head <FileName> [Lines]` | 前 N 行（流式） | C-002 | `O-001` `O-188` |
+| `tail` | `tail <FileName> [Lines]` | 后 N 行（反向块扫描） | C-003 | `O-001` |
+| `wc` | `wc <FileName>` | 行/词/字节 | C-004 | `O-001` |
+| `od` | `od <FileName> [Offset] [Length]` | 十六进制 + ASCII 转储 | C-006 | `O-229` |
+| `grep` | `grep <FileName> <Pattern>` | 二进制安全内容匹配 | C-074 | `O-030` `O-190` |
+| `mkdir` | `mkdir <DirName> [-p]` | 建目录，`-p` 递归 | C-055 | `O-077` |
+| `rmdir` | `rmdir <DirName>` | 删空目录 | C-056 | `O-077` |
+| `walk` | `walk <DirName>` | 递归路径列表 | C-057 | `O-082` |
+| `tree` | `tree <DirName>` | 树形展示 | C-054 | `O-082` |
+| `glob` | `glob <DirName> <Pattern>` | `*`/`?` 通配 | C-058 | `O-088` |
+| `sha256` | `sha256 <FileName>` | 流式 SHA-256 | C-086 | `O-147` `O-206` |
+| `verify` | `verify <FileName> <Hex>` | 摘要比对，失败退出 1 | C-089 | `O-147` |
+| `cmp` | `cmp <FileName1> <FileName2>` | 首差字节位置 | C-093 | `O-216` |
+| `realpath` | `realpath <Path>` | 绝对路径（解析链接） | C-067 | `O-100` |
+| `normalize` | `normalize <Path>` | `.`/`..`/分隔符归一 | C-065 | `O-100` |
+| `basename` | `basename <Path>` | 取文件名 | C-061 | — |
+| `dirname` | `dirname <Path>` | 取目录部分 | C-062 | — |
+| `ext` | `ext <Path>` | 取扩展名 | C-063 | — |
+| `join` | `join <DirName> <Name>` | 跨平台拼接 | C-064 | — |
+| `temp` | `temp <Path>` | 同目录临时名（含 pid+序号） | C-068 | `O-166` |
+
+未实现的 95 条见 `10-command-catalog.md`（`sort`/`zip`/`lock`/`shred`/`watch` 等），按目录的 P1–P3 继续。
+
+## 4. 修复的 12 处缺陷
+
+| # | 位置 | 修复前 | 修复后 | 对应条目 |
+| --- | --- | --- | --- | --- |
+| 1 | `Cfile::f_read` | 读不满仍按 `tellg()` 的 `len` 记账，未初始化堆区被当成数据 | 以 `gcount()` 为有效长度，只 `error++` 不改长度 | `O-002` `F-07` |
+| 2 | `Cfile::f_size()` | `size > 0` 时返回 `size-1`，比真实小 1 | 有缓冲区即返回 `size`，无则回退 `stat` | `O-018` |
+| 3 | `Cfile::cat` | 区间终点写成 `addr+size`，带 `start` 时显示到文件尾 | 终点改为 `addr+start+size`，并拒绝 `start>size` | `O-021` `F-21` |
+| 4 | `Cfile::cut` | 忽略 `f_read` 失败；`start>size` 返回 0 假成功；`fwrite` 不校验 | 失败返回 -1；边界统一裁剪；`fwrite` 结果不写即返回错 | `O-025` |
+| 5 | `Cfile::swap` | `size==-1` 时后续仍用 -1 计算 → 越界读 1 字节；`size>src.size` 不校验 | 先归一 `size`（默认整源、上限源/目标剩余），三段 `fwrite` 全校验 | `O-041` `F-03` |
+| 6 | `Cfile::checksum` | `unsigned int` 累加，>8.4 MB 全 0xFF 溢出为负；返回值兼作结果 | `unsigned long long` 累加，`0x%016llX` 输出，成功返回 0、失败 -1 | `O-141` `F-17` |
+| 7 | `Cfile::f_append` | 打开/写入失败仍返回 0 | 检查 `is_open`、`flush`、`good()`，失败关闭并返回 -1 | `O-012` `F-17` |
+| 8 | `Cfile::create` | `trunc` 打开失败返回 0；流不关闭 | 检查 `is_open`，成功后 `close`，失败 -1 | `O-124` |
+| 9 | `Cfile::merge` | 拼 `cat >` / `copy /B` 交给 `system()`：空格失败、命令注入、先截断输出 | 去掉 shell，1 MiB 分块流式写成目标文件，全路径校验 | `O-171` `O-132` `F-05` |
+| 10 | `Cfile::different` | 打印 `this->fname_left/right`（API 调用时为空指针） | 打印入参 `fname_left/fname_right` | `F-04` |
+| 11 | `Cfile::is_exist_func` | `*(cp-1)` 在 `cp==addr` 时越界读 | 增加 `cp==addr` 判断 | `F-10` |
+| 12 | `Cfile::f_find` | `strstr` 遇 `'\0'` 截断（二进制不安全）；空文件名 UB | 增加空指针校验；改用 `CfileText::find_bytes`（`memchr+memcmp`） | `O-030` `O-190` |
+
+另：新增 `Cfile::f_write_atomic`（同目录临时文件 → `fflush` → `_commit`/`fsync` → `MoveFileExA(MOVEFILE_WRITE_THROUGH)` / `rename`），供 `write` 使用；动作表锚点补全 6 字段初始化，消掉 `-Wmissing-field-initializers`。
+
+### 4.1 第二轮审查：C++ 语义、默认参数与平台边界
+
+第一轮"能跑"不等于"没有 bug"。按 C++ 的默认参数、隐式转换、栈/堆、32 位 `long`、Windows 重解析点逐项复查，**实测确认 4 个、静态确认 13 个**问题，全部给出根因并逐行修复：
+
+| # | 现象（或风险） | 根本原因 | 修复 |
+| --- | --- | --- | --- |
+| 1 | `merge m.txt m.txt` 把文件清空 | 先 `fopen(out,"wb")` 截断，而 out 同时是输入 | 先写同目录临时文件，成功后再 `rename` 覆盖；同时把 1 MiB 栈缓冲降到 64 KiB |
+| 2 | `chmod f abc` 退出 0 且文件变只读 | `strtol` 未检查 `endptr`，`"abc"` 解析成 0 → `chmod(0)` | 校验 `endptr` 与范围 `0..07777`，非法时打印错误并返回 -1 |
+| 3 | `touch` 在 Windows 上不刷新 mtime | `CreateFileA`+`CloseHandle` 不修改时间戳 | 打开 `FILE_WRITE_ATTRIBUTES` 后 `SetFileTime(now)` |
+| 4 | `walk` 遇到 junction 无限递归（实测栈溢出） | `FILE_ATTRIBUTE_DIRECTORY` 判断把重解析点当目录 | 重解析点只列出不递归（tree 标 `@`），并加深度上限 128；`du` 同样跳过 |
+| 5 | 潜在栈溢出 | `char buf[1<<20]` 正好等于 MSVC 默认 1 MB 栈 | 全部改 64 KiB 分块 |
+| 6 | >2 GiB 文件 `tail/od` 偏移错 | Windows `long` 是 32 位，`fseek/ftell` 截断 | `_fseeki64/_ftelli64`（Win）、`fseeko/ftello`（POSIX），偏移用 `long long` |
+| 7 | 真实工程可能编译失败 | `fileText.h` 用了 `std::vector`、`FILE*` 却没 include；真实 `object.h` 不含 `<vector>`，验证桩恰好含了，掩盖问题 | 头文件补 `<vector>/<stdio.h>`，`.cpp` 补 `<stdlib.h>` |
+| 8 | `truncate f -1` 可能收到 `SIZE_MAX` | `size_t` 默认参数 `-1` 与用户负值混用 | 显式写 `(size_t)-1`；CLI 层拒绝负数（实测已拒绝） |
+| 9 | 大文件 `truncate/od` 参数被截断 | 解析结果存 `long`（Win 32 位） | 新增 `size_t s_offset/s_size`、`long long s_time` 承载 64 位参数 |
+| 10 | `list/walk/tree/du/glob` 无参直接报帮助 | 沿用 `argc<3` 硬门槛，未按系统默认补参 | 默认 `"."`、`glob` 默认 `"*"`；`deal_cmd` 最小参数 3→2，其余动作仍强制给参 |
+| 11 | `head f 0` 打印 10 行 | 默认值与用户显式 0 混为一谈 | 只有"未提供"才用默认 10；显式 0 输出 0 行 |
+| 12 | 原子写不够"原子" | `fflush` 后直接 rename，掉电可能 0 字节 | 增加 `_commit/fsync` 与 `fclose` 返回值检查；临时名 `snprintf` 截断检查 |
+| 13 | `verify f <短hex>` 打印异常 | 未校验期望串长度，比较可能越过 NUL | 长度必须 64，否则直接报 FAIL 并给出实际长度 |
+| 14 | 超长路径下 `walk/glob/du` 结果错 | `snprintf` 截断返回值被忽略 | 检查返回值，超长条目跳过而不是使用截断路径 |
+| 15 | `printf("%s", NULL)` 未定义 | `find`/`find_relpace` 的 term 可能为空指针 | 打印前改 `term?term:""` |
+| 16 | 追加到新文件依赖实现细节 | `in\|out\|app` 对"文件不存在"的行为在标准里不保证 | 改为 `out\|app`，创建/追加语义明确 |
+| 17 | `rmdir` 的 `recursive` 分支是死代码且会删父目录 | 未被调用、语义危险 | 删除该参数与分支，CLI 只做"删空目录" |
+
+> 验证方式：先写探针脚本复现（merge 清空、chmod 改只读、touch 不生效、junction 递归），修复后同样探针复测；再把 12 条场景固化进 `smoke.ps1`，总数从 42 增至 **54**。
+
+### 4.2 CLI 出口码适配（cmd/batch 可检测）
+
+批量测试暴露了一个进程边界问题：失败路径的 `main_return_value` 是 `-1`，而 cmd 的 `if errorlevel` 按**有符号**比较，`-1` 检测不到（`errorlevel` 显示 -1，`if errorlevel 1` 为假）。修复：`file.cpp` 的 `FILE_TEST` 入口与验证壳 `main` 统一把负值映射为 `1`：
+
+```cpp
+ret = f.main_return_value;
+if (ret < 0) ret = 1;//process exit code must be 0..255 for cmd/bash
+return ret;
+```
+
+这是**进程边界**的适配，不动 `deal_cmd` 返回值（避免影响 `Object::dispatch_cmd` 的 `ret` 判断），也不动旧命令把结果值当退出码的既有语义。
+配套产物：`doc/file/file-class/demo/`（`file.exe` + `test_file.bat`），自测 **39/39 通过**，覆盖 29 条新命令与 12 处修复。
+
+### 4.3 第三轮安全审计（按“漏洞”标准复查）
+
+前两轮解决“能不能跑/算得对不对”，这一轮按**可被利用的缺陷**复查：临时文件、整数溢出、未检查的写、空指针读、无界内存。实测确认 6 个、代码审查确认 5 个，全部修复：
+
+| # | 漏洞/缺陷 | 根本原因 | 修复 |
+| --- | --- | --- | --- |
+| 1 | `compare m1 m2`（两个都不存在）输出 `==`、退出 0 | `f_read` 失败后 `addr=null, size=0`，两边 0 字节被判相等；`f_size` 的错误也没检查 | `compare` 检查 `f_size==(size_t)-1` 与 `addr==nullptr`；缺失文件返回 -1 |
+| 2 | `different` 同样把缺失文件判相等（真实构建还有空指针 `split_line` 崩溃风险） | 同上，`Cfile left(fname)` 构造失败未检查 | 构造后检查 `addr`，失败打印并返回 -1 |
+| 3 | `cut a.txt 9223372036854775800 100 out` **写出 5 字节并退出 5（假成功）** | 参数存进 `long`（Windows 32 位）被截断成负数，`start<0` 又被钳成 0 | `cut/cat/swap` 的 `start/size` 全程 `size_t`（新增 `s_offset/s_size`），用 `strtoll` 解析后校验范围 |
+| 4 | `swap` 大 `start` 被截断成 -1，输出错误但退出 0 | 同上，`size_t` 与 `long` 互转 | 签名改 `size_t`，越界打印错误并返回 -1 |
+| 5 | 原子写/`merge` 的临时名可预测（`<target>.tmp.<pid>`），`fopen("wb")` 会跟随预置链接 | 临时文件没有独占创建 | `file_temp_open()`：POSIX `open(O_CREAT\|O_EXCL,0600)`、Windows `CreateFileA(CREATE_NEW)`，冲突重试 1000 次 |
+| 6 | `cut` 忽略 `fwrite` 返回值 → 磁盘满/短写仍报成功 | 只 `fwrite` 不校验 | 校验 `usize != fwrite(...)`，失败打印并返回 -1 |
+| 7 | `f_read` 在 `tellg()` 失败时把 -1 当 `size_t`，可能触发巨大分配 | `size_t len=is.tellg()` | 先用 `std::streamoff` 判 `<0` |
+| 8 | `f_write`/`f_write_atomic` 允许 `addr=null,size>0` | 缺前置条件 | 参数校验，直接返回 -1 |
+| 9 | `times` 巨大时间导致 FILETIME 计算溢出；`truncate` 可传 >2^63-1；`chmod` worker 不校验范围 | 缺范围校验（CLI 有、worker 没有） | CLI 限制 `time ∈ [0,253402300799]`、`truncate ≤ 2^63-1`；worker 再校验一次（纵深防御） |
+| 10 | `normalize` 超过 255 段会**静默丢段**；拼接无显式边界检查 | `if(npart<255)` 静默丢弃；`out` 写入未判剩余空间 | 超限报 `too many path components`；每次拼接前检查 `used+tlen+2 < sizeof(out)` |
+| 11 | `grep` 对无换行大文件按整行缓冲，内存随文件增长 | `line` 无上限 | 单行显示上限 1 MiB，超出置 `line_cut` 并打印 `...` |
+
+> 验证：修复前用探针逐条复现（见 `ai/file-class/notes/` 的运行记录），修复后复测：缺失文件 `compare/different` 返回 1；`cut/swap/cat` 巨大偏移返回 1 且不写文件；`times` 超范围报错；`normalize` 300 段报错；`grep` 3 MB 无换行文件只占 1 MiB 行缓冲。
+> 回归：`smoke.ps1` 从 54 增至 **60/60**、`test_file.bat` **39/39**、Linux-musl 交叉编译 **6/6**。
+
+## 5. 性能与安全设计要点
+
+1. **无整文件常驻**：`head/tail/wc/od/grep/cmp/sha256` 全部 64 KiB–1 MiB 分块；`tail` 从文件尾反向按块找换行，复杂度 O(尾部字节)，不是 O(文件)。
+2. **二进制安全**：`grep` 与 `f_find` 用 `memchr` 定位首字节 + `memcmp` 比较，不再依赖 `'\0'`。
+3. **两遍 grep**：第一遍流式收集命中偏移（上限 10 万），第二遍单次顺序扫描把偏移映射到行号并打印整行，内存 O(1) 行缓冲。
+4. **原子写**：`write` 不直接 `fopen("wb")`，避免"截断后崩溃留半截"；临时名含 pid，失败清理。
+5. **64 位尺寸与累加**：`truncate/du/checksum/sha256` 全程 `unsigned long long`/`size_t`，不再用 `int` 承接字节数。
+6. **路径安全**：`walk/tree/glob` 显式跳过 `.`/`..`；`mkdir -p` 逐级创建并容忍已存在；`normalize` 处理盘符、UNC 前导、`.`/`..` 栈。
+
+## 6. 验证证据
+
+```text
+# 编译（真实 src/file + 最小桩，Zig 自带 clang/libc++）
+powershell -File ai/file-class/validation/build.ps1
+  → [build] ok ; -Wall -Wextra 0 warning
+
+# 端到端（真实 Cfile::deal_cmd）
+powershell -File ai/file-class/validation/smoke.ps1
+  → pass=54 fail=0
+
+# 第二轮探针（修复前后各跑一次）
+merge m.txt m.txt        → 修复前内容被清空；修复后保持 KEEP
+chmod c.txt abc         → 修复前退出 0 且变只读；修复后报错、属性不变
+times t.txt 1000000000 + touch → 修复前 mtime 停在 2001；修复后刷新为当前
+walk cycle（junction）   → 修复前无限递归栈溢出；修复后 2 行结束、不跟入
+
+# POSIX 分支静态编译（x86_64-linux-musl，仅编译不运行）
+python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DLINUX_OS=1 ...
+  → fileMeta/fileText/fileDir/fileHash/filePath/file 6/6 通过
+
+# 动作表一致性（枚举/表/参数/派发）
+python ai/file-class/tools/file_action_check.py
+  → enum values: 73 (none + 72) ; table rows: 72 ; impl references: 72 ; errors=0
+```
+
+`smoke.ps1` 的关键断言：`cat` 区间修复（`abcdef` 取 2,3 → `cde`）、`swap` 负 size（`0123456789`+`AB`@3 → `012AB56789`）、`merge` 文件名含空格与 `&` 仍正确、`merge` 输出=输入不丢数据、`checksum abc` → `0x0000000000000126`、`sha256("abc")` 标准向量、`grep` 命中行号、`mkdir -p` 嵌套、`walk/tree/glob`、`glob` 默认 `*`、`list/du` 默认 `.`、`normalize` 盘符、`realpath` 与 `Join-Path` 一致、`chmod` 非法模式被拒、`truncate -1`/`od -5` 被拒、`verify` 短摘要被拒、`head/tail 0` 输出为空、`times 0` 可设 epoch。
+
+验证壳的边界（必须知道）：`list/find/fr/replace/insert/crc/md5/different` 的依赖被桩替换，只验证派发不验证旧行为；只在 Windows 上跑过；未链接真实 `object.cpp`。详见 `ai/file-class/validation/README.md`。
+
+## 7. 风格符合性自检
+
+| 项 | 结论 |
+| --- | --- |
+| 缩进/花括号 | Tab；函数与代码块 Allman；单行 `if(...) return` 保留 |
+| 成员访问 | 全量 `this->`；类名 `C` + 名词；worker 名 `CfileMeta` 等 |
+| 文件布局 | `#ifndef X_H` 守卫 → 必要 include → `namespace n_x` → 类 → `using namespace` → `#endif` |
+| 平台宏 | `#if WINDOWS_OS` / `#if LINUX_OS`，无 `#ifdef`；Windows 用 ANSI Win32（与 `Cfile` 的 `fstream/char*` 路径一致） |
+| 动作层 | 枚举顺序值、`.i` 单表、HELP 宏、锚点、`FILE_ACTION_COUNT` 不变 |
+| 自测入口 | 每个新 `.cpp` 末尾 `//#define X_TEST 0//1` + `#if X_TEST int main()` |
+| 输出/错误 | `printf("Error:can not ...")` 句式沿用；成功静默、失败返回 -1 |
+
+## 8. 与 300 条优化、124 条命令目录的关系
+
+- 本次落地覆盖 `10-command-catalog.md` 的 **29/124** 条命令；P0 的 24 条里**能力已具备 21 条**（7 条新实现：`write`/`append`/`stat`/`mkdir`/`walk`/`grep`/`sha256`，14 条由既有命令承担），剩 3 条属破坏性语义调整（`add`→`append`、`grep-replace` 默认 dry-run、`create` 默认不清空），本次**未改旧语义**。
+- 修复对应 300 条中的 **13 条 P0**：`O-002` `O-012` `O-018` `O-021` `O-025` `O-030` `O-041` `O-121`（新增原子写）`O-141` `O-147` `O-171` `O-190` `O-216`。
+- 未改 `deal_cmd` 的返回语义（仍返回 0，退出码由 `main_return_value` 决定），避免影响 `Object::dispatch_cmd` 的 `ret` 判断；CLI 退出码链路保持现状。
+
+## 9. 局限与下一步
+
+1. **未在本机跑真实工程构建**：缺 Windows SDK 与 Linux 工具链；验证壳已证明 `src/file` 在 C++11 下可编译，但产品构建（MSVC `vcxproj` / g++ `Makefile`）仍需在具备环境的机器上跑一次。
+2. `#if LINUX_OS` 分支已用 `x86_64-linux-musl` 交叉**编译** 6/6 通过（`stat/chmod/truncate/utime/opendir/realpath` 等类型与头文件都过编译），但**未在 Linux 上运行**测试；建议在 Linux 上跑一次等价 smoke。
+3. 仍保留的既有问题：`FILE_ACTION_COUNT` 含锚点（循环在锚点处 break，实际无害）；43 个旧动作值仍是顺序整数而非 `BITn`；`object/` 的全局注册未涉及。
+4. 下一步建议：按 `10-command-catalog.md` 的 P1 继续（`sha1/sha512`、`split/unsplit`、`sort/uniq`、`tree` 增强、`newer/bigger`、`lock`），并把现有 42 条断言扩成"每命令 6 场景"的矩阵。

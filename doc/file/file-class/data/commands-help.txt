@@ -1,0 +1,279 @@
+usage: file <command> [options] [args]
+
+commands:
+
+  # 1 读取与显示
+  read <file> [--offset N] [--length N] [--encoding E]
+      (cat) 输出内容到 stdout；区间统一 `--offset/--length`
+  head <file> [-n N] [--bytes N]
+      前 N 行（默认 10）；`--bytes` 按字节
+  tail <file> [-n N] [--bytes N] [--follow]
+      后 N 行；`--follow` 轮询追加
+  wc <file> [--lines] [--words] [--bytes] [--chars]
+      计数；默认四项全出
+  nl <file> [--start N] [--width W] [--sep S]
+      加行号输出
+  od <file> [--offset N] [--length N] [--width 16] [--oct]
+      十六/八进制转储，带地址列
+  strings <file> [--min 4] [--encoding E]
+      提取连续可打印串
+  base64 <file> [-o OUT] [--wrap N]
+      Base64 编码
+  base64-decode <file> [-o OUT] [--strict]
+      (unbase64) Base64 解码；非法字符报错
+  tee <file> [--append] [--force]
+      同时写 stdout 与文件
+  follow <file> [--from-end] [--interval MS]
+      轮询式"持续看"，不依赖 OS 通知
+
+  # 2 写入与内容编辑
+  write <file> [--data S] [--from FILE] [-] [--force]
+      原子写；默认不覆盖已存在
+  create <file> [--force] [--perm 0644]
+      创建空文件；`--force` 才允许清空
+  append <file> [--data S] [--from FILE] [-]
+      追加；不存在则创建
+  add <file> ...
+      **语义变更**：改为 `append` 别名；旧"清空"行为由 `--legacy-add` 保留一版
+  truncate <file> <size> [--sparse]
+      截断/扩展到指定长度
+  touch <file>... [--mtime T] [--atime T] [--no-create]
+      创建空文件或更新时间戳
+  insert <in> <out> <data> <type> <where> <pos>
+      (ins) 插入（保留现有 6 参数语义）
+  replace <in> <out> <find> <rep> <type> [...]
+      (rp) 字面替换（保留现有语义）
+  sub <file> --pattern RE --replace S [--global] [-i] [-o OUT]
+      正则替换（按行），`--global` 全匹配
+  patch <file> <diff> [-o OUT] [--reverse] [--fuzz N]
+      应用 unified diff
+
+  # 3 复制、移动、删除、交换
+  copy <src> <dst> [-r] [--preserve] [--no-atomic] [--force]
+      (cp) 复制；`-r` 递归；`--preserve` 保留时间/权限
+  cut <src> <out> [--offset N] [--length N]
+      字节区间另存（不修改源）
+  move <src> <dst> [--force] [--no-clobber]
+      (mv) 移动/改名；跨卷自动复制+删除
+  rename <old> <new> [--force]
+      (rn) 同卷原子改名
+  remove <path>... [-r] [-f] [--dry-run]
+      (rm, delete, del) 删除；`-r` 递归；`-f` 不存在不报错
+  swap <src> <target> <offset> <size> [out]
+      (sw) 把 src 覆盖到 target 的指定区间，输出到 out
+  copytree <srcdir> <dstdir> [--include G] [--exclude G] [--preserve]
+      递归复制目录（保留空目录）
+  rmtree <dir> [--force] [--dry-run]
+      递归删除目录（默认需 `--force`）
+  update <src> <dst> [--recursive]
+      仅当目标更旧或缺失时复制
+  backup <file> [--suffix .bak] [--link]
+      备份；`--link` 用硬链接（O(1)）
+  restore <file> [--suffix .bak]
+      从备份恢复（原子替换）
+  sync <path>... [--dir]
+      刷盘：文件 `fsync` / 目录 `fsync`
+
+  # 4 合并、拆分与排序
+  merge <out> <in>... [--force]
+      (+) 顺序拼接为 out（无 shell、原子替换）
+  split <file> [--lines N] [--bytes N] [--prefix P] [--digits D]
+      拆分分片
+  unsplit <prefix> <out> [--sort {name,number}]
+      按命名规则合并分片
+  sort <file> [-k N] [-n] [-r] [-u] [--stable] [-o OUT]
+      行排序
+  uniq <file> [-c] [-d] [-u] [-o OUT]
+      相邻行去重/计数
+  interleave <a> <b> [-o OUT]
+      两文件按行交错
+  shuffle <file> [--seed N] [-o OUT]
+      行随机打乱（seed 可复现）
+
+  # 5 元数据与属性
+  stat <path>... [--field NAME]... [--json]
+      完整元数据：类型/大小/权限/属主/三个时间/inode/链接数
+  type <path>
+      类型判定：regular/dir/symlink/fifo/socket/device
+  size <file> [--json] [--apparent]
+      (sz) 字节大小（64 位）
+  exist <path>
+      (ex) 存在性；0 存在 / 2 不存在 / 3 无权限
+  times <path> [--set mtime=T] [--set atime=T] [--json]
+      读/写时间戳
+  chmod <mode> <path>... [-R]
+      权限（POSIX 八进制；Windows 映射只读）
+  chown <user>[:<group>] <path>... [-R]
+      属主（POSIX；Windows 返回 unsupported）
+  chgrp <group> <path>... [-R]
+      属组
+  attrs <path> [--set hidden=on] [--json]
+      文件属性（Windows 4 属性 / POSIX 摘要）
+  xattr <path> [--get N] [--set N=V] [--list] [--remove N]
+      扩展属性（含 Windows ADS）
+  links <path> [--list]
+      硬链接计数与指向
+  du <dir> [--depth N] [--apparent] [--json]
+      目录占用汇总
+
+  # 6 目录与遍历
+  list [dir] [--all] [--sort {name,size,time}] [--json] [--long]
+      (ls, dir, ll) 列目录；`--long` 等价 `ll`
+  tree [dir] [--depth N] [--size] [--json]
+      树形展示
+  mkdir <dir>... [-p] [--perm 0755]
+      建目录；`-p` 递归且已存在不报错
+  rmdir <dir>... [-p] [--force]
+      删空目录；`-p` 逐级删空父目录
+  walk <dir> [--include G] [--exclude G] [--type {f,d,l}] [--maxdepth N] [--json]
+      递归遍历并输出结构化路径
+  glob <pattern> [--root DIR] [--json]
+      通配展开（不递归，`*`/`?`/`[]`）
+  sync-dir <dir>
+      目录项落盘（POSIX `fsync(dir)`）
+  tempdir [--prefix P] [--keep]
+      创建 0700 临时目录并打印路径
+
+  # 7 路径与名称
+  basename <path> [--suffix S]
+      取文件名
+  dirname <path>
+      取目录部分
+  ext <path> [--set E]
+      扩展名读取/替换（只打印新名）
+  join <dir> <name>
+      跨平台拼接（分隔符归一）
+  normalize <path>
+      消去 `.`/`..`/重复分隔符
+  absolute <path>
+      转绝对路径（不解析链接）
+  realpath <path>
+      解析符号链接与 `..`（POSIX `realpath`）
+  temp [--prefix P] [--dir D]
+      生成同目录临时文件名（不创建）
+
+  # 8 链接
+  link <target> <linkpath>
+      硬链接（同卷）
+  symlink <target> <linkpath> [--dir]
+      符号链接；`--dir` 在 Windows 建 junction
+  readlink <link> [-f]
+      读链接目标；`-f` 递归解析
+  junction <target-dir> <linkpath>
+      Windows 目录联接（无管理员权限时降级 symlink）
+
+  # 9 查找与过滤
+  find <dir> <term> [--type {f,d}] [--maxdepth N]
+      (fd) 名字/术语匹配（保留现有语义）
+  grep <pattern> <file>... [-r] [-n] [-i] [--binary] [--max-count N] [--json]
+      内容匹配（只读）；`-r` 递归目录
+  grep-replace <dir> <term> <find> <target> [--dry-run]
+      (find_relpace, fr) 递归内容替换（原 `fr` 升级；默认 dry-run）
+  newer <dir> <time> [--older] [--json]
+      按时间过滤
+  bigger <dir> <size> [--smaller] [--json]
+      按大小过滤
+  empty <dir> [--files] [--dirs]
+      找空文件/空目录
+  count <pattern> <file> [-r]
+      匹配计数（只输出数字）
+  xargs <listfile> -- <command> [args...]
+      批量调用**内建命令**（不拼 shell）
+  locate <term> [--index FILE] [--rebuild]
+      基于索引的快速查找
+
+  # 10 校验与摘要
+  checksum <file>... [--json]
+      (chksum) 校验和（宽位累加，修 O-141）
+  crc <file> [--algo {crc32,crc32c}] [--json]
+      CRC 摘要
+  md5 <file> [--json]
+      MD5（打印弃用警告）
+  sha1 <file> [--json]
+      SHA-1（兼容用，不建议新用）
+  sha256 <file>... [--json]
+      SHA-256（推荐默认摘要）
+  sha512 <file> [--json]
+      SHA-512
+  blake2 <file> [--bits 256] [--json]
+      BLAKE2b（高速）
+  verify <file> --expect HEX [--algo NAME] [--manifest FILE]
+      与期望值/清单比对
+  hashtree <dir> [--algo sha256] [--json]
+      目录 Merkle 哈希树
+
+  # 11 比较与差分
+  compare <a> <b> [--json]
+      (fc) 内容是否相等（分块 memcmp）
+  different <a> <b> [--out FILE] [--json] [--max-edits N]
+      (diff) 行级差分（Myers）
+  cmp <a> <b> [--brief] [--offset N]
+      首差位置（字节级）
+  diffstat <diff> [--json]
+      差异统计（增/删/改行数）
+  bsdiff <old> <new> <patch>
+      二进制差分补丁生成
+  bspatch <old> <patch> <out>
+      二进制补丁应用
+  delta <basis> <target> --signature S 或 --apply P
+      rsync 式滚动哈希增量
+  merge3 <base> <ours> <theirs> [-o OUT] [--markers]
+      三方合并（冲突标记）
+
+  # 12 编码与换行
+  encoding <file> <from> <to> [-o OUT]
+      转码（UTF-8/UTF-16/GBK，iconv 语义）
+  bom <file> [-o OUT]
+      添加 BOM（按 `--encoding`）
+  strip-bom <file> [-o OUT]
+      去除 BOM
+  dos2unix <file> [-o OUT] [--keep-cr]
+      CRLF→LF
+  unix2dos <file> [-o OUT]
+      LF→CRLF
+  utf16 <file> [--be] [--to {utf8,utf16}] [-o OUT]
+      UTF-16 与 UTF-8 互转
+  check-encoding <file> [--expect E] [--json]
+      探测编码/非法字节位置
+  eol <file> [--set {lf,crlf}] [-o OUT]
+      统一行尾（`--set` 才改写）
+
+  # 13 归档与压缩
+  gzip <file> [-o OUT] [-k] [-1..-9]
+      Gzip 压缩
+  gunzip <file> [-o OUT]
+      Gzip 解压
+  zip <archive> <file>... [--exclude G]
+      打包（store/deflate）
+  unzip <archive> [-d DIR] [--filter G]
+      解包（含目录穿越防护）
+  tar <archive> <file>... [--format {ustar,pax}]
+      打包 tar
+  untar <archive> [-d DIR] [--filter G]
+      解包 tar
+  archive-list <archive> [--json]
+      列出归档成员/大小
+  archive-extract <archive> <member> [-o OUT]
+      按成员解包到指定位置
+
+  # 14 锁、安全、空间、监视、批量
+  lock <file> [--wait MS] [--exclusive] [--timeout S]
+      加锁（`flock`/`LockFileEx`）
+  unlock <file>
+      解锁
+  shred <file> [--passes 3] [--zero] [--remove]
+      多遍覆写 + 刷盘 + 可选删除（尽力而为）
+  encrypt <file> --key FILE [-o OUT] [--algo aes-256-gcm]
+      认证加密
+  decrypt <file> --key FILE [-o OUT]
+      解密并校验认证标签
+  sign <file> --key FILE [--algo {ed25519,sha256}]
+      分离签名
+  verify-sign <file> --sig FILE [--key FILE]
+      验签
+  df [path] [--json]
+      卷容量/可用空间（`statvfs`/`GetDiskFreeSpaceEx`）
+  watch <dir> [--events c,m,d] [--interval MS] [--json]
+      目录变更监视（inotify/ReadDirectoryChangesW，缺失时轮询降级）
+  batch <script> [--continue-on-error] [--json]
+      逐行执行内建命令（不拼 shell）
