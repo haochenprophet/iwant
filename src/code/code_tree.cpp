@@ -897,6 +897,31 @@ std::string Ccode_tree::to_json()
 	return out;
 }
 
+std::string Ccode_tree::to_json_hits(std::vector<int> &hits)
+{
+	std::string out = "{\"schema\":\"code_tree_hits/1\",\"hits\":[";
+	size_t i;
+
+	for (i = 0; i < hits.size(); ++i)
+	{
+		int index = hits[i];
+		if (i) out += ",";
+		out += "{\"index\":" + std::to_string((long long)index);
+		if (index >= 0 && index < (int)this->items.size())
+		{
+			CodeTreeItem &item = this->items[(size_t)index];
+			out += ",\"kind\":\""; json_escape(out, item.kind); out += "\"";
+			out += ",\"name\":\""; json_escape(out, item.name); out += "\"";
+			out += ",\"type\":\""; json_escape(out, item.type); out += "\"";
+			out += ",\"path\":\""; json_escape(out, this->path_of(index)); out += "\"";
+			out += ",\"line\":" + std::to_string((long long)item.line);
+		}
+		out += "}";
+	}
+	out += "]}";
+	return out;
+}
+
 int Ccode_tree::export_json(char *path)
 {
 	std::string text;

@@ -63,6 +63,7 @@ namespace n_code_tree {
 		int dump();
 		int stats();
 		std::string to_json();
+		std::string to_json_hits(std::vector<int> &hits);
 		int export_json(char *path);
 		size_t my_size() { return sizeof(Ccode_tree); }
 	private:

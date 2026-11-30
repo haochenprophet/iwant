@@ -938,6 +938,28 @@ $r = Run @('tree_find', $treeCpp, $kdb, 'Function', 'ad')
 Check 'tree find contains' ($r.Code -eq 0 -and $r.Out -match 'tree_find=ok matches=1 mode=contains') "$($r.Code) $($r.Out)"
 & python (Join-Path $repoRoot 'ai\code-package\tools\tree_stats_check.py') 2>&1 | Out-Null
 Check 'tree stats check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+$env:CODE_TREE_FIND_MAX = '1'
+$r = Run @('tree_find', $treeCpp, $kdb, 'Variable')
+Check 'tree find max' ($r.Code -eq 0 -and $r.Out -match 'tree_find=ok matches=1 mode=exact' -and $r.Out -match 'total=3') $r.Out
+Remove-Item Env:CODE_TREE_FIND_MAX -ErrorAction SilentlyContinue
+$hitsJson = Join-Path $env:TEMP ('hits_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$env:CODE_TREE_FIND_JSON = $hitsJson
+$r = Run @('tree_find', $treeCpp, $kdb, 'Function', 'add')
+Check 'tree find json ok' ($r.Code -eq 0 -and $r.Out -match 'tree_find_json=.*hits=1') $r.Out
+& python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); assert d.get('schema')=='code_tree_hits/1'; assert len(d['hits'])==1; assert d['hits'][0]['name']=='add'" $hitsJson 2>&1 | Out-Null
+Check 'tree find json valid' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+Remove-Item Env:CODE_TREE_FIND_JSON -ErrorAction SilentlyContinue
+Remove-Item $hitsJson -Force -ErrorAction SilentlyContinue
+$profileSql = Join-Path $env:TEMP ('profile_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+$treeProfileJson = Join-Path $env:TEMP ('tp_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$r = Run @('tree', $treeCpp, $kdb, 'cpp', $treeProfileJson)
+& python (Join-Path $repoRoot 'ai\code-package\tools\tree_profile_link.py') --json $treeProfileJson --package code --sql $profileSql 2>&1 | Out-Null
+Check 'tree profile link ok' ($LASTEXITCODE -eq 0 -and (Test-Path $profileSql)) "$LASTEXITCODE"
+$profileSqlText = Get-Content $profileSql -Raw
+Check 'tree profile link sql' ($profileSqlText -match "'code'" -and $profileSqlText -match 'tree_functions=1' -and $profileSqlText -match 'tree_variables=3') 'sql'
+& python (Join-Path $repoRoot 'ai\code-package\tools\tree_profile_check.py') 2>&1 | Out-Null
+Check 'tree profile check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+Remove-Item $profileSql, $treeProfileJson -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

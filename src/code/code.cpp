@@ -5,6 +5,7 @@
 #include "code_action.i"
 #endif
 #include "template/temp_def.h"
+#include <fstream>
 #include <stdlib.h>
 
 int Ccode::my_init(void *p)
@@ -430,6 +431,10 @@ int Ccode::tree_find_cmd()
 	std::string kind = this->s_mode;
 	std::string name = this->s_out;
 	const char *mode = "exact";
+	const char *max_env = nullptr;
+	const char *json_path = nullptr;
+	unsigned int total = 0;
+	long max_hits = 0;
 	size_t i;
 
 	tree.s_term = this->s_kdb;
@@ -446,14 +451,39 @@ int Ccode::tree_find_cmd()
 		printf("tree_find=none mode=%s kind=%s name=%s\n", mode, kind.c_str(), name.c_str());
 		return 1;
 	}
+	total = (unsigned int)hits.size();
+	max_env = getenv("CODE_TREE_FIND_MAX");
+	if (max_env && '\0' != max_env[0])
+	{
+		char *end = nullptr;
+		max_hits = strtol(max_env, &end, 10);
+		if (end != max_env && max_hits > 0 && hits.size() > (size_t)max_hits)
+			hits.resize((size_t)max_hits);
+	}
 	for (i = 0; i < hits.size(); ++i)
 	{
 		CodeTreeItem &item = tree.items[(size_t)hits[i]];
 		printf("tree_match index=%d path=%s line=%d type=%s\n", hits[i],
 			tree.path_of(hits[i]).c_str(), item.line, item.type.c_str());
 	}
-	printf("tree_find=ok matches=%u mode=%s kind=%s name=%s\n", (unsigned int)hits.size(), mode,
-		kind.c_str(), name.c_str());
+	json_path = getenv("CODE_TREE_FIND_JSON");
+	if (json_path && '\0' != json_path[0])
+	{
+		std::ofstream out;
+		std::string text = tree.to_json_hits(hits);
+
+		out.open(json_path, std::ios::binary);
+		if (!out.is_open())
+		{
+			printf("Error:can not create tree json:%s\n", json_path);
+			return -1;
+		}
+		out << text;
+		out.close();
+		printf("tree_find_json=%s hits=%u\n", json_path, (unsigned int)hits.size());
+	}
+	printf("tree_find=ok matches=%u mode=%s kind=%s name=%s total=%u\n", (unsigned int)hits.size(), mode,
+		kind.c_str(), name.c_str(), total);
 	return 0;
 }
 
