@@ -40,6 +40,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | `file` package session playbook (current numbers, defect taxonomy, verification) | `ai/kb/21-file-class-playbook.md` |
 | `file` package deep docs: framework, API, CLI, style, defects, literature, 300 optimizations, roadmap, ref impl, command catalog, implementation log, CLI reference, commit style | `doc/file/file-class/01…13-*.md` |
 | Loadable skill card | `ai/skills/iwant-file-class/SKILL.md` |
+| code database + multi-language code intelligence | `ai/kb/25-code-database-kb.md`; `doc/code-database/` (`01` audit, `02` schema, `code_v2.sql`, `code_v2_migrate.sql`, `03` package plan, `04` pipeline) |
 | Machine-readable data | `doc/file/file-class/data/*.json|csv` (regenerate, never hand-edit) |
 | Runnable self-test | `doc/file/file-class/demo/file.exe` + `test_file.bat` |
 
@@ -134,6 +135,7 @@ Before designing a new capability, read:
 | `ai/kb/22-iwant-thought-system.md` | handwritten 30-theory system + formula→code mapping + known theory/code gaps |
 | `ai/kb/23-thinking-code-blueprint.md` | concrete `src/think/` design (intent/goal/memory/feedback/halt) built on `Object` + `file` |
 | `ai/kb/24-package-worldview-map.md` | 101 packages as 造物/语词/语法/器官/名册 worlds; how to add a domain package |
+| `ai/kb/25-code-database-kb.md` | code DB + `src/code`: 31-table schema, 16-language pipeline, package refactor; DDL in `doc/code-database/` |
 
 Rules distilled from it:
 
@@ -146,3 +148,6 @@ Rules distilled from it:
 - Preserve the three-state return contract; never encode "success with a result value" in new code.
 - When a design cannot be backed by code yet (relation engine, Ctimetree, feedback), write the gap
   into `ai/kb/22` rather than inventing an implementation.
+- Database-backed features follow "data first, adapter second": schema/migration under
+  `doc/code-database/`, language keywords/templates in tables, C++ workers only execute. Never
+  hardcode a language's keywords or grammar in C++ when the `code` database can hold them.
