@@ -12,6 +12,9 @@ if (-not (Test-Path (Join-Path $deps 'ziglang'))) {
         -i https://pypi.tuna.tsinghua.edu.cn/simple --target $deps ziglang | Out-Null
 }
 $env:PYTHONPATH = $deps
+# isolate the compiler cache: other agent sessions also build with Zig concurrently
+$env:ZIG_GLOBAL_CACHE_DIR = Join-Path $env:TEMP 'iwant-zig-global-cache'
+$env:ZIG_LOCAL_CACHE_DIR = Join-Path $env:TEMP 'iwant-zig-local-cache'
 
 $keywordSources = Get-ChildItem (Join-Path $root 'src\keywords') -Filter *.cpp |
     Where-Object { $_.Name -ne 'keyword.cpp' } |

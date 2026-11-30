@@ -16,6 +16,8 @@ namespace n_keyword {
 		std::string name;
 		std::vector<std::string> params;
 		void *body;
+		Cvalue result;//last return value, independent per function
+		int call_count;
 	public:
 		Cfunction();
 		~Cfunction();

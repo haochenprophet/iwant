@@ -638,6 +638,8 @@ namespace n_keyword {
 		this->steps += child->steps;
 		child->output.clear();
 		delete child;
+		++f->call_count;
+		f->result = out;
 		return 0;
 	}
 }
