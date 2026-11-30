@@ -8,19 +8,33 @@
 
 namespace n_code_vcs {
 
-	//Ccode_vcs: content-addressed object store engine (git-like, Round 1 minimal subset).
+	struct code_vcs_ident;
+	struct code_vcs_commit;
+	struct code_vcs_tree_node;
+
+	//Ccode_vcs: content-addressed object store engine (git-like) + CLI worker.
 	//repository layout:
 	//  <repo>/.code/objects/<sha[0:2]>/<sha[2:]>  object raw bytes "<type> <size>\0<payload>"
 	//  <repo>/.code/refs/heads/<name>             ref file, text sha256 (64 lowercase hex)
 	//  <repo>/.code/HEAD                          "ref: refs/heads/master\n"
-	//  <repo>/.code/index                         text lines "<sha256> <path>"
-	//differences from git (Round 1, prototype to be re-reviewed against git semantics):
-	//  - object is stored uncompressed (no zlib), so it is not git object compatible;
-	//  - object id is SHA-256 (git uses SHA-1 by default), 64 hex chars;
-	//  - only blob objects, no tree/commit/tag; no add/commit; index is a flat text file
-	//    (not git index v2 with stat cache), refs are plain files (no reflog, no lock file).
-	//design assumptions: header is exactly "blob <decimal size>\\0" + payload bytes;
-	//single file limit 64 MiB; all hashing via CfileHash::sha256_hex on a temporary file.
+	//  <repo>/.code/index                         text lines "<sha256> <path>" (path uses '/')
+	//  <repo>/.code/logs/HEAD                     reflog: "<old> <new> <ident>[\t<subject>]"
+	//  <repo>/.code/logs/refs/heads/<name>        reflog of a branch
+	//object model (payload/oid level follows git sha256, storage does not):
+	//  - object = "<type> <decimal size>\0<payload>", oid = SHA-256 over those bytes;
+	//  - tree payload: per entry "<mode> <name>\0<raw 32-byte oid>", file mode "100644",
+	//    directory mode "40000"; entries ordered by git base_name_compare (a directory name
+	//    participates as "<name>/": "a.txt" < "a/" < "a0.txt");
+	//  - commit payload: "tree <oid>\n" + "parent <oid>\n" per parent
+	//    + "author <name> <email> <unix> <tz>\n" + "committer ...\n" + "\n" + message
+	//    (message gets exactly one trailing '\n'; an empty message ends at the blank line);
+	//  - identity/time priority: --author/--date argument > VCS_AUTHOR_NAME/EMAIL/DATE env >
+	//    "iwant <iwant@localhost> 1700000000 +0800"; the same value is used for author and
+	//    committer, so the same tree/parent/message/identity always produces the same oid.
+	//Round 2 scope: write-tree, add, commit (-m/-a, atomic ref lock+rename, reflog), log,
+	//cat-file for tree/commit. Not implemented: packfiles, checkout/merge, index v2/stat
+	//cache, executable-bit modes (always 100644), zlib object storage, .git interoperability,
+	//HEAD tree comparison in status.
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -39,24 +53,94 @@ namespace n_code_vcs {
 		int cmd_cat_file(std::vector<std::string> &args);
 		int cmd_rev_parse(std::vector<std::string> &args);
 		int cmd_status(std::vector<std::string> &args);
+		int cmd_write_tree(std::vector<std::string> &args);
+		int cmd_add(std::vector<std::string> &args);
+		int cmd_commit(std::vector<std::string> &args);
+		int cmd_log(std::vector<std::string> &args);
 		int cmd_help();
 	public://repository and ref helpers
 		bool find_repo();//search cwd and its parents for a .code directory
 		std::string object_path(const std::string &sha) const;
 		int resolve_rev(const std::string &rev, std::string &sha);
+		int read_head(std::string &ref_name, std::string &sha);//0 symbolic (unborn => sha empty), 1 detached, -1 error
+		int update_ref_atomic(const std::string &ref_name, const std::string &new_sha,
+			const std::string &old_sha, const std::string &ident_line, const std::string &message);
+		int append_reflog(const std::string &path, const std::string &old_sha,
+			const std::string &new_sha, const std::string &ident_line, const std::string &message);
 	public://object helpers
 		int read_file(const std::string &path, std::vector<unsigned char> &out, size_t max_size);
 		int read_text(const std::string &path, std::string &text, size_t max_size);
+		int build_object(const std::string &type, const std::vector<unsigned char> &payload,
+			std::vector<unsigned char> &object);
 		int build_blob(const std::vector<unsigned char> &payload, std::vector<unsigned char> &blob);
 		int hash_blob(const std::vector<unsigned char> &blob, std::string &sha);
 		int hash_file_blob(const std::string &path, std::string &sha);
+		int write_object(const std::string &type, const std::vector<unsigned char> &payload,
+			std::string &oid);
 		int store_object(const std::string &sha, const std::vector<unsigned char> &blob);
 		int read_object(const std::string &sha, std::vector<unsigned char> &blob);
-	public://status helpers
+		int read_object_any(const std::string &oid, std::string &type,
+			std::vector<unsigned char> &payload);
+	public://index, tree and work tree helpers
 		int load_index(std::map<std::string, std::string> &index);
+		int save_index(const std::map<std::string, std::string> &index);
+		int rel_from_root(const std::string &path, std::string &rel);
+		int add_file(const std::string &full, const std::string &rel,
+			std::map<std::string, std::string> &changes);
+		int add_path(const std::string &arg, std::map<std::string, std::string> &changes);
+		int walk_add(const std::string &dir, const std::string &rel, int depth,
+			std::map<std::string, std::string> &changes);
+		int build_index_tree(code_vcs_tree_node &root, size_t &files);
+		int write_tree_node(code_vcs_tree_node &node, size_t &trees, std::string &oid);
+		int write_index_tree(std::string &oid, size_t &files);
+	public://commit helpers
+		int read_ident(const std::string &author_arg, const std::string &date_arg,
+			code_vcs_ident &ident);
+		int build_commit_payload(const std::string &tree, const std::vector<std::string> &parents,
+			const code_vcs_ident &ident, const std::string &message,
+			std::vector<unsigned char> &payload);
+		int parse_commit(const std::string &oid, const std::vector<unsigned char> &payload,
+			code_vcs_commit &commit);
+	public://status helpers
 		int walk_status(const std::string &dir, const std::string &rel, int depth,
 			std::map<std::string, std::string> &index, std::map<std::string, std::string> &hits,
 			int &untracked, int &modified);
+	};
+
+	//one serialized tree entry (built then sorted before writing the tree object)
+	struct code_vcs_tree_entry
+	{
+		std::string mode;//"100644" regular file or "40000" directory
+		std::string name;//single path component
+		std::string oid;//64 hex object name of blob or subtree
+	};
+
+	//in-memory directory node: .code/index (flat) -> nested tree objects
+	struct code_vcs_tree_node
+	{
+		std::map<std::string, std::string> files;//name -> blob oid
+		std::map<std::string, code_vcs_tree_node> dirs;//name -> child node
+	};
+
+	//commit identity/time; the same value is written to author and committer lines
+	struct code_vcs_ident
+	{
+		std::string name;
+		std::string email;
+		long long date;//unix seconds
+		std::string tz;//"+0800"
+	};
+
+	//parsed commit object payload (only the fields log/show need)
+	struct code_vcs_commit
+	{
+		std::string oid;
+		std::string tree;
+		std::vector<std::string> parents;
+		std::string author_name;
+		std::string author_email;
+		long long author_date;
+		std::string subject;//first message line, no trailing CR/LF
 	};
 }
 

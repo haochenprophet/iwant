@@ -1,5 +1,6 @@
 #include "code_vcs.h"
 
+#include <algorithm>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,12 +20,18 @@
 #include <unistd.h>
 #endif
 
-#define CODE_VCS_MAX_FILE ((size_t)(64*1024*1024))//Round 1 single file limit
+#define CODE_VCS_MAX_FILE ((size_t)(64*1024*1024))//single object/file limit
 #define CODE_VCS_MAX_PATH 4096
 #define CODE_VCS_MAX_DEPTH 128
 #define CODE_VCS_MAX_HEADER 64
 #define CODE_VCS_MAX_REF 4096
+#define CODE_VCS_MAX_MESSAGE ((size_t)(1024*1024))//commit message limit
+#define CODE_VCS_MAX_DATE 253402300799LL//9999-12-31T23:59:59Z
 #define CODE_VCS_HEAD_DEFAULT "ref: refs/heads/master\n"
+#define CODE_VCS_ZERO_SHA \
+	"0000000000000000" "0000000000000000" "0000000000000000" "0000000000000000"//64 hex zeros
+#define CODE_VCS_COMMIT_USAGE \
+	"usage: commit -m <message> [--author <name <email>>] [--date \"<unix> <tz>\"] [-a]"
 
 #if WINDOWS_OS
 static const char code_vcs_sep = '\\';
@@ -223,6 +230,25 @@ static bool code_vcs_file_exists(const std::string &path)
 #endif
 }
 
+//is the path itself a symbolic link / reparse point (never staged or followed by add)
+static bool code_vcs_link_exists(const std::string &path)
+{
+	if (path.empty()) return false;
+#if WINDOWS_OS
+	{
+		DWORD attr = GetFileAttributesA(path.c_str());
+		if (attr == INVALID_FILE_ATTRIBUTES) return false;
+		return (attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+	}
+#else
+	{
+		struct stat st;
+		if (lstat(path.c_str(), &st) != 0) return false;
+		return S_ISLNK(st.st_mode) != 0;
+	}
+#endif
+}
+
 static int code_vcs_mkdir_one(const std::string &path)
 {
 #if WINDOWS_OS
@@ -363,6 +389,65 @@ static int code_vcs_write_file(const std::string &path, const void *data, size_t
 	return 0;
 }
 
+//flush + fsync/_commit a stream, used before atomic renames
+static int code_vcs_sync_stream(FILE *fp)
+{
+	if (fflush(fp) != 0) return -1;
+#if WINDOWS_OS
+	if (_commit(_fileno(fp)) != 0) return -1;
+#else
+	if (fsync(fileno(fp)) != 0) return -1;
+#endif
+	return 0;
+}
+
+//rename that replaces an existing target on both platforms
+static int code_vcs_rename_replace(const std::string &from, const std::string &to)
+{
+#if WINDOWS_OS
+	if (MoveFileExA(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING) != 0) return 0;
+	return -1;
+#else
+	return rename(from.c_str(), to.c_str());
+#endif
+}
+
+//write a whole text file through an exclusively created "<path>.lock" + atomic replace;
+//a leftover lock is a concurrency error (never auto-removed)
+static int code_vcs_write_file_locked(const std::string &path, const std::string &data)
+{
+	std::string lock_path = path + ".lock";
+	FILE *fp;
+
+	fp = fopen(lock_path.c_str(), "wbx");//"x" == O_CREAT|O_EXCL / CREATE_NEW
+	if (!fp)
+	{
+		code_vcs_error("path locked: " + lock_path);
+		return 1;
+	}
+	if (code_vcs_write_stream(fp, data.empty() ? nullptr : data.data(), data.size()) != 0 ||
+		code_vcs_sync_stream(fp) != 0)
+	{
+		code_vcs_error("can not write lock file: " + lock_path);
+		fclose(fp);
+		remove(lock_path.c_str());
+		return 1;
+	}
+	if (fclose(fp) != 0)
+	{
+		code_vcs_error("can not close lock file: " + lock_path);
+		remove(lock_path.c_str());
+		return 1;
+	}
+	if (code_vcs_rename_replace(lock_path, path) != 0)
+	{
+		code_vcs_error("can not rename lock file to: " + path);
+		remove(lock_path.c_str());
+		return 1;
+	}
+	return 0;
+}
+
 //create an exclusively opened temporary file in dir, "wbx" == O_CREAT|O_EXCL
 static int code_vcs_open_temp(const std::string &dir, const char *prefix, std::string &path, FILE **out)
 {
@@ -478,6 +563,241 @@ static int code_vcs_list_dir(const std::string &dir, std::vector<std::string> &n
 	return 0;
 }
 
+static int code_vcs_hex_value(char c)
+{
+	if (c >= '0' && c <= '9') return c - '0';
+	if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+	if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+	return -1;
+}
+
+//decode a hex object name into raw bytes (tree entries store the raw digest)
+static bool code_vcs_hex_to_bytes(const std::string &hex, std::vector<unsigned char> &bytes)
+{
+	size_t i;
+
+	bytes.clear();
+	if (hex.empty() || hex.size() % 2 != 0) return false;
+	bytes.reserve(hex.size() / 2);
+	for (i = 0; i < hex.size(); i += 2)
+	{
+		int hi = code_vcs_hex_value(hex[i]);
+		int lo = code_vcs_hex_value(hex[i + 1]);
+		if (hi < 0 || lo < 0) return false;
+		bytes.push_back((unsigned char)((hi << 4) | lo));
+	}
+	return true;
+}
+
+//git base_name_compare: raw name bytes, then end-of-name (or the virtual trailing '/' of a
+//directory) decides, so "a.txt" < "a/" < "a0.txt" holds for a directory named "a"
+static int code_vcs_base_name_compare(const std::string &a, bool a_dir,
+	const std::string &b, bool b_dir)
+{
+	size_t len = a.size() < b.size() ? a.size() : b.size();
+	unsigned char c1;
+	unsigned char c2;
+	int cmp;
+
+	if (len > 0)
+	{
+		cmp = memcmp(a.data(), b.data(), len);
+		if (cmp != 0) return cmp < 0 ? -1 : 1;
+	}
+	c1 = (a.size() > len) ? (unsigned char)a[len] : (unsigned char)0;
+	c2 = (b.size() > len) ? (unsigned char)b[len] : (unsigned char)0;
+	if (c1 == 0 && a_dir) c1 = (unsigned char)'/';
+	if (c2 == 0 && b_dir) c2 = (unsigned char)'/';
+	if (c1 < c2) return -1;
+	if (c1 > c2) return 1;
+	return 0;
+}
+
+static bool code_vcs_tree_entry_less(const code_vcs_tree_entry &a, const code_vcs_tree_entry &b)
+{
+	return code_vcs_base_name_compare(a.name, a.mode == "40000",
+		b.name, b.mode == "40000") < 0;
+}
+
+//validate a work-tree relative path that goes into .code/index (separator is always '/')
+static bool code_vcs_path_split(const std::string &path, std::vector<std::string> &parts)
+{
+	size_t i = 0;
+	size_t total = 0;
+
+	parts.clear();
+	if (path.empty() || path.size() > CODE_VCS_MAX_PATH) return false;
+	while (i <= path.size())
+	{
+		size_t j = i;
+		size_t k;
+		size_t len;
+
+		while (j < path.size() && path[j] != '/') ++j;
+		len = j - i;
+		if (len == 0 || len > 255) return false;
+		if (len == 1 && path[i] == '.') return false;
+		if (len == 2 && path[i] == '.' && path[i + 1] == '.') return false;
+		for (k = i; k < j; ++k)
+		{
+			unsigned char c = (unsigned char)path[k];
+			if (c < 0x20 || c == 0x7f) return false;
+		}
+		parts.push_back(path.substr(i, len));
+		total += len + 1;
+		if (j >= path.size()) break;
+		i = j + 1;
+	}
+	if (parts.size() > CODE_VCS_MAX_DEPTH || total > CODE_VCS_MAX_PATH) return false;
+	return true;
+}
+
+//first line of a text, trailing CR removed
+static std::string code_vcs_first_line(const std::string &text)
+{
+	size_t end = text.find('\n');
+	std::string line = (end == std::string::npos) ? text : text.substr(0, end);
+
+	if (!line.empty() && line[line.size() - 1] == '\r') line.erase(line.size() - 1);
+	return line;
+}
+
+//strip trailing CR/LF before a commit message gets its single trailing '\n'
+static void code_vcs_strip_trailing_newlines(std::string &text)
+{
+	while (!text.empty() && (text[text.size() - 1] == '\n' || text[text.size() - 1] == '\r'))
+	{
+		text.erase(text.size() - 1);
+	}
+}
+
+static bool code_vcs_is_valid_ref_name(const std::string &name)
+{
+	size_t i;
+
+	if (name.size() < 6 || name.size() > CODE_VCS_MAX_REF - 32) return false;
+	if (name.compare(0, 5, "refs/") != 0) return false;
+	if (name[name.size() - 1] == '/' || name[name.size() - 1] == '.') return false;
+	if (name.find("..") != std::string::npos || name.find("//") != std::string::npos) return false;
+	for (i = 0; i < name.size(); ++i)
+	{
+		unsigned char c = (unsigned char)name[i];
+		if (c < 0x20 || c == 0x7f) return false;
+		if (c == ' ' || c == '~' || c == '^' || c == ':' || c == '?' ||
+			c == '*' || c == '[' || c == '\\') return false;
+	}
+	if (name.size() >= 5 && name.compare(name.size() - 5, 5, ".lock") == 0) return false;
+	return true;
+}
+
+static bool code_vcs_is_valid_tz(const std::string &tz)
+{
+	size_t i;
+
+	if (tz.size() != 5) return false;
+	if (tz[0] != '+' && tz[0] != '-') return false;
+	for (i = 1; i < tz.size(); ++i)
+	{
+		if (tz[i] < '0' || tz[i] > '9') return false;
+	}
+	if (atoi(tz.substr(1, 2).c_str()) > 23) return false;
+	if (atoi(tz.substr(3, 2).c_str()) > 59) return false;
+	return true;
+}
+
+//parse "<unix> <tz>"; a missing timezone falls back to "+0000"
+static bool code_vcs_parse_date_text(const std::string &text, long long &date, std::string &tz)
+{
+	std::string value = text;
+	std::string zone = "+0000";
+	size_t sp;
+	unsigned long long seconds = 0;
+
+	code_vcs_trim(value);
+	if (value.empty()) return false;
+	sp = value.find_first_of(" \t");
+	if (sp != std::string::npos)
+	{
+		std::string rest = value.substr(sp + 1);
+		value = value.substr(0, sp);
+		code_vcs_trim(value);
+		code_vcs_trim(rest);
+		if (rest.empty()) return false;
+		zone = rest;
+	}
+	if (!code_vcs_parse_u64_dec(value, seconds)) return false;
+	if (seconds > (unsigned long long)CODE_VCS_MAX_DATE) return false;
+	if (!code_vcs_is_valid_tz(zone)) return false;
+	date = (long long)seconds;
+	tz = zone;
+	return true;
+}
+
+//parse git ident text "<name> <email> <unix> <tz>"
+static bool code_vcs_parse_ident_line(const std::string &text, std::string &name,
+	std::string &email, long long &date, std::string &tz)
+{
+	size_t lt = text.find(" <");
+	size_t gt;
+	std::string rest;
+
+	if (lt == std::string::npos) return false;
+	gt = text.find("> ", lt + 2);
+	if (gt == std::string::npos) return false;
+	name = text.substr(0, lt);
+	email = text.substr(lt + 2, gt - lt - 2);
+	rest = text.substr(gt + 2);
+	if (name.empty() || email.empty()) return false;
+	return code_vcs_parse_date_text(rest, date, tz);
+}
+
+//format "<name> <email> <unix> <tz>", used for author/committer/reflog ident
+static std::string code_vcs_ident_text(const code_vcs_ident &ident)
+{
+	char date[32];
+
+	snprintf(date, sizeof(date), "%lld", ident.date);
+	return ident.name + " <" + ident.email + "> " + date + " " + ident.tz;
+}
+
+static bool code_vcs_is_valid_ident_text(const std::string &text)
+{
+	size_t i;
+
+	if (text.empty() || text.size() > 256) return false;
+	for (i = 0; i < text.size(); ++i)
+	{
+		unsigned char c = (unsigned char)text[i];
+		if (c < 0x20 || c == 0x7f) return false;
+		if (c == '<' || c == '>') return false;
+	}
+	return true;
+}
+
+//accept "Name <email>" or a bare name (email then comes from env/default)
+static bool code_vcs_parse_author_arg(const std::string &text, std::string &name,
+	std::string &email)
+{
+	size_t lt = text.find('<');
+	size_t gt;
+
+	name.clear();
+	email.clear();
+	if (lt == std::string::npos)
+	{
+		name = text;
+		code_vcs_trim(name);
+		return !name.empty();
+	}
+	gt = text.find('>', lt + 1);
+	if (gt == std::string::npos || gt + 1 != text.size()) return false;
+	email = text.substr(lt + 1, gt - lt - 1);
+	name = text.substr(0, lt);
+	code_vcs_trim(name);
+	code_vcs_trim(email);
+	return !name.empty() && !email.empty();
+}
+
 int Ccode_vcs::my_init(void *p)
 {
 	(void)p;
@@ -523,6 +843,10 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "cat-file") ret = this->cmd_cat_file(args);
 		else if (cmd == "rev-parse") ret = this->cmd_rev_parse(args);
 		else if (cmd == "status") ret = this->cmd_status(args);
+		else if (cmd == "write-tree") ret = this->cmd_write_tree(args);
+		else if (cmd == "add") ret = this->cmd_add(args);
+		else if (cmd == "commit") ret = this->cmd_commit(args);
+		else if (cmd == "log") ret = this->cmd_log(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
 		else
 		{
@@ -544,6 +868,10 @@ int Ccode_vcs::cmd_help()
 	printf("  cat-file -p <sha>       print object payload to stdout (meta goes to stderr)\n");
 	printf("  rev-parse <rev>         resolve HEAD | refs/heads/<name> | <name>\n");
 	printf("  status [--short]        compare work tree files with .code/index\n");
+	printf("  add <path>...           hash blobs and stage them in .code/index\n");
+	printf("  write-tree              build and write tree objects from the index\n");
+	printf("  commit -m <msg> [-a]    write-tree + commit object + update refs/heads/master\n");
+	printf("  log                     walk the commit history from HEAD\n");
 	printf("  help                    print this help\n");
 	return 0;
 }
@@ -681,21 +1009,37 @@ int Ccode_vcs::read_text(const std::string &path, std::string &text, size_t max_
 	return 0;
 }
 
-int Ccode_vcs::build_blob(const std::vector<unsigned char> &payload, std::vector<unsigned char> &blob)
+int Ccode_vcs::build_object(const std::string &type, const std::vector<unsigned char> &payload,
+	std::vector<unsigned char> &object)
 {
 	char header[CODE_VCS_MAX_HEADER];
 	int n;
 	size_t size;
 
-	n = snprintf(header, sizeof(header), "blob %llu", (unsigned long long)payload.size());
-	if (n < 0 || (size_t)n >= sizeof(header)) return -1;
+	if (type.empty() || type.size() > 16)
+	{
+		code_vcs_error("invalid object type: " + type);
+		return 1;
+	}
+	if (payload.size() > CODE_VCS_MAX_FILE)
+	{
+		code_vcs_error("object payload too large (max 64 MiB)");
+		return 1;
+	}
+	n = snprintf(header, sizeof(header), "%s %llu", type.c_str(), (unsigned long long)payload.size());
+	if (n < 0 || (size_t)n >= sizeof(header)) return 1;
 	size = (size_t)n + 1;
-	blob.clear();
-	blob.reserve(size + payload.size());
-	blob.insert(blob.end(), header, header + n);
-	blob.push_back((unsigned char)0);
-	blob.insert(blob.end(), payload.begin(), payload.end());
+	object.clear();
+	object.reserve(size + payload.size());
+	object.insert(object.end(), header, header + n);
+	object.push_back((unsigned char)0);
+	object.insert(object.end(), payload.begin(), payload.end());
 	return 0;
+}
+
+int Ccode_vcs::build_blob(const std::vector<unsigned char> &payload, std::vector<unsigned char> &blob)
+{
+	return this->build_object("blob", payload, blob);
 }
 
 int Ccode_vcs::hash_blob(const std::vector<unsigned char> &blob, std::string &sha)
@@ -766,6 +1110,22 @@ int Ccode_vcs::hash_file_blob(const std::string &path, std::string &sha)
 	if (ret != 0) return ret;
 	if (this->build_blob(payload, blob) != 0) return -1;
 	return this->hash_blob(blob, sha);
+}
+
+int Ccode_vcs::write_object(const std::string &type, const std::vector<unsigned char> &payload,
+	std::string &oid)
+{
+	std::vector<unsigned char> object;
+
+	oid.clear();
+	if (this->repo_dir.empty())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (this->build_object(type, payload, object) != 0) return 1;
+	if (this->hash_blob(object, oid) != 0) return 1;
+	return this->store_object(oid, object);
 }
 
 int Ccode_vcs::store_object(const std::string &sha, const std::vector<unsigned char> &blob)
@@ -845,6 +1205,27 @@ int Ccode_vcs::read_object(const std::string &sha, std::vector<unsigned char> &b
 	return 0;
 }
 
+int Ccode_vcs::read_object_any(const std::string &oid, std::string &type,
+	std::vector<unsigned char> &payload)
+{
+	std::vector<unsigned char> object;
+	unsigned long long payload_size = 0;
+	size_t offset = 0;
+	size_t size;
+
+	type.clear();
+	payload.clear();
+	if (this->read_object(oid, object) != 0) return 1;
+	if (code_vcs_parse_header(object, type, payload_size, offset) != 0)
+	{
+		code_vcs_error("corrupt object: " + oid);
+		return 1;
+	}
+	size = (size_t)payload_size;
+	if (size > 0) payload.assign(&object[offset], &object[offset] + size);
+	return 0;
+}
+
 int Ccode_vcs::cmd_hash_object(std::vector<std::string> &args)
 {
 	int write_object = 0;
@@ -908,6 +1289,7 @@ int Ccode_vcs::cmd_hash_object(std::vector<std::string> &args)
 int Ccode_vcs::cmd_cat_file(std::vector<std::string> &args)
 {
 	const char *mode = nullptr;
+	std::string rev;
 	std::string sha;
 	std::vector<unsigned char> blob;
 	std::string type;
@@ -924,14 +1306,14 @@ int Ccode_vcs::cmd_cat_file(std::vector<std::string> &args)
 			code_vcs_error("unknown option: " + args[i]);
 			return 1;
 		}
-		else if (sha.empty()) sha = args[i];
+		else if (rev.empty()) rev = args[i];
 		else
 		{
 			code_vcs_error("usage: cat-file -t|-p <sha>");
 			return 1;
 		}
 	}
-	if (!mode || sha.empty())
+	if (!mode || rev.empty())
 	{
 		code_vcs_error("usage: cat-file -t|-p <sha>");
 		return 1;
@@ -941,7 +1323,15 @@ int Ccode_vcs::cmd_cat_file(std::vector<std::string> &args)
 		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
 		return 1;
 	}
-	sha = code_vcs_lower(sha);
+	if (code_vcs_is_sha(rev))
+	{
+		sha = code_vcs_lower(rev);
+	}
+	else if (this->resolve_rev(rev, sha) != 0)
+	{
+		code_vcs_error("unknown revision: " + rev);
+		return 1;
+	}
 	if (this->read_object(sha, blob) != 0) return 1;
 	if (code_vcs_parse_header(blob, type, payload_size, offset) != 0)
 	{
@@ -1018,12 +1408,179 @@ int Ccode_vcs::resolve_rev(const std::string &rev, std::string &sha)
 	}
 	else
 	{
-		return -1;//only refs/... and short head names are supported in Round 1
+		return -1;//only refs/... and short head names are supported
 	}
 	if (this->read_text(ref_path, text, CODE_VCS_MAX_REF) != 0) return -1;
 	code_vcs_trim(text);
 	if (!code_vcs_is_sha(text)) return -1;
 	sha = code_vcs_lower(text);
+	return 0;
+}
+
+int Ccode_vcs::read_head(std::string &ref_name, std::string &sha)
+{
+	std::string text;
+	std::string path = code_vcs_join(this->repo_dir, "HEAD");
+	std::string ref_path;
+
+	ref_name.clear();
+	sha.clear();
+	if (this->read_text(path, text, CODE_VCS_MAX_REF) != 0)
+	{
+		code_vcs_error("can not read HEAD: " + path);
+		return -1;
+	}
+	code_vcs_trim(text);
+	if (text.size() >= 4 && text.compare(0, 4, "ref:") == 0)
+	{
+		ref_name = text.substr(4);
+		code_vcs_trim(ref_name);
+		if (!code_vcs_is_valid_ref_name(ref_name))
+		{
+			code_vcs_error("invalid HEAD ref: " + ref_name);
+			return -1;
+		}
+		ref_path = code_vcs_join(this->repo_dir, ref_name);
+		if (!code_vcs_file_exists(ref_path)) return 0;//unborn branch: no parent yet
+		if (this->read_text(ref_path, text, CODE_VCS_MAX_REF) != 0)
+		{
+			code_vcs_error("can not read ref: " + ref_name);
+			return -1;
+		}
+		code_vcs_trim(text);
+		if (!code_vcs_is_sha(text))
+		{
+			code_vcs_error("invalid ref value: " + ref_name);
+			return -1;
+		}
+		sha = code_vcs_lower(text);
+		return 0;
+	}
+	if (!code_vcs_is_sha(text))
+	{
+		code_vcs_error("invalid HEAD: " + path);
+		return -1;
+	}
+	sha = code_vcs_lower(text);
+	return 1;//detached HEAD
+}
+
+int Ccode_vcs::append_reflog(const std::string &path, const std::string &old_sha,
+	const std::string &new_sha, const std::string &ident_line, const std::string &message)
+{
+	std::string parent = code_vcs_parent(path);
+	std::string old_value = old_sha.empty() ? std::string(CODE_VCS_ZERO_SHA) : old_sha;
+	std::string subject = code_vcs_first_line(message);
+	std::string line = old_value + " " + new_sha + " " + ident_line;
+	FILE *fp;
+
+	if (!subject.empty())
+	{
+		line += "\t";
+		line += subject;
+	}
+	line += "\n";
+	if (!parent.empty() && code_vcs_make_dirs(parent) != 0)
+	{
+		code_vcs_error("can not create reflog directory: " + parent);
+		return 1;
+	}
+	fp = fopen(path.c_str(), "ab");
+	if (!fp)
+	{
+		code_vcs_error("can not open reflog: " + path);
+		return 1;
+	}
+	if (code_vcs_write_stream(fp, line.data(), line.size()) != 0 ||
+		code_vcs_sync_stream(fp) != 0)
+	{
+		code_vcs_error("can not write reflog: " + path);
+		fclose(fp);
+		return 1;
+	}
+	if (fclose(fp) != 0)
+	{
+		code_vcs_error("can not close reflog: " + path);
+		return 1;
+	}
+	return 0;
+}
+
+int Ccode_vcs::update_ref_atomic(const std::string &ref_name, const std::string &new_sha,
+	const std::string &old_sha, const std::string &ident_line, const std::string &message)
+{
+	std::string path;
+	std::string parent;
+	std::string lock_path;
+	std::string text;
+	FILE *fp;
+
+	if (!code_vcs_is_sha(new_sha))
+	{
+		code_vcs_error("invalid ref value: " + new_sha);
+		return 1;
+	}
+	if (ref_name == "HEAD")
+	{
+		path = code_vcs_join(this->repo_dir, "HEAD");
+	}
+	else
+	{
+		if (!code_vcs_is_valid_ref_name(ref_name))
+		{
+			code_vcs_error("invalid ref name: " + ref_name);
+			return 1;
+		}
+		path = code_vcs_join(this->repo_dir, ref_name);
+	}
+	parent = code_vcs_parent(path);
+	if (!parent.empty() && code_vcs_make_dirs(parent) != 0)
+	{
+		code_vcs_error("can not create ref directory: " + parent);
+		return 1;
+	}
+	lock_path = path + ".lock";
+	fp = fopen(lock_path.c_str(), "wbx");//lock: O_CREAT|O_EXCL / CREATE_NEW
+	if (!fp)
+	{
+		code_vcs_error("ref locked: " + ref_name);
+		return 1;
+	}
+	text = new_sha + "\n";
+	if (code_vcs_write_stream(fp, text.data(), text.size()) != 0 ||
+		code_vcs_sync_stream(fp) != 0)
+	{
+		code_vcs_error("can not write ref lock: " + lock_path);
+		fclose(fp);
+		remove(lock_path.c_str());
+		return 1;
+	}
+	if (fclose(fp) != 0)
+	{
+		code_vcs_error("can not close ref lock: " + lock_path);
+		remove(lock_path.c_str());
+		return 1;
+	}
+	//reflogs are appended before the rename: a failure leaves the old ref value in place
+	if (this->append_reflog(code_vcs_join(this->repo_dir, "logs/HEAD"),
+		old_sha, new_sha, ident_line, message) != 0)
+	{
+		remove(lock_path.c_str());
+		return 1;
+	}
+	if (ref_name != "HEAD" &&
+		this->append_reflog(code_vcs_join(this->repo_dir, code_vcs_join("logs", ref_name)),
+			old_sha, new_sha, ident_line, message) != 0)
+	{
+		remove(lock_path.c_str());
+		return 1;
+	}
+	if (code_vcs_rename_replace(lock_path, path) != 0)
+	{
+		code_vcs_error("can not rename ref lock to: " + path);
+		remove(lock_path.c_str());
+		return 1;
+	}
 	return 0;
 }
 
@@ -1097,6 +1654,720 @@ int Ccode_vcs::load_index(std::map<std::string, std::string> &index)
 		}
 		index[line.substr(sp + 1)] = code_vcs_lower(line.substr(0, sp));
 	}
+	return 0;
+}
+
+int Ccode_vcs::save_index(const std::map<std::string, std::string> &index)
+{
+	std::string text;
+	std::map<std::string, std::string>::const_iterator it;
+	std::vector<std::string> parts;
+
+	for (it = index.begin(); it != index.end(); ++it)
+	{
+		if (!code_vcs_is_sha(it->second))
+		{
+			code_vcs_error("invalid index object name: " + it->second);
+			return 1;
+		}
+		if (!code_vcs_path_split(it->first, parts))
+		{
+			code_vcs_error("invalid index path: " + it->first);
+			return 1;
+		}
+		text += it->second;
+		text += ' ';
+		text += it->first;
+		text += '\n';
+	}
+	return code_vcs_write_file_locked(code_vcs_join(this->repo_dir, "index"), text);
+}
+
+int Ccode_vcs::rel_from_root(const std::string &path, std::string &rel)
+{
+	std::string full = code_vcs_normalize(path);
+	std::string root = code_vcs_normalize(this->repo_root);
+	size_t root_len = root.size();
+	size_t i;
+	bool same = true;
+
+	rel.clear();
+	if (full.empty() || root.empty() || full.size() < root_len) return -1;
+#if WINDOWS_OS
+	for (i = 0; i < root_len; ++i)
+	{
+		char a = full[i];
+		char b = root[i];
+		if (a >= 'A' && a <= 'Z') a = (char)(a - 'A' + 'a');
+		if (b >= 'A' && b <= 'Z') b = (char)(b - 'A' + 'a');
+		if (a != b)
+		{
+			same = false;
+			break;
+		}
+	}
+#else
+	if (root_len > 0 && full.compare(0, root_len, root) != 0) same = false;
+#endif
+	if (!same) return -1;
+	if (full.size() > root_len)
+	{
+		if (!code_vcs_is_sep(full[root_len])) return -1;
+		rel = full.substr(root_len + 1);
+	}
+	for (i = 0; i < rel.size(); ++i)
+	{
+		if (code_vcs_is_sep(rel[i])) rel[i] = '/';
+	}
+	while (!rel.empty() && rel[rel.size() - 1] == '/') rel.erase(rel.size() - 1);
+	if (rel.size() > CODE_VCS_MAX_PATH) return -1;
+	return 0;
+}
+
+int Ccode_vcs::add_file(const std::string &full, const std::string &rel,
+	std::map<std::string, std::string> &changes)
+{
+	std::vector<std::string> parts;
+	std::vector<unsigned char> payload;
+	std::vector<unsigned char> blob;
+	std::string sha;
+	int ret;
+
+	if (!code_vcs_path_split(rel, parts))
+	{
+		code_vcs_error("invalid index path: " + rel);
+		return 1;
+	}
+	if (code_vcs_link_exists(full))
+	{
+		code_vcs_error("can not add symbolic link: " + rel);
+		return 1;
+	}
+	ret = this->read_file(full, payload, CODE_VCS_MAX_FILE);
+	if (ret == 1)
+	{
+		code_vcs_error("file too large (max 64 MiB): " + rel);
+		return 1;
+	}
+	if (ret != 0)
+	{
+		code_vcs_error("can not read file: " + rel);
+		return 1;
+	}
+	if (this->build_object("blob", payload, blob) != 0 || this->hash_blob(blob, sha) != 0) return 1;
+	if (this->store_object(sha, blob) != 0) return 1;
+	changes[rel] = sha;
+	return 0;
+}
+
+int Ccode_vcs::walk_add(const std::string &dir, const std::string &rel, int depth,
+	std::map<std::string, std::string> &changes)
+{
+	std::vector<std::string> names;
+	std::vector<int> is_dir;
+	size_t i;
+
+	if (depth > CODE_VCS_MAX_DEPTH)
+	{
+		code_vcs_error("directory too deep: " + dir);
+		return 1;
+	}
+	if (code_vcs_list_dir(dir, names, is_dir) != 0)
+	{
+		code_vcs_error("can not open directory: " + dir);
+		return 1;
+	}
+	for (i = 0; i < names.size(); ++i)
+	{
+		std::string child_rel = rel.empty() ? names[i] : rel + "/" + names[i];
+		std::string full = code_vcs_join(dir, names[i]);
+
+		if (rel.empty() && depth == 0 && names[i] == ".code") continue;//never stage the repository
+		if (full.size() > CODE_VCS_MAX_PATH)
+		{
+			code_vcs_error("path too long: " + child_rel);
+			return 1;
+		}
+		if (is_dir[i])
+		{
+			if (this->walk_add(full, child_rel, depth + 1, changes) != 0) return 1;
+		}
+		else if (this->add_file(full, child_rel, changes) != 0) return 1;
+	}
+	return 0;
+}
+
+int Ccode_vcs::add_path(const std::string &arg, std::map<std::string, std::string> &changes)
+{
+	std::string full;
+	std::string rel;
+	bool is_dir;
+	int ret;
+
+	if (arg.empty())
+	{
+		code_vcs_error("path not found: " + arg);
+		return 1;
+	}
+	if (code_vcs_is_abs(arg)) full = code_vcs_normalize(arg);
+	else full = code_vcs_normalize(code_vcs_join(this->cwd, arg));
+	is_dir = code_vcs_dir_exists(full);
+	if (!is_dir && !code_vcs_file_exists(full))
+	{
+		code_vcs_error("path not found: " + arg);
+		return 1;
+	}
+	if (code_vcs_link_exists(full))
+	{
+		code_vcs_error("can not add symbolic link: " + arg);
+		return 1;
+	}
+	if (this->rel_from_root(full, rel) != 0)
+	{
+		code_vcs_error("path is outside repository: " + arg);
+		return 1;
+	}
+	if (rel == ".code" || (rel.size() >= 6 && rel.compare(0, 6, ".code/") == 0))
+	{
+		code_vcs_error("can not add repository internals: " + rel);
+		return 1;
+	}
+	if (!rel.empty())
+	{
+		//reject a path that reaches the work tree through any symlink/reparse component
+		std::vector<std::string> parts;
+		std::string check = this->repo_root;
+		size_t i;
+
+		if (!code_vcs_path_split(rel, parts))
+		{
+			code_vcs_error("invalid index path: " + rel);
+			return 1;
+		}
+		for (i = 0; i < parts.size(); ++i)
+		{
+			check = code_vcs_join(check, parts[i]);
+			if (code_vcs_link_exists(check))
+			{
+				code_vcs_error("can not add symbolic link: " + rel);
+				return 1;
+			}
+		}
+	}
+	if (is_dir) return this->walk_add(full, rel, 0, changes);
+	ret = this->add_file(full, rel, changes);
+	return ret;
+}
+
+int Ccode_vcs::cmd_add(std::vector<std::string> &args)
+{
+	std::map<std::string, std::string> index;
+	std::map<std::string, std::string> changes;
+	std::map<std::string, std::string>::const_iterator it;
+	std::vector<std::string> targets;
+	size_t i;
+
+	if (args.size() < 2)
+	{
+		code_vcs_error("usage: add <path>...");
+		return 1;
+	}
+	if (!this->find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	for (i = 1; i < args.size(); ++i)
+	{
+		std::string full;
+
+		if (args[i].empty())
+		{
+			code_vcs_error("path not found: " + args[i]);
+			return 1;
+		}
+		full = code_vcs_is_abs(args[i]) ? code_vcs_normalize(args[i]) :
+			code_vcs_normalize(code_vcs_join(this->cwd, args[i]));
+		if (!code_vcs_file_exists(full) && !code_vcs_dir_exists(full))
+		{
+			code_vcs_error("path not found: " + args[i]);
+			return 1;
+		}
+		targets.push_back(args[i]);
+	}
+	if (this->load_index(index) != 0) return 1;
+	for (i = 0; i < targets.size(); ++i)
+	{
+		if (this->add_path(targets[i], changes) != 0) return 1;
+	}
+	if (!changes.empty())
+	{
+		for (it = changes.begin(); it != changes.end(); ++it) index[it->first] = it->second;
+		if (this->save_index(index) != 0) return 1;
+	}
+	for (it = changes.begin(); it != changes.end(); ++it)
+	{
+		printf("vcs_add_line %s %s\n", it->second.c_str(), it->first.c_str());
+	}
+	printf("vcs_add=ok added=%u\n", (unsigned int)changes.size());
+	return 0;
+}
+
+int Ccode_vcs::build_index_tree(code_vcs_tree_node &root, size_t &files)
+{
+	std::map<std::string, std::string> index;
+	std::map<std::string, std::string>::const_iterator it;
+
+	root.files.clear();
+	root.dirs.clear();
+	files = 0;
+	if (this->load_index(index) != 0) return 1;
+	for (it = index.begin(); it != index.end(); ++it)
+	{
+		std::vector<std::string> parts;
+		code_vcs_tree_node *node = &root;
+		size_t i;
+
+		if (!code_vcs_path_split(it->first, parts))
+		{
+			code_vcs_error("invalid index path: " + it->first);
+			return 1;
+		}
+		for (i = 0; i + 1 < parts.size(); ++i)
+		{
+			if (node->files.find(parts[i]) != node->files.end())
+			{
+				code_vcs_error("index path conflict: " + it->first);
+				return 1;
+			}
+			node = &node->dirs[parts[i]];
+		}
+		if (node->dirs.find(parts[parts.size() - 1]) != node->dirs.end())
+		{
+			code_vcs_error("index path conflict: " + it->first);
+			return 1;
+		}
+		node->files[parts[parts.size() - 1]] = it->second;
+		++files;
+	}
+	return 0;
+}
+
+int Ccode_vcs::write_tree_node(code_vcs_tree_node &node, size_t &trees, std::string &oid)
+{
+	std::vector<code_vcs_tree_entry> entries;
+	std::map<std::string, std::string>::const_iterator fit;
+	std::map<std::string, code_vcs_tree_node>::iterator dit;
+	std::vector<unsigned char> payload;
+	size_t i;
+
+	oid.clear();
+	for (fit = node.files.begin(); fit != node.files.end(); ++fit)
+	{
+		code_vcs_tree_entry entry;
+		entry.mode = "100644";
+		entry.name = fit->first;
+		entry.oid = fit->second;
+		entries.push_back(entry);
+	}
+	for (dit = node.dirs.begin(); dit != node.dirs.end(); ++dit)
+	{
+		code_vcs_tree_entry entry;
+		std::string child_oid;
+
+		if (this->write_tree_node(dit->second, trees, child_oid) != 0) return 1;
+		entry.mode = "40000";
+		entry.name = dit->first;
+		entry.oid = child_oid;
+		entries.push_back(entry);
+	}
+	std::sort(entries.begin(), entries.end(), code_vcs_tree_entry_less);
+	for (i = 0; i < entries.size(); ++i)
+	{
+		std::vector<unsigned char> raw;
+		size_t k;
+
+		if (!code_vcs_hex_to_bytes(entries[i].oid, raw) || raw.size() != 32)
+		{
+			code_vcs_error("invalid tree entry object name: " + entries[i].oid);
+			return 1;
+		}
+		payload.insert(payload.end(), entries[i].mode.begin(), entries[i].mode.end());
+		payload.push_back((unsigned char)' ');
+		payload.insert(payload.end(), entries[i].name.begin(), entries[i].name.end());
+		payload.push_back((unsigned char)0);
+		for (k = 0; k < raw.size(); ++k) payload.push_back(raw[k]);
+	}
+	if (this->write_object("tree", payload, oid) != 0) return 1;
+	++trees;
+	return 0;
+}
+
+int Ccode_vcs::write_index_tree(std::string &oid, size_t &files)
+{
+	code_vcs_tree_node root;
+	size_t trees = 0;
+
+	files = 0;
+	if (this->build_index_tree(root, files) != 0) return 1;
+	return this->write_tree_node(root, trees, oid);
+}
+
+int Ccode_vcs::cmd_write_tree(std::vector<std::string> &args)
+{
+	std::string oid;
+	size_t files = 0;
+
+	if (args.size() != 1)
+	{
+		code_vcs_error("usage: write-tree");		return 1;
+	}
+	if (!this->find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (this->write_index_tree(oid, files) != 0) return 1;
+	printf("vcs_write_tree=ok tree=%s entries=%llu\n", oid.c_str(),
+		(unsigned long long)files);
+	return 0;
+}
+
+int Ccode_vcs::read_ident(const std::string &author_arg, const std::string &date_arg,
+	code_vcs_ident &ident)
+{
+	const char *env;
+
+	ident.name = "iwant";
+	ident.email = "iwant@localhost";
+	ident.date = 1700000000;
+	ident.tz = "+0800";
+	env = getenv("VCS_AUTHOR_NAME");
+	if (env && env[0]) ident.name = env;
+	env = getenv("VCS_AUTHOR_EMAIL");
+	if (env && env[0]) ident.email = env;
+	env = getenv("VCS_AUTHOR_DATE");
+	if (env && env[0])
+	{
+		if (!code_vcs_parse_date_text(env, ident.date, ident.tz))
+		{
+			code_vcs_error("invalid VCS_AUTHOR_DATE: " + std::string(env));
+			return 1;
+		}
+	}
+	if (!author_arg.empty())
+	{
+		std::string name;
+		std::string email;
+
+		if (!code_vcs_parse_author_arg(author_arg, name, email))
+		{
+			code_vcs_error("invalid --author: " + author_arg);
+			return 1;
+		}
+		ident.name = name;
+		if (!email.empty()) ident.email = email;
+	}
+	if (!date_arg.empty())
+	{
+		if (!code_vcs_parse_date_text(date_arg, ident.date, ident.tz))
+		{
+			code_vcs_error("invalid --date: " + date_arg);
+			return 1;
+		}
+	}
+	if (!code_vcs_is_valid_ident_text(ident.name) || !code_vcs_is_valid_ident_text(ident.email) ||
+		ident.email.find(' ') != std::string::npos)
+	{
+		code_vcs_error("invalid commit identity");
+		return 1;
+	}
+	return 0;
+}
+
+int Ccode_vcs::build_commit_payload(const std::string &tree,
+	const std::vector<std::string> &parents, const code_vcs_ident &ident,
+	const std::string &message, std::vector<unsigned char> &payload)
+{
+	std::string text;
+	std::string ident_text = code_vcs_ident_text(ident);
+	size_t i;
+
+	payload.clear();
+	if (!code_vcs_is_sha(tree))
+	{
+		code_vcs_error("invalid tree object name: " + tree);
+		return 1;
+	}
+	text = "tree " + tree + "\n";
+	for (i = 0; i < parents.size(); ++i)
+	{
+		if (!code_vcs_is_sha(parents[i]))
+		{
+			code_vcs_error("invalid parent object name: " + parents[i]);
+			return 1;
+		}
+		text += "parent " + parents[i] + "\n";
+	}
+	text += "author " + ident_text + "\n";
+	text += "committer " + ident_text + "\n";
+	text += "\n";
+	payload.assign(text.begin(), text.end());
+	payload.insert(payload.end(), message.begin(), message.end());
+	if (!message.empty()) payload.push_back((unsigned char)'\n');
+	return 0;
+}
+
+int Ccode_vcs::parse_commit(const std::string &oid, const std::vector<unsigned char> &payload,
+	code_vcs_commit &commit)
+{
+	std::string text;
+	size_t pos = 0;
+	bool has_tree = false;
+	bool has_author = false;
+	size_t i;
+
+	commit.oid = oid;
+	commit.tree.clear();
+	commit.parents.clear();
+	commit.author_name.clear();
+	commit.author_email.clear();
+	commit.author_date = 0;
+	commit.subject.clear();
+	if (!payload.empty()) text.assign((const char *)&payload[0], payload.size());
+	while (pos <= text.size())
+	{
+		size_t end = text.find('\n', pos);
+		std::string line;
+
+		if (end == std::string::npos)
+		{
+			line = text.substr(pos);
+			pos = text.size() + 1;
+		}
+		else
+		{
+			line = text.substr(pos, end - pos);
+			pos = end + 1;
+		}
+		if (line.empty())
+		{
+			commit.subject = code_vcs_first_line(text.substr(pos));
+			break;
+		}
+		if (line.compare(0, 5, "tree ") == 0)
+		{
+			commit.tree = line.substr(5);
+			has_tree = true;
+		}
+		else if (line.compare(0, 7, "parent ") == 0)
+		{
+			commit.parents.push_back(line.substr(7));
+		}
+		else if (line.compare(0, 7, "author ") == 0)
+		{
+			std::string tz;
+
+			if (!code_vcs_parse_ident_line(line.substr(7), commit.author_name,
+				commit.author_email, commit.author_date, tz))
+			{
+				code_vcs_error("corrupt commit object: " + oid);
+				return 1;
+			}
+			has_author = true;
+		}
+		//committer and unknown headers (e.g. gpgsig continuation lines) are ignored by log
+	}
+	if (!has_tree || !code_vcs_is_sha(commit.tree) || !has_author)
+	{
+		code_vcs_error("corrupt commit object: " + oid);
+		return 1;
+	}
+	for (i = 0; i < commit.parents.size(); ++i)
+	{
+		if (!code_vcs_is_sha(commit.parents[i]))
+		{
+			code_vcs_error("corrupt commit object: " + oid);
+			return 1;
+		}
+	}
+	return 0;
+}
+
+int Ccode_vcs::cmd_commit(std::vector<std::string> &args)
+{
+	std::string message;
+	std::string author_arg;
+	std::string date_arg;
+	std::string head_ref;
+	std::string old_sha;
+	std::string tree_oid;
+	std::string commit_oid;
+	std::vector<std::string> parents;
+	code_vcs_ident ident;
+	std::vector<unsigned char> payload;
+	size_t files = 0;
+	bool have_message = false;
+	bool stage_all = false;
+	size_t i;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		const std::string &a = args[i];
+
+		if (a == "-m" || a == "--message")
+		{
+			if (i + 1 >= args.size())
+			{
+				code_vcs_error(CODE_VCS_COMMIT_USAGE);
+				return 1;
+			}
+			message = args[++i];
+			have_message = true;
+		}
+		else if (a == "-a" || a == "--all")
+		{
+			stage_all = true;
+		}
+		else if (a == "--author")
+		{
+			if (i + 1 >= args.size())
+			{
+				code_vcs_error(CODE_VCS_COMMIT_USAGE);
+				return 1;
+			}
+			author_arg = args[++i];
+		}
+		else if (a == "--date")
+		{
+			if (i + 1 >= args.size())
+			{
+				code_vcs_error(CODE_VCS_COMMIT_USAGE);
+				return 1;
+			}
+			date_arg = args[++i];
+		}
+		else if (!a.empty() && a[0] == '-')
+		{
+			code_vcs_error("unknown option: " + a);
+			return 1;
+		}
+		else
+		{
+			code_vcs_error(CODE_VCS_COMMIT_USAGE);
+			return 1;
+		}
+	}
+	if (!have_message)
+	{
+		code_vcs_error(CODE_VCS_COMMIT_USAGE);
+		return 1;
+	}
+	if (message.size() > CODE_VCS_MAX_MESSAGE)
+	{
+		code_vcs_error("commit message too long (max 1 MiB)");
+		return 1;
+	}
+	if (!this->find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (this->read_head(head_ref, old_sha) < 0) return 1;
+	if (stage_all)
+	{
+		std::map<std::string, std::string> index;
+		std::map<std::string, std::string> changes;
+		std::map<std::string, std::string>::const_iterator it;
+
+		if (this->load_index(index) != 0) return 1;
+		if (this->walk_add(this->repo_root, "", 0, changes) != 0) return 1;
+		if (!changes.empty())
+		{
+			for (it = changes.begin(); it != changes.end(); ++it) index[it->first] = it->second;
+			if (this->save_index(index) != 0) return 1;
+		}
+	}
+	if (this->read_ident(author_arg, date_arg, ident) != 0) return 1;
+	code_vcs_strip_trailing_newlines(message);
+	if (this->write_index_tree(tree_oid, files) != 0) return 1;
+	if (!old_sha.empty())
+	{
+		std::string parent_type;
+		std::vector<unsigned char> parent_payload;
+
+		if (this->read_object_any(old_sha, parent_type, parent_payload) != 0) return 1;
+		if (parent_type != "commit")
+		{
+			code_vcs_error("HEAD is not a commit: " + old_sha);
+			return 1;
+		}
+		parents.push_back(old_sha);
+	}
+	if (this->build_commit_payload(tree_oid, parents, ident, message, payload) != 0) return 1;
+	if (this->write_object("commit", payload, commit_oid) != 0) return 1;
+	{
+		std::string ident_line = code_vcs_ident_text(ident);
+		std::string ref_name = head_ref.empty() ? std::string("HEAD") : head_ref;
+
+		if (this->update_ref_atomic(ref_name, commit_oid, old_sha, ident_line, message) != 0)
+		{
+			return 1;
+		}
+	}
+	printf("vcs_commit=ok sha=%s tree=%s parent=%s\n", commit_oid.c_str(),
+		tree_oid.c_str(), parents.empty() ? "none" : parents[0].c_str());
+	return 0;
+}
+
+int Ccode_vcs::cmd_log(std::vector<std::string> &args)
+{
+	std::string sha;
+	std::string type;
+	std::vector<unsigned char> payload;
+	code_vcs_commit commit;
+	std::map<std::string, char> seen;
+	unsigned int commits = 0;
+
+	if (args.size() != 1)
+	{
+		code_vcs_error("usage: log");
+		return 1;
+	}
+	if (!this->find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (this->resolve_rev("HEAD", sha) != 0)
+	{
+		code_vcs_error("no commits yet");
+		return 1;
+	}
+	while (!sha.empty())
+	{
+		if (seen.find(sha) != seen.end())
+		{
+			code_vcs_error("commit cycle detected at: " + sha);
+			return 1;
+		}
+		seen[sha] = 1;
+		if (this->read_object_any(sha, type, payload) != 0) return 1;
+		if (type != "commit")
+		{
+			code_vcs_error("not a commit object: " + sha);
+			return 1;
+		}
+		if (this->parse_commit(sha, payload, commit) != 0) return 1;
+		printf("vcs_log sha=%s tree=%s parents=%u author=%s <%s> date=%lld subject=%s\n",
+			commit.oid.c_str(), commit.tree.c_str(),
+			(unsigned int)commit.parents.size(), commit.author_name.c_str(),
+			commit.author_email.c_str(), commit.author_date, commit.subject.c_str());
+		++commits;
+		if (commit.parents.empty()) break;
+		sha = commit.parents[0];//linear history: only the first parent is walked
+	}
+	printf("vcs_log=ok commits=%u\n", commits);
 	return 0;
 }
 

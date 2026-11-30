@@ -1279,6 +1279,33 @@ Check 'vcs status untracked' ($r.Code -eq 0 -and $r.Out -match 'vcs_status=ok un
 Pop-Location
 Remove-Item $vcsRepo -Recurse -Force -ErrorAction SilentlyContinue
 
+
+$vcsRepo2 = Join-Path $env:TEMP ('vcsrepo2_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo2 | Out-Null
+Push-Location $vcsRepo2
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'hello' -NoNewline
+New-Item -ItemType Directory -Path 'sub' | Out-Null
+Set-Content -Path 'sub\b.txt' -Value 'world' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt', 'sub')
+Check 'vcs add staged' ($r.Code -eq 0 -and $r.Out -match 'vcs_add=ok added=2') $r.Out
+$r = Run @('vcs', 'write-tree')
+Check 'vcs write-tree' ($r.Code -eq 0 -and $r.Out -match 'vcs_write_tree=ok tree=[0-9a-f]{64} entries=2') $r.Out
+$r = Run @('vcs', 'commit', '-m', 'smoke first')
+$vcsCommitSha = ''
+if ($r.Out -match 'vcs_commit=ok sha=([0-9a-f]{64})') { $vcsCommitSha = $Matches[1] }
+Check 'vcs commit' ($r.Code -eq 0 -and $vcsCommitSha.Length -eq 64 -and $r.Out -match 'parent=none') $r.Out
+$r = Run @('vcs', 'rev-parse', 'HEAD')
+Check 'vcs rev-parse commit' ($r.Code -eq 0 -and $r.Out -match ('vcs_rev=' + $vcsCommitSha)) $r.Out
+$r = Run @('vcs', 'log')
+Check 'vcs log commits=1' ($r.Code -eq 0 -and $r.Out -match 'vcs_log=ok commits=1' -and $r.Out -match 'subject=smoke first') $r.Out
+$r = Run @('vcs', 'status')
+Check 'vcs status clean' ($r.Code -eq 0 -and $r.Out -match 'vcs_status=ok untracked=0 modified=0') $r.Out
+Pop-Location
+Remove-Item $vcsRepo2 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
