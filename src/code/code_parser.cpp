@@ -481,6 +481,13 @@ CodeNode CcodeParser::parse_python_suite()
 	CodeNode fail;
 
 	block.kind = "Block";
+	this->skip_python_comments();
+	//inline suite: ':' simple_stmt NEWLINE
+	if (this->peek() && this->peek()->kind != code_newline && this->peek()->kind != code_indent)
+	{
+		block.kids.push_back(this->parse_python_statement());
+		return block;
+	}
 	if (this->expect_python_newline() < 0) { fail.kind = "Error"; return fail; }
 	if (this->expect_python_indent() < 0) { fail.kind = "Error"; return fail; }
 	for (;;)

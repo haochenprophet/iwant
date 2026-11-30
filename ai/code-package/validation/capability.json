@@ -16,7 +16,7 @@
     {"construct": "lvalue-assign", "status": "supported", "sample": "samples/lvalue.cpp", "smoke": "lvalue Assign node", "note": "arr[i] = expr supported"},
     {"construct": "return", "status": "supported", "sample": "samples/sample.cpp", "smoke": "Return", "note": ""},
     {"construct": "python-tokenize", "status": "supported", "sample": "samples/sample.py", "smoke": "python tokenize keyword def", "note": "lang/tokenize/scan for py"},
-    {"construct": "python-parse", "status": "supported", "sample": "samples/py_good.py", "smoke": "python parse errors=0", "note": "lex/parse/check/gen py/verify py (P34); inline suite and multiline parens not supported"},
+    {"construct": "python-parse", "status": "supported", "sample": "samples/py_good.py", "smoke": "python parse errors=0", "note": "lex/parse/check/gen py/verify py (P34); inline suite supported (P38); multiline parens/classes/exceptions/lambda not supported"},
     {"construct": "switch", "status": "planned", "sample": "", "smoke": "", "note": "not implemented"},
     {"construct": "pointer-struct-class", "status": "planned", "sample": "", "smoke": "", "note": "not implemented"}
   ]

@@ -689,6 +689,13 @@ Check 'python verify py pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=p
 $r = Run @('gen', $pyGood, $pyKdb, 'cpp')
 Check 'python gen cpp rejected' ($r.Code -eq 1 -and $r.Out -match 'python source requires py target') "$($r.Code) $($r.Out)"
 
+$pyInline = Join-Path $here 'samples\py_inline.py'
+$r = Run @('parse', $pyInline, $pyKdb)
+Check 'python inline suite parse exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'python inline suite errors=0' ($r.Out -match 'errors=0') $r.Out
+Check 'python inline suite If' ($r.Out -match '(?m)^\s*If\s*$') $r.Out
+Check 'python inline suite Return' ($r.Out -match '(?m)^\s*Return\s*$') $r.Out
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
