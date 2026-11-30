@@ -1,30 +1,37 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tree_opt.py - one-shot code tree -> opt pipeline for code_cli (P78).
+"""tree_opt.py - one-shot code tree -> opt pipeline for code_cli (P78/P86).
 
-The manual flow needs two commands and an environment variable:
+The manual flow needs two commands and environment variables:
 
     code_cli.exe tree_find <src> <kdb> <kind> [name]   # read line=N
     set CODE_OPT_RANGE=<N>:<N+span-1>
+    set CODE_OPT_RULES=<rule>[,<rule>...]              # optional, default all
     code_cli.exe opt <src> <kdb>
 
 This script runs both steps: it resolves the tree node with tree_find, parses
-the first line=N, sets CODE_OPT_RANGE="N:N+span-1" in a copy of the current
-environment and runs opt, then prints the tree_match line, a tree_opt=ok summary
-and the opt_stats/opt_range lines produced by the optimizer.
+the first line=N, sets CODE_OPT_RANGE="N:N+span-1" and (when --rules is given)
+CODE_OPT_RULES="<rules>" in a copy of the current environment and runs opt, then
+prints the tree_match line, a tree_opt=ok summary and the opt_stats/opt_rules/
+opt_range lines produced by the optimizer.
 
 Example:
     python ai/code-package/tools/tree_opt.py
         --cli ai/code-package/validation/code_cli.exe
         --src ai/code-package/validation/samples/opt_range.cpp
         --kdb ai/code-package/validation/knowledge/cpp.kdb
-        --kind Function --name inside --span 3
+        --kind Function --name inside --span 3 --rules const_fold
 
 Output:
     tree_match index=3 path=Module module/Function inside line=4 type=int
-    tree_opt=ok line=4..6 kind=Function name=inside
+    tree_opt=ok line=4..6 kind=Function name=inside rules=const_fold
     opt_stats folded=1 ...
+    opt_rules const_fold=1 mul_one=0 ...
     opt_range first=4 last=6 skipped=0
+
+Without --rules the inherited CODE_OPT_RULES/CODE_OPT_RULE_FILE are removed from
+the child environment, so the summary ("rules=all") states what opt really does.
+An unknown rule name is rejected by opt itself ("Error:unknown opt rule:<name>").
 
 Errors print one "tree_opt_error: ..." line plus a CLI digest and exit 1.
 Only the standard library, Python 3.8+, no shell.
@@ -43,7 +50,7 @@ if hasattr(sys.stdout, "reconfigure"):
 TIMEOUT_SECONDS = 120
 INT_MAX = 2147483647
 LINE_RE = re.compile(r"\bline=(\d+)")
-KEEP_OPT_PREFIXES = ("opt_stats", "opt_range")
+KEEP_OPT_PREFIXES = ("opt_stats", "opt_range", "opt_rules")
 
 
 def _error(message: str) -> int:
@@ -71,6 +78,15 @@ def _summarize(proc: subprocess.CompletedProcess, limit: int = 400) -> str:
     if len(summary) > limit:
         summary = summary[:limit - 3] + "..."
     return summary
+
+
+def _first_error(proc: subprocess.CompletedProcess) -> str:
+    """First CLI error line, e.g. "Error:unknown opt rule:bogus"."""
+    for line in _text(proc).splitlines():
+        stripped = line.strip()
+        if stripped.lower().startswith("error:"):
+            return stripped
+    return ""
 
 
 def _run(cli: str, args: list[str], env: dict | None = None) -> subprocess.CompletedProcess | None:
@@ -101,20 +117,32 @@ def _positive_int(text: str) -> int:
     return value
 
 
+def _rules_text(text: str) -> str:
+    """Normalize --rules into a comma separated list without blanks."""
+    names = [part.strip() for part in text.split(",")]
+    names = [part for part in names if part]
+    if not names:
+        raise argparse.ArgumentTypeError("empty rule list: %r" % text)
+    return ",".join(names)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="find a code tree node with tree_find, then run opt on its line range",
         epilog="example: tree_opt.py --cli code_cli.exe --src a.cpp --kdb cpp.kdb "
-               "--kind Function --name add --span 3")
+               "--kind Function --name add --span 3 --rules const_fold")
     parser.add_argument("--cli", required=True, help="code_cli executable path")
     parser.add_argument("--src", required=True, help="source file")
     parser.add_argument("--kdb", required=True, help="language knowledge base (.kdb)")
     parser.add_argument("--kind", required=True,
-                        help="tree node kind, e.g. Function|Variable|Class")
+                        help="tree node kind, e.g. Function|Variable|Class|Constructor")
     parser.add_argument("--name", default=None,
                         help="optional node name (tree_find: exact then contains)")
     parser.add_argument("--span", type=_positive_int, default=1,
                         help="line span from the matched line, default 1")
+    parser.add_argument("--rules", type=_rules_text, default=None, metavar="R1,R2,...",
+                        help="optional comma separated opt rule names passed as "
+                             "CODE_OPT_RULES; default all rules")
     return parser
 
 
@@ -144,18 +172,33 @@ def main(argv: list[str] | None = None) -> int:
         return _error("range overflow line=%d span=%d" % (line, args.span))
     env = dict(os.environ)
     env["CODE_OPT_RANGE"] = "%d:%d" % (first, last)
+    #P86: --rules exports CODE_OPT_RULES; without it drop inherited rule env so
+    #the printed rules=all is what opt really applies. CODE_OPT_RULE_FILE is
+    #also dropped: it would filter rules behind the summary's back.
+    if args.rules:
+        env["CODE_OPT_RULES"] = args.rules
+        rules_label = args.rules
+    else:
+        env.pop("CODE_OPT_RULES", None)
+        env.pop("CODE_OPT_RULE_FILE", None)
+        rules_label = "all"
     optimized = _run(args.cli, ["opt", args.src, args.kdb], env)
     if optimized is None:
         return 1
     if optimized.returncode != 0:
-        code = _error("opt failed exit=%d range=%d:%d" % (optimized.returncode, first, last))
+        message = "opt failed exit=%d range=%d:%d" % (optimized.returncode, first, last)
+        detail = _first_error(optimized)
+        if detail:
+            message += ": " + detail
+        code = _error(message)
         print("tree_opt_cli exit=%d output=%s" % (optimized.returncode, _summarize(optimized)))
         return code
 
     for out_line in (found.stdout or "").splitlines():
         if out_line.startswith("tree_match"):
             print(out_line.rstrip())
-    print("tree_opt=ok line=%d..%d kind=%s name=%s" % (first, last, args.kind, name))
+    print("tree_opt=ok line=%d..%d kind=%s name=%s rules=%s"
+          % (first, last, args.kind, name, rules_label))
     for out_line in (optimized.stdout or "").splitlines():
         if out_line.startswith(KEEP_OPT_PREFIXES):
             print(out_line.rstrip())

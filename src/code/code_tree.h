@@ -70,8 +70,8 @@ namespace n_code_tree {
 	private:
 		void build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p);
 		void build_indent(std::vector<CodeToken> &toks, CodeLangProfile &p);
-		bool is_js_arrow(std::vector<CodeToken> &toks, size_t i, size_t &name_index, size_t &params_open,
-			size_t &single_param, size_t &arrow_index);
+		bool is_js_arrow(std::vector<CodeToken> &toks, size_t i, CodeLangProfile &p, size_t &name_index,
+			size_t &params_open, size_t &single_param, size_t &arrow_index);
 		void bind_decorators(int target, std::vector<int> &decorators);
 		void move_item(int index, int parent);
 		int parse_params(int fn, std::vector<CodeToken> &toks, size_t open_paren, CodeLangProfile &p);

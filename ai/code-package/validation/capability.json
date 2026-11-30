@@ -17,7 +17,7 @@
     {"construct": "return", "status": "supported", "sample": "samples/sample.cpp", "smoke": "Return", "note": ""},
     {"construct": "python-tokenize", "status": "supported", "sample": "samples/sample.py", "smoke": "python tokenize keyword def", "note": "lang/tokenize/scan for py"},
     {"construct": "python-parse", "status": "supported", "sample": "samples/py_good.py", "smoke": "python parse errors=0", "note": "lex/parse/check/gen py/verify py (P34); inline suite + multiline parens supported (P39); classes/exceptions/lambda/f-string not supported"},
-    {"construct": "tree-languages", "status": "supported", "sample": "samples/tree_sample.go", "smoke": "tree go stats", "note": "language matrix: cpp/java/python/php/javascript/go/rust/csharp (csharp profile only); JS arrow functions, Go var/const, Python decorators (P80)"},
+    {"construct": "tree-languages", "status": "supported", "sample": "samples/tree_sample.go", "smoke": "tree go stats", "note": "language matrix: cpp/java/python/php/javascript/go/rust/csharp (csharp profile only); JS arrow functions, Go var/const, Python decorators (P80); JS async arrows, Go grouped var (P86)"},
     {"construct": "tree-query", "status": "supported", "sample": "samples/tree_sample.cpp", "smoke": "tree query kind name", "note": "offline query of code_tree/1 JSON by kind/name/path prefix"},
     {"construct": "opt-run", "status": "supported", "sample": "samples/optimize.cpp", "smoke": "opt run import ok", "note": "import opt_stats/opt_rules/opt_range into opt_run SQL"},
     {"construct": "class-members", "status": "supported", "sample": "samples/class_members.cpp", "smoke": "parse class members", "note": "class member declarations, constructors, destructors (parser + tree)"},

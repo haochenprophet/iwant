@@ -1092,6 +1092,14 @@ Check 'opt cli rules' ($r.Code -eq 0 -and $r.Out -match 'opt_rules const_fold=[1
 $r = Run @('opt', $optRangeSrc, $kdb, 'cpp', $optCliOut, '--range=abc')
 Remove-Item $optCliOut -Force -ErrorAction SilentlyContinue
 Check 'opt cli invalid range' ($r.Code -ne 0 -and $r.Out -match 'invalid CODE_OPT_RANGE') "$($r.Code) $($r.Out)"
+$out = & python $treeOptTool --cli $exe --src $optRangeSrc --kdb $kdb --kind Function --name inside --span 3 --rules const_fold 2>&1 | Out-String
+Check 'tree opt rules' ($LASTEXITCODE -eq 0 -and $out -match 'tree_opt=ok line=4\.\.6' -and $out -match 'rules=const_fold') $out
+$out = & python $treeOptTool --cli $exe --src (Join-Path $here 'samples\tree_ctor.cpp') --kdb $kdb --kind Constructor --name Widget --span 3 2>&1 | Out-String
+Check 'tree opt constructor' ($LASTEXITCODE -eq 0 -and $out -match 'tree_opt=ok') $out
+$r = Run @('tree', (Join-Path $here 'samples\tree_async.js'), $kdb)
+Check 'tree js async arrow' ($r.Code -eq 0 -and $r.Out -match 'Function fetchData' -and $r.Out -match 'Function inc' -and $r.Out -match 'tree_functions=2') "$($r.Code) $($r.Out)"
+$r = Run @('tree', (Join-Path $here 'samples\tree_go_group.go'), $kdb)
+Check 'tree go grouped var' ($r.Code -eq 0 -and $r.Out -match 'Variable count : int' -and $r.Out -match 'Variable name : string' -and $r.Out -match 'Function total') "$($r.Code) $($r.Out)"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

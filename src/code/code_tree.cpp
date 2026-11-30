@@ -81,9 +81,10 @@ bool Ccode_tree::is_type(const CodeToken &t, CodeLangProfile &p)
 	return false;
 }
 
-//Recognize `const|let|var name = (params) =>` and `... name = param =>`: i points at the keyword.
-bool Ccode_tree::is_js_arrow(std::vector<CodeToken> &toks, size_t i, size_t &name_index,
-	size_t &params_open, size_t &single_param, size_t &arrow_index)
+//Recognize `const|let|var name = [async] (params) =>` and `... name = [async] param =>`:
+//i points at the keyword; p supplies the modifier words skipped between '=' and the arrow.
+bool Ccode_tree::is_js_arrow(std::vector<CodeToken> &toks, size_t i, CodeLangProfile &p,
+	size_t &name_index, size_t &params_open, size_t &single_param, size_t &arrow_index)
 {
 	size_t n = i + 1;
 	size_t eq;
@@ -100,6 +101,22 @@ bool Ccode_tree::is_js_arrow(std::vector<CodeToken> &toks, size_t i, size_t &nam
 	while (eq < toks.size() && toks[eq].kind == code_comment) ++eq;
 	if (eq >= toks.size() || toks[eq].kind != code_operator || 0 != toks[eq].text.compare("=")) return false;
 	++eq;
+	//Skip modifiers that may sit between '=' and the parameters, e.g. `= async (a) =>`
+	//or `= async x =>`; the following token must still start a parameter list.
+	while (eq < toks.size())
+	{
+		size_t next;
+
+		while (eq < toks.size() && toks[eq].kind == code_comment) ++eq;
+		if (eq >= toks.size() || !this->in_list(toks[eq].text, p.modifier_words)) break;
+		next = eq + 1;
+		while (next < toks.size() && toks[next].kind == code_comment) ++next;
+		if (next >= toks.size()) break;
+		if (toks[next].kind == code_identifier ||
+			(toks[next].kind == code_punct && 0 == toks[next].text.compare("(")))
+			eq = next;
+		else break;
+	}
 	if (eq < toks.size() && toks[eq].kind == code_punct && 0 == toks[eq].text.compare("("))
 	{
 		params_open = eq;
@@ -474,6 +491,7 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 	scope.push_back(0);
 	{
 		int pending = -1;
+		int go_group = 0;//Go var/const grouped declaration: depth of the enclosing ( ... )
 		for (i = 0; i < toks.size(); ++i)
 		{
 			CodeToken &t = toks[i];
@@ -482,6 +500,13 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 			{
 				this->add_item(scope.back(), "Comment", "", "", t.text, t.line, t.col);
 				continue;
+			}
+			//Go var/const group parentheses are declaration syntax, not a block/function:
+			//keep their inner lines on the normal name_first field rule and close cleanly.
+			if (go_group > 0 && t.kind == code_punct)
+			{
+				if (0 == t.text.compare("(")) { ++go_group; continue; }
+				if (0 == t.text.compare(")")) { --go_group; continue; }
 			}
 			if (t.kind == code_punct && 0 == t.text.compare("{"))
 			{
@@ -579,7 +604,7 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 				size_t single_param;
 				size_t arrow_index;
 
-				if (this->is_js_arrow(toks, j, name_index, params_open, single_param, arrow_index))
+				if (this->is_js_arrow(toks, j, p, name_index, params_open, single_param, arrow_index))
 				{
 					int fn = this->add_item(scope.back(), "Function", toks[name_index].text, "arrow", "",
 						toks[j].line, toks[j].col);
@@ -633,6 +658,15 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 				std::string vtype = this->is_word(toks[j], "var") ? "var" : "const";
 
 				while (nj < toks.size() && toks[nj].kind == code_comment) ++nj;
+				//Grouped declaration `var ( ... )` / `const ( ... )`: the parentheses are
+				//declaration syntax, so enter the group context instead of a function/block.
+				//Each inner line is then taken by the name_first field rule below.
+				if (nj < toks.size() && toks[nj].kind == code_punct && 0 == toks[nj].text.compare("("))
+				{
+					go_group = 1;
+					i = nj;
+					continue;
+				}
 				if (nj < toks.size() && toks[nj].kind == code_identifier)
 				{
 					std::string vname = toks[nj].text;
@@ -715,6 +749,17 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 				i = (m > 0) ? m - 1 : j;
 				continue;
 			}
+			//Go grouped name_first field whose type is followed by a signature, e.g.
+			//`f func(int) int` inside var ( ... ); keep it a Variable, never a Function.
+			if (go_group > 0 && p.name_first && j + 1 < toks.size() &&
+				toks[j].kind == code_identifier &&
+				(toks[j + 1].kind == code_identifier || toks[j + 1].kind == code_keyword))
+			{
+				this->add_item(scope.back(), "Variable", toks[j].text, toks[j + 1].text, "",
+					toks[j].line, toks[j].col);
+				i = j + 1;
+				continue;
+			}
 			//skip modifiers already done: j is the declaration start
 			if (j < toks.size() && j + 1 < toks.size() &&
 				(this->is_type(toks[j], p) || toks[j].kind == code_identifier) &&
@@ -724,7 +769,10 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 				CodeToken &name = toks[j + 1];
 				size_t k = j + 2;
 				while (k < toks.size() && toks[k].kind == code_comment) ++k;
-				if (k < toks.size() && toks[k].kind == code_punct && 0 == toks[k].text.compare("("))
+				//Inside a Go var/const group a `name func(...)` field is still a field,
+				//never a function declaration.
+				if (0 == go_group && k < toks.size() && toks[k].kind == code_punct &&
+					0 == toks[k].text.compare("("))
 				{
 					int fn = this->add_item(scope.back(), "Function", name.text, type.text, "", name.line, name.col);
 					k = (size_t)this->parse_params(fn, toks, k, p);
