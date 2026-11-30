@@ -457,6 +457,31 @@ $brokenKdb = Join-Path $env:TEMP ('chain_broken_' + [guid]::NewGuid().ToString('
 Check 'chain mismatch detected' ($LASTEXITCODE -ne 0) "$LASTEXITCODE"
 Remove-Item $chainJson, $chainKdb, $brokenKdb -Force -ErrorAction SilentlyContinue
 
+$pyKdb = Join-Path $here 'knowledge\py.kdb'
+$pySrc = Join-Path $here 'samples\sample.py'
+$r = Run @('lang', $pyKdb)
+Check 'python lang exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'python lang=py' ($r.Out -match 'lang=py') $r.Out
+Check 'python version py3.11' ($r.Out -match 'version=py3.11') $r.Out
+$m = [regex]::Match($r.Out, 'keywords=(\d+)')
+Check 'python keywords>=30' ($m.Success -and [int]$m.Groups[1].Value -ge 30) $r.Out
+$r = Run @('tokenize', $pySrc, $pyKdb)
+Check 'python tokenize exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'python tokenize keyword def' ($r.Out -match 'keyword def') $r.Out
+Check 'python tokenize keyword return' ($r.Out -match 'keyword return') $r.Out
+Check 'python tokenize comment' ($r.Out -match 'comment #') $r.Out
+Check 'python tokenize identifier' ($r.Out -match 'identifier add') $r.Out
+
+$pyScanDir = Join-Path $env:TEMP ('pyscan_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $pyScanDir -Force | Out-Null
+Copy-Item $pySrc $pyScanDir -Force
+Copy-Item (Join-Path $here 'samples\sample2.py') $pyScanDir -Force
+$r = Run @('scan', $pyScanDir, 'py')
+Check 'python scan exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'python scan files=2' ($r.Out -match 'scan_files=2') $r.Out
+Check 'python scan language=py' ($r.Out -match 'scan_language=py') $r.Out
+Remove-Item $pyScanDir -Recurse -Force -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

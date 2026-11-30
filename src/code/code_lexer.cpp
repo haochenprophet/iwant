@@ -64,7 +64,9 @@ int CcodeLexer::scan(char *path, std::vector<CodeToken> &out)
 		if (c == ' ' || c == '\t' || c == '\r') { ++col; ++i; continue; }
 
 		//line comment
-		if (c == '/' && i + 1 < src.size() && src[i + 1] == '/')
+		if ((c == '/' && i + 1 < src.size() && src[i + 1] == '/') ||
+			(c == '#' && (0 == this->knowledge.language.compare("py") ||
+				0 == this->knowledge.language.compare("python"))))
 		{
 			CodeToken t;
 			size_t start = i;
