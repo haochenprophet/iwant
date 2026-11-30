@@ -110,6 +110,18 @@ CodeNode CcodeParser::parse_statement()
 	}
 	if ((t->kind == code_keyword || t->kind == code_identifier) && this->is_type_word(t->text.c_str()))
 	{
+		//function definition: <type> <name> ( params ) block
+		if (this->pos + 2 < this->tokens.size() &&
+			this->tokens[this->pos + 1].kind == code_identifier &&
+			this->tokens[this->pos + 2].kind == code_punct &&
+			0 == this->tokens[this->pos + 2].text.compare("("))
+		{
+			n.kind = "FunctionDecl";
+			n.value = t->text + " " + this->tokens[this->pos + 1].text;
+			this->pos += 2;
+			if (0 != this->parse_function(n)) { n.kind = "Error"; return n; }
+			return n;
+		}
 		CodeNode decl;
 		CodeToken type = *t;
 		decl.kind = "VarDecl";
@@ -117,6 +129,16 @@ CodeNode CcodeParser::parse_statement()
 		if (!this->peek() || this->peek()->kind != code_identifier) { this->error("expected variable name"); decl.kind = "Error"; return decl; }
 		decl.value = type.text + " " + this->peek()->text;
 		++this->pos;
+		if (this->accept_punct("["))
+		{
+			CodeNode size;
+			size.kind = "ArraySize";
+			size.kids.push_back(this->parse_expression(0));
+			if (this->expect_punct("]", "expected ']' after array size") < 0) decl.kind = "Error";
+			decl.kids.push_back(size);
+			this->accept_punct(";");
+			return decl;
+		}
 		if (this->accept_punct("=")) decl.kids.push_back(this->parse_expression(0));
 		if (this->expect_punct(";", "expected ';' after declaration") < 0) decl.kind = "Error";
 		return decl;
@@ -171,6 +193,76 @@ int CcodeParser::is_right_assoc(const std::string &op)
 	return 0;
 }
 
+CodeNode CcodeParser::parse_postfix(CodeNode base)
+{
+	CodeNode n;
+
+	for (;;)
+	{
+		if (this->accept_punct("("))
+		{
+			n.kind = "Call";
+			n.value = base.value;
+			if (!this->accept_punct(")"))
+			{
+				for (;;)
+				{
+					n.kids.push_back(this->parse_expression(0));
+					if (!this->accept_punct(",")) break;
+				}
+				if (this->expect_punct(")", "expected ')' after call arguments") < 0) n.kind = "Error";
+			}
+			base = n;
+			n = CodeNode();
+			continue;
+		}
+		if (this->accept_punct("["))
+		{
+			n.kind = "Index";
+			n.kids.push_back(base);
+			n.kids.push_back(this->parse_expression(0));
+			if (this->expect_punct("]", "expected ']' after index") < 0) n.kind = "Error";
+			base = n;
+			n = CodeNode();
+			continue;
+		}
+		break;
+	}
+	return base;
+}
+
+int CcodeParser::parse_function(CodeNode &n)
+{
+	if (!this->accept_punct("(")) { this->error("expected '(' in function"); return -1; }
+	if (!this->accept_punct(")"))
+	{
+		for (;;)
+		{
+			const CodeToken *t = this->peek();
+			if (t && (t->kind == code_keyword || t->kind == code_identifier) &&
+				this->is_type_word(t->text.c_str()) && this->pos + 1 < this->tokens.size() &&
+				this->tokens[this->pos + 1].kind == code_identifier)
+			{
+				CodeNode p;
+				p.kind = "Param";
+				p.value = t->text + " " + this->tokens[this->pos + 1].text;
+				this->pos += 2;
+				n.kids.push_back(p);
+			}
+			else
+			{
+				this->error("expected parameter type/name");
+				return -1;
+			}
+			if (this->accept_punct(",")) continue;
+			break;
+		}
+		if (this->expect_punct(")", "expected ')' after parameters") < 0) return -1;
+	}
+	n.kids.push_back(this->parse_block());
+	return 0;
+}
+
 CodeNode CcodeParser::parse_primary()
 {
 	CodeNode n;
@@ -199,7 +291,13 @@ CodeNode CcodeParser::parse_primary()
 	}
 	if (t->kind == code_number) { n.kind = "Number"; n.value = t->text; this->pos++; return n; }
 	if (t->kind == code_string) { n.kind = "String"; n.value = t->text; this->pos++; return n; }
-	if (t->kind == code_identifier) { n.kind = "Ident"; n.value = t->text; this->pos++; return n; }
+	if (t->kind == code_identifier)
+	{
+		n.kind = "Ident";
+		n.value = t->text;
+		this->pos++;
+		return this->parse_postfix(n);
+	}
 	if (t->kind == code_keyword && (0 == t->text.compare("true") || 0 == t->text.compare("false")))
 	{
 		n.kind = "Bool";

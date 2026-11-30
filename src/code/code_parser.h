@@ -45,6 +45,8 @@ namespace n_code_parser {
 		CodeNode parse_block();
 		CodeNode parse_expression(int min_prec);
 		CodeNode parse_primary();
+		CodeNode parse_postfix(CodeNode base);
+		int parse_function(CodeNode &n);
 		int precedence_of(const std::string &op);
 		int is_right_assoc(const std::string &op);
 		void dump_node(CodeNode &n, int depth);

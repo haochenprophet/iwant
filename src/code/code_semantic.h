@@ -18,6 +18,7 @@ namespace n_code_semantic {
 		CcodeLexer lexer;
 		std::vector<CodeToken> tokens;
 		std::map<std::string, std::string> symbols;//name -> type
+		std::map<std::string, int> fn_arity;//function name -> param count
 		int errors;
 	public:
 		CcodeSemantic();

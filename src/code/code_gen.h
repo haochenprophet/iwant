@@ -25,6 +25,7 @@ namespace n_code_gen {
 	private:
 		std::string expr(CodeNode &n);
 		std::string expr_prec(CodeNode &n, int min_prec);
+		void emit_function(CodeNode &n, std::string &body, bool py);
 		std::string indent(int depth, bool py);
 		void emit_stmt(CodeNode &n, std::string &body, int depth, bool py);
 		void emit_block(CodeNode &n, std::string &body, int depth, bool py);

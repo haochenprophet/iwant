@@ -39,6 +39,7 @@ std::string CcodeGen::expr(CodeNode &n)
 		return "(" + this->expr(n.kids[0]) + " " + n.value + " " + this->expr(n.kids[1]) + ")";
 	if (n.kind == "Unary" && n.kids.size() >= 1)
 		return "(" + n.value + this->expr(n.kids[0]) + ")";
+	if (n.kind == "Call" || n.kind == "Index") return this->expr_prec(n, 0);
 	if (n.kind == "Number" || n.kind == "String" || n.kind == "Bool" || n.kind == "Ident")
 		return n.value;
 	if (n.kind == "Error") return "0";
@@ -50,6 +51,7 @@ std::string CcodeGen::expr_prec(CodeNode &n, int min_prec)
 	int prec;
 	int right;
 	std::string out;
+	size_t i;
 
 	if (n.kind == "Binary" && n.kids.size() >= 2)
 	{
@@ -66,10 +68,66 @@ std::string CcodeGen::expr_prec(CodeNode &n, int min_prec)
 		if (14 < min_prec) out = "(" + out + ")";
 		return out;
 	}
+	if (n.kind == "Call")
+	{
+		out = n.value + "(";
+		for (i = 0; i < n.kids.size(); ++i)
+		{
+			if (i) out += ", ";
+			out += this->expr_prec(n.kids[i], 0);
+		}
+		out += ")";
+		return out;
+	}
+	if (n.kind == "Index" && n.kids.size() >= 2)
+		return this->expr_prec(n.kids[0], 16) + "[" + this->expr_prec(n.kids[1], 0) + "]";
 	if (n.kind == "Number" || n.kind == "String" || n.kind == "Bool" || n.kind == "Ident")
 		return n.value;
 	if (n.kind == "Error") return "0";
 	return n.value.empty() ? "0" : n.value;
+}
+
+void CcodeGen::emit_function(CodeNode &n, std::string &body, bool py)
+{
+	size_t i;
+	size_t block_index = n.kids.size();
+	std::string params;
+	std::string type;
+	std::string name;
+	size_t pos;
+	size_t k;
+
+	for (i = 0; i < n.kids.size(); ++i)
+	{
+		if (n.kids[i].kind == "Block") { block_index = i; break; }
+	}
+	for (i = 0; i < block_index; ++i)
+	{
+		if (n.kids[i].kind != "Param") continue;
+		if (!params.empty()) params += ", ";
+		if (py)
+		{
+			pos = n.kids[i].value.find(' ');
+			params += (pos == std::string::npos) ? n.kids[i].value : n.kids[i].value.substr(pos + 1);
+		}
+		else params += n.kids[i].value;
+	}
+	pos = n.value.find(' ');
+	type = n.value.substr(0, pos);
+	name = (pos == std::string::npos) ? n.value : n.value.substr(pos + 1);
+	if (py)
+	{
+		body += "def " + name + "(" + params + "):\n";
+		if (block_index < n.kids.size()) this->emit_block(n.kids[block_index], body, 1, py);
+		else body += "    pass\n";
+	}
+	else
+	{
+		body += type + " " + name + "(" + params + ")\n{\n";
+		if (block_index < n.kids.size()) this->emit_block(n.kids[block_index], body, 1, py);
+		body += "}\n\n";
+	}
+	(void)k;
 }
 
 void CcodeGen::emit_block(CodeNode &n, std::string &body, int depth, bool py)
@@ -104,6 +162,13 @@ void CcodeGen::emit_stmt(CodeNode &n, std::string &body, int depth, bool py)
 		pos = n.value.find(' ');
 		type = n.value.substr(0, pos);
 		name = (pos == std::string::npos) ? n.value : n.value.substr(pos + 1);
+		if (!n.kids.empty() && n.kids[0].kind == "ArraySize")
+		{
+			std::string size_expr = n.kids[0].kids.empty() ? "0" : this->expr(n.kids[0].kids[0]);
+			if (py) body += ind + name + " = [0] * (" + size_expr + ")\n";
+			else body += ind + type + " " + name + "[" + size_expr + "];\n";
+			return;
+		}
 		if (py)
 		{
 			if (!n.kids.empty()) body += ind + name + " = " + this->expr(n.kids[0]) + "\n";
@@ -195,6 +260,8 @@ int CcodeGen::gen_file(char *path, char *target, char *out_path)
 	CcodeLexer lex;
 	std::vector<CodeToken> toks;
 	std::string body;
+	std::string funcs;
+	std::string main_body;
 	std::string text;
 	std::string file;
 	bool py;
@@ -213,20 +280,28 @@ int CcodeGen::gen_file(char *path, char *target, char *out_path)
 	this->knowledge = lex.knowledge;
 	this->parser.parse_tokens(toks);
 	for (i = 0; i < this->parser.root.kids.size(); ++i)
-		this->emit_stmt(this->parser.root.kids[i], body, py ? 1 : 1, py);
+	{
+		if (this->parser.root.kids[i].kind == "FunctionDecl")
+			this->emit_function(this->parser.root.kids[i], funcs, py);
+		else
+			this->emit_stmt(this->parser.root.kids[i], main_body, 1, py);
+	}
 
 	if (py)
 	{
-		text = "def main():\n";
-		if (body.empty()) body = "    pass\n";
-		text += body;
+		text = funcs;
+		text += "def main():\n";
+		if (main_body.empty()) main_body = "    pass\n";
+		text += main_body;
 	}
 	else
 	{
-		text = "int main()\n{\n";
-		text += body;
+		text = funcs;
+		text += "int main()\n{\n";
+		text += main_body;
 		text += "}\n";
 	}
+	body = main_body;
 	file = (nullptr != out_path && '\0' != out_path[0]) ? out_path : (py ? "code_gen.py" : "code_gen.cpp");
 	out.open(file.c_str());
 	if (!out.is_open())

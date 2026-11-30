@@ -304,6 +304,56 @@ $syncTest = Join-Path $repoRoot 'ai\code-package\tools\test_kdb_sql_sync.py'
 & python $syncTest 2>&1 | Out-Null
 Check 'kdb-sql sync tests pass' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 
+$fnSrc = Join-Path $here 'samples\functions.cpp'
+$fnBad = Join-Path $here 'samples\functions_bad.cpp'
+$r = Run @('parse', $fnSrc, $kdb)
+Check 'functions parse exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'functions FunctionDecl' ($r.Out -match 'FunctionDecl int add') $r.Out
+Check 'functions Param' ($r.Out -match 'Param int a') $r.Out
+Check 'functions Call' ($r.Out -match 'Call add') $r.Out
+Check 'functions Index' ($r.Out -match '(?m)^\s+Index\s*$') $r.Out
+Check 'functions parse errors=0' ($r.Out -match 'parse_errors=0|errors=0') $r.Out
+
+$r = Run @('check', $fnSrc, $kdb)
+Check 'functions check exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'functions check sem_errors=0' ($r.Out -match 'sem_errors=0') $r.Out
+Check 'functions symbols>=5' ($r.Out -match 'symbols=([5-9]|\d\d+)') $r.Out
+
+$r = Run @('check', $fnBad, $kdb)
+Check 'functions arity/undeclared fail' ($r.Code -eq 1 -and $r.Out -match 'arity' -and $r.Out -match 'undeclared g') "$($r.Code) $($r.Out)"
+
+$r = Run @('ir', $fnSrc, $kdb)
+Check 'functions ir func' ($r.Out -match 'ir:\s*func int add') $r.Out
+Check 'functions ir call/index' ($r.Out -match 'ir:\s*call add' -and $r.Out -match 'ir:\s*index') $r.Out
+
+$fnCpp = Join-Path $env:TEMP ('functions_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$r = Run @('gen', $fnSrc, $kdb, 'cpp', $fnCpp)
+Check 'functions gen cpp exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$fnCppText = Get-Content $fnCpp -Raw
+Check 'functions gen cpp add' ($fnCppText -match 'int add\(int a, int b\)') $fnCppText
+Check 'functions gen cpp call' ($fnCppText -match 'add\(1, 2\)') $fnCppText
+Check 'functions gen cpp array' ($fnCppText -match 'int arr\[10\];') $fnCppText
+$fnObj = Join-Path $env:TEMP ('functions_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.o')
+& python -m ziglang c++ -std=c++11 -c -o $fnObj $fnCpp 2>&1 | Out-Null
+Check 'functions gen cpp compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $fnCpp -Force -ErrorAction SilentlyContinue
+Remove-Item $fnObj -Force -ErrorAction SilentlyContinue
+
+$fnPy = Join-Path $env:TEMP ('functions_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.py')
+$r = Run @('gen', $fnSrc, $kdb, 'py', $fnPy)
+Check 'functions gen py exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$fnPyText = Get-Content $fnPy -Raw
+Check 'functions gen py def' ($fnPyText -match 'def add\(a, b\):') $fnPyText
+& python -m py_compile $fnPy 2>&1 | Out-Null
+Check 'functions gen py compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $fnPy -Force -ErrorAction SilentlyContinue
+
+$r = Run @('verify', $fnSrc, $kdb, 'cpp')
+Check 'functions verify cpp pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass') "$($r.Code) $($r.Out)"
+
+$r = Run @('verify', $fnBad, $kdb, 'cpp')
+Check 'functions verify bad semantic fail' ($r.Code -eq 1 -and $r.Out -match 'reason=semantic') "$($r.Code) $($r.Out)"
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

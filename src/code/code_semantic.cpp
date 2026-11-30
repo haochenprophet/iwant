@@ -41,28 +41,62 @@ int CcodeSemantic::check_tokens(std::vector<CodeToken> &toks)
 
 	this->tokens = toks;
 	this->symbols.clear();
+	this->fn_arity.clear();
 	this->errors = 0;
 	this->lexer.knowledge = this->knowledge;
 
-	for (i = 0; i < this->tokens.size(); ++i)
 	{
-		CodeToken &t = this->tokens[i];
-		if (t.kind != code_keyword && t.kind != code_identifier) continue;
-		if (!this->is_type_word(t.text.c_str())) continue;
-		//declaration: <type> <identifier>
-		if (i + 1 >= this->tokens.size()) break;
-		CodeToken &name = this->tokens[i + 1];
-		if (name.kind != code_identifier)
+		std::vector<char> used(this->tokens.size(), 0);
+		size_t i = 0;
+		while (i < this->tokens.size())
 		{
-			this->error_at(&t, "decl", "expected identifier after type");
-			continue;
+			CodeToken &t = this->tokens[i];
+			if ((t.kind == code_keyword || t.kind == code_identifier) && this->is_type_word(t.text.c_str()) &&
+				i + 1 < this->tokens.size() && this->tokens[i + 1].kind == code_identifier)
+			{
+				size_t name_index = i + 1;
+				//function definition or declaration
+				if (i + 2 < this->tokens.size() && this->tokens[i + 2].kind == code_punct &&
+					0 == this->tokens[i + 2].text.compare("("))
+				{
+					int params = 0;
+					size_t j = i + 3;
+					it = this->symbols.find(this->tokens[name_index].text);
+					if (it != this->symbols.end())
+						this->error_at(&this->tokens[name_index], "duplicate", this->tokens[name_index].text.c_str());
+					else
+						this->symbols[this->tokens[name_index].text] = "function";
+					used[i] = used[name_index] = used[i + 2] = 1;
+					while (j < this->tokens.size() && !(this->tokens[j].kind == code_punct &&
+						0 == this->tokens[j].text.compare(")")))
+					{
+						if ((this->tokens[j].kind == code_keyword || this->tokens[j].kind == code_identifier) &&
+							this->is_type_word(this->tokens[j].text.c_str()) && j + 1 < this->tokens.size() &&
+							this->tokens[j + 1].kind == code_identifier)
+						{
+							this->symbols[this->tokens[j + 1].text] = this->tokens[j].text;
+							used[j] = used[j + 1] = 1;
+							++params;
+							j += 2;
+						}
+						else ++j;
+					}
+					if (j < this->tokens.size()) { used[j] = 1; ++j; }
+					this->fn_arity[this->tokens[name_index].text] = params;
+					i = j;
+					continue;
+				}
+				it = this->symbols.find(this->tokens[name_index].text);
+				if (it != this->symbols.end())
+					this->error_at(&this->tokens[name_index], "duplicate", this->tokens[name_index].text.c_str());
+				else
+					this->symbols[this->tokens[name_index].text] = t.text;
+				used[i] = used[name_index] = 1;
+				i += 2;
+				continue;
+			}
+			++i;
 		}
-		it = this->symbols.find(name.text);
-		if (it != this->symbols.end())
-			this->error_at(&name, "duplicate", name.text.c_str());
-		else
-			this->symbols[name.text] = t.text;
-		++i;
 	}
 
 	for (i = 0; i < this->tokens.size(); ++i)
@@ -83,6 +117,32 @@ int CcodeSemantic::check_tokens(std::vector<CodeToken> &toks)
 			if (v.kind == code_string && (type == "int" || type == "char" || type == "float" ||
 				type == "double" || type == "long" || type == "short" || type == "bool"))
 				this->error_at(&v, "type_mismatch", "string assigned to numeric type");
+		}
+		//call arity: name(...)
+		if (this->fn_arity.find(t.text) != this->fn_arity.end() &&
+			i + 1 < this->tokens.size() && this->tokens[i + 1].kind == code_punct &&
+			0 == this->tokens[i + 1].text.compare("("))
+		{
+			int depth = 0;
+			int args = 0;
+			bool any = false;
+			size_t j;
+			for (j = i + 2; j < this->tokens.size(); ++j)
+			{
+				CodeToken &c = this->tokens[j];
+				if (c.kind == code_punct && 0 == c.text.compare(")") && 0 == depth) break;
+				if (c.kind == code_punct && 0 == c.text.compare("(")) ++depth;
+				else if (c.kind == code_punct && 0 == c.text.compare(")")) --depth;
+				else if (c.kind == code_punct && 0 == c.text.compare(",") && 0 == depth)
+				{
+					if (any) ++args;
+					any = false;
+				}
+				else any = true;
+			}
+			if (any) ++args;
+			if (args != this->fn_arity[t.text])
+				this->error_at(&t, "arity", "argument count does not match function parameters");
 		}
 	}
 	return this->errors;
