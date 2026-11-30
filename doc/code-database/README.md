@@ -1,4 +1,6 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
+> **交付状态（P37）**：code 包 **280/280** 断言、编译 0 warning；双语言（C-like + Python 缩进）闭环；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
 > 以 **database + package** 模式实现主流编程语言的**语法/语义识别、转换、生成、功能验证、调试**。
