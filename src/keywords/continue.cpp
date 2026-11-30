@@ -1,4 +1,5 @@
 #include "continue.h"
+#include "keyword_context.h"
 int Ccontinue::my_init(void *p)
 {
 	this->name = "Ccontinue";
@@ -13,5 +14,9 @@ Ccontinue::Ccontinue()
 
 int Ccontinue::execute(n_keyword::Ccontext *ctx)
 {
-	return keyword_exec_continue(this, ctx);
+	if (!ctx) return -1;
+	ctx->set_control(ControlFlow::continue_);
+	this->result = Cvalue::make_string("continue");
+	ctx->result = this->result;
+	return 0;
 }

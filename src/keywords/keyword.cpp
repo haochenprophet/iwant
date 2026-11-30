@@ -569,6 +569,16 @@ namespace n_keyword {
 		return exec_if(ctx, kw);
 	}
 
+	int keyword_eval_child(Ccontext *ctx, int index, Cvalue &out)
+	{
+		return eval_child(ctx, index, out);
+	}
+
+	int keyword_exec_child(Ccontext *ctx, int index)
+	{
+		return exec_child(ctx, index);
+	}
+
 	int keyword_exec_while(Ckeyword *kw, Ccontext *ctx)
 	{
 		return exec_while(ctx, kw);

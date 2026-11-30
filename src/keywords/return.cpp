@@ -1,4 +1,5 @@
 #include "return.h"
+#include "keyword_context.h"
 int Creturn::my_init(void *p)
 {
 	this->name = "Creturn";
@@ -13,5 +14,15 @@ Creturn::Creturn()
 
 int Creturn::execute(n_keyword::Ccontext *ctx)
 {
-	return keyword_exec_return(this, ctx);
+	Cvalue v;
+	int rc = 0;
+
+	if (!ctx) return -1;
+	if (ctx->node_child_count() > 0) rc = keyword_eval_child(ctx, 0, v);
+	else v = Cvalue::make_none();
+	ctx->return_value = v;
+	ctx->set_control(ControlFlow::return_);
+	this->result = v;
+	ctx->result = v;
+	return rc;
 }

@@ -109,6 +109,8 @@ namespace n_keyword {
 	int keyword_exec_raise(Ckeyword *kw, Ccontext *ctx);
 	int keyword_exec_noop(Ckeyword *kw, Ccontext *ctx);
 	int keyword_exec_gap(Ckeyword *kw, Ccontext *ctx);
+	int keyword_eval_child(Ccontext *ctx, int index, Cvalue &out);
+	int keyword_exec_child(Ccontext *ctx, int index);
 
 }
 

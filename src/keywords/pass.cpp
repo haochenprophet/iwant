@@ -1,4 +1,5 @@
 #include "pass.h"
+#include "keyword_context.h"
 int Cpass::my_init(void *p)
 {
 	this->name = "Cpass";
@@ -13,5 +14,8 @@ Cpass::Cpass()
 
 int Cpass::execute(n_keyword::Ccontext *ctx)
 {
-	return keyword_exec_pass(this, ctx);
+	if (!ctx) return -1;
+	this->result = Cvalue::make_none();
+	ctx->result = this->result;
+	return 0;
 }

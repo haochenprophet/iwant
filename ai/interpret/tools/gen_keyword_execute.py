@@ -3,6 +3,10 @@
 Header:  int execute(n_keyword::Ccontext *ctx);
 Source:  int Cxxx::execute(n_keyword::Ccontext *ctx) { return keyword_exec_<kind>(this, ctx); }
 
+NOTE: if/while/do/for/switch/return/break/continue/pass are hand-written in
+their own .cpp (they access Ccontext directly). Re-running this generator will
+overwrite those bodies; review the nine files after a regeneration.
+"""
 The shared helper bodies live in src/keywords/keyword.cpp. This keeps one
 translation unit per word class, while scope/context/result semantics remain in
 the keywords package.
