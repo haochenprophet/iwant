@@ -89,6 +89,10 @@ CodeNode CcodeParser::parse_statement()
 	if (!t) { n.kind = "Empty"; return n; }
 	if (t->kind == code_punct && 0 == t->text.compare("{")) return this->parse_block();
 	if (t->kind == code_punct && 0 == t->text.compare(";")) { this->pos++; n.kind = "Empty"; return n; }
+	//P79: class/struct/union declaration (keyword or identifier text, see parse_class)
+	if ((t->kind == code_keyword || t->kind == code_identifier) &&
+		(0 == t->text.compare("class") || 0 == t->text.compare("struct") || 0 == t->text.compare("union")))
+		return this->parse_class();
 	if (t->kind == code_keyword && 0 == t->text.compare("if"))
 	{
 		n.kind = "If";
@@ -294,6 +298,83 @@ CodeNode CcodeParser::parse_statement()
 		if (this->expect_punct(";", "expected ';' after expression") < 0) n.kind = "Error";
 		return n;
 	}
+}
+
+//P79: C-like class/struct/union declaration. The optional base list is skipped;
+//class members reuse the statement rules (member function -> FunctionDecl, data
+//field -> VarDecl), nested class/struct/union recurse here, access labels
+//(public:/private:/protected:) and stray ';' are skipped. Every loop turn must
+//advance pos, otherwise the token is reported and skipped to avoid an endless loop.
+CodeNode CcodeParser::parse_class()
+{
+	CodeNode n;
+	const CodeToken *t = this->peek();
+
+	if (!t) { n.kind = "Empty"; return n; }
+	n.kind = "ClassDecl";
+	n.value = t->text;
+	this->mark(n);
+	++this->pos;
+	//optional class name: "class Demo"
+	if (this->peek() && this->peek()->kind == code_identifier)
+	{
+		n.value += " ";
+		n.value += this->peek()->text;
+		++this->pos;
+	}
+	//optional base list ": public Base, ...": skip it up to the class body
+	if (this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare(":"))
+	{
+		while (this->peek())
+		{
+			if (this->peek()->kind == code_punct && 0 == this->peek()->text.compare("{")) break;
+			++this->pos;
+		}
+	}
+	if (!this->accept_punct("{"))
+	{
+		this->error("expected '{' after class declaration");
+		n.kind = "Error";
+		return n;
+	}
+	while (this->peek())
+	{
+		const CodeToken *p = this->peek();
+		size_t before = this->pos;
+
+		if (p->kind == code_punct && 0 == p->text.compare("}")) break;
+		if ((p->kind == code_keyword || p->kind == code_identifier) &&
+			(0 == p->text.compare("class") || 0 == p->text.compare("struct") || 0 == p->text.compare("union")))
+		{
+			n.kids.push_back(this->parse_class());
+		}
+		else if ((p->kind == code_keyword || p->kind == code_identifier) &&
+			(0 == p->text.compare("public") || 0 == p->text.compare("private") || 0 == p->text.compare("protected")))
+		{
+			//access label "public:" / "private:" / "protected:"
+			++this->pos;
+			if (this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare(":"))
+				++this->pos;
+			else this->error("expected ':' after access label");
+		}
+		else if (p->kind == code_punct && 0 == p->text.compare(";"))
+		{
+			++this->pos;//empty member declaration
+		}
+		else
+		{
+			n.kids.push_back(this->parse_statement());
+		}
+		if (this->pos == before)//no progress: report then skip one token
+		{
+			this->error("unexpected token in class body");
+			++this->pos;
+		}
+		if (this->errors > 20) break;
+	}
+	if (!this->accept_punct("}")) { this->error("expected '}' after class body"); n.kind = "Error"; return n; }
+	this->accept_punct(";");
+	return n;
 }
 
 CodeNode CcodeParser::parse_block()

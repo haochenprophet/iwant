@@ -49,6 +49,7 @@ namespace n_code_parser {
 		void mark(CodeNode &n);
 		void skip_comments();
 		CodeNode parse_statement();
+		CodeNode parse_class();
 		CodeNode parse_block();
 		CodeNode parse_expression(int min_prec);
 		CodeNode parse_primary();

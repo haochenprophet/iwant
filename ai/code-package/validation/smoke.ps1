@@ -1035,6 +1035,10 @@ $out = & python $treeOptTool --cli $exe --src $optRangeSrc --kdb $kdb --kind Fun
 Check 'tree opt tool ok' ($LASTEXITCODE -eq 0 -and $out -match 'tree_opt=ok line=4\.\.6' -and $out -match 'folded=1') $out
 $out = & python $treeOptTool --cli $exe --src $treeCpp --kdb $kdb --kind Function --name zzz 2>&1 | Out-String
 Check 'tree opt tool no match' ($LASTEXITCODE -ne 0 -and $out -match 'tree_opt_error') $out
+$r = Run @('parse', $treeCpp, $kdb)
+Check 'parse class source ok' ($r.Code -eq 0 -and $r.Out -match 'ClassDecl') "$($r.Code) $($r.Out)"
+$out = & python $treeOptTool --cli $exe --src $treeCpp --kdb $kdb --kind Function --name add --span 3 2>&1 | Out-String
+Check 'tree opt class source ok' ($LASTEXITCODE -eq 0 -and $out -match 'tree_opt=ok line=5\.\.7') $out
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
