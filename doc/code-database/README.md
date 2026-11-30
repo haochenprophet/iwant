@@ -43,6 +43,7 @@
 | [31-p28-dowhile.md](31-p28-dowhile.md) | **P28 实现**：`do-while`（AST/IR/C++/Python/verify）；252/252 断言 | 看循环补全 |
 | [32-p29-final-delivery.md](32-p29-final-delivery.md) | **P29 最终交付总结**：P26 vs P29 证据表、P0–P28 总表、增长曲线、交付物、限制与维护路线 | 看最终基线 |
 | [33-p30-capability-matrix.md](33-p30-capability-matrix.md) | **P30 实现**：语言能力矩阵（capability.json）+ 校验工具 + smoke 门禁（254/254） | 看能力边界 |
+| [34-p31-python-indent-design.md](34-p31-python-indent-design.md) | **P31 设计**：Python 缩进语法预研（indent/dedent/newline、块栈、语义/生成、风险与回滚） | 看下一阶段设计 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
