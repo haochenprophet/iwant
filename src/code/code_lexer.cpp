@@ -3,6 +3,7 @@
 #include <cctype>
 #include <cstring>
 #include <fstream>
+#include <map>
 
 CcodeLexer::CcodeLexer()
 {
@@ -32,11 +33,21 @@ const char *CcodeLexer::kind_name(int kind)
 	case code_punct: return "punct";
 	case code_comment: return "comment";
 	case code_error: return "error";
+	case code_indent: return "indent";
+	case code_dedent: return "dedent";
+	case code_newline: return "newline";
 	default: return "?";
 	}
 }
 
 int CcodeLexer::scan(char *path, std::vector<CodeToken> &out)
+{
+	if (0 == this->knowledge.language.compare("py") || 0 == this->knowledge.language.compare("python"))
+		return this->scan_python(path, out);
+	return this->scan_c_like(path, out);
+}
+
+int CcodeLexer::scan_c_like(char *path, std::vector<CodeToken> &out)
 {
 	static const char *ops3[] = { "<<=", ">>=", nullptr };
 	static const char *ops2[] = { "==", "!=", "<=", ">=", "&&", "||", "<<", ">>", "++", "--", "+=", "-=", "*=", "/=", "->", "::", nullptr };
@@ -186,6 +197,220 @@ int CcodeLexer::scan(char *path, std::vector<CodeToken> &out)
 			++i;
 			++col;
 		}
+	}
+	return (int)out.size();
+}
+
+int CcodeLexer::scan_python(char *path, std::vector<CodeToken> &out)
+{
+	std::ifstream in(path, std::ios::binary);
+	std::string src;
+	char buf[4096];
+	size_t pos = 0;
+	int line = 1;
+	std::vector<int> indents;
+	std::map<std::string, int>::iterator it;
+
+	indents.push_back(0);
+	if (!in.is_open())
+	{
+		printf("Error:can not open the source file:%s\n", path ? path : "(null)");
+		return -1;
+	}
+	while (in.read(buf, sizeof(buf)) || in.gcount() > 0) src.append(buf, (size_t)in.gcount());
+	in.close();
+	while (pos < src.size())
+	{
+		size_t eol = src.find('\n', pos);
+		std::string raw;
+		size_t k = 0;
+		int indent = 0;
+		bool spaces = false;
+		bool tabs = false;
+		std::string content;
+		size_t j;
+
+		if (eol == std::string::npos) eol = src.size();
+		raw = src.substr(pos, eol - pos);
+		pos = (eol < src.size()) ? eol + 1 : src.size();
+		if (!raw.empty() && raw[raw.size() - 1] == '\r') raw.erase(raw.size() - 1);
+		while (k < raw.size() && (raw[k] == ' ' || raw[k] == '\t'))
+		{
+			if (raw[k] == ' ') { indent += 1; spaces = true; }
+			else { indent += 4; tabs = true; }
+			++k;
+		}
+		content = raw.substr(k);
+		if (content.empty()) { ++line; continue; }
+		if (content[0] == '#')
+		{
+			CodeToken t;
+			t.kind = code_comment;
+			t.text = content;
+			t.line = line;
+			t.col = (int)k + 1;
+			out.push_back(t);
+			++line;
+			continue;
+		}
+		if (spaces && tabs)
+		{
+			CodeToken t;
+			t.kind = code_error;
+			t.text = "mixed indentation";
+			t.line = line;
+			t.col = 1;
+			out.push_back(t);
+		}
+		if (indent > indents.back())
+		{
+			CodeToken t;
+			indents.push_back(indent);
+			t.kind = code_indent;
+			t.line = line;
+			t.col = 1;
+			out.push_back(t);
+		}
+		else if (indent < indents.back())
+		{
+			while (indents.size() > 1 && indents.back() > indent)
+			{
+				CodeToken t;
+				indents.pop_back();
+				t.kind = code_dedent;
+				t.line = line;
+				t.col = 1;
+				out.push_back(t);
+			}
+			if (indents.back() != indent)
+			{
+				CodeToken t;
+				t.kind = code_error;
+				t.text = "inconsistent dedent";
+				t.line = line;
+				t.col = 1;
+				out.push_back(t);
+				indents.push_back(indent);
+			}
+		}
+		//tokenize content
+		j = 0;
+		while (j < content.size())
+		{
+			char c = content[j];
+			if (c == ' ' || c == '\t') { ++j; continue; }
+			if (c == '#')
+			{
+				CodeToken t;
+				t.kind = code_comment;
+				t.text = content.substr(j);
+				t.line = line;
+				t.col = (int)(k + j + 1);
+				out.push_back(t);
+				break;
+			}
+			if (c == '"' || c == '\'')
+			{
+				CodeToken t;
+				char q = c;
+				size_t start = j;
+				++j;
+				while (j < content.size())
+				{
+					if (content[j] == '\\' && j + 1 < content.size()) { j += 2; continue; }
+					if (content[j] == q) { ++j; break; }
+					++j;
+				}
+				t.kind = code_string;
+				t.text = content.substr(start, j - start);
+				t.line = line;
+				t.col = (int)(k + start + 1);
+				out.push_back(t);
+				continue;
+			}
+			if (isdigit((unsigned char)c))
+			{
+				CodeToken t;
+				size_t start = j;
+				while (j < content.size() && (isalnum((unsigned char)content[j]) || content[j] == '.')) ++j;
+				t.kind = code_number;
+				t.text = content.substr(start, j - start);
+				t.line = line;
+				t.col = (int)(k + start + 1);
+				out.push_back(t);
+				continue;
+			}
+			if (isalpha((unsigned char)c) || c == '_')
+			{
+				CodeToken t;
+				size_t start = j;
+				while (j < content.size() && (isalnum((unsigned char)content[j]) || content[j] == '_')) ++j;
+				t.text = content.substr(start, j - start);
+				t.kind = this->knowledge.is_keyword(t.text.c_str()) ? code_keyword : code_identifier;
+				t.line = line;
+				t.col = (int)(k + start + 1);
+				out.push_back(t);
+				continue;
+			}
+			//operator: greedy longest match from knowledge
+			{
+				std::string best;
+				for (it = this->knowledge.op_prec.begin(); it != this->knowledge.op_prec.end(); ++it)
+				{
+					if (it->first.size() > best.size() && content.compare(j, it->first.size(), it->first) == 0)
+						best = it->first;
+				}
+				if (!best.empty())
+				{
+					CodeToken t;
+					t.kind = code_operator;
+					t.text = best;
+					t.line = line;
+					t.col = (int)(k + j + 1);
+					out.push_back(t);
+					j += best.size();
+					continue;
+				}
+				if (strchr("()[]{}:,.@", c))
+				{
+					CodeToken t;
+					t.kind = code_punct;
+					t.text = content.substr(j, 1);
+					t.line = line;
+					t.col = (int)(k + j + 1);
+					out.push_back(t);
+					++j;
+					continue;
+				}
+			}
+			{
+				CodeToken t;
+				t.kind = code_error;
+				t.text = content.substr(j, 1);
+				t.line = line;
+				t.col = (int)(k + j + 1);
+				out.push_back(t);
+				++j;
+			}
+		}
+		{
+			CodeToken t;
+			t.kind = code_newline;
+			t.text = "\n";
+			t.line = line;
+			t.col = (int)raw.size() + 1;
+			out.push_back(t);
+		}
+		++line;
+	}
+	while (indents.size() > 1)
+	{
+		CodeToken t;
+		indents.pop_back();
+		t.kind = code_dedent;
+		t.line = line;
+		t.col = 1;
+		out.push_back(t);
 	}
 	return (int)out.size();
 }

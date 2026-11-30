@@ -471,6 +471,21 @@ Check 'python tokenize keyword def' ($r.Out -match 'keyword def') $r.Out
 Check 'python tokenize keyword return' ($r.Out -match 'keyword return') $r.Out
 Check 'python tokenize comment' ($r.Out -match 'comment #') $r.Out
 Check 'python tokenize identifier' ($r.Out -match 'identifier add') $r.Out
+Check 'python tokenize indent token' ($r.Out -match '(?m)^\d+:\d+ indent') $r.Out
+Check 'python tokenize dedent token' ($r.Out -match '(?m)^\d+:\d+ dedent') $r.Out
+Check 'python tokenize newline token' ($r.Out -match '(?m)^\d+:\d+ newline') $r.Out
+
+$mixPy = Join-Path $env:TEMP ('mix_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.py')
+Set-Content -Path $mixPy -Value @('def f():', "  `treturn 1") -Encoding utf8
+$r = Run @('tokenize', $mixPy, $pyKdb)
+Check 'python mixed indent error' ($r.Out -match 'mixed indentation') $r.Out
+Remove-Item $mixPy -Force -ErrorAction SilentlyContinue
+
+$dedentPy = Join-Path $env:TEMP ('dedent_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.py')
+Set-Content -Path $dedentPy -Value @('if x:', '    pass', '  pass') -Encoding utf8
+$r = Run @('tokenize', $dedentPy, $pyKdb)
+Check 'python inconsistent dedent error' ($r.Out -match 'inconsistent dedent') $r.Out
+Remove-Item $dedentPy -Force -ErrorAction SilentlyContinue
 
 $pyScanDir = Join-Path $env:TEMP ('pyscan_' + [guid]::NewGuid().ToString('N').Substring(0,6))
 New-Item -ItemType Directory -Path $pyScanDir -Force | Out-Null
