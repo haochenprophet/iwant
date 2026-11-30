@@ -1,0 +1,30 @@
+language cpp
+version cpp17
+keyword int
+keyword char
+keyword if
+keyword else
+keyword while
+keyword return
+keyword true
+keyword false
+keyword void
+keyword long
+keyword short
+keyword float
+keyword double
+keyword bool
+operator = 2 right
+operator || 3 left
+operator && 4 left
+operator == 8 left
+operator != 8 left
+operator < 9 left
+operator > 9 left
+operator <= 9 left
+operator >= 9 left
+operator + 12 left
+operator - 12 left
+operator * 13 left
+operator / 13 left
+operator % 13 left

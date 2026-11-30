@@ -1,0 +1,308 @@
+#include "code_parser.h"
+#include <cstdio>
+#include <cstdlib>
+
+CcodeParser::CcodeParser()
+{
+	this->my_init();
+}
+
+CcodeParser::~CcodeParser()
+{
+}
+
+int CcodeParser::my_init(void *p)
+{
+	this->name = "CcodeParser";
+	this->alias = "code_parser";
+	this->pos = 0;
+	this->errors = 0;
+	return 0;
+}
+
+const CodeToken *CcodeParser::peek()
+{
+	while (this->pos < this->tokens.size() && this->tokens[this->pos].kind == code_comment) ++this->pos;
+	if (this->pos >= this->tokens.size()) return nullptr;
+	return &this->tokens[this->pos];
+}
+
+int CcodeParser::accept_punct(const char *text)
+{
+	const CodeToken *t = this->peek();
+	if (t && (t->kind == code_punct || t->kind == code_operator) && 0 == t->text.compare(text))
+	{
+		++this->pos;
+		return 1;
+	}
+	return 0;
+}
+
+int CcodeParser::accept_word(const char *text)
+{
+	const CodeToken *t = this->peek();
+	if (t && (t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare(text))
+	{
+		++this->pos;
+		return 1;
+	}
+	return 0;
+}
+
+int CcodeParser::is_type_word(const char *text)
+{
+	return 0 == strcmp(text, "int") || 0 == strcmp(text, "char") || 0 == strcmp(text, "float") ||
+		0 == strcmp(text, "double") || 0 == strcmp(text, "long") || 0 == strcmp(text, "short") ||
+		0 == strcmp(text, "bool") || 0 == strcmp(text, "void");
+}
+
+int CcodeParser::expect_punct(const char *text, const char *what)
+{
+	if (this->accept_punct(text)) return 0;
+	this->error(what);
+	return -1;
+}
+
+void CcodeParser::error(const char *msg)
+{
+	const CodeToken *t = this->peek();
+	++this->errors;
+	if (t) printf("error:%d:%d %s (near '%s')\n", t->line, t->col, msg, t->text.c_str());
+	else printf("error:eof %s\n", msg);
+}
+
+CodeNode CcodeParser::parse_statement()
+{
+	CodeNode n;
+	const CodeToken *t = this->peek();
+
+	if (!t) { n.kind = "Empty"; return n; }
+	if (t->kind == code_punct && 0 == t->text.compare("{")) return this->parse_block();
+	if (t->kind == code_punct && 0 == t->text.compare(";")) { this->pos++; n.kind = "Empty"; return n; }
+	if (t->kind == code_keyword && 0 == t->text.compare("if"))
+	{
+		n.kind = "If";
+		this->pos++;
+		if (this->expect_punct("(", "expected '(' after if") < 0) { n.kind = "Error"; return n; }
+		n.kids.push_back(this->parse_expression(0));
+		if (this->expect_punct(")", "expected ')' after if condition") < 0) { n.kind = "Error"; return n; }
+		n.kids.push_back(this->parse_statement());
+		if (this->accept_word("else")) n.kids.push_back(this->parse_statement());
+		return n;
+	}
+	if (t->kind == code_keyword && 0 == t->text.compare("while"))
+	{
+		n.kind = "While";
+		this->pos++;
+		if (this->expect_punct("(", "expected '(' after while") < 0) { n.kind = "Error"; return n; }
+		n.kids.push_back(this->parse_expression(0));
+		if (this->expect_punct(")", "expected ')' after while condition") < 0) { n.kind = "Error"; return n; }
+		n.kids.push_back(this->parse_statement());
+		return n;
+	}
+	if (t->kind == code_keyword && 0 == t->text.compare("return"))
+	{
+		n.kind = "Return";
+		this->pos++;
+		if (!this->accept_punct(";")) n.kids.push_back(this->parse_expression(0));
+		this->accept_punct(";");
+		return n;
+	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) && this->is_type_word(t->text.c_str()))
+	{
+		CodeNode decl;
+		CodeToken type = *t;
+		decl.kind = "VarDecl";
+		this->pos++;
+		if (!this->peek() || this->peek()->kind != code_identifier) { this->error("expected variable name"); decl.kind = "Error"; return decl; }
+		decl.value = type.text + " " + this->peek()->text;
+		++this->pos;
+		if (this->accept_punct("=")) decl.kids.push_back(this->parse_expression(0));
+		if (this->expect_punct(";", "expected ';' after declaration") < 0) decl.kind = "Error";
+		return decl;
+	}
+	if (t->kind == code_identifier && this->pos + 1 < this->tokens.size() &&
+		this->tokens[this->pos + 1].kind == code_operator && 0 == this->tokens[this->pos + 1].text.compare("="))
+	{
+		n.kind = "Assign";
+		n.value = t->text;
+		this->pos += 2;
+		n.kids.push_back(this->parse_expression(0));
+		if (this->expect_punct(";", "expected ';' after assignment") < 0) n.kind = "Error";
+		return n;
+	}
+	n.kind = "ExprStmt";
+	n.kids.push_back(this->parse_expression(0));
+	if (this->expect_punct(";", "expected ';' after expression") < 0) n.kind = "Error";
+	return n;
+}
+
+CodeNode CcodeParser::parse_block()
+{
+	CodeNode n;
+	n.kind = "Block";
+	if (!this->accept_punct("{")) { this->error("expected '{'"); n.kind = "Error"; return n; }
+	while (this->peek() && !(this->peek()->kind == code_punct && 0 == this->peek()->text.compare("}")))
+	{
+		n.kids.push_back(this->parse_statement());
+		if (this->errors > 20) break;
+	}
+	if (!this->accept_punct("}")) this->error("expected '}'");
+	return n;
+}
+
+int CcodeParser::precedence_of(const std::string &op)
+{
+	int p = this->knowledge.precedence(op.c_str());
+	if (p > 0) return p;
+	if (op == "||") return 3;
+	if (op == "&&") return 4;
+	if (op == "==" || op == "!=") return 8;
+	if (op == "<" || op == ">" || op == "<=" || op == ">=") return 9;
+	if (op == "+" || op == "-") return 12;
+	if (op == "*" || op == "/" || op == "%") return 13;
+	if (op == "=") return 2;
+	return 0;
+}
+
+int CcodeParser::is_right_assoc(const std::string &op)
+{
+	(void)op;
+	return 0;
+}
+
+CodeNode CcodeParser::parse_primary()
+{
+	CodeNode n;
+	const CodeToken *t = this->peek();
+
+	if (!t)
+	{
+		this->error("unexpected end of file in expression");
+		n.kind = "Error";
+		return n;
+	}
+	if (t->kind == code_operator && (0 == t->text.compare("-") || 0 == t->text.compare("!") || 0 == t->text.compare("~") || 0 == t->text.compare("+")))
+	{
+		n.kind = "Unary";
+		n.value = t->text;
+		this->pos++;
+		n.kids.push_back(this->parse_primary());
+		return n;
+	}
+	if (t->kind == code_punct && 0 == t->text.compare("("))
+	{
+		this->pos++;
+		n = this->parse_expression(0);
+		if (this->expect_punct(")", "expected ')'") < 0) n.kind = "Error";
+		return n;
+	}
+	if (t->kind == code_number) { n.kind = "Number"; n.value = t->text; this->pos++; return n; }
+	if (t->kind == code_string) { n.kind = "String"; n.value = t->text; this->pos++; return n; }
+	if (t->kind == code_identifier) { n.kind = "Ident"; n.value = t->text; this->pos++; return n; }
+	if (t->kind == code_keyword && (0 == t->text.compare("true") || 0 == t->text.compare("false")))
+	{
+		n.kind = "Bool";
+		n.value = t->text;
+		this->pos++;
+		return n;
+	}
+	this->error("expected expression");
+	n.kind = "Error";
+	return n;
+}
+
+CodeNode CcodeParser::parse_expression(int min_prec)
+{
+	CodeNode lhs = this->parse_primary();
+
+	for (;;)
+	{
+		const CodeToken *t = this->peek();
+		int prec;
+		int right;
+		CodeNode n;
+		if (!t) break;
+		if (t->kind != code_operator && t->kind != code_punct) break;
+		prec = this->precedence_of(t->text);
+		if (prec < min_prec || prec == 0) break;
+		right = this->is_right_assoc(t->text) ? prec : prec + 1;
+		n.kind = "Binary";
+		n.value = t->text;
+		this->pos++;
+		n.kids.push_back(lhs);
+		n.kids.push_back(this->parse_expression(right));
+		lhs = n;
+	}
+	return lhs;
+}
+
+int CcodeParser::parse_tokens(std::vector<CodeToken> &toks)
+{
+	this->tokens = toks;
+	this->pos = 0;
+	this->errors = 0;
+	this->root.kind = "Program";
+	this->root.kids.clear();
+	while (this->peek())
+	{
+		this->root.kids.push_back(this->parse_statement());
+		if (this->errors > 20) break;
+	}
+	return this->errors;
+}
+
+int CcodeParser::parse_file(char *path)
+{
+	int n;
+	CcodeLexer lex;
+	std::vector<CodeToken> toks;
+
+	if (0 != lex.knowledge.load((char *)this->s_term.c_str())) return -1;
+	n = lex.scan(path, toks);
+	if (n < 0) return -1;
+	this->knowledge = lex.knowledge;
+	this->parse_tokens(toks);
+	this->dump();
+	printf("ast_nodes=%d errors=%d\n", this->count_nodes(this->root), this->errors);
+	return 0;
+}
+
+int CcodeParser::count_nodes(CodeNode &n)
+{
+	int total = 1;
+	size_t i;
+	for (i = 0; i < n.kids.size(); ++i) total += this->count_nodes(n.kids[i]);
+	return total;
+}
+
+void CcodeParser::dump_node(CodeNode &n, int depth)
+{
+	int i;
+	for (i = 0; i < depth; ++i) printf("  ");
+	printf("%s", n.kind.c_str());
+	if (!n.value.empty()) printf(" %s", n.value.c_str());
+	printf("\n");
+	for (i = 0; i < (int)n.kids.size(); ++i) this->dump_node(n.kids[i], depth + 1);
+}
+
+int CcodeParser::dump()
+{
+	this->dump_node(this->root, 0);
+	return 0;
+}
+
+#ifndef CODE_PARSER_TEST
+#define CODE_PARSER_TEST 0//1
+#endif
+
+#if CODE_PARSER_TEST
+int main(int argc, char *argv[])
+{
+	CcodeParser p;
+
+	if (argc < 3) return -1;
+	p.s_term = argv[1];
+	return p.parse_file(argv[2]);
+}
+#endif

@@ -4,6 +4,9 @@
 > 方案层：33 表设计、可执行 DDL、code 包引擎化、16 语言流水线。
 > 最终产品：`doc/code-database/`（README + 01–04 + `code_v2.sql` + `code_v2_migrate.sql`）。
 > 技能卡：`ai/skills/iwant-code-database/SKILL.md`。
+> **实现进展（2026-11-30）**：P0–P2 已落地——`Ccode` 新增 `lang/tokenize/parse` 动作（BIT4–6）、
+> `CcodeKnowledge/CcodeLexer/CcodeParser` 三个 worker、独立验证壳（`ai/code-package/validation/`），
+> 编译 0 warning、22/22 断言通过。详见 `doc/code-database/07-code-package-implementation.md`。
 
 ## 0. 一句话结论
 

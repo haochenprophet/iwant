@@ -54,3 +54,8 @@ doc/code-database/prototype/out/
 # coding-mastery demo binaries
 doc/coding-mastery/demo/*.exe
 doc/coding-mastery/demo/*.o
+
+# code package validation harness outputs
+ai/code-package/validation/*.exe
+ai/code-package/validation/*.log
+ai/code-package/validation/*.pdb

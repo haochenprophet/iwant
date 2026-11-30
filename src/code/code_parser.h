@@ -1,0 +1,56 @@
+#ifndef CODE_PARSER_H
+#define CODE_PARSER_H
+
+#include "code_lexer.h"
+#include <string>
+#include <vector>
+
+namespace n_code_parser {
+
+	struct CodeNode
+	{
+		std::string kind;
+		std::string value;
+		std::vector<CodeNode> kids;
+	};
+
+	//C-like subset parser: declarations / assignment / if / while / return / block / expressions
+	class CcodeParser : public Object
+	{
+	public:
+		CcodeKnowledge knowledge;
+		CcodeLexer lexer;
+		std::vector<CodeToken> tokens;
+		CodeNode root;
+		size_t pos;
+		int errors;
+	public:
+		CcodeParser();
+		~CcodeParser();
+		int my_init(void *p = nullptr);
+		int parse_file(char *path);
+		int parse_tokens(std::vector<CodeToken> &toks);
+		int dump();
+		int count_nodes(CodeNode &n);
+		size_t my_size() { return sizeof(CcodeParser); }
+	private:
+		const CodeToken *peek();
+		int accept_punct(const char *text);
+		int accept_word(const char *text);
+		int is_type_word(const char *text);
+		int expect_punct(const char *text, const char *what);
+		void error(const char *msg);
+		void skip_comments();
+		CodeNode parse_statement();
+		CodeNode parse_block();
+		CodeNode parse_expression(int min_prec);
+		CodeNode parse_primary();
+		int precedence_of(const std::string &op);
+		int is_right_assoc(const std::string &op);
+		void dump_node(CodeNode &n, int depth);
+	};
+}
+
+using namespace n_code_parser;
+
+#endif

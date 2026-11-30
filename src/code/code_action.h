@@ -15,6 +15,9 @@ enum class CodeAtcion {
 	create_c = BIT1,
 	create_func = BIT2,
 	set_package = BIT3,
+	lang = BIT4,
+	tokenize = BIT5,
+	parse = BIT6,
 };
 
 #include "object/object.h"

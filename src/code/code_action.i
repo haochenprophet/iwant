@@ -4,12 +4,20 @@
 #include "code_action.h"
 
 Action code_action[] = {
-	{ (int)CodeAtcionClass::create,(ACTION_T)CodeAtcion::create_h , EatcionRelation::bit_and , nullptr ,(char *)"create_h" },
-	{ (int)CodeAtcionClass::create,(ACTION_T)CodeAtcion::create_c , EatcionRelation::bit_and , nullptr ,(char *)"create_c" },
-	{ (int)CodeAtcionClass::create,(ACTION_T)CodeAtcion::create_func , EatcionRelation::bit_and , nullptr ,(char *)"create_func" },
+	{ (int)CodeAtcionClass::create,(ACTION_T)CodeAtcion::create_h , EatcionRelation::bit_and , nullptr ,(char *)"create_h",(char *)nullptr },
+	{ (int)CodeAtcionClass::create,(ACTION_T)CodeAtcion::create_c , EatcionRelation::bit_and , nullptr ,(char *)"create_c",(char *)nullptr },
+	{ (int)CodeAtcionClass::create,(ACTION_T)CodeAtcion::create_func , EatcionRelation::bit_and , nullptr ,(char *)"create_func",(char *)nullptr },
+
+#define CODE_LANG_HELP "lang [knowledge.kdb]"
+#define CODE_TOKENIZE_HELP "tokenize <source_file> [knowledge.kdb]"
+#define CODE_PARSE_HELP "parse <source_file> [knowledge.kdb]"
+
+	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::lang , EatcionRelation::equal , nullptr ,(char *)"lang",(char *)CODE_LANG_HELP },
+	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::tokenize , EatcionRelation::equal , nullptr ,(char *)"tokenize",(char *)CODE_TOKENIZE_HELP },
+	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::parse , EatcionRelation::equal , nullptr ,(char *)"parse",(char *)CODE_PARSE_HELP },
 
 	//end:0 is the table end anchor
-	{ 0,0,EatcionRelation::none,nullptr },
+	{ 0,0,EatcionRelation::none,nullptr,nullptr,nullptr },
 };
 
 #define  CODE_ACTION_COUNT (sizeof(code_action) / sizeof(Action))

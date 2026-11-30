@@ -1,0 +1,82 @@
+// 仅用于编译/行为验证的最小 Object 桩：不是产品代码，不进入 src/。
+#ifndef OBJECT_H
+#define OBJECT_H
+
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <list>
+#include <vector>
+#include <cstdio>
+#include <cstring>
+#include <cstdlib>
+#include <cstdint>
+
+#include "action/action_type.h"
+
+using std::string;
+using std::endl;
+
+union Udata
+{
+	struct { long l; } data;
+	unsigned long long ull;
+};
+
+class Ccmd
+{
+public:
+	int argc;
+	char **argv;
+public:
+	Ccmd() { argc = 0; argv = nullptr; }
+};
+
+namespace n_object {
+
+	class Object
+	{
+	public:
+		string name;
+		string alias;
+		string package;
+		string upper_str;
+		string temp;
+		string s_tag;
+		string s_term;
+		int silent;
+		int error;
+		int main_return_value;
+		ACTION_T action;
+		Ccmd cmd;
+		void *before;
+		void *after;
+		Udata range_start;
+		Udata range_amount;
+	public:
+		Object();
+		virtual ~Object();
+		virtual int my_init(void *p=nullptr);
+		virtual int set_action_parameter(int argc, char* argv[]);
+		virtual int do_action(void *a=nullptr);
+		virtual int deal_cmd(int argc, char *argv[]);
+		long my_id();
+		int set_main_ret(int ret);
+		int action_help(Action *a, int count);
+		ACTION_T get_action(Action *a, int count, char *name);
+		int get_cmd(int argc, char *argv[], char *cmd);
+		int allot(int size = 4096, void *buf_owner = nullptr);
+		int delete_allot(void **addr);
+		int delete_allot(void *buf_owner = nullptr);
+		void set_upper_str(string &s);
+		int s_replace(string *base, string *tag, string *rep);
+		int s_replace(string *base, char *tag, char *rep);
+		int s_replace(string *base);
+		int list_cmd(int argc, char *argv[]);
+	};
+
+}
+
+using namespace n_object;
+
+#endif

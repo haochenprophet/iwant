@@ -4,6 +4,9 @@
 #include "file/file.h"
 #include "path/path.h"
 #include "code_action.h"
+#include "code_knowledge.h"
+#include "code_lexer.h"
+#include "code_parser.h"
 
 #define GLOBAL_CLASS "global_class"
 #define GLOBAL_CODE "g_code" //global_code
@@ -43,6 +46,8 @@ namespace n_code {
 		Cfile file_cpp;
 		Cfile file_func;//function
 		char *code_buf;
+		string s_kdb;//code knowledge file (.kdb)
+		string s_source;//source file for tokenize/parse
 	public:
 		Ccode();
 		~Ccode();
@@ -56,6 +61,10 @@ namespace n_code {
 		void create_tail();
 		int create_cmd(int argc, char *argv[]);
 		int deal_cmd(int argc, char *argv[]);
+		int do_action(void *a = nullptr);
+		int knowledge_cmd();
+		int tokenize_cmd();
+		int parse_cmd();
 		int help(void *p = nullptr);
 	};
 }

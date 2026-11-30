@@ -1,5 +1,7 @@
 #include "code.h"
 #include "code_action.i"
+#include "template/temp_def.h"
+#include <stdlib.h>
 
 int Ccode::my_init(void *p)
 {
@@ -14,6 +16,7 @@ int Ccode::my_init(void *p)
 	this->se = EXTERN_KEYWOED;
 	this->s_term= ".cpp";
 	this->code_buf = nullptr;
+	this->s_kdb = getenv("CODE_KDB") ? getenv("CODE_KDB") : "code.kdb";
 	return 0;
 }
 
@@ -221,10 +224,70 @@ int Ccode::create_cmd(int argc, char *argv[])
 	return 0;
 }
 
+static bool code_is_intel_word(const char *word)
+{
+	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse");
+}
+
+int Ccode::knowledge_cmd()
+{
+	CcodeKnowledge k;
+
+	if (0 != k.load((char *)this->s_kdb.c_str())) return -1;
+	k.summary();
+	return 0;
+}
+
+int Ccode::tokenize_cmd()
+{
+	CcodeLexer lex;
+	std::vector<CodeToken> tokens;
+
+	if (0 != lex.knowledge.load((char *)this->s_kdb.c_str())) return -1;
+	if (lex.scan((char *)this->s_source.c_str(), tokens) < 0) return -1;
+	lex.dump(tokens);
+	return 0;
+}
+
+int Ccode::parse_cmd()
+{
+	CcodeParser p;
+
+	p.s_term = this->s_kdb;
+	if (0 != p.parse_file((char *)this->s_source.c_str())) return -1;
+	return p.errors > 0 ? 1 : 0;
+}
+
+int Ccode::do_action(void *a)
+{
+	if (this->action == (ACTION_T)CodeAtcion::lang) this->set_main_ret(this->knowledge_cmd());
+	else if (this->action == (ACTION_T)CodeAtcion::tokenize) this->set_main_ret(this->tokenize_cmd());
+	else if (this->action == (ACTION_T)CodeAtcion::parse) this->set_main_ret(this->parse_cmd());
+	else return -1;
+	return 0;
+}
+
 int Ccode::deal_cmd(int argc, char *argv[])
 {
 	//this->list_cmd(argc, argv);//test
 	if (argc < 2)	return this->help();
+	if (code_is_intel_word(argv[1]))
+	{
+		if (0 == strcmp(argv[1], "lang")) this->action = (ACTION_T)CodeAtcion::lang;
+		if (0 == strcmp(argv[1], "tokenize")) this->action = (ACTION_T)CodeAtcion::tokenize;
+		if (0 == strcmp(argv[1], "parse")) this->action = (ACTION_T)CodeAtcion::parse;
+		if (this->action == (ACTION_T)CodeAtcion::lang)
+		{
+			if (argc > 2) this->s_kdb = argv[2];
+		}
+		else
+		{
+			if (argc > 2) this->s_source = argv[2];
+			if (argc > 3) this->s_kdb = argv[3];
+		}
+		if (this->s_kdb.empty()) this->s_kdb = "code.kdb";
+		return this->do_action();
+	}
 	//get action
 	if (argc < 4) this->action = ((int)CodeAtcion::create_c | (int)CodeAtcion::create_func | (int)CodeAtcion::create_h);
 	if (this->action == 0) this->action = this->get_action(code_action, (int)CODE_ACTION_COUNT, argv[3]);
