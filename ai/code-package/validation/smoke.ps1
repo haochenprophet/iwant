@@ -28,7 +28,7 @@ $bad = Join-Path $here 'samples\bad.cpp'
 $r = Run @('lang', $kdb)
 Check 'lang exit 0' ($r.Code -eq 0) "$($r.Code)"
 Check 'lang reports cpp17' ($r.Out -match 'lang=cpp' -and $r.Out -match 'version=cpp17') $r.Out
-Check 'lang keywords=15' ($r.Out -match 'keywords=15') $r.Out
+Check 'lang keywords=17' ($r.Out -match 'keywords=17') $r.Out
 Check 'lang operators=14' ($r.Out -match 'operators=14') $r.Out
 
 $r = Run @('tokenize', $src, $kdb)
@@ -60,7 +60,7 @@ Check 'lang missing kdb fails' ($r.Code -ne 0 -and $r.Out -match 'can not open t
 $r = Run @('store', $kdb)
 Check 'store exit 0' ($r.Code -eq 0) "$($r.Code)"
 Check 'store reports cpp17' ($r.Out -match 'store lang=cpp' -and $r.Out -match 'version=cpp17') $r.Out
-Check 'store keywords=15' ($r.Out -match 'keywords=15') $r.Out
+Check 'store keywords=17' ($r.Out -match 'keywords=17') $r.Out
 Check 'store db not configured' ($r.Out -match 'db=not_configured') $r.Out
 Check 'store validation errors=0' ($r.Out -match 'store_errors=0') $r.Out
 
@@ -392,7 +392,7 @@ Check 'build_gen exe exists' (Test-Path $genExe) $genExe
 if (Test-Path $genExe) {
     $r = & $genExe lang $kdb 2>&1 | Out-String
     $code = $LASTEXITCODE
-    Check 'build_gen lang works' ($code -eq 0 -and $r -match 'keywords=15') "$code $r"
+    Check 'build_gen lang works' ($code -eq 0 -and $r -match 'keywords=17') "$code $r"
     $r = & $genExe parse (Join-Path $here 'samples\sample.cpp') $kdb 2>&1 | Out-String
     $code = $LASTEXITCODE
     Check 'build_gen parse works' ($code -eq 0 -and $r -match 'ast_nodes=35') "$code $r"
@@ -417,7 +417,7 @@ Check 'store import-json summary' ($r.Out -match 'store_import_json=') $r.Out
 Check 'store import-json writes kdb' (Test-Path $kdb2) $kdb2
 $r = Run @('store', $kdb2)
 Check 'imported kdb validates' ($r.Code -eq 0 -and $r.Out -match 'store_errors=0') "$($r.Code) $($r.Out)"
-Check 'imported kdb keywords=15' ($r.Out -match 'keywords=15') $r.Out
+Check 'imported kdb keywords=17' ($r.Out -match 'keywords=17') $r.Out
 Check 'imported kdb operators=14' ($r.Out -match 'operators=14') $r.Out
 Remove-Item $jsonOut -Force -ErrorAction SilentlyContinue
 Remove-Item $kdb2 -Force -ErrorAction SilentlyContinue
@@ -550,6 +550,44 @@ Remove-Item $forPy -Force -ErrorAction SilentlyContinue
 
 $r = Run @('verify', $forSrc, $kdb, 'cpp')
 Check 'for verify pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass') "$($r.Code) $($r.Out)"
+
+$breakSrc = Join-Path $here 'samples\loop_break.cpp'
+$r = Run @('parse', $breakSrc, $kdb)
+Check 'break parse exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'break AST Break' ($r.Out -match '(?m)^\s*Break\s*$') $r.Out
+Check 'break AST Continue' ($r.Out -match '(?m)^\s*Continue\s*$') $r.Out
+Check 'break parse errors=0' ($r.Out -match 'errors=0') $r.Out
+
+$r = Run @('check', $breakSrc, $kdb)
+Check 'break check exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'break check sem_errors=0' ($r.Out -match 'sem_errors=0') $r.Out
+
+$r = Run @('ir', $breakSrc, $kdb)
+Check 'break ir break' ($r.Out -match 'ir:\s*break') $r.Out
+Check 'break ir continue' ($r.Out -match 'ir:\s*continue') $r.Out
+
+$breakCpp = Join-Path $env:TEMP ('break_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$r = Run @('gen', $breakSrc, $kdb, 'cpp', $breakCpp)
+Check 'break gen cpp exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$breakText = Get-Content $breakCpp -Raw
+Check 'break gen cpp break' ($breakText -match 'break;') $breakText
+Check 'break gen cpp continue' ($breakText -match 'continue;') $breakText
+$breakObj = Join-Path $env:TEMP ('break_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.o')
+& python -m ziglang c++ -std=c++11 -c -o $breakObj $breakCpp 2>&1 | Out-Null
+Check 'break gen cpp compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $breakCpp, $breakObj -Force -ErrorAction SilentlyContinue
+
+$breakPy = Join-Path $env:TEMP ('break_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.py')
+$r = Run @('gen', $breakSrc, $kdb, 'py', $breakPy)
+Check 'break gen py exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$breakPyText = Get-Content $breakPy -Raw
+Check 'break gen py keywords' ($breakPyText -match 'break' -and $breakPyText -match 'continue') $breakPyText
+& python -m py_compile $breakPy 2>&1 | Out-Null
+Check 'break gen py compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $breakPy -Force -ErrorAction SilentlyContinue
+
+$r = Run @('verify', $breakSrc, $kdb, 'cpp')
+Check 'break verify pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass') "$($r.Code) $($r.Out)"
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)

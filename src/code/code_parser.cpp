@@ -149,6 +149,13 @@ CodeNode CcodeParser::parse_statement()
 		this->accept_punct(";");
 		return n;
 	}
+	if (t->kind == code_keyword && (0 == t->text.compare("break") || 0 == t->text.compare("continue")))
+	{
+		n.kind = (0 == t->text.compare("break")) ? "Break" : "Continue";
+		this->pos++;
+		if (this->expect_punct(";", "expected ';' after break/continue") < 0) n.kind = "Error";
+		return n;
+	}
 	if ((t->kind == code_keyword || t->kind == code_identifier) && this->is_type_word(t->text.c_str()))
 	{
 		//function definition: <type> <name> ( params ) block

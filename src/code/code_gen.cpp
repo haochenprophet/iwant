@@ -277,6 +277,12 @@ void CcodeGen::emit_stmt(CodeNode &n, std::string &body, int depth, bool py)
 		}
 		return;
 	}
+	if (n.kind == "Break" || n.kind == "Continue")
+	{
+		std::string kw = (n.kind == "Break") ? "break" : "continue";
+		body += ind + kw + (py ? "\n" : ";\n");
+		return;
+	}
 	if (n.kind == "Return")
 	{
 		body += ind + "return";

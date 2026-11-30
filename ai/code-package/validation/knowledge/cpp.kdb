@@ -6,6 +6,8 @@ keyword if
 keyword else
 keyword while
 keyword for
+keyword break
+keyword continue
 keyword return
 keyword true
 keyword false
