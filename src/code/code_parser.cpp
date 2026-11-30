@@ -153,6 +153,55 @@ CodeNode CcodeParser::parse_statement()
 		if (this->expect_punct(";", "expected ';' after do while") < 0) n.kind = "Error";
 		return n;
 	}
+	if (t->kind == code_keyword && 0 == t->text.compare("switch"))
+	{
+		n.kind = "Switch";
+		this->pos++;
+		if (this->expect_punct("(", "expected '(' after switch") < 0) { n.kind = "Error"; return n; }
+		n.kids.push_back(this->parse_expression(0));
+		if (this->expect_punct(")", "expected ')' after switch condition") < 0) { n.kind = "Error"; return n; }
+		if (this->expect_punct("{", "expected '{' after switch") < 0) { n.kind = "Error"; return n; }
+		while (this->peek())
+		{
+			if (this->accept_punct("}")) return n;
+			if (this->accept_word("case"))
+			{
+				CodeNode c;
+				c.kind = "Case";
+				c.kids.push_back(this->parse_expression(0));
+				if (this->expect_punct(":", "expected ':' after case") < 0) { n.kind = "Error"; return n; }
+				while (this->peek())
+				{
+					const CodeToken *p = this->peek();
+					if (p->kind == code_keyword && (0 == p->text.compare("case") || 0 == p->text.compare("default"))) break;
+					if (p->kind == code_punct && 0 == p->text.compare("}")) break;
+					c.kids.push_back(this->parse_statement());
+				}
+				n.kids.push_back(c);
+				continue;
+			}
+			if (this->accept_word("default"))
+			{
+				CodeNode c;
+				c.kind = "Default";
+				if (this->expect_punct(":", "expected ':' after default") < 0) { n.kind = "Error"; return n; }
+				while (this->peek())
+				{
+					const CodeToken *p = this->peek();
+					if (p->kind == code_keyword && (0 == p->text.compare("case") || 0 == p->text.compare("default"))) break;
+					if (p->kind == code_punct && 0 == p->text.compare("}")) break;
+					c.kids.push_back(this->parse_statement());
+				}
+				n.kids.push_back(c);
+				continue;
+			}
+			this->error("expected case/default/}");
+			++this->pos;
+		}
+		this->error("expected '}' after switch");
+		n.kind = "Error";
+		return n;
+	}
 	if (t->kind == code_keyword && 0 == t->text.compare("return"))
 	{
 		n.kind = "Return";

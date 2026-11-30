@@ -48,6 +48,9 @@ void CcodeIR::emit(CodeNode &n, int depth)
 	else if (n.kind == "DoWhile") line += "dowhile";
 	else if (n.kind == "For") line += "for";
 	else if (n.kind == "ForIn") line += "forin " + n.value;
+	else if (n.kind == "Switch") line += "switch";
+	else if (n.kind == "Case") line += "case " + n.value;
+	else if (n.kind == "Default") line += "default";
 	else if (n.kind == "Pass") line += "pass";
 	else if (n.kind == "Return") line += "return";
 	else if (n.kind == "Break") line += "break";

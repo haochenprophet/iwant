@@ -28,7 +28,7 @@ $bad = Join-Path $here 'samples\bad.cpp'
 $r = Run @('lang', $kdb)
 Check 'lang exit 0' ($r.Code -eq 0) "$($r.Code)"
 Check 'lang reports cpp17' ($r.Out -match 'lang=cpp' -and $r.Out -match 'version=cpp17') $r.Out
-Check 'lang keywords=18' ($r.Out -match 'keywords=18') $r.Out
+Check 'lang keywords=21' ($r.Out -match 'keywords=21') $r.Out
 Check 'lang operators=14' ($r.Out -match 'operators=14') $r.Out
 
 $r = Run @('tokenize', $src, $kdb)
@@ -60,7 +60,7 @@ Check 'lang missing kdb fails' ($r.Code -ne 0 -and $r.Out -match 'can not open t
 $r = Run @('store', $kdb)
 Check 'store exit 0' ($r.Code -eq 0) "$($r.Code)"
 Check 'store reports cpp17' ($r.Out -match 'store lang=cpp' -and $r.Out -match 'version=cpp17') $r.Out
-Check 'store keywords=18' ($r.Out -match 'keywords=18') $r.Out
+Check 'store keywords=21' ($r.Out -match 'keywords=21') $r.Out
 Check 'store db not configured' ($r.Out -match 'db=not_configured') $r.Out
 Check 'store validation errors=0' ($r.Out -match 'store_errors=0') $r.Out
 
@@ -392,7 +392,7 @@ Check 'build_gen exe exists' (Test-Path $genExe) $genExe
 if (Test-Path $genExe) {
     $r = & $genExe lang $kdb 2>&1 | Out-String
     $code = $LASTEXITCODE
-    Check 'build_gen lang works' ($code -eq 0 -and $r -match 'keywords=18') "$code $r"
+    Check 'build_gen lang works' ($code -eq 0 -and $r -match 'keywords=21') "$code $r"
     $r = & $genExe parse (Join-Path $here 'samples\sample.cpp') $kdb 2>&1 | Out-String
     $code = $LASTEXITCODE
     Check 'build_gen parse works' ($code -eq 0 -and $r -match 'ast_nodes=35') "$code $r"
@@ -417,7 +417,7 @@ Check 'store import-json summary' ($r.Out -match 'store_import_json=') $r.Out
 Check 'store import-json writes kdb' (Test-Path $kdb2) $kdb2
 $r = Run @('store', $kdb2)
 Check 'imported kdb validates' ($r.Code -eq 0 -and $r.Out -match 'store_errors=0') "$($r.Code) $($r.Out)"
-Check 'imported kdb keywords=18' ($r.Out -match 'keywords=18') $r.Out
+Check 'imported kdb keywords=21' ($r.Out -match 'keywords=21') $r.Out
 Check 'imported kdb operators=14' ($r.Out -match 'operators=14') $r.Out
 Remove-Item $jsonOut -Force -ErrorAction SilentlyContinue
 Remove-Item $kdb2 -Force -ErrorAction SilentlyContinue
@@ -704,6 +704,38 @@ Check 'python multiline Call' ($r.Out -match 'Call add') $r.Out
 Check 'python multiline args' ($r.Out -match 'Number 2') $r.Out
 $r = Run @('tokenize', (Join-Path $here 'samples\py_unclosed.py'), $pyKdb)
 Check 'python unclosed bracket error' ($r.Out -match 'unclosed bracket') $r.Out
+
+$swSrc = Join-Path $here 'samples\switch.cpp'
+$r = Run @('parse', $swSrc, $kdb)
+Check 'switch parse exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'switch AST Switch' ($r.Out -match '(?m)^\s*Switch\s*$') $r.Out
+Check 'switch AST Case' ($r.Out -match '(?m)^\s*Case\s*$') $r.Out
+Check 'switch AST Default' ($r.Out -match '(?m)^\s*Default\s*$') $r.Out
+Check 'switch parse errors=0' ($r.Out -match 'errors=0') $r.Out
+
+$r = Run @('check', $swSrc, $kdb)
+Check 'switch check exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'switch check sem_errors=0' ($r.Out -match 'sem_errors=0') $r.Out
+
+$r = Run @('ir', $swSrc, $kdb)
+Check 'switch ir switch' ($r.Out -match 'ir:\s*switch') $r.Out
+Check 'switch ir case' ($r.Out -match 'ir:\s*case') $r.Out
+
+$swCpp = Join-Path $env:TEMP ('switch_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$r = Run @('gen', $swSrc, $kdb, 'cpp', $swCpp)
+Check 'switch gen cpp exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$swText = Get-Content $swCpp -Raw
+Check 'switch gen cpp content' ($swText -match 'switch \(x\)' -and $swText -match 'case 1:') $swText
+$swObj = Join-Path $env:TEMP ('switch_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.o')
+& python -m ziglang c++ -std=c++11 -c -o $swObj $swCpp 2>&1 | Out-Null
+Check 'switch gen cpp compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $swCpp, $swObj -Force -ErrorAction SilentlyContinue
+
+$r = Run @('gen', $swSrc, $kdb, 'py')
+Check 'switch gen py rejected' ($r.Code -eq 1 -and $r.Out -match 'switch is not supported for py') "$($r.Code) $($r.Out)"
+
+$r = Run @('verify', $swSrc, $kdb, 'cpp')
+Check 'switch verify pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass') "$($r.Code) $($r.Out)"
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)

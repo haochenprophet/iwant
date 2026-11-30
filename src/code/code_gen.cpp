@@ -155,6 +155,16 @@ std::string CcodeGen::inline_stmt(CodeNode &n, bool py)
 	return "";
 }
 
+int CcodeGen::contains_node(CodeNode &n, const char *kind)
+{
+	size_t i;
+
+	if (0 == n.kind.compare(kind)) return 1;
+	for (i = 0; i < n.kids.size(); ++i)
+		if (this->contains_node(n.kids[i], kind)) return 1;
+	return 0;
+}
+
 void CcodeGen::emit_block(CodeNode &n, std::string &body, int depth, bool py)
 {
 	size_t i;
@@ -288,6 +298,31 @@ void CcodeGen::emit_stmt(CodeNode &n, std::string &body, int depth, bool py)
 		body += ind + (py ? "pass\n" : ";\n");
 		return;
 	}
+	if (n.kind == "Switch")
+	{
+		size_t ci;
+		size_t start;
+		if (py) return;
+		body += ind + "switch (" + (n.kids.empty() ? "" : this->expr(n.kids[0])) + ")\n";
+		body += ind + "{\n";
+		for (ci = 1; ci < n.kids.size(); ++ci)
+		{
+			CodeNode &c = n.kids[ci];
+			start = 1;
+			if (c.kind == "Case")
+				body += ind + "case " + (c.kids.empty() ? "" : this->expr(c.kids[0])) + ":\n";
+			else if (c.kind == "Default")
+			{
+				body += ind + "default:\n";
+				start = 0;
+			}
+			else continue;
+			for (size_t k = start; k < c.kids.size(); ++k)
+				this->emit_stmt(c.kids[k], body, depth + 1, py);
+		}
+		body += ind + "}\n";
+		return;
+	}
 	if (n.kind == "For" && n.kids.size() >= 4)
 	{
 		std::string init_s = this->inline_stmt(n.kids[0], py);
@@ -371,6 +406,11 @@ int CcodeGen::gen_file(char *path, char *target, char *out_path)
 		return -1;
 	}
 	this->parser.parse_tokens(toks);
+	if (py && this->contains_node(this->parser.root, "Switch"))
+	{
+		printf("Error:switch is not supported for py target\n");
+		return -1;
+	}
 	for (i = 0; i < this->parser.root.kids.size(); ++i)
 	{
 		if (this->parser.root.kids[i].kind == "FunctionDecl")

@@ -32,3 +32,6 @@ operator * 13 left
 operator / 13 left
 operator % 13 left
 keyword do
+keyword switch
+keyword case
+keyword default

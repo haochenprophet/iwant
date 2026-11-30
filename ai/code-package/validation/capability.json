@@ -17,7 +17,7 @@
     {"construct": "return", "status": "supported", "sample": "samples/sample.cpp", "smoke": "Return", "note": ""},
     {"construct": "python-tokenize", "status": "supported", "sample": "samples/sample.py", "smoke": "python tokenize keyword def", "note": "lang/tokenize/scan for py"},
     {"construct": "python-parse", "status": "supported", "sample": "samples/py_good.py", "smoke": "python parse errors=0", "note": "lex/parse/check/gen py/verify py (P34); inline suite + multiline parens supported (P39); classes/exceptions/lambda/f-string not supported"},
-    {"construct": "switch", "status": "planned", "sample": "", "smoke": "", "note": "not implemented"},
+    {"construct": "switch", "status": "supported", "sample": "samples/switch.cpp", "smoke": "switch parse errors=0", "note": "C-like only; py target rejected explicitly"},
     {"construct": "pointer-struct-class", "status": "planned", "sample": "", "smoke": "", "note": "not implemented"}
   ]
 }
