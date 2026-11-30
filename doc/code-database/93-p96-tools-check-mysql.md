@@ -11,7 +11,7 @@
 > C++/CLI/parser/动作表/表结构/既有工具语义。实现：toolscheck-worker（task-67）、
 > mysqlsmoke-worker（task-68）；文档与 capability：doc-worker22（task-69）；smoke 2 项断言
 > （`smoke.ps1:1214-1217`）、构建、回归与提交由 Lead 集成（实测数字见 §4）。
-> §2 行号为 P96 落地版本基线（`tools_check.py` 297 行、`mysql_smoke.py` 495 行）；§3 为
+> §2 行号为 P96 落地版本基线（`tools_check.py` 309 行、`mysql_smoke.py` 495 行）；§3 为
 > doc-worker22 本机实测，`smoke.ps1`/`build` 的集成数字保留 `<!-- LEAD: ... -->` 占位。
 
 ## 1. 背景
@@ -65,7 +65,7 @@
 ### 2.1 tools_check.py：15 项固定清单 + 三态输出
 
 新增只读门禁 [`ai/code-package/tools/tools_check.py`](../../ai/code-package/tools/tools_check.py)
-（297 行，Python 3.8+ 标准库）。参数（`tools_check.py:193-223`）：
+（309 行，Python 3.8+ 标准库）。参数（`tools_check.py:193-223`）：
 
 | 参数 | 默认 | 作用 |
 | --- | --- | --- |

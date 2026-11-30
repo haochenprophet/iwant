@@ -33,6 +33,6 @@
     {"construct": "tree-sql-query", "status": "supported", "sample": "samples/tree_sample.cpp", "smoke": "tree sql query kind", "note": "execute code_tree_node SQL queries (kind/name/path/stats/top) via SQLite"},
     {"construct": "tools-check", "status": "supported", "sample": "../../../ai/code-package/tools/tools_check.py", "smoke": "tools check ok", "note": "P96: run the read-only code-package checkers in one gate; per-item tools_check_item lines, skipped tools reported, summary tools_check=ok checkers=N failed=0 skipped=K"},
     {"construct": "mysql-smoke", "status": "planned", "sample": "", "smoke": "", "note": "P96: real MySQL 8 smoke (client detection/connect/SQL execution); skipped with exit 0 when the mysql client is missing or connect fails, so the MySQL path is still unverified here (needs measurement)"},
-    {"construct": "pointer-struct-class", "status": "planned", "sample": "", "smoke": "", "note": "not implemented"}
+    {"construct": "pointer-struct-class", "status": "supported", "sample": "samples/ptr_struct.cpp", "smoke": "parse pointer struct", "note": "P97: pointer/reference types (int*, Widget*) and custom class type variables (capitalized identifier or seen class name; Widget other / Widget* pw) in var declarations, function params and class members; parser only, no semantic resolution"}
   ]
 }

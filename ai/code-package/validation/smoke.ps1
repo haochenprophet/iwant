@@ -1215,6 +1215,10 @@ Check 'tree flow query' ($LASTEXITCODE -eq 0 -and $out -match 'tree_flow_query=o
 Check 'tools check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 $out = & python (Join-Path $repoRoot 'ai\code-package\tools\mysql_smoke.py') 2>&1 | Out-String
 Check 'mysql smoke skipped' ($LASTEXITCODE -eq 0 -and $out -match 'mysql_smoke=skipped') $out
+$r = Run @('parse', (Join-Path $here 'samples\ptr_struct.cpp'), $kdb)
+Check 'parse pointer struct' ($r.Code -eq 0 -and $r.Out -match 'errors=0' -and $r.Out -match 'VarDecl Widget\* next' -and $r.Out -match 'VarDecl int\* data' -and $r.Out -match 'VarDecl Widget\* global_widget') "$($r.Code) $($r.Out)"
+$r = Run @('opt', (Join-Path $here 'samples\ptr_struct.cpp'), $kdb, 'cpp')
+Check 'opt pointer struct' ($r.Code -eq 0 -and $r.Out -match 'parse_errors=0') "$($r.Code) $($r.Out)"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

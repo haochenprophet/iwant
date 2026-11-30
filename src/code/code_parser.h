@@ -3,6 +3,7 @@
 
 #include "code_lexer.h"
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,7 @@ namespace n_code_parser {
 		size_t pos;
 		int errors;
 		std::string cur_class;//P83: enclosing class name, for constructor/destructor member detection
+		std::set<std::string> seen_classes;//P97: class names recorded by parse_class, for custom type declarations
 	public:
 		CcodeParser();
 		~CcodeParser();
@@ -47,10 +49,15 @@ namespace n_code_parser {
 		int accept_punct(const char *text);
 		int accept_word(const char *text);
 		int is_type_word(const char *text);
+		int is_custom_type_name(const std::string &text);
+		int parse_decl_type(std::string &type);
+		int is_decl_start();
+		int parse_param(CodeNode &p);
 		int expect_punct(const char *text, const char *what);
 		void error(const char *msg);
 		void mark(CodeNode &n);
 		void skip_comments();
+		CodeNode parse_declaration();
 		CodeNode parse_statement();
 		CodeNode parse_class();
 		CodeNode parse_ctor_dtor();

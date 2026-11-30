@@ -18,6 +18,7 @@ int CcodeParser::my_init(void *p)
 	this->pos = 0;
 	this->errors = 0;
 	this->cur_class.clear();
+	this->seen_classes.clear();
 	return 0;
 }
 
@@ -55,6 +56,140 @@ int CcodeParser::is_type_word(const char *text)
 	return 0 == strcmp(text, "int") || 0 == strcmp(text, "char") || 0 == strcmp(text, "float") ||
 		0 == strcmp(text, "double") || 0 == strcmp(text, "long") || 0 == strcmp(text, "short") ||
 		0 == strcmp(text, "bool") || 0 == strcmp(text, "void");
+}
+
+//P97: custom class type name: an identifier whose first letter is uppercase, the
+//enclosing class name, or a class name already recorded by parse_class. Calls
+//without a preceding cur_class/seen_classes check are only made for identifiers.
+int CcodeParser::is_custom_type_name(const std::string &text)
+{
+	if (text.empty()) return 0;
+	if (text[0] >= 'A' && text[0] <= 'Z') return 1;
+	if (!this->cur_class.empty() && 0 == text.compare(this->cur_class)) return 1;
+	return this->seen_classes.count(text) > 0 ? 1 : 0;
+}
+
+//P97: consume a declaration type at the current token: a known type word or a
+//custom class type, followed by any '*'/'&' pointer/reference markers. The
+//resulting text keeps the markers ("int*", "Widget*&"). Returns 1 when a type
+//was consumed, 0 when the current token cannot start a type (pos unchanged).
+int CcodeParser::parse_decl_type(std::string &type)
+{
+	const CodeToken *t = this->peek();
+	const CodeToken *p;
+
+	if (!t || (t->kind != code_keyword && t->kind != code_identifier)) return 0;
+	if (this->is_type_word(t->text.c_str())) type = t->text;
+	else if (t->kind == code_identifier && this->is_custom_type_name(t->text)) type = t->text;
+	else return 0;
+	++this->pos;
+	while (this->peek())
+	{
+		p = this->peek();
+		if (p->kind != code_punct && p->kind != code_operator) break;
+		if (0 != p->text.compare("*") && 0 != p->text.compare("&")) break;
+		type += p->text;
+		++this->pos;
+	}
+	return 1;
+}
+
+//P97: declaration start lookahead. A known type word always starts a declaration,
+//so its existing diagnostics stay unchanged. A custom class type counts only when
+//the whole "<type> [*&]* <name>" is followed by a declaration shape
+//(';', '=', '(', ',', ')', '['), which keeps "A * b;" style expressions and plain
+//identifier statements on the expression path. pos is restored before returning.
+int CcodeParser::is_decl_start()
+{
+	const CodeToken *t = this->peek();
+	const CodeToken *after;
+	size_t save;
+	std::string type;
+
+	if (!t || (t->kind != code_keyword && t->kind != code_identifier)) return 0;
+	if (this->is_type_word(t->text.c_str())) return 1;
+	if (!this->is_custom_type_name(t->text)) return 0;
+	save = this->pos;
+	if (0 == this->parse_decl_type(type)) { this->pos = save; return 0; }
+	if (!this->peek() || this->peek()->kind != code_identifier) { this->pos = save; return 0; }
+	++this->pos;//name
+	after = this->peek();
+	this->pos = save;
+	if (!after || (after->kind != code_punct && after->kind != code_operator)) return 0;
+	return 0 == after->text.compare(";") || 0 == after->text.compare("=") ||
+		0 == after->text.compare("(") || 0 == after->text.compare(",") ||
+		0 == after->text.compare(")") || 0 == after->text.compare("[");
+}
+
+//P97: one function parameter "<type> [*&]* <name>" into p (Param, type keeps the
+//pointer/reference markers). Returns 1 on success, 0 without consuming tokens when
+//these tokens are not a parameter.
+int CcodeParser::parse_param(CodeNode &p)
+{
+	const CodeToken *t = this->peek();
+	const CodeToken *name;
+	size_t save;
+	std::string type;
+
+	if (!t || (t->kind != code_keyword && t->kind != code_identifier)) return 0;
+	if (!this->is_type_word(t->text.c_str()) &&
+		!(t->kind == code_identifier && this->is_custom_type_name(t->text))) return 0;
+	save = this->pos;
+	p.kind = "Param";
+	this->mark(p);
+	if (0 == this->parse_decl_type(type)) { this->pos = save; return 0; }
+	name = this->peek();
+	if (!name || name->kind != code_identifier) { this->pos = save; return 0; }
+	p.value = type + " " + name->text;
+	++this->pos;
+	return 1;
+}
+
+//P97: declaration statement: "<type> [*&]* <name>" (VarDecl with optional array
+//size/initializer) or "<type> [*&]* <name> (" (FunctionDecl). The node value keeps
+//the pointer/reference markers in the type text.
+CodeNode CcodeParser::parse_declaration()
+{
+	CodeNode n;
+	std::string type;
+	const CodeToken *name;
+	const CodeToken *next;
+
+	this->mark(n);
+	if (0 == this->parse_decl_type(type)) { this->error("expected type"); n.kind = "Error"; return n; }
+	name = this->peek();
+	if (!name || name->kind != code_identifier)
+	{
+		this->error("expected variable name");
+		n.kind = "Error";
+		return n;
+	}
+	next = this->peek_n(1);
+	if (next && next->kind == code_punct && 0 == next->text.compare("("))
+	{
+		n.kind = "FunctionDecl";
+		n.value = type + " " + name->text;
+		++this->pos;//name
+		if (0 != this->parse_function(n, 0)) n.kind = "Error";
+		return n;
+	}
+	n.kind = "VarDecl";
+	n.value = type + " " + name->text;
+	++this->pos;//name
+	if (this->accept_punct("["))
+	{
+		CodeNode size;
+		size.kind = "ArraySize";
+		this->mark(size);
+		size.kids.push_back(this->parse_expression(0));
+		if (this->expect_punct("]", "expected ']' after array size") < 0) n.kind = "Error";
+		n.kids.push_back(size);
+		this->accept_punct(";");
+		return n;
+	}
+	if (this->accept_punct("=")) n.kids.push_back(this->parse_expression(0));
+	if (this->expect_punct(";", "expected ';' after declaration") < 0) n.kind = "Error";
+	return n;
 }
 
 int CcodeParser::expect_punct(const char *text, const char *what)
@@ -243,43 +378,9 @@ CodeNode CcodeParser::parse_statement()
 		if (this->expect_punct(";", "expected ';' after break/continue") < 0) n.kind = "Error";
 		return n;
 	}
-	if ((t->kind == code_keyword || t->kind == code_identifier) && this->is_type_word(t->text.c_str()))
+	if ((t->kind == code_keyword || t->kind == code_identifier) && this->is_decl_start())
 	{
-		//function definition: <type> <name> ( params ) block
-		if (this->pos + 2 < this->tokens.size() &&
-			this->tokens[this->pos + 1].kind == code_identifier &&
-			this->tokens[this->pos + 2].kind == code_punct &&
-			0 == this->tokens[this->pos + 2].text.compare("("))
-		{
-			n.kind = "FunctionDecl";
-			n.value = t->text + " " + this->tokens[this->pos + 1].text;
-			this->mark(n);
-			this->pos += 2;
-			if (0 != this->parse_function(n, 0)) { n.kind = "Error"; return n; }
-			return n;
-		}
-		CodeNode decl;
-		CodeToken type = *t;
-		decl.kind = "VarDecl";
-		this->mark(decl);
-		this->pos++;
-		if (!this->peek() || this->peek()->kind != code_identifier) { this->error("expected variable name"); decl.kind = "Error"; return decl; }
-		decl.value = type.text + " " + this->peek()->text;
-		++this->pos;
-		if (this->accept_punct("["))
-		{
-			CodeNode size;
-			size.kind = "ArraySize";
-			this->mark(size);
-			size.kids.push_back(this->parse_expression(0));
-			if (this->expect_punct("]", "expected ']' after array size") < 0) decl.kind = "Error";
-			decl.kids.push_back(size);
-			this->accept_punct(";");
-			return decl;
-		}
-		if (this->accept_punct("=")) decl.kids.push_back(this->parse_expression(0));
-		if (this->expect_punct(";", "expected ';' after declaration") < 0) decl.kind = "Error";
-		return decl;
+		return this->parse_declaration();
 	}
 	//lvalue assignment or expression statement: <expr> ( = <expr> ) ? ;
 	{
@@ -324,6 +425,7 @@ CodeNode CcodeParser::parse_class()
 		n.value += " ";
 		n.value += this->peek()->text;
 		this->cur_class = this->peek()->text;//P83: ctor/dtor member detection context
+		this->seen_classes.insert(this->cur_class);//P97: custom type declarations
 		++this->pos;
 	}
 	//optional base list ": public Base, ...": skip it up to the class body
@@ -544,23 +646,15 @@ int CcodeParser::parse_function(CodeNode &n, int is_ctor)
 	{
 		for (;;)
 		{
-			const CodeToken *t = this->peek();
-			if (t && (t->kind == code_keyword || t->kind == code_identifier) &&
-				this->is_type_word(t->text.c_str()) && this->pos + 1 < this->tokens.size() &&
-				this->tokens[this->pos + 1].kind == code_identifier)
-			{
-				CodeNode p;
-				p.kind = "Param";
-				p.value = t->text + " " + this->tokens[this->pos + 1].text;
-				this->mark(p);
-				this->pos += 2;
-				n.kids.push_back(p);
-			}
-			else
+			CodeNode p;
+			//P97: parameter type may be a known type or a custom class type and
+			//may carry '*'/'&' markers ("int* a", "Widget* b"); the value keeps them.
+			if (0 == this->parse_param(p))
 			{
 				this->error("expected parameter type/name");
 				return -1;
 			}
+			n.kids.push_back(p);
 			if (this->accept_punct(",")) continue;
 			break;
 		}
@@ -672,6 +766,7 @@ int CcodeParser::parse_tokens(std::vector<CodeToken> &toks)
 	this->pos = 0;
 	this->errors = 0;
 	this->cur_class.clear();//P83: no enclosing class at the start of a parse
+	this->seen_classes.clear();//P97: class names are per parse
 	if (0 == this->knowledge.language.compare("py") || 0 == this->knowledge.language.compare("python"))
 		return this->parse_python();
 	this->root.kind = "Program";
