@@ -53,7 +53,7 @@ source
 | 已识别 | 249 | 能解析到 `KeywordKind` 并执行/接受 |
 | 可执行语义 | 61 | type/control/literal/function/class 等真实分支 |
 | 说明符/修饰符 | 163 | `const/static/public/__declspec/...` 被接受为无运行时效果的说明符 |
-| 其他 | 25 | `namespace/try/except/...` 已识别，语义待补 |
+| 其他 | 25 | `namespace/except/...` 已识别；C-like `try/catch/finally/throw` 已执行 |
 | 显式缺口 | 12 | 见下，执行时输出 `[gap]`，不伪装成功 |
 
 12 个显式缺口（`keywords status` 的 `gap_words`）：
