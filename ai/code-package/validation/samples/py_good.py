@@ -10,5 +10,6 @@ elif x < 0:
     x = 0
 else:
     pass
+items = 3
 for i in items:
     x = x + i

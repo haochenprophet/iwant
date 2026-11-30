@@ -276,6 +276,18 @@ void CcodeGen::emit_stmt(CodeNode &n, std::string &body, int depth, bool py)
 		}
 		return;
 	}
+	if (n.kind == "ForIn" && n.kids.size() >= 2)
+	{
+		if (!py) return;
+		body += ind + "for " + n.value + " in " + this->expr(n.kids[0]) + ":\n";
+		this->emit_block(n.kids[1], body, depth + 1, py);
+		return;
+	}
+	if (n.kind == "Pass")
+	{
+		body += ind + (py ? "pass\n" : ";\n");
+		return;
+	}
 	if (n.kind == "For" && n.kids.size() >= 4)
 	{
 		std::string init_s = this->inline_stmt(n.kids[0], py);
@@ -353,6 +365,11 @@ int CcodeGen::gen_file(char *path, char *target, char *out_path)
 	if (lex.scan(path, toks) < 0) return -1;
 	this->knowledge = lex.knowledge;
 	this->parser.knowledge = lex.knowledge;
+	if ((0 == this->knowledge.language.compare("py") || 0 == this->knowledge.language.compare("python")) && !py)
+	{
+		printf("Error:python source requires py target\n");
+		return -1;
+	}
 	this->parser.parse_tokens(toks);
 	for (i = 0; i < this->parser.root.kids.size(); ++i)
 	{

@@ -666,6 +666,29 @@ Check 'python ir while' ($r.Out -match 'ir:\s*while') $r.Out
 $r = Run @('parse', $pyBad, $pyKdb)
 Check 'python bad parse exit 1' ($r.Code -eq 1 -and $r.Out -match 'error:') "$($r.Code) $($r.Out)"
 
+$r = Run @('check', $pyGood, $pyKdb)
+Check 'python check exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'python check sem_errors=0' ($r.Out -match 'sem_errors=0') $r.Out
+
+$r = Run @('check', (Join-Path $here 'samples\py_undeclared.py'), $pyKdb)
+Check 'python undeclared detected' ($r.Code -eq 1 -and $r.Out -match 'undeclared y') "$($r.Code) $($r.Out)"
+
+$pyGen = Join-Path $env:TEMP ('pygen_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.py')
+$r = Run @('gen', $pyGood, $pyKdb, 'py', $pyGen)
+Check 'python gen py exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$pyGenText = Get-Content $pyGen -Raw
+Check 'python gen py def' ($pyGenText -match 'def add\(a, b\):') $pyGenText
+Check 'python gen py forin' ($pyGenText -match 'for i in') $pyGenText
+& python -m py_compile $pyGen 2>&1 | Out-Null
+Check 'python gen py compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $pyGen -Force -ErrorAction SilentlyContinue
+
+$r = Run @('verify', $pyGood, $pyKdb, 'py')
+Check 'python verify py pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass') "$($r.Code) $($r.Out)"
+
+$r = Run @('gen', $pyGood, $pyKdb, 'cpp')
+Check 'python gen cpp rejected' ($r.Code -eq 1 -and $r.Out -match 'python source requires py target') "$($r.Code) $($r.Out)"
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

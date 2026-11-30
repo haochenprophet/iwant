@@ -26,6 +26,8 @@ namespace n_code_semantic {
 		int my_init(void *p = nullptr);
 		int check_file(char *path);
 		int check_tokens(std::vector<CodeToken> &toks);
+		int check_python(std::vector<CodeToken> &toks);
+		int py_is_builtin(const std::string &name);
 		int error_at(const CodeToken *t, const char *code, const char *message);
 		int is_type_word(const char *text);
 		size_t my_size() { return sizeof(CcodeSemantic); }
