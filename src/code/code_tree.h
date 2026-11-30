@@ -11,7 +11,7 @@ namespace n_code_tree {
 	//One element of the unified code tree (language independent).
 	struct CodeTreeItem
 	{
-		std::string kind;   //Module/Class/Struct/Interface/Enum/Namespace/Function/Variable/Parameter/Control/Comment/Import/Block
+		std::string kind;   //Module/Class/Struct/Interface/Enum/Namespace/Function/Variable/Parameter/Control/Comment/Import/Block/Decorator
 		std::string name;
 		std::string type;   //declared type / keyword that created the item
 		std::string value;  //signature / initializer summary
@@ -70,6 +70,10 @@ namespace n_code_tree {
 	private:
 		void build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p);
 		void build_indent(std::vector<CodeToken> &toks, CodeLangProfile &p);
+		bool is_js_arrow(std::vector<CodeToken> &toks, size_t i, size_t &name_index, size_t &params_open,
+			size_t &single_param, size_t &arrow_index);
+		void bind_decorators(int target, std::vector<int> &decorators);
+		void move_item(int index, int parent);
 		int parse_params(int fn, std::vector<CodeToken> &toks, size_t open_paren, CodeLangProfile &p);
 		int parse_py_params(int fn, std::vector<CodeToken> &toks, size_t open_paren);
 		bool is_word(const CodeToken &t, const char *word);

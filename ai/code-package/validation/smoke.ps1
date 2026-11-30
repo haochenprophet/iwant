@@ -1039,6 +1039,12 @@ $r = Run @('parse', $treeCpp, $kdb)
 Check 'parse class source ok' ($r.Code -eq 0 -and $r.Out -match 'ClassDecl') "$($r.Code) $($r.Out)"
 $out = & python $treeOptTool --cli $exe --src $treeCpp --kdb $kdb --kind Function --name add --span 3 2>&1 | Out-String
 Check 'tree opt class source ok' ($LASTEXITCODE -eq 0 -and $out -match 'tree_opt=ok line=5\.\.7') $out
+$r = Run @('tree', (Join-Path $here 'samples\tree_arrow.js'), $kdb)
+Check 'tree js arrow' ($r.Code -eq 0 -and $r.Out -match 'Function add' -and $r.Out -match 'tree_functions=3') "$($r.Code) $($r.Out)"
+$r = Run @('tree', (Join-Path $here 'samples\tree_go_var.go'), $kdb)
+Check 'tree go var' ($r.Code -eq 0 -and $r.Out -match 'Variable count : int' -and $r.Out -match 'Function total') "$($r.Code) $($r.Out)"
+$r = Run @('tree', (Join-Path $here 'samples\tree_decorator.py'), (Join-Path $here 'knowledge\py.kdb'))
+Check 'tree python decorator' ($r.Code -eq 0 -and ([regex]::Matches($r.Out,'Decorator')).Count -ge 2 -and $r.Out -match 'Class Demo' -and $r.Out -match 'Function hello') "$($r.Code) $($r.Out)"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

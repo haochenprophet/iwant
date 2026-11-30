@@ -6,6 +6,39 @@
 #include <fstream>
 #include <string>
 
+//JS/TS family: arrow functions and let/const/var declarations.
+static bool is_js_lang(const CodeLangProfile &p)
+{
+	return 0 == p.lang.compare("javascript") || 0 == p.lang.compare("js") ||
+		0 == p.lang.compare("typescript") || 0 == p.lang.compare("ts");
+}
+
+//A Go var/const initializer ends at the next declaration/statement keyword or closing brace.
+static bool is_go_decl_end(const CodeToken &t)
+{
+	static const char *stop_words[] = { "func", "var", "const", "type", "return", "if", "else",
+		"for", "range", "switch", "case", "default", "select", "defer", "go", "break", "continue",
+		"goto", "fallthrough", "package", "import", nullptr };
+	size_t i;
+
+	if (t.kind == code_punct && (0 == t.text.compare("}") || 0 == t.text.compare(";"))) return true;
+	for (i = 0; stop_words[i]; ++i) if (0 == t.text.compare(stop_words[i])) return true;
+	return false;
+}
+
+//True when token i starts a Python statement line (a decorator cannot appear mid-expression).
+static bool is_py_line_start(std::vector<CodeToken> &toks, size_t i)
+{
+	while (i > 0)
+	{
+		--i;
+		if (toks[i].kind == code_comment || toks[i].kind == code_error) continue;
+		return toks[i].kind == code_newline || toks[i].kind == code_indent ||
+			toks[i].kind == code_dedent;
+	}
+	return true;
+}
+
 Ccode_tree::Ccode_tree()
 {
 	this->my_init();
@@ -46,6 +79,87 @@ bool Ccode_tree::is_type(const CodeToken &t, CodeLangProfile &p)
 		if (c >= 'A' && c <= 'Z') return true;//Java/Go style type names
 	}
 	return false;
+}
+
+//Recognize `const|let|var name = (params) =>` and `... name = param =>`: i points at the keyword.
+bool Ccode_tree::is_js_arrow(std::vector<CodeToken> &toks, size_t i, size_t &name_index,
+	size_t &params_open, size_t &single_param, size_t &arrow_index)
+{
+	size_t n = i + 1;
+	size_t eq;
+	int depth;
+
+	name_index = 0;
+	params_open = 0;
+	single_param = 0;
+	arrow_index = 0;
+	while (n < toks.size() && toks[n].kind == code_comment) ++n;
+	if (n >= toks.size() || toks[n].kind != code_identifier) return false;
+	name_index = n;
+	eq = n + 1;
+	while (eq < toks.size() && toks[eq].kind == code_comment) ++eq;
+	if (eq >= toks.size() || toks[eq].kind != code_operator || 0 != toks[eq].text.compare("=")) return false;
+	++eq;
+	if (eq < toks.size() && toks[eq].kind == code_punct && 0 == toks[eq].text.compare("("))
+	{
+		params_open = eq;
+		depth = 0;
+		while (eq < toks.size())
+		{
+			if (toks[eq].kind == code_punct && 0 == toks[eq].text.compare("(")) ++depth;
+			else if (toks[eq].kind == code_punct && 0 == toks[eq].text.compare(")"))
+			{
+				--depth;
+				if (0 == depth) { ++eq; break; }
+			}
+			++eq;
+		}
+	}
+	else if (eq < toks.size() && toks[eq].kind == code_identifier)
+	{
+		single_param = eq;
+		++eq;
+	}
+	else return false;
+	while (eq < toks.size() && toks[eq].kind == code_comment) ++eq;
+	if (eq + 1 >= toks.size()) return false;
+	if (toks[eq].kind != code_operator || 0 != toks[eq].text.compare("=")) return false;
+	if (toks[eq + 1].kind != code_operator || 0 != toks[eq + 1].text.compare(">")) return false;
+	arrow_index = eq + 1;
+	return true;
+}
+
+//Move one item under a new parent (used to bind Python decorators to their class/def).
+void Ccode_tree::move_item(int index, int parent)
+{
+	std::vector<int> *kids = nullptr;
+	size_t k;
+
+	if (index < 0 || index >= (int)this->items.size()) return;
+	{
+		int old = this->items[(size_t)index].parent;
+		if (old >= 0 && old < (int)this->items.size()) kids = &this->items[(size_t)old].kids;
+	}
+	if (kids)
+	{
+		for (k = 0; k < kids->size(); ++k)
+		{
+			if ((*kids)[k] == index) { kids->erase(kids->begin() + (long)k); break; }
+		}
+	}
+	this->items[(size_t)index].parent = parent;
+	this->items[(size_t)index].depth = (parent >= 0 && parent < (int)this->items.size()) ?
+		this->items[(size_t)parent].depth + 1 : 0;
+	if (parent >= 0 && parent < (int)this->items.size())
+		this->items[(size_t)parent].kids.push_back(index);
+}
+
+void Ccode_tree::bind_decorators(int target, std::vector<int> &decorators)
+{
+	size_t i;
+
+	for (i = 0; i < decorators.size(); ++i) this->move_item(decorators[i], target);
+	decorators.clear();
 }
 
 int Ccode_tree::add_item(int parent, const char *kind, const std::string &name, const std::string &type,
@@ -388,7 +502,8 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 			if (p.name_first && this->is_word(t, "package"))
 			{
 				while (i + 1 < toks.size() && !(this->in_list(toks[i + 1].text, p.class_words) ||
-					this->is_word(toks[i + 1], "func") || this->is_word(toks[i + 1], "type"))) ++i;
+					this->is_word(toks[i + 1], "func") || this->is_word(toks[i + 1], "type") ||
+					this->is_word(toks[i + 1], "var") || this->is_word(toks[i + 1], "const"))) ++i;
 				continue;
 			}
 			if (t.kind == code_punct && 0 == t.text.compare("$") && i + 1 < toks.size() &&
@@ -455,6 +570,32 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 				}
 				continue;
 			}
+			//JS/TS arrow function: const|let|var name = (params) => body / = param => body
+			if (is_js_lang(p) && j < toks.size() && (this->is_word(toks[j], "const") ||
+				this->is_word(toks[j], "let") || this->is_word(toks[j], "var")))
+			{
+				size_t name_index;
+				size_t params_open;
+				size_t single_param;
+				size_t arrow_index;
+
+				if (this->is_js_arrow(toks, j, name_index, params_open, single_param, arrow_index))
+				{
+					int fn = this->add_item(scope.back(), "Function", toks[name_index].text, "arrow", "",
+						toks[j].line, toks[j].col);
+					size_t body = arrow_index + 1;
+
+					if (params_open > 0) this->parse_params(fn, toks, params_open, p);
+					else if (single_param > 0)
+						this->add_item(fn, "Parameter", toks[single_param].text, "", "",
+							toks[single_param].line, toks[single_param].col);
+					while (body < toks.size() && toks[body].kind == code_comment) ++body;
+					pending = (body < toks.size() && toks[body].kind == code_punct &&
+						0 == toks[body].text.compare("{")) ? fn : -1;
+					i = arrow_index;
+					continue;
+				}
+			}
 			//identifier '(' inside a class-like scope: JS/TS method (constructor/add)
 			if (j < toks.size() && toks[j].kind == code_identifier && j + 1 < toks.size() &&
 				toks[j + 1].kind == code_punct && 0 == toks[j + 1].text.compare("("))
@@ -470,6 +611,48 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 					continue;
 				}
 			}
+			//Go style var/const declaration: var|const name [type] [= value] (profile name_first)
+			if (p.name_first && j < toks.size() && (this->is_word(toks[j], "var") ||
+				this->is_word(toks[j], "const")))
+			{
+				size_t nj = j + 1;
+				std::string vtype = this->is_word(toks[j], "var") ? "var" : "const";
+
+				while (nj < toks.size() && toks[nj].kind == code_comment) ++nj;
+				if (nj < toks.size() && toks[nj].kind == code_identifier)
+				{
+					std::string vname = toks[nj].text;
+					size_t vk = nj + 1;
+					int vi;
+
+					while (vk < toks.size() && toks[vk].kind == code_comment) ++vk;
+					if (vk < toks.size() && this->is_type(toks[vk], p) &&
+						!this->is_word(toks[vk], "var") && !this->is_word(toks[vk], "const"))
+					{
+						vtype = toks[vk].text;
+						++vk;
+						while (vk < toks.size() && toks[vk].kind == code_comment) ++vk;
+					}
+					vi = this->add_item(scope.back(), "Variable", vname, vtype, "", toks[j].line, toks[j].col);
+					if (vk < toks.size() && toks[vk].kind == code_operator &&
+						0 == toks[vk].text.compare("="))
+					{
+						std::string val;
+						++vk;
+						while (vk < toks.size() && !is_go_decl_end(toks[vk]))
+						{
+							if (!val.empty()) val += " ";
+							val += toks[vk].text;
+							++vk;
+							if (val.size() > 60) break;
+						}
+						if (!val.empty()) this->items[(size_t)vi].value = val;
+					}
+					i = (vk > 0) ? vk - 1 : j;
+					continue;
+				}
+				continue;
+			}
 			//Go style "name type" declaration (profile name_first)
 			if (j + 1 < toks.size() && toks[j].kind == code_identifier &&
 				(toks[j + 1].kind == code_identifier || toks[j + 1].kind == code_keyword))
@@ -479,7 +662,7 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 				size_t nk = j + 2;
 				bool terminator = (nk >= toks.size() ||
 					(toks[nk].kind == code_punct && (0 == toks[nk].text.compare(";") || 0 == toks[nk].text.compare("}"))) ||
-					toks[nk].kind == code_keyword);
+					toks[nk].kind == code_keyword || toks[nk].line > type.line);
 				if (p.name_first && terminator)
 				{
 					this->add_item(scope.back(), "Variable", name.text, type.text, "", name.line, name.col);
@@ -596,6 +779,7 @@ int Ccode_tree::parse_py_params(int fn, std::vector<CodeToken> &toks, size_t ope
 void Ccode_tree::build_indent(std::vector<CodeToken> &toks, CodeLangProfile &p)
 {
 	std::vector<int> scope;
+	std::vector<int> decorators;
 	size_t i;
 	int level = 0;
 	int pending = -1;
@@ -627,11 +811,54 @@ void Ccode_tree::build_indent(std::vector<CodeToken> &toks, CodeLangProfile &p)
 			pending = -1;
 			continue;
 		}
+		//Python decorator: @name[.name][(args)] binds to the next class/def
+		if (t.kind == code_punct && 0 == t.text.compare("@") && is_py_line_start(toks, i))
+		{
+			std::string dname = "@";
+			std::string dargs;
+			size_t d = i + 1;
+
+			while (d < toks.size() && (toks[d].kind == code_identifier || toks[d].kind == code_keyword))
+			{
+				dname += toks[d].text;
+				++d;
+				if (d < toks.size() && toks[d].kind == code_punct && 0 == toks[d].text.compare("."))
+				{
+					dname += ".";
+					++d;
+					continue;
+				}
+				break;
+			}
+			if (dname.size() > 1 && d < toks.size() && toks[d].kind == code_punct &&
+				0 == toks[d].text.compare("("))
+			{
+				int depth = 0;
+				while (d < toks.size())
+				{
+					if (toks[d].kind == code_newline || toks[d].kind == code_indent ||
+						toks[d].kind == code_dedent) break;
+					if (toks[d].kind == code_punct && 0 == toks[d].text.compare("(")) ++depth;
+					else if (toks[d].kind == code_punct && 0 == toks[d].text.compare(")")) --depth;
+					if (!dargs.empty()) dargs += " ";
+					dargs += toks[d].text;
+					++d;
+					if (0 == depth) break;
+					if (dargs.size() > 60) break;
+				}
+			}
+			if (dname.size() > 1)
+				decorators.push_back(this->add_item(scope.back(), "Decorator", dname, "", dargs, t.line, t.col));
+			i = (d > 0) ? d - 1 : i;
+			continue;
+		}
 		if (this->is_word(t, "class"))
 		{
 			if (i + 1 < toks.size() && toks[i + 1].kind == code_identifier)
 			{
-				pending = this->add_item(scope.back(), "Class", toks[i + 1].text, "class", "", t.line, t.col);
+				int cls = this->add_item(scope.back(), "Class", toks[i + 1].text, "class", "", t.line, t.col);
+				this->bind_decorators(cls, decorators);
+				pending = cls;
 				++i;
 			}
 			continue;
@@ -641,6 +868,7 @@ void Ccode_tree::build_indent(std::vector<CodeToken> &toks, CodeLangProfile &p)
 			if (i + 1 < toks.size() && toks[i + 1].kind == code_identifier)
 			{
 				int fn = this->add_item(scope.back(), "Function", toks[i + 1].text, "def", "", t.line, t.col);
+				this->bind_decorators(fn, decorators);
 				size_t k = i + 2;
 				if (k < toks.size() && toks[k].kind == code_punct && 0 == toks[k].text.compare("("))
 					k = (size_t)this->parse_py_params(fn, toks, k);
@@ -955,7 +1183,7 @@ int Ccode_tree::help()
 	printf("  name         node name; exact match first, then substring (optional)\n");
 	printf("[node kinds]\n");
 	printf("  Module Class Struct Interface Enum Trait Impl Type Namespace\n");
-	printf("  Function Variable Parameter Control Comment Import Block\n");
+	printf("  Function Variable Parameter Control Comment Import Block Decorator\n");
 	printf("[examples]\n");
 	printf("  code_cli.exe tree samples\\tree_sample.cpp knowledge\\cpp.kdb\n");
 	printf("  code_cli.exe tree samples\\tree_sample.py knowledge\\py.kdb python out.json\n");
