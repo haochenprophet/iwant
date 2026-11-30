@@ -1020,6 +1020,16 @@ Remove-Item Env:CODE_HELP_FILE -ErrorAction SilentlyContinue
 Check 'tree languages check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 $r = Run @('parse', $src, $kdb)
 Check 'parse ast positioned' ($r.Code -eq 0 -and $r.Out -match 'ast_positioned=[1-9]') "$($r.Code) $($r.Out)"
+$optRangeSrc = Join-Path $here 'samples\opt_range.cpp'
+$r = Run @('opt', $optRangeSrc, $kdb)
+Check 'opt range default' ($r.Code -eq 0 -and $r.Out -match 'opt_stats folded=2' -and $r.Out -match 'opt_range first=0 last=0') "$($r.Code) $($r.Out)"
+$env:CODE_OPT_RANGE = '4:6'
+$r = Run @('opt', $optRangeSrc, $kdb)
+Check 'opt range filter' ($r.Code -eq 0 -and $r.Out -match 'opt_stats folded=1' -and $r.Out -match 'opt_range first=4 last=6') "$($r.Code) $($r.Out)"
+$env:CODE_OPT_RANGE = 'abc'
+$r = Run @('opt', $optRangeSrc, $kdb)
+Check 'opt range invalid' ($r.Code -ne 0 -and $r.Out -match 'invalid CODE_OPT_RANGE') "$($r.Code) $($r.Out)"
+Remove-Item Env:CODE_OPT_RANGE -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

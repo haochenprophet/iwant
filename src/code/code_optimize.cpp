@@ -1,4 +1,6 @@
 #include "code_optimize.h"
+#include <cerrno>
+#include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -27,6 +29,9 @@ int CcodeOptimize::my_init(void *p)
 	this->rule_counts.clear();
 	this->enabled_rules.clear();
 	this->rules_explicit = 0;
+	this->range_first = 0;
+	this->range_last = 0;
+	this->range_skipped = 0;
 	return 0;
 }
 
@@ -144,11 +149,28 @@ int CcodeOptimize::rule_on(const char *code)
 	return this->enabled_rules.find(code) != this->enabled_rules.end();
 }
 
+//P77: true when a node may be optimized. Range disabled (first<=0) -> always true;
+//range enabled -> only positioned nodes inside [range_first, range_last].
+bool CcodeOptimize::in_range(const CodeNode &n)
+{
+	if (this->range_first <= 0) return true;
+	if (n.line <= 0) return false;
+	return n.line >= this->range_first && n.line <= this->range_last;
+}
+
 CodeNode CcodeOptimize::pass_algebraic(CodeNode n)
 {
 	size_t i;
 
 	for (i = 0; i < n.kids.size(); ++i) n.kids[i] = this->pass_algebraic(n.kids[i]);
+	//P77: children are already optimized; a node outside the range (or without a
+	//position) is returned untouched. Counting range_skipped here is once per node:
+	//pass_algebraic is the first pass to visit every original node.
+	if (!this->in_range(n))
+	{
+		if (this->range_first > 0 && n.line <= 0) ++this->range_skipped;
+		return n;
+	}
 
 	if (n.kind == "Binary" && n.kids.size() >= 2)
 	{
@@ -229,6 +251,7 @@ CodeNode CcodeOptimize::pass_control(CodeNode n)
 	CodeNode out;
 
 	for (i = 0; i < n.kids.size(); ++i) n.kids[i] = this->pass_control(n.kids[i]);
+	if (!this->in_range(n)) return n;//P77: range filter, keep out-of-range nodes as is
 	if (n.kind == "If" && !n.kids.empty() && n.kids[0].kind == "Number" && this->rule_on("if_const"))
 	{
 		int cond = atoi(n.kids[0].value.c_str());
@@ -256,6 +279,7 @@ CodeNode CcodeOptimize::pass_dead(CodeNode n)
 	CodeNode out;
 
 	for (i = 0; i < n.kids.size(); ++i) n.kids[i] = this->pass_dead(n.kids[i]);
+	if (!this->in_range(n)) return n;//P77: range filter, keep out-of-range nodes as is
 	if (n.kind == "Block" && this->rule_on("dead_after_term"))
 	{
 		std::vector<CodeNode> kept;
@@ -281,11 +305,51 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 	return n;
 }
 
+//P77: parse CODE_OPT_RANGE="first:last". Return 1 valid, 0 empty, -1 invalid
+//(missing ':'; non-numeric/negative/zero first; first>last; overflow; trailing text).
+static int parse_opt_range(const char *text, int *first, int *last)
+{
+	const char *colon;
+	char *end = nullptr;
+	long a;
+	long b;
+
+	if (nullptr == text || '\0' == text[0]) return 0;
+	colon = strchr(text, ':');
+	if (nullptr == colon) return -1;
+	errno = 0;
+	a = strtol(text, &end, 10);
+	if (ERANGE == errno || end != colon || a < 1 || a > INT_MAX) return -1;
+	errno = 0;
+	b = strtol(colon + 1, &end, 10);
+	if (ERANGE == errno || '\0' != *end || b < a || b > INT_MAX) return -1;
+	*first = (int)a;
+	*last = (int)b;
+	return 1;
+}
+
 int CcodeOptimize::optimize_file(char *path)
 {
 	std::vector<CodeToken> toks;
+	const char *range;
+	int first = 0;
+	int last = 0;
 	int n;
 
+	this->range_first = 0;
+	this->range_last = 0;
+	this->range_skipped = 0;
+	range = getenv("CODE_OPT_RANGE");
+	if (nullptr != range && '\0' != range[0])
+	{
+		if (parse_opt_range(range, &first, &last) < 0)
+		{
+			printf("Error:invalid CODE_OPT_RANGE:%s\n", range);
+			return -1;
+		}
+		this->range_first = first;
+		this->range_last = last;
+	}
 	if (this->load_rules() < 0) return -1;
 	if (0 != this->lexer.knowledge.load((char *)this->s_term.c_str())) return -1;
 	n = this->lexer.scan(path, toks);
@@ -337,6 +401,7 @@ int CcodeOptimize::dump_stats()
 		this->rule_counts["const_fold"], this->rule_counts["unary_fold"], this->rule_counts["mul_one"],
 		this->rule_counts["add_zero"], this->rule_counts["mul_zero"], this->rule_counts["if_const"],
 		this->rule_counts["while_zero"], this->rule_counts["dead_after_term"]);
+	printf("opt_range first=%d last=%d skipped=%d\n", this->range_first, this->range_last, this->range_skipped);
 	return 0;
 }
 

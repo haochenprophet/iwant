@@ -18,7 +18,7 @@
     {"construct": "python-tokenize", "status": "supported", "sample": "samples/sample.py", "smoke": "python tokenize keyword def", "note": "lang/tokenize/scan for py"},
     {"construct": "python-parse", "status": "supported", "sample": "samples/py_good.py", "smoke": "python parse errors=0", "note": "lex/parse/check/gen py/verify py (P34); inline suite + multiline parens supported (P39); classes/exceptions/lambda/f-string not supported"},
     {"construct": "tree-languages", "status": "supported", "sample": "samples/tree_sample.go", "smoke": "tree go stats", "note": "language matrix: cpp/java/python/php/javascript/go/rust/csharp (csharp profile only)"},
-    {"construct": "optimize-range", "status": "planned", "sample": "samples/optimize.cpp", "smoke": "", "note": "CODE_OPT_RANGE=first:last filtering; planned P77"},
+    {"construct": "optimize-range", "status": "supported", "sample": "samples/opt_range.cpp", "smoke": "opt range filter", "note": "CODE_OPT_RANGE=first:last filtering; invalid range fails"},
     {"construct": "code-tree", "status": "supported", "sample": "samples/tree_sample.cpp", "smoke": "tree cpp stats", "note": "multi-language code tree: C++/Java/Python/PHP/JS/Go/Rust/C#; classes/functions/variables/parameters; JSON export"},
     {"construct": "optimize", "status": "supported", "sample": "samples/optimize.cpp", "smoke": "opt_stats folded=", "note": "rules (const_fold/unary_fold/mul_one/add_zero/mul_zero/if_const/while_zero/dead_after_term); constant folding, if-while simplification, identity ops"},
     {"construct": "switch", "status": "supported", "sample": "samples/switch.cpp", "smoke": "switch parse errors=0", "note": "C-like only; py target rejected explicitly"},

@@ -8,7 +8,8 @@
 
 namespace n_code_optimize {
 
-	//CcodeOptimize: rule-gated AST optimization pipeline (algebraic -> control -> dead code).
+	//CcodeOptimize: rule-gated AST optimization pipeline (algebraic -> control -> dead code),
+	//optionally limited to source lines [CODE_OPT_RANGE first:last].
 	class CcodeOptimize : public Object
 	{
 	public:
@@ -25,6 +26,9 @@ namespace n_code_optimize {
 		std::map<std::string, int> rule_counts;
 		std::set<std::string> enabled_rules;
 		int rules_explicit;
+		int range_first;//P77 CODE_OPT_RANGE="first:last", 0 = range disabled
+		int range_last;
+		int range_skipped;//nodes left alone because CODE_OPT_RANGE is on and line<=0
 	public:
 		CcodeOptimize();
 		~CcodeOptimize();
@@ -32,6 +36,7 @@ namespace n_code_optimize {
 		int load_rules();
 		int load_rules_file(const char *path);
 		int rule_on(const char *code);
+		bool in_range(const CodeNode &n);
 		CodeNode pass_algebraic(CodeNode n);
 		CodeNode pass_control(CodeNode n);
 		CodeNode pass_dead(CodeNode n);

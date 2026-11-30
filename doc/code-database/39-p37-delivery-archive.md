@@ -1,7 +1,7 @@
 # 39 P37：交付归档与最终验收（后续维护更新至 P41）
 
 > 时间：2026-11-30 15:02（Asia/Shanghai）　环境：Windows + Zig clang + Python 3.12
-> 结论：**交付基线全绿；维护至 P76（解冻+AST 位置前置）后 code 425/425，file 60/12/39，双语言（C-like + Python）闭环。**
+> 结论：**交付基线全绿；维护至 P77（解冻+行范围优化）后 code 428/428，file 60/12/39，双语言（C-like + Python）闭环。**
 > 本文是 code 包阶段的"一页交付清单"；细节见同目录 `07`–`38`。
 
 ## 1. 一页总览
@@ -14,8 +14,8 @@
 | 验证 | 语义门禁 → 外部编译（Zig clang / py_compile）→ 修复环 A/B 重试 |
 | 自举 | B1（词→类）、B3（动作表生成）、B4（生成表编译变体 + 三方 diff） |
 | 知识 | `.kdb` / JSON / SQL 三格式互转 + 往返一致性；离线工具 `kdb_sql_sync.py` |
-| 质量 | **425 断言**、doc links、action_diff、capability matrix（16 supported / 1 planned）、file 包全量回归 |
-| 文档 | `doc/code-database/01`–`73`（设计 + 实现日志 + 六轮回归 + 手册 + 本归档） |
+| 质量 | **428 断言**、doc links、action_diff、capability matrix（16 supported / 1 planned）、file 包全量回归 |
+| 文档 | `doc/code-database/01`–`74`（设计 + 实现日志 + 六轮回归 + 手册 + 本归档） |
 | 技能 | `ai/skills/iwant-code-database/SKILL.md`（P0–P35 状态） |
 
 ## 2. 版本与标签
@@ -35,7 +35,7 @@
 | file build / smoke / security / bat | ok / 60/60 / 12/12 / 39/39 |
 | code build | 0 warning / 0 error |
 | build_gen（生成动作表变体） | `[build_gen] ok` |
-| code smoke | **425/425** |
+| code smoke | **428/428** |
 | coding demo | `ALL PASS checks=18` |
 | file_action_check / kb_check / command_catalog | errors=0 / errors=0 / errors=0 |
 | kdb↔SQL 单测 | 7/7（keywords=18） |
