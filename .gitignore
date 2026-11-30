@@ -62,3 +62,6 @@ ai/code-package/validation/*.pdb
 
 # python cache
 ai/code-package/tools/__pycache__/
+
+# generated action-table build variant output
+ai/code-package/validation/gen_table/
