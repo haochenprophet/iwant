@@ -1,9 +1,12 @@
 ---
 name: iwant-code-database
-description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 7 表现状、33 表 v2 设计、可执行 DDL、code 包引擎化方案、16 语言流水线与 P0–P8 路线。
+description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 v2/v3 表设计、可执行 DDL、code 包引擎化方案、16 语言流水线，以及 P0–P24 已落地实现（17 条命令、238/238 断言）。
 ---
 
 # iwant code-database：`code` 库 + `src/code` 包的事实卡与行动规程
+
+> 状态：**P0–P24 已实现并验证**（2026-11-30）；code 包 **238/238** 断言、编译 0 warning；
+> file 包 60/12/39 无回归。一页入门见 `doc/code-database/DEVELOPER-GUIDE.md`。
 
 ## 何时用我
 
@@ -24,6 +27,9 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
 | v2 设计 | 33 表 / 16 语言 / 10 词法类 / 24 IR op / 15 动作 | `doc/code-database/02-database-design.md` |
 | DDL | MySQL 8.0，可直接执行 + 种子 | `doc/code-database/code_v2.sql` |
 | 迁移 | 旧表改名 `legacy_*` + 视图，幂等 | `doc/code-database/code_v2_migrate.sql` |
+| 当前实现 | `src/code` 30 文件 / 16 worker；`Ccode` 17 条命令；`CcodeProc` 无 shell 进程；六阶段 trace；自举 B1/B3/B4 可行性；修复环 | `src/code/` |
+| 知识格式 | `.kdb` 文本 ↔ JSON ↔ SQL（离线互转 + 往返校验） | `src/code/code_store.*`、`tools/kdb_sql_sync.py` |
+| 验证壳 | `build.ps1` / `smoke.ps1`（238）/ `build_gen.ps1` / stub | `ai/code-package/validation/` |
 
 ## 怎么用（标准流程）
 
@@ -31,9 +37,11 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
 2. **建库**：`mysql -uroot -p < doc/code-database/code_v2.sql`；再跑 `code_v2_migrate.sql`（有旧库时）。
 3. **改数据**：语言/词法/语法/模板/验证命令一律 `INSERT/UPDATE`，不写死在 C++。
 4. **改 C++**：按 `03-code-package-optimization.md` 的类图与动作表；worker 单类单文件、Tab、`this->`、`#if WINDOWS_OS`。
-5. **连接**：`CcodeStore : Cmy_sql`；连接串走环境变量 `CODE_DB_HOST/USER/PASS/NAME`；SQL 参数必须转义/预处理。
-6. **跑流水线**：`code tokenize/parse/check/ir/generate/verify/debug`，结果写 `parse/ast_node/semantic_diag/verify_run/debug_event`。
-7. **验收**：编译 0 warning；每个阶段 golden 测试；`verify_suite` 正反例；旧 `code` 生成行为不回归。
+5. **连接（当前离线）**：`CcodeStore` 支持 `.kdb` / JSON / SQL 文本三种来源；真实 MySQL 未连接（无客户端），
+   SQL 由 `kdb_sql_sync.py` 生成/解析并在任意 MySQL 8 执行。
+6. **跑流水线**：`code lang/tokenize/parse/store/check/ir/gen/verify/debug/selfhost/repair/actiongen/scan`；
+   另有旧 `code <src_path> <pack> <action>` 生成行为保持兼容。
+7. **验收**：编译 0 warning；`smoke.ps1` 238/238；`build_gen.ps1` 生成表变体；旧 `code` 生成行为不回归。
 
 ## 硬规则（源自 AGENTS.md 与本次审计）
 
@@ -45,21 +53,36 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
 - 验证/调试调用外部工具必须**超时 + 输出上限 + 隔离工作目录**，禁止 `system()` 拼命令。
 - 能力矩阵不做假承诺：`lang_capability.level` 是唯一口径。
 
-## 验收门禁
+## 验收门禁（当前可执行）
 
 ```powershell
-# 建库 + 迁移
+# C++ 侧（无需 MSVC，Zig clang；0 warning）
+powershell -File ai/code-package/validation/build.ps1
+powershell -File ai/code-package/validation/build_gen.ps1   # 生成动作表变体
+powershell -File ai/code-package/validation/smoke.ps1       # code-cli: pass=238 fail=0
+
+# 知识/工具
+python ai/code-package/tools/test_kdb_sql_sync.py           # 7/7 OK
+python ai/code-package/tools/action_diff.py                 # actions=16/16/16
+python ai/file-class/tools/file_action_check.py             # errors=0
+python ai/file-class/tools/kb_check.py check                # errors=0
+python ai/file-class/tools/command_catalog.py check         # errors=0
+
+# file 包回归
+powershell -File ai/file-class/validation/smoke.ps1         # 60/60
+powershell -File ai/file-class/validation/security.ps1      # 12/12
+cmd /c "doc\file\file-class\demo\test_file.bat nopause"     # 39/39
+
+# MySQL（可选，本机无实例时跳过）
 mysql -uroot -p < doc/code-database/code_v2.sql
-mysql -uroot -p code < doc/code-database/code_v2_migrate.sql
-# 期望：language=40（16 种子 + 24 legacy）、token_type≥10、file_ext≥20
-
-# 查询自检
-mysql -uroot -p code -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='code';"   # ≥31
-
-# C++ 侧（在真实工程或验证壳中）
-g++ -std=c++11 -Wall -Wextra ...  # 0 warning
-# 动作表/枚举/do_action 一致性脚本（仿 file_action_check.py）
 ```
+
+## 当前命令（17 条，P0–P24）
+
+`lang` `tokenize` `parse` `store` `check` `ir` `gen` `verify` `debug` `selfhost` `repair`
+`actiongen` `scan` + 旧 4 动作（`create_h/create_c/create_func/set_package`）。
+语言子集：C-like（声明/表达式/if/while/for/return/函数/调用/数组/下标/左值赋值/break/continue）；
+Python 目前支持知识/词法/扫描（缩进语法未解析）。
 
 ## 常见坑
 
@@ -69,18 +92,26 @@ g++ -std=c++11 -Wall -Wextra ...  # 0 warning
 | 字符集不一 | 旧表 latin1/utf8 混用；新表统一 utf8mb4，迁移要 `CONVERT TO` |
 | `code_d.sql` 与 `code.sql` 不同 | 以 `code.sql` 为准，`code_d` 仅参考 |
 | 词表巨大 | C/C++/Python 全词表数千条，从标准/权威实现导入，禁止手抄 |
-| 语义深度 | C++ 模板/Rust 借用只做子集，`lang_capability` 如实标级 |
-| 外部工具缺失 | `verify_suite.cmd` 由环境覆盖；缺工具时 `verify_run.status=skip`，不阻塞流程 |
+| UTF-8 BOM | PowerShell `Set-Content -Encoding utf8` 写 BOM；kdb/JSON/actiongen 加载器已跳过 `EF BB BF` |
+| 新语言/关键字 | 加关键字必须同步 `cpp.kdb` 与 smoke/单测的关键字计数断言 |
+| for 的 step | `i = i + 1` 必须按 lvalue 解析（prec 3 + 识别 `=`），否则被当成二元 `=` |
+| Python 生成 | 内联语句（for init）要去掉 C 类型；缩进语法未支持 |
+| 生成表切换 | `-DCODE_ACTION_USE_GEN=1` + `gen_table/` 仅在 `build_gen.ps1` 使用，默认仍手写表 |
 
 ## 文件坐标
 
 | 内容 | 路径 |
 | --- | --- |
 | 总览 | `doc/code-database/README.md` |
+| 开发者手册 | `doc/code-database/DEVELOPER-GUIDE.md` |
+| 实现日志 P0–P24 | `doc/code-database/07`–`28` |
+| 最终回归 | `doc/code-database/23-p18-regression-2.md`、`27-p23-final-release.md` |
 | 现状审计 | `doc/code-database/01-audit-and-vision.md` |
 | DB 设计 | `doc/code-database/02-database-design.md`、`code_v2.sql`、`code_v2_migrate.sql` |
 | code 包优化 | `doc/code-database/03-code-package-optimization.md` |
 | 多语言流水线 | `doc/code-database/04-multilang-pipeline.md` |
+| 验证壳 | `ai/code-package/validation/`（build/smoke/build_gen/stub） |
+| 工具 | `ai/code-package/tools/`（kdb_sql_sync、action_diff、format_consistency） |
 | KB 条目 | `ai/kb/25-code-database-kb.md` |
 | 思维体系（为什么这样设计） | `ai/kb/22-iwant-thought-system.md` |
 | 项目永久约束 | `AGENTS.md` |
