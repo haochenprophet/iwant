@@ -100,6 +100,47 @@ CodeNode CcodeParser::parse_statement()
 		n.kids.push_back(this->parse_statement());
 		return n;
 	}
+	if (t->kind == code_keyword && 0 == t->text.compare("for"))
+	{
+		n.kind = "For";
+		this->pos++;
+		if (this->expect_punct("(", "expected '(' after for") < 0) { n.kind = "Error"; return n; }
+		//init: declaration / assignment / empty, terminated by ';'
+		if (this->accept_punct(";")) n.kids.push_back(CodeNode());
+		else n.kids.push_back(this->parse_statement());
+		//condition
+		if (this->accept_punct(";")) n.kids.push_back(CodeNode());
+		else
+		{
+			n.kids.push_back(this->parse_expression(0));
+			if (this->expect_punct(";", "expected ';' after for condition") < 0) { n.kind = "Error"; return n; }
+		}
+		//step: assignment or expression
+		if (this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare(")"))
+			n.kids.push_back(CodeNode());
+		else
+		{
+			CodeNode lhs = this->parse_expression(3);
+			if (this->accept_punct("="))
+			{
+				CodeNode a;
+				a.kind = "Assign";
+				a.kids.push_back(lhs);
+				a.kids.push_back(this->parse_expression(0));
+				n.kids.push_back(a);
+			}
+			else
+			{
+				CodeNode e;
+				e.kind = "ExprStmt";
+				e.kids.push_back(lhs);
+				n.kids.push_back(e);
+			}
+		}
+		if (this->expect_punct(")", "expected ')' after for step") < 0) { n.kind = "Error"; return n; }
+		n.kids.push_back(this->parse_statement());
+		return n;
+	}
 	if (t->kind == code_keyword && 0 == t->text.compare("return"))
 	{
 		n.kind = "Return";

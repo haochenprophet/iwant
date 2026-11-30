@@ -45,6 +45,7 @@ void CcodeIR::emit(CodeNode &n, int depth)
 	else if (n.kind == "Block") line += "block";
 	else if (n.kind == "If") line += "if";
 	else if (n.kind == "While") line += "while";
+	else if (n.kind == "For") line += "for";
 	else if (n.kind == "Return") line += "return";
 	else if (n.kind == "ExprStmt") line += "exprstmt";
 	else if (n.kind == "FunctionDecl") line += "func " + n.value;

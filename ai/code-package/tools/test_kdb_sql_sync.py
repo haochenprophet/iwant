@@ -23,7 +23,7 @@ class KdbSqlSyncTest(unittest.TestCase):
         sql = MOD.kdb_to_sql(data)
         restored = MOD.sql_to_kdb(sql)
         self.assertEqual(data, restored)
-        self.assertEqual(len(data.keywords), 14)
+        self.assertEqual(len(data.keywords), 15)
         self.assertEqual(len(data.operators), 14)
 
     def test_kdb2sql_shape(self) -> None:

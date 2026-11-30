@@ -5,6 +5,7 @@ keyword char
 keyword if
 keyword else
 keyword while
+keyword for
 keyword return
 keyword true
 keyword false

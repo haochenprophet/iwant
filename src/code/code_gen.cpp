@@ -130,6 +130,31 @@ void CcodeGen::emit_function(CodeNode &n, std::string &body, bool py)
 	(void)k;
 }
 
+std::string CcodeGen::inline_stmt(CodeNode &n, bool py)
+{
+	std::string type;
+	std::string name;
+	size_t pos;
+
+	if (n.kind == "Empty") return "";
+	if (n.kind == "VarDecl")
+	{
+		pos = n.value.find(' ');
+		type = n.value.substr(0, pos);
+		name = (pos == std::string::npos) ? n.value : n.value.substr(pos + 1);
+		if (py) return name + (n.kids.empty() ? "" : " = " + this->expr(n.kids[0]));
+		return type + " " + name + (n.kids.empty() ? "" : " = " + this->expr(n.kids[0]));
+	}
+	if (n.kind == "Assign")
+	{
+		if (n.kids.size() >= 2) return this->expr(n.kids[0]) + " = " + this->expr(n.kids[1]);
+		if (n.kids.size() == 1) return n.value + " = " + this->expr(n.kids[0]);
+		return "";
+	}
+	if (n.kind == "ExprStmt" && !n.kids.empty()) return this->expr(n.kids[0]);
+	return "";
+}
+
 void CcodeGen::emit_block(CodeNode &n, std::string &body, int depth, bool py)
 {
 	size_t i;
@@ -227,6 +252,27 @@ void CcodeGen::emit_stmt(CodeNode &n, std::string &body, int depth, bool py)
 		{
 			body += ind + "{\n";
 			this->emit_block(n.kids[1], body, depth + 1, py);
+			body += ind + "}\n";
+		}
+		return;
+	}
+	if (n.kind == "For" && n.kids.size() >= 4)
+	{
+		std::string init_s = this->inline_stmt(n.kids[0], py);
+		std::string cond_s = (n.kids[1].kind == "Empty") ? "" : this->expr(n.kids[1]);
+		std::string step_s = this->inline_stmt(n.kids[2], py);
+		if (py)
+		{
+			if (!init_s.empty()) body += ind + init_s + "\n";
+			body += ind + "while " + (cond_s.empty() ? "True" : cond_s) + ":\n";
+			this->emit_block(n.kids[3], body, depth + 1, py);
+			if (!step_s.empty()) body += this->indent(depth + 1, py) + step_s + "\n";
+		}
+		else
+		{
+			body += ind + "for (" + init_s + "; " + cond_s + "; " + step_s + ")\n";
+			body += ind + "{\n";
+			this->emit_block(n.kids[3], body, depth + 1, py);
 			body += ind + "}\n";
 		}
 		return;
