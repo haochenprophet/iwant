@@ -73,6 +73,8 @@ int CcodeSelfGen::load_words(char *path)
 		char *cmd;
 		char *arg;
 		while (*p == ' ' || *p == '\t' || *p == '\r') p++;
+		if ((unsigned char)p[0] == 0xEF && (unsigned char)p[1] == 0xBB && (unsigned char)p[2] == 0xBF) p += 3;
+		while (*p == ' ' || *p == '\t' || *p == '\r') p++;
 		if ('\0' == *p || '#' == *p) continue;
 		cmd = p;
 		while (*p && *p != ' ' && *p != '\t' && *p != '\r') p++;

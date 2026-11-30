@@ -254,6 +254,52 @@ Check 'repair semantic fail' ($r.Code -eq 1 -and $r.Out -match 'repair_result=fa
 $r = Run @('repair', $src, $kdb, 'rust')
 Check 'repair unknown target fails' ($r.Code -ne 0 -and $r.Out -match 'unsupported target') "$($r.Code) $($r.Out)"
 
+$actFile = Join-Path $here 'actions.kdb'
+$actDir = Join-Path $env:TEMP ('actiongen_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+$r = Run @('actiongen', $actFile, $actDir)
+Check 'actiongen exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'actiongen 15 actions' ($r.Out -match 'actiongen_actions=15') $r.Out
+Check 'actiongen generated=3' ($r.Out -match 'generated=3') $r.Out
+Check 'actiongen compiled ok' ($r.Out -match 'actiongen_compiled=ok') $r.Out
+$actH = Join-Path $actDir 'code_action_gen.h'
+$actI = Join-Path $actDir 'code_action_gen.i'
+$actC = Join-Path $actDir 'code_action_check.cpp'
+Check 'actiongen writes header' (Test-Path $actH) $actH
+Check 'actiongen writes table' (Test-Path $actI) $actI
+Check 'actiongen writes check' (Test-Path $actC) $actC
+if (Test-Path $actH) {
+    $actHText = Get-Content $actH -Raw
+    Check 'actiongen header BIT4' ($actHText -match 'lang = BIT4') $actHText
+    Check 'actiongen header BIT14' ($actHText -match 'repair = BIT14') $actHText
+}
+if (Test-Path $actI) {
+    $actIText = Get-Content $actI -Raw
+    Check 'actiongen table word' ($actIText -match '\(char \*\)"repair"') $actIText
+    Check 'actiongen table count macro' ($actIText -match 'CODE_ACTION_GEN_COUNT') $actIText
+}
+Remove-Item $actDir -Recurse -Force -ErrorAction SilentlyContinue
+
+$dupBit = Join-Path $env:TEMP ('actions_dupbit_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.kdb')
+Set-Content -Path $dupBit -Value @('action one BIT4 "one"', 'action two BIT4 "two"') -Encoding utf8
+$r = Run @('actiongen', $dupBit, (Join-Path $env:TEMP 'actiongen_dupbit'))
+Check 'actiongen duplicate bit fails' ($r.Code -ne 0 -and $r.Out -match 'duplicate bit') "$($r.Code) $($r.Out)"
+Remove-Item $dupBit -Force -ErrorAction SilentlyContinue
+
+$dupWord = Join-Path $env:TEMP ('actions_dupword_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.kdb')
+Set-Content -Path $dupWord -Value @('action one BIT4 "one"', 'action one BIT5 "two"') -Encoding utf8
+$r = Run @('actiongen', $dupWord, (Join-Path $env:TEMP 'actiongen_dupword'))
+Check 'actiongen duplicate word fails' ($r.Code -ne 0 -and $r.Out -match 'duplicate action word') "$($r.Code) $($r.Out)"
+Remove-Item $dupWord -Force -ErrorAction SilentlyContinue
+
+$emptyAct = Join-Path $env:TEMP ('actions_empty_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.kdb')
+Set-Content -Path $emptyAct -Value '# empty' -Encoding utf8
+$r = Run @('actiongen', $emptyAct, (Join-Path $env:TEMP 'actiongen_empty'))
+Check 'actiongen empty spec fails' ($r.Code -ne 0 -and $r.Out -match 'action spec is empty') "$($r.Code) $($r.Out)"
+Remove-Item $emptyAct -Force -ErrorAction SilentlyContinue
+
+$r = Run @('actiongen', (Join-Path $here 'actions_missing.kdb'), (Join-Path $env:TEMP 'actiongen_missing'))
+Check 'actiongen missing spec fails' ($r.Code -ne 0 -and $r.Out -match 'can not open the action spec') "$($r.Code) $($r.Out)"
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
