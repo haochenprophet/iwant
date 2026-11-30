@@ -1,10 +1,10 @@
 #ifndef FOR_H
 #define FOR_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_for {
-	class Cfor :public Object
+	class Cfor :public n_keyword::Ckeyword
 	{
 	public:
 		Cfor();

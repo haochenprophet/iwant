@@ -1,10 +1,10 @@
 #ifndef ALIGNOF_H
 #define ALIGNOF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_alignof {
-	class Calignof :public Object
+	class Calignof :public n_keyword::Ckeyword
 	{
 	public:
 		Calignof();

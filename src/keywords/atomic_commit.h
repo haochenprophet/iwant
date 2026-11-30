@@ -1,10 +1,10 @@
 #ifndef ATOMIC_COMMIT_H
 #define ATOMIC_COMMIT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_atomic_commit {
-	class Catomic_commit :public Object
+	class Catomic_commit :public n_keyword::Ckeyword
 	{
 	public:
 		Catomic_commit();

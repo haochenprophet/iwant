@@ -1,10 +1,10 @@
 #ifndef EXPRESSIONS_H
 #define EXPRESSIONS_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_expressions {
-	class Cexpressions :public Object
+	class Cexpressions :public n_keyword::Ckeyword
 	{
 	public:
 		Cexpressions();

@@ -1,10 +1,10 @@
 #ifndef __EVENT_H
 #define __EVENT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___event {
-	class C__event :public Object
+	class C__event :public n_keyword::Ckeyword
 	{
 	public:
 		C__event();

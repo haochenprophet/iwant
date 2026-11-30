@@ -1,10 +1,10 @@
 #ifndef ENDFOR_H
 #define ENDFOR_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_endfor {
-	class Cendfor :public Object
+	class Cendfor :public n_keyword::Ckeyword
 	{
 	public:
 		Cendfor();

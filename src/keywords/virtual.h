@@ -1,10 +1,10 @@
 #ifndef VIRTUAL_H
 #define VIRTUAL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_virtual {
-	class Cvirtual :public Object
+	class Cvirtual :public n_keyword::Ckeyword
 	{
 	public:
 		Cvirtual();

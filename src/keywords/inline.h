@@ -1,10 +1,10 @@
 #ifndef INLINE_H
 #define INLINE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_inline {
-	class Cinline :public Object
+	class Cinline :public n_keyword::Ckeyword
 	{
 	public:
 		Cinline();

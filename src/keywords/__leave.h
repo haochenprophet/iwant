@@ -1,10 +1,10 @@
 #ifndef __LEAVE_H
 #define __LEAVE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___leave {
-	class C__leave :public Object
+	class C__leave :public n_keyword::Ckeyword
 	{
 	public:
 		C__leave();

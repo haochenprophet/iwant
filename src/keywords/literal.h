@@ -1,10 +1,10 @@
 #ifndef LITERAL_H
 #define LITERAL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_literal {
-	class Cliteral :public Object
+	class Cliteral :public n_keyword::Ckeyword
 	{
 	public:
 		Cliteral();

@@ -1,10 +1,10 @@
 #ifndef PRINT_H
 #define PRINT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_print {
-	class Cprint :public Object
+	class Cprint :public n_keyword::Ckeyword
 	{
 	public:
 		Cprint();

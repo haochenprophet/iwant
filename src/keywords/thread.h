@@ -1,10 +1,10 @@
 #ifndef THREAD_H
 #define THREAD_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_thread {
-	class Cthread :public Object
+	class Cthread :public n_keyword::Ckeyword
 	{
 	public:
 		Cthread();

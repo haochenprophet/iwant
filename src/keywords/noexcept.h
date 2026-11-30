@@ -1,10 +1,10 @@
 #ifndef NOEXCEPT_H
 #define NOEXCEPT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_noexcept {
-	class Cnoexcept :public Object
+	class Cnoexcept :public n_keyword::Ckeyword
 	{
 	public:
 		Cnoexcept();

@@ -1,10 +1,10 @@
 #ifndef CHAR16_T_H
 #define CHAR16_T_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_char16_t {
-	class Cchar16_t :public Object
+	class Cchar16_t :public n_keyword::Ckeyword
 	{
 	public:
 		Cchar16_t();

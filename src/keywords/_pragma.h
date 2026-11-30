@@ -1,10 +1,10 @@
 #ifndef _PRAGMA_H
 #define _PRAGMA_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n__pragma {
-	class C_pragma :public Object
+	class C_pragma :public n_keyword::Ckeyword
 	{
 	public:
 		C_pragma();

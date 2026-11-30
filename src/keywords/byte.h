@@ -1,10 +1,10 @@
 #ifndef BYTE_H
 #define BYTE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_byte {
-	class Cbyte :public Object
+	class Cbyte :public n_keyword::Ckeyword
 	{
 	public:
 		Cbyte();

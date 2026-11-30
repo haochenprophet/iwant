@@ -1,10 +1,10 @@
 #ifndef GENERIC_H
 #define GENERIC_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_generic {
-	class Cgeneric :public Object
+	class Cgeneric :public n_keyword::Ckeyword
 	{
 	public:
 		Cgeneric();

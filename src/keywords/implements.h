@@ -1,10 +1,10 @@
 #ifndef IMPLEMENTS_H
 #define IMPLEMENTS_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_implements {
-	class Cimplements :public Object
+	class Cimplements :public n_keyword::Ckeyword
 	{
 	public:
 		Cimplements();

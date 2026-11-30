@@ -1,10 +1,10 @@
 #ifndef CONSTEXPR_H
 #define CONSTEXPR_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_constexpr {
-	class Cconstexpr :public Object
+	class Cconstexpr :public n_keyword::Ckeyword
 	{
 	public:
 		Cconstexpr();

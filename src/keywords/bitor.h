@@ -1,10 +1,10 @@
 #ifndef BITOR_H
 #define BITOR_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_bitor {
-	class Cbitor :public Object
+	class Cbitor :public n_keyword::Ckeyword
 	{
 	public:
 		Cbitor();

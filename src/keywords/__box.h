@@ -1,10 +1,10 @@
 #ifndef __BOX_H
 #define __BOX_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___box {
-	class C__box :public Object
+	class C__box :public n_keyword::Ckeyword
 	{
 	public:
 		C__box();

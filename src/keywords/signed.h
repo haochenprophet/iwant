@@ -1,10 +1,10 @@
 #ifndef SIGNED_H
 #define SIGNED_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_signed {
-	class Csigned :public Object
+	class Csigned :public n_keyword::Ckeyword
 	{
 	public:
 		Csigned();

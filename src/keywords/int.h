@@ -1,10 +1,10 @@
 #ifndef INT_H
 #define INT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_int {
-	class Cint :public Object
+	class Cint :public n_keyword::Ckeyword
 	{
 	public:
 		Cint();

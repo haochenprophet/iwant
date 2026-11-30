@@ -1,10 +1,10 @@
 #ifndef CASE_H
 #define CASE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_case {
-	class Ccase :public Object
+	class Ccase :public n_keyword::Ckeyword
 	{
 	public:
 		Ccase();

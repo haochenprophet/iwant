@@ -1,10 +1,10 @@
 #ifndef VOID_H
 #define VOID_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_void {
-	class Cvoid :public Object
+	class Cvoid :public n_keyword::Ckeyword
 	{
 	public:
 		Cvoid();

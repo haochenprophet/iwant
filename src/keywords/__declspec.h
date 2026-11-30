@@ -1,10 +1,10 @@
 #ifndef __DECLSPEC_H
 #define __DECLSPEC_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___declspec {
-	class C__declspec :public Object
+	class C__declspec :public n_keyword::Ckeyword
 	{
 	public:
 		C__declspec();

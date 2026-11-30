@@ -1,10 +1,10 @@
 #ifndef IMPORT_H
 #define IMPORT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_import {
-	class Cimport :public Object
+	class Cimport :public n_keyword::Ckeyword
 	{
 	public:
 		Cimport();

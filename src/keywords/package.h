@@ -1,10 +1,10 @@
 #ifndef PACKAGE_H
 #define PACKAGE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_package {
-	class Cpackage :public Object
+	class Cpackage :public n_keyword::Ckeyword
 	{
 	public:
 		Cpackage();

@@ -1,10 +1,10 @@
 #ifndef LIST_H
 #define LIST_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_list {
-	class Clist :public Object
+	class Clist :public n_keyword::Ckeyword
 	{
 	public:
 		Clist();

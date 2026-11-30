@@ -1,10 +1,10 @@
 #ifndef STRUCT_H
 #define STRUCT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_struct {
-	class Cstruct :public Object
+	class Cstruct :public n_keyword::Ckeyword
 	{
 	public:
 		Cstruct();

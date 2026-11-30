@@ -1,10 +1,10 @@
 #ifndef ABSTRACT_H
 #define ABSTRACT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_abstract {
-	class Cabstract :public Object
+	class Cabstract :public n_keyword::Ckeyword
 	{
 	public:
 		Cabstract();

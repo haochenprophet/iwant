@@ -1,10 +1,10 @@
 #ifndef DECLARE_H
 #define DECLARE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_declare {
-	class Cdeclare :public Object
+	class Cdeclare :public n_keyword::Ckeyword
 	{
 	public:
 		Cdeclare();

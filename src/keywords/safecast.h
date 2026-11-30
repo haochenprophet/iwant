@@ -1,10 +1,10 @@
 #ifndef SAFECAST_H
 #define SAFECAST_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_safecast {
-	class Csafecast :public Object
+	class Csafecast :public n_keyword::Ckeyword
 	{
 	public:
 		Csafecast();

@@ -1,10 +1,10 @@
 #ifndef __DIR___H
 #define __DIR___H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___DIR__ {
-	class C__DIR__ :public Object
+	class C__DIR__ :public n_keyword::Ckeyword
 	{
 	public:
 		C__DIR__();

@@ -1,10 +1,10 @@
 #ifndef __RAISE_H
 #define __RAISE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___raise {
-	class C__raise :public Object
+	class C__raise :public n_keyword::Ckeyword
 	{
 	public:
 		C__raise();

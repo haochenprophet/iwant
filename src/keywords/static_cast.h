@@ -1,10 +1,10 @@
 #ifndef STATIC_CAST_H
 #define STATIC_CAST_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_static_cast {
-	class Cstatic_cast :public Object
+	class Cstatic_cast :public n_keyword::Ckeyword
 	{
 	public:
 		Cstatic_cast();

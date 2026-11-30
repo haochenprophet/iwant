@@ -1,10 +1,10 @@
 #ifndef DEFAULT_H
 #define DEFAULT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_default {
-	class Cdefault :public Object
+	class Cdefault :public n_keyword::Ckeyword
 	{
 	public:
 		Cdefault();

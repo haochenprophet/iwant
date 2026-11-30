@@ -1,10 +1,10 @@
 #ifndef REINTERPRET_CAST_H
 #define REINTERPRET_CAST_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_reinterpret_cast {
-	class Creinterpret_cast :public Object
+	class Creinterpret_cast :public n_keyword::Ckeyword
 	{
 	public:
 		Creinterpret_cast();

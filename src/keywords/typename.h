@@ -1,10 +1,10 @@
 #ifndef TYPENAME_H
 #define TYPENAME_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_typename {
-	class Ctypename :public Object
+	class Ctypename :public n_keyword::Ckeyword
 	{
 	public:
 		Ctypename();

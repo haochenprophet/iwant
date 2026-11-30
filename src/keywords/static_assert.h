@@ -1,10 +1,10 @@
 #ifndef STATIC_ASSERT_H
 #define STATIC_ASSERT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_static_assert {
-	class Cstatic_assert :public Object
+	class Cstatic_assert :public n_keyword::Ckeyword
 	{
 	public:
 		Cstatic_assert();

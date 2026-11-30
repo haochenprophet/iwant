@@ -1,10 +1,10 @@
 #ifndef __SUPER_H
 #define __SUPER_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___super {
-	class C__super :public Object
+	class C__super :public n_keyword::Ckeyword
 	{
 	public:
 		C__super();

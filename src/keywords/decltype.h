@@ -1,10 +1,10 @@
 #ifndef DECLTYPE_H
 #define DECLTYPE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_decltype {
-	class Cdecltype :public Object
+	class Cdecltype :public n_keyword::Ckeyword
 	{
 	public:
 		Cdecltype();

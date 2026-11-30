@@ -1,10 +1,10 @@
 #ifndef PRICE_H
 #define PRICE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_price {
-	class Cprice :public Object
+	class Cprice :public n_keyword::Ckeyword
 	{
 	public:
 		Cprice();

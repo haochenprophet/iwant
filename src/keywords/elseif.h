@@ -1,10 +1,10 @@
 #ifndef ELSEIF_H
 #define ELSEIF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_elseif {
-	class Celseif :public Object
+	class Celseif :public n_keyword::Ckeyword
 	{
 	public:
 		Celseif();

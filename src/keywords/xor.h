@@ -1,10 +1,10 @@
 #ifndef XOR_H
 #define XOR_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_xor {
-	class Cxor :public Object
+	class Cxor :public n_keyword::Ckeyword
 	{
 	public:
 		Cxor();

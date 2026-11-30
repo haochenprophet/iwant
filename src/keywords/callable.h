@@ -1,10 +1,10 @@
 #ifndef CALLABLE_H
 #define CALLABLE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_callable {
-	class Ccallable :public Object
+	class Ccallable :public n_keyword::Ckeyword
 	{
 	public:
 		Ccallable();

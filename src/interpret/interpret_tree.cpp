@@ -1,0 +1,164 @@
+#include "interpret_tree.h"
+
+#include "interpret/interpret_keywords.inc"
+
+#include <string.h>
+
+#include <string>
+#include <vector>
+
+namespace n_interpret {
+
+	static std::vector<std::string> split_value(const char *text)
+	{
+		std::vector<std::string> out;
+		std::string cur;
+		const char *p = text;
+
+		if (!p) return out;
+		while (*p)
+		{
+			if (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')
+			{
+				if (!cur.empty()) { out.push_back(cur); cur.clear(); }
+			}
+			else
+			{
+				cur += *p;
+			}
+			++p;
+		}
+		if (!cur.empty()) out.push_back(cur);
+		return out;
+	}
+
+	Ctree::Ctree()
+	{
+		this->root = nullptr;
+		this->nodes = 0;
+		this->keywords = 0;
+		this->errors = 0;
+		this->my_init();
+	}
+
+	Ctree::~Ctree()
+	{
+		if (this->root)
+		{
+			delete this->root;
+			this->root = nullptr;
+		}
+	}
+
+	int Ctree::my_init(void *p)
+	{
+		this->name = "Ctree";
+		this->alias = "tree";
+		return 0;
+	}
+
+	int Ctree::build(CodeNode &src)
+	{
+		if (this->root)
+		{
+			delete this->root;
+			this->root = nullptr;
+		}
+		this->nodes = 0;
+		this->keywords = 0;
+		this->errors = 0;
+		this->root = this->build_node(src);
+		return this->nodes;
+	}
+
+	Cnode *Ctree::build_node(CodeNode &src)
+	{
+		Cnode *n = new Cnode();
+		size_t i;
+
+		n->kind = src.kind;
+		n->value = src.value;
+		n->line = src.line;
+		n->col = src.col;
+		++this->nodes;
+		for (i = 0; i < src.kids.size(); ++i)
+		{
+			n->add(this->build_node(src.kids[i]));
+		}
+		this->bind(n, src);
+		return n;
+	}
+
+	void Ctree::bind(Cnode *node, CodeNode &src)
+	{
+		std::string word = this->keyword_word(src);
+		if (word.empty()) return;
+		node->keyword = this->make_keyword(word.c_str());
+		if (node->keyword) ++this->keywords;
+	}
+
+	std::string Ctree::keyword_word(CodeNode &src)
+	{
+		const std::string &k = src.kind;
+
+		if (k == "If") return "if";
+		if (k == "While") return "while";
+		if (k == "For" || k == "ForIn") return "for";
+		if (k == "DoWhile") return "do";
+		if (k == "Switch") return "switch";
+		if (k == "Case") return "case";
+		if (k == "Default") return "default";
+		if (k == "Break") return "break";
+		if (k == "Continue") return "continue";
+		if (k == "Return") return "return";
+		if (k == "Pass") return "pass";
+		if (k == "ClassDecl") return "class";
+		if (k == "EnumDecl") return "enum";
+		if (k == "TypedefDecl") return "typedef";
+		if (k == "FunctionDecl")
+		{
+			if (src.value.size() > 4 && 0 == src.value.compare(0, 4, "def ")) return "def";
+			{
+				std::vector<std::string> w = split_value(src.value.c_str());
+				size_t i;
+				for (i = 0; i < w.size(); ++i)
+				{
+					if (keyword_kind_of(w[i].c_str()) == KeywordKind::type_) return w[i];
+				}
+			}
+			return "int";
+		}
+		if (k == "VarDecl")
+		{
+			std::vector<std::string> w = split_value(src.value.c_str());
+			size_t i;
+			for (i = 0; i < w.size(); ++i)
+			{
+				if (keyword_kind_of(w[i].c_str()) == KeywordKind::type_) return w[i];
+			}
+			return "int";
+		}
+		return "";
+	}
+
+	n_keyword::Ckeyword *Ctree::make_keyword(const char *word)
+	{
+		n_keyword::Ckeyword *k;
+
+		if (!word) return nullptr;
+		k = make_keyword_all(word);
+		if (k) return k;
+		k = new Ckeyword();
+		k->set_word(word);
+		return k;
+	}
+}
+
+//#define INTERPRET_TREE_TEST 0//1
+#if INTERPRET_TREE_TEST
+int main()
+{
+	//Ctree requires CcodeParser input; see ai/interpret/validation
+	return 0;
+}
+#endif

@@ -1,10 +1,10 @@
 #ifndef PASS_H
 #define PASS_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_pass {
-	class Cpass :public Object
+	class Cpass :public n_keyword::Ckeyword
 	{
 	public:
 		Cpass();

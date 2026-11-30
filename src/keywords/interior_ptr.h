@@ -1,10 +1,10 @@
 #ifndef INTERIOR_PTR_H
 #define INTERIOR_PTR_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_interior_ptr {
-	class Cinterior_ptr :public Object
+	class Cinterior_ptr :public n_keyword::Ckeyword
 	{
 	public:
 		Cinterior_ptr();

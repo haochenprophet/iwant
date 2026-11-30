@@ -1,10 +1,10 @@
 #ifndef __FASTCALL_H
 #define __FASTCALL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___fastcall {
-	class C__fastcall :public Object
+	class C__fastcall :public n_keyword::Ckeyword
 	{
 	public:
 		C__fastcall();

@@ -1,10 +1,10 @@
 #ifndef __VALUE_H
 #define __VALUE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___value {
-	class C__value :public Object
+	class C__value :public n_keyword::Ckeyword
 	{
 	public:
 		C__value();

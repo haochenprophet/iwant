@@ -11,8 +11,10 @@
 #include <cstring>
 #include <cstdlib>
 #include <cstdint>
+#include <ctype.h>
 
 #include "action/action_type.h"
+#include "syntax/syntax_def.h"
 
 using std::string;
 using std::endl;
@@ -32,6 +34,17 @@ public:
 	Ccmd() { argc = 0; argv = nullptr; }
 };
 
+class Cparameter
+{
+public:
+	void *in;
+	void *out;
+	int size_in;
+	int size_out;
+public:
+	Cparameter() { in = nullptr; out = nullptr; size_in = 0; size_out = 0; }
+};
+
 namespace n_object {
 
 	class Object
@@ -42,6 +55,7 @@ namespace n_object {
 		string package;
 		string upper_str;
 		string temp;
+		string syntax;
 		string s_tag;
 		string s_term;
 		int silent;

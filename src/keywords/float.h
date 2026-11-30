@@ -1,10 +1,10 @@
 #ifndef FLOAT_H
 #define FLOAT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_float {
-	class Cfloat :public Object
+	class Cfloat :public n_keyword::Ckeyword
 	{
 	public:
 		Cfloat();

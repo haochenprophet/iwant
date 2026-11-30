@@ -1,10 +1,10 @@
 #ifndef IN_H
 #define IN_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_in {
-	class Cin :public Object
+	class Cin :public n_keyword::Ckeyword
 	{
 	public:
 		Cin();

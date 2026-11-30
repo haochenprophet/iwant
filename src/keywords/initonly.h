@@ -1,10 +1,10 @@
 #ifndef INITONLY_H
 #define INITONLY_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_initonly {
-	class Cinitonly :public Object
+	class Cinitonly :public n_keyword::Ckeyword
 	{
 	public:
 		Cinitonly();

@@ -1,10 +1,10 @@
 #ifndef __SEALED_H
 #define __SEALED_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___sealed {
-	class C__sealed :public Object
+	class C__sealed :public n_keyword::Ckeyword
 	{
 	public:
 		C__sealed();

@@ -1,10 +1,10 @@
 #ifndef __METHOD___H
 #define __METHOD___H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___METHOD__ {
-	class C__METHOD__ :public Object
+	class C__METHOD__ :public n_keyword::Ckeyword
 	{
 	public:
 		C__METHOD__();

@@ -1,11 +1,11 @@
 #ifndef NEW_H
 #define NEW_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_new {
 
-	class Cnew :public Object
+	class Cnew :public n_keyword::Ckeyword
 	{
 	public:
 		Cnew();

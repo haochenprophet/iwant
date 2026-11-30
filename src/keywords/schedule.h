@@ -1,10 +1,10 @@
 #ifndef SCHEDULE_H
 #define SCHEDULE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_schedule {
-	class Cschedule :public Object
+	class Cschedule :public n_keyword::Ckeyword
 	{
 	public:
 		Cschedule();

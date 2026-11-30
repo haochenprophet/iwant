@@ -1,10 +1,10 @@
 #ifndef OR_EQ_H
 #define OR_EQ_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_or_eq {
-	class Cor_eq :public Object
+	class Cor_eq :public n_keyword::Ckeyword
 	{
 	public:
 		Cor_eq();

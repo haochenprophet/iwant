@@ -1,10 +1,10 @@
 #ifndef __LINE___H
 #define __LINE___H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___LINE__ {
-	class C__LINE__ :public Object
+	class C__LINE__ :public n_keyword::Ckeyword
 	{
 	public:
 		C__LINE__();

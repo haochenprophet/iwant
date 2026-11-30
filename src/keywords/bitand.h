@@ -1,10 +1,10 @@
 #ifndef BITAND_H
 #define BITAND_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_bitand {
-	class Cbitand :public Object
+	class Cbitand :public n_keyword::Ckeyword
 	{
 	public:
 		Cbitand();

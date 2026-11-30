@@ -1,10 +1,10 @@
 #ifndef PRIVATE_H
 #define PRIVATE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_private {
-	class Cprivate :public Object
+	class Cprivate :public n_keyword::Ckeyword
 	{
 	public:
 		Cprivate();

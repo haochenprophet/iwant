@@ -1,10 +1,10 @@
 #ifndef NONE_H
 #define NONE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_none {
-	class Cnone :public Object
+	class Cnone :public n_keyword::Ckeyword
 	{
 	public:
 		Cnone();

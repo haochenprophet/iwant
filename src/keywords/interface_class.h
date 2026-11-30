@@ -1,10 +1,10 @@
 #ifndef INTERFACE_CLASS_H
 #define INTERFACE_CLASS_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_interface_class {
-	class Cinterface_class :public Object
+	class Cinterface_class :public n_keyword::Ckeyword
 	{
 	public:
 		Cinterface_class();

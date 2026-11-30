@@ -1,10 +1,10 @@
 #ifndef USING_DECLARATION_H
 #define USING_DECLARATION_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_using_declaration {
-	class Cusing_declaration :public Object
+	class Cusing_declaration :public n_keyword::Ckeyword
 	{
 	public:
 		Cusing_declaration();

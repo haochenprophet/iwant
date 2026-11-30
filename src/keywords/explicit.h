@@ -1,10 +1,10 @@
 #ifndef EXPLICIT_H
 #define EXPLICIT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_explicit {
-	class Cexplicit :public Object
+	class Cexplicit :public n_keyword::Ckeyword
 	{
 	public:
 		Cexplicit();

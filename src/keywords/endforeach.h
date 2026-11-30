@@ -1,10 +1,10 @@
 #ifndef ENDFOREACH_H
 #define ENDFOREACH_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_endforeach {
-	class Cendforeach :public Object
+	class Cendforeach :public n_keyword::Ckeyword
 	{
 	public:
 		Cendforeach();

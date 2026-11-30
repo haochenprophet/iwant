@@ -1,10 +1,10 @@
 #ifndef ISSET_H
 #define ISSET_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_isset {
-	class Cisset :public Object
+	class Cisset :public n_keyword::Ckeyword
 	{
 	public:
 		Cisset();

@@ -1,10 +1,10 @@
 #ifndef STATIC_H
 #define STATIC_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_static {
-	class Cstatic :public Object
+	class Cstatic :public n_keyword::Ckeyword
 	{
 	public:
 		Cstatic();

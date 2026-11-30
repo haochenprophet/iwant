@@ -1,10 +1,10 @@
 #ifndef __BASED_H
 #define __BASED_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___based {
-	class C__based :public Object
+	class C__based :public n_keyword::Ckeyword
 	{
 	public:
 		C__based();

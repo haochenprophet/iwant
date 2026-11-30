@@ -1,10 +1,10 @@
 #ifndef COMPL_H
 #define COMPL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_compl {
-	class Ccompl :public Object
+	class Ccompl :public n_keyword::Ckeyword
 	{
 	public:
 		Ccompl();

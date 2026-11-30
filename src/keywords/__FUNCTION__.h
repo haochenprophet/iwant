@@ -1,10 +1,10 @@
 #ifndef __FUNCTION___H
 #define __FUNCTION___H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___FUNCTION__ {
-	class C__FUNCTION__ :public Object
+	class C__FUNCTION__ :public n_keyword::Ckeyword
 	{
 	public:
 		C__FUNCTION__();

@@ -1,10 +1,10 @@
 #ifndef ATOMIC_NOEXCEPT_H
 #define ATOMIC_NOEXCEPT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_atomic_noexcept {
-	class Catomic_noexcept :public Object
+	class Catomic_noexcept :public n_keyword::Ckeyword
 	{
 	public:
 		Catomic_noexcept();

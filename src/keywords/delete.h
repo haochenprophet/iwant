@@ -1,10 +1,10 @@
 #ifndef DELETE_H
 #define DELETE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_delete {
-	class Cdelete :public Object
+	class Cdelete :public n_keyword::Ckeyword
 	{
 	public:
 		Cdelete();

@@ -1,0 +1,101 @@
+# smoke.ps1 - behavior gate for the interpret package (C++/Python subsets)
+$ErrorActionPreference = 'Stop'
+$here = $PSScriptRoot
+$exe = Join-Path $here 'interpret_cli.exe'
+$samples = Join-Path $here 'samples'
+$script:pass = 0
+$script:fail = 0
+
+function Run-Cli {
+    param([string[]]$Arguments)
+    $out = & $exe @Arguments 2>&1 | Out-String
+    return @{ Out = $out; Code = $LASTEXITCODE }
+}
+
+function Assert-Match {
+    param([string]$Name, [string]$Pattern, [string]$Text)
+    if ($Text -match $Pattern) {
+        $script:pass++
+    } else {
+        $script:fail++
+        Write-Host ("FAIL {0}: pattern '{1}' not found" -f $Name, $Pattern)
+        Write-Host $Text
+    }
+}
+
+function Assert-Exit {
+    param([string]$Name, [int]$Expected, [int]$Actual)
+    if ($Actual -eq $Expected) {
+        $script:pass++
+    } else {
+        $script:fail++
+        Write-Host ("FAIL {0}: exit expected {1} got {2}" -f $Name, $Expected, $Actual)
+    }
+}
+
+# 1-4: C++ subset
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\fib.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-fib' '(?m)^55\s*$' $r.Out
+Assert-Match 'cpp-fib-result' 'result=pass' $r.Out
+Assert-Exit 'cpp-fib-exit' 0 $r.Code
+
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\loop.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-loop-s' '(?m)^8\s*$' $r.Out
+Assert-Match 'cpp-loop-j' '(?m)^2\s*$' $r.Out
+Assert-Match 'cpp-loop-result' 'result=pass' $r.Out
+
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\switch.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-switch' '(?m)^2\s*$' $r.Out
+Assert-Match 'cpp-switch-result' 'result=pass' $r.Out
+
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\scope.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-scope' '(?ms)^2\s*\r?\n1\s*$' $r.Out
+Assert-Match 'cpp-scope-result' 'result=pass' $r.Out
+
+# 5-7: Python subset
+$r = Run-Cli @('run', (Join-Path $samples 'py\fib.py'), '--lang', 'py')
+Assert-Match 'py-fib' '(?m)^55\s*$' $r.Out
+Assert-Match 'py-fib-result' 'result=pass' $r.Out
+
+$r = Run-Cli @('run', (Join-Path $samples 'py\loop.py'), '--lang', 'py')
+Assert-Match 'py-loop' '(?m)^8\s*$' $r.Out
+Assert-Match 'py-loop-result' 'result=pass' $r.Out
+
+$r = Run-Cli @('run', (Join-Path $samples 'py\bool.py'), '--lang', 'py')
+Assert-Match 'py-bool-yes' '(?m)^yes\s*$' $r.Out
+Assert-Match 'py-bool-in' '(?m)^in\s*$' $r.Out
+Assert-Match 'py-bool-not' '(?m)^not\s*$' $r.Out
+Assert-Match 'py-bool-result' 'result=pass' $r.Out
+
+# 8-10: CLI eval/status/trace
+$r = Run-Cli @('eval', 'print(1+2*3)', '--lang', 'cpp')
+Assert-Match 'eval-cpp' '(?m)^7\s*$' $r.Out
+Assert-Match 'eval-cpp-result' 'result=pass' $r.Out
+
+$r = Run-Cli @('eval', 'print(1+2*3)', '--lang', 'py')
+Assert-Match 'eval-py' '(?m)^7\s*$' $r.Out
+Assert-Match 'eval-py-result' 'result=pass' $r.Out
+
+$r = Run-Cli @('status')
+Assert-Match 'status-keywords' 'keywords=261' $r.Out
+Assert-Match 'status-partial' 'status=partial' $r.Out
+Assert-Match 'status-gap' 'gap=12' $r.Out
+Assert-Exit 'status-exit' 0 $r.Code
+
+$r = Run-Cli @('trace', (Join-Path $samples 'cpp\scope.cpp'), '--lang', 'cpp')
+Assert-Match 'trace-lines' '\[trace\] depth=0' $r.Out
+Assert-Match 'trace-keyword' 'keyword=int' $r.Out
+Assert-Match 'trace-result' 'result=pass' $r.Out
+
+# 11-12: negative cases
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\bad.cpp'), '--lang', 'cpp')
+Assert-Match 'bad-parse' 'result=fail' $r.Out
+Assert-Exit 'bad-exit' 1 $r.Code
+
+$r = Run-Cli @('nosuchaction')
+Assert-Match 'unknown-action' 'unknown_action' $r.Out
+Assert-Exit 'unknown-exit' 1 $r.Code
+
+Write-Host ("smoke: pass={0} fail={1}" -f $script:pass, $script:fail)
+if ($script:fail -ne 0) { exit 1 }
+exit 0

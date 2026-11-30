@@ -1,10 +1,10 @@
 #ifndef SHORT_H
 #define SHORT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_short {
-	class Cshort :public Object
+	class Cshort :public n_keyword::Ckeyword
 	{
 	public:
 		Cshort();

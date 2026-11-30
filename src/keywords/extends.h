@@ -1,10 +1,10 @@
 #ifndef EXTENDS_H
 #define EXTENDS_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_extends {
-	class Cextends :public Object
+	class Cextends :public n_keyword::Ckeyword
 	{
 	public:
 		Cextends();

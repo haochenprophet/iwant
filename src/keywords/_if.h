@@ -1,10 +1,10 @@
 #ifndef _IF_H
 #define _IF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n__if {
-	class C_if :public Object
+	class C_if :public n_keyword::Ckeyword
 	{
 	public:
 		C_if();

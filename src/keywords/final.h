@@ -1,10 +1,10 @@
 #ifndef FINAL_H
 #define FINAL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_final {
-	class Cfinal :public Object
+	class Cfinal :public n_keyword::Ckeyword
 	{
 	public:
 		Cfinal();

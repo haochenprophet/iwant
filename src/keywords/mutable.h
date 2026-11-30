@@ -1,10 +1,10 @@
 #ifndef MUTABLE_H
 #define MUTABLE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_mutable {
-	class Cmutable :public Object
+	class Cmutable :public n_keyword::Ckeyword
 	{
 	public:
 		Cmutable();

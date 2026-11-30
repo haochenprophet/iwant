@@ -1,10 +1,10 @@
 #ifndef BOOLEAN_H
 #define BOOLEAN_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_boolean {
-	class Cboolean :public Object
+	class Cboolean :public n_keyword::Ckeyword
 	{
 	public:
 		Cboolean();

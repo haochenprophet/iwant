@@ -1,10 +1,10 @@
 #ifndef SELECTANY_H
 #define SELECTANY_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_selectany {
-	class Cselectany :public Object
+	class Cselectany :public n_keyword::Ckeyword
 	{
 	public:
 		Cselectany();

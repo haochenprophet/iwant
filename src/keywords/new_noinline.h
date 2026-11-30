@@ -1,10 +1,10 @@
 #ifndef NEW_NOINLINE_H
 #define NEW_NOINLINE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_new_noinline {
-	class Cnew_noinline :public Object
+	class Cnew_noinline :public n_keyword::Ckeyword
 	{
 	public:
 		Cnew_noinline();

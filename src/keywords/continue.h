@@ -1,10 +1,10 @@
 #ifndef CONTINUE_H
 #define CONTINUE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_continue {
-	class Ccontinue :public Object
+	class Ccontinue :public n_keyword::Ckeyword
 	{
 	public:
 		Ccontinue();

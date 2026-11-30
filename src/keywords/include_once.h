@@ -1,10 +1,10 @@
 #ifndef INCLUDE_ONCE_H
 #define INCLUDE_ONCE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_include_once {
-	class Cinclude_once :public Object
+	class Cinclude_once :public n_keyword::Ckeyword
 	{
 	public:
 		Cinclude_once();

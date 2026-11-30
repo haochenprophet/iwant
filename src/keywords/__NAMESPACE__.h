@@ -1,10 +1,10 @@
 #ifndef __NAMESPACE___H
 #define __NAMESPACE___H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___NAMESPACE__ {
-	class C__NAMESPACE__ :public Object
+	class C__NAMESPACE__ :public n_keyword::Ckeyword
 	{
 	public:
 		C__NAMESPACE__();

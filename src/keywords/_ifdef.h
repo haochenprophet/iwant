@@ -1,10 +1,10 @@
 #ifndef _IFDEF_H
 #define _IFDEF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n__ifdef {
-	class C_ifdef :public Object
+	class C_ifdef :public n_keyword::Ckeyword
 	{
 	public:
 		C_ifdef();

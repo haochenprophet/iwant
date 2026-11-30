@@ -1,10 +1,10 @@
 #ifndef __M128D_H
 #define __M128D_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___m128d {
-	class C__m128d :public Object
+	class C__m128d :public n_keyword::Ckeyword
 	{
 	public:
 		C__m128d();

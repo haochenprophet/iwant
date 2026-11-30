@@ -1,10 +1,10 @@
 #ifndef __UNALIGNED_H
 #define __UNALIGNED_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___unaligned {
-	class C__unaligned :public Object
+	class C__unaligned :public n_keyword::Ckeyword
 	{
 	public:
 		C__unaligned();

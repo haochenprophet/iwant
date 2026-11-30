@@ -1,10 +1,10 @@
 #ifndef DLLIMPORT_H
 #define DLLIMPORT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_dllimport {
-	class Cdllimport :public Object
+	class Cdllimport :public n_keyword::Ckeyword
 	{
 	public:
 		Cdllimport();

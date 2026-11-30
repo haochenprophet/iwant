@@ -1,10 +1,10 @@
 #ifndef NOVTABLE_H
 #define NOVTABLE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_novtable {
-	class Cnovtable :public Object
+	class Cnovtable :public n_keyword::Ckeyword
 	{
 	public:
 		Cnovtable();

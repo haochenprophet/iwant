@@ -1,10 +1,10 @@
 #ifndef EXCEPT_H
 #define EXCEPT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_except {
-	class Cexcept :public Object
+	class Cexcept :public n_keyword::Ckeyword
 	{
 	public:
 		Cexcept();

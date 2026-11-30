@@ -1,10 +1,10 @@
 #ifndef OR_H
 #define OR_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_or {
-	class Cor :public Object
+	class Cor :public n_keyword::Ckeyword
 	{
 	public:
 		Cor();

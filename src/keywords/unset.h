@@ -1,10 +1,10 @@
 #ifndef UNSET_H
 #define UNSET_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_unset {
-	class Cunset :public Object
+	class Cunset :public n_keyword::Ckeyword
 	{
 	public:
 		Cunset();

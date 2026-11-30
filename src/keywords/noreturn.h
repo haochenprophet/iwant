@@ -1,10 +1,10 @@
 #ifndef NORETURN_H
 #define NORETURN_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_noreturn {
-	class Cnoreturn :public Object
+	class Cnoreturn :public n_keyword::Ckeyword
 	{
 	public:
 		Cnoreturn();

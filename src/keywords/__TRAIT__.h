@@ -1,10 +1,10 @@
 #ifndef __TRAIT___H
 #define __TRAIT___H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___TRAIT__ {
-	class C__TRAIT__ :public Object
+	class C__TRAIT__ :public n_keyword::Ckeyword
 	{
 	public:
 		C__TRAIT__();

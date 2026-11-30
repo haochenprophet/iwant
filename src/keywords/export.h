@@ -1,10 +1,10 @@
 #ifndef EXPORT_H
 #define EXPORT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_export {
-	class Cexport :public Object
+	class Cexport :public n_keyword::Ckeyword
 	{
 	public:
 		Cexport();

@@ -1,12 +1,732 @@
 #include "keyword.h"
-int Ckeyword::my_init(void *p)
-{
-	this->name = "Ckeyword";
-	this->alias = "keyword";
-	return 0;
+#include "runtime/context.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <string>
+#include <vector>
+
+namespace n_keyword {
+
+	//-------------- word classification --------------
+
+	static bool in_words(const char *word, const char *const *table)
+	{
+		int i;
+
+		if (!word) return false;
+		for (i = 0; table[i]; ++i)
+		{
+			if (0 == strcmp(word, table[i])) return true;
+		}
+		return false;
+	}
+
+	static const char *const type_words[] =
+	{
+		"void", "bool", "boolean", "char", "short", "int", "long", "float", "double",
+		"unsigned", "signed", "auto", "wchar_t", "char16_t", "char32_t", "size_t",
+		"byte", "string", "String", "array", "var", "let", "Object",
+		"int8_t", "int16_t", "int32_t", "int64_t",
+		"uint8_t", "uint16_t", "uint32_t", "uint64_t", nullptr
+	};
+
+	static const char *const modifier_words[] =
+	{
+		"const", "static", "extern", "register", "volatile", "mutable", "inline",
+		"virtual", "explicit", "friend", "public", "private", "protected", "override",
+		"final", "constexpr", "consteval", "constinit", "thread_local",
+		"using", "template", "typename", "decltype", "noexcept", "abstract", "sealed",
+		"readonly", "async", "await", "export", "alignas", "alignof", "asm",
+		"atomic_cancel", "atomic_commit", "atomic_noexcept", "concept", "requires",
+		"const_cast", "dynamic_cast", "reinterpret_cast", "static_cast", "typeid",
+		"bitand", "bitor", "compl", "not_eq", "or_eq", "xor", "xor_eq",
+		"native", "naked", "initonly", "selectany", "nothrow", "novtable", "deprecated",
+		"dllexport", "dllimport", "property", "event", "delegate", "gcnew", "pin",
+		"interior_ptr", "multiple_inheritance", "single_inheritance", "virtual_inheritance",
+		"sealed", "abstract", "strictfp", "synchronized", "transient", "native",
+		"final", "package", "module", "use", "include", "require", "require_once",
+		"include_once", "using_declaration", "using_directive", "friend_as", nullptr
+	};
+
+	static const char *const control_words[] =
+	{
+		"if", "else", "elif", "while", "for", "do", "switch", "case", "default",
+		"break", "continue", "return", "pass", "goto", nullptr
+	};
+
+	static const char *const literal_words[] =
+	{
+		"true", "false", "nullptr", "none", "null", "NULL", "True", "False", "None", nullptr
+	};
+
+	static const char *const python_words[] =
+	{
+		"def", "lambda", "try", "except", "finally", "raise", "assert", "with",
+		"yield", "del", "import", "from", "global", "nonlocal", "and", "or",
+		"not", "in", "is", "async", "await", "match", "class", nullptr
+	};
+
+	KeywordKind keyword_kind_of(const char *word)
+	{
+		if (!word) return KeywordKind::gap_;
+		if (0 == strncmp(word, "__", 2) || 0 == strncmp(word, "_", 1)) return KeywordKind::modifier_;
+		if (in_words(word, type_words)) return KeywordKind::type_;
+		if (0 == strcmp(word, "typedef")) return KeywordKind::typedef_;
+		if (in_words(word, modifier_words)) return KeywordKind::modifier_;
+		if (in_words(word, literal_words)) return KeywordKind::literal_;
+		if (0 == strcmp(word, "assert") || 0 == strcmp(word, "static_assert")) return KeywordKind::assert_;
+		if (0 == strcmp(word, "throw") || 0 == strcmp(word, "raise")) return KeywordKind::raise_;
+		if (0 == strcmp(word, "catch") || 0 == strcmp(word, "except")) return KeywordKind::except_;
+		if (0 == strcmp(word, "foreach") || 0 == strcmp(word, "for_each_in")) return KeywordKind::for_;
+		if (0 == strcmp(word, "function") || 0 == strcmp(word, "eval") ||
+			0 == strcmp(word, "isset") || 0 == strcmp(word, "empty") ||
+			0 == strcmp(word, "unset")) return KeywordKind::function_;
+		if (0 == strcmp(word, "print") || 0 == strcmp(word, "echo")) return KeywordKind::function_;
+		if (0 == strcmp(word, "elseif")) return KeywordKind::elif_;
+		if (0 == strcmp(word, "enum_class") || 0 == strcmp(word, "enum_struct")) return KeywordKind::enum_;
+		if (0 == strcmp(word, "interface_class") || 0 == strcmp(word, "interface_struct") ||
+			0 == strcmp(word, "ref_class") || 0 == strcmp(word, "ref_struct") ||
+			0 == strcmp(word, "value_class") || 0 == strcmp(word, "value_struct")) return KeywordKind::class_;
+		if (0 == strcmp(word, "this") || 0 == strcmp(word, "super")) return KeywordKind::literal_;
+		if (0 == strcmp(word, "extends") || 0 == strcmp(word, "implements") ||
+			0 == strcmp(word, "insteadof") || 0 == strcmp(word, "as") ||
+			0 == strcmp(word, "throws") || 0 == strcmp(word, "noreturn") ||
+			0 == strcmp(word, "safecast") || 0 == strcmp(word, "generic") ||
+			0 == strcmp(word, "expressions") || 0 == strcmp(word, "uuid") ||
+			0 == strcmp(word, "price") || 0 == strcmp(word, "schedule") ||
+			0 == strcmp(word, "thread") || 0 == strcmp(word, "list") ||
+			0 == strcmp(word, "literal") || 0 == strcmp(word, "xml") ||
+			0 == strcmp(word, "callable") || 0 == strcmp(word, "clone") ||
+			0 == strcmp(word, "declare") || 0 == strcmp(word, "new_noinline") ||
+			0 == strcmp(word, "and_eq") || 0 == strcmp(word, "or_eq") ||
+			0 == strcmp(word, "xor_eq")) return KeywordKind::modifier_;
+		if (in_words(word, literal_words)) return KeywordKind::literal_;
+		if (0 == strcmp(word, "def")) return KeywordKind::function_;
+		if (0 == strcmp(word, "if")) return KeywordKind::if_;
+		if (0 == strcmp(word, "else")) return KeywordKind::else_;
+		if (0 == strcmp(word, "elif")) return KeywordKind::elif_;
+		if (0 == strcmp(word, "while")) return KeywordKind::while_;
+		if (0 == strcmp(word, "for")) return KeywordKind::for_;
+		if (0 == strcmp(word, "do")) return KeywordKind::do_;
+		if (0 == strcmp(word, "switch")) return KeywordKind::switch_;
+		if (0 == strcmp(word, "case")) return KeywordKind::case_;
+		if (0 == strcmp(word, "default")) return KeywordKind::default_;
+		if (0 == strcmp(word, "break")) return KeywordKind::break_;
+		if (0 == strcmp(word, "continue")) return KeywordKind::continue_;
+		if (0 == strcmp(word, "return")) return KeywordKind::return_;
+		if (0 == strcmp(word, "pass")) return KeywordKind::pass_;
+		if (0 == strcmp(word, "class") || 0 == strcmp(word, "struct") ||
+			0 == strcmp(word, "union") || 0 == strcmp(word, "interface") ||
+			0 == strcmp(word, "trait")) return KeywordKind::class_;
+		if (0 == strcmp(word, "enum")) return KeywordKind::enum_;
+		if (0 == strcmp(word, "namespace")) return KeywordKind::namespace_;
+		if (0 == strcmp(word, "try")) return KeywordKind::try_;
+		if (0 == strcmp(word, "except")) return KeywordKind::except_;
+		if (0 == strcmp(word, "finally")) return KeywordKind::finally_;
+		if (0 == strcmp(word, "raise")) return KeywordKind::raise_;
+		if (0 == strcmp(word, "assert")) return KeywordKind::assert_;
+		if (0 == strcmp(word, "with")) return KeywordKind::with_;
+		if (0 == strcmp(word, "yield")) return KeywordKind::yield_;
+		if (0 == strcmp(word, "lambda")) return KeywordKind::lambda_;
+		if (0 == strcmp(word, "del")) return KeywordKind::del_;
+		if (0 == strcmp(word, "import")) return KeywordKind::import_;
+		if (0 == strcmp(word, "from")) return KeywordKind::import_;
+		if (0 == strcmp(word, "global")) return KeywordKind::global_;
+		if (0 == strcmp(word, "nonlocal")) return KeywordKind::nonlocal_;
+		if (0 == strcmp(word, "and")) return KeywordKind::and_;
+		if (0 == strcmp(word, "or")) return KeywordKind::or_;
+		if (0 == strcmp(word, "not")) return KeywordKind::not_;
+		if (0 == strcmp(word, "in")) return KeywordKind::in_;
+		if (0 == strcmp(word, "is")) return KeywordKind::is_;
+		if (0 == strcmp(word, "sizeof")) return KeywordKind::sizeof_;
+		if (0 == strcmp(word, "new")) return KeywordKind::new_;
+		if (0 == strcmp(word, "delete")) return KeywordKind::delete_;
+		if (in_words(word, python_words)) return KeywordKind::gap_;
+		if (in_words(word, control_words)) return KeywordKind::gap_;
+		return KeywordKind::gap_;
+	}
+
+	//-------------- word / node helpers --------------
+
+	static std::vector<std::string> split_words(const char *text)
+	{
+		std::vector<std::string> out;
+		std::string cur;
+		const char *p = text;
+
+		if (!p) return out;
+		while (*p)
+		{
+			if (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')
+			{
+				if (!cur.empty()) { out.push_back(cur); cur.clear(); }
+			}
+			else
+			{
+				cur += *p;
+			}
+			++p;
+		}
+		if (!cur.empty()) out.push_back(cur);
+		return out;
+	}
+
+	static std::string strip_name_markers(const std::string &w)
+	{
+		size_t i = 0;
+
+		while (i < w.size() && (w[i] == '*' || w[i] == '&')) ++i;
+		return w.substr(i);
+	}
+
+	static std::string type_text(const std::vector<std::string> &w, size_t name_index)
+	{
+		std::string t;
+		size_t i;
+
+		for (i = 0; i < name_index; ++i)
+		{
+			if (!t.empty()) t += " ";
+			t += w[i];
+		}
+		return t;
+	}
+
+	static Cvalue default_value(const std::string &type)
+	{
+		if (type.find("bool") != std::string::npos) return Cvalue::make_bool(false);
+		if (type.find("float") != std::string::npos || type.find("double") != std::string::npos)
+			return Cvalue::make_real(0.0);
+		if (type.find("char") != std::string::npos || type.find("string") != std::string::npos ||
+			type.find("String") != std::string::npos)
+			return Cvalue::make_string("");
+		if (type.find("void") != std::string::npos) return Cvalue::make_none();
+		return Cvalue::make_int(0);
+	}
+
+	static Cvalue convert_value(const Cvalue &v, const std::string &type)
+	{
+		if (type.find("bool") != std::string::npos) return Cvalue::make_bool(v.as_bool());
+		if (type.find("float") != std::string::npos || type.find("double") != std::string::npos)
+			return Cvalue::make_real(v.as_real());
+		if (type.find("char") != std::string::npos || type.find("string") != std::string::npos ||
+			type.find("String") != std::string::npos)
+			return Cvalue::make_string(v.as_string());
+		if (type.find("void") != std::string::npos) return Cvalue::make_none();
+		return Cvalue::make_int(v.as_int());
+	}
+
+	static int eval_child(n_runtime::Ccontext *ctx, int index, Cvalue &out)
+	{
+		void *node;
+
+		if (!ctx || index < 0 || index >= ctx->node_child_count())
+		{
+			out = Cvalue::make_none();
+			return 0;
+		}
+		node = ctx->node_child(index);
+		if (!node)
+		{
+			out = Cvalue::make_none();
+			return 0;
+		}
+		return ctx->eval(node, out);
+	}
+
+	static int exec_child(n_runtime::Ccontext *ctx, int index)
+	{
+		void *node;
+
+		if (!ctx || index < 0 || index >= ctx->node_child_count()) return 0;
+		node = ctx->node_child(index);
+		if (!node) return 0;
+		return ctx->exec(node);
+	}
+
+	//-------------- declaration / function --------------
+
+	static int exec_var_decl(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	{
+		std::vector<std::string> w = split_words(ctx->node_value());
+		std::string name;
+		std::string type;
+		Cvalue value;
+		int kid_count = ctx->node_child_count();
+
+		if (w.size() < 2) return ctx->gap(ctx->node_value());
+		name = strip_name_markers(w[w.size() - 1]);
+		type = type_text(w, w.size() - 1);
+		if (name.empty()) return ctx->gap(ctx->node_value());
+
+		if (kid_count > 0 && 0 == strcmp(ctx->node_child_kind(0), "ArraySize"))
+		{
+			Cvalue size_v;
+			long long n;
+			if (0 != eval_child(ctx, 0, size_v)) return 1;
+			n = size_v.as_int();
+			if (n < 0 || n > 1000000) return ctx->error("array size out of range");
+			value = Cvalue::make_array();
+			value.items.resize((size_t)n, default_value(type));
+		}
+		else if (kid_count > 0)
+		{
+			if (0 != eval_child(ctx, 0, value)) return 1;
+			value = convert_value(value, type);
+		}
+		else
+		{
+			value = default_value(type);
+		}
+		if (0 != ctx->declare(name, value)) return ctx->error("declare failed: " + name);
+		kw->result = value;
+		ctx->result = value;
+		return 0;
+	}
+
+	static int exec_function_decl(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	{
+		std::vector<std::string> w = split_words(ctx->node_value());
+		std::vector<std::string> params;
+		std::string name;
+		void *body = nullptr;
+		int i;
+		int count = ctx->node_child_count();
+
+		if (w.empty()) return ctx->gap(ctx->node_value());
+		name = w[w.size() - 1];
+		if (0 == strcmp(w[0].c_str(), "def")) name = (w.size() > 1) ? w[1] : name;
+		for (i = 0; i < count; ++i)
+		{
+			if (0 == strcmp(ctx->node_child_kind(i), "Param"))
+			{
+				std::vector<std::string> p = split_words(ctx->node_child_value(i));
+				if (!p.empty()) params.push_back(strip_name_markers(p[p.size() - 1]));
+			}
+			else
+			{
+				body = ctx->node_child(i);
+			}
+		}
+		if (name.empty()) return ctx->gap(ctx->node_value());
+		if (!body)
+		{
+			//prototype only: keep a declaration record with no body
+			kw->result = Cvalue::make_string("prototype " + name);
+			return 0;
+		}
+		if (0 != ctx->define_function(name, params, body)) return ctx->error("define failed: " + name);
+		kw->result = Cvalue::make_string("function " + name);
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	static int exec_class_decl(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	{
+		std::vector<std::string> w = split_words(ctx->node_value());
+		std::string name;
+
+		if (!w.empty()) name = w[w.size() - 1];
+		kw->result = Cvalue::make_string("class " + name);
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	static int exec_enum_decl(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	{
+		long long next = 0;
+		int i;
+		int count = ctx->node_child_count();
+
+		for (i = 0; i < count; ++i)
+		{
+			if (0 == strcmp(ctx->node_child_kind(i), "EnumItem"))
+			{
+				std::string name = ctx->node_child_value(i);
+				if (!name.empty())
+				{
+					ctx->declare(name, Cvalue::make_int(next));
+					++next;
+				}
+			}
+		}
+		kw->result = Cvalue::make_int(next);
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	//-------------- control flow --------------
+
+	static int exec_if(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	{
+		Cvalue cond;
+
+		if (0 != eval_child(ctx, 0, cond)) return 1;
+		if (cond.as_bool())
+		{
+			if (0 != exec_child(ctx, 1)) return 1;
+			kw->result = Cvalue::make_bool(true);
+		}
+		else if (ctx->node_child_count() > 2)
+		{
+			if (0 != exec_child(ctx, 2)) return 1;
+			kw->result = Cvalue::make_bool(false);
+		}
+		else
+		{
+			kw->result = Cvalue::make_bool(false);
+		}
+		return 0;
+	}
+
+	static int exec_while(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	{
+		long long loops = 0;
+
+		kw->result = Cvalue::make_none();
+		while (!ctx->stopped())
+		{
+			Cvalue cond;
+			if (0 != eval_child(ctx, 0, cond)) return 1;
+			if (!cond.as_bool()) break;
+			if (0 != exec_child(ctx, 1)) return 1;
+			++loops;
+			if (ctx->control == n_runtime::ControlFlow::break_)
+			{
+				ctx->reset_control();
+				break;
+			}
+			if (ctx->control == n_runtime::ControlFlow::continue_)
+			{
+				ctx->reset_control();
+				continue;
+			}
+			if (ctx->stopped()) break;
+			if (loops > 1000000) return ctx->error("loop budget exceeded");
+		}
+		kw->result = Cvalue::make_int(loops);
+		return 0;
+	}
+
+	static int exec_for_in(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	{
+		Cvalue iterable;
+		std::string var = ctx->node_value();
+		long long loops = 0;
+		size_t i;
+
+		if (0 != eval_child(ctx, 0, iterable)) return 1;
+		if (iterable.kind != n_runtime::ValueKind::array &&
+			iterable.kind != n_runtime::ValueKind::string)
+			return ctx->error("for-in expects array or string");
+		for (i = 0; i < iterable.size() && !ctx->stopped(); ++i)
+		{
+			Cvalue item = (iterable.kind == n_runtime::ValueKind::string)
+				? Cvalue::make_string(std::string(1, iterable.s[i]))
+				: iterable.items[i];
+			ctx->declare(var, item);
+			if (0 != exec_child(ctx, 1)) return 1;
+			++loops;
+			if (ctx->control == n_runtime::ControlFlow::break_)
+			{
+				ctx->reset_control();
+				break;
+			}
+			if (ctx->control == n_runtime::ControlFlow::continue_)
+			{
+				ctx->reset_control();
+				continue;
+			}
+		}
+		kw->result = Cvalue::make_int(loops);
+		return 0;
+	}
+
+	static int exec_for(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	{
+		long long loops = 0;
+
+		if (0 == strcmp(ctx->node_kind(), "ForIn")) return exec_for_in(ctx, kw);
+		if (0 != exec_child(ctx, 0)) return 1;//init
+		kw->result = Cvalue::make_none();
+		while (!ctx->stopped())
+		{
+			Cvalue cond;
+			if (0 != eval_child(ctx, 1, cond)) return 1;
+			if (cond.kind != n_runtime::ValueKind::none && !cond.as_bool()) break;
+			if (0 != exec_child(ctx, 3)) return 1;//body
+			++loops;
+			if (ctx->control == n_runtime::ControlFlow::break_)
+			{
+				ctx->reset_control();
+				break;
+			}
+			if (ctx->control == n_runtime::ControlFlow::continue_)
+			{
+				ctx->reset_control();
+			}
+			if (ctx->stopped()) break;
+			if (0 != exec_child(ctx, 2)) return 1;//step
+			if (loops > 1000000) return ctx->error("loop budget exceeded");
+		}
+		kw->result = Cvalue::make_int(loops);
+		return 0;
+	}
+
+	static int exec_do(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	{
+		long long loops = 0;
+
+		kw->result = Cvalue::make_none();
+		do
+		{
+			Cvalue cond;
+			if (0 != exec_child(ctx, 0)) return 1;
+			++loops;
+			if (ctx->control == n_runtime::ControlFlow::break_)
+			{
+				ctx->reset_control();
+				break;
+			}
+			if (ctx->control == n_runtime::ControlFlow::continue_)
+			{
+				ctx->reset_control();
+			}
+			if (ctx->stopped()) break;
+			if (0 != eval_child(ctx, 1, cond)) return 1;
+			if (!cond.as_bool()) break;
+			if (loops > 1000000) return ctx->error("loop budget exceeded");
+		} while (true);
+		kw->result = Cvalue::make_int(loops);
+		return 0;
+	}
+
+	static int exec_switch(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	{
+		Cvalue cond;
+		int start = -1;
+		int default_index = -1;
+		int i;
+
+		if (0 != eval_child(ctx, 0, cond)) return 1;
+		for (i = 1; i < ctx->node_child_count(); ++i)
+		{
+			const char *kind = ctx->node_child_kind(i);
+			if (0 == strcmp(kind, "Default"))
+			{
+				default_index = i;
+			}
+			else if (0 == strcmp(kind, "Case"))
+			{
+				void *case_node = ctx->node_child(i);
+				Cvalue case_v;
+				if (ctx->node_child_count(case_node) < 1) continue;
+				if (0 != ctx->eval(ctx->node_child(case_node, 0), case_v)) return 1;
+				if (case_v.as_int() == cond.as_int() && case_v.type_name() == cond.type_name())
+				{
+					start = i;
+					break;
+				}
+			}
+		}
+		if (start < 0) start = default_index;
+		if (start < 0) return 0;
+		//fall-through: execute from the matched case to the end, break stops the switch
+		for (i = start; i < ctx->node_child_count(); ++i)
+		{
+			const char *kind = ctx->node_child_kind(i);
+			void *case_node = ctx->node_child(i);
+			int first = 0;
+			int j;
+			int count;
+
+			if (0 != strcmp(kind, "Case") && 0 != strcmp(kind, "Default")) continue;
+			if (0 == strcmp(kind, "Case")) first = 1;//skip the case value expression
+			count = ctx->node_child_count(case_node);
+			for (j = first; j < count; ++j)
+			{
+				if (0 != ctx->exec(ctx->node_child(case_node, j))) return 1;
+				if (ctx->control == n_runtime::ControlFlow::break_)
+				{
+					ctx->reset_control();
+					kw->result = Cvalue::make_none();
+					return 0;
+				}
+				if (ctx->control != n_runtime::ControlFlow::none) return 0;
+			}
+		}
+		kw->result = Cvalue::make_none();
+		return 0;
+	}
+
+	//-------------- public class methods --------------
+
+	Ckeyword::Ckeyword()
+	{
+		this->kind = KeywordKind::unknown;
+		this->status = 0;
+		this->exec_count = 0;
+		this->my_init();
+	}
+
+	Ckeyword::~Ckeyword()
+	{
+	}
+
+	int Ckeyword::my_init(void *p)
+	{
+		this->name = "Ckeyword";
+		this->alias = "keyword";
+		return 0;
+	}
+
+	int Ckeyword::set_word(const char *word)
+	{
+		this->alias = word ? word : "";
+		this->name = "Ckeyword_";
+		this->name += this->alias;
+		this->kind = KeywordKind::unknown;
+		return 0;
+	}
+
+	KeywordKind Ckeyword::resolve_kind()
+	{
+		if (this->kind == KeywordKind::unknown)
+		{
+			this->kind = keyword_kind_of(this->alias.c_str());
+		}
+		return this->kind;
+	}
+
+	int Ckeyword::reset_result()
+	{
+		this->result = Cvalue::make_none();
+		this->status = 0;
+		return 0;
+	}
+
+	int Ckeyword::execute(n_runtime::Ccontext *ctx)
+	{
+		const char *node_kind;
+		int rc = 0;
+
+		if (!ctx) return -1;
+		this->resolve_kind();
+		++this->exec_count;
+		this->result = Cvalue::make_none();
+		node_kind = ctx->node_kind();
+		if (0 != ctx->tick()) { this->status = 1; return 1; }
+
+		switch (this->kind)
+		{
+		case KeywordKind::if_:
+			rc = exec_if(ctx, this);
+			break;
+		case KeywordKind::while_:
+			rc = exec_while(ctx, this);
+			break;
+		case KeywordKind::for_:
+			rc = exec_for(ctx, this);
+			break;
+		case KeywordKind::do_:
+			rc = exec_do(ctx, this);
+			break;
+		case KeywordKind::switch_:
+			rc = exec_switch(ctx, this);
+			break;
+		case KeywordKind::return_:
+			{
+				Cvalue v;
+				if (ctx->node_child_count() > 0) rc = eval_child(ctx, 0, v);
+				else v = Cvalue::make_none();
+				ctx->return_value = v;
+				ctx->set_control(n_runtime::ControlFlow::return_);
+				this->result = v;
+			}
+			break;
+		case KeywordKind::break_:
+			ctx->set_control(n_runtime::ControlFlow::break_);
+			this->result = Cvalue::make_string("break");
+			break;
+		case KeywordKind::continue_:
+			ctx->set_control(n_runtime::ControlFlow::continue_);
+			this->result = Cvalue::make_string("continue");
+			break;
+		case KeywordKind::pass_:
+			this->result = Cvalue::make_none();
+			break;
+		case KeywordKind::type_:
+			if (0 == strcmp(node_kind, "FunctionDecl")) rc = exec_function_decl(ctx, this);
+			else if (0 == strcmp(node_kind, "VarDecl")) rc = exec_var_decl(ctx, this);
+			else this->result = Cvalue::make_string(this->alias);
+			break;
+		case KeywordKind::function_:
+			if (0 == strcmp(node_kind, "FunctionDecl")) rc = exec_function_decl(ctx, this);
+			else this->result = Cvalue::make_string(this->alias);
+			break;
+		case KeywordKind::literal_:
+			if (this->alias == "true" || this->alias == "True") this->result = Cvalue::make_bool(true);
+			else if (this->alias == "false" || this->alias == "False") this->result = Cvalue::make_bool(false);
+			else this->result = Cvalue::make_none();
+			break;
+		case KeywordKind::assert_:
+			{
+				Cvalue cond;
+				if (0 != eval_child(ctx, 0, cond)) return 1;
+				if (!cond.as_bool())
+				{
+					this->result = Cvalue::make_bool(false);
+					rc = ctx->error("assertion failed: " + this->alias);
+					break;
+				}
+				this->result = Cvalue::make_bool(true);
+			}
+			break;
+		case KeywordKind::raise_:
+			{
+				Cvalue v;
+				if (ctx->node_child_count() > 0) eval_child(ctx, 0, v);
+				this->result = v;
+				rc = ctx->error("raise: " + v.as_string());
+			}
+			break;
+		case KeywordKind::class_:
+			if (0 == strcmp(node_kind, "ClassDecl")) rc = exec_class_decl(ctx, this);
+			else this->result = Cvalue::make_string(this->alias);
+			break;
+		case KeywordKind::enum_:
+			if (0 == strcmp(node_kind, "EnumDecl")) rc = exec_enum_decl(ctx, this);
+			else this->result = Cvalue::make_string(this->alias);
+			break;
+		case KeywordKind::typedef_:
+		case KeywordKind::modifier_:
+		case KeywordKind::else_:
+		case KeywordKind::elif_:
+		case KeywordKind::case_:
+		case KeywordKind::default_:
+			this->result = Cvalue::make_string(this->alias);
+			break;
+		default:
+			rc = ctx->gap(this->alias);
+			this->result = Cvalue::make_string("gap:" + this->alias);
+			break;
+		}
+
+		this->status = rc;
+		ctx->result = this->result;
+		return rc;
+	}
 }
 
-Ckeyword::Ckeyword()
+//#define KEYWORD_TEST 0//1
+#if KEYWORD_TEST
+int main()
 {
-	this->my_init();
+	Ckeyword k;
+	k.set_word("if");
+	return k.resolve_kind() == KeywordKind::if_ ? 0 : 1;
 }
+#endif

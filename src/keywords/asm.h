@@ -1,10 +1,10 @@
 #ifndef ASM_H
 #define ASM_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_asm {
-	class Casm :public Object
+	class Casm :public n_keyword::Ckeyword
 	{
 	public:
 		Casm();

@@ -1,10 +1,10 @@
 #ifndef NOT_H
 #define NOT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_not {
-	class Cnot :public Object
+	class Cnot :public n_keyword::Ckeyword
 	{
 	public:
 		Cnot();

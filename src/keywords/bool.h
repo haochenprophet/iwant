@@ -1,10 +1,10 @@
 #ifndef BOOL_H
 #define BOOL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_bool {
-	class Cbool :public Object
+	class Cbool :public n_keyword::Ckeyword
 	{
 	public:
 		Cbool();

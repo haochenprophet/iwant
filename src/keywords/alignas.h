@@ -1,10 +1,10 @@
 #ifndef ALIGNAS_H
 #define ALIGNAS_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_alignas {
-	class Calignas :public Object
+	class Calignas :public n_keyword::Ckeyword
 	{
 	public:
 		Calignas();

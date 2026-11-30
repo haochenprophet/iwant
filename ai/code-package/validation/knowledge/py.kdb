@@ -4,7 +4,6 @@ version py3.11
 keyword False
 keyword None
 keyword True
-keyword and
 keyword as
 keyword assert
 keyword async
@@ -23,12 +22,8 @@ keyword from
 keyword global
 keyword if
 keyword import
-keyword in
-keyword is
 keyword lambda
 keyword nonlocal
-keyword not
-keyword or
 keyword pass
 keyword raise
 keyword return
@@ -57,3 +52,8 @@ operator > 6 left
 operator <= 6 left
 operator >= 6 left
 operator = 2 right
+operator and 4 left
+operator or 3 left
+operator not 7 right
+operator in 6 left
+operator is 6 left

@@ -1,10 +1,10 @@
 #ifndef FUNCTION_H
 #define FUNCTION_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_function {
-	class Cfunction :public Object
+	class Cfunction :public n_keyword::Ckeyword
 	{
 	public:
 		Cfunction();

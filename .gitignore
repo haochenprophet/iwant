@@ -60,6 +60,11 @@ ai/code-package/validation/*.exe
 ai/code-package/validation/*.log
 ai/code-package/validation/*.pdb
 
+# interpret package validation harness outputs
+ai/interpret/validation/*.exe
+ai/interpret/validation/*.pdb
+ai/interpret/validation/*.log
+
 # python cache
 ai/code-package/tools/__pycache__/
 

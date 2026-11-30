@@ -1,10 +1,10 @@
 #ifndef __NOOP_H
 #define __NOOP_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___noop {
-	class C__noop :public Object
+	class C__noop :public n_keyword::Ckeyword
 	{
 	public:
 		C__noop();

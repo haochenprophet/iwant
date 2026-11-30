@@ -1,10 +1,10 @@
 #ifndef __UNHOOK_H
 #define __UNHOOK_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___unhook {
-	class C__unhook :public Object
+	class C__unhook :public n_keyword::Ckeyword
 	{
 	public:
 		C__unhook();

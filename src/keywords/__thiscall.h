@@ -1,10 +1,10 @@
 #ifndef __THISCALL_H
 #define __THISCALL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___thiscall {
-	class C__thiscall :public Object
+	class C__thiscall :public n_keyword::Ckeyword
 	{
 	public:
 		C__thiscall();

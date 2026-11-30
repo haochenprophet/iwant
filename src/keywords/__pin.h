@@ -1,10 +1,10 @@
 #ifndef __PIN_H
 #define __PIN_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___pin {
-	class C__pin :public Object
+	class C__pin :public n_keyword::Ckeyword
 	{
 	public:
 		C__pin();

@@ -1,0 +1,135 @@
+# interpret 包设计：用关键字对象解释代码树
+
+> 版本：2026-12-01　状态：C++/Python 子集可运行，33/33 冒烟通过，code 包回归 584/584 通过。
+> 目标：让 `src/keywords` 的 261 个词条类不再是空壳，而是**解释器可调用的执行节点**；扫描器把源码变成代码树，解释器递归传递作用域/上下文，每个关键字/函数保存自己的结果。
+
+---
+
+## 1. 机制（六步）
+
+```
+source
+  → CcodeLexer（复用 src/code 词法器：token 流，C-like / Python 缩进）
+  → CcodeParser（复用 src/code 递归下降 + Pratt：CodeNode AST）
+  → Ctree（src/interpret：CodeNode → Cnode 对象树，并给节点绑定关键字对象）
+  → Cexec_context（作用域链 + 控制流 + 预算 + 结果）
+  → Ckeyword::execute(ctx)（关键字读取当前节点、递归 eval/exec 子节点、写 this->result）
+  → output / stats（interpret_result、steps、gaps）
+```
+
+一次 `if` 的执行：
+
+1. `Cexec_context::exec(Cnode If)` 把 `ctx->current` 指向 If 节点；
+2. `n->keyword`（`Cif`）调用 `execute(ctx)`；
+3. `Ckeyword` 通过 `ctx->eval(child(0))` 求条件，通过 `ctx->exec(child(1/2))` 执行分支；
+4. 子节点执行时 `ctx->current` 被保存/恢复，作用域由 `exec(Block)` 压栈/出栈；
+5. 每个关键字把结果写入自己的 `result`（`n_runtime::Cvalue`），节点再把它复制到 `Cnode::result`；
+6. `ctx->control` 表达 `break/continue/return/error`，由循环/函数调用者消费。
+
+递归调用函数时创建子 `Cexec_context`，参数绑定到子作用域；函数表在根上下文共享，支持直接/间接递归。
+
+## 2. 类与文件
+
+| 文件 | 类 | 作用 |
+| --- | --- | --- |
+| `src/runtime/value.h/.cpp` | `Cvalue` | 运行时值：none/bool/int/real/string/array/object，深拷贝 |
+| `src/runtime/scope.h/.cpp` | `Cscope`、`Cfunction` | 词法作用域链、函数描述 |
+| `src/runtime/context.h/.cpp` | `Ccontext` | 抽象执行上下文：作用域、控制流、结果、预算、AST 回调 |
+| `src/keywords/keyword.h/.cpp` | `Ckeyword`、`KeywordKind` | 261 个关键字类的公共基类；按 alias 解析语义并执行 |
+| `src/interpret/interpret.h/.cpp` | `Cinterpret` | 命令对象：run/eval/trace/status |
+| `src/interpret/interpret_node.h/.cpp` | `Cnode` | 代码树节点：kind/value/children/result/keyword |
+| `src/interpret/interpret_tree.h/.cpp` | `Ctree` | 扫描结果 → 对象树；关键字工厂 |
+| `src/interpret/interpret_context.h/.cpp` | `Cexec_context` | AST 回调、表达式求值、函数调用、内建函数 |
+| `src/interpret/interpret_keywords.inc` | 生成物 | 261 个关键字类 → 工厂表 + 词表（工具生成） |
+
+`src/keywords` 的 261 个头文件已统一改为 `:public n_keyword::Ckeyword`；本包不再有"只有 name/alias"的词条类。
+
+## 3. 关键字覆盖（`interpret status` 实测）
+
+| 指标 | 数量 | 说明 |
+| --- | ---: | --- |
+| 关键字类 | 261 | `src/keywords/*.h`（不含基类） |
+| 已识别 | 249 | 能解析到 `KeywordKind` 并执行/接受 |
+| 可执行语义 | 61 | type/control/literal/function/class 等真实分支 |
+| 说明符/修饰符 | 163 | `const/static/public/__declspec/...` 被接受为无运行时效果的说明符 |
+| 其他 | 25 | `namespace/try/except/...` 已识别，语义待补 |
+| 显式缺口 | 12 | 见下，执行时输出 `[gap]`，不伪装成功 |
+
+12 个显式缺口（`interpret status` 的 `gap_words`）：
+
+```
+#endif,#if,#ifndef,end,enddeclare,endfor,endforeach,endif,endswitch,endwhile,goto,instanceof
+```
+
+- `#if/#ifndef/#endif`：预处理器未实现（当前 lexer 不展开宏）。
+- `end*`：PHP 替代语法，PHP 语法/语义未接入。
+- `goto`：标签/跳转未在 AST 建模。
+- `instanceof`：类型判断运算符未接入表达式解析。
+
+## 4. 已支持的语法子集
+
+| 语言 | 支持 | 边界 |
+| --- | --- | --- |
+| C++（C-like） | 变量声明/初始化、算术/比较/逻辑/位运算、赋值、if/else、while、for、do-while、switch/case/default、break/continue、return、函数定义/递归调用、数组声明/下标读写、块作用域、enum、struct/class 声明占位、内建 `print/len/str/int/float/bool/type/abs/min/max/range/assert/sizeof` | 无预处理器、模板、类成员访问、new/delete、异常、引用语义、指针解引用 |
+| Python（缩进） | 赋值、if/elif/else、while、for-in、break/continue、def/return、pass、算术/比较/逻辑（and/or/not/in/is）、函数递归、内建同上 | 无 class/lambda/import/try/with/yield、无列表/字典字面量、无切片 |
+
+## 5. 验证
+
+```powershell
+# 编译（0 warning）
+powershell -File ai/interpret/validation/build.ps1
+
+# 33 项行为断言
+powershell -File ai/interpret/validation/smoke.ps1
+# smoke: pass=33 fail=0
+
+# code 包回归（解释器改了两处 Python 钩子，已回归）
+powershell -File ai/code-package/validation/build.ps1
+powershell -File ai/code-package/validation/smoke.ps1
+# code-cli: pass=584 fail=0
+```
+
+样例：
+
+```powershell
+interpret_cli.exe run ai/interpret/validation/samples/cpp/fib.cpp --lang cpp
+# 55
+# interpret_source=... parse_errors=0 nodes=28 keyword_nodes=6 steps=2311 gaps=0 result=pass
+
+interpret_cli.exe run ai/interpret/validation/samples/py/fib.py --lang py
+# 55
+
+interpret_cli.exe eval "print(1+2*3)" --lang py
+# 7
+
+interpret_cli.exe status
+# interpret version=0.2 keywords=261 recognized=249 executable=61 specifier=163 other=25 gap=12 status=partial
+```
+
+## 6. 对 `src/code` 的两处钩子（P124）
+
+解释器复用 `src/code` 的词法/语法，但 Python 子集需要两个小修正；已回归 code 包 584/584：
+
+1. `code_parser.cpp::parse_python_statement`：识别 `break` / `continue` 为 `Break` / `Continue` 节点（原实现会当表达式解析）。
+2. `code_lexer.cpp::scan_python`：词形运算符（`and/or/not/in/is`）在 identifier 后按 `knowledge.op_prec` 提升为 operator；`code_parser.cpp::accept_python_word` 同时接受 keyword/operator。
+   `accept_python_word` 的放宽也保证 `for i in ...` 在 `in` 变为 operator 后仍可解析。
+
+`py.kdb` 同步把 `and/or/not/in/is` 从 keyword 移到 operator（优先级 3/4/6/7）。
+
+## 7. 已知缺口与下一阶段
+
+| 优先级 | 事项 | 说明 |
+| --- | --- | --- |
+| P0 | SQL 解释器 | `CREATE/INSERT/SELECT` 子集，`sql_*` 词条作为语句元数据；当前 `--lang sql` 未接入 |
+| P1 | PHP/Java 语言 profile | 复用 C-like parser，补 `echo/print`、类/包/修饰符语义 |
+| P1 | Python class/lambda/import/try/with | 需要 parser 扩展（code 包新钩子或独立前端） |
+| P2 | 异常/`goto`/预处理器 | `try/except/finally`、标签表、宏展开 |
+| P2 | 关键字元数据入库 | 按 AGENTS §10：词表/模板进 code 数据库，C++ 只执行；当前 261 类工厂是过渡形态 |
+| P3 | 性能 | 目前 Cvalue 深拷贝 + 递归；大脚本需对象池/标记清除或引用计数 |
+
+## 8. 设计约束说明
+
+- `Cvalue/Cscope/Ccontext` 是运行时辅助类（与 `CodeToken/CodeNode` 同类），不继承 `Object`，避免每个值复制整个 `Object` 字段；领域对象（`Cinterpret/Ctree/Cnode/Ckeyword`）仍继承 `Object`。
+- 每个新 `.cpp` 末尾都有 `//#define <TAG>_TEST 0//1` + 受保护 `main`。
+- 所有新类使用 Tab、Allman、`this->`、`#if WINDOWS_OS/LINUX_OS`（当前运行时代码无平台分支）。
+- 未实现的语义一律 `[gap]` 输出并计入 `gaps`，不伪装成功。

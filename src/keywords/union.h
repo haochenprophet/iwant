@@ -1,10 +1,10 @@
 #ifndef UNION_H
 #define UNION_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_union {
-	class Cunion :public Object
+	class Cunion :public n_keyword::Ckeyword
 	{
 	public:
 		Cunion();

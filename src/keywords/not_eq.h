@@ -1,10 +1,10 @@
 #ifndef NOT_EQ_H
 #define NOT_EQ_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_not_eq {
-	class Cnot_eq :public Object
+	class Cnot_eq :public n_keyword::Ckeyword
 	{
 	public:
 		Cnot_eq();

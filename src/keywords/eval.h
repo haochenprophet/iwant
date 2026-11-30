@@ -1,10 +1,10 @@
 #ifndef EVAL_H
 #define EVAL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_eval {
-	class Ceval :public Object
+	class Ceval :public n_keyword::Ckeyword
 	{
 	public:
 		Ceval();

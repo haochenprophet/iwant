@@ -1,10 +1,10 @@
 #ifndef __STDCALL_H
 #define __STDCALL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___stdcall {
-	class C__stdcall :public Object
+	class C__stdcall :public n_keyword::Ckeyword
 	{
 	public:
 		C__stdcall();

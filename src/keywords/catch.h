@@ -1,10 +1,10 @@
 #ifndef CATCH_H
 #define CATCH_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_catch {
-	class Ccatch :public Object
+	class Ccatch :public n_keyword::Ckeyword
 	{
 	public:
 		Ccatch();

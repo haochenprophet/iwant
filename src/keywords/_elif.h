@@ -1,10 +1,10 @@
 #ifndef _ELIF_H
 #define _ELIF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n__elif {
-	class C_elif :public Object
+	class C_elif :public n_keyword::Ckeyword
 	{
 	public:
 		C_elif();

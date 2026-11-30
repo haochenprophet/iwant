@@ -1,6 +1,6 @@
 # code 包开发者手册（DEVELOPER-GUIDE）
 
-> 版本：2026-11-30（P0–P123 完成（维护冻结））　状态：**497/497 断言通过；capability 35 条（35 supported / 0 partial / 0 planned）；file 包 60/12/39 无回归**
+> 版本：2026-12-01（P0–P124 完成（P124：Python 解释器钩子））　状态：**584/584 断言通过；capability 35 条（35 supported / 0 partial / 0 planned）；file 包 60/12/39 无回归**
 > 面向：要维护/扩展 `src/code` 包与 `database/code` 知识库的开发者。
 > 常用命令速查：[52-cli-cheatsheet.md](52-cli-cheatsheet.md)。实现细节按阶段见 `07`–`95` 篇；本手册是"一页入门 + 扩展配方 + 坑位清单"。
 
@@ -190,6 +190,7 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | `46`–`64` | P45–P67 | 第七–十一轮回归、优化器/死代码/规则文件/Pass 流水线、冻结审计、package profile |
 | `65`–`90` | P68–P93 | tree/tree_find/lang profile、opt/opt_flow/opt_trend、help 数据驱动、tree_flow、批量 profile、SQL lint/schema/sqlite、第十二轮回归（478） |
 | `91`–`95` | P94–P98 | tree SQL 查询、help tools/flow query、tools_check/mysql_smoke、指针解析、收尾归档（489） |
+| `120` | P124 | Python 解释器钩子：`break/continue` + 词形运算符 `and/or/not/in/is`（584）；供 `src/interpret` 复用 |
 
 ---
 

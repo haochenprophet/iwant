@@ -1,10 +1,10 @@
 #ifndef NOTHROW_H
 #define NOTHROW_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_nothrow {
-	class Cnothrow :public Object
+	class Cnothrow :public n_keyword::Ckeyword
 	{
 	public:
 		Cnothrow();

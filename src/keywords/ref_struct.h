@@ -1,10 +1,10 @@
 #ifndef REF_STRUCT_H
 #define REF_STRUCT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_ref_struct {
-	class Cref_struct :public Object
+	class Cref_struct :public n_keyword::Ckeyword
 	{
 	public:
 		Cref_struct();

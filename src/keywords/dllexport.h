@@ -1,10 +1,10 @@
 #ifndef DLLEXPORT_H
 #define DLLEXPORT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_dllexport {
-	class Cdllexport :public Object
+	class Cdllexport :public n_keyword::Ckeyword
 	{
 	public:
 		Cdllexport();

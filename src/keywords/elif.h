@@ -1,10 +1,10 @@
 #ifndef ELIF_H
 #define ELIF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_elif {
-	class Celif :public Object
+	class Celif :public n_keyword::Ckeyword
 	{
 	public:
 		Celif();

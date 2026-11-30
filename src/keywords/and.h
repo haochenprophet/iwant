@@ -1,10 +1,10 @@
 #ifndef AND_H
 #define AND_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_and {
-	class Cand :public Object
+	class Cand :public n_keyword::Ckeyword
 	{
 	public:
 		Cand();

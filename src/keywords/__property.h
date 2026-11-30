@@ -1,10 +1,10 @@
 #ifndef __PROPERTY_H
 #define __PROPERTY_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___property {
-	class C__property :public Object
+	class C__property :public n_keyword::Ckeyword
 	{
 	public:
 		C__property();

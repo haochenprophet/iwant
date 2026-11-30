@@ -1,10 +1,10 @@
 #ifndef ENDWHILE_H
 #define ENDWHILE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_endwhile {
-	class Cendwhile :public Object
+	class Cendwhile :public n_keyword::Ckeyword
 	{
 	public:
 		Cendwhile();

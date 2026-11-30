@@ -1,10 +1,10 @@
 #ifndef GCNEW_H
 #define GCNEW_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_gcnew {
-	class Cgcnew :public Object
+	class Cgcnew :public n_keyword::Ckeyword
 	{
 	public:
 		Cgcnew();

@@ -1,10 +1,10 @@
 #ifndef CHAR_H
 #define CHAR_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_char {
-	class Cchar :public Object
+	class Cchar :public n_keyword::Ckeyword
 	{
 	public:
 		Cchar();

@@ -1,10 +1,10 @@
 #ifndef SYNCHRONIZED_H
 #define SYNCHRONIZED_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_synchronized {
-	class Csynchronized :public Object
+	class Csynchronized :public n_keyword::Ckeyword
 	{
 	public:
 		Csynchronized();

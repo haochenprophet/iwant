@@ -1,10 +1,10 @@
 #ifndef MODULE_H
 #define MODULE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_module {
-	class Cmodule :public Object
+	class Cmodule :public n_keyword::Ckeyword
 	{
 	public:
 		Cmodule();

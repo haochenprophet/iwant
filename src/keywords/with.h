@@ -1,10 +1,10 @@
 #ifndef WITH_H
 #define WITH_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_with {
-	class Cwith :public Object
+	class Cwith :public n_keyword::Ckeyword
 	{
 	public:
 		Cwith();

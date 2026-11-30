@@ -1,10 +1,10 @@
 #ifndef __MULTIPLE_INHERITANCE_H
 #define __MULTIPLE_INHERITANCE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___multiple_inheritance {
-	class C__multiple_inheritance :public Object
+	class C__multiple_inheritance :public n_keyword::Ckeyword
 	{
 	public:
 		C__multiple_inheritance();

@@ -1,10 +1,10 @@
 #ifndef FROM_H
 #define FROM_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_from {
-	class Cfrom :public Object
+	class Cfrom :public n_keyword::Ckeyword
 	{
 	public:
 		Cfrom();

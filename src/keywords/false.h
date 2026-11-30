@@ -1,10 +1,10 @@
 #ifndef FALSE_H
 #define FALSE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_false {
-	class Cfalse :public Object
+	class Cfalse :public n_keyword::Ckeyword
 	{
 	public:
 		Cfalse();

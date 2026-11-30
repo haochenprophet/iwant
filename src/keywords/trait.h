@@ -1,10 +1,10 @@
 #ifndef TRAIT_H
 #define TRAIT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_trait {
-	class Ctrait :public Object
+	class Ctrait :public n_keyword::Ckeyword
 	{
 	public:
 		Ctrait();

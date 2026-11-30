@@ -1,10 +1,10 @@
 #ifndef ENDDECLARE_H
 #define ENDDECLARE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_enddeclare {
-	class Cenddeclare :public Object
+	class Cenddeclare :public n_keyword::Ckeyword
 	{
 	public:
 		Cenddeclare();

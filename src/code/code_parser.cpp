@@ -879,6 +879,16 @@ CodeNode CcodeParser::parse_primary()
 		n.kind = "Error";
 		return n;
 	}
+	if (t->kind == code_operator && 0 == t->text.compare("not"))
+	{
+		//Python: "not" binds weaker than comparisons, stronger than and/or
+		n.kind = "Unary";
+		n.value = t->text;
+		this->mark(n);
+		this->pos++;
+		n.kids.push_back(this->parse_expression(6));
+		return n;
+	}
 	if (t->kind == code_operator && (0 == t->text.compare("-") || 0 == t->text.compare("!") || 0 == t->text.compare("~") || 0 == t->text.compare("+")))
 	{
 		n.kind = "Unary";
@@ -980,7 +990,8 @@ void CcodeParser::skip_python_comments()
 int CcodeParser::accept_python_word(const char *text)
 {
 	this->skip_python_comments();
-	if (this->pos < this->tokens.size() && this->tokens[this->pos].kind == code_keyword &&
+	if (this->pos < this->tokens.size() &&
+		(this->tokens[this->pos].kind == code_keyword || this->tokens[this->pos].kind == code_operator) &&
 		0 == this->tokens[this->pos].text.compare(text))
 	{
 		++this->pos;
@@ -1213,6 +1224,8 @@ CodeNode CcodeParser::parse_python_statement()
 		if (0 == t->text.compare("for")) return this->parse_python_for();
 		if (0 == t->text.compare("return")) return this->parse_python_return();
 		if (0 == t->text.compare("pass")) { n.kind = "Pass"; this->mark(n); ++this->pos; this->expect_python_newline(); return n; }
+		if (0 == t->text.compare("break")) { n.kind = "Break"; this->mark(n); ++this->pos; this->expect_python_newline(); return n; }
+		if (0 == t->text.compare("continue")) { n.kind = "Continue"; this->mark(n); ++this->pos; this->expect_python_newline(); return n; }
 		if (0 == t->text.compare("elif") || 0 == t->text.compare("else"))
 		{
 			this->error("unexpected elif/else");

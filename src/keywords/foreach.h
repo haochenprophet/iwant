@@ -1,10 +1,10 @@
 #ifndef FOREACH_H
 #define FOREACH_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_foreach {
-	class Cforeach :public Object
+	class Cforeach :public n_keyword::Ckeyword
 	{
 	public:
 		Cforeach();

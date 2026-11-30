@@ -1,10 +1,10 @@
 #ifndef INSTEADOF_H
 #define INSTEADOF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_insteadof {
-	class Cinsteadof :public Object
+	class Cinsteadof :public n_keyword::Ckeyword
 	{
 	public:
 		Cinsteadof();

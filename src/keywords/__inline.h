@@ -1,10 +1,10 @@
 #ifndef __INLINE_H
 #define __INLINE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___inline {
-	class C__inline :public Object
+	class C__inline :public n_keyword::Ckeyword
 	{
 	public:
 		C__inline();

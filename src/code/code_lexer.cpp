@@ -351,6 +351,10 @@ int CcodeLexer::scan_python(char *path, std::vector<CodeToken> &out)
 				while (j < content.size() && (isalnum((unsigned char)content[j]) || content[j] == '_')) ++j;
 				t.text = content.substr(start, j - start);
 				t.kind = this->knowledge.is_keyword(t.text.c_str()) ? code_keyword : code_identifier;
+				//word-shaped operators (Python and/or/not/in/is) win over identifiers
+				if (t.kind == code_identifier &&
+					this->knowledge.op_prec.find(t.text) != this->knowledge.op_prec.end())
+					t.kind = code_operator;
 				t.line = line;
 				t.col = (int)(k + start + 1);
 				out.push_back(t);

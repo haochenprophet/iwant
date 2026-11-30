@@ -1,10 +1,10 @@
 #ifndef VAR_H
 #define VAR_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_var {
-	class Cvar :public Object
+	class Cvar :public n_keyword::Ckeyword
 	{
 	public:
 		Cvar();

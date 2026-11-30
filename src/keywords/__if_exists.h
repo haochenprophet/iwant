@@ -1,10 +1,10 @@
 #ifndef __IF_EXISTS_H
 #define __IF_EXISTS_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___if_exists {
-	class C__if_exists :public Object
+	class C__if_exists :public n_keyword::Ckeyword
 	{
 	public:
 		C__if_exists();

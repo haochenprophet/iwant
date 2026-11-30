@@ -1,10 +1,10 @@
 #ifndef __HOOK_H
 #define __HOOK_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___hook {
-	class C__hook :public Object
+	class C__hook :public n_keyword::Ckeyword
 	{
 	public:
 		C__hook();

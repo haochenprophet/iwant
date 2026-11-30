@@ -1,10 +1,10 @@
 #ifndef PUBLIC_H
 #define PUBLIC_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_public {
-	class Cpublic :public Object
+	class Cpublic :public n_keyword::Ckeyword
 	{
 	public:
 		Cpublic();

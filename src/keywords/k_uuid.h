@@ -1,10 +1,10 @@
 #ifndef K_UUID_H
 #define K_UUID_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_k_uuid {
-	class CKuuid :public Object
+	class CKuuid :public n_keyword::Ckeyword
 	{
 	public:
 		CKuuid();

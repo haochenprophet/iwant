@@ -1,10 +1,10 @@
 #ifndef THREAD_LOCAL_H
 #define THREAD_LOCAL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_thread_local {
-	class Cthread_local :public Object
+	class Cthread_local :public n_keyword::Ckeyword
 	{
 	public:
 		Cthread_local();

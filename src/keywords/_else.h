@@ -1,10 +1,10 @@
 #ifndef _ELSE_H
 #define _ELSE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n__else {
-	class C_else :public Object
+	class C_else :public n_keyword::Ckeyword
 	{
 	public:
 		C_else();

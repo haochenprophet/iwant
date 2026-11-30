@@ -1,10 +1,10 @@
 #ifndef SWITCH_H
 #define SWITCH_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_switch {
-	class Cswitch :public Object
+	class Cswitch :public n_keyword::Ckeyword
 	{
 	public:
 		Cswitch();

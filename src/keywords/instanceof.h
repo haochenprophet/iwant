@@ -1,10 +1,10 @@
 #ifndef INSTANCEOF_H
 #define INSTANCEOF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_instanceof {
-	class Cinstanceof :public Object
+	class Cinstanceof :public n_keyword::Ckeyword
 	{
 	public:
 		Cinstanceof();

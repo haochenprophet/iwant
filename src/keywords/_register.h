@@ -1,10 +1,10 @@
 #ifndef _REGISTER_H
 #define _REGISTER_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n__register {
-	class C_register :public Object
+	class C_register :public n_keyword::Ckeyword
 	{
 	public:
 		C_register();

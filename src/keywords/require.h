@@ -1,10 +1,10 @@
 #ifndef REQUIRE_H
 #define REQUIRE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_require {
-	class Crequire :public Object
+	class Crequire :public n_keyword::Ckeyword
 	{
 	public:
 		Crequire();

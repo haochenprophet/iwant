@@ -1,10 +1,10 @@
 #ifndef __CLASS___H
 #define __CLASS___H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___CLASS__ {
-	class C__CLASS__ :public Object
+	class C__CLASS__ :public n_keyword::Ckeyword
 	{
 	public:
 		C__CLASS__();

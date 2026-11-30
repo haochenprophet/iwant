@@ -1,10 +1,10 @@
 #ifndef THIS_H
 #define THIS_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_this {
-	class Cthis :public Object
+	class Cthis :public n_keyword::Ckeyword
 	{
 	public:
 		Cthis();

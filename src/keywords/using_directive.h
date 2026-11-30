@@ -1,10 +1,10 @@
 #ifndef USING_DIRECTIVE_H
 #define USING_DIRECTIVE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_using_directive {
-	class Cusing_directive :public Object
+	class Cusing_directive :public n_keyword::Ckeyword
 	{
 	public:
 		Cusing_directive();

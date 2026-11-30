@@ -1,10 +1,10 @@
 #ifndef WHILE_H
 #define WHILE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_while {
-	class Cwhile :public Object
+	class Cwhile :public n_keyword::Ckeyword
 	{
 	public:
 		Cwhile();

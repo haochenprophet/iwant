@@ -1,10 +1,10 @@
 #ifndef RETURN_H
 #define RETURN_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_return {
-	class Creturn :public Object
+	class Creturn :public n_keyword::Ckeyword
 	{
 	public:
 		Creturn();

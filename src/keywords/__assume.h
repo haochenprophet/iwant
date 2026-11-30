@@ -1,10 +1,10 @@
 #ifndef __ASSUME_H
 #define __ASSUME_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___assume {
-	class C__assume :public Object
+	class C__assume :public n_keyword::Ckeyword
 	{
 	public:
 		C__assume();

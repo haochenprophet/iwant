@@ -1,10 +1,10 @@
 #ifndef ATOMIC_CANCEL_H
 #define ATOMIC_CANCEL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_atomic_cancel {
-	class Catomic_cancel :public Object
+	class Catomic_cancel :public n_keyword::Ckeyword
 	{
 	public:
 		Catomic_cancel();

@@ -1,10 +1,10 @@
 #ifndef TEMPLATE_H
 #define TEMPLATE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_template {
-	class Ctemplate :public Object
+	class Ctemplate :public n_keyword::Ckeyword
 	{
 	public:
 		Ctemplate();

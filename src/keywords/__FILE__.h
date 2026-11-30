@@ -1,10 +1,10 @@
 #ifndef __FILE___H
 #define __FILE___H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___FILE__ {
-	class C__FILE__ :public Object
+	class C__FILE__ :public n_keyword::Ckeyword
 	{
 	public:
 		C__FILE__();

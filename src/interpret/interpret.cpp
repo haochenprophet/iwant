@@ -1,0 +1,337 @@
+#include "interpret.h"
+#include "interpret_action.i"
+
+#include "code/code_knowledge.h"
+#include "code/code_lexer.h"
+#include "code/code_parser.h"
+#include "interpret/interpret_context.h"
+#include "interpret/interpret_tree.h"
+#include "keywords/keyword.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <string>
+#include <vector>
+
+namespace n_interpret {
+
+	extern n_keyword::Ckeyword *make_keyword_all(const char *word);
+	extern const char *keyword_words[];
+
+	Cinterpret::Cinterpret()
+	{
+		this->trace = 0;
+		this->nodes = 0;
+		this->keyword_nodes = 0;
+		this->parse_errors = 0;
+		this->steps = 0;
+		this->gaps = 0;
+		this->my_init();
+	}
+
+	Cinterpret::~Cinterpret()
+	{
+	}
+
+	int Cinterpret::my_init(void *p)
+	{
+		this->name = "Cinterpret";
+		this->alias = "interpret";
+		return 0;
+	}
+
+	std::string Cinterpret::detect_lang(const std::string &path)
+	{
+		size_t dot = path.find_last_of('.');
+
+		if (dot != std::string::npos)
+		{
+			std::string ext = path.substr(dot);
+			if (ext == ".py") return "py";
+			if (ext == ".sql") return "sql";
+		}
+		return "cpp";
+	}
+
+	std::string Cinterpret::default_kdb(const std::string &lang)
+	{
+		const char *env = getenv("CODE_KDB");
+		if (env && env[0]) return std::string(env);
+		if (lang == "py" || lang == "python") return std::string("ai/code-package/validation/knowledge/py.kdb");
+		return std::string("ai/code-package/validation/knowledge/cpp.kdb");
+	}
+
+	int Cinterpret::run_file(const char *path, const char *lang, const char *kdb, int trace)
+	{
+		CcodeKnowledge knowledge;
+		CcodeLexer lexer;
+		CcodeParser parser;
+		Ctree tree;
+		Cexec_context ctx;
+		std::vector<CodeToken> tokens;
+		std::string language = lang ? lang : "cpp";
+		std::string knowledge_path = (kdb && kdb[0]) ? std::string(kdb) : this->default_kdb(language);
+		int rc;
+
+		this->nodes = 0;
+		this->keyword_nodes = 0;
+		this->parse_errors = 0;
+		this->steps = 0;
+		this->gaps = 0;
+		this->output.clear();
+
+		if (0 != knowledge.load((char *)knowledge_path.c_str()))
+		{
+			printf("interpret_error=knowledge_load_failed path=%s\n", knowledge_path.c_str());
+			this->main_return_value = 1;
+			return 1;
+		}
+		lexer.knowledge = knowledge;
+		if (lexer.scan((char *)path, tokens) < 0)
+		{
+			printf("interpret_error=source_open_failed path=%s\n", path ? path : "");
+			this->main_return_value = 1;
+			return 1;
+		}
+		parser.knowledge = knowledge;
+		parser.parse_tokens(tokens);
+		this->parse_errors = parser.errors;
+		if (0 != tree.build(parser.root))
+		{
+			this->nodes = tree.nodes;
+			this->keyword_nodes = tree.keywords;
+		}
+
+		ctx.language = language;
+		ctx.trace = trace;
+		rc = ctx.exec(tree.root);
+		this->output = ctx.output;
+		this->steps = ctx.steps;
+		this->gaps = ctx.gaps;
+		printf("%s", this->output.c_str());
+		if (!this->output.empty() && this->output[this->output.size() - 1] != '\n') printf("\n");
+		printf("interpret_source=%s language=%s parse_errors=%d nodes=%d keyword_nodes=%d steps=%lld gaps=%d result=%s\n",
+			path ? path : "", language.c_str(), this->parse_errors, this->nodes, this->keyword_nodes,
+			this->steps, this->gaps,
+			(rc == 0 && this->parse_errors == 0 && ctx.control != n_runtime::ControlFlow::error) ? "pass" : "fail");
+		this->main_return_value = (rc == 0 && this->parse_errors == 0 &&
+			ctx.control != n_runtime::ControlFlow::error) ? 0 : 1;
+		return this->main_return_value;
+	}
+
+	int Cinterpret::write_temp(const std::string &text, std::string &path)
+	{
+		char name[L_tmpnam];
+		FILE *fp;
+
+		if (!tmpnam(name)) return 1;
+		fp = fopen(name, "wb");
+		if (!fp) return 1;
+		if (!text.empty()) fwrite(text.data(), 1, text.size(), fp);
+		fclose(fp);
+		path = name;
+		return 0;
+	}
+
+	int Cinterpret::run_cmd()
+	{
+		if (this->s_source.empty())
+		{
+			printf("interpret_error=missing_source\n");
+			return 1;
+		}
+		if (this->s_lang.empty()) this->s_lang = this->detect_lang(this->s_source);
+		if (this->s_kdb.empty()) this->s_kdb = this->default_kdb(this->s_lang);
+		return this->run_file(this->s_source.c_str(), this->s_lang.c_str(), this->s_kdb.c_str(), this->trace);
+	}
+
+	int Cinterpret::eval_cmd()
+	{
+		std::string path;
+		std::string source = this->s_source;
+		int rc;
+
+		if (source.empty())
+		{
+			printf("interpret_error=missing_source\n");
+			return 1;
+		}
+		if (this->s_lang.empty()) this->s_lang = "cpp";
+		if (this->s_kdb.empty()) this->s_kdb = this->default_kdb(this->s_lang);
+		if (this->s_lang == "cpp" || this->s_lang == "c")
+		{
+			if (source.find(';') == std::string::npos) source += ";\n";
+		}
+		else if (!source.empty() && source[source.size() - 1] != '\n')
+		{
+			source += "\n";
+		}
+		if (0 != this->write_temp(source, path))
+		{
+			printf("interpret_error=temp_write_failed\n");
+			return 1;
+		}
+		rc = this->run_file(path.c_str(), this->s_lang.c_str(), this->s_kdb.c_str(), this->trace);
+		remove(path.c_str());
+		return rc;
+	}
+
+	int Cinterpret::trace_cmd()
+	{
+		this->trace = 1;
+		return this->run_cmd();
+	}
+
+	int Cinterpret::status_cmd()
+	{
+		int scanned = 0;
+		int gaps = 0;
+		int types = 0;
+		int control = 0;
+		int literals = 0;
+		int modifiers = 0;
+		int functions = 0;
+		int classes = 0;
+		int other = 0;
+		int i;
+		std::string gap_words;
+
+		for (i = 0; keyword_words[i]; ++i)
+		{
+			n_keyword::Ckeyword *k = make_keyword_all(keyword_words[i]);
+			n_keyword::KeywordKind kind;
+			if (!k) continue;
+			kind = k->resolve_kind();
+			++scanned;
+			switch (kind)
+			{
+			case n_keyword::KeywordKind::type_: ++types; break;
+			case n_keyword::KeywordKind::if_:
+			case n_keyword::KeywordKind::else_:
+			case n_keyword::KeywordKind::elif_:
+			case n_keyword::KeywordKind::while_:
+			case n_keyword::KeywordKind::for_:
+			case n_keyword::KeywordKind::do_:
+			case n_keyword::KeywordKind::switch_:
+			case n_keyword::KeywordKind::case_:
+			case n_keyword::KeywordKind::default_:
+			case n_keyword::KeywordKind::break_:
+			case n_keyword::KeywordKind::continue_:
+			case n_keyword::KeywordKind::return_:
+			case n_keyword::KeywordKind::pass_: ++control; break;
+			case n_keyword::KeywordKind::literal_: ++literals; break;
+			case n_keyword::KeywordKind::modifier_: ++modifiers; break;
+			case n_keyword::KeywordKind::function_: ++functions; break;
+			case n_keyword::KeywordKind::class_:
+			case n_keyword::KeywordKind::enum_:
+			case n_keyword::KeywordKind::typedef_: ++classes; break;
+			case n_keyword::KeywordKind::gap_:
+				++gaps;
+				if (gap_words.size() < 2000)
+				{
+					if (!gap_words.empty()) gap_words += ",";
+					gap_words += keyword_words[i];
+				}
+				break;
+			default: ++other; break;
+			}
+			delete k;
+		}
+		{
+			int executable = types + control + literals + functions + classes;
+			int recognized = scanned - gaps;
+			printf("interpret version=0.2 keywords=261 recognized=%d executable=%d specifier=%d other=%d gap=%d status=%s\n",
+				recognized, executable, modifiers, other, gaps, gaps ? "partial" : "ready");
+			printf("interpret keyword_categories type=%d control=%d literal=%d modifier=%d function=%d class=%d other=%d\n",
+				types, control, literals, modifiers, functions, classes, other);
+		}
+		if (!gap_words.empty()) printf("interpret gap_words=%s\n", gap_words.c_str());
+		printf("interpret actions=run,eval,trace,status\n");
+		printf("interpret node_results=on keyword_results=on scope_chain=on\n");
+		return 0;
+	}
+
+	int Cinterpret::help(void *p)
+	{
+		printf("Usage: interpret <action> <source> [knowledge.kdb] [--lang cpp|py] [--trace]\n");
+		printf("Example: interpret run ai/interpret/validation/samples/cpp/fib.cpp --lang cpp\n");
+		printf("         interpret eval \"print(1+2)\" --lang py\n");
+		this->action_help(interpret_action, (int)INTERPRET_ACTION_COUNT);
+		return 0;
+	}
+
+	int Cinterpret::do_action(void *a)
+	{
+		if (this->action == (ACTION_T)InterpretAtcion::run) return this->run_cmd();
+		if (this->action == (ACTION_T)InterpretAtcion::eval) return this->eval_cmd();
+		if (this->action == (ACTION_T)InterpretAtcion::trace_run) return this->trace_cmd();
+		if (this->action == (ACTION_T)InterpretAtcion::status) return this->status_cmd();
+		return this->help();
+	}
+
+	int Cinterpret::deal_cmd(int argc, char *argv[])
+	{
+		int i;
+
+		if (argc < 2) return this->help();
+		this->cmd.argc = argc;
+		this->cmd.argv = argv;
+		this->action = this->get_action(interpret_action, (int)INTERPRET_ACTION_COUNT, argv[1]);
+		if (this->action == 0)
+		{
+			printf("interpret_error=unknown_action action=%s\n", argv[1]);
+			this->main_return_value = 2;
+			this->help();
+			return 2;
+		}
+		this->s_source.clear();
+		this->s_kdb.clear();
+		this->s_lang.clear();
+		this->trace = 0;
+		for (i = 2; i < argc; ++i)
+		{
+			if (0 == strcmp(argv[i], "--lang") && i + 1 < argc)
+			{
+				this->s_lang = argv[++i];
+			}
+			else if (0 == strcmp(argv[i], "--kdb") && i + 1 < argc)
+			{
+				this->s_kdb = argv[++i];
+			}
+			else if (0 == strcmp(argv[i], "--trace"))
+			{
+				this->trace = 1;
+			}
+			else if (this->s_source.empty())
+			{
+				this->s_source = argv[i];
+			}
+			else if (this->s_kdb.empty())
+			{
+				this->s_kdb = argv[i];
+			}
+			else
+			{
+				printf("interpret_error=unexpected_argument value=%s\n", argv[i]);
+				return 1;
+			}
+		}
+		return this->do_action();
+	}
+}
+
+#ifndef INTERPRET_TEST
+#define INTERPRET_TEST 0//1
+#endif
+
+#if INTERPRET_TEST
+#include "all/all_h_include.h"
+int main(int argc, char *argv[])
+{
+	WHERE_I;
+
+	return 0;
+}
+#endif

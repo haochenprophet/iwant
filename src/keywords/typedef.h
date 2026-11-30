@@ -1,10 +1,10 @@
 #ifndef TYPEDEF_H
 #define TYPEDEF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_typedef {
-	class Ctypedef :public Object
+	class Ctypedef :public n_keyword::Ckeyword
 	{
 	public:
 		Ctypedef();

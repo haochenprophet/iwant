@@ -1,10 +1,10 @@
 #ifndef DEPRECATED_H
 #define DEPRECATED_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_deprecated {
-	class Cdeprecated :public Object
+	class Cdeprecated :public n_keyword::Ckeyword
 	{
 	public:
 		Cdeprecated();

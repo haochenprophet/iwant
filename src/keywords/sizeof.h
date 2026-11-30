@@ -1,10 +1,10 @@
 #ifndef SIZEOF_H
 #define SIZEOF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_sizeof {
-	class Csizeof :public Object
+	class Csizeof :public n_keyword::Ckeyword
 	{
 	public:
 		Csizeof();

@@ -1,10 +1,10 @@
 #ifndef YIELD_H
 #define YIELD_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_yield {
-	class Cyield :public Object
+	class Cyield :public n_keyword::Ckeyword
 	{
 	public:
 		Cyield();

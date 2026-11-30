@@ -1,10 +1,10 @@
 #ifndef __INT8_H
 #define __INT8_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___int8 {
-	class C__int8 :public Object
+	class C__int8 :public n_keyword::Ckeyword
 	{
 	public:
 		C__int8();

@@ -1,10 +1,10 @@
 #ifndef DOUBLE_H
 #define DOUBLE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_double {
-	class Cdouble :public Object
+	class Cdouble :public n_keyword::Ckeyword
 	{
 	public:
 		Cdouble();

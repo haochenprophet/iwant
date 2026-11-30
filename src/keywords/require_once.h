@@ -1,10 +1,10 @@
 #ifndef REQUIRE_ONCE_H
 #define REQUIRE_ONCE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_require_once {
-	class Crequire_once :public Object
+	class Crequire_once :public n_keyword::Ckeyword
 	{
 	public:
 		Crequire_once();

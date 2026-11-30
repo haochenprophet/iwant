@@ -1,10 +1,10 @@
 #ifndef NAKED_H
 #define NAKED_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_naked {
-	class Cnaked :public Object
+	class Cnaked :public n_keyword::Ckeyword
 	{
 	public:
 		Cnaked();

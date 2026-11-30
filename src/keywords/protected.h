@@ -1,10 +1,10 @@
 #ifndef PROTECTED_H
 #define PROTECTED_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_protected {
-	class Cprotected :public Object
+	class Cprotected :public n_keyword::Ckeyword
 	{
 	public:
 		Cprotected();

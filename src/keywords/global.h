@@ -1,10 +1,10 @@
 #ifndef GLOBAL_H
 #define GLOBAL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_global {
-	class Cglobal :public Object
+	class Cglobal :public n_keyword::Ckeyword
 	{
 	public:
 		Cglobal();

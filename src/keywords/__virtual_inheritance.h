@@ -1,10 +1,10 @@
 #ifndef __VIRTUAL_INHERITANCE_H
 #define __VIRTUAL_INHERITANCE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___virtual_inheritance {
-	class C__virtual_inheritance :public Object
+	class C__virtual_inheritance :public n_keyword::Ckeyword
 	{
 	public:
 		C__virtual_inheritance();

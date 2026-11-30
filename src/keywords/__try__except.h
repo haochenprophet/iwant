@@ -1,10 +1,10 @@
 #ifndef __TRY__EXCEPT_H
 #define __TRY__EXCEPT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___try__except {
-	class C__try__except :public Object
+	class C__try__except :public n_keyword::Ckeyword
 	{
 	public:
 		C__try__except();

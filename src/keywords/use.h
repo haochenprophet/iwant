@@ -1,10 +1,10 @@
 #ifndef USE_H
 #define USE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_use {
-	class Cuse :public Object
+	class Cuse :public n_keyword::Ckeyword
 	{
 	public:
 		Cuse();

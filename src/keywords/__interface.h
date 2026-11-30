@@ -1,10 +1,10 @@
 #ifndef __INTERFACE_H
 #define __INTERFACE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___interface {
-	class C__interface :public Object
+	class C__interface :public n_keyword::Ckeyword
 	{
 	public:
 		C__interface();

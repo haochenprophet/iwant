@@ -1,10 +1,10 @@
 #ifndef CONST_H
 #define CONST_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_const {
-	class Cconst :public Object
+	class Cconst :public n_keyword::Ckeyword
 	{
 	public:
 		Cconst();

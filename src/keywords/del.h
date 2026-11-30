@@ -1,10 +1,10 @@
 #ifndef DEL_H
 #define DEL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_del {
-	class Cdel :public Object
+	class Cdel :public n_keyword::Ckeyword
 	{
 	public:
 		Cdel();

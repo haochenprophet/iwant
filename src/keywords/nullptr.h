@@ -1,10 +1,10 @@
 #ifndef NULLPTR_H
 #define NULLPTR_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_nullptr {
-	class Cnullptr :public Object
+	class Cnullptr :public n_keyword::Ckeyword
 	{
 	public:
 		Cnullptr();

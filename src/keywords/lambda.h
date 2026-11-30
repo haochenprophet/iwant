@@ -1,10 +1,10 @@
 #ifndef LAMBDA_H
 #define LAMBDA_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_lambda {
-	class Clambda :public Object
+	class Clambda :public n_keyword::Ckeyword
 	{
 	public:
 		Clambda();

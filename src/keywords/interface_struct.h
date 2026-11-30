@@ -1,10 +1,10 @@
 #ifndef INTERFACE_STRUCT_H
 #define INTERFACE_STRUCT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_interface_struct {
-	class Cinterface_struct :public Object
+	class Cinterface_struct :public n_keyword::Ckeyword
 	{
 	public:
 		Cinterface_struct();

@@ -1,10 +1,10 @@
 #ifndef __WCHAR_T_H
 #define __WCHAR_T_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___wchar_t {
-	class C__wchar_t :public Object
+	class C__wchar_t :public n_keyword::Ckeyword
 	{
 	public:
 		C__wchar_t();

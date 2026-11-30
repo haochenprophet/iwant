@@ -1,10 +1,10 @@
 #ifndef TRUE_H
 #define TRUE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_true {
-	class Ctrue :public Object
+	class Ctrue :public n_keyword::Ckeyword
 	{
 	public:
 		Ctrue();

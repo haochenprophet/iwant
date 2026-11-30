@@ -1,10 +1,10 @@
 #ifndef GOTO_H
 #define GOTO_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_goto {
-	class Cgoto :public Object
+	class Cgoto :public n_keyword::Ckeyword
 	{
 	public:
 		Cgoto();

@@ -1,10 +1,10 @@
 #ifndef UNSIGNED_H
 #define UNSIGNED_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_unsigned {
-	class Cunsigned :public Object
+	class Cunsigned :public n_keyword::Ckeyword
 	{
 	public:
 		Cunsigned();

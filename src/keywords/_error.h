@@ -1,10 +1,10 @@
 #ifndef _ERROR_H
 #define _ERROR_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n__error {
-	class C_error :public Object
+	class C_error :public n_keyword::Ckeyword
 	{
 	public:
 		C_error();

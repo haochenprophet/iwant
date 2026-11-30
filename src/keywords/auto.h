@@ -1,10 +1,10 @@
 #ifndef AUTO_H
 #define AUTO_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_auto {
-	class Cauto :public Object
+	class Cauto :public n_keyword::Ckeyword
 	{
 	public:
 		Cauto();

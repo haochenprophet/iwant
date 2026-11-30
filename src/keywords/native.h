@@ -1,10 +1,10 @@
 #ifndef NATIVE_H
 #define NATIVE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_native {
-	class Cnative :public Object
+	class Cnative :public n_keyword::Ckeyword
 	{
 	public:
 		Cnative();

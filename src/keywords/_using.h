@@ -1,10 +1,10 @@
 #ifndef _USING_H
 #define _USING_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n__using {
-	class C_using :public Object
+	class C_using :public n_keyword::Ckeyword
 	{
 	public:
 		C_using();

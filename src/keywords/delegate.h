@@ -1,10 +1,10 @@
 #ifndef DELEGATE_H
 #define DELEGATE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_delegate {
-	class Cdelegate :public Object
+	class Cdelegate :public n_keyword::Ckeyword
 	{
 	public:
 		Cdelegate();

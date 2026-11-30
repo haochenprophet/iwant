@@ -1,10 +1,10 @@
 #ifndef IS_H
 #define IS_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_is {
-	class Cis :public Object
+	class Cis :public n_keyword::Ckeyword
 	{
 	public:
 		Cis();

@@ -1,10 +1,10 @@
 #ifndef _UNDEF_H
 #define _UNDEF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n__undef {
-	class C_undef :public Object
+	class C_undef :public n_keyword::Ckeyword
 	{
 	public:
 		C_undef();

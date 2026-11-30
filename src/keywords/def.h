@@ -1,10 +1,10 @@
 #ifndef DEF_H
 #define DEF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_def {
-	class Cdef :public Object
+	class Cdef :public n_keyword::Ckeyword
 	{
 	public:
 		Cdef();

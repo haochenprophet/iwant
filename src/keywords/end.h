@@ -1,10 +1,10 @@
 #ifndef END_H
 #define END_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_end {
-	class Cend :public Object
+	class Cend :public n_keyword::Ckeyword
 	{
 	public:
 		Cend();

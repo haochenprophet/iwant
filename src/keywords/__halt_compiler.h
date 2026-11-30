@@ -1,10 +1,10 @@
 #ifndef __HALT_COMPILER_H
 #define __HALT_COMPILER_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___halt_compiler {
-	class C__halt_compiler :public Object
+	class C__halt_compiler :public n_keyword::Ckeyword
 	{
 	public:
 		C__halt_compiler();

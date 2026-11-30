@@ -1,10 +1,10 @@
 #ifndef CONST_CAST_H
 #define CONST_CAST_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_const_cast {
-	class Cconst_cast :public Object
+	class Cconst_cast :public n_keyword::Ckeyword
 	{
 	public:
 		Cconst_cast();

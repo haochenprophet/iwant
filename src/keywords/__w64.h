@@ -1,10 +1,10 @@
 #ifndef __W64_H
 #define __W64_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___w64 {
-	class C__w64 :public Object
+	class C__w64 :public n_keyword::Ckeyword
 	{
 	public:
 		C__w64();

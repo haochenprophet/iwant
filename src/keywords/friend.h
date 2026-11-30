@@ -1,10 +1,10 @@
 #ifndef FRIEND_H
 #define FRIEND_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_friend {
-	class Cfriend :public Object
+	class Cfriend :public n_keyword::Ckeyword
 	{
 	public:
 		Cfriend();

@@ -1,10 +1,10 @@
 #ifndef TRY_H
 #define TRY_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_try {
-	class Ctry :public Object
+	class Ctry :public n_keyword::Ckeyword
 	{
 	public:
 		Ctry();

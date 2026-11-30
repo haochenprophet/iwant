@@ -1,10 +1,10 @@
 #ifndef ASSERT_H
 #define ASSERT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_assert {
-	class Cassert :public Object
+	class Cassert :public n_keyword::Ckeyword
 	{
 	public:
 		Cassert();

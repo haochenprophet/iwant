@@ -1,10 +1,10 @@
 #ifndef ARRAY_H
 #define ARRAY_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_array {
-	class Carray :public Object
+	class Carray :public n_keyword::Ckeyword
 	{
 	public:
 		Carray();

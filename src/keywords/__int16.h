@@ -1,10 +1,10 @@
 #ifndef __INT16_H
 #define __INT16_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___int16 {
-	class C__int16 :public Object
+	class C__int16 :public n_keyword::Ckeyword
 	{
 	public:
 		C__int16();

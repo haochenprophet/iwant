@@ -1,10 +1,10 @@
 #ifndef THROWS_H
 #define THROWS_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_throws {
-	class Cthrows :public Object
+	class Cthrows :public n_keyword::Ckeyword
 	{
 	public:
 		Cthrows();

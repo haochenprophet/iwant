@@ -1,10 +1,10 @@
 #ifndef TYPEID_H
 #define TYPEID_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_typeid {
-	class Ctypeid :public Object
+	class Ctypeid :public n_keyword::Ckeyword
 	{
 	public:
 		Ctypeid();

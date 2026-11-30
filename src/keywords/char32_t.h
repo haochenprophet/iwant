@@ -1,10 +1,10 @@
 #ifndef CHAR32_T_H
 #define CHAR32_T_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_char32_t {
-	class Cchar32_t :public Object
+	class Cchar32_t :public n_keyword::Ckeyword
 	{
 	public:
 		Cchar32_t();

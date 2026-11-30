@@ -1,10 +1,10 @@
 #ifndef ENDSWITCH_H
 #define ENDSWITCH_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_endswitch {
-	class Cendswitch :public Object
+	class Cendswitch :public n_keyword::Ckeyword
 	{
 	public:
 		Cendswitch();

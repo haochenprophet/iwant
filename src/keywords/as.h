@@ -1,10 +1,10 @@
 #ifndef AS_H
 #define AS_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_as {
-	class Cas :public Object
+	class Cas :public n_keyword::Ckeyword
 	{
 	public:
 		Cas();

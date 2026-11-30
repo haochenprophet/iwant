@@ -1,10 +1,10 @@
 #ifndef VOLATILE_H
 #define VOLATILE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_volatile {
-	class Cvolatile :public Object
+	class Cvolatile :public n_keyword::Ckeyword
 	{
 	public:
 		Cvolatile();

@@ -1,10 +1,10 @@
 #ifndef BREAK_H
 #define BREAK_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_break {
-	class Cbreak :public Object
+	class Cbreak :public n_keyword::Ckeyword
 	{
 	public:
 		Cbreak();

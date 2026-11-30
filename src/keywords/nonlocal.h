@@ -1,10 +1,10 @@
 #ifndef NONLOCAL_H
 #define NONLOCAL_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_nonlocal {
-	class Cnonlocal :public Object
+	class Cnonlocal :public n_keyword::Ckeyword
 	{
 	public:
 		Cnonlocal();

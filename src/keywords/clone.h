@@ -1,10 +1,10 @@
 #ifndef CLONE_H
 #define CLONE_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_clone {
-	class Cclone :public Object
+	class Cclone :public n_keyword::Ckeyword
 	{
 	public:
 		Cclone();

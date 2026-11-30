@@ -1,10 +1,10 @@
 #ifndef __IDENTIFIER_H
 #define __IDENTIFIER_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___identifier {
-	class C__identifier :public Object
+	class C__identifier :public n_keyword::Ckeyword
 	{
 	public:
 		C__identifier();

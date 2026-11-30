@@ -1,10 +1,10 @@
 #ifndef __INT32_H
 #define __INT32_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___int32 {
-	class C__int32 :public Object
+	class C__int32 :public n_keyword::Ckeyword
 	{
 	public:
 		C__int32();

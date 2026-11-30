@@ -1,10 +1,10 @@
 #ifndef CONCEPT_H
 #define CONCEPT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_concept {
-	class Cconcept :public Object
+	class Cconcept :public n_keyword::Ckeyword
 	{
 	public:
 		Cconcept();

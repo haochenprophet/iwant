@@ -1,10 +1,10 @@
 #ifndef __ASM_H
 #define __ASM_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___asm {
-	class C__asm :public Object
+	class C__asm :public n_keyword::Ckeyword
 	{
 	public:
 		C__asm();

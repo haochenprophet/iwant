@@ -1,10 +1,10 @@
 #ifndef __UUIDOF_H
 #define __UUIDOF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___uuidof {
-	class C__uuidof :public Object
+	class C__uuidof :public n_keyword::Ckeyword
 	{
 	public:
 		C__uuidof();

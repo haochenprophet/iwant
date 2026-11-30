@@ -1,10 +1,10 @@
 #ifndef EMPTY_H
 #define EMPTY_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_empty {
-	class Cempty :public Object
+	class Cempty :public n_keyword::Ckeyword
 	{
 	public:
 		Cempty();

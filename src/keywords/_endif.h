@@ -1,10 +1,10 @@
 #ifndef _ENDIF_H
 #define _ENDIF_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n__endif {
-	class C_endif :public Object
+	class C_endif :public n_keyword::Ckeyword
 	{
 	public:
 		C_endif();

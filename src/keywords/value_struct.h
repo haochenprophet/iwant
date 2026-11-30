@@ -1,10 +1,10 @@
 #ifndef VALUE_STRUCT_H
 #define VALUE_STRUCT_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_value_struct {
-	class Cvalue_struct :public Object
+	class Cvalue_struct :public n_keyword::Ckeyword
 	{
 	public:
 		Cvalue_struct();

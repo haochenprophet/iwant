@@ -1,10 +1,10 @@
 #ifndef __FINALLY_H
 #define __FINALLY_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n___finally {
-	class C__finally :public Object
+	class C__finally :public n_keyword::Ckeyword
 	{
 	public:
 		C__finally();

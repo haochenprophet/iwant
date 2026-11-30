@@ -1,10 +1,10 @@
 #ifndef DO_H
 #define DO_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_do {
-	class Cdo :public Object
+	class Cdo :public n_keyword::Ckeyword
 	{
 	public:
 		Cdo();

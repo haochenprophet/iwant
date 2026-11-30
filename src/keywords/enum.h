@@ -1,10 +1,10 @@
 #ifndef ENUM_H
 #define ENUM_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_enum {
-	class Cenum :public Object
+	class Cenum :public n_keyword::Ckeyword
 	{
 	public:
 		Cenum();

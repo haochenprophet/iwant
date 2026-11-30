@@ -1,10 +1,10 @@
 #ifndef DYNAMIC_CAST_H
 #define DYNAMIC_CAST_H
 
-#include "object/object.h"
+#include "keyword.h"
 
 namespace n_dynamic_cast {
-	class Cdynamic_cast :public Object
+	class Cdynamic_cast :public n_keyword::Ckeyword
 	{
 	public:
 		Cdynamic_cast();
