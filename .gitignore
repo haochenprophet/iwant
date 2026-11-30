@@ -65,3 +65,5 @@ ai/code-package/tools/__pycache__/
 
 # generated action-table build variant output
 ai/code-package/validation/gen_table/
+ai/code-package/validation/code_gen.cpp
+ai/code-package/validation/code_gen.py
