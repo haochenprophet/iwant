@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P117，维护冻结）**：code 包 **556/556** 断言（P117 cherry-pick/rebase 7 项）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`114`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P118，维护冻结）**：code 包 **562/562** 断言（P118 remote/push/fetch/clone 6 项）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`115`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -79,6 +79,7 @@
 | [112-p115-tree-commit-split.md](112-p115-tree-commit-split.md) | **P115 重构**：拆出 tree/commit worker（3,804→2,727 行）+ commit/checkout merge 守卫；545/545 断言 | 看第三阶段拆分 |
 | [113-p116-merge-worker-diff3.md](113-p116-merge-worker-diff3.md) | **P116 重构/实现**：merge worker 拆分（2,727→1,367 行）+ diff3 冲突段（VCS_MERGE_CONFLICT_STYLE）；549/549 断言 | 看 merge 拆分 |
 | [114-p117-cherry-pick-rebase.md](114-p117-cherry-pick-rebase.md) | **P117 实现**：cherry-pick（含 continue/abort/--no-commit）+ rebase 线性起步（abort/continue）；556/556 断言 | 看 pick/rebase |
+| [115-p118-remote-push-fetch.md](115-p118-remote-push-fetch.md) | **P118 实现**：remote add/list/remove + push/fetch/clone（本地路径协议、对象复制、ref 原子写）；562/562 断言 | 看远程协作 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

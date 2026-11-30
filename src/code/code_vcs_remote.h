@@ -1,0 +1,96 @@
+#ifndef CODE_VCS_REMOTE_H
+#define CODE_VCS_REMOTE_H
+
+#include "object/object.h"
+#include "code_vcs_odb.h"
+#include "code_vcs_refs.h"
+#include "code_vcs_tree.h"
+#include "code_vcs_commit.h"
+#include <map>
+#include <string>
+#include <vector>
+
+#define CODE_VCS_REMOTE_CONFIG "config"//<repo>/.code/config, simple key=value lines
+#define CODE_VCS_REMOTE_HEAD_DEFAULT "ref: refs/heads/master\n"//same default as init
+#define CODE_VCS_REMOTE_MAX_NAME 64//remote name bytes: [A-Za-z0-9._-]
+#define CODE_VCS_REMOTE_MAX_OBJECTS 100000//objects moved by one fetch/push (memory guard)
+#define CODE_VCS_REMOTE_REF_PREFIX "refs/remotes/"//fetch writes refs/remotes/<name>/<branch>
+
+namespace n_code_vcs {
+
+	class Ccode_vcs;//command object, forward declared for the sub command entry points
+
+	//remote name rules: 1..64 bytes of [A-Za-z0-9._-], no '/', no "..", not "."/".."/"HEAD".
+	//A remote name becomes one path component of refs/remotes/<name>/<branch>, so the
+	//generic ref name validation has to accept it later as well.
+	bool code_vcs_is_valid_remote_name(const std::string &name);
+
+	//<repo>/.code/config: text lines "key=value", unknown lines are preserved. A remote is
+	//recorded as "remote.<name>.url=<abs path>"; value editing is done by an atomic
+	//<config>.lock + rename (code_vcs_write_file_locked), so a crash never truncates it.
+	int code_vcs_config_read(const std::string &path, std::vector<std::string> &lines);
+	int code_vcs_config_get(const std::vector<std::string> &lines, const std::string &key,
+		std::string &value);
+	int code_vcs_config_set(const std::string &path, const std::string &key, const std::string &value);
+	int code_vcs_config_remove(const std::string &path, const std::string &key);
+	int code_vcs_config_list_remotes(const std::string &path, std::map<std::string, std::string> &remotes);
+
+	//resolve a local repository path to its .code directory (P118 local protocol):
+	//  "<root>/.code"           a bare repo created by "init --bare" or a normal work tree repo;
+	//  "<root>" itself          the .code directory passed directly.
+	//return 0 found, 1 path missing (push may create a bare repository there), 2 present but
+	//not a usable .code repository (no object store, regular file, non-empty non-repo dir).
+	int code_vcs_remote_locate(const std::string &path, std::string &code_dir);
+
+	//create <root>/.code as a bare repository skeleton (objects/refs/heads/HEAD/index);
+	//shared by "init --bare" and the auto-init of "push" to a missing remote path
+	int code_vcs_init_bare_repo(const std::string &root, std::string &err);
+
+	//Ccode_vcs_remote: local path protocol of the vcs engine (P118). A remote is a local
+	//repository path configured in <repo>/.code/config; it is a bare .code root (init --bare),
+	//a normal work tree root, or a .code directory itself. Only the native object format is
+	//transported: raw files under .code/objects/<2 hex>/<62 hex> are copied and their content
+	//address is re-verified, so every pushed/fetched object keeps its oid byte for byte.
+	//  - remote [add|remove]; list prints "vcs_remote_line <name> <path>" + "vcs_remote=ok remotes=N";
+	//  - fetch <remote>: copies the remote object store into the local one, then updates
+	//    refs/remotes/<name>/<branch> for every remote refs/heads/* (refs/tags/* are read and
+	//    counted but no remote tag ref is stored);
+	//  - push <remote> <branch>: copies the commit/tree/blob objects reachable from the local
+	//    branch (objects already present in the remote are skipped), refuses a non-fast-forward
+	//    (remote branch oid not an ancestor of the pushed commit) and atomically updates the
+	//    remote refs/heads/<branch>, pointing the remote HEAD at the first branch;
+	//  - clone <path> <dir>: creates the target repository skeleton, copies objects and
+	//    refs/heads, copies HEAD (fallback: master or the only branch) and materializes the
+	//    HEAD tree into the new work tree (.code/index rewritten).
+	//missing behavior: no network transport/auth, no packfile/negotiation/prune, no fetch
+	//refspec config, no remote tag refs, no cross-process compare-and-swap (the ref lock file
+	//serializes the rename but the old oid is not re-checked after it was read).
+	class Ccode_vcs_remote : public Object
+	{
+	public:
+		std::string cwd;//process working directory, published by Ccode_vcs
+		std::string repo_root;//work tree that holds .code, published by Ccode_vcs
+		std::string repo_dir;//<repo_root>/.code, published by Ccode_vcs
+		Ccode_vcs_odb *odb;//object store owned by Ccode_vcs
+		Ccode_vcs_refs *refs;//refs/HEAD layer owned by Ccode_vcs
+		Ccode_vcs_tree *tree;//tree/index/work tree layer owned by Ccode_vcs
+		Ccode_vcs_commit *commit;//commit identity/chain layer owned by Ccode_vcs
+	public:
+		Ccode_vcs_remote();
+		~Ccode_vcs_remote();
+		int my_init(void *p = nullptr);
+		size_t my_size() { return sizeof(Ccode_vcs_remote); }
+	public://sub commands (wrapped by Ccode_vcs::cmd_remote/cmd_fetch/cmd_push/cmd_clone)
+		int cmd_remote(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int cmd_clone(std::vector<std::string> &args, Ccode_vcs &vcs);
+	public://helpers
+		std::string config_path() const;
+		int find_remote(const std::string &name, std::string &url);
+	};
+}
+
+using namespace n_code_vcs;
+
+#endif

@@ -1543,6 +1543,36 @@ Pop-Location
 Remove-Item $vcsRepo9 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo10 = Join-Path $env:TEMP ('vcsrepo10_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo10 | Out-Null
+$vcsBare = Join-Path $vcsRepo10 'remote.git'
+$vcsClone = Join-Path $vcsRepo10 'clone'
+Push-Location $vcsRepo10
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'remote-one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'remote work')
+$r = Run @('vcs', 'rev-parse', 'HEAD'); $vcsLocalHead = [regex]::Match($r.Out, 'vcs_rev=([0-9a-f]{64})').Groups[1].Value
+$r = Run @('vcs', 'init', '--bare', $vcsBare)
+Check 'vcs init bare' ($r.Code -eq 0 -and $r.Out -match 'vcs_init=ok .*bare=1') $r.Out
+$r = Run @('vcs', 'remote', 'add', 'origin', $vcsBare)
+$r = Run @('vcs', 'remote')
+Check 'vcs remote add list' ($r.Code -eq 0 -and $r.Out -match 'vcs_remote_line origin ' -and $r.Out -match 'vcs_remote=ok remotes=1') $r.Out
+$r = Run @('vcs', 'push', 'origin', 'master')
+Check 'vcs push' ($r.Code -eq 0 -and $r.Out -match 'vcs_push=ok remote=origin branch=master from=none to=[0-9a-f]{64}') $r.Out
+$r = Run @('vcs', 'fetch', 'origin')
+Check 'vcs fetch' ($r.Code -eq 0 -and $r.Out -match 'vcs_fetch=ok remote=origin refs=') $r.Out
+$r = Run @('vcs', 'clone', $vcsBare, $vcsClone)
+Check 'vcs clone' ($r.Code -eq 0 -and $r.Out -match 'vcs_clone=ok from=' -and $r.Out -match 'files=1') $r.Out
+Push-Location $vcsClone
+$r = Run @('vcs', 'rev-parse', 'HEAD')
+Check 'vcs clone head' ($r.Code -eq 0 -and $r.Out -match ('vcs_rev=' + $vcsLocalHead)) $r.Out
+Pop-Location
+Pop-Location
+Remove-Item $vcsRepo10 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

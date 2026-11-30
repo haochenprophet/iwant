@@ -20,7 +20,6 @@
 #define CODE_VCS_DIFF_MAX ((size_t)(16*1024*1024))//diff skips a file whose side is larger
 #define CODE_VCS_DIFF_MAX_LINES 200//changed output lines per file (cap, not counted as result)
 #define CODE_VCS_DIFF_SIDE_LINES (CODE_VCS_DIFF_MAX_LINES / 2)//'-' / '+' output lines per file
-#define CODE_VCS_HEAD_DEFAULT "ref: refs/heads/master\n"
 
 //emit one simplified unified diff: '--- a/<path>', '+++ b/<path>', one '@@' hunk header,
 //then '-' lines (old side) and '+' lines (new side); common prefix/suffix lines are trimmed,
@@ -99,6 +98,10 @@ int Ccode_vcs::my_init(void *p)
 	this->merge.index = &this->index;
 	this->merge.tree = &this->tree;
 	this->merge.commit = &this->commit;
+	this->remote.odb = &this->odb;
+	this->remote.refs = &this->refs;
+	this->remote.tree = &this->tree;
+	this->remote.commit = &this->commit;
 	this->odb.cwd.clear();
 	this->sync_repo();
 	return 0;
@@ -130,6 +133,9 @@ void Ccode_vcs::sync_repo()
 	this->merge.cwd = this->cwd;
 	this->merge.repo_root = this->repo_root;
 	this->merge.repo_dir = this->repo_dir;
+	this->remote.cwd = this->cwd;
+	this->remote.repo_root = this->repo_root;
+	this->remote.repo_dir = this->repo_dir;
 }
 
 int Ccode_vcs::run(std::vector<std::string> &args)
@@ -173,6 +179,10 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "rebase") ret = this->cmd_rebase(args);
 		else if (cmd == "read-tree") ret = this->cmd_read_tree(args);
 		else if (cmd == "ls-files") ret = this->cmd_ls_files(args);
+		else if (cmd == "remote") ret = this->cmd_remote(args);
+		else if (cmd == "fetch") ret = this->cmd_fetch(args);
+		else if (cmd == "push") ret = this->cmd_push(args);
+		else if (cmd == "clone") ret = this->cmd_clone(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
 		else
 		{
@@ -189,6 +199,7 @@ int Ccode_vcs::cmd_help()
 	printf("usage:code_vcs <subcommand> [args]\n");
 	printf("subcommands:\n");
 	printf("  init [dir]              create the .code repository skeleton\n");
+	printf("  init --bare [dir]       create the .code skeleton without a work tree (remote side)\n");
 	printf("  hash-object [-w] <file> hash a blob, -w stores it in .code/objects\n");
 	printf("  cat-file -t <sha>       print object type\n");
 	printf("  cat-file -p <sha>       print object payload to stdout (meta goes to stderr)\n");
@@ -227,6 +238,13 @@ int Ccode_vcs::cmd_help()
 	printf("                          REBASE_TODO/ORIG_HEAD state (VCS_MERGE_CONFLICT_STYLE selects the markers)\n");
 	printf("  read-tree [--index <path>]  read a git index (v2/v3) or the text .code/index, print the entry count\n");
 	printf("  ls-files [--stage]      list index entries as mode oid [stage] path\n");
+	printf("  remote                  list remotes: vcs_remote_line <name> <path>, then vcs_remote=ok remotes=N\n");
+	printf("  remote add <name> <path>    record remote.<name>.url=<path> in .code/config (atomic write)\n");
+	printf("  remote remove <name>    drop a configured remote\n");
+	printf("  fetch <remote>          copy a local .code remote object store and update refs/remotes/<name>/<branch>\n");
+	printf("  push <remote> <branch>  copy reachable objects, fast-forward only, update the remote branch+HEAD\n");
+	printf("                          a missing remote path is initialized with init --bare first\n");
+	printf("  clone <path> <dir>      clone a local .code repository and materialize its HEAD tree\n");
 	printf("  help                    print this help\n");
 	return 0;
 }
@@ -289,53 +307,40 @@ bool Ccode_vcs::find_index_repo()
 int Ccode_vcs::cmd_init(std::vector<std::string> &args)
 {
 	std::string root;
-	std::string dot;
-	std::string head;
-	std::string index;
+	std::string err;
+	int bare = 0;
+	size_t i;
 
-	if (args.size() > 2)
+	for (i = 1; i < args.size(); ++i)
 	{
-		code_vcs_error("usage: init [dir]");
-		return 1;
+		if (args[i] == "--bare") bare = 1;
+		else if (!args[i].empty() && args[i][0] == '-')
+		{
+			code_vcs_error("unknown option: " + args[i]);
+			return 1;
+		}
+		else if (root.empty()) root = args[i];
+		else
+		{
+			code_vcs_error("usage: init [--bare] [dir]");
+			return 1;
+		}
 	}
-	if (args.size() == 2 && !args[1].empty()) root = args[1];
-	else root = this->cwd;
+	if (root.empty()) root = this->cwd;
 	if (!code_vcs_is_abs(root)) root = code_vcs_join(this->cwd, root);
 	root = code_vcs_normalize(root);
-	if (root.empty() || root.size() > CODE_VCS_MAX_PATH - 32)
+	//the bare skeleton is the same file layout as a work tree repository; --bare only
+	//documents that the directory is meant to stay a remote side without a work tree
+	if (code_vcs_init_bare_repo(root, err) != 0)
 	{
-		code_vcs_error("invalid repository path");
+		code_vcs_error(err);
 		return 1;
-	}
-	dot = code_vcs_join(root, ".code");
-	if (code_vcs_make_dirs(code_vcs_join(dot, "objects")) != 0 ||
-		code_vcs_make_dirs(code_vcs_join(code_vcs_join(dot, "refs"), "heads")) != 0)
-	{
-		code_vcs_error("can not create repository directories under: " + root);
-		return 1;
-	}
-	head = code_vcs_join(dot, "HEAD");
-	if (!code_vcs_file_exists(head))
-	{
-		if (code_vcs_write_file(head, CODE_VCS_HEAD_DEFAULT, strlen(CODE_VCS_HEAD_DEFAULT)) != 0)
-		{
-			code_vcs_error("can not write HEAD: " + head);
-			return 1;
-		}
-	}
-	index = code_vcs_join(dot, "index");
-	if (!code_vcs_file_exists(index))
-	{
-		if (code_vcs_write_file(index, "", 0) != 0)
-		{
-			code_vcs_error("can not write index: " + index);
-			return 1;
-		}
 	}
 	this->repo_root = root;
-	this->repo_dir = dot;
+	this->repo_dir = code_vcs_join(root, ".code");
 	this->sync_repo();
-	printf("vcs_init=ok repo=%s\n", root.c_str());
+	if (bare) printf("vcs_init=ok repo=%s bare=1\n", root.c_str());
+	else printf("vcs_init=ok repo=%s\n", root.c_str());
 	return 0;
 }
 
@@ -1293,6 +1298,29 @@ int Ccode_vcs::cmd_rebase(std::vector<std::string> &args)
 {
 	return this->merge.cmd_rebase(args, *this);
 }
+
+//P118: the local path remote protocol (remote/fetch/push/clone) lives in Ccode_vcs_remote;
+//the command object only delegates, so the existing commands and their guards stay unchanged
+int Ccode_vcs::cmd_remote(std::vector<std::string> &args)
+{
+	return this->remote.cmd_remote(args, *this);
+}
+
+int Ccode_vcs::cmd_fetch(std::vector<std::string> &args)
+{
+	return this->remote.cmd_fetch(args, *this);
+}
+
+int Ccode_vcs::cmd_push(std::vector<std::string> &args)
+{
+	return this->remote.cmd_push(args, *this);
+}
+
+int Ccode_vcs::cmd_clone(std::vector<std::string> &args)
+{
+	return this->remote.cmd_clone(args, *this);
+}
+
 //vcs read-tree [--index <path>]: read a git index (DIRC v2/v3, sha1 or sha256
 //object names) or the native text L1 .code/index and report the entry count;
 //default file is <repo_root>/.git/index, falling back to <repo_root>/.code/index

@@ -8,6 +8,7 @@
 #include "code_vcs_tree.h"
 #include "code_vcs_commit.h"
 #include "code_vcs_merge.h"
+#include "code_vcs_remote.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -100,12 +101,20 @@ namespace n_code_vcs {
 	//oldest first (REBASE_HEAD/REBASE_UPSTREAM/REBASE_TODO/ORIG_HEAD state), moving the
 	//current branch after every pick. commit and checkout are refused while a
 	//cherry-pick or rebase is in progress, exactly like the MERGE_HEAD guard.
+	//P118: the local path remote protocol lives in Ccode_vcs_remote (remote/fetch/push/clone);
+	//a remote is a local .code repository path recorded as remote.<name>.url in
+	//<repo>/.code/config, "init --bare" creates the bare .code skeleton a remote needs, fetch
+	//copies the remote object store and writes refs/remotes/<name>/<branch>, push copies the
+	//commit/tree/blob objects reachable from one local branch (fast-forward only) and clone
+	//creates a new work tree from a local repository. Objects are transported as the raw
+	//native object files and their content address is re-verified, so oids never change.
 	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
 	//100644), zlib object storage, .git interoperability, index-side deletions written by a
-	//CLI command (rm), branch delete/rename, tag delete, remote refs, packed-refs, fsck,
+	//CLI command (rm), branch delete/rename, tag delete, packed-refs, fsck,
 	//rename detection, CRLF conflict markers, MERGE_MODE and interactive rebase
 	//(rebase --onto/--autosquash/--autostash are not supported; rebase replays one linear
-	//first-parent chain and skips no empty commit).
+	//first-parent chain and skips no empty commit). Remote network transport, packfile
+	//negotiation, fetch refspec config, prune and remote tag refs are not implemented.
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -118,6 +127,7 @@ namespace n_code_vcs {
 		Ccode_vcs_tree tree;//tree object + index/work tree materialization worker (P115)
 		Ccode_vcs_commit commit;//commit identity/payload/parent chain worker (P115)
 		Ccode_vcs_merge merge;//three-way merge engine and merge state worker (P116)
+		Ccode_vcs_remote remote;//local path remote protocol worker (P118)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();
@@ -145,6 +155,10 @@ namespace n_code_vcs {
 		int cmd_rebase(std::vector<std::string> &args);
 		int cmd_read_tree(std::vector<std::string> &args);
 		int cmd_ls_files(std::vector<std::string> &args);
+		int cmd_remote(std::vector<std::string> &args);
+		int cmd_fetch(std::vector<std::string> &args);
+		int cmd_push(std::vector<std::string> &args);
+		int cmd_clone(std::vector<std::string> &args);
 		int cmd_help();
 	public://repository helpers
 		bool find_repo();//search cwd and its parents for a .code directory
