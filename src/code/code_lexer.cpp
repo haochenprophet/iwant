@@ -437,10 +437,19 @@ int CcodeLexer::scan_python(char *path, std::vector<CodeToken> &out)
 int CcodeLexer::dump(std::vector<CodeToken> &tokens)
 {
 	size_t i;
+	int counts[11] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 
 	for (i = 0; i < tokens.size(); ++i)
+	{
 		printf("%d:%d %s %s\n", tokens[i].line, tokens[i].col, kind_name(tokens[i].kind), tokens[i].text.c_str());
+		if (tokens[i].kind >= 0 && tokens[i].kind < 11) ++counts[tokens[i].kind];
+	}
 	printf("tokens=%u\n", (unsigned int)tokens.size());
+	printf("token_stats keyword=%d identifier=%d number=%d string=%d operator=%d punct=%d "
+		"comment=%d error=%d indent=%d dedent=%d newline=%d total=%u\n",
+		counts[code_keyword], counts[code_identifier], counts[code_number], counts[code_string],
+		counts[code_operator], counts[code_punct], counts[code_comment], counts[code_error],
+		counts[code_indent], counts[code_dedent], counts[code_newline], (unsigned int)tokens.size());
 	return 0;
 }
 

@@ -752,6 +752,25 @@ Remove-Item $st0, $st1, $stObj -Force -ErrorAction SilentlyContinue
 $r = Run @('gen', $stSrc, $kdb, 'cpp', (Join-Path $env:TEMP 'bad_style.cpp'), '9')
 Check 'gen bad style fails' ($r.Code -eq 1 -and $r.Out -match 'unsupported style') "$($r.Code) $($r.Out)"
 
+$tkSrc = Join-Path $here 'samples\sample.cpp'
+$r = Run @('tokenize', $tkSrc, $kdb)
+Check 'tokenize stats line' ($r.Out -match 'token_stats keyword=') $r.Out
+Check 'tokenize stats no errors' ($r.Out -match 'token_stats .*error=0') $r.Out
+$tk = [regex]::Match($r.Out, 'tokens=(\d+)')
+$st = [regex]::Match($r.Out, 'total=(\d+)')
+Check 'tokenize stats total matches' ($tk.Success -and $st.Success -and $tk.Groups[1].Value -eq $st.Groups[1].Value) $r.Out
+
+$r = Run @('tokenize', (Join-Path $here 'samples\py_good.py'), $pyKdb)
+$kw = [regex]::Match($r.Out, 'token_stats keyword=(\d+)')
+Check 'tokenize stats python keywords' ($kw.Success -and [int]$kw.Groups[1].Value -ge 8) $r.Out
+Check 'tokenize stats python indent' ($r.Out -match 'indent=[1-9]') $r.Out
+
+$badTok = Join-Path $env:TEMP ('tok_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+Set-Content -Path $badTok -Value '@@' -Encoding utf8
+$r = Run @('tokenize', $badTok, $kdb)
+Check 'tokenize stats error count' ($r.Out -match 'token_stats .*error=[1-9]') $r.Out
+Remove-Item $badTok -Force -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
