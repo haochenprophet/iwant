@@ -264,7 +264,7 @@ CREATE TABLE IF NOT EXISTS `source_file` (
 	`parse_status`       VARCHAR(16) NOT NULL DEFAULT 'pending',
 	`updated_at`         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 	PRIMARY KEY (`id`),
-	UNIQUE KEY `uk_source_path` (`project_id`, `path`),
+	UNIQUE KEY `uk_source_path` (`project_id`, `path`(191)) /* MySQL 8 InnoDB: 191*4=764 < 3072-byte index limit */,
 	KEY `idx_source_sha` (`sha256`),
 	CONSTRAINT `fk_sf_project` FOREIGN KEY (`project_id`) REFERENCES `project` (`id`)
 ) ENGINE=InnoDB;

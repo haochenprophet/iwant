@@ -1,12 +1,12 @@
 ---
 name: iwant-code-database
-description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 v2/v3 表设计、可执行 DDL、code 包引擎化方案、16 语言流水线，以及 P0–P103 已落地实现（19 动作/17 命令、双语言 C-like+Python、497/497 断言、capability 34 条；维护冻结）。
+description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 v2/v3 表设计、可执行 DDL、code 包引擎化方案、16 语言流水线，以及 P0–P105 已落地实现（19 动作/17 命令、双语言 C-like+Python、497/497 断言、capability 34 条；维护冻结）。
 ---
 
 # iwant code-database：`code` 库 + `src/code` 包的事实卡与行动规程
 
-> 状态：**P0–P103 已完成并冻结（维护期）**（2026-11-30）；code 包 **497/497** 断言、编译 0 warning；
-> capability **34 条（33 supported / 0 partial / 1 planned）**；工具 **34 个 code 工具 + 5 个 file 工具**；
+> 状态：**P0–P105 已完成并冻结（维护期）**（2026-11-30）；code 包 **498/498** 断言、编译 0 warning；
+> capability **34 条（34 supported / 0 partial / 0 planned）**；工具 **34 个 code 工具 + 5 个 file 工具**；
 > 文档 **`01`–`101`**（P104 后）；file 包 60/12/39 无回归；双语言：C-like（cpp）+ Python 缩进语法闭环。
 > 一页入门见 `doc/code-database/DEVELOPER-GUIDE.md`，冻结归档见 `doc/code-database/100-p103-freeze.md`。
 
@@ -43,7 +43,7 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
 - **help**：数据驱动（`help_text.kdb` + `help_text` 表）**11 主题**；`help` / `help <topic>` / `help all` / `help --json` / `help tools`。
 - **SQL**：11 SQL / 68 表 / 145 语句；`sql_lint`、`sql_schema_check`、`sqlite_sim` 离线执行；真实 MySQL 未连（`mysql_smoke=skipped`）。
 - **批量**：`opt_flow`/`tree_flow`/`tree_batch_profile`（串行子进程）；`tree_flow --query` 联动查询。
-- **门禁**：`build/build_gen` + smoke **497/497** + `tools_check` 动态 **16 项** + `capability_check`/`action_diff`/`doc_links_check`；file 60/12/39。
+- **门禁**：`build/build_gen` + smoke **498/498** + `tools_check` 动态 **16 项** + `capability_check`/`action_diff`/`doc_links_check`；file 60/12/39。
 
 ## 怎么用（标准流程）
 
@@ -58,7 +58,7 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
    Python 源支持 `parse/check/gen py/verify py`；`gen cpp` 对 Python 源明确报错（不做伪跨语言翻译）。
    `gen` 支持可选 `[style 0|1]`；`tokenize` 附 `token_stats`；`scan` 附分类汇总；`check` 附 `sem_stats`；
    `tree` 可输出 JSON；`opt` 读 `CODE_OPT_RANGE`；`help` 走 `help_text.kdb`（`CODE_HELP_FILE` 可覆盖）。
-7. **验收**：编译 0 warning；`smoke.ps1` **497/497**；`build_gen.ps1` 生成表变体；`tools_check.py` 16 项全绿；旧生成行为不回归。
+7. **验收**：编译 0 warning；`smoke.ps1` **498/498**；`build_gen.ps1` 生成表变体；`tools_check.py` 16 项全绿；旧生成行为不回归。
 
 常用环境变量：`CODE_KDB`、`CODE_CC`、`CODE_PY`、`CODE_INC`、`CODE_HELP_FILE`、`CODE_LANG_PROFILE`、
 `CODE_OPT_RANGE`、`CODE_OPT_RULES`、`CODE_TREE_FIND_MAX`、`CODE_TREE_FIND_JSON`。
@@ -104,7 +104,7 @@ cmd /c "doc\file\file-class\demo\test_file.bat nopause"     # 39/39
 mysql -uroot -p < doc/code-database/code_v2.sql
 ```
 
-## 当前命令（17 条，P0–P103）
+## 当前命令（17 条，P0–P105）
 
 `lang` `tokenize` `parse` `store` `check` `ir` `gen` `verify` `debug` `selfhost` `repair`
 `actiongen` `scan` `opt` `tree` `tree_find` + `help`（`help <topic>` / `help all` / `help --json` / `help tools`）。
@@ -143,7 +143,7 @@ mysql -uroot -p < doc/code-database/code_v2.sql
 | 总览 | `doc/code-database/README.md` |
 | 开发者手册 | `doc/code-database/DEVELOPER-GUIDE.md` |
 | CLI 速查 | `doc/code-database/52-cli-cheatsheet.md` |
-| 实现日志/阶段文档 | `doc/code-database/07`–`100`（P0–P103 按阶段查阅） |
+| 实现日志/阶段文档 | `doc/code-database/07`–`100`（P0–P105 按阶段查阅） |
 | 交付归档 / 冻结 | `39-p37-delivery-archive.md`、`95-p98-archive-close.md`、`97-p100-milestone.md`、`100-p103-freeze.md`、`101-p104-delivery-close.md` |
 | 现状审计 | `doc/code-database/01-audit-and-vision.md` |
 | DB 设计 | `02-database-design.md`、`code_v2.sql`、`code_v2_migrate.sql` |

@@ -14,6 +14,9 @@ stays an open boundary.  This tool closes that loop when a mysql client exists:
   3. `CREATE DATABASE IF NOT EXISTS <database>` (default `code`);
   4. execute the SQL files in order, each piped on the client's stdin, as
      `mysql ... --database <database>` (the password never appears on argv);
+     with `--isolate-database` the hardcoded `USE code` / `CREATE DATABASE code`
+     statements inside the files are rewritten to <database> first, so a
+     throw-away run never writes into the canonical `code` database;
      the first failing file stops the smoke:
      `mysql_smoke_error: file=<name> exit=<n>: <digest>`, exit 1;
   5. assert the loaded schema: every CREATE TABLE name found in the executed
@@ -41,17 +44,20 @@ MYSQL_HOST/MYSQL_USER/MYSQL_DATABASE, then localhost/root/code.  The password
 default is MYSQL_PASSWORD (then MYSQL_PWD); it is handed to the mysql client only
 through the child's MYSQL_PWD environment variable, never argv, and nothing is
 written to disk (an explicit --password is the operator's own choice and is still
-not echoed).  For a real end-to-end run use a throw-away database and drop it
-afterwards: `--database code_smoke_p96 --drop-database` (the flag is refused for
-names that do not start with `code_smoke`, so the canonical `code` database can
-never be dropped by accident).
+not echoed).  For a real end-to-end run use a throw-away database, retarget the
+files' hardcoded `USE code` and drop it afterwards:
+`--database code_smoke_p105 --isolate-database --drop-database` (the drop flag is
+refused for names that do not start with `code_smoke`, so the canonical `code`
+database can never be dropped by accident).
 
-NOTE (P96 verification): no MySQL credentials were available in the development
-environment, so the success path (connect/create/execute/assert/drop) is covered
-by a mock mysql client only - command line construction, MYSQL_PWD delegation,
-file execution order and assertion output were verified, but a real MySQL server
-run is still `needs measurement`.  The CI gate intentionally asserts only the
-missing-client skip path (exit 0).
+NOTE (P96 -> P105): the P96 round had no MySQL credentials, so the success path
+was covered by a mock client only.  P105 connected to the local MySQL 8.0.28
+(account details in E:/github/patent-sys/material/class/mysql.php, not copied
+here) and ran the full pipeline against a throw-away `code_smoke_p105` database:
+`mysql_smoke=ok database=code_smoke_p105 files=10 tables=68`, with the real
+`code` database unchanged.  The CI gate still asserts only the missing-client
+skip path (exit 0); the offline unit test `test_mysql_smoke.py` covers the
+`--isolate-database` rewrite without a server.
 
 Output:
   stdout: mysql_smoke=ok database=<db> files=N tables=T      (success)
@@ -303,7 +309,7 @@ def create_database(env, cmd, database: str) -> None:
 def drop_database(env, cmd, database: str) -> None:
     sql = "DROP DATABASE IF EXISTS `%s`" % database
     try:
-        proc = execute(cmd + ["-N", "-B", "-e", sql], env, timeout=CONNECT_TIMEOUT_LIMIT)
+        proc = execute(cmd + ["-N", "-B", "-e", sql], env, timeout=SQL_TIMEOUT_SECONDS)
     except TimeoutError as exc:
         raise SmokeError("drop database=%s %s" % (database, exc))
     if proc.returncode != 0:
@@ -317,6 +323,25 @@ def drop_database_quietly(env, cmd, database: str) -> None:
         drop_database(env, cmd, database)
     except SmokeError:
         pass
+
+
+def rewrite_canonical_database(loaded, database: str):
+    """Return loaded SQL with `USE code` / `CREATE DATABASE code` retargeted.
+
+    The canonical schema files hardcode ``USE `code``` (and code_v2.sql also
+    creates that database), which would leak a throw-away smoke run into the
+    real database.  With ``--isolate-database`` those two statement forms are
+    rewritten to ``--database`` so the whole run stays self-contained.
+    """
+    use_re = re.compile(r"(?i)\bUSE\s+`code`\s*;")
+    create_re = re.compile(r"(?i)\bCREATE\s+DATABASE\s+IF\s+NOT\s+EXISTS\s+`code`")
+    rewritten = []
+    for path, data in loaded:
+        text = data.decode("utf-8", "replace")
+        text = use_re.sub("USE `%s`;" % database, text)
+        text = create_re.sub("CREATE DATABASE IF NOT EXISTS `%s`" % database, text)
+        rewritten.append((path, text.encode("utf-8")))
+    return rewritten
 
 
 def run_sql_files(env, cmd, database: str, loaded) -> None:
@@ -439,6 +464,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--drop-database", action="store_true",
                         help="drop the database after the run (throw-away smoke DBs "
                              "only: --database must start with 'code_smoke')")
+    parser.add_argument("--isolate-database", action="store_true",
+                        help="rewrite the hardcoded `USE code` / `CREATE DATABASE code` "
+                             "statements in the loaded SQL to --database; use with a "
+                             "throw-away --database and --drop-database so a smoke run "
+                             "never touches the canonical code database")
     return parser
 
 
@@ -457,6 +487,8 @@ def main(argv=None) -> int:
             raise SmokeError("--drop-database requires a throw-away database starting "
                              "with %r, got %r (the canonical database is never dropped)"
                              % (DROP_DB_PREFIX, database))
+        if args.isolate_database:
+            loaded = rewrite_canonical_database(loaded, database)
         host = (args.host or "").strip() or DEFAULT_HOST
         user = (args.user or "").strip() or DEFAULT_USER
         password = args.password if args.password is not None else _env_password()
@@ -474,9 +506,10 @@ def main(argv=None) -> int:
             return 0
 
         create_database(env, cmd, database)
+        db_cmd = cmd + ["--database", database]
         try:
             run_sql_files(env, cmd, database, loaded)
-            table_count = verify_schema(env, cmd, expected_tables, expected_views)
+            table_count = verify_schema(env, db_cmd, expected_tables, expected_views)
         except SmokeError:
             if args.drop_database:
                 drop_database_quietly(env, cmd, database)

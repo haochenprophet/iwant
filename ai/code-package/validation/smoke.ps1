@@ -1251,6 +1251,8 @@ $r = Run @('tree', $typedefSrc, $kdb, 'cpp', $typedefJson)
 & python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); assert d['schema']=='code_tree/1'; assert any(n['kind']=='Type' for n in d['nodes'])" $typedefJson 2>&1 | Out-Null
 Check 'tree typedef kind' ($r.Code -eq 0 -and $LASTEXITCODE -eq 0) "$($r.Code)"
 Remove-Item $typedefJson -Force -ErrorAction SilentlyContinue
+& python (Join-Path $repoRoot 'ai\code-package\tools\test_mysql_smoke.py') 2>&1 | Out-Null
+Check 'mysql smoke isolate rewrite' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
