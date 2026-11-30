@@ -27,6 +27,7 @@ namespace n_code_parser {
 		CodeNode root;
 		size_t pos;
 		int errors;
+		std::string cur_class;//P83: enclosing class name, for constructor/destructor member detection
 	public:
 		CcodeParser();
 		~CcodeParser();
@@ -41,6 +42,8 @@ namespace n_code_parser {
 		size_t my_size() { return sizeof(CcodeParser); }
 	private:
 		const CodeToken *peek();
+		const CodeToken *peek_n(size_t n);
+		int is_ctor_or_dtor();
 		int accept_punct(const char *text);
 		int accept_word(const char *text);
 		int is_type_word(const char *text);
@@ -50,11 +53,12 @@ namespace n_code_parser {
 		void skip_comments();
 		CodeNode parse_statement();
 		CodeNode parse_class();
+		CodeNode parse_ctor_dtor();
 		CodeNode parse_block();
 		CodeNode parse_expression(int min_prec);
 		CodeNode parse_primary();
 		CodeNode parse_postfix(CodeNode base);
-		int parse_function(CodeNode &n);
+		int parse_function(CodeNode &n, int is_ctor);
 		int precedence_of(const std::string &op);
 		int is_right_assoc(const std::string &op);
 		void dump_node(CodeNode &n, int depth);

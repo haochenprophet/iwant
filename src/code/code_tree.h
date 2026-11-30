@@ -11,7 +11,7 @@ namespace n_code_tree {
 	//One element of the unified code tree (language independent).
 	struct CodeTreeItem
 	{
-		std::string kind;   //Module/Class/Struct/Interface/Enum/Namespace/Function/Variable/Parameter/Control/Comment/Import/Block/Decorator
+		std::string kind;   //Module/Class/Struct/Interface/Enum/Namespace/Function/Constructor/Destructor/Variable/Parameter/Control/Comment/Import/Block/Decorator
 		std::string name;
 		std::string type;   //declared type / keyword that created the item
 		std::string value;  //signature / initializer summary

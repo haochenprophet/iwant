@@ -17,6 +17,7 @@ int CcodeParser::my_init(void *p)
 	this->alias = "code_parser";
 	this->pos = 0;
 	this->errors = 0;
+	this->cur_class.clear();
 	return 0;
 }
 
@@ -254,7 +255,7 @@ CodeNode CcodeParser::parse_statement()
 			n.value = t->text + " " + this->tokens[this->pos + 1].text;
 			this->mark(n);
 			this->pos += 2;
-			if (0 != this->parse_function(n)) { n.kind = "Error"; return n; }
+			if (0 != this->parse_function(n, 0)) { n.kind = "Error"; return n; }
 			return n;
 		}
 		CodeNode decl;
@@ -309,6 +310,7 @@ CodeNode CcodeParser::parse_class()
 {
 	CodeNode n;
 	const CodeToken *t = this->peek();
+	std::string outer_class = this->cur_class;
 
 	if (!t) { n.kind = "Empty"; return n; }
 	n.kind = "ClassDecl";
@@ -316,10 +318,12 @@ CodeNode CcodeParser::parse_class()
 	this->mark(n);
 	++this->pos;
 	//optional class name: "class Demo"
+	this->cur_class.clear();
 	if (this->peek() && this->peek()->kind == code_identifier)
 	{
 		n.value += " ";
 		n.value += this->peek()->text;
+		this->cur_class = this->peek()->text;//P83: ctor/dtor member detection context
 		++this->pos;
 	}
 	//optional base list ": public Base, ...": skip it up to the class body
@@ -334,6 +338,7 @@ CodeNode CcodeParser::parse_class()
 	if (!this->accept_punct("{"))
 	{
 		this->error("expected '{' after class declaration");
+		this->cur_class = outer_class;
 		n.kind = "Error";
 		return n;
 	}
@@ -361,6 +366,11 @@ CodeNode CcodeParser::parse_class()
 		{
 			++this->pos;//empty member declaration
 		}
+		else if (this->is_ctor_or_dtor())
+		{
+			//P83: constructor/destructor member declaration or definition
+			n.kids.push_back(this->parse_ctor_dtor());
+		}
 		else
 		{
 			n.kids.push_back(this->parse_statement());
@@ -372,8 +382,81 @@ CodeNode CcodeParser::parse_class()
 		}
 		if (this->errors > 20) break;
 	}
-	if (!this->accept_punct("}")) { this->error("expected '}' after class body"); n.kind = "Error"; return n; }
+	if (!this->accept_punct("}"))
+	{
+		this->error("expected '}' after class body");
+		this->cur_class = outer_class;
+		n.kind = "Error";
+		return n;
+	}
 	this->accept_punct(";");
+	this->cur_class = outer_class;
+	return n;
+}
+
+//P83: lookahead over the token stream that, like peek(), steps over comment
+//tokens: n = 0 is the token peek() returns, n = 1 the one after it.
+const CodeToken *CcodeParser::peek_n(size_t n)
+{
+	size_t i = this->pos;
+
+	while (i < this->tokens.size())
+	{
+		if (this->tokens[i].kind == code_comment) { ++i; continue; }
+		if (n == 0) return &this->tokens[i];
+		--n;
+		++i;
+	}
+	return nullptr;
+}
+
+//P83: inside a class body "~ <class> (" starts a destructor and "<class> ("
+//a constructor; the names must match the enclosing class. '~' is matched by
+//text because the lexer may report it as operator or punct.
+int CcodeParser::is_ctor_or_dtor()
+{
+	const CodeToken *t0 = this->peek();
+	const CodeToken *t1;
+	const CodeToken *t2;
+
+	if (this->cur_class.empty() || !t0) return 0;
+	if ((t0->kind == code_operator || t0->kind == code_punct) && 0 == t0->text.compare("~"))
+	{
+		t1 = this->peek_n(1);
+		t2 = this->peek_n(2);
+		return t1 && (t1->kind == code_identifier || t1->kind == code_keyword) &&
+			0 == t1->text.compare(this->cur_class) &&
+			t2 && t2->kind == code_punct && 0 == t2->text.compare("(");
+	}
+	if ((t0->kind == code_identifier || t0->kind == code_keyword) && 0 == t0->text.compare(this->cur_class))
+	{
+		t1 = this->peek_n(1);
+		return t1 && t1->kind == code_punct && 0 == t1->text.compare("(");
+	}
+	return 0;
+}
+
+//P83: constructor/destructor member: kind Constructor/Destructor, value = class
+//name ("~Class" for the destructor). Parameters and an optional body are parsed
+//by parse_function() like any other function.
+CodeNode CcodeParser::parse_ctor_dtor()
+{
+	CodeNode n;
+	const CodeToken *t = this->peek();
+	int is_dtor = 0;
+
+	if (t && (t->kind == code_operator || t->kind == code_punct) && 0 == t->text.compare("~")) is_dtor = 1;
+	this->mark(n);
+	n.kind = is_dtor ? "Destructor" : "Constructor";
+	if (is_dtor)
+	{
+		n.value = "~";
+		n.value += this->cur_class;
+	}
+	else n.value = this->cur_class;
+	if (is_dtor) ++this->pos;//'~'
+	if (this->peek()) ++this->pos;//class name (comment tokens are skipped by peek)
+	if (0 != this->parse_function(n, 1)) { n.kind = "Error"; return n; }
 	return n;
 }
 
@@ -454,7 +537,7 @@ CodeNode CcodeParser::parse_postfix(CodeNode base)
 	return base;
 }
 
-int CcodeParser::parse_function(CodeNode &n)
+int CcodeParser::parse_function(CodeNode &n, int is_ctor)
 {
 	if (!this->accept_punct("(")) { this->error("expected '(' in function"); return -1; }
 	if (!this->accept_punct(")"))
@@ -482,6 +565,26 @@ int CcodeParser::parse_function(CodeNode &n)
 			break;
 		}
 		if (this->expect_punct(")", "expected ')' after parameters") < 0) return -1;
+	}
+	//P83: constructor initializer list ": a(1), b(2)": skip the tokens between
+	//the parameter ')' and the body '{' or the terminating ';' (member
+	//initializers are not modeled in the AST).
+	if (is_ctor && this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare(":"))
+	{
+		while (this->peek())
+		{
+			const CodeToken *p = this->peek();
+			if (p->kind == code_punct &&
+				(0 == p->text.compare("{") || 0 == p->text.compare(";") || 0 == p->text.compare("}"))) break;
+			++this->pos;
+		}
+	}
+	//P83: declaration-only function/member prototype has no Block child;
+	//definitions keep parsing the body exactly as before.
+	if (this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare(";"))
+	{
+		++this->pos;
+		return 0;
 	}
 	n.kids.push_back(this->parse_block());
 	return 0;
@@ -568,6 +671,7 @@ int CcodeParser::parse_tokens(std::vector<CodeToken> &toks)
 	this->tokens = toks;
 	this->pos = 0;
 	this->errors = 0;
+	this->cur_class.clear();//P83: no enclosing class at the start of a parse
 	if (0 == this->knowledge.language.compare("py") || 0 == this->knowledge.language.compare("python"))
 		return this->parse_python();
 	this->root.kind = "Program";

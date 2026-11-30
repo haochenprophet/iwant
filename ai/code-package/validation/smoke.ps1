@@ -1064,6 +1064,12 @@ Check 'opt run sql values' ($optRunText -match "'optimize.cpp'" -and $optRunText
 & python (Join-Path $repoRoot 'ai\code-package\tools\opt_run_check.py') 2>&1 | Out-Null
 Check 'opt run check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Remove-Item $optRunSql -Force -ErrorAction SilentlyContinue
+$r = Run @('parse', (Join-Path $here 'samples\class_members.cpp'), $kdb)
+Check 'parse class members' ($r.Code -eq 0 -and $r.Out -match 'errors=0' -and ([regex]::Matches($r.Out,'Constructor')).Count -ge 1 -and ([regex]::Matches($r.Out,'Destructor')).Count -ge 1) "$($r.Code) $($r.Out)"
+Check 'parse class members decl' ($r.Out -match 'FunctionDecl int get') $r.Out
+$r = Run @('tree', (Join-Path $here 'samples\tree_ctor.cpp'), $kdb)
+Check 'tree constructor' ($r.Code -eq 0 -and $r.Out -match 'Constructor Widget') "$($r.Code) $($r.Out)"
+Check 'tree destructor' ($r.Out -match 'Destructor ~Widget') $r.Out
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

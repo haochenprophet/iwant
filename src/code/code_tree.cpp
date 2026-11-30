@@ -596,7 +596,7 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 					continue;
 				}
 			}
-			//identifier '(' inside a class-like scope: JS/TS method (constructor/add)
+			//identifier '(' inside a class-like scope: method / constructor / destructor
 			if (j < toks.size() && toks[j].kind == code_identifier && j + 1 < toks.size() &&
 				toks[j + 1].kind == code_punct && 0 == toks[j + 1].text.compare("("))
 			{
@@ -604,7 +604,21 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 				if (pk == "Class" || pk == "Struct" || pk == "Interface" || pk == "Trait" ||
 					pk == "Impl" || pk == "Type" || pk == "Enum")
 				{
-					int fn = this->add_item(scope.back(), "Function", toks[j].text, "", "", toks[j].line, toks[j].col);
+					std::string kind = "Function";
+					std::string name = toks[j].text;
+					std::string owner = this->items[(size_t)scope.back()].name;
+					size_t prev = j;
+
+					while (prev > 0 && toks[prev - 1].kind == code_comment) --prev;
+					if (prev > 0 && (toks[prev - 1].kind == code_operator ||
+						toks[prev - 1].kind == code_punct) && 0 == toks[prev - 1].text.compare("~"))
+					{
+						kind = "Destructor";
+						name = "~" + name;
+					}
+					else if (!owner.empty() && 0 == name.compare(owner))
+						kind = "Constructor";
+					int fn = this->add_item(scope.back(), kind.c_str(), name, "", "", toks[j].line, toks[j].col);
 					size_t k = (size_t)this->parse_params(fn, toks, j + 1, p);
 					pending = fn;
 					i = (k > 0) ? k - 1 : j;
@@ -1183,7 +1197,7 @@ int Ccode_tree::help()
 	printf("  name         node name; exact match first, then substring (optional)\n");
 	printf("[node kinds]\n");
 	printf("  Module Class Struct Interface Enum Trait Impl Type Namespace\n");
-	printf("  Function Variable Parameter Control Comment Import Block Decorator\n");
+	printf("  Function Constructor Destructor Variable Parameter Control Comment Import Block Decorator\n");
 	printf("[examples]\n");
 	printf("  code_cli.exe tree samples\\tree_sample.cpp knowledge\\cpp.kdb\n");
 	printf("  code_cli.exe tree samples\\tree_sample.py knowledge\\py.kdb python out.json\n");
