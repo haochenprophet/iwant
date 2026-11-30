@@ -706,6 +706,37 @@ static bool code_vcs_path_split(const std::string &path, std::vector<std::string
 	return true;
 }
 
+//the repository directory itself is never checked out (a hand-crafted tree may contain it)
+static bool code_vcs_is_repo_internal_path(const std::string &path)
+{
+	return path == ".code" || (path.size() > 6 && path.compare(0, 6, ".code/") == 0);
+}
+
+//a tree-entry path is only safe for checkout when it splits into valid components and does
+//not smuggle a native separator into a name (tree names are raw bytes; '/' was already
+//rejected by flatten_tree, a backslash matters on Windows)
+static bool code_vcs_is_safe_worktree_path(const std::string &path)
+{
+	std::vector<std::string> parts;
+	size_t i;
+
+	if (!code_vcs_path_split(path, parts)) return false;
+	for (i = 0; i < path.size(); ++i)
+	{
+		char c = path[i];
+
+		if (c == '/') continue;//the work tree relative separator itself is expected
+		if (code_vcs_is_sep(c)) return false;//e.g. '\\' on Windows smuggled into a name
+	}
+	return true;
+}
+
+//paths checkout never materializes nor deletes: repository internals and unsafe tree names
+static bool code_vcs_is_checkout_skipped_path(const std::string &path)
+{
+	return code_vcs_is_repo_internal_path(path) || !code_vcs_is_safe_worktree_path(path);
+}
+
 //split raw payload bytes into lines (a trailing '\n' does not create an empty last line)
 static void code_vcs_split_lines(const std::vector<unsigned char> &data, std::vector<std::string> &lines)
 {
@@ -832,6 +863,14 @@ static bool code_vcs_is_valid_ref_name(const std::string &name)
 	}
 	if (name.size() >= 5 && name.compare(name.size() - 5, 5, ".lock") == 0) return false;
 	return true;
+}
+
+//a branch/tag short name under <prefix> ("refs/heads/" or "refs/tags/"); HEAD is reserved
+static bool code_vcs_is_valid_short_ref_name(const std::string &prefix, const std::string &name)
+{
+	if (name.empty() || name == "HEAD") return false;
+	if (name.size() > CODE_VCS_MAX_REF - prefix.size() - 2) return false;
+	return code_vcs_is_valid_ref_name(prefix + name);
 }
 
 static bool code_vcs_is_valid_tz(const std::string &tz)
@@ -993,6 +1032,9 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "log") ret = this->cmd_log(args);
 		else if (cmd == "diff") ret = this->cmd_diff(args);
 		else if (cmd == "rev-list") ret = this->cmd_rev_list(args);
+		else if (cmd == "branch") ret = this->cmd_branch(args);
+		else if (cmd == "tag") ret = this->cmd_tag(args);
+		else if (cmd == "checkout") ret = this->cmd_checkout(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
 		else
 		{
@@ -1021,6 +1063,9 @@ int Ccode_vcs::cmd_help()
 	printf("  write-tree              build and write tree objects from the index\n");
 	printf("  commit -m <msg> [-a]    write-tree + commit object + update refs/heads/master\n");
 	printf("  log                     walk the commit history from HEAD\n");
+	printf("  branch [<name> [<rev>]] list branches, or create refs/heads/<name> at <rev> (default HEAD)\n");
+	printf("  tag [<name> [<rev>]] [-m <msg>]  list tags, or create a lightweight/annotated tag\n");
+	printf("  checkout <branch|commit> switch branch or detach HEAD, overwrite the work tree\n");
 	printf("  help                    print this help\n");
 	return 0;
 }
@@ -1731,6 +1776,184 @@ int Ccode_vcs::update_ref_atomic(const std::string &ref_name, const std::string 
 		return 1;
 	}
 	return 0;
+}
+
+//refs/*: existence test that never follows a leftover ".lock" file
+bool Ccode_vcs::ref_exists(const std::string &ref_name)
+{
+	if (!code_vcs_is_valid_ref_name(ref_name)) return false;
+	return code_vcs_file_exists(code_vcs_join(this->repo_dir, ref_name));
+}
+
+//create a ref that must not exist yet: validate, then exclusive "<ref>.lock" + rename
+//(a leftover lock or a concurrent creator is a hard error, never silently overwritten)
+int Ccode_vcs::create_ref_locked(const std::string &ref_name, const std::string &sha)
+{
+	std::string path;
+	std::string parent;
+
+	if (!code_vcs_is_sha(sha))
+	{
+		code_vcs_error("invalid ref value: " + sha);
+		return 1;
+	}
+	if (!code_vcs_is_valid_ref_name(ref_name))
+	{
+		code_vcs_error("invalid ref name: " + ref_name);
+		return 1;
+	}
+	path = code_vcs_join(this->repo_dir, ref_name);
+	parent = code_vcs_parent(path);
+	if (!parent.empty() && code_vcs_make_dirs(parent) != 0)
+	{
+		code_vcs_error("can not create ref directory: " + parent);
+		return 1;
+	}
+	return code_vcs_write_file_locked(path, sha + "\n");
+}
+
+//HEAD is not a normal ref: symbolic text "ref: refs/heads/<name>" or a detached oid line
+int Ccode_vcs::write_head_atomic(const std::string &text)
+{
+	return code_vcs_write_file_locked(code_vcs_join(this->repo_dir, "HEAD"), text);
+}
+
+//resolve a revision that must name a commit; an empty rev means HEAD (unborn => no commits yet)
+int Ccode_vcs::resolve_commit(const std::string &rev, std::string &oid)
+{
+	std::string use = rev.empty() ? std::string("HEAD") : rev;
+	std::string type;
+	std::vector<unsigned char> payload;
+	code_vcs_commit commit;
+
+	oid.clear();
+	if (use == "HEAD")
+	{
+		std::string head_ref;
+		std::string head_sha;
+		int ret = this->read_head(head_ref, head_sha);
+
+		if (ret < 0) return 1;
+		if (head_sha.empty())
+		{
+			code_vcs_error("no commits yet");
+			return 1;
+		}
+		oid = head_sha;
+	}
+	else if (this->resolve_rev(use, oid) != 0)
+	{
+		code_vcs_error("unknown revision: " + use);
+		return 1;
+	}
+	if (!code_vcs_file_exists(this->object_path(oid)))
+	{
+		code_vcs_error("unknown revision: " + use);
+		return 1;
+	}
+	if (this->read_object_any(oid, type, payload) != 0) return 1;
+	if (type != "commit")
+	{
+		code_vcs_error("not a commit: " + oid);
+		return 1;
+	}
+	return this->parse_commit(oid, payload, commit);
+}
+
+//list refs under "<repo>/.code/<prefix>" ("refs/heads" or "refs/tags"): full name => lower oid
+int Ccode_vcs::list_refs(const std::string &prefix, std::map<std::string, std::string> &refs)
+{
+	std::string dir = code_vcs_join(this->repo_dir, prefix);
+
+	refs.clear();
+	if (!code_vcs_dir_exists(dir)) return 0;//no branch/tag yet is not an error
+	return this->walk_refs(dir, prefix, refs, 0);
+}
+
+int Ccode_vcs::walk_refs(const std::string &dir, const std::string &prefix,
+	std::map<std::string, std::string> &refs, int depth)
+{
+	std::vector<std::string> names;
+	std::vector<int> is_dir;
+	size_t i;
+
+	if (depth > CODE_VCS_MAX_DEPTH)
+	{
+		code_vcs_warn("ref directory too deep, skipped: " + dir);
+		return 0;
+	}
+	if (code_vcs_list_dir(dir, names, is_dir) != 0)
+	{
+		if (depth == 0)
+		{
+			code_vcs_error("can not open ref directory: " + dir);
+			return 1;
+		}
+		code_vcs_warn("can not open ref directory: " + dir);
+		return 0;
+	}
+	for (i = 0; i < names.size(); ++i)
+	{
+		std::string ref_name = prefix + "/" + names[i];
+		std::string full = code_vcs_join(dir, names[i]);
+		std::string text;
+		std::string sha;
+
+		if (names[i].size() >= 5 && names[i].compare(names[i].size() - 5, 5, ".lock") == 0) continue;
+		if (is_dir[i])
+		{
+			if (this->walk_refs(full, ref_name, refs, depth + 1) != 0) return 1;
+			continue;
+		}
+		if (!code_vcs_is_valid_ref_name(ref_name))
+		{
+			code_vcs_warn("invalid ref name, skipped: " + ref_name);
+			continue;
+		}
+		if (this->read_text(full, text, CODE_VCS_MAX_REF) != 0)
+		{
+			code_vcs_warn("can not read ref, skipped: " + ref_name);
+			continue;
+		}
+		code_vcs_trim(text);
+		if (!code_vcs_is_sha(text))
+		{
+			code_vcs_warn("invalid ref value, skipped: " + ref_name);
+			continue;
+		}
+		refs[ref_name] = code_vcs_lower(text);
+	}
+	return 0;
+}
+
+//follow the "object <oid>" header of tag objects until a non-tag object is reached
+int Ccode_vcs::peel_tag(const std::string &oid, std::string &peeled)
+{
+	std::string current = oid;
+	int depth = 0;
+
+	peeled.clear();
+	while (depth++ < 32)
+	{
+		std::string type;
+		std::vector<unsigned char> payload;
+		std::string text;
+		size_t end;
+
+		if (this->read_object_any(current, type, payload) != 0) return 1;
+		if (type != "tag")
+		{
+			peeled = current;
+			return 0;
+		}
+		if (!payload.empty()) text.assign((const char *)&payload[0], payload.size());
+		if (text.compare(0, 7, "object ") != 0) return 1;
+		end = text.find('\n', 7);
+		if (end == std::string::npos) end = text.size();
+		current = code_vcs_lower(text.substr(7, end - 7));
+		if (!code_vcs_is_sha(current)) return 1;
+	}
+	return 1;
 }
 
 int Ccode_vcs::cmd_rev_parse(std::vector<std::string> &args)
@@ -3051,6 +3274,441 @@ int Ccode_vcs::cmd_rev_list(std::vector<std::string> &args)
 		sha = commit.parents[0];//first parent only, same as log
 	}
 	printf("vcs_rev_list=ok commits=%llu\n", commits);
+	return 0;
+}
+
+//vcs branch [<name> [<rev>]]: no name lists refs/heads (current branch gets a " *" suffix);
+//a name creates refs/heads/<name> at <rev> (default HEAD) through ref lock file + rename
+int Ccode_vcs::cmd_branch(std::vector<std::string> &args)
+{
+	std::string name;
+	std::string rev;
+	std::string ref_name;
+	std::string oid;
+	std::string head_ref;
+	std::string head_sha;
+	size_t i;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		const std::string &a = args[i];
+
+		if (!a.empty() && a[0] == '-')
+		{
+			code_vcs_error("unknown option: " + a);
+			return 1;
+		}
+		if (name.empty()) name = a;
+		else if (rev.empty()) rev = a;
+		else
+		{
+			code_vcs_error("usage: branch [<name> [<rev>]]");
+			return 1;
+		}
+	}
+	if (!this->find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (name.empty())
+	{
+		std::map<std::string, std::string> refs;
+		std::map<std::string, std::string>::const_iterator it;
+		unsigned int branches = 0;
+
+		if (this->read_head(head_ref, head_sha) < 0) return 1;
+		if (this->list_refs("refs/heads", refs) != 0) return 1;
+		for (it = refs.begin(); it != refs.end(); ++it)
+		{
+			std::string short_name = it->first.substr(strlen("refs/heads/"));
+			const char *marker = (!head_ref.empty() && head_ref == it->first) ? " *" : "";
+
+			printf("vcs_branch_line %s %s%s\n", short_name.c_str(), it->second.c_str(), marker);
+			++branches;
+		}
+		printf("vcs_branch=ok branches=%u\n", branches);
+		return 0;
+	}
+	if (!code_vcs_is_valid_short_ref_name("refs/heads/", name))
+	{
+		code_vcs_error("invalid branch name: " + name);
+		return 1;
+	}
+	if (this->resolve_commit(rev, oid) != 0) return 1;
+	ref_name = "refs/heads/" + name;
+	if (this->ref_exists(ref_name))
+	{
+		code_vcs_error("branch already exists: " + name);
+		return 1;
+	}
+	if (this->create_ref_locked(ref_name, oid) != 0) return 1;
+	printf("vcs_branch=ok name=%s sha=%s\n", name.c_str(), oid.c_str());
+	return 0;
+}
+
+//vcs tag [<name> [<rev>]] [-m <msg>]: no name lists refs/tags (annotated tags are peeled);
+//-m writes a git-format "tag" object, otherwise the ref points at the commit directly
+int Ccode_vcs::cmd_tag(std::vector<std::string> &args)
+{
+	std::string name;
+	std::string rev;
+	std::string message;
+	std::string ref_name;
+	std::string oid;
+	bool have_message = false;
+	size_t i;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		const std::string &a = args[i];
+
+		if (a == "-m" || a == "--message")
+		{
+			if (i + 1 >= args.size())
+			{
+				code_vcs_error("usage: tag [<name> [<rev>]] [-m <message>]");
+				return 1;
+			}
+			message = args[++i];
+			have_message = true;
+		}
+		else if (!a.empty() && a[0] == '-')
+		{
+			code_vcs_error("unknown option: " + a);
+			return 1;
+		}
+		else if (name.empty()) name = a;
+		else if (rev.empty()) rev = a;
+		else
+		{
+			code_vcs_error("usage: tag [<name> [<rev>]] [-m <message>]");
+			return 1;
+		}
+	}
+	if (!this->find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (name.empty())
+	{
+		std::map<std::string, std::string> refs;
+		std::map<std::string, std::string>::const_iterator it;
+		unsigned int tags = 0;
+
+		if (have_message)
+		{
+			code_vcs_error("usage: tag [<name> [<rev>]] [-m <message>]");
+			return 1;
+		}
+		if (this->list_refs("refs/tags", refs) != 0) return 1;
+		for (it = refs.begin(); it != refs.end(); ++it)
+		{
+			std::string short_name = it->first.substr(strlen("refs/tags/"));
+			std::string peeled;
+
+			if (this->peel_tag(it->second, peeled) != 0)
+			{
+				code_vcs_error("can not peel tag: " + short_name);
+				return 1;
+			}
+			printf("vcs_tag_line %s %s\n", short_name.c_str(), peeled.c_str());
+			++tags;
+		}
+		printf("vcs_tag=ok tags=%u\n", tags);
+		return 0;
+	}
+	if (!code_vcs_is_valid_short_ref_name("refs/tags/", name))
+	{
+		code_vcs_error("invalid tag name: " + name);
+		return 1;
+	}
+	if (this->resolve_commit(rev, oid) != 0) return 1;
+	ref_name = "refs/tags/" + name;
+	if (this->ref_exists(ref_name))
+	{
+		code_vcs_error("tag already exists: " + name);
+		return 1;
+	}
+	if (!have_message)
+	{
+		if (this->create_ref_locked(ref_name, oid) != 0) return 1;
+		printf("vcs_tag=ok name=%s sha=%s\n", name.c_str(), oid.c_str());
+		return 0;
+	}
+	{
+		std::string tag_oid;
+		std::string text;
+		std::string ident_text;
+		std::vector<unsigned char> payload;
+		code_vcs_ident ident;
+
+		if (message.size() > CODE_VCS_MAX_MESSAGE)
+		{
+			code_vcs_error("tag message too long (max 1 MiB)");
+			return 1;
+		}
+		code_vcs_strip_trailing_newlines(message);
+		if (this->read_ident("", "", ident) != 0) return 1;
+		ident_text = code_vcs_ident_text(ident);
+		//git tag object payload: object/type/tag/tagger headers, blank line, message + '\n'
+		//(an empty message ends at the blank line, which is what git writes as well)
+		text = "object " + oid + "\n" + "type commit\n" + "tag " + name + "\n" +
+			"tagger " + ident_text + "\n" + "\n";
+		payload.assign(text.begin(), text.end());
+		if (!message.empty())
+		{
+			payload.insert(payload.end(), message.begin(), message.end());
+			payload.push_back((unsigned char)'\n');
+		}
+		if (this->write_object("tag", payload, tag_oid) != 0) return 1;
+		if (this->create_ref_locked(ref_name, tag_oid) != 0) return 1;
+		printf("vcs_tag=ok name=%s sha=%s object=%s\n", name.c_str(), tag_oid.c_str(), oid.c_str());
+	}
+	return 0;
+}
+
+//turn the checkout target into a commit oid: 64 hex => detached oid; otherwise a branch name
+//under refs/heads (full "refs/heads/<name>" is accepted too); missing/corrupt => unknown revision
+int Ccode_vcs::resolve_checkout_target(const std::string &target, std::string &oid,
+	std::string &branch, bool &detached)
+{
+	std::string ref_name;
+	std::string text;
+
+	oid.clear();
+	branch.clear();
+	detached = false;
+	if (code_vcs_is_sha(target))
+	{
+		oid = code_vcs_lower(target);
+		detached = true;
+	}
+	else
+	{
+		if (target.size() > strlen("refs/heads/") &&
+			target.compare(0, strlen("refs/heads/"), "refs/heads/") == 0)
+		{
+			branch = target.substr(strlen("refs/heads/"));
+		}
+		else
+		{
+			branch = target;
+		}
+		ref_name = "refs/heads/" + branch;
+		if (!code_vcs_is_valid_ref_name(ref_name) ||
+			!code_vcs_file_exists(code_vcs_join(this->repo_dir, ref_name)))
+		{
+			code_vcs_error("unknown revision: " + target);
+			return 1;
+		}
+		if (this->read_text(code_vcs_join(this->repo_dir, ref_name), text, CODE_VCS_MAX_REF) != 0)
+		{
+			code_vcs_error("unknown revision: " + target);
+			return 1;
+		}
+		code_vcs_trim(text);
+		if (!code_vcs_is_sha(text))
+		{
+			code_vcs_error("unknown revision: " + target);
+			return 1;
+		}
+		oid = code_vcs_lower(text);
+	}
+	if (!code_vcs_file_exists(this->object_path(oid)))
+	{
+		code_vcs_error("unknown revision: " + target);
+		return 1;
+	}
+	return 0;
+}
+
+//a checkout must never lose local work: staged changes (HEAD tree vs index), unstaged changes
+//(index vs work tree) and untracked files that the target tree would overwrite are all dirty
+int Ccode_vcs::checkout_dirty(const std::map<std::string, std::string> &target_files, bool &dirty)
+{
+	std::map<std::string, std::string> index;
+	std::map<std::string, std::string> head;
+	std::map<std::string, std::string> worktree;
+	std::map<std::string, std::string>::const_iterator it;
+
+	dirty = false;
+	if (this->load_index(index) != 0) return 1;
+	if (this->head_tree_files(head) != 0) return 1;
+	if (this->walk_worktree(this->repo_root, "", 0, worktree) != 0) return 1;
+	for (it = index.begin(); it != index.end(); ++it)
+	{
+		std::map<std::string, std::string>::const_iterator hi;
+
+		if (code_vcs_is_checkout_skipped_path(it->first)) continue;
+		hi = head.find(it->first);
+		if (hi == head.end() || code_vcs_lower(hi->second) != code_vcs_lower(it->second)) dirty = true;
+	}
+	for (it = head.begin(); it != head.end(); ++it)
+	{
+		if (code_vcs_is_checkout_skipped_path(it->first)) continue;
+		if (index.find(it->first) == index.end()) dirty = true;
+	}
+	for (it = index.begin(); it != index.end(); ++it)
+	{
+		std::map<std::string, std::string>::const_iterator wi;
+
+		if (code_vcs_is_checkout_skipped_path(it->first)) continue;
+		wi = worktree.find(it->first);
+		if (wi == worktree.end()) dirty = true;
+		else if (wi->second.empty() || code_vcs_lower(wi->second) != code_vcs_lower(it->second)) dirty = true;
+	}
+	for (it = worktree.begin(); it != worktree.end(); ++it)
+	{
+		if (index.find(it->first) != index.end()) continue;
+		if (head.find(it->first) != head.end()) continue;
+		if (target_files.find(it->first) != target_files.end()) dirty = true;
+	}
+	return 0;
+}
+
+//write one work-tree file from a blob payload: same-directory temporary + atomic rename
+int Ccode_vcs::write_worktree_file(const std::string &full, const std::vector<unsigned char> &payload)
+{
+	std::string parent;
+	std::string tmp_path;
+	FILE *fp = nullptr;
+
+	if (full.empty() || full.size() > CODE_VCS_MAX_PATH)
+	{
+		code_vcs_error("work tree path too long: " + full);
+		return 1;
+	}
+	parent = code_vcs_parent(full);
+	if (!parent.empty() && code_vcs_make_dirs(parent) != 0)
+	{
+		code_vcs_error("can not create work tree directory: " + parent);
+		return 1;
+	}
+	if (code_vcs_open_temp(parent.empty() ? std::string(".") : parent,
+		"code_vcs_checkout_", tmp_path, &fp) != 0)
+	{
+		code_vcs_error("can not create temporary file under: " + parent);
+		return 1;
+	}
+	if (code_vcs_write_stream(fp, payload.empty() ? nullptr : &payload[0], payload.size()) != 0 ||
+		code_vcs_sync_stream(fp) != 0)
+	{
+		code_vcs_error("can not write temporary file: " + tmp_path);
+		fclose(fp);
+		remove(tmp_path.c_str());
+		return 1;
+	}
+	if (fclose(fp) != 0)
+	{
+		code_vcs_error("can not close temporary file: " + tmp_path);
+		remove(tmp_path.c_str());
+		return 1;
+	}
+	if (code_vcs_rename_replace(tmp_path, full) != 0)
+	{
+		code_vcs_error("can not replace work tree file: " + full);
+		remove(tmp_path.c_str());
+		return 1;
+	}
+	return 0;
+}
+
+//vcs checkout <branch|commit>: expand the target commit tree into the work tree (never .code),
+//rewrite .code/index from that tree and switch HEAD atomically; local changes are refused
+int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
+{
+	std::string target;
+	std::string oid;
+	std::string branch;
+	std::string type;
+	std::vector<unsigned char> payload;
+	code_vcs_commit commit;
+	std::map<std::string, std::string> target_files;
+	std::map<std::string, std::string> old_files;
+	std::map<std::string, std::string>::const_iterator it;
+	bool detached = false;
+	bool dirty = false;
+
+	if (args.size() != 2 || args[1].empty() || args[1][0] == '-')
+	{
+		code_vcs_error("usage: checkout <branch|commit>");
+		return 1;
+	}
+	target = args[1];
+	if (!this->find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (this->resolve_checkout_target(target, oid, branch, detached) != 0) return 1;
+	if (this->read_object_any(oid, type, payload) != 0) return 1;
+	if (type != "commit")
+	{
+		code_vcs_error("not a commit: " + oid);
+		return 1;
+	}
+	if (this->parse_commit(oid, payload, commit) != 0) return 1;
+	if (this->flatten_tree(commit.tree, "", target_files, 0) != 0) return 1;
+	{
+		std::map<std::string, std::string>::iterator tit = target_files.begin();
+
+		while (tit != target_files.end())
+		{
+			if (code_vcs_is_repo_internal_path(tit->first))
+			{
+				target_files.erase(tit++);//the work tree checkout never writes .code
+				continue;
+			}
+			if (!code_vcs_is_safe_worktree_path(tit->first))
+			{
+				code_vcs_error("invalid tree path: " + tit->first);
+				return 1;
+			}
+			++tit;
+		}
+	}
+	if (this->checkout_dirty(target_files, dirty) != 0) return 1;
+	if (dirty)
+	{
+		code_vcs_error("local changes would be overwritten");
+		return 1;
+	}
+	if (this->head_tree_files(old_files) != 0) return 1;
+	for (it = target_files.begin(); it != target_files.end(); ++it)
+	{
+		std::vector<unsigned char> blob;
+		std::string full = code_vcs_native_path(this->repo_root, it->first);
+
+		if (this->read_blob_payload(it->second, blob) != 0) return 1;
+		if (this->write_worktree_file(full, blob) != 0) return 1;
+	}
+	for (it = old_files.begin(); it != old_files.end(); ++it)
+	{
+		std::string full;
+
+		if (target_files.find(it->first) != target_files.end()) continue;
+		if (code_vcs_is_checkout_skipped_path(it->first)) continue;
+		full = code_vcs_native_path(this->repo_root, it->first);
+		if (!code_vcs_file_exists(full)) continue;
+		if (remove(full.c_str()) != 0)
+		{
+			code_vcs_error("can not remove work tree file: " + it->first);
+			return 1;
+		}
+	}
+	if (this->save_index(target_files) != 0) return 1;
+	if (detached)
+	{
+		if (this->write_head_atomic(oid + "\n") != 0) return 1;
+	}
+	else
+	{
+		if (this->write_head_atomic("ref: refs/heads/" + branch + "\n") != 0) return 1;
+	}
+	printf("vcs_checkout=ok target=%s mode=%s files=%llu\n", target.c_str(),
+		detached ? "detached" : "branch", (unsigned long long)target_files.size());
 	return 0;
 }
 

@@ -16,7 +16,8 @@ namespace n_code_vcs {
 	//repository layout:
 	//  <repo>/.code/objects/<sha[0:2]>/<sha[2:]>  object raw bytes "<type> <size>\0<payload>"
 	//  <repo>/.code/refs/heads/<name>             ref file, text sha256 (64 lowercase hex)
-	//  <repo>/.code/HEAD                          "ref: refs/heads/master\n"
+	//  <repo>/.code/refs/tags/<name>              annotated tag: tag object oid, lightweight: commit oid
+	//  <repo>/.code/HEAD                          "ref: refs/heads/master\n" (or a bare oid when detached)
 	//  <repo>/.code/index                         text lines "<sha256> <path>" (path uses '/')
 	//  <repo>/.code/logs/HEAD                     reflog: "<old> <new> <ident>[\t<subject>]"
 	//  <repo>/.code/logs/refs/heads/<name>        reflog of a branch
@@ -34,10 +35,16 @@ namespace n_code_vcs {
 	//Round 2 scope: write-tree, add, commit (-m/-a, atomic ref lock+rename, reflog), log,
 	//cat-file for tree/commit. Round 3 scope: status --porcelain (three-way HEAD/index/work
 	//tree as two XY columns), diff [--cached] (simplified unified line diff with a 200 line
-	//per file cap), rev-list [--max-count N] (first-parent walk from HEAD). Legacy
-	//status output (summary + ??/M lines) stays byte-identical. Not implemented: packfiles,
-	//checkout/merge, index v2/stat cache, executable-bit modes (always 100644), zlib object
-	//storage, .git interoperability, index-side deletions written by a CLI command (rm).
+	//per file cap), rev-list [--max-count N] (first-parent walk from HEAD). Round 4 scope:
+	//branch (list refs/heads with a " *" marker on the current branch; create a branch at
+	//HEAD or <rev> through ref lock+rename), tag (list refs/tags, create lightweight tags
+	//and annotated "tag" objects whose bytes match git sha256; listing peels a tag to its
+	//commit), checkout <branch|commit> (materialize the commit tree into the work tree,
+	//rewrite .code/index and atomically switch HEAD; refused when tracked files have
+	//uncommitted changes). Legacy status output (summary + ??/M lines) stays byte-identical.
+	//Not implemented: packfiles, merge, index v2/stat cache, executable-bit modes (always
+	//100644), zlib object storage, .git interoperability, index-side deletions written by a
+	//CLI command (rm), branch delete/rename, tag delete, remote refs, packed-refs, fsck.
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -62,16 +69,27 @@ namespace n_code_vcs {
 		int cmd_log(std::vector<std::string> &args);
 		int cmd_diff(std::vector<std::string> &args);
 		int cmd_rev_list(std::vector<std::string> &args);
+		int cmd_branch(std::vector<std::string> &args);
+		int cmd_tag(std::vector<std::string> &args);
+		int cmd_checkout(std::vector<std::string> &args);
 		int cmd_help();
 	public://repository and ref helpers
 		bool find_repo();//search cwd and its parents for a .code directory
 		std::string object_path(const std::string &sha) const;
 		int resolve_rev(const std::string &rev, std::string &sha);
+		int resolve_commit(const std::string &rev, std::string &oid);//rev (empty => HEAD) that must name a commit
 		int read_head(std::string &ref_name, std::string &sha);//0 symbolic (unborn => sha empty), 1 detached, -1 error
 		int update_ref_atomic(const std::string &ref_name, const std::string &new_sha,
 			const std::string &old_sha, const std::string &ident_line, const std::string &message);
 		int append_reflog(const std::string &path, const std::string &old_sha,
 			const std::string &new_sha, const std::string &ident_line, const std::string &message);
+		bool ref_exists(const std::string &ref_name);
+		int create_ref_locked(const std::string &ref_name, const std::string &sha);//refs/*: lock file + rename
+		int write_head_atomic(const std::string &text);//HEAD through a lock file + rename
+		int list_refs(const std::string &prefix, std::map<std::string, std::string> &refs);
+		int walk_refs(const std::string &dir, const std::string &prefix,
+			std::map<std::string, std::string> &refs, int depth);
+		int peel_tag(const std::string &oid, std::string &peeled);//follow tag objects to the target object
 	public://object helpers
 		int read_file(const std::string &path, std::vector<unsigned char> &out, size_t max_size);
 		int read_text(const std::string &path, std::string &text, size_t max_size);
@@ -98,6 +116,11 @@ namespace n_code_vcs {
 		int build_index_tree(code_vcs_tree_node &root, size_t &files);
 		int write_tree_node(code_vcs_tree_node &node, size_t &trees, std::string &oid);
 		int write_index_tree(std::string &oid, size_t &files);
+	public://checkout helpers (P109)
+		int resolve_checkout_target(const std::string &target, std::string &oid,
+			std::string &branch, bool &detached);
+		int checkout_dirty(const std::map<std::string, std::string> &target_files, bool &dirty);
+		int write_worktree_file(const std::string &full, const std::vector<unsigned char> &payload);
 	public://commit helpers
 		int read_ident(const std::string &author_arg, const std::string &date_arg,
 			code_vcs_ident &ident);

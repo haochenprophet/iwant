@@ -1333,6 +1333,33 @@ Pop-Location
 Remove-Item $vcsRepo3 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo4 = Join-Path $env:TEMP ('vcsrepo4_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo4 | Out-Null
+Push-Location $vcsRepo4
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt')
+$r = Run @('vcs', 'commit', '-m', 'one')
+$r = Run @('vcs', 'branch')
+Check 'vcs branch list' ($r.Code -eq 0 -and $r.Out -match 'vcs_branch_line master [0-9a-f]{64} \*' -and $r.Out -match 'vcs_branch=ok branches=1') $r.Out
+$r = Run @('vcs', 'branch', 'dev')
+Check 'vcs branch create' ($r.Code -eq 0 -and $r.Out -match 'vcs_branch=ok name=dev sha=[0-9a-f]{64}') $r.Out
+$r = Run @('vcs', 'tag', 'v1')
+Check 'vcs tag lightweight' ($r.Code -eq 0 -and $r.Out -match 'vcs_tag=ok name=v1 sha=[0-9a-f]{64}') $r.Out
+$r = Run @('vcs', 'tag', 'v2', '-m', 'release')
+Check 'vcs tag annotated' ($r.Code -eq 0 -and $r.Out -match 'vcs_tag=ok name=v2 sha=[0-9a-f]{64} object=[0-9a-f]{64}') $r.Out
+$r = Run @('vcs', 'checkout', 'dev')
+$r = Run @('vcs', 'checkout', 'master')
+Check 'vcs checkout switch' ($r.Code -eq 0 -and $r.Out -match 'vcs_checkout=ok target=master mode=branch files=1') $r.Out
+Set-Content -Path 'a.txt' -Value 'dirty' -NoNewline
+$r = Run @('vcs', 'checkout', 'dev')
+Check 'vcs checkout dirty reject' ($r.Code -ne 0 -and $r.Out -match 'local changes would be overwritten') "$($r.Code) $($r.Out)"
+Pop-Location
+Remove-Item $vcsRepo4 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

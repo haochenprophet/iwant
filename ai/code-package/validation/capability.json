@@ -245,7 +245,7 @@
       "status": "supported",
       "sample": "../../../src/code/code_vcs.cpp",
       "smoke": "vcs init",
-      "note": "P106/P107: C++ content-addressed object store (.code, SHA-256, raw loose objects) with init/hash-object/cat-file/rev-parse/status/add/write-tree/commit/log wired as action vcs=BIT20; tree/commit payloads match git sha256 object ids (vcs_oracle.ps1: blob/tree/commit oracle ok); index is text L1, refs use lock+rename, reflog written; git-compatible index v2/stored-zlib/packfile are later work; P108 status XY/diff/rev-list"
+      "note": "P106/P107: C++ content-addressed object store (.code, SHA-256, raw loose objects) with init/hash-object/cat-file/rev-parse/status/add/write-tree/commit/log wired as action vcs=BIT20; tree/commit payloads match git sha256 object ids (vcs_oracle.ps1: blob/tree/commit oracle ok); index is text L1, refs use lock+rename, reflog written; git-compatible index v2/stored-zlib/packfile are later work; P108 status XY/diff/rev-list; P109 branch/tag/checkout"
     }
   ]
 }
