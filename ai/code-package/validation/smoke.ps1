@@ -1045,6 +1045,16 @@ $r = Run @('tree', (Join-Path $here 'samples\tree_go_var.go'), $kdb)
 Check 'tree go var' ($r.Code -eq 0 -and $r.Out -match 'Variable count : int' -and $r.Out -match 'Function total') "$($r.Code) $($r.Out)"
 $r = Run @('tree', (Join-Path $here 'samples\tree_decorator.py'), (Join-Path $here 'knowledge\py.kdb'))
 Check 'tree python decorator' ($r.Code -eq 0 -and ([regex]::Matches($r.Out,'Decorator')).Count -ge 2 -and $r.Out -match 'Class Demo' -and $r.Out -match 'Function hello') "$($r.Code) $($r.Out)"
+$treeQueryJson = Join-Path $env:TEMP ('tq_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$r = Run @('tree', $treeCpp, $kdb, 'cpp', $treeQueryJson)
+$treeQueryTool = Join-Path $repoRoot 'ai\code-package\tools\tree_query.py'
+$out = & python $treeQueryTool --json $treeQueryJson --kind Function --name add 2>&1 | Out-String
+Check 'tree query kind name' ($LASTEXITCODE -eq 0 -and $out -match 'tree_query=ok matches=1' -and $out -match 'Function add') $out
+$out = & python $treeQueryTool --json $treeQueryJson --path 'Module module/Class Demo' 2>&1 | Out-String
+Check 'tree query path' ($LASTEXITCODE -eq 0 -and $out -match 'tree_query=ok matches=') $out
+$out = & python $treeQueryTool --json $treeQueryJson --name zzz 2>&1 | Out-String
+Check 'tree query none' ($LASTEXITCODE -ne 0 -and $out -match 'tree_query=none') $out
+Remove-Item $treeQueryJson -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
