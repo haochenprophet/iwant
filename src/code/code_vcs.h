@@ -32,9 +32,12 @@ namespace n_code_vcs {
 	//    "iwant <iwant@localhost> 1700000000 +0800"; the same value is used for author and
 	//    committer, so the same tree/parent/message/identity always produces the same oid.
 	//Round 2 scope: write-tree, add, commit (-m/-a, atomic ref lock+rename, reflog), log,
-	//cat-file for tree/commit. Not implemented: packfiles, checkout/merge, index v2/stat
-	//cache, executable-bit modes (always 100644), zlib object storage, .git interoperability,
-	//HEAD tree comparison in status.
+	//cat-file for tree/commit. Round 3 scope: status --porcelain (three-way HEAD/index/work
+	//tree as two XY columns), diff [--cached] (simplified unified line diff with a 200 line
+	//per file cap), rev-list [--max-count N] (first-parent walk from HEAD). Legacy
+	//status output (summary + ??/M lines) stays byte-identical. Not implemented: packfiles,
+	//checkout/merge, index v2/stat cache, executable-bit modes (always 100644), zlib object
+	//storage, .git interoperability, index-side deletions written by a CLI command (rm).
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -57,6 +60,8 @@ namespace n_code_vcs {
 		int cmd_add(std::vector<std::string> &args);
 		int cmd_commit(std::vector<std::string> &args);
 		int cmd_log(std::vector<std::string> &args);
+		int cmd_diff(std::vector<std::string> &args);
+		int cmd_rev_list(std::vector<std::string> &args);
 		int cmd_help();
 	public://repository and ref helpers
 		bool find_repo();//search cwd and its parents for a .code directory
@@ -105,6 +110,14 @@ namespace n_code_vcs {
 		int walk_status(const std::string &dir, const std::string &rel, int depth,
 			std::map<std::string, std::string> &index, std::map<std::string, std::string> &hits,
 			int &untracked, int &modified);
+		int status_porcelain();//three-way HEAD/index/work tree status as XY lines
+	public://history and diff helpers
+		int head_tree_files(std::map<std::string, std::string> &files);//flatten HEAD commit tree, unborn => empty
+		int flatten_tree(const std::string &tree_oid, const std::string &prefix,
+			std::map<std::string, std::string> &files, int depth);
+		int walk_worktree(const std::string &dir, const std::string &rel, int depth,
+			std::map<std::string, std::string> &files);//rel path -> blob sha, "" when unreadable
+		int read_blob_payload(const std::string &oid, std::vector<unsigned char> &payload);
 	};
 
 	//one serialized tree entry (built then sorted before writing the tree object)

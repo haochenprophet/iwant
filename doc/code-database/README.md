@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P107，维护冻结）**：code 包 **511/511** 断言（P107 vcs 提交链 6 项；git 迁移见 [103-p106-git-vcs-map.md](103-p106-git-vcs-map.md)）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`104`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P108，维护冻结）**：code 包 **517/517** 断言（P108 vcs 三态/diff/rev-list 6 项）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`105`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -69,6 +69,7 @@
 | [102-p105-mysql-connected.md](102-p105-mysql-connected.md) | **P105 实现**：本机 MySQL 8 连通（隔离库运行 10 文件/68 表）+ 3 处 smoke 修复 + schema 索引兼容；498/498 断言 | 看 MySQL 连通 |
 | [103-p106-git-vcs-map.md](103-p106-git-vcs-map.md) | **P106 实现**：git↔code 命令映射（52 命令）+ Ccode_vcs 对象存储引擎（vcs=BIT20） | 看 git 映射/vcs |
 | [104-p107-code-folder-audit.md](104-p107-code-folder-audit.md) | **P107 实现**：tree/commit/add/commit/log + refs 原子写 + git oracle + src/code 全量评估；511/511 断言 | 看提交链/评估 |
+| [105-p108-status-diff-revlist.md](105-p108-status-diff-revlist.md) | **P108 实现**：status 三态 XY + diff/--cached + rev-list；517/517 断言 | 看三态/diff |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

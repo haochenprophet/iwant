@@ -27,6 +27,10 @@
 #define CODE_VCS_MAX_REF 4096
 #define CODE_VCS_MAX_MESSAGE ((size_t)(1024*1024))//commit message limit
 #define CODE_VCS_MAX_DATE 253402300799LL//9999-12-31T23:59:59Z
+#define CODE_VCS_DIFF_MAX ((size_t)(16*1024*1024))//diff skips a file whose side is larger
+#define CODE_VCS_DIFF_MAX_LINES 200//changed output lines per file (cap, not counted as result)
+#define CODE_VCS_DIFF_SIDE_LINES (CODE_VCS_DIFF_MAX_LINES / 2)//'-' / '+' output lines per file
+#define CODE_VCS_BINARY_SCAN 8000//NUL inside the first bytes means binary
 #define CODE_VCS_HEAD_DEFAULT "ref: refs/heads/master\n"
 #define CODE_VCS_ZERO_SHA \
 	"0000000000000000" "0000000000000000" "0000000000000000" "0000000000000000"//64 hex zeros
@@ -144,6 +148,21 @@ static std::string code_vcs_join(const std::string &a, const std::string &b)
 	if (b.empty()) return a;
 	if (code_vcs_is_sep(a[a.size() - 1])) return a + b;
 	return a + code_vcs_sep + b;
+}
+
+//join a work-tree relative path (always '/') onto a native root path
+static std::string code_vcs_native_path(const std::string &root, const std::string &rel)
+{
+	std::string full = root;
+	size_t i;
+
+	if (rel.empty()) return full;
+	if (!full.empty() && !code_vcs_is_sep(full[full.size() - 1])) full += code_vcs_sep;
+	for (i = 0; i < rel.size(); ++i)
+	{
+		full += (rel[i] == '/') ? code_vcs_sep : rel[i];
+	}
+	return full;
 }
 
 //parent directory of a path, empty string when there is no parent
@@ -321,6 +340,25 @@ static bool code_vcs_parse_u64_dec(const std::string &s, unsigned long long &val
 		if (s[i] < '0' || s[i] > '9') return false;
 		d = (unsigned long long)(s[i] - '0');
 		if (r > (18446744073709551615ULL - d) / 10) return false;
+		r = r * 10 + d;
+	}
+	value = r;
+	return true;
+}
+
+//parse a non-negative decimal count (used by --max-count); no sign, no spaces
+static bool code_vcs_parse_count(const std::string &s, long long &value)
+{
+	long long r = 0;
+	size_t i;
+
+	if (s.empty() || s.size() > 19) return false;
+	for (i = 0; i < s.size(); ++i)
+	{
+		long long d;
+		if (s[i] < '0' || s[i] > '9') return false;
+		d = (long long)(s[i] - '0');
+		if (r > (9223372036854775807LL - d) / 10) return false;
 		r = r * 10 + d;
 	}
 	value = r;
@@ -589,6 +627,22 @@ static bool code_vcs_hex_to_bytes(const std::string &hex, std::vector<unsigned c
 	return true;
 }
 
+//encode raw digest bytes (tree entries store the raw 32-byte oid) as lowercase hex
+static std::string code_vcs_bytes_to_hex(const unsigned char *data, size_t size)
+{
+	static const char digits[] = "0123456789abcdef";
+	std::string hex;
+	size_t i;
+
+	hex.reserve(size * 2);
+	for (i = 0; i < size; ++i)
+	{
+		hex += digits[data[i] >> 4];
+		hex += digits[data[i] & 0x0f];
+	}
+	return hex;
+}
+
 //git base_name_compare: raw name bytes, then end-of-name (or the virtual trailing '/' of a
 //directory) decides, so "a.txt" < "a/" < "a0.txt" holds for a directory named "a"
 static int code_vcs_base_name_compare(const std::string &a, bool a_dir,
@@ -650,6 +704,96 @@ static bool code_vcs_path_split(const std::string &path, std::vector<std::string
 	}
 	if (parts.size() > CODE_VCS_MAX_DEPTH || total > CODE_VCS_MAX_PATH) return false;
 	return true;
+}
+
+//split raw payload bytes into lines (a trailing '\n' does not create an empty last line)
+static void code_vcs_split_lines(const std::vector<unsigned char> &data, std::vector<std::string> &lines)
+{
+	size_t start = 0;
+	size_t i;
+
+	lines.clear();
+	for (i = 0; i < data.size(); ++i)
+	{
+		if (data[i] == '\n')
+		{
+			lines.push_back(std::string((const char *)&data[start], i - start));
+			start = i + 1;
+		}
+	}
+	if (start < data.size()) lines.push_back(std::string((const char *)&data[start], data.size() - start));
+}
+
+//a NUL byte inside the first bytes means binary (diff skips it and counts skipped=K)
+static bool code_vcs_payload_binary(const std::vector<unsigned char> &data)
+{
+	size_t limit = data.size() < CODE_VCS_BINARY_SCAN ? data.size() : CODE_VCS_BINARY_SCAN;
+	size_t i;
+
+	for (i = 0; i < limit; ++i)
+	{
+		if (data[i] == 0) return true;
+	}
+	return false;
+}
+
+//emit one simplified unified diff: '--- a/<path>', '+++ b/<path>', one '@@' hunk header,
+//then '-' lines (old side) and '+' lines (new side); common prefix/suffix lines are trimmed,
+//changed output is capped per file. Returns 0 emitted, 1 skipped (binary or oversized).
+static int code_vcs_emit_diff(const std::string &path,
+	const std::vector<unsigned char> &old_data, const std::vector<unsigned char> &new_data,
+	unsigned long long &added, unsigned long long &removed, unsigned long long &skipped)
+{
+	std::vector<std::string> old_lines;
+	std::vector<std::string> new_lines;
+	size_t prefix = 0;
+	size_t suffix = 0;
+	size_t old_mid;
+	size_t new_mid;
+	size_t i;
+	long long old_start;
+	long long new_start;
+	unsigned int emitted_neg = 0;
+	unsigned int emitted_pos = 0;
+
+	if (old_data.size() > CODE_VCS_DIFF_MAX || new_data.size() > CODE_VCS_DIFF_MAX ||
+		code_vcs_payload_binary(old_data) || code_vcs_payload_binary(new_data))
+	{
+		++skipped;
+		return 1;
+	}
+	code_vcs_split_lines(old_data, old_lines);
+	code_vcs_split_lines(new_data, new_lines);
+	while (prefix < old_lines.size() && prefix < new_lines.size() &&
+		old_lines[prefix] == new_lines[prefix])
+	{
+		++prefix;
+	}
+	while (suffix < old_lines.size() - prefix && suffix < new_lines.size() - prefix &&
+		old_lines[old_lines.size() - 1 - suffix] == new_lines[new_lines.size() - 1 - suffix])
+	{
+		++suffix;
+	}
+	old_mid = old_lines.size() - prefix - suffix;
+	new_mid = new_lines.size() - prefix - suffix;
+	if (old_mid == 0 && new_mid == 0) return 0;
+	added += new_mid;
+	removed += old_mid;
+	old_start = (long long)prefix + (old_mid > 0 ? 1 : 0);
+	new_start = (long long)prefix + (new_mid > 0 ? 1 : 0);
+	printf("--- a/%s\n", path.c_str());
+	printf("+++ b/%s\n", path.c_str());
+	printf("@@ -%lld,%llu +%lld,%llu @@\n", old_start, (unsigned long long)old_mid,
+		new_start, (unsigned long long)new_mid);
+	for (i = 0; i < old_mid && emitted_neg < CODE_VCS_DIFF_SIDE_LINES; ++i, ++emitted_neg)
+	{
+		printf("-%s\n", old_lines[prefix + i].c_str());
+	}
+	for (i = 0; i < new_mid && emitted_pos < CODE_VCS_DIFF_SIDE_LINES; ++i, ++emitted_pos)
+	{
+		printf("+%s\n", new_lines[prefix + i].c_str());
+	}
+	return 0;
 }
 
 //first line of a text, trailing CR removed
@@ -847,6 +991,8 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "add") ret = this->cmd_add(args);
 		else if (cmd == "commit") ret = this->cmd_commit(args);
 		else if (cmd == "log") ret = this->cmd_log(args);
+		else if (cmd == "diff") ret = this->cmd_diff(args);
+		else if (cmd == "rev-list") ret = this->cmd_rev_list(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
 		else
 		{
@@ -868,6 +1014,9 @@ int Ccode_vcs::cmd_help()
 	printf("  cat-file -p <sha>       print object payload to stdout (meta goes to stderr)\n");
 	printf("  rev-parse <rev>         resolve HEAD | refs/heads/<name> | <name>\n");
 	printf("  status [--short]        compare work tree files with .code/index\n");
+	printf("  status --porcelain      three-way HEAD/index/work tree status as XY lines\n");
+	printf("  diff [--cached]         simplified line diff: work tree vs index, or index vs HEAD\n");
+	printf("  rev-list [--max-count N] walk first-parent commit history from HEAD\n");
 	printf("  add <path>...           hash blobs and stage them in .code/index\n");
 	printf("  write-tree              build and write tree objects from the index\n");
 	printf("  commit -m <msg> [-a]    write-tree + commit object + update refs/heads/master\n");
@@ -2371,6 +2520,232 @@ int Ccode_vcs::cmd_log(std::vector<std::string> &args)
 	return 0;
 }
 
+int Ccode_vcs::read_blob_payload(const std::string &oid, std::vector<unsigned char> &payload)
+{
+	std::string type;
+
+	payload.clear();
+	if (this->read_object_any(oid, type, payload) != 0) return 1;
+	if (type != "blob")
+	{
+		code_vcs_error("not a blob object: " + oid);
+		return 1;
+	}
+	return 0;
+}
+
+//walk a tree object recursively and flatten it into rel path -> blob oid
+int Ccode_vcs::flatten_tree(const std::string &tree_oid, const std::string &prefix,
+	std::map<std::string, std::string> &files, int depth)
+{
+	std::string type;
+	std::vector<unsigned char> payload;
+	size_t pos = 0;
+
+	if (depth > CODE_VCS_MAX_DEPTH)
+	{
+		code_vcs_error("tree too deep: " + tree_oid);
+		return 1;
+	}
+	if (this->read_object_any(tree_oid, type, payload) != 0) return 1;
+	if (type != "tree")
+	{
+		code_vcs_error("not a tree object: " + tree_oid);
+		return 1;
+	}
+	while (pos < payload.size())
+	{
+		size_t sp = pos;
+		size_t nul;
+		std::string mode;
+		std::string name;
+		std::string child_oid;
+
+		while (sp < payload.size() && payload[sp] != ' ') ++sp;
+		if (sp >= payload.size() || sp == pos)
+		{
+			code_vcs_error("corrupt tree object: " + tree_oid);
+			return 1;
+		}
+		mode.assign((const char *)&payload[pos], sp - pos);
+		nul = sp + 1;
+		while (nul < payload.size() && payload[nul] != 0) ++nul;
+		if (nul >= payload.size() || nul == sp + 1)
+		{
+			code_vcs_error("corrupt tree object: " + tree_oid);
+			return 1;
+		}
+		name.assign((const char *)&payload[sp + 1], nul - sp - 1);
+		if (name == "." || name == ".." || name.find('/') != std::string::npos)
+		{
+			code_vcs_error("corrupt tree object: " + tree_oid);
+			return 1;
+		}
+		if (nul + 33 > payload.size())
+		{
+			code_vcs_error("corrupt tree object: " + tree_oid);
+			return 1;
+		}
+		child_oid = code_vcs_bytes_to_hex(&payload[nul + 1], 32);
+		pos = nul + 33;
+		if (mode == "40000")
+		{
+			if (this->flatten_tree(child_oid, prefix + name + "/", files, depth + 1) != 0) return 1;
+		}
+		else
+		{
+			files[prefix + name] = child_oid;
+		}
+	}
+	return 0;
+}
+
+int Ccode_vcs::head_tree_files(std::map<std::string, std::string> &files)
+{
+	std::string ref_name;
+	std::string sha;
+	std::string type;
+	code_vcs_commit commit;
+
+	files.clear();
+	if (this->read_head(ref_name, sha) < 0) return 1;
+	if (sha.empty()) return 0;//unborn branch: HEAD has no tree yet
+	{
+		std::vector<unsigned char> payload;
+
+		if (this->read_object_any(sha, type, payload) != 0) return 1;
+		if (type != "commit")
+		{
+			//a hand-written ref may point at a blob (P106 smoke does this): treat as unborn
+			code_vcs_warn("HEAD is not a commit, treated as unborn: " + sha);
+			return 0;
+		}
+		if (this->parse_commit(sha, payload, commit) != 0) return 1;
+	}
+	return this->flatten_tree(commit.tree, "", files, 0);
+}
+
+//hash every work tree file (never .code, never symlinks): rel path -> blob sha;
+//a file whose content can not be hashed stays present with an empty sha
+int Ccode_vcs::walk_worktree(const std::string &dir, const std::string &rel, int depth,
+	std::map<std::string, std::string> &files)
+{
+	std::vector<std::string> names;
+	std::vector<int> is_dir;
+	size_t i;
+
+	if (depth > CODE_VCS_MAX_DEPTH)
+	{
+		code_vcs_warn("work tree too deep, skipped: " + dir);
+		return 0;
+	}
+	if (code_vcs_list_dir(dir, names, is_dir) != 0)
+	{
+		if (depth == 0)
+		{
+			code_vcs_error("can not open work tree: " + dir);
+			return 1;
+		}
+		code_vcs_warn("can not open directory: " + dir);
+		return 0;
+	}
+	for (i = 0; i < names.size(); ++i)
+	{
+		std::string child_rel = rel.empty() ? names[i] : rel + "/" + names[i];
+		std::string full = code_vcs_join(dir, names[i]);
+		std::vector<std::string> parts;
+		std::string sha;
+		int ret;
+
+		if (depth == 0 && names[i] == ".code") continue;//never walk the repository itself
+		if (full.size() > CODE_VCS_MAX_PATH)
+		{
+			code_vcs_warn("path too long, skipped: " + full);
+			continue;
+		}
+		if (is_dir[i])
+		{
+			if (this->walk_worktree(full, child_rel, depth + 1, files) != 0) return 1;
+			continue;
+		}
+		if (!code_vcs_path_split(child_rel, parts))
+		{
+			code_vcs_warn("invalid path, skipped: " + child_rel);
+			continue;
+		}
+		ret = this->hash_file_blob(full, sha);
+		if (ret != 0)
+		{
+			if (ret == 1) code_vcs_warn("file too large, skipped: " + child_rel);
+			else code_vcs_warn("can not read file: " + child_rel);
+			files[child_rel] = std::string();//present but content unknown
+			continue;
+		}
+		files[child_rel] = sha;
+	}
+	return 0;
+}
+
+//three-way status (HEAD commit tree vs .code/index vs work tree); output is one
+//'vcs_status_line <XY> <path>' line per changed path, '_' marks an empty column:
+//X = index vs HEAD: 'A' added, 'M' modified, 'D' deleted, '_' same;
+//Y = work tree vs index: 'M' modified, 'D' deleted, '_' same;
+//"??" untracked; deleted files keep the other column empty ("D_", "_D")
+int Ccode_vcs::status_porcelain()
+{
+	std::map<std::string, std::string> index;
+	std::map<std::string, std::string> head;
+	std::map<std::string, std::string> worktree;
+	std::map<std::string, std::string>::const_iterator it;
+	std::vector<std::string> paths;
+	unsigned int staged = 0;
+	unsigned int unstaged = 0;
+	unsigned int untracked = 0;
+	size_t i;
+
+	if (this->load_index(index) != 0) return 1;
+	if (this->head_tree_files(head) != 0) return 1;
+	if (this->walk_worktree(this->repo_root, "", 0, worktree) != 0) return 1;
+	for (it = index.begin(); it != index.end(); ++it) paths.push_back(it->first);
+	for (it = head.begin(); it != head.end(); ++it) paths.push_back(it->first);
+	for (it = worktree.begin(); it != worktree.end(); ++it) paths.push_back(it->first);
+	std::sort(paths.begin(), paths.end());
+	paths.erase(std::unique(paths.begin(), paths.end()), paths.end());
+	for (i = 0; i < paths.size(); ++i)
+	{
+		const std::string &path = paths[i];
+		std::map<std::string, std::string>::const_iterator hi = head.find(path);
+		std::map<std::string, std::string>::const_iterator ii = index.find(path);
+		std::map<std::string, std::string>::const_iterator wi = worktree.find(path);
+		bool in_head = hi != head.end();
+		bool in_index = ii != index.end();
+		bool in_work = wi != worktree.end();
+		char x = '_';
+		char y = '_';
+
+		if (!in_head && !in_index)
+		{
+			printf("vcs_status_line ?? %s\n", path.c_str());
+			++untracked;
+			continue;
+		}
+		if (!in_head && in_index) x = 'A';
+		else if (in_head && !in_index) x = 'D';
+		else if (code_vcs_lower(hi->second) != code_vcs_lower(ii->second)) x = 'M';
+		if (in_index)
+		{
+			if (!in_work) y = 'D';
+			else if (!wi->second.empty() && code_vcs_lower(wi->second) != code_vcs_lower(ii->second)) y = 'M';
+		}
+		if (x == 'A' || x == 'M' || x == 'D') ++staged;
+		if (y == 'M' || y == 'D') ++unstaged;
+		if (x == '_' && y == '_') continue;//tracked and unchanged: nothing to report
+		printf("vcs_status_line %c%c %s\n", x, y, path.c_str());
+	}
+	printf("vcs_status=ok staged=%u unstaged=%u untracked=%u\n", staged, unstaged, untracked);
+	return 0;
+}
+
 int Ccode_vcs::walk_status(const std::string &dir, const std::string &rel, int depth,
 	std::map<std::string, std::string> &index, std::map<std::string, std::string> &hits,
 	int &untracked, int &modified)
@@ -2445,6 +2820,7 @@ int Ccode_vcs::walk_status(const std::string &dir, const std::string &rel, int d
 int Ccode_vcs::cmd_status(std::vector<std::string> &args)
 {
 	int short_mode = 0;
+	int porcelain = 0;
 	size_t i;
 	std::map<std::string, std::string> index;
 	std::map<std::string, std::string> hits;
@@ -2455,6 +2831,53 @@ int Ccode_vcs::cmd_status(std::vector<std::string> &args)
 	for (i = 1; i < args.size(); ++i)
 	{
 		if (args[i] == "--short" || args[i] == "-s") short_mode = 1;
+		else if (args[i] == "--porcelain") porcelain = 1;
+		else
+		{
+			code_vcs_error("unknown option: " + args[i]);
+			return 1;
+		}
+	}
+	if (!this->find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (porcelain) return this->status_porcelain();//new three-way XY mode
+	if (this->load_index(index) != 0) return 1;
+	if (this->walk_status(this->repo_root, "", 0, index, hits, untracked, modified) != 0) return 1;
+	if (!short_mode) printf("vcs_status=ok untracked=%d modified=%d\n", untracked, modified);
+	for (it = hits.begin(); it != hits.end(); ++it)
+	{
+		printf("vcs_status_line %s %s\n", it->second.c_str(), it->first.c_str());
+	}
+	return 0;
+}
+
+//line diff: default compares work tree vs index, --cached compares index vs HEAD;
+//output per changed text file: '--- a/<path>', '+++ b/<path>', '@@ ... @@', '-'/'+' lines;
+//binary or oversized sides are skipped and counted; no changes => files=0 exit 0
+int Ccode_vcs::cmd_diff(std::vector<std::string> &args)
+{
+	int cached = 0;
+	size_t i;
+	std::map<std::string, std::string> index;
+	std::map<std::string, std::string> head;
+	std::map<std::string, std::string> worktree;
+	const std::map<std::string, std::string> *old_map = nullptr;
+	const std::map<std::string, std::string> *new_map = nullptr;
+	std::map<std::string, std::string>::const_iterator it;
+	std::vector<std::string> paths;
+	std::string head_ref;
+	std::string head_sha;
+	unsigned long long added = 0;
+	unsigned long long removed = 0;
+	unsigned long long skipped = 0;
+	unsigned int files = 0;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		if (args[i] == "--cached") cached = 1;
 		else
 		{
 			code_vcs_error("unknown option: " + args[i]);
@@ -2467,12 +2890,167 @@ int Ccode_vcs::cmd_status(std::vector<std::string> &args)
 		return 1;
 	}
 	if (this->load_index(index) != 0) return 1;
-	if (this->walk_status(this->repo_root, "", 0, index, hits, untracked, modified) != 0) return 1;
-	if (!short_mode) printf("vcs_status=ok untracked=%d modified=%d\n", untracked, modified);
-	for (it = hits.begin(); it != hits.end(); ++it)
+	if (this->read_head(head_ref, head_sha) < 0) return 1;
+	if (!cached && head_sha.empty())
 	{
-		printf("vcs_status_line %s %s\n", it->second.c_str(), it->first.c_str());
+		code_vcs_error("no commits yet");
+		return 1;
 	}
+	if (cached)
+	{
+		if (this->head_tree_files(head) != 0) return 1;
+		old_map = &head;
+		new_map = &index;
+		for (it = index.begin(); it != index.end(); ++it) paths.push_back(it->first);
+		for (it = head.begin(); it != head.end(); ++it) paths.push_back(it->first);
+	}
+	else
+	{
+		if (this->walk_worktree(this->repo_root, "", 0, worktree) != 0) return 1;
+		old_map = &index;
+		new_map = &worktree;
+		for (it = index.begin(); it != index.end(); ++it) paths.push_back(it->first);
+	}
+	std::sort(paths.begin(), paths.end());
+	paths.erase(std::unique(paths.begin(), paths.end()), paths.end());
+	for (i = 0; i < paths.size(); ++i)
+	{
+		const std::string &path = paths[i];
+		std::map<std::string, std::string>::const_iterator oi = old_map->find(path);
+		std::map<std::string, std::string>::const_iterator ni = new_map->find(path);
+		bool in_old = oi != old_map->end();
+		bool in_new = ni != new_map->end();
+		std::vector<unsigned char> old_payload;
+		std::vector<unsigned char> new_payload;
+
+		if (in_old && in_new &&
+			code_vcs_lower(oi->second) == code_vcs_lower(ni->second)) continue;
+		if (!cached && in_new && ni->second.empty())
+		{
+			code_vcs_warn("file content unknown, skipped: " + path);
+			++skipped;
+			continue;
+		}
+		if (in_old)
+		{
+			if (this->read_blob_payload(code_vcs_lower(oi->second), old_payload) != 0) return 1;
+		}
+		if (in_new)
+		{
+			if (cached)
+			{
+				if (this->read_blob_payload(code_vcs_lower(ni->second), new_payload) != 0) return 1;
+			}
+			else
+			{
+				int ret = this->read_file(code_vcs_native_path(this->repo_root, path),
+					new_payload, CODE_VCS_DIFF_MAX);
+
+				if (ret == 1)
+				{
+					++skipped;
+					continue;
+				}
+				if (ret != 0)
+				{
+					code_vcs_error("can not read file: " + path);
+					return 1;
+				}
+			}
+		}
+		if (code_vcs_emit_diff(path, old_payload, new_payload, added, removed, skipped) == 0)
+		{
+			++files;
+		}
+	}
+	printf("vcs_diff=ok files=%u added=%llu removed=%llu skipped=%llu\n", files, added, removed, skipped);
+	return 0;
+}
+
+//first-parent history from HEAD: one 'vcs_rev_list_line <oid>' per commit; --max-count N caps it
+int Ccode_vcs::cmd_rev_list(std::vector<std::string> &args)
+{
+	long long max_count = -1;
+	size_t i;
+	std::string sha;
+	std::string type;
+	std::vector<unsigned char> payload;
+	code_vcs_commit commit;
+	std::map<std::string, char> seen;
+	unsigned long long commits = 0;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		const std::string &a = args[i];
+
+		if (a == "--max-count")
+		{
+			std::string value;
+
+			if (i + 1 >= args.size())
+			{
+				code_vcs_error("usage: rev-list [--max-count N]");
+				return 1;
+			}
+			value = args[++i];
+			if (!code_vcs_parse_count(value, max_count))
+			{
+				code_vcs_error("invalid --max-count: " + value);
+				return 1;
+			}
+		}
+		else if (a.size() >= 12 && a.compare(0, 12, "--max-count=") == 0)
+		{
+			std::string value = a.substr(12);
+
+			if (!code_vcs_parse_count(value, max_count))
+			{
+				code_vcs_error("invalid --max-count: " + value);
+				return 1;
+			}
+		}
+		else if (!a.empty() && a[0] == '-')
+		{
+			code_vcs_error("unknown option: " + a);
+			return 1;
+		}
+		else
+		{
+			code_vcs_error("usage: rev-list [--max-count N]");
+			return 1;
+		}
+	}
+	if (!this->find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (this->resolve_rev("HEAD", sha) != 0)
+	{
+		code_vcs_error("no commits yet");
+		return 1;
+	}
+	while (!sha.empty() && (max_count < 0 || commits < (unsigned long long)max_count))
+	{
+		if (seen.find(sha) != seen.end())
+		{
+			code_vcs_error("commit cycle detected at: " + sha);
+			return 1;
+		}
+		seen[sha] = 1;
+		if (this->read_object_any(sha, type, payload) != 0) return 1;
+		if (type != "commit")
+		{
+			code_vcs_error("not a commit object: " + sha);
+			return 1;
+		}
+		if (this->parse_commit(sha, payload, commit) != 0) return 1;
+		printf("vcs_rev_list_line %s\n", sha.c_str());
+		++commits;
+		if (commit.parents.empty()) break;
+		sha = commit.parents[0];//first parent only, same as log
+	}
+	printf("vcs_rev_list=ok commits=%llu\n", commits);
 	return 0;
 }
 

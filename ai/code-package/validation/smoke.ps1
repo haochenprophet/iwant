@@ -1306,6 +1306,33 @@ Pop-Location
 Remove-Item $vcsRepo2 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo3 = Join-Path $env:TEMP ('vcsrepo3_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo3 | Out-Null
+Push-Location $vcsRepo3
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt')
+$r = Run @('vcs', 'commit', '-m', 'one')
+Set-Content -Path 'a.txt' -Value 'two' -NoNewline
+$r = Run @('vcs', 'status', '--porcelain')
+Check 'vcs status porcelain' ($r.Code -eq 0 -and $r.Out -match '_M a.txt' -and $r.Out -match 'vcs_status=ok staged=0 unstaged=1 untracked=0') $r.Out
+$r = Run @('vcs', 'diff')
+Check 'vcs diff worktree' ($r.Code -eq 0 -and $r.Out -match 'vcs_diff=ok files=1 added=1 removed=1') $r.Out
+$r = Run @('vcs', 'add', 'a.txt')
+$r = Run @('vcs', 'status', '--porcelain')
+Check 'vcs status staged' ($r.Code -eq 0 -and $r.Out -match 'M_ a.txt' -and $r.Out -match 'staged=1 unstaged=0') $r.Out
+$r = Run @('vcs', 'diff', '--cached')
+Check 'vcs diff cached' ($r.Code -eq 0 -and $r.Out -match 'vcs_diff=ok files=1 added=1 removed=1') $r.Out
+$r = Run @('vcs', 'rev-list')
+Check 'vcs rev-list' ($r.Code -eq 0 -and $r.Out -match 'vcs_rev_list=ok commits=1') $r.Out
+$r = Run @('vcs', 'rev-list', '--max-count', '0')
+Check 'vcs rev-list max-count' ($r.Code -eq 0 -and $r.Out -match 'vcs_rev_list=ok commits=0') $r.Out
+Pop-Location
+Remove-Item $vcsRepo3 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
