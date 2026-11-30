@@ -1463,6 +1463,38 @@ Pop-Location
 Remove-Item $vcsRepo7 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo8 = Join-Path $env:TEMP ('vcsrepo8_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo8 | Out-Null
+Push-Location $vcsRepo8
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'base' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'base')
+$r = Run @('vcs', 'branch', 'conf'); $r = Run @('vcs', 'checkout', 'conf')
+Set-Content -Path 'a.txt' -Value 'theirs-side' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'theirs')
+$r = Run @('vcs', 'checkout', 'master')
+Set-Content -Path 'a.txt' -Value 'ours-side' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'ours')
+$r = Run @('vcs', 'merge', 'conf')
+$vcsDefaultText = Get-Content -Path 'a.txt' -Raw
+Check 'vcs two-way markers default' ($vcsDefaultText -notmatch '\|\|\|\|\|\|\|') $vcsDefaultText
+$r = Run @('vcs', 'merge', '--abort')
+$env:VCS_MERGE_CONFLICT_STYLE = 'diff3'
+$r = Run @('vcs', 'merge', 'conf')
+Check 'vcs diff3 markers' ($vcsDefaultText.Length -gt 0 -and (Get-Content -Path 'a.txt' -Raw) -match '\|\|\|\|\|\|\| base' -and (Get-Content -Path 'a.txt' -Raw) -match '<<<<<<< ours' -and (Get-Content -Path 'a.txt' -Raw) -match '>>>>>>> conf') (Get-Content -Path 'a.txt' -Raw)
+$env:VCS_MERGE_CONFLICT_STYLE = 'bogus'
+$r = Run @('vcs', 'merge', '--abort')
+$r = Run @('vcs', 'merge', 'conf')
+Check 'vcs diff3 invalid style' ($r.Code -ne 0 -and $r.Out -match 'invalid VCS_MERGE_CONFLICT_STYLE') "$($r.Code) $($r.Out)"
+Remove-Item Env:VCS_MERGE_CONFLICT_STYLE -ErrorAction SilentlyContinue
+$r = Run @('vcs', 'help')
+Check 'vcs help diff3' ($r.Code -eq 0 -and $r.Out -match 'VCS_MERGE_CONFLICT_STYLE=diff3') $r.Out
+Pop-Location
+Remove-Item $vcsRepo8 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

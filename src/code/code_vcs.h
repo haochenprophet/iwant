@@ -7,6 +7,7 @@
 #include "code_vcs_index.h"
 #include "code_vcs_tree.h"
 #include "code_vcs_commit.h"
+#include "code_vcs_merge.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -80,14 +81,20 @@ namespace n_code_vcs {
 	//P115: the tree layer (Ccode_vcs_tree: path guards, text index load/save, tree object
 	//build/write, work tree walk/materialize, checkout) and the commit layer
 	//(Ccode_vcs_commit: identity, payload build/parse delegation, parent chain,
-	//commit/log/rev-list) are split out of this class, which keeps the command dispatch and
-	//the merge engine. "commit" is refused while .code/MERGE_HEAD exists (finish with
-	//merge --continue or cancel with merge --abort) and "checkout" is refused while a merge
-	//is in progress (abort it first); merge --abort/--continue keep working.
+	//commit/log/rev-list) are split out of this class, which keeps the command dispatch.
+	//"commit" is refused while .code/MERGE_HEAD exists (finish with merge --continue or
+	//cancel with merge --abort) and "checkout" is refused while a merge is in progress
+	//(abort it first); merge --abort/--continue keep working.
+	//P116: the merge engine (three-way line merge, LCS, xdl_merge marker engine, merge
+	//state MERGE_HEAD/MERGE_MSG/MERGE_NAME, merge_conflict_state, merge_abort,
+	//merge_continue and cmd_merge) moved into Ccode_vcs_merge, which this class owns as
+	//the "merge" component and delegates to; the conflict marker layout also gains the
+	//git diff3 style ("||||||| base" section) selected by VCS_MERGE_CONFLICT_STYLE=diff3,
+	//while the default stays the P113 two way markers byte for byte.
 	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
 	//100644), zlib object storage, .git interoperability, index-side deletions written by a
 	//CLI command (rm), branch delete/rename, tag delete, remote refs, packed-refs, fsck,
-	//rename detection, diff3 base sections and MERGE_MODE/ORIG_HEAD.
+	//rename detection, CRLF conflict markers and MERGE_MODE/ORIG_HEAD.
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -99,6 +106,7 @@ namespace n_code_vcs {
 		Ccode_vcs_index index;//read side of a git index / text L1 index (P112)
 		Ccode_vcs_tree tree;//tree object + index/work tree materialization worker (P115)
 		Ccode_vcs_commit commit;//commit identity/payload/parent chain worker (P115)
+		Ccode_vcs_merge merge;//three-way merge engine and merge state worker (P116)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();
@@ -130,26 +138,7 @@ namespace n_code_vcs {
 		bool find_index_repo();//search cwd and its parents for a .git or .code directory
 	public://index and work tree helpers
 		int add_path(const std::string &arg, std::map<std::string, std::string> &changes);
-	public://merge helpers (P110)
-		int merge_file_content(const std::string &base_oid, bool base_present,
-			const std::string &ours_oid, bool ours_present,
-			const std::string &theirs_oid, bool theirs_present,
-			std::string &result_oid, bool &result_present, bool &conflict);
-		int merge_files(const std::map<std::string, std::string> &base_files,
-			const std::map<std::string, std::string> &ours_files,
-			const std::map<std::string, std::string> &theirs_files,
-			std::map<std::string, std::string> &result_files,
-			std::vector<std::string> &conflicts);
-	public://merge conflict state helpers (P113/P114)
-		int merge_conflict_state(const std::map<std::string, std::string> &base_files,
-			const std::map<std::string, std::string> &ours_files,
-			const std::map<std::string, std::string> &theirs_files,
-			const std::map<std::string, std::string> &clean_files,
-			const std::vector<std::string> &conflicts,
-			const std::string &target_oid, const std::string &target,
-			const std::string &message);//markers + stages + MERGE_HEAD/MERGE_MSG/MERGE_NAME
-		int merge_abort();//restore the HEAD tree into work tree/index, drop the merge state
-		int merge_continue();//resolved index => tree + two-parent commit + ref/reflog + cleanup
+	public://merge state helpers (P113/P114, shared by add/status/merge --continue)
 		int merge_index_stages(std::map<std::string, unsigned int> &stages);//path -> 1<<stage
 	public://status helpers
 		int walk_status(const std::string &dir, const std::string &rel, int depth,
