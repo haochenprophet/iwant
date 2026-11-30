@@ -50,3 +50,7 @@ ai/treatise-crops/
 
 # self-generation prototype outputs (regenerate)
 doc/code-database/prototype/out/
+
+# coding-mastery demo binaries
+doc/coding-mastery/demo/*.exe
+doc/coding-mastery/demo/*.o

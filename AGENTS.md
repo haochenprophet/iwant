@@ -42,6 +42,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Loadable skill card | `ai/skills/iwant-file-class/SKILL.md` |
 | code database + multi-language code intelligence | `ai/kb/25-code-database-kb.md`; `doc/code-database/` (`01` audit, `02` schema, `code_v2.sql`, `code_v2_migrate.sql`, `03` package plan, `04` pipeline) |
 | self code generation (knowledge → code → verify → learn) | `ai/kb/26-selfgen-knowledge-base.md`; `doc/code-database/05-selfgen-closed-loop.md`, `06-selfgen-landing-plan.md`, `code_v3_selfgen.sql`, `prototype/selfgen.py` |
+| language/compiler/DSA/C++ capability base | `ai/kb/27-coding-mastery.md`; `doc/coding-mastery/` (01 compiler, 02 DSA, 03 C++/STL, 04 thinking, 05 assessment, 06 resource map) + `demo/trees_demo.cpp`; skill `ai/skills/iwant-coding-mastery/SKILL.md` |
 | Machine-readable data | `doc/file/file-class/data/*.json|csv` (regenerate, never hand-edit) |
 | Runnable self-test | `doc/file/file-class/demo/file.exe` + `test_file.bat` |
 
@@ -78,6 +79,10 @@ python ai/file-class/tools/command_catalog.py check        # 124 commands: error
 # POSIX branch compiles (not run)
 python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DLINUX_OS=1 \
   -I ai/file-class/validation/stub -I src -I src/file -o %TEMP%\f.o src/file/file.cpp
+
+# language/DSA capability self-test: C++17, 18 assertions
+python -m ziglang c++ -std=c++17 -O1 -o %TEMP%\trees_demo.exe doc\coding-mastery\demo\trees_demo.cpp
+%TEMP%\trees_demo.exe    # ALL PASS checks=18
 ```
 
 Stub boundary: in the demo build, `list/find/fr/replace/insert/crc/md5/different` only validate
