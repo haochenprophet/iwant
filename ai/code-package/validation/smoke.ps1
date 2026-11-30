@@ -1193,6 +1193,18 @@ $simOptSql = Join-Path $env:TEMP ('simopt_' + [guid]::NewGuid().ToString('N').Su
 $out = & python (Join-Path $repoRoot 'ai\code-package\tools\sqlite_sim.py') --sql $simOptSql 2>&1 | Out-String
 Check 'sqlite sim opt run' ($LASTEXITCODE -eq 0 -and $out -match 'sqlite_sim=ok .*rows=1') $out
 Remove-Item $simJson, $simTreeSql, $simOptSql -Force -ErrorAction SilentlyContinue
+$tsqJson = Join-Path $env:TEMP ('tsq_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$r = Run @('tree', $treeCpp, $kdb, 'cpp', $tsqJson)
+$tsqSql = Join-Path $env:TEMP ('tsq_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+& python (Join-Path $repoRoot 'ai\code-package\tools\tree_import.py') --json $tsqJson --file 'samples/tree_sample.cpp' --sql $tsqSql 2>&1 | Out-Null
+$tsqTool = Join-Path $repoRoot 'ai\code-package\tools\tree_sql_query.py'
+$out = & python $tsqTool --sql $tsqSql --query kind --value Function 2>&1 | Out-String
+Check 'tree sql query kind' ($LASTEXITCODE -eq 0 -and $out -match 'tree_sql_query=ok query=kind rows=1') $out
+$out = & python $tsqTool --sql $tsqSql --query path --value 'Module module/Class Demo' 2>&1 | Out-String
+Check 'tree sql query path' ($LASTEXITCODE -eq 0 -and $out -match 'tree_sql_query=ok query=path rows=6') $out
+$out = & python $tsqTool --sql $tsqSql --query stats 2>&1 | Out-String
+Check 'tree sql query stats' ($LASTEXITCODE -eq 0 -and $out -match 'tree_sql_query=ok query=stats rows=') $out
+Remove-Item $tsqJson, $tsqSql -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
