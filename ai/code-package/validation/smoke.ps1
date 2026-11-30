@@ -47,6 +47,9 @@ Check 'parse precedence *' ($r.Out -match '(?m)^\s+Binary \*\s*$') $r.Out
 Check 'parse If/While' ($r.Out -match '(?m)^\s+If\s*$' -and $r.Out -match '(?m)^\s+While\s*$') $r.Out
 Check 'parse Return' ($r.Out -match '(?m)^\s+Return\s*$') $r.Out
 Check 'parse ast_nodes=35' ($r.Out -match 'ast_nodes=35') $r.Out
+Check 'parse ast_stats line' ($r.Out -match 'ast_stats Program=') $r.Out
+Check 'parse ast_stats VarDecl' ($r.Out -match 'ast_stats .*VarDecl=[1-9]') $r.Out
+Check 'parse ast_stats Binary' ($r.Out -match 'ast_stats .*Binary=[1-9]') $r.Out
 Check 'parse errors=0' ($r.Out -match 'errors=0') $r.Out
 
 $r = Run @('parse', $bad, $kdb)
@@ -311,6 +314,8 @@ $r = Run @('parse', $fnSrc, $kdb)
 Check 'functions parse exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
 Check 'functions FunctionDecl' ($r.Out -match 'FunctionDecl int add') $r.Out
 Check 'functions Param' ($r.Out -match 'Param int a') $r.Out
+Check 'functions ast FunctionDecl' ($r.Out -match 'ast_stats .*FunctionDecl=1') $r.Out
+Check 'functions ast Call' ($r.Out -match 'ast_stats .*Call=[1-9]') $r.Out
 Check 'functions Call' ($r.Out -match 'Call add') $r.Out
 Check 'functions Index' ($r.Out -match '(?m)^\s+Index\s*$') $r.Out
 Check 'functions parse errors=0' ($r.Out -match 'parse_errors=0|errors=0') $r.Out

@@ -2,6 +2,7 @@
 #define CODE_PARSER_H
 
 #include "code_lexer.h"
+#include <map>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,7 @@ namespace n_code_parser {
 		int parse_python();
 		int dump();
 		int count_nodes(CodeNode &n);
+		void node_stats(CodeNode &n, std::map<std::string, int> &counts);
 		size_t my_size() { return sizeof(CcodeParser); }
 	private:
 		const CodeToken *peek();

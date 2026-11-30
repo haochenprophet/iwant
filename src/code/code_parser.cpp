@@ -768,9 +768,32 @@ void CcodeParser::dump_node(CodeNode &n, int depth)
 	for (i = 0; i < (int)n.kids.size(); ++i) this->dump_node(n.kids[i], depth + 1);
 }
 
+void CcodeParser::node_stats(CodeNode &n, std::map<std::string, int> &counts)
+{
+	size_t i;
+
+	++counts[n.kind];
+	for (i = 0; i < n.kids.size(); ++i) this->node_stats(n.kids[i], counts);
+}
+
 int CcodeParser::dump()
 {
+	std::map<std::string, int> counts;
+	std::map<std::string, int>::iterator it;
+	int total = 0;
+
 	this->dump_node(this->root, 0);
+	this->node_stats(this->root, counts);
+	printf("ast_stats Program=%d VarDecl=%d Binary=%d Unary=%d If=%d While=%d For=%d DoWhile=%d "
+		"Switch=%d FunctionDecl=%d Call=%d Return=%d Assign=%d Index=%d ArraySize=%d Break=%d "
+		"Continue=%d ForIn=%d Param=%d Block=%d ExprStmt=%d Empty=%d\n",
+		counts["Program"], counts["VarDecl"], counts["Binary"], counts["Unary"], counts["If"],
+		counts["While"], counts["For"], counts["DoWhile"], counts["Switch"], counts["FunctionDecl"],
+		counts["Call"], counts["Return"], counts["Assign"], counts["Index"], counts["ArraySize"],
+		counts["Break"], counts["Continue"], counts["ForIn"], counts["Param"], counts["Block"],
+		counts["ExprStmt"], counts["Empty"]);
+	for (it = counts.begin(); it != counts.end(); ++it) total += it->second;
+	printf("ast_total=%d\n", total);
 	return 0;
 }
 
