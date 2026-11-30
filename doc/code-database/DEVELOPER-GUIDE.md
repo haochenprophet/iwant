@@ -136,7 +136,7 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | 级别 | 命令 | 期望 |
 | --- | --- | --- |
 | code 编译 | `build.ps1` | 0 warning / 0 error |
-| code 行为 | `smoke.ps1` | **538/538**（`pass=497 fail=0`） |
+| code 行为 | `smoke.ps1` | **539/539**（`pass=497 fail=0`） |
 | 生成表变体 | `build_gen.ps1` + smoke 内 `code_cli_gen` 运行 | 构建/运行通过 |
 | 统一工具门禁 | `tools_check.py` | `tools_check=ok checkers=16 failed=0 skipped=0` |
 | 静态/单测 | `file_action_check.py`、`kb_check.py`、`command_catalog.py`、`test_kdb_sql_sync.py` | errors=0 / 7 OK |

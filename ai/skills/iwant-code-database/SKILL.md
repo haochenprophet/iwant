@@ -5,7 +5,7 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
 
 # iwant code-database：`code` 库 + `src/code` 包的事实卡与行动规程
 
-> 状态：**P0–P106 已完成并冻结（维护期）**（2026-11-30）；code 包 **538/538** 断言、编译 0 warning；
+> 状态：**P0–P106 已完成并冻结（维护期）**（2026-11-30）；code 包 **539/539** 断言、编译 0 warning；
 > capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 code 工具 + 5 个 file 工具**；
 > 文档 **`01`–`101`**（P104 后）；file 包 60/12/39 无回归；双语言：C-like（cpp）+ Python 缩进语法闭环。
 > 一页入门见 `doc/code-database/DEVELOPER-GUIDE.md`，冻结归档见 `doc/code-database/100-p103-freeze.md`。

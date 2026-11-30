@@ -87,7 +87,7 @@ python -m ziglang c++ -std=c++17 -O1 -o %TEMP%\trees_demo.exe doc\coding-mastery
 # code package full gates (P0-P113, frozen)
 powershell -File ai/code-package/validation/build.ps1   # 0 warning
 powershell -File ai/code-package/validation/build_gen.ps1  # generated action-table variant
-powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=538 fail=0
+powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=539 fail=0
 python ai/code-package/tools/test_kdb_sql_sync.py       # 7/7 OK
 ```
 
