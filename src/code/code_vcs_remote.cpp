@@ -5,12 +5,29 @@
 #include <stdio.h>
 #include <string.h>
 
+#if WINDOWS_OS
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
+
 //Ccode_vcs_remote (P118): local path "remote" protocol of the vcs engine. The transport is
 //the native repository layout itself: a remote is a local directory whose .code holds the
 //same objects/refs files as the local repository, so fetch/push/clone only copy raw object
 //files (verifying each content address) and write ref files through the ref lock+rename.
 //Everything here is best effort for one writer: the lock file serializes the ref rename, but
 //the old remote oid is read before the copy and is not re-checked under the lock (no CAS).
+//P122 adds tag/prune/multi ref transport on top of the P118 one branch protocol:
+//  - fetch <remote> [--tags] [--prune]: --tags also writes every remote refs/tags/* to the
+//    local refs/tags/* (an already present equal tag is skipped, a different value is a
+//    conflict and fails before any ref is written); --prune deletes the local
+//    refs/remotes/<name>/* refs whose branch no longer exists on the remote;
+//  - push <remote> --all / --tags: every local refs/heads/* branch / every refs/tags/* ref
+//    travels in one pass; objects are copied with the tag aware reachability walk, a
+//    non-fast-forward branch (or an already present tag with another value) is refused per
+//    ref, the other refs are still pushed and the command exits 1.
+//The P118 single branch push/fetch output lines stay byte-identical; the fetch line only
+//gets the new "tags=T pruned=P" counters appended.
 
 namespace n_code_vcs {
 
@@ -421,11 +438,28 @@ static int code_vcs_remote_copy_into(Ccode_vcs_odb &from_odb, Ccode_vcs_odb &to_
 	return 0;
 }
 
-//collect every commit/tree/blob object reachable from one commit: the commit chain (all
-//parents), every tree of those commits and every blob/subtree below them. The walk is
-//iterative and guarded by CODE_VCS_REMOTE_MAX_OBJECTS; an unreadable object is an error
-//(a push must never leave the remote branch pointing at a partial object set).
-static int code_vcs_remote_collect_commit(Ccode_vcs_odb &odb, const std::string &commit_oid,
+//tag payload starts with "object <64 hex>\n<type> ..."; returns the target object name
+static int code_vcs_remote_tag_target(const std::vector<unsigned char> &payload,
+	std::string &target)
+{
+	std::string text;
+	size_t end;
+
+	target.clear();
+	if (!payload.empty()) text.assign((const char *)&payload[0], payload.size());
+	if (text.size() < 7 || text.compare(0, 7, "object ") != 0) return 1;
+	end = text.find('\n', 7);
+	if (end == std::string::npos) end = text.size();
+	target = code_vcs_lower(text.substr(7, end - 7));
+	return code_vcs_is_sha(target) ? 0 : 1;
+}
+
+//collect every object reachable from one starting object: a commit contributes its tree and
+//every parent, a tree every child object, an annotated tag its target object (the tag object
+//itself travels, so the target chain has to travel with it) and a blob is a leaf. The walk
+//is iterative and guarded by CODE_VCS_REMOTE_MAX_OBJECTS; an unreadable object is an error
+//(a push must never leave the remote ref pointing at a partial object set).
+static int code_vcs_remote_collect_object(Ccode_vcs_odb &odb, const std::string &start_oid,
 	std::vector<std::string> &oids)
 {
 	std::vector<std::string> queue;
@@ -433,12 +467,12 @@ static int code_vcs_remote_collect_commit(Ccode_vcs_odb &odb, const std::string 
 	size_t head = 0;
 
 	oids.clear();
-	if (!code_vcs_is_sha(commit_oid))
+	if (!code_vcs_is_sha(start_oid))
 	{
-		code_vcs_error("invalid commit object name: " + commit_oid);
+		code_vcs_error("invalid object name to push: " + start_oid);
 		return 1;
 	}
-	queue.push_back(commit_oid);
+	queue.push_back(start_oid);
 	while (head < queue.size())
 	{
 		std::string current = queue[head++];
@@ -491,6 +525,17 @@ static int code_vcs_remote_collect_commit(Ccode_vcs_odb &odb, const std::string 
 				pos = nul + 33;
 			}
 		}
+		else if (type == "tag")
+		{
+			std::string target;
+
+			if (code_vcs_remote_tag_target(payload, target) != 0)
+			{
+				code_vcs_error("corrupt tag object: " + current);
+				return 1;
+			}
+			queue.push_back(target);
+		}
 		else if (type != "blob")
 		{
 			code_vcs_error("unsupported object type to push: " + type);
@@ -533,6 +578,90 @@ static int code_vcs_remote_head_unborn(Ccode_vcs_odb &remote_odb, const std::str
 		return 0;
 	}
 	if (!code_vcs_is_sha(text)) unborn = true;
+	return 0;
+}
+
+//------------------------------------------------------------------------------
+//local/remote ref file helpers (P122 tag sync, prune and multi ref push)
+//------------------------------------------------------------------------------
+
+//read one ref file of a repository into a lowercase oid; a missing file is not an error and
+//returns an empty oid, an unreadable or malformed one is (the caller must not overwrite it)
+static int code_vcs_remote_read_ref(Ccode_vcs_odb &odb, const std::string &code_dir,
+	const std::string &ref_name, std::string &oid)
+{
+	std::string path = code_vcs_join(code_dir, ref_name);
+	std::string text;
+
+	oid.clear();
+	if (!code_vcs_file_exists(path)) return 0;
+	if (odb.read_text(path, text, CODE_VCS_MAX_REF) != 0)
+	{
+		code_vcs_error("can not read ref: " + ref_name);
+		return 1;
+	}
+	code_vcs_trim(text);
+	if (!code_vcs_is_sha(text))
+	{
+		code_vcs_error("invalid ref value: " + ref_name);
+		return 1;
+	}
+	oid = code_vcs_lower(text);
+	return 0;
+}
+
+static int code_vcs_remote_remove_dir(const std::string &dir)
+{
+#if WINDOWS_OS
+	if (RemoveDirectoryA(dir.c_str()) != 0) return 0;
+#else
+	if (rmdir(dir.c_str()) == 0) return 0;
+#endif
+	return -1;
+}
+
+//remove every empty parent directory of `path` below `stop_dir`; stop_dir itself is never
+//removed, so a prune can not climb out of the refs/logs subtree it owns
+static void code_vcs_remote_remove_empty_parents(const std::string &path,
+	const std::string &stop_dir)
+{
+	std::string dir = code_vcs_parent(path);
+	size_t stop_len = stop_dir.size();
+
+	while (!dir.empty() && dir.size() > stop_len && dir.compare(0, stop_len, stop_dir) == 0)
+	{
+		if (code_vcs_remote_remove_dir(dir) != 0) break;
+		dir = code_vcs_parent(dir);
+	}
+}
+
+//delete one local ref and its reflog (fetch --prune), then the now empty parent directories;
+//a missing ref file is not an error. Only the ref file decides what is stale, so a stale
+//reflog alone never deletes anything.
+static int code_vcs_remote_delete_ref(Ccode_vcs_refs &refs, const std::string &repo_dir,
+	const std::string &ref_name)
+{
+	std::string path = refs.ref_path(ref_name);
+	std::string log_path = code_vcs_join(repo_dir, code_vcs_join("logs", ref_name));
+
+	if (code_vcs_file_exists(path))
+	{
+		if (remove(path.c_str()) != 0)
+		{
+			code_vcs_error("can not remove ref: " + path);
+			return 1;
+		}
+	}
+	code_vcs_remote_remove_empty_parents(path, code_vcs_join(repo_dir, "refs/remotes"));
+	if (code_vcs_file_exists(log_path))
+	{
+		if (remove(log_path.c_str()) != 0)
+		{
+			code_vcs_error("can not remove ref log: " + log_path);
+			return 1;
+		}
+	}
+	code_vcs_remote_remove_empty_parents(log_path, code_vcs_join(repo_dir, "logs"));
 	return 0;
 }
 
@@ -683,17 +812,22 @@ int Ccode_vcs_remote::cmd_remote(std::vector<std::string> &args, Ccode_vcs &vcs)
 	return 1;
 }
 
-//fetch <remote>: copy the remote object store (verifying every content address), then move
-//refs/remotes/<name>/<branch> for each remote refs/heads/*; refs/tags/* are read and counted
-//but not stored as refs (the native layout has no remote tag namespace yet)
+//fetch <remote> [--tags] [--prune]: copy the remote object store (verifying every content
+//address), then move refs/remotes/<name>/<branch> for each remote refs/heads/*. --tags also
+//writes every remote refs/tags/* to the local refs/tags/* (an equal local tag is skipped, a
+//different one is a conflict and the command fails before any local ref is written).
+//--prune deletes the local refs/remotes/<name>/* refs (and their reflogs) whose branch the
+//remote no longer has. The P118 line prefix stays: refs keeps counting the remote heads plus
+//tags read, "tags=T pruned=P" append the number of synced tag refs (0 without --tags) and
+//the number of deleted stale tracking refs (0 without --prune).
 int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 {
 	std::string name;
 	std::string url;
-	std::string root;
 	std::string remote_code;
 	std::map<std::string, std::string> heads;
 	std::map<std::string, std::string> tags;
+	std::map<std::string, std::string> tags_to_write;
 	std::map<std::string, std::string>::const_iterator it;
 	std::vector<std::string> oids;
 	std::string ident_line;
@@ -702,11 +836,42 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 	Ccode_vcs_refs remote_refs;
 	unsigned int copied = 0;
 	unsigned int refs = 0;
+	unsigned int tags_synced = 0;
+	unsigned int pruned = 0;
+	bool sync_tags = false;
+	bool prune = false;
 	int located;
+	size_t i;
 
-	if (args.size() != 2 || args[1].empty() || args[1][0] == '-')
+	for (i = 1; i < args.size(); ++i)
 	{
-		code_vcs_error("usage: fetch <remote>");
+		if (args[i] == "--tags")
+		{
+			sync_tags = true;
+		}
+		else if (args[i] == "--prune")
+		{
+			prune = true;
+		}
+		else if (!args[i].empty() && args[i][0] == '-')
+		{
+			code_vcs_error("unknown option: " + args[i]);
+			code_vcs_error("usage: fetch <remote> [--tags] [--prune]");
+			return 1;
+		}
+		else if (name.empty())
+		{
+			name = args[i];
+		}
+		else
+		{
+			code_vcs_error("usage: fetch <remote> [--tags] [--prune]");
+			return 1;
+		}
+	}
+	if (name.empty())
+	{
+		code_vcs_error("usage: fetch <remote> [--tags] [--prune]");
 		return 1;
 	}
 	if (!vcs.find_repo())
@@ -714,7 +879,6 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
 		return 1;
 	}
-	name = args[1];
 	if (!code_vcs_is_valid_remote_name(name))
 	{
 		code_vcs_error("unknown remote: " + name);
@@ -738,6 +902,37 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 	remote_refs.odb = &remote_odb;
 	if (remote_refs.list_refs("refs/heads", heads) != 0) return 1;
 	if (remote_refs.list_refs("refs/tags", tags) != 0) return 1;
+	//a tag conflict is checked before anything local is written: fetch either syncs a tag or
+	//refuses the whole command, it never leaves a half applied tag namespace behind
+	if (sync_tags)
+	{
+		for (it = tags.begin(); it != tags.end(); ++it)
+		{
+			std::string local_sha;
+
+			if (!code_vcs_is_valid_ref_name(it->first))
+			{
+				code_vcs_error("invalid remote tag ref: " + it->first);
+				return 1;
+			}
+			if (!this->refs->ref_exists(it->first))
+			{
+				tags_to_write[it->first] = it->second;
+				continue;
+			}
+			if (this->refs->resolve_rev(it->first, local_sha) != 0)
+			{
+				code_vcs_error("can not read local tag: " + it->first);
+				return 1;
+			}
+			if (local_sha != it->second)
+			{
+				code_vcs_error("tag conflict: " + it->first + " local=" + local_sha +
+					" remote=" + it->second);
+				return 1;
+			}
+		}
+	}
 	if (code_vcs_remote_scan_objects(remote_code, oids) != 0) return 1;
 	if (code_vcs_remote_copy_into(remote_odb, *this->odb, oids, copied) != 0) return 1;
 	if (this->commit->read_ident("", "", ident) != 0) return 1;
@@ -758,8 +953,40 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 		if (this->refs->update_ref_atomic(tracking, it->second, old_sha, ident_line,
 			"fetch " + name) != 0) return 1;
 	}
+	for (it = tags_to_write.begin(); it != tags_to_write.end(); ++it)
+	{
+		//the object copy above covers every remote loose object; a tag whose object is still
+		//missing here comes from a packed remote, which this transport does not read
+		if (!this->odb->has_object(it->second))
+		{
+			code_vcs_error("remote tag object missing (run unpack on the remote): " + it->first);
+			return 1;
+		}
+		if (this->refs->create_ref_locked(it->first, it->second) != 0) return 1;
+		++tags_synced;
+	}
+	if (sync_tags) tags_synced = (unsigned int)tags.size();
+	if (prune)
+	{
+		std::string tracking_root = std::string(CODE_VCS_REMOTE_REF_PREFIX) + name;
+		std::map<std::string, std::string> tracking_refs;
+
+		if (this->refs->list_refs(tracking_root, tracking_refs) != 0) return 1;
+		for (it = tracking_refs.begin(); it != tracking_refs.end(); ++it)
+		{
+			std::string branch = it->first.substr(tracking_root.size() + 1);
+
+			if (heads.find("refs/heads/" + branch) != heads.end()) continue;
+			if (code_vcs_remote_delete_ref(*this->refs, this->repo_dir, it->first) != 0)
+			{
+				return 1;
+			}
+			++pruned;
+		}
+	}
 	refs = (unsigned int)(heads.size() + tags.size());
-	printf("vcs_fetch=ok remote=%s refs=%u objects=%u\n", name.c_str(), refs, copied);
+	printf("vcs_fetch=ok remote=%s refs=%u objects=%u tags=%u pruned=%u\n", name.c_str(), refs,
+		copied, tags_synced, pruned);
 	return 0;
 }
 
@@ -767,46 +994,80 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 //repository first; the reachable object set is copied (existing oids skipped), then the
 //remote branch ref is moved through the ref lock+rename and the remote HEAD is set to the
 //branch on the first push.
+//P122 adds two multi ref modes that keep the same object transport: "--all" pushes every
+//local refs/heads/* ref, "--tags" every refs/tags/* ref (a lightweight tag is a commit oid,
+//an annotated tag is a tag object and the walk follows its target). Both print one
+//"vcs_push_ref=ok branch=<name|tag <name>> from=<old|none> to=<new>" line per accepted ref and
+//finish with "vcs_push=ok remote=<name> refs=<accepted> objects=<copied>". A branch that is
+//not a fast-forward and a tag that already exists with another value are refused per ref as
+//"vcs_push_ref=fail ... reason=non-fast-forward"; the other refs are still pushed and the
+//command exits 1 with "vcs_push=fail remote=<name> refs=<accepted> failed=<refused>". The
+//single branch form keeps the P118 output line byte-identical.
 int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 {
 	std::string name;
 	std::string branch;
 	std::string url;
-	std::string root;
 	std::string remote_code;
 	std::string ref_name;
 	std::string new_oid;
 	std::string old_oid;
 	std::string ident_line;
 	std::map<std::string, char> ancestors;
+	std::map<std::string, char> pushed;
+	std::map<std::string, std::string> refs_map;
+	std::map<std::string, std::string>::const_iterator it;
 	std::vector<std::string> oids;
 	std::string err;
 	code_vcs_ident ident;
 	Ccode_vcs_odb remote_odb;
 	Ccode_vcs_refs remote_refs;
 	unsigned int copied = 0;
+	unsigned long long objects = 0;
+	unsigned int accepted = 0;
+	unsigned int failed = 0;
+	bool push_all = false;
+	bool push_tags = false;
 	int located;
 	bool unborn = false;
 
-	if (args.size() != 3 || args[1].empty() || args[2].empty() ||
-		args[1][0] == '-' || args[2][0] == '-')
+	if (args.size() < 3 || args[1].empty() || args[1][0] == '-')
 	{
-		code_vcs_error("usage: push <remote> <branch>");
+		code_vcs_error("usage: push <remote> <branch> | push <remote> --all | push <remote> --tags");
 		return 1;
+	}
+	name = args[1];
+	if (args[2] == "--all" || args[2] == "--tags")
+	{
+		if (args.size() != 3)
+		{
+			code_vcs_error("unknown option: " + args[3]);
+			code_vcs_error("usage: push <remote> <branch> | push <remote> --all | push <remote> --tags");
+			return 1;
+		}
+		push_all = (args[2] == "--all");
+		push_tags = !push_all;
+	}
+	else
+	{
+		if (args.size() != 3 || args[2].empty() || args[2][0] == '-')
+		{
+			code_vcs_error("usage: push <remote> <branch> | push <remote> --all | push <remote> --tags");
+			return 1;
+		}
+		branch = args[2];
 	}
 	if (!vcs.find_repo())
 	{
 		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
 		return 1;
 	}
-	name = args[1];
-	branch = args[2];
 	if (!code_vcs_is_valid_remote_name(name))
 	{
 		code_vcs_error("unknown remote: " + name);
 		return 1;
 	}
-	if (!code_vcs_is_valid_short_ref_name("refs/heads/", branch))
+	if (!push_all && !push_tags && !code_vcs_is_valid_short_ref_name("refs/heads/", branch))
 	{
 		code_vcs_error("invalid branch name: " + branch);
 		return 1;
@@ -834,6 +1095,99 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 		code_vcs_error("not a .code repository: " + url);
 		return 1;
 	}
+	remote_odb.repo_dir = remote_code;
+	remote_refs.repo_dir = remote_code;
+	remote_refs.odb = &remote_odb;
+	if (push_all || push_tags)
+	{
+		std::string prefix = push_all ? "refs/heads/" : "refs/tags/";
+		std::string head_pick;
+
+		if (this->refs->list_refs(push_all ? "refs/heads" : "refs/tags", refs_map) != 0) return 1;
+		if (refs_map.empty())
+		{
+			code_vcs_error(push_all ? "no local branches to push" : "no local tags to push");
+			return 1;
+		}
+		if (this->commit->read_ident("", "", ident) != 0) return 1;
+		ident_line = code_vcs_ident_text(ident);
+		for (it = refs_map.begin(); it != refs_map.end(); ++it)
+		{
+			std::string push_ref = it->first;
+			std::string short_name = it->first.substr(prefix.size());
+			std::string display = push_all ? short_name : ("tag " + short_name);
+			std::string new_sha = it->second;
+			std::string old_sha;
+			bool rejected = false;
+
+			if (code_vcs_remote_read_ref(remote_odb, remote_code, push_ref, old_sha) != 0)
+			{
+				return 1;
+			}
+			if (!old_sha.empty() && old_sha != new_sha)
+			{
+				if (push_all)
+				{
+					//fast-forward means the remote oid is still an ancestor of the pushed commit
+					if (this->commit->collect_ancestors(new_sha, ancestors) != 0) return 1;
+					if (ancestors.find(old_sha) == ancestors.end()) rejected = true;
+				}
+				else
+				{
+					rejected = true;//a tag is immutable: an existing different value is refused
+				}
+			}
+			if (rejected)
+			{
+				++failed;
+				printf("vcs_push_ref=fail branch=%s from=%s to=%s reason=non-fast-forward\n",
+					display.c_str(), old_sha.c_str(), new_sha.c_str());
+				continue;
+			}
+			if (code_vcs_remote_collect_object(*this->odb, new_sha, oids) != 0) return 1;
+			if (code_vcs_remote_copy_into(*this->odb, remote_odb, oids, copied) != 0) return 1;
+			objects += (unsigned long long)copied;
+			if (old_sha != new_sha)
+			{
+				if (push_all)
+				{
+					if (remote_refs.update_ref_atomic(push_ref, new_sha, old_sha, ident_line,
+						"push " + short_name) != 0) return 1;
+				}
+				else
+				{
+					//tags are created like the local "tag" command does: no reflog
+					if (remote_refs.create_ref_locked(push_ref, new_sha) != 0) return 1;
+				}
+			}
+			pushed[push_ref] = 1;
+			if (head_pick.empty()) head_pick = push_ref;
+			++accepted;
+			printf("vcs_push_ref=ok branch=%s from=%s to=%s\n", display.c_str(),
+				old_sha.empty() ? "none" : old_sha.c_str(), new_sha.c_str());
+		}
+		//the first push to an empty remote points its HEAD at the pushed branch (master wins
+		//when it is among the pushed refs, exactly like a plain push of that branch)
+		if (push_all && accepted > 0)
+		{
+			if (code_vcs_remote_head_unborn(remote_odb, remote_code, unborn) != 0) return 1;
+			if (unborn)
+			{
+				if (pushed.find("refs/heads/master") != pushed.end())
+				{
+					head_pick = "refs/heads/master";
+				}
+				if (remote_refs.write_head_atomic("ref: " + head_pick + "\n") != 0) return 1;
+			}
+		}
+		if (failed > 0)
+		{
+			printf("vcs_push=fail remote=%s refs=%u failed=%u\n", name.c_str(), accepted, failed);
+			return 1;
+		}
+		printf("vcs_push=ok remote=%s refs=%u objects=%llu\n", name.c_str(), accepted, objects);
+		return 0;
+	}
 	ref_name = "refs/heads/" + branch;
 	if (!this->refs->ref_exists(ref_name))
 	{
@@ -841,9 +1195,6 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 		return 1;
 	}
 	if (this->refs->resolve_rev(ref_name, new_oid) != 0) return 1;
-	remote_odb.repo_dir = remote_code;
-	remote_refs.repo_dir = remote_code;
-	remote_refs.odb = &remote_odb;
 	if (code_vcs_file_exists(code_vcs_join(remote_code, ref_name)))
 	{
 		std::string old_text;
@@ -872,7 +1223,7 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 			return 1;
 		}
 	}
-	if (code_vcs_remote_collect_commit(*this->odb, new_oid, oids) != 0) return 1;
+	if (code_vcs_remote_collect_object(*this->odb, new_oid, oids) != 0) return 1;
 	if (code_vcs_remote_copy_into(*this->odb, remote_odb, oids, copied) != 0) return 1;
 	if (this->commit->read_ident("", "", ident) != 0) return 1;
 	ident_line = code_vcs_ident_text(ident);

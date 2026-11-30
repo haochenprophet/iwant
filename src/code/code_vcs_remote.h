@@ -52,19 +52,29 @@ namespace n_code_vcs {
 	//transported: raw files under .code/objects/<2 hex>/<62 hex> are copied and their content
 	//address is re-verified, so every pushed/fetched object keeps its oid byte for byte.
 	//  - remote [add|remove]; list prints "vcs_remote_line <name> <path>" + "vcs_remote=ok remotes=N";
-	//  - fetch <remote>: copies the remote object store into the local one, then updates
-	//    refs/remotes/<name>/<branch> for every remote refs/heads/* (refs/tags/* are read and
-	//    counted but no remote tag ref is stored);
+	//  - fetch <remote> [--tags] [--prune]: copies the remote object store into the local one,
+	//    then updates refs/remotes/<name>/<branch> for every remote refs/heads/*; --tags also
+	//    writes the remote refs/tags/* into the local refs/tags/* (an equal tag is skipped, a
+	//    different local value is a conflict: the command fails before writing any ref) and
+	//    --prune deletes the local refs/remotes/<name>/* refs (with their reflogs) whose branch
+	//    the remote no longer has; the line appends "tags=T pruned=P";
 	//  - push <remote> <branch>: copies the commit/tree/blob objects reachable from the local
 	//    branch (objects already present in the remote are skipped), refuses a non-fast-forward
 	//    (remote branch oid not an ancestor of the pushed commit) and atomically updates the
 	//    remote refs/heads/<branch>, pointing the remote HEAD at the first branch;
+	//  - push <remote> --all | --tags: one pass over every local refs/heads/* branch or every
+	//    refs/tags/* ref. An annotated tag pushes its tag object and follows the target object
+	//    chain. Every accepted ref prints "vcs_push_ref=ok branch=<b|tag t> from=... to=..." and
+	//    the run ends with "vcs_push=ok remote=<name> refs=N objects=M"; a non-fast-forward
+	//    branch (or an existing remote tag with a different object) is refused per ref, the other
+	//    refs are still pushed and the command exits 1 with "vcs_push=fail ... failed=F";
 	//  - clone <path> <dir>: creates the target repository skeleton, copies objects and
 	//    refs/heads, copies HEAD (fallback: master or the only branch) and materializes the
 	//    HEAD tree into the new work tree (.code/index rewritten).
-	//missing behavior: no network transport/auth, no packfile/negotiation/prune, no fetch
-	//refspec config, no remote tag refs, no cross-process compare-and-swap (the ref lock file
-	//serializes the rename but the old oid is not re-checked after it was read).
+	//missing behavior: no network transport/auth, no packfile transport or negotiation (a packed
+	//remote must be unpacked first), no refspec config/wildcards, no force/force-with-lease and
+	//no remote tag deletion, no cross-process compare-and-swap (the ref lock file serializes the
+	//rename but the old oid is not re-checked after it was read).
 	class Ccode_vcs_remote : public Object
 	{
 	public:

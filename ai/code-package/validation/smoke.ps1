@@ -1628,6 +1628,41 @@ Pop-Location
 Remove-Item $vcsRepo12 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo13 = Join-Path $env:TEMP ('vcsrepo13_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo13 | Out-Null
+$vcsBare2 = Join-Path $vcsRepo13 'remote2.git'
+Push-Location $vcsRepo13
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'tags-one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'tags work')
+$r = Run @('vcs', 'tag', 'v1'); $r = Run @('vcs', 'tag', 'v2', '-m', 'release')
+$r = Run @('vcs', 'init', '--bare', $vcsBare2); $r = Run @('vcs', 'remote', 'add', 'origin', $vcsBare2)
+$r = Run @('vcs', 'push', 'origin', '--all')
+Check 'vcs push all' ($r.Code -eq 0 -and $r.Out -match 'vcs_push_ref=ok branch=master ' -and $r.Out -match 'vcs_push=ok remote=origin refs=1') $r.Out
+$r = Run @('vcs', 'push', 'origin', '--tags')
+Check 'vcs push tags' ($r.Code -eq 0 -and $r.Out -match 'vcs_push_ref=ok branch=tag v1 ' -and $r.Out -match 'vcs_push=ok remote=origin refs=2') $r.Out
+$r = Run @('vcs', 'fetch', 'origin', '--tags')
+Check 'vcs fetch tags' ($r.Code -eq 0 -and $r.Out -match 'vcs_fetch=ok .* tags=[1-9]') $r.Out
+$r = Run @('vcs', 'branch', 'topic'); $r = Run @('vcs', 'checkout', 'topic')
+Set-Content -Path 't.txt' -Value 'topic' -NoNewline
+$r = Run @('vcs', 'add', 't.txt'); $r = Run @('vcs', 'commit', '-m', 'topic work')
+$r = Run @('vcs', 'checkout', 'master')
+$r = Run @('vcs', 'push', 'origin', '--all')
+Remove-Item (Join-Path $vcsBare2 '.code\refs\heads\topic') -Force -ErrorAction SilentlyContinue
+$r = Run @('vcs', 'fetch', 'origin', '--prune')
+Check 'vcs fetch prune' ($r.Code -eq 0 -and $r.Out -match 'vcs_fetch=ok .* pruned=[0-9]+') $r.Out
+$r = Run @('vcs', 'gc', '--pack')
+Check 'vcs gc pack' ($r.Code -eq 0 -and $r.Out -match 'vcs_gc=ok reachable=[0-9]+ pruned=[0-9]+ packed=[1-9]') $r.Out
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'rev-parse', 'HEAD'); $vcsPackHead2 = [regex]::Match($r.Out, 'vcs_rev=([0-9a-f]{64})').Groups[1].Value
+$r = Run @('vcs', 'cat-file', '-t', $vcsPackHead2)
+Check 'vcs gc pack readable' ($r.Code -eq 0 -and $r.Out -match 'vcs_type=commit') $r.Out
+Pop-Location
+Remove-Item $vcsRepo13 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

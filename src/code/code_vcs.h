@@ -142,14 +142,32 @@ namespace n_code_vcs {
 	//loose object store stays primary and Ccode_vcs_odb::read_object/has_object fall back to
 	//the pack when the loose file is missing, so cat-file/checkout/log/gc keep working after
 	//a "pack --prune".
+	//P122: the remote protocol grows refspec-like options and the gc learns to repack.
+	//"fetch <remote> [--tags] [--prune]" syncs remote refs/tags/* into the local tags (an
+	//equal tag is skipped, a conflicting value fails before writing any ref) and deletes the
+	//local refs/remotes/<name>/* tracking refs (with their reflogs) whose branch left the
+	//remote; its line appends "tags=T pruned=P" after the frozen P118 prefix.
+	//"push <remote> --all|--tags" pushes every local refs/heads/* branch or every
+	//refs/tags/* ref in one pass, follows an annotated tag object to its target during the
+	//object walk, prints one "vcs_push_ref=ok branch=<b|tag t> from=... to=..." per accepted
+	//ref plus "vcs_push=ok remote=<name> refs=N objects=M", refuses a non-fast-forward branch
+	//or an existing different tag per ref and fails the run after the other refs are pushed.
+	//"gc --pack" prunes the unreachable loose objects and then delegates the remaining loose
+	//objects to the pack worker (cmd_pack --prune): the cumulative objects.pack/idx is
+	//rewritten, the packed loose files and empty fan directories are deleted, and the packed
+	//objects stay readable through the loose-first/pack-fallback read path; --dry-run reports
+	//the would-be counters without writing. Plain gc/--dry-run and the single branch
+	//fetch/push output lines stay byte-identical.
 	//Not implemented: git packfile interoperability (pack-<sha>.pack/idx, zlib/delta
 	//objects), index v2/stat cache, executable-bit modes (always 100644), zlib object
 	//storage, .git interoperability, index-side deletions written by a CLI command (rm),
 	//branch delete/rename, tag delete, packed-refs, fsck, rename detection, CRLF conflict
 	//markers, MERGE_MODE and interactive rebase (rebase --onto/--autosquash/--autostash are
 	//not supported; rebase replays one linear first-parent chain and skips no empty commit).
-	//Remote network transport, packfile negotiation, fetch refspec config, fetch prune and
-	//remote tag refs are not implemented.
+	//Remote network transport, packfile negotiation/transport (a packed remote must be
+	//unpacked before fetch/push/clone), refspec configuration/wildcards, force or
+	//force-with-lease push, remote tag deletion, fetch prune of packed-only objects and
+	//packed-only unreachable object cleanup are not implemented.
 	class Ccode_vcs : public Object
 	{
 	public:

@@ -1,18 +1,23 @@
 #include "code_vcs_gc.h"
 #include "code_vcs.h"
+#include "code_vcs_pack.h"
 
 #include <stdio.h>
 
 #if WINDOWS_OS
 #include <windows.h>
+#include <fcntl.h>
+#include <io.h>
 #else
+#include <fcntl.h>
 #include <unistd.h>
 #endif
 
 //Ccode_vcs_gc (P119): reachability walk and loose object prune of the vcs engine.
 //The roots are the refs (heads/tags/remotes), HEAD and every old/new object name of the
 //reflogs; the walk follows commit -> tree/parents, tag -> target and tree -> entries.
-//Only loose object files are considered because this engine never writes packfiles.
+//P122 "--pack" then hands the remaining loose objects to the P121 pack worker so the
+//reachable set is kept as one objects.pack container and the loose copies disappear.
 
 namespace n_code_vcs {
 
@@ -223,14 +228,18 @@ static int code_vcs_gc_remove_dir(const std::string &dir)
 //delete every loose object file objects/<2 hex>/<62 hex> that is not reachable; a file
 //whose name is not an object name (leftover temporary file) is never touched and the fan
 //directory is removed once it is empty. --dry-run only counts what would be pruned.
+//loose_objects counts every loose object file seen, so "gc --pack" can derive how many
+//objects remain (= loose_objects - pruned) without a second directory scan.
 static int code_vcs_gc_prune(const std::string &objects_dir,
-	const std::map<std::string, char> &reachable, bool dry_run, unsigned long long &pruned)
+	const std::map<std::string, char> &reachable, bool dry_run, unsigned long long &pruned,
+	unsigned long long *loose_objects)
 {
 	std::vector<std::string> fans;
 	std::vector<int> fan_is_dir;
 	size_t i;
 
 	pruned = 0;
+	if (loose_objects) *loose_objects = 0;
 	if (code_vcs_list_dir(objects_dir, fans, fan_is_dir) != 0)
 	{
 		code_vcs_error("can not open object store: " + objects_dir);
@@ -270,8 +279,10 @@ static int code_vcs_gc_prune(const std::string &objects_dir,
 				}
 			}
 			if (!hex) continue;
+			if (loose_objects) ++(*loose_objects);
 			oid = code_vcs_lower(fans[i] + names[j]);
 			if (reachable.find(oid) != reachable.end()) continue;
+			++pruned;//counted even in --dry-run: the caller decides whether to report it
 			if (dry_run) continue;
 			full = code_vcs_join(fan_dir, names[j]);
 			if (remove(full.c_str()) != 0)
@@ -279,11 +290,57 @@ static int code_vcs_gc_prune(const std::string &objects_dir,
 				code_vcs_error("can not remove unreachable object: " + oid);
 				return 1;
 			}
-			++pruned;
 		}
 		if (!dry_run) code_vcs_gc_remove_dir(fan_dir);//fails (ignored) while objects remain
 	}
 	return 0;
+}
+
+//gc --pack delegates the container writing to the P121 pack worker, but the command owns
+//exactly one summary line: the worker's stdout is pointed at the null device for the duration
+//of the call (its errors still go to stderr), so "vcs_pack=ok ..." never mixes with the gc
+//line. When the redirect can not be set up the worker runs normally: the gc counters stay
+//correct, only an extra stdout line would appear.
+static int code_vcs_gc_pack_quiet(Ccode_vcs_pack &pack, Ccode_vcs &vcs)
+{
+	std::vector<std::string> args;
+	int saved = -1;
+	int null_fd = -1;
+	int ret;
+
+	args.push_back("pack");
+	args.push_back("--prune");
+	fflush(stdout);
+#if WINDOWS_OS
+	saved = _dup(_fileno(stdout));
+	if (saved >= 0) null_fd = _open("NUL", _O_WRONLY);
+	if (null_fd >= 0) (void)_dup2(null_fd, _fileno(stdout));
+#else
+	saved = dup(fileno(stdout));
+	if (saved >= 0) null_fd = open("/dev/null", O_WRONLY);
+	if (null_fd >= 0) (void)dup2(null_fd, fileno(stdout));
+#endif
+	ret = pack.cmd_pack(args, vcs);
+	fflush(stdout);
+	if (saved >= 0)
+	{
+#if WINDOWS_OS
+		(void)_dup2(saved, _fileno(stdout));
+		(void)_close(saved);
+#else
+		(void)dup2(saved, fileno(stdout));
+		(void)close(saved);
+#endif
+	}
+	if (null_fd >= 0)
+	{
+#if WINDOWS_OS
+		(void)_close(null_fd);
+#else
+		(void)close(null_fd);
+#endif
+	}
+	return ret;
 }
 
 Ccode_vcs_gc::Ccode_vcs_gc()
@@ -308,11 +365,21 @@ int Ccode_vcs_gc::my_init(void *p)
 	return 0;
 }
 
-//vcs gc [--dry-run]: walk refs + HEAD + reflogs, then prune the unreachable loose objects;
-//output is one summary line, "pruned=0 dry_run=1" when nothing is written
+//vcs gc [--dry-run] [--pack]: walk refs + HEAD + reflogs, then prune the unreachable loose
+//objects. Output is one summary line:
+//  gc [--dry-run]       vcs_gc=ok reachable=N pruned=M[ dry_run=1]  (pruned=0 on dry-run)
+//  gc --pack            vcs_gc=ok reachable=N pruned=M packed=K
+//  gc --pack --dry-run  vcs_gc=ok reachable=N pruned=M packed=K dry_run=1
+//--pack hands the remaining (reachable) loose objects to the P121 pack worker with --prune:
+//they are appended to the cumulative objects.pack/objects.pack.idx and then removed from the
+//loose store together with the empty fan directories. The packed objects stay readable through
+//the odb loose-first/pack-fallback read path, so cat-file/log/checkout/verify keep working.
+//--pack --dry-run writes nothing and reports the counts a real run would prune/pack; the
+//plain P119 --dry-run keeps its fixed pruned=0 contract.
 int Ccode_vcs_gc::cmd_gc(std::vector<std::string> &args, Ccode_vcs &vcs)
 {
 	bool dry_run = false;
+	bool use_pack = false;
 	size_t i;
 	std::string objects_dir;
 	std::string logs_dir;
@@ -321,6 +388,8 @@ int Ccode_vcs_gc::cmd_gc(std::vector<std::string> &args, Ccode_vcs &vcs)
 	std::vector<std::string> roots;
 	std::map<std::string, char> reachable;
 	unsigned long long pruned = 0;
+	unsigned long long loose_objects = 0;
+	unsigned long long packed = 0;
 
 	for (i = 1; i < args.size(); ++i)
 	{
@@ -328,15 +397,19 @@ int Ccode_vcs_gc::cmd_gc(std::vector<std::string> &args, Ccode_vcs &vcs)
 		{
 			dry_run = true;
 		}
+		else if (args[i] == "--pack")
+		{
+			use_pack = true;
+		}
 		else if (!args[i].empty() && args[i][0] == '-')
 		{
 			code_vcs_error("unknown option: " + args[i]);
-			code_vcs_error("usage: gc [--dry-run]");
+			code_vcs_error("usage: gc [--dry-run] [--pack]");
 			return 1;
 		}
 		else
 		{
-			code_vcs_error("usage: gc [--dry-run]");
+			code_vcs_error("usage: gc [--dry-run] [--pack]");
 			return 1;
 		}
 	}
@@ -365,9 +438,35 @@ int Ccode_vcs_gc::cmd_gc(std::vector<std::string> &args, Ccode_vcs &vcs)
 		if (code_vcs_gc_log_dir(*this->refs, logs_dir, roots, 0) != 0) return 1;
 	}
 	if (code_vcs_gc_walk(*this->odb, roots, reachable) != 0) return 1;
-	if (code_vcs_gc_prune(objects_dir, reachable, dry_run, pruned) != 0) return 1;
+	if (use_pack)
+	{
+		if (code_vcs_gc_prune(objects_dir, reachable, dry_run, pruned, &loose_objects) != 0)
+		{
+			return 1;
+		}
+		packed = loose_objects - pruned;
+		if (!dry_run && packed > 0)
+		{
+			//the worker packs (and prunes) every loose object that survived the reachable prune
+			if (code_vcs_gc_pack_quiet(vcs.pack, vcs) != 0) return 1;
+		}
+		if (dry_run)
+		{
+			printf("vcs_gc=ok reachable=%llu pruned=%llu packed=%llu dry_run=1\n",
+				(unsigned long long)reachable.size(), pruned, packed);
+		}
+		else
+		{
+			printf("vcs_gc=ok reachable=%llu pruned=%llu packed=%llu\n",
+				(unsigned long long)reachable.size(), pruned, packed);
+		}
+		return 0;
+	}
+	if (code_vcs_gc_prune(objects_dir, reachable, dry_run, pruned, nullptr) != 0) return 1;
 	if (dry_run)
 	{
+		//P119 contract: a plain --dry-run always reports pruned=0 (it never counts the
+		//would-be deletions), only gc --pack --dry-run reports the simulated counters
 		printf("vcs_gc=ok reachable=%llu pruned=0 dry_run=1\n",
 			(unsigned long long)reachable.size());
 	}

@@ -23,10 +23,18 @@ namespace n_code_vcs {
 	//reachable is deleted (the empty fan directory is removed afterwards); files that do
 	//not have an object name (leftover temporary files) are never touched. --dry-run walks
 	//and reports but writes nothing.
-	//missing behavior: no packfiles (only loose objects exist here), no index roots (a blob
-	//staged but never committed is unreachable and therefore pruned), no age/grace period
-	//(git prune keeps recent unreachable objects), no fsck of reachable objects, and the
-	//merge/cherry-pick/rebase state oids are covered only through the reflogs and refs.
+	//P122 --pack: after the same reachable prune the remaining loose objects are handed to
+	//the P121 Ccode_vcs_pack worker (cmd_pack --prune: they are appended to the cumulative
+	//objects.pack/objects.pack.idx, then their loose files and the empty fan directories are
+	//removed). The worker runs with stdout redirected to the null device so the command keeps
+	//exactly one summary line: "vcs_gc=ok reachable=N pruned=M packed=K" where K counts the
+	//loose objects written into the pack; "--pack --dry-run" writes nothing and reports the
+	//would-be pruned and packed counts instead. Plain gc/--dry-run output is unchanged.
+	//missing behavior: packed-only unreachable objects are not rewritten out of the pack (no
+	//repack), no index roots (a blob staged but never committed is unreachable and pruned),
+	//no age/grace period (git prune keeps recent unreachable objects), no fsck of reachable
+	//objects, no gc lock, no fsck/packed refs, and the merge/cherry-pick/rebase state oids
+	//are covered only through the reflogs and refs.
 	class Ccode_vcs_gc : public Object
 	{
 	public:
@@ -41,7 +49,7 @@ namespace n_code_vcs {
 		int my_init(void *p = nullptr);
 		size_t my_size() { return sizeof(Ccode_vcs_gc); }
 	public:
-		int cmd_gc(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs gc [--dry-run]
+		int cmd_gc(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs gc [--dry-run] [--pack]
 	};
 }
 
