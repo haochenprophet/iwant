@@ -15,6 +15,7 @@ Action code_action[] = {
 #define CODE_CHECK_HELP "check <source_file> [knowledge.kdb]"
 #define CODE_IR_HELP "ir <source_file> [knowledge.kdb]"
 #define CODE_GEN_HELP "gen <source_file> <knowledge.kdb> <cpp|py> [out_file]"
+#define CODE_VERIFY_HELP "verify <source_file> <knowledge.kdb> <cpp|py>"
 
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::lang , EatcionRelation::equal , nullptr ,(char *)"lang",(char *)CODE_LANG_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::tokenize , EatcionRelation::equal , nullptr ,(char *)"tokenize",(char *)CODE_TOKENIZE_HELP },
@@ -23,6 +24,7 @@ Action code_action[] = {
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::check , EatcionRelation::equal , nullptr ,(char *)"check",(char *)CODE_CHECK_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::ir , EatcionRelation::equal , nullptr ,(char *)"ir",(char *)CODE_IR_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::gen , EatcionRelation::equal , nullptr ,(char *)"gen",(char *)CODE_GEN_HELP },
+	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::verify , EatcionRelation::equal , nullptr ,(char *)"verify",(char *)CODE_VERIFY_HELP },
 
 	//end:0 is the table end anchor
 	{ 0,0,EatcionRelation::none,nullptr,nullptr,nullptr },

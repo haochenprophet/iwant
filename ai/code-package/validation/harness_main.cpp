@@ -14,7 +14,7 @@ int main(int argc, char *argv[])
 		return 2;
 	}
 	ret = c.deal_cmd(argc, argv);
-	if (c.main_return_value > 0) return 1;
+	if (c.main_return_value > 0) return c.main_return_value > 255 ? 1 : c.main_return_value;
 	if (c.main_return_value < 0) return 1;
 	return ret < 0 ? 1 : 0;
 }

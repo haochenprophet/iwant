@@ -5,6 +5,8 @@ $here = $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $deps = Join-Path $repoRoot 'ai\file-class\tools\deps'
 $env:PYTHONPATH = $deps
+$env:CODE_CC = 'python -m ziglang c++'
+$env:CODE_PY = 'python'
 $script:pass = 0
 $script:fail = 0
 
@@ -140,6 +142,31 @@ Check 'generated py compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
 $r = Run @('gen', $src, $kdb, 'rust', $cppOut)
 Check 'gen unknown target fails' ($r.Code -ne 0 -and $r.Out -match 'unsupported target') "$($r.Code) $($r.Out)"
 Remove-Item $genDir -Recurse -Force -ErrorAction SilentlyContinue
+
+$r = Run @('verify', $src, $kdb, 'cpp')
+Check 'verify cpp exit 0' ($r.Code -eq 0) "$($r.Code)"
+Check 'verify cpp pass' ($r.Out -match 'verify_result=pass') $r.Out
+Check 'verify cpp artifact' ($r.Out -match 'verify_artifact|artifact=') $r.Out
+
+$r = Run @('verify', $src, $kdb, 'py')
+Check 'verify py exit 0' ($r.Code -eq 0) "$($r.Code)"
+Check 'verify py pass' ($r.Out -match 'verify_result=pass') $r.Out
+
+$semBad = Join-Path $here 'samples\sem_bad.cpp'
+$r = Run @('verify', $semBad, $kdb, 'cpp')
+Check 'verify semantic gate fails' ($r.Code -eq 1) "$($r.Code)"
+Check 'verify semantic reason' ($r.Out -match 'verify_result=fail reason=semantic') $r.Out
+
+$r = Run @('verify', $src, $kdb, 'rust')
+Check 'verify unknown target fails' ($r.Code -ne 0 -and $r.Out -match 'unsupported target') "$($r.Code) $($r.Out)"
+
+$savedCC = $env:CODE_CC
+$env:CODE_CC = 'no_such_compiler_xyz'
+$r = Run @('verify', $src, $kdb, 'cpp')
+Check 'verify bad compiler fails' ($r.Code -eq 2 -and $r.Out -match 'reason=exec') "$($r.Code) $($r.Out)"
+$env:CODE_CC = $savedCC
+
+Get-ChildItem $env:TEMP -Filter 'code_verify_*' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
