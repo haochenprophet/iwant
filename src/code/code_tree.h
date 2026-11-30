@@ -57,6 +57,7 @@ namespace n_code_tree {
 			const std::string &value, int line, int col);
 		int find(const char *kind, const char *name, std::vector<int> &out);
 		int find_all(const char *kind, std::vector<int> &out);
+		int find_contains(const char *kind, const char *name, std::vector<int> &out);
 		std::string path_of(int index);
 		void traverse(std::vector<int> &order);
 		int dump();

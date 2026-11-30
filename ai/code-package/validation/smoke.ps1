@@ -934,6 +934,10 @@ $rowCount = ($treeSqlText -split "`n" | Where-Object { $_ -match "^  \('" }).Cou
 Check 'tree import rows' ($rowCount -eq $nodeCount) "rows=$rowCount nodes=$nodeCount"
 Check 'tree import content' ($treeSqlText -match "'Function','add'" -and $treeSqlText -match "'Class','Demo'") 'content'
 Remove-Item $treeJson2, $treeSql, $countFile -Force -ErrorAction SilentlyContinue
+$r = Run @('tree_find', $treeCpp, $kdb, 'Function', 'ad')
+Check 'tree find contains' ($r.Code -eq 0 -and $r.Out -match 'tree_find=ok matches=1 mode=contains') "$($r.Code) $($r.Out)"
+& python (Join-Path $repoRoot 'ai\code-package\tools\tree_stats_check.py') 2>&1 | Out-Null
+Check 'tree stats check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

@@ -734,6 +734,20 @@ int Ccode_tree::find_all(const char *kind, std::vector<int> &out)
 	return this->find(kind, nullptr, out);
 }
 
+int Ccode_tree::find_contains(const char *kind, const char *name, std::vector<int> &out)
+{
+	size_t i;
+
+	out.clear();
+	for (i = 0; i < this->items.size(); ++i)
+	{
+		if (kind && 0 != this->items[i].kind.compare(kind)) continue;
+		if (name && std::string::npos == this->items[i].name.find(name)) continue;
+		out.push_back((int)i);
+	}
+	return (int)out.size();
+}
+
 std::string Ccode_tree::path_of(int index)
 {
 	std::vector<int> chain;

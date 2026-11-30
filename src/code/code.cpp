@@ -429,14 +429,21 @@ int Ccode::tree_find_cmd()
 	std::vector<int> hits;
 	std::string kind = this->s_mode;
 	std::string name = this->s_out;
+	const char *mode = "exact";
 	size_t i;
 
 	tree.s_term = this->s_kdb;
 	if (tree.build_file((char *)this->s_source.c_str(), nullptr) < 0) return -1;
 	tree.find(kind.empty() ? nullptr : kind.c_str(), name.empty() ? nullptr : name.c_str(), hits);
+	if (hits.empty() && !name.empty())
+	{
+		//exact name match failed: retry with substring contains mode
+		mode = "contains";
+		tree.find_contains(kind.empty() ? nullptr : kind.c_str(), name.c_str(), hits);
+	}
 	if (hits.empty())
 	{
-		printf("tree_find=none kind=%s name=%s\n", kind.c_str(), name.c_str());
+		printf("tree_find=none mode=%s kind=%s name=%s\n", mode, kind.c_str(), name.c_str());
 		return 1;
 	}
 	for (i = 0; i < hits.size(); ++i)
@@ -445,7 +452,8 @@ int Ccode::tree_find_cmd()
 		printf("tree_match index=%d path=%s line=%d type=%s\n", hits[i],
 			tree.path_of(hits[i]).c_str(), item.line, item.type.c_str());
 	}
-	printf("tree_find=ok matches=%u kind=%s name=%s\n", (unsigned int)hits.size(), kind.c_str(), name.c_str());
+	printf("tree_find=ok matches=%u mode=%s kind=%s name=%s\n", (unsigned int)hits.size(), mode,
+		kind.c_str(), name.c_str());
 	return 0;
 }
 
