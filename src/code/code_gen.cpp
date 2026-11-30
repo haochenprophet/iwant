@@ -256,6 +256,26 @@ void CcodeGen::emit_stmt(CodeNode &n, std::string &body, int depth, bool py)
 		}
 		return;
 	}
+	if (n.kind == "DoWhile" && n.kids.size() >= 2)
+	{
+		std::string cond = this->expr(n.kids[1]);
+		if (py)
+		{
+			body += ind + "while True:\n";
+			this->emit_block(n.kids[0], body, depth + 1, py);
+			body += this->indent(depth + 1, py) + "if not " + cond + ":\n";
+			body += this->indent(depth + 2, py) + "break\n";
+		}
+		else
+		{
+			body += ind + "do\n";
+			body += ind + "{\n";
+			this->emit_block(n.kids[0], body, depth + 1, py);
+			body += ind + "}\n";
+			body += ind + "while (" + cond + ");\n";
+		}
+		return;
+	}
 	if (n.kind == "For" && n.kids.size() >= 4)
 	{
 		std::string init_s = this->inline_stmt(n.kids[0], py);

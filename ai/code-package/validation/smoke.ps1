@@ -28,7 +28,7 @@ $bad = Join-Path $here 'samples\bad.cpp'
 $r = Run @('lang', $kdb)
 Check 'lang exit 0' ($r.Code -eq 0) "$($r.Code)"
 Check 'lang reports cpp17' ($r.Out -match 'lang=cpp' -and $r.Out -match 'version=cpp17') $r.Out
-Check 'lang keywords=17' ($r.Out -match 'keywords=17') $r.Out
+Check 'lang keywords=18' ($r.Out -match 'keywords=18') $r.Out
 Check 'lang operators=14' ($r.Out -match 'operators=14') $r.Out
 
 $r = Run @('tokenize', $src, $kdb)
@@ -60,7 +60,7 @@ Check 'lang missing kdb fails' ($r.Code -ne 0 -and $r.Out -match 'can not open t
 $r = Run @('store', $kdb)
 Check 'store exit 0' ($r.Code -eq 0) "$($r.Code)"
 Check 'store reports cpp17' ($r.Out -match 'store lang=cpp' -and $r.Out -match 'version=cpp17') $r.Out
-Check 'store keywords=17' ($r.Out -match 'keywords=17') $r.Out
+Check 'store keywords=18' ($r.Out -match 'keywords=18') $r.Out
 Check 'store db not configured' ($r.Out -match 'db=not_configured') $r.Out
 Check 'store validation errors=0' ($r.Out -match 'store_errors=0') $r.Out
 
@@ -392,7 +392,7 @@ Check 'build_gen exe exists' (Test-Path $genExe) $genExe
 if (Test-Path $genExe) {
     $r = & $genExe lang $kdb 2>&1 | Out-String
     $code = $LASTEXITCODE
-    Check 'build_gen lang works' ($code -eq 0 -and $r -match 'keywords=17') "$code $r"
+    Check 'build_gen lang works' ($code -eq 0 -and $r -match 'keywords=18') "$code $r"
     $r = & $genExe parse (Join-Path $here 'samples\sample.cpp') $kdb 2>&1 | Out-String
     $code = $LASTEXITCODE
     Check 'build_gen parse works' ($code -eq 0 -and $r -match 'ast_nodes=35') "$code $r"
@@ -417,7 +417,7 @@ Check 'store import-json summary' ($r.Out -match 'store_import_json=') $r.Out
 Check 'store import-json writes kdb' (Test-Path $kdb2) $kdb2
 $r = Run @('store', $kdb2)
 Check 'imported kdb validates' ($r.Code -eq 0 -and $r.Out -match 'store_errors=0') "$($r.Code) $($r.Out)"
-Check 'imported kdb keywords=17' ($r.Out -match 'keywords=17') $r.Out
+Check 'imported kdb keywords=18' ($r.Out -match 'keywords=18') $r.Out
 Check 'imported kdb operators=14' ($r.Out -match 'operators=14') $r.Out
 Remove-Item $jsonOut -Force -ErrorAction SilentlyContinue
 Remove-Item $kdb2 -Force -ErrorAction SilentlyContinue
@@ -591,6 +591,41 @@ Check 'break verify pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass'
 
 & python (Join-Path $repoRoot 'ai\code-package\tools\doc_links_check.py') 2>&1 | Out-Null
 Check 'doc links ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+
+$dwSrc = Join-Path $here 'samples\dowhile.cpp'
+$r = Run @('parse', $dwSrc, $kdb)
+Check 'dowhile parse exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'dowhile AST node' ($r.Out -match '(?m)^\s*DoWhile\s*$') $r.Out
+Check 'dowhile parse errors=0' ($r.Out -match 'errors=0') $r.Out
+
+$r = Run @('check', $dwSrc, $kdb)
+Check 'dowhile check exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'dowhile check sem_errors=0' ($r.Out -match 'sem_errors=0') $r.Out
+
+$r = Run @('ir', $dwSrc, $kdb)
+Check 'dowhile ir node' ($r.Out -match 'ir:\s*dowhile') $r.Out
+
+$dwCpp = Join-Path $env:TEMP ('dowhile_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$r = Run @('gen', $dwSrc, $kdb, 'cpp', $dwCpp)
+Check 'dowhile gen cpp exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$dwText = Get-Content $dwCpp -Raw
+Check 'dowhile gen cpp do' ($dwText -match 'do\s*\n' -and $dwText -match 'while \(') $dwText
+$dwObj = Join-Path $env:TEMP ('dowhile_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.o')
+& python -m ziglang c++ -std=c++11 -c -o $dwObj $dwCpp 2>&1 | Out-Null
+Check 'dowhile gen cpp compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $dwCpp, $dwObj -Force -ErrorAction SilentlyContinue
+
+$dwPy = Join-Path $env:TEMP ('dowhile_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.py')
+$r = Run @('gen', $dwSrc, $kdb, 'py', $dwPy)
+Check 'dowhile gen py exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$dwPyText = Get-Content $dwPy -Raw
+Check 'dowhile gen py while-true' ($dwPyText -match 'while True:' -and $dwPyText -match 'break') $dwPyText
+& python -m py_compile $dwPy 2>&1 | Out-Null
+Check 'dowhile gen py compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $dwPy -Force -ErrorAction SilentlyContinue
+
+$r = Run @('verify', $dwSrc, $kdb, 'cpp')
+Check 'dowhile verify pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass') "$($r.Code) $($r.Out)"
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)

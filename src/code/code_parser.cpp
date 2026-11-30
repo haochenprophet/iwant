@@ -141,6 +141,18 @@ CodeNode CcodeParser::parse_statement()
 		n.kids.push_back(this->parse_statement());
 		return n;
 	}
+	if (t->kind == code_keyword && 0 == t->text.compare("do"))
+	{
+		n.kind = "DoWhile";
+		this->pos++;
+		n.kids.push_back(this->parse_statement());
+		if (!this->accept_word("while")) { this->error("expected 'while' after do body"); n.kind = "Error"; return n; }
+		if (this->expect_punct("(", "expected '(' after do while") < 0) { n.kind = "Error"; return n; }
+		n.kids.push_back(this->parse_expression(0));
+		if (this->expect_punct(")", "expected ')' after do while condition") < 0) { n.kind = "Error"; return n; }
+		if (this->expect_punct(";", "expected ';' after do while") < 0) n.kind = "Error";
+		return n;
+	}
 	if (t->kind == code_keyword && 0 == t->text.compare("return"))
 	{
 		n.kind = "Return";
