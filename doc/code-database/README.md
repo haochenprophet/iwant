@@ -52,6 +52,7 @@
 | [38-p35-regression-5.md](38-p35-regression-5.md) | **P35 第五轮回归**：双语言能力矩阵、P29→P35 证据表、交付物与收尾计划；280/280 | 看双语言基线 |
 | [39-p37-delivery-archive.md](39-p37-delivery-archive.md) | **P37 交付归档**：一页总览、版本标签、最终门禁、增长曲线、限制、复现步骤 | 看交付状态 |
 | [40-p38-inline-suite.md](40-p38-inline-suite.md) | **P38 维护增强**：Python 行内 suite（`if x: stmt`）；284/284 断言 | 看行内语句 |
+| [41-p39-multiline-parens.md](41-p39-multiline-parens.md) | **P39 维护增强**：Python 多行括号表达式 + 尾逗号 + 未闭合诊断；289/289 断言 | 看跨行表达式 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

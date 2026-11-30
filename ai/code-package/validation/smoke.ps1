@@ -696,6 +696,15 @@ Check 'python inline suite errors=0' ($r.Out -match 'errors=0') $r.Out
 Check 'python inline suite If' ($r.Out -match '(?m)^\s*If\s*$') $r.Out
 Check 'python inline suite Return' ($r.Out -match '(?m)^\s*Return\s*$') $r.Out
 
+$pyMulti = Join-Path $here 'samples\py_multiline.py'
+$r = Run @('parse', $pyMulti, $pyKdb)
+Check 'python multiline parse exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'python multiline errors=0' ($r.Out -match 'errors=0') $r.Out
+Check 'python multiline Call' ($r.Out -match 'Call add') $r.Out
+Check 'python multiline args' ($r.Out -match 'Number 2') $r.Out
+$r = Run @('tokenize', (Join-Path $here 'samples\py_unclosed.py'), $pyKdb)
+Check 'python unclosed bracket error' ($r.Out -match 'unclosed bracket') $r.Out
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

@@ -271,6 +271,8 @@ CodeNode CcodeParser::parse_postfix(CodeNode base)
 				{
 					n.kids.push_back(this->parse_expression(0));
 					if (!this->accept_punct(",")) break;
+					//allow trailing comma: f(1, 2,)
+					if (this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare(")")) break;
 				}
 				if (this->expect_punct(")", "expected ')' after call arguments") < 0) n.kind = "Error";
 			}

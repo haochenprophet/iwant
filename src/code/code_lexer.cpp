@@ -208,6 +208,7 @@ int CcodeLexer::scan_python(char *path, std::vector<CodeToken> &out)
 	char buf[4096];
 	size_t pos = 0;
 	int line = 1;
+	int bracket_depth = 0;
 	std::vector<int> indents;
 	std::map<std::string, int>::iterator it;
 
@@ -253,44 +254,47 @@ int CcodeLexer::scan_python(char *path, std::vector<CodeToken> &out)
 			++line;
 			continue;
 		}
-		if (spaces && tabs)
+		if (0 == bracket_depth)
 		{
-			CodeToken t;
-			t.kind = code_error;
-			t.text = "mixed indentation";
-			t.line = line;
-			t.col = 1;
-			out.push_back(t);
-		}
-		if (indent > indents.back())
-		{
-			CodeToken t;
-			indents.push_back(indent);
-			t.kind = code_indent;
-			t.line = line;
-			t.col = 1;
-			out.push_back(t);
-		}
-		else if (indent < indents.back())
-		{
-			while (indents.size() > 1 && indents.back() > indent)
+			if (spaces && tabs)
 			{
 				CodeToken t;
-				indents.pop_back();
-				t.kind = code_dedent;
+				t.kind = code_error;
+				t.text = "mixed indentation";
 				t.line = line;
 				t.col = 1;
 				out.push_back(t);
 			}
-			if (indents.back() != indent)
+			if (indent > indents.back())
 			{
 				CodeToken t;
-				t.kind = code_error;
-				t.text = "inconsistent dedent";
+				indents.push_back(indent);
+				t.kind = code_indent;
 				t.line = line;
 				t.col = 1;
 				out.push_back(t);
-				indents.push_back(indent);
+			}
+			else if (indent < indents.back())
+			{
+				while (indents.size() > 1 && indents.back() > indent)
+				{
+					CodeToken t;
+					indents.pop_back();
+					t.kind = code_dedent;
+					t.line = line;
+					t.col = 1;
+					out.push_back(t);
+				}
+				if (indents.back() != indent)
+				{
+					CodeToken t;
+					t.kind = code_error;
+					t.text = "inconsistent dedent";
+					t.line = line;
+					t.col = 1;
+					out.push_back(t);
+					indents.push_back(indent);
+				}
 			}
 		}
 		//tokenize content
@@ -379,6 +383,11 @@ int CcodeLexer::scan_python(char *path, std::vector<CodeToken> &out)
 					t.line = line;
 					t.col = (int)(k + j + 1);
 					out.push_back(t);
+					if (c == '(' || c == '[' || c == '{') ++bracket_depth;
+					else if (c == ')' || c == ']' || c == '}')
+					{
+						if (bracket_depth > 0) --bracket_depth;
+					}
 					++j;
 					continue;
 				}
@@ -393,6 +402,7 @@ int CcodeLexer::scan_python(char *path, std::vector<CodeToken> &out)
 				++j;
 			}
 		}
+		if (0 == bracket_depth)
 		{
 			CodeToken t;
 			t.kind = code_newline;
@@ -402,6 +412,15 @@ int CcodeLexer::scan_python(char *path, std::vector<CodeToken> &out)
 			out.push_back(t);
 		}
 		++line;
+	}
+	if (bracket_depth > 0)
+	{
+		CodeToken t;
+		t.kind = code_error;
+		t.text = "unclosed bracket";
+		t.line = line;
+		t.col = 1;
+		out.push_back(t);
 	}
 	while (indents.size() > 1)
 	{
