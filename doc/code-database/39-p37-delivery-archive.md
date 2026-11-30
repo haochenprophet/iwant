@@ -1,7 +1,7 @@
 # 39 P37：交付归档与最终验收（后续维护更新至 P41）
 
 > 时间：2026-11-30 15:02（Asia/Shanghai）　环境：Windows + Zig clang + Python 3.12
-> 结论：**交付基线全绿；维护至 P92（解冻+SQL 一致性/SQLite 模拟）后 code 478/478，file 60/12/39，双语言（C-like + Python）闭环。**
+> 结论：**交付基线全绿；维护至 P93（解冻+第十二轮回归）后 code 478/478，file 60/12/39，双语言（C-like + Python）闭环。**
 > 本文是 code 包阶段的"一页交付清单"；细节见同目录 `07`–`38`。
 
 ## 1. 一页总览
@@ -15,7 +15,7 @@
 | 自举 | B1（词→类）、B3（动作表生成）、B4（生成表编译变体 + 三方 diff） |
 | 知识 | `.kdb` / JSON / SQL 三格式互转 + 往返一致性；离线工具 `kdb_sql_sync.py` |
 | 质量 | **478 断言**、doc links、action_diff、capability matrix（16 supported / 1 planned）、file 包全量回归 |
-| 文档 | `doc/code-database/01`–`89`（设计 + 实现日志 + 六轮回归 + 手册 + 本归档） |
+| 文档 | `doc/code-database/01`–`90`（设计 + 实现日志 + 六轮回归 + 手册 + 本归档） |
 | 技能 | `ai/skills/iwant-code-database/SKILL.md`（P0–P35 状态） |
 
 ## 2. 版本与标签
