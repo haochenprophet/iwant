@@ -862,6 +862,13 @@ Remove-Item Env:CODE_OPT_RULE_FILE -ErrorAction SilentlyContinue
 Remove-Item $ruleJson, $ruleKdb, $filterJson -Force -ErrorAction SilentlyContinue
 & python (Join-Path $repoRoot 'ai\code-package\tools\preprocess_check.py') 2>&1 | Out-Null
 Check 'object platform guard check' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+$profileSql = Join-Path $env:TEMP ('pkg_profile_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+& python (Join-Path $repoRoot 'ai\code-package\tools\package_profile_import.py') --sql $profileSql 2>&1 | Out-Null
+Check 'package profile import ok' ($LASTEXITCODE -eq 0 -and (Test-Path $profileSql)) "$LASTEXITCODE"
+$profileText = Get-Content $profileSql -Raw
+Check 'package profile rows' (($profileText | Select-String -Pattern "\('" -AllMatches).Matches.Count -ge 100) 'row count'
+Check 'package profile content' ($profileText -match "'math'" -and $profileText -match "'code'") 'missing package'
+Remove-Item $profileSql -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

@@ -530,7 +530,7 @@ int main(int argc, char *argv[])
 	return 0;
 /*
 	if (argc < 2)	return c.help();
-    c.action = (ACTION_T)CodeAtcion::create_h + (ACTION_T)CodeAtcion::create_c + (ACTION_T)CodeAtcion::create_func;
+	c.action = (ACTION_T)CodeAtcion::create_h + (ACTION_T)CodeAtcion::create_c + (ACTION_T)CodeAtcion::create_func;
 	return c.deal_cmd(argc,argv);
 */
 }
