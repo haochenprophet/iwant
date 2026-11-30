@@ -1,6 +1,6 @@
 # 31 interpret —— src/keywords 多语言解释器
 
-> 2026-12-01　状态：C/C++/Java/Python/SQL 子集可运行；59/59 冒烟；code 包 584/584 在 try/throw parser 改动前通过，当前 build 被其他会话 VCS 改动阻塞。
+> 2026-12-01　状态：C/C++/Java/Python/SQL 子集可运行；59/59 冒烟；code 包 584/584 无回归。
 > 设计细节见 [doc/interpret/01-design.md](../../doc/interpret/01-design.md)，验证资产在 [ai/interpret](../../ai/interpret/)。
 
 ## 1. 一句话

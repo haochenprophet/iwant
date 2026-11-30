@@ -1,6 +1,6 @@
 # interpret 包设计：用关键字对象解释代码树
 
-> 版本：2026-12-01　状态：C/C++/Java/Python/SQL 子集可运行，59/59 冒烟通过；code 包 584/584 在本次 try/throw parser 改动前通过，当前 build 被其他会话未完成的 VCS 改动阻塞（需重跑）。
+> 版本：2026-12-01　状态：C/C++/Java/Python/SQL 子集可运行，59/59 冒烟通过；code 包 584/584 回归通过。
 > 目标：让 `src/keywords` 的 261 个词条类不再是空壳，而是**解释器可调用的执行节点**；扫描器把源码变成代码树，解释器递归传递作用域/上下文，每个关键字/函数保存自己的结果。**主要功能全部位于 `src/keywords`**（不再有独立 `src/interpret` 包）。
 
 ---
@@ -87,10 +87,10 @@ powershell -File ai/interpret/validation/build.ps1
 powershell -File ai/interpret/validation/smoke.ps1
 # smoke: pass=59 fail=0
 
-# code 包回归（Python 钩子已回归；try/throw parser 改动待 VCS 修复后重跑）
+# code 包回归（Python 钩子与 try/throw parser 改动均已回归）
 powershell -File ai/code-package/validation/build.ps1
 powershell -File ai/code-package/validation/smoke.ps1
-# 当前 build 被其他会话未完成的 code_vcs_gitpack 符号阻塞
+# code-cli: pass=584 fail=0
 ```
 
 样例：
