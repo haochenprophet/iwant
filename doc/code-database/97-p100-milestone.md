@@ -131,7 +131,7 @@ python ai/code-package/tools/opt_rule_proto.py --cli ai\code-package\validation\
 | `help_text_check.py` / `tree_profile_check.py` | `topics=11`；`columns=4 link=1` | **本机实测：topics=11、columns=4 link=1** |
 | `test_kdb_sql_sync.py` | 7/7 OK | `tools_check` 内 `test_kdb_sql_sync ok`（本机实测） |
 | file 四门禁 | build ok / smoke 60/60 / security 12/12 / bat 39/39 | **PASS（60/12/39 零回归）** |
-| coding demo | `ALL PASS checks=18` | `<!-- LEAD: 待复跑 -->` |
+| coding demo | `ALL PASS checks=18` | **ALL PASS checks=18（本机复跑）** |
 | POSIX 分支编译 | 退出 0（仅编译，不运行） | **exit=0** |
 | `mysql_smoke.py` | 无客户端时 `skipped`、exit 0 | **skipped，exit 0** |
 | 提交与打标 | 一行英文 commit ≤72 字符；`code-package-p100` | **commit `Add milestone overview and opt rule database check`；tag `code-package-p100`** |
