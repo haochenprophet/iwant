@@ -235,7 +235,7 @@ int Ccode::create_cmd(int argc, char *argv[])
 
 static bool code_is_intel_word(const char *word)
 {
-	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check") || 0 == strcmp(word, "ir") || 0 == strcmp(word, "gen") || 0 == strcmp(word, "verify") || 0 == strcmp(word, "debug") || 0 == strcmp(word, "selfhost") || 0 == strcmp(word, "repair") || 0 == strcmp(word, "actiongen") || 0 == strcmp(word, "scan") || 0 == strcmp(word, "opt") || 0 == strcmp(word, "tree") || 0 == strcmp(word, "tree_find");
+	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check") || 0 == strcmp(word, "ir") || 0 == strcmp(word, "gen") || 0 == strcmp(word, "verify") || 0 == strcmp(word, "debug") || 0 == strcmp(word, "selfhost") || 0 == strcmp(word, "repair") || 0 == strcmp(word, "actiongen") || 0 == strcmp(word, "scan") || 0 == strcmp(word, "opt") || 0 == strcmp(word, "tree") || 0 == strcmp(word, "tree_find") || 0 == strcmp(word, "opt-flow") || 0 == strcmp(word, "tree-flow");//P89: opt-flow|tree-flow answer "--help" from the data help file
 }
 
 //Command line help words accepted before/after a command word.
@@ -250,11 +250,12 @@ static bool code_is_help_word(const char *word)
 	return false;
 }
 
-//Topics served by the data driven help file (tree/tree_find use Ccode::tree_help).
+//Topics served by the data driven help file (tree/tree_find use Ccode::tree_help;
+//opt-flow/tree-flow are help topics for the external pipeline tools).
 static bool code_is_data_help_topic(const char *topic)
 {
 	if (nullptr == topic) return false;
-	return 0 == strcmp(topic, "general") || 0 == strcmp(topic, "opt") || 0 == strcmp(topic, "scan") || 0 == strcmp(topic, "gen") || 0 == strcmp(topic, "verify") || 0 == strcmp(topic, "debug");
+	return 0 == strcmp(topic, "general") || 0 == strcmp(topic, "opt") || 0 == strcmp(topic, "scan") || 0 == strcmp(topic, "gen") || 0 == strcmp(topic, "verify") || 0 == strcmp(topic, "debug") || 0 == strcmp(topic, "opt-flow") || 0 == strcmp(topic, "tree-flow");
 }
 
 //One data driven help record: "help <topic> <priority> <body...>"

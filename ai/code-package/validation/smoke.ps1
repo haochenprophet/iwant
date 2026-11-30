@@ -1118,6 +1118,23 @@ Check 'tree opt json ok' ($LASTEXITCODE -eq 0 -and (Test-Path $optJson)) $out
 & python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); assert d['schema']=='tree_opt/1'; assert d['line']==[4,6]; assert d['folded']==1; assert d['kind']=='Function' and d['name']=='inside'" $optJson 2>&1 | Out-Null
 Check 'tree opt json valid' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Remove-Item $optJson -Force -ErrorAction SilentlyContinue
+$batchDir = Join-Path $env:TEMP ('optbatch_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $batchDir -Force | Out-Null
+Copy-Item (Join-Path $here 'samples\optimize.cpp') $batchDir
+Copy-Item (Join-Path $here 'samples\opt_range.cpp') $batchDir
+$out = & python $optFlowTool --cli $exe --kdb $kdb --batch-dir $batchDir 2>&1 | Out-String
+Check 'opt flow batch' ($LASTEXITCODE -eq 0 -and $out -match 'opt_flow_batch=ok files=2 ok=2 fail=0') $out
+$emptyDir = Join-Path $env:TEMP ('optempty_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $emptyDir -Force | Out-Null
+$out = & python $optFlowTool --cli $exe --kdb $kdb --batch-dir $emptyDir 2>&1 | Out-String
+Check 'opt flow batch empty' ($LASTEXITCODE -ne 0 -and $out -match 'no files matched') $out
+Remove-Item $batchDir, $emptyDir -Recurse -Force -ErrorAction SilentlyContinue
+$env:CODE_HELP_FILE = (Join-Path $here 'knowledge\help_text.kdb')
+$r = Run @('help', 'opt-flow')
+Check 'help opt-flow' ($r.Code -eq 0 -and $r.Out -match 'opt-flow') "$($r.Code) $($r.Out)"
+$r = Run @('help', 'tree-flow')
+Check 'help tree-flow' ($r.Code -eq 0 -and $r.Out -match 'tree-flow') "$($r.Code) $($r.Out)"
+Remove-Item Env:CODE_HELP_FILE -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

@@ -1,6 +1,6 @@
 -- code_v3_help_text.sql
 -- data-driven CLI help text for the code package (P74): one row per help topic.
--- The same 8 rows are mirrored in ai/code-package/validation/knowledge/help_text.kdb;
+-- The same 10 rows are mirrored in ai/code-package/validation/knowledge/help_text.kdb;
 -- ai/code-package/tools/help_text_check.py keeps the two files in sync.
 -- mysql -uroot -p code < doc/code-database/code_v3_help_text.sql
 
@@ -25,6 +25,8 @@ INSERT INTO `help_text` (`topic`,`command`,`body`,`priority`,`enabled`) VALUES
   ('scan','scan','scan <dir> [cpp|py] [list_out]; token totals',40,1),
   ('gen','gen','gen <source> <kdb> [target] [out] [style]; generate code',50,1),
   ('verify','verify','verify <source> <kdb> [target]; process-isolated verify',60,1),
-  ('debug','debug','debug <source> <kdb> [target]; semantic/verify trace',70,1)
+  ('debug','debug','debug <source> <kdb> [target]; semantic/verify trace',70,1),
+  ('opt-flow','opt-flow','opt-flow: opt_flow.py --cli <cli> --src <src> --kdb <kdb> --kind <kind> [--name] [--span]',80,1),
+  ('tree-flow','tree-flow','tree-flow: tree_flow.py --cli <cli> --src <src> --kdb <kdb> [--kind] [--name]',81,1)
 ON DUPLICATE KEY UPDATE `command`=VALUES(`command`), `body`=VALUES(`body`),
   `priority`=VALUES(`priority`), `enabled`=VALUES(`enabled`);

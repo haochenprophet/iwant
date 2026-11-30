@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""opt_flow.py - one-shot tree -> opt -> opt_run import -> trend pipeline (P87).
+"""opt_flow.py - one-shot tree -> opt -> opt_run import -> trend pipeline (P87/P89).
 
 The manual flow spans three tools and three environment values:
 
@@ -28,6 +28,27 @@ the repository untouched. Any failure prints one line
 and exits 1 (child timeout -> exit 124, child can not run -> exit 127). The
 digest is the first Error line of the failed child, else its first non-empty
 line. Only the standard library, Python 3.8+, no shell.
+
+P89 batch mode: --batch-dir DIR (mutually exclusive with --src) runs the same
+single-file pipeline once per file matching --glob (default *.cpp), sorted by
+file name. Every file prints one line
+
+    opt_flow_batch_file=<name> ok folded=F line=A..B kind=<kind>
+    opt_flow_batch_file=<name> fail: <digest>
+
+and a surviving batch ends with
+
+    opt_flow_batch=ok files=N ok=K fail=F folded_total=.. nodes_reduced_total=..
+
+--kind is still required with --src; in batch mode it is optional: without it
+each file tries Function,Constructor,Destructor,Class,Struct,Interface,Variable
+and keeps the first kind whose tree_find hits (no --name, first match line), so
+mixed directories such as samples/optimize.cpp + samples/opt_range.cpp need no
+extra flag. A failing file stops the batch by default (exit 1); with
+--continue-on-error the batch keeps going, prints the summary, and exits 0 as
+long as at least one file succeeded (all files failed still exits 1). An empty
+match set prints `opt_flow_error: no files matched <glob> in <dir>` and exits 1.
+Single-file mode keeps the P87 arguments, output and exit codes unchanged.
 """
 from __future__ import annotations
 
@@ -38,6 +59,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -53,6 +75,10 @@ TOOL_DIR = Path(__file__).resolve().parent
 PYTHON = sys.executable or "python"
 RANGE_RE = re.compile(r"\bline=(\d+)\.\.(\d+)\b")
 RULES_RE = re.compile(r"\brules=(\S+)")
+TREE_MATCH_RE = re.compile(r"^tree_match\b.*\bline=(\d+)", re.MULTILINE)
+#P89: --kind may be omitted in batch mode; the first kind with a hit wins.
+BATCH_KINDS = ("Function", "Constructor", "Destructor", "Class", "Struct",
+               "Interface", "Variable")
 
 
 class StepError(Exception):
@@ -65,8 +91,27 @@ class StepError(Exception):
         self.digest = digest
 
 
+class FlowResult(NamedTuple):
+    """One successful single-file pipeline; batch mode aggregates these."""
+
+    first: int
+    last: int
+    folded: int
+    nodes_before: int
+    nodes_after: int
+    rules_label: str
+    sql_path: Path
+    runs: int
+
+
 def _fail(step: str, exit_code: int, digest: str) -> int:
     print("opt_flow_error: step=%s exit=%d: %s" % (step, exit_code, digest))
+    return 1
+
+
+def _batch_fail(digest: str) -> int:
+    """Batch-mode error without a child step, e.g. no files matched."""
+    print("opt_flow_error: " + digest)
     return 1
 
 
@@ -150,12 +195,22 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="one-shot tree -> opt -> opt_run import -> trend pipeline",
         epilog="example: opt_flow.py --cli code_cli.exe --src a.cpp --kdb cpp.kdb "
-               "--kind Function --name add --span 3 --rules const_fold")
+               "--kind Function --name add --span 3 --rules const_fold; "
+               "batch: opt_flow.py --cli code_cli.exe --kdb cpp.kdb --batch-dir samples "
+               "--glob *.cpp --continue-on-error")
     parser.add_argument("--cli", required=True, help="code_cli executable path")
-    parser.add_argument("--src", required=True, help="source file")
+    sources = parser.add_mutually_exclusive_group(required=True)
+    sources.add_argument("--src", default=None,
+                         help="source file (single-file mode)")
+    sources.add_argument("--batch-dir", default=None, metavar="DIR",
+                         help="directory of sources; run one pipeline per --glob "
+                              "match, sorted by name (P89)")
     parser.add_argument("--kdb", required=True, help="language knowledge base (.kdb)")
-    parser.add_argument("--kind", required=True,
-                        help="tree node kind, e.g. Function|Variable|Class|Constructor")
+    parser.add_argument("--kind", default=None,
+                        help="tree node kind, e.g. Function|Variable|Class|Constructor"
+                             " (required with --src; with --batch-dir it is optional and "
+                             "defaults to the first hit among %s)"
+                             % ",".join(BATCH_KINDS))
     parser.add_argument("--name", default=None,
                         help="optional node name (tree_find: exact then contains)")
     parser.add_argument("--span", type=_positive_int, default=1,
@@ -165,10 +220,16 @@ def build_parser() -> argparse.ArgumentParser:
                              "CODE_OPT_RULES; default all rules")
     parser.add_argument("--sql-dir", default=None,
                         help="directory for the opt_run SQL snapshot (default: system TEMP)")
+    parser.add_argument("--glob", default="*.cpp", metavar="PATTERN",
+                        help="batch mode file pattern, default *.cpp")
+    parser.add_argument("--continue-on-error", action="store_true",
+                        help="batch mode: keep going after a failed file "
+                             "(default: stop and exit 1)")
     return parser
 
 
-def _pipeline(args: argparse.Namespace) -> int:
+def _run_pipeline(args: argparse.Namespace) -> FlowResult:
+    """Run the P87 three-step pipeline for one --src and return its summary."""
     #P87 step 1: tree_find + opt through tree_opt.py; it prints the range,
     #the opt counters and the rule label this pipeline has to reproduce.
     tree_tool = _tool(STEP_TREE, "tree_opt")
@@ -242,15 +303,99 @@ def _pipeline(args: argparse.Namespace) -> int:
     if runs is None:
         raise StepError(STEP_TREND, 1, "opt_trend=ok line incomplete: %s"
                         % (trend_line or "<missing>")[:DIGEST_LIMIT])
+    return FlowResult(first, last, folded, nodes_before, nodes_after,
+                      rules_label, sql_path, runs)
 
+
+def _pipeline(args: argparse.Namespace) -> int:
+    result = _run_pipeline(args)
     print("opt_flow=ok line=%d..%d folded=%d nodes=%d..%d rules=%s sql=%s trend_runs=%d"
-          % (first, last, folded, nodes_before, nodes_after, rules_label, sql_path, runs))
+          % (result.first, result.last, result.folded, result.nodes_before,
+             result.nodes_after, result.rules_label, result.sql_path, result.runs))
+    return 0
+
+
+def _auto_kind(cli: str, src: str, kdb: str) -> str:
+    """First BATCH_KINDS entry whose tree_find hits on this source, else ''."""
+    for kind in BATCH_KINDS:
+        #P89: a cheap tree_find probe; the real tree_opt run follows with the hit kind.
+        proc = _child(STEP_TREE, [cli, "tree_find", src, kdb, kind])
+        if proc.returncode == 0 and TREE_MATCH_RE.search(_text(proc)) is not None:
+            return kind
+    return ""
+
+
+def _batch_args(base: argparse.Namespace, src: Path, kind: str,
+                name: str | None) -> argparse.Namespace:
+    """Copy the shared options and override the per-file ones."""
+    child = argparse.Namespace(**vars(base))
+    child.src = str(src)
+    child.kind = kind
+    child.name = name
+    return child
+
+
+def _run_batch(args: argparse.Namespace) -> int:
+    """P89: run the single-file pipeline for every file matched by --glob."""
+    if not args.batch_dir:
+        return _batch_fail("batch dir not found: %s" % args.batch_dir)
+    directory = Path(args.batch_dir).expanduser()
+    if not directory.is_dir():
+        return _batch_fail("batch dir not found: %s" % directory)
+    try:
+        files = sorted((path for path in directory.glob(args.glob) if path.is_file()),
+                       key=lambda path: path.name)
+    except (OSError, ValueError) as exc:
+        return _batch_fail("can not list %s: %s" % (directory, exc))
+    if not files:
+        return _batch_fail("no files matched %s in %s" % (args.glob, directory))
+
+    total = len(files)
+    ok = 0
+    fail = 0
+    folded_total = 0
+    nodes_reduced_total = 0
+    for path in files:
+        label = path.name
+        try:
+            kind = args.kind
+            if not kind:
+                #P89: batch with no --kind -> first hitting kind, first match line,
+                #no --name (Lead decision B; mixed sample dirs work flag-free).
+                kind = _auto_kind(args.cli, str(path), args.kdb)
+                if not kind:
+                    raise StepError(STEP_TREE, 1, "no match kind=auto tried=%s"
+                                    % ",".join(BATCH_KINDS))
+            result = _run_pipeline(_batch_args(args, path, kind, args.name if args.kind else None))
+        except StepError as exc:
+            fail += 1
+            print("opt_flow_batch_file=%s fail: %s" % (label, exc.digest))
+            if not args.continue_on_error:
+                return _fail(exc.step, exc.exit_code, exc.digest)
+            continue
+        ok += 1
+        folded_total += result.folded
+        nodes_reduced_total += result.nodes_before - result.nodes_after
+        print("opt_flow_batch_file=%s ok folded=%d line=%d..%d kind=%s"
+              % (label, result.folded, result.first, result.last, kind))
+
+    if ok == 0:
+        print("opt_flow_batch=fail files=%d ok=0 fail=%d folded_total=0 "
+              "nodes_reduced_total=0" % (total, fail))
+        return _batch_fail("all files failed files=%d" % total)
+    print("opt_flow_batch=ok files=%d ok=%d fail=%d folded_total=%d nodes_reduced_total=%d"
+          % (total, ok, fail, folded_total, nodes_reduced_total))
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.src and not args.kind:
+        parser.error("the following arguments are required: --kind")
     try:
+        if args.batch_dir is not None:
+            return _run_batch(args)
         return _pipeline(args)
     except StepError as exc:
         return _fail(exc.step, exc.exit_code, exc.digest)
