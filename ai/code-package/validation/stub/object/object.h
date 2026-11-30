@@ -1,10 +1,10 @@
-// 仅用于编译/行为验证的最小 Object 桩：不是产品代码，不进入 src/。
+// Harness-only minimal Object stub for validation builds; not product code, not under src/.
 #ifndef OBJECT_H
 #define OBJECT_H
 
 // harness-only no-op: real framework registers classes in src/object/object_def.h
 #ifndef REGISTER_OBJECT_CLASS
-#define REGISTER_OBJECT_CLASS(cls) static int cls##_stub_registered_ = 0;
+#define REGISTER_OBJECT_CLASS(cls) static int cls##_stub_registered_ __attribute__((unused)) = 0;
 #endif
 
 #include <iostream>
