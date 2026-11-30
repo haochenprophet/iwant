@@ -414,6 +414,21 @@ CodeNode CcodeParser::parse_statement()
 		this->accept_punct(";");
 		return n;
 	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("echo"))
+	{
+		//PHP echo: model as print(expr); the interpreter reuses the print builtin.
+		CodeNode call;
+		n.kind = "ExprStmt";
+		this->mark(n);
+		++this->pos;
+		call.kind = "Call";
+		call.value = "print";
+		this->mark(call);
+		call.kids.push_back(this->parse_expression(0));
+		n.kids.push_back(call);
+		if (this->expect_punct(";", "expected ';' after echo") < 0) n.kind = "Error";
+		return n;
+	}
 	if (t->kind == code_keyword && 0 == t->text.compare("return"))
 	{
 		n.kind = "Return";
@@ -924,6 +939,25 @@ CodeNode CcodeParser::parse_primary()
 	{
 		this->error("unexpected end of file in expression");
 		n.kind = "Error";
+		return n;
+	}
+	if (t->kind == code_punct && 0 == t->text.compare("$"))
+	{
+		//PHP variable: '$' identifier -> one Ident token/name "$name".
+		const CodeToken *id;
+		this->mark(n);
+		++this->pos;
+		id = this->peek();
+		if (!id || id->kind != code_identifier)
+		{
+			this->error("expected variable name after '$'");
+			n.kind = "Error";
+			return n;
+		}
+		n.kind = "Ident";
+		n.value = "$";
+		n.value += id->text;
+		++this->pos;
 		return n;
 	}
 	if (t->kind == code_operator && 0 == t->text.compare("not"))
