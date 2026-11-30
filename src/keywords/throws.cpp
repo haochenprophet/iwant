@@ -10,3 +10,8 @@ Cthrows::Cthrows()
 {
 	this->my_init();
 }
+
+int Cthrows::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

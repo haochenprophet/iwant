@@ -9,6 +9,7 @@ namespace n___if_not_exists {
 	public:
 		C__if_not_exists();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

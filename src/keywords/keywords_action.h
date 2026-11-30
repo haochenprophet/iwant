@@ -1,16 +1,16 @@
-#ifndef INTERPRET_ACTION_H
-#define INTERPRET_ACTION_H
+#ifndef KEYWORDS_ACTION_H
+#define KEYWORDS_ACTION_H
 
 #include "bit/bits_def.h"
 #include "action/action_type.h"
 
-enum class InterpretAtcionClass
+enum class KeywordsAtcionClass
 {
 	none,
 	run,
 };
 
-enum class InterpretAtcion
+enum class KeywordsAtcion
 {
 	run = BIT0,
 	eval = BIT1,
@@ -20,16 +20,16 @@ enum class InterpretAtcion
 
 #include "object/object.h"
 
-namespace n_interpret_action {
-	class Cinterpret_action : public Object
+namespace n_keywords_action {
+	class Ckeywords_action : public Object
 	{
 	public:
-		Cinterpret_action();
+		Ckeywords_action();
 		int my_init(void *p = nullptr);
-		size_t my_size() { return sizeof(Cinterpret_action); }
+		size_t my_size() { return sizeof(Ckeywords_action); }
 	};
 }
 
-using namespace n_interpret_action;
+using namespace n_keywords_action;
 
 #endif

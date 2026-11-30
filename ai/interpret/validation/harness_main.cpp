@@ -1,11 +1,11 @@
-// harness_main.cpp - CLI harness for the interpret package.
-// usage: interpret_cli.exe <run|eval|trace|status> ...
-#include "interpret/interpret.h"
+// harness_main.cpp - CLI harness for the keywords package interpreter.
+// usage: keywords_cli.exe <run|eval|trace|status> ...
+#include "keywords/keywords.h"
 #include <cstdio>
 
 int main(int argc, char *argv[])
 {
-	Cinterpret in;
+	Ckeywords in;
 	int ret;
 
 	if (argc < 2)

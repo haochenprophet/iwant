@@ -10,3 +10,8 @@ C_elif::C_elif()
 {
 	this->my_init();
 }
+
+int C_elif::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

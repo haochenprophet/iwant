@@ -10,3 +10,8 @@ CKuuid::CKuuid()
 {
 	this->my_init();
 }
+
+int CKuuid::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

@@ -10,3 +10,8 @@ Csizeof::Csizeof()
 {
 	this->my_init();
 }
+
+int Csizeof::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

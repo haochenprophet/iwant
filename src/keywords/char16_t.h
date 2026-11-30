@@ -9,6 +9,7 @@ namespace n_char16_t {
 	public:
 		Cchar16_t();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

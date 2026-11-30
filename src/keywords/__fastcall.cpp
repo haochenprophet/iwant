@@ -10,3 +10,8 @@ C__fastcall::C__fastcall()
 {
 	this->my_init();
 }
+
+int C__fastcall::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

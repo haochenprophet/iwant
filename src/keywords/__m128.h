@@ -9,6 +9,7 @@ namespace n___m128 {
 	public:
 		C__m128();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

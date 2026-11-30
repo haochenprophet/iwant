@@ -10,3 +10,8 @@ C_pragma::C_pragma()
 {
 	this->my_init();
 }
+
+int C_pragma::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

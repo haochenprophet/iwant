@@ -10,3 +10,8 @@ Celse::Celse()
 {
 	this->my_init();
 }
+
+int Celse::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_noop(this, ctx);
+}

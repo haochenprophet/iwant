@@ -10,3 +10,8 @@ Cchar32_t::Cchar32_t()
 {
 	this->my_init();
 }
+
+int Cchar32_t::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_type(this, ctx);
+}

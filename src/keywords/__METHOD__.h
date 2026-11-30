@@ -9,6 +9,7 @@ namespace n___METHOD__ {
 	public:
 		C__METHOD__();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

@@ -1,6 +1,6 @@
-#include "scope.h"
+#include "keyword_scope.h"
 
-namespace n_runtime {
+namespace n_keyword {
 
 	Cfunction::Cfunction()
 	{

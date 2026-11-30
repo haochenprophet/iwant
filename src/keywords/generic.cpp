@@ -10,3 +10,8 @@ Cgeneric::Cgeneric()
 {
 	this->my_init();
 }
+
+int Cgeneric::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

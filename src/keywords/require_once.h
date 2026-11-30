@@ -9,6 +9,7 @@ namespace n_require_once {
 	public:
 		Crequire_once();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

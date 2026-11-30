@@ -10,3 +10,8 @@ Cstatic::Cstatic()
 {
 	this->my_init();
 }
+
+int Cstatic::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

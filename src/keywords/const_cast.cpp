@@ -10,3 +10,8 @@ Cconst_cast::Cconst_cast()
 {
 	this->my_init();
 }
+
+int Cconst_cast::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

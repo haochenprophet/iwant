@@ -10,3 +10,8 @@ C__multiple_inheritance::C__multiple_inheritance()
 {
 	this->my_init();
 }
+
+int C__multiple_inheritance::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

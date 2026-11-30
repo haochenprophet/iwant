@@ -10,3 +10,8 @@ C__assume::C__assume()
 {
 	this->my_init();
 }
+
+int C__assume::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

@@ -9,6 +9,7 @@ namespace n___NAMESPACE__ {
 	public:
 		C__NAMESPACE__();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

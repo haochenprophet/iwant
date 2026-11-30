@@ -10,3 +10,8 @@ C__based::C__based()
 {
 	this->my_init();
 }
+
+int C__based::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

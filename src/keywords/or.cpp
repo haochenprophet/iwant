@@ -10,3 +10,8 @@ Cor::Cor()
 {
 	this->my_init();
 }
+
+int Cor::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

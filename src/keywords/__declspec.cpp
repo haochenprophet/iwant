@@ -10,3 +10,8 @@ C__declspec::C__declspec()
 {
 	this->my_init();
 }
+
+int C__declspec::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

@@ -10,3 +10,8 @@ Cconcept::Cconcept()
 {
 	this->my_init();
 }
+
+int Cconcept::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

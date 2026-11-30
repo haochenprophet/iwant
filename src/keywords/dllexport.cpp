@@ -10,3 +10,8 @@ Cdllexport::Cdllexport()
 {
 	this->my_init();
 }
+
+int Cdllexport::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

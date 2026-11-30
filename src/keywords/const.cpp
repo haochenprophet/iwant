@@ -34,6 +34,11 @@ bool Cconst::isDec(char *cp)
 	return ret;
 }
 
+int Cconst::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}
+
 #ifndef CONST_TEST
 #define CONST_TEST 0//1
 #endif
@@ -52,4 +57,4 @@ int main(int argc, char *argv[])
 	printf("s=%ld\n",atol(s));
 	return 0;
 }
-#endif 
+#endif

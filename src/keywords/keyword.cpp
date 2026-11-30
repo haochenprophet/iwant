@@ -1,5 +1,5 @@
 #include "keyword.h"
-#include "runtime/context.h"
+#include "keyword_context.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -219,7 +219,7 @@ namespace n_keyword {
 		return Cvalue::make_int(v.as_int());
 	}
 
-	static int eval_child(n_runtime::Ccontext *ctx, int index, Cvalue &out)
+	static int eval_child(n_keyword::Ccontext *ctx, int index, Cvalue &out)
 	{
 		void *node;
 
@@ -237,7 +237,7 @@ namespace n_keyword {
 		return ctx->eval(node, out);
 	}
 
-	static int exec_child(n_runtime::Ccontext *ctx, int index)
+	static int exec_child(n_keyword::Ccontext *ctx, int index)
 	{
 		void *node;
 
@@ -249,7 +249,7 @@ namespace n_keyword {
 
 	//-------------- declaration / function --------------
 
-	static int exec_var_decl(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	static int exec_var_decl(n_keyword::Ccontext *ctx, Ckeyword *kw)
 	{
 		std::vector<std::string> w = split_words(ctx->node_value());
 		std::string name;
@@ -287,7 +287,7 @@ namespace n_keyword {
 		return 0;
 	}
 
-	static int exec_function_decl(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	static int exec_function_decl(n_keyword::Ccontext *ctx, Ckeyword *kw)
 	{
 		std::vector<std::string> w = split_words(ctx->node_value());
 		std::vector<std::string> params;
@@ -324,7 +324,7 @@ namespace n_keyword {
 		return 0;
 	}
 
-	static int exec_class_decl(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	static int exec_class_decl(n_keyword::Ccontext *ctx, Ckeyword *kw)
 	{
 		std::vector<std::string> w = split_words(ctx->node_value());
 		std::string name;
@@ -335,7 +335,7 @@ namespace n_keyword {
 		return 0;
 	}
 
-	static int exec_enum_decl(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	static int exec_enum_decl(n_keyword::Ccontext *ctx, Ckeyword *kw)
 	{
 		long long next = 0;
 		int i;
@@ -360,7 +360,7 @@ namespace n_keyword {
 
 	//-------------- control flow --------------
 
-	static int exec_if(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	static int exec_if(n_keyword::Ccontext *ctx, Ckeyword *kw)
 	{
 		Cvalue cond;
 
@@ -382,7 +382,7 @@ namespace n_keyword {
 		return 0;
 	}
 
-	static int exec_while(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	static int exec_while(n_keyword::Ccontext *ctx, Ckeyword *kw)
 	{
 		long long loops = 0;
 
@@ -394,12 +394,12 @@ namespace n_keyword {
 			if (!cond.as_bool()) break;
 			if (0 != exec_child(ctx, 1)) return 1;
 			++loops;
-			if (ctx->control == n_runtime::ControlFlow::break_)
+			if (ctx->control == n_keyword::ControlFlow::break_)
 			{
 				ctx->reset_control();
 				break;
 			}
-			if (ctx->control == n_runtime::ControlFlow::continue_)
+			if (ctx->control == n_keyword::ControlFlow::continue_)
 			{
 				ctx->reset_control();
 				continue;
@@ -411,7 +411,7 @@ namespace n_keyword {
 		return 0;
 	}
 
-	static int exec_for_in(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	static int exec_for_in(n_keyword::Ccontext *ctx, Ckeyword *kw)
 	{
 		Cvalue iterable;
 		std::string var = ctx->node_value();
@@ -419,23 +419,23 @@ namespace n_keyword {
 		size_t i;
 
 		if (0 != eval_child(ctx, 0, iterable)) return 1;
-		if (iterable.kind != n_runtime::ValueKind::array &&
-			iterable.kind != n_runtime::ValueKind::string)
+		if (iterable.kind != n_keyword::ValueKind::array &&
+			iterable.kind != n_keyword::ValueKind::string)
 			return ctx->error("for-in expects array or string");
 		for (i = 0; i < iterable.size() && !ctx->stopped(); ++i)
 		{
-			Cvalue item = (iterable.kind == n_runtime::ValueKind::string)
+			Cvalue item = (iterable.kind == n_keyword::ValueKind::string)
 				? Cvalue::make_string(std::string(1, iterable.s[i]))
 				: iterable.items[i];
 			ctx->declare(var, item);
 			if (0 != exec_child(ctx, 1)) return 1;
 			++loops;
-			if (ctx->control == n_runtime::ControlFlow::break_)
+			if (ctx->control == n_keyword::ControlFlow::break_)
 			{
 				ctx->reset_control();
 				break;
 			}
-			if (ctx->control == n_runtime::ControlFlow::continue_)
+			if (ctx->control == n_keyword::ControlFlow::continue_)
 			{
 				ctx->reset_control();
 				continue;
@@ -445,7 +445,7 @@ namespace n_keyword {
 		return 0;
 	}
 
-	static int exec_for(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	static int exec_for(n_keyword::Ccontext *ctx, Ckeyword *kw)
 	{
 		long long loops = 0;
 
@@ -456,15 +456,15 @@ namespace n_keyword {
 		{
 			Cvalue cond;
 			if (0 != eval_child(ctx, 1, cond)) return 1;
-			if (cond.kind != n_runtime::ValueKind::none && !cond.as_bool()) break;
+			if (cond.kind != n_keyword::ValueKind::none && !cond.as_bool()) break;
 			if (0 != exec_child(ctx, 3)) return 1;//body
 			++loops;
-			if (ctx->control == n_runtime::ControlFlow::break_)
+			if (ctx->control == n_keyword::ControlFlow::break_)
 			{
 				ctx->reset_control();
 				break;
 			}
-			if (ctx->control == n_runtime::ControlFlow::continue_)
+			if (ctx->control == n_keyword::ControlFlow::continue_)
 			{
 				ctx->reset_control();
 			}
@@ -476,7 +476,7 @@ namespace n_keyword {
 		return 0;
 	}
 
-	static int exec_do(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	static int exec_do(n_keyword::Ccontext *ctx, Ckeyword *kw)
 	{
 		long long loops = 0;
 
@@ -486,12 +486,12 @@ namespace n_keyword {
 			Cvalue cond;
 			if (0 != exec_child(ctx, 0)) return 1;
 			++loops;
-			if (ctx->control == n_runtime::ControlFlow::break_)
+			if (ctx->control == n_keyword::ControlFlow::break_)
 			{
 				ctx->reset_control();
 				break;
 			}
-			if (ctx->control == n_runtime::ControlFlow::continue_)
+			if (ctx->control == n_keyword::ControlFlow::continue_)
 			{
 				ctx->reset_control();
 			}
@@ -504,7 +504,7 @@ namespace n_keyword {
 		return 0;
 	}
 
-	static int exec_switch(n_runtime::Ccontext *ctx, Ckeyword *kw)
+	static int exec_switch(n_keyword::Ccontext *ctx, Ckeyword *kw)
 	{
 		Cvalue cond;
 		int start = -1;
@@ -549,13 +549,13 @@ namespace n_keyword {
 			for (j = first; j < count; ++j)
 			{
 				if (0 != ctx->exec(ctx->node_child(case_node, j))) return 1;
-				if (ctx->control == n_runtime::ControlFlow::break_)
+				if (ctx->control == n_keyword::ControlFlow::break_)
 				{
 					ctx->reset_control();
 					kw->result = Cvalue::make_none();
 					return 0;
 				}
-				if (ctx->control != n_runtime::ControlFlow::none) return 0;
+				if (ctx->control != n_keyword::ControlFlow::none) return 0;
 			}
 		}
 		kw->result = Cvalue::make_none();
@@ -563,6 +563,161 @@ namespace n_keyword {
 	}
 
 	//-------------- public class methods --------------
+
+	int keyword_exec_if(Ckeyword *kw, Ccontext *ctx)
+	{
+		return exec_if(ctx, kw);
+	}
+
+	int keyword_exec_while(Ckeyword *kw, Ccontext *ctx)
+	{
+		return exec_while(ctx, kw);
+	}
+
+	int keyword_exec_for(Ckeyword *kw, Ccontext *ctx)
+	{
+		return exec_for(ctx, kw);
+	}
+
+	int keyword_exec_do(Ckeyword *kw, Ccontext *ctx)
+	{
+		return exec_do(ctx, kw);
+	}
+
+	int keyword_exec_switch(Ckeyword *kw, Ccontext *ctx)
+	{
+		return exec_switch(ctx, kw);
+	}
+
+	int keyword_exec_return(Ckeyword *kw, Ccontext *ctx)
+	{
+		Cvalue v;
+		int rc = 0;
+
+		if (ctx->node_child_count() > 0) rc = eval_child(ctx, 0, v);
+		else v = Cvalue::make_none();
+		ctx->return_value = v;
+		ctx->set_control(ControlFlow::return_);
+		kw->result = v;
+		ctx->result = v;
+		return rc;
+	}
+
+	int keyword_exec_break(Ckeyword *kw, Ccontext *ctx)
+	{
+		ctx->set_control(ControlFlow::break_);
+		kw->result = Cvalue::make_string("break");
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	int keyword_exec_continue(Ckeyword *kw, Ccontext *ctx)
+	{
+		ctx->set_control(ControlFlow::continue_);
+		kw->result = Cvalue::make_string("continue");
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	int keyword_exec_pass(Ckeyword *kw, Ccontext *ctx)
+	{
+		kw->result = Cvalue::make_none();
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	int keyword_exec_type(Ckeyword *kw, Ccontext *ctx)
+	{
+		const char *kind = ctx->node_kind();
+
+		if (0 == strcmp(kind, "FunctionDecl")) return exec_function_decl(ctx, kw);
+		if (0 == strcmp(kind, "VarDecl")) return exec_var_decl(ctx, kw);
+		kw->result = Cvalue::make_string(kw->alias);
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	int keyword_exec_function(Ckeyword *kw, Ccontext *ctx)
+	{
+		if (0 == strcmp(ctx->node_kind(), "FunctionDecl")) return exec_function_decl(ctx, kw);
+		kw->result = Cvalue::make_string(kw->alias);
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	int keyword_exec_literal(Ckeyword *kw, Ccontext *ctx)
+	{
+		if (kw->alias == "true" || kw->alias == "True") kw->result = Cvalue::make_bool(true);
+		else if (kw->alias == "false" || kw->alias == "False") kw->result = Cvalue::make_bool(false);
+		else kw->result = Cvalue::make_none();
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	int keyword_exec_modifier(Ckeyword *kw, Ccontext *ctx)
+	{
+		kw->result = Cvalue::make_string(kw->alias);
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	int keyword_exec_noop(Ckeyword *kw, Ccontext *ctx)
+	{
+		return keyword_exec_modifier(kw, ctx);
+	}
+
+	int keyword_exec_class(Ckeyword *kw, Ccontext *ctx)
+	{
+		if (0 == strcmp(ctx->node_kind(), "ClassDecl")) return exec_class_decl(ctx, kw);
+		kw->result = Cvalue::make_string(kw->alias);
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	int keyword_exec_enum(Ckeyword *kw, Ccontext *ctx)
+	{
+		if (0 == strcmp(ctx->node_kind(), "EnumDecl")) return exec_enum_decl(ctx, kw);
+		kw->result = Cvalue::make_string(kw->alias);
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	int keyword_exec_typedef(Ckeyword *kw, Ccontext *ctx)
+	{
+		kw->result = Cvalue::make_string(kw->alias);
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	int keyword_exec_assert(Ckeyword *kw, Ccontext *ctx)
+	{
+		Cvalue cond;
+
+		if (0 != eval_child(ctx, 0, cond)) return 1;
+		if (!cond.as_bool())
+		{
+			kw->result = Cvalue::make_bool(false);
+			return ctx->error("assertion failed: " + kw->alias);
+		}
+		kw->result = Cvalue::make_bool(true);
+		ctx->result = kw->result;
+		return 0;
+	}
+
+	int keyword_exec_raise(Ckeyword *kw, Ccontext *ctx)
+	{
+		Cvalue v;
+
+		if (ctx->node_child_count() > 0) eval_child(ctx, 0, v);
+		kw->result = v;
+		return ctx->error("raise: " + v.as_string());
+	}
+
+	int keyword_exec_gap(Ckeyword *kw, Ccontext *ctx)
+	{
+		kw->result = Cvalue::make_string("gap:" + kw->alias);
+		return ctx->gap(kw->alias);
+	}
 
 	Ckeyword::Ckeyword()
 	{
@@ -608,7 +763,7 @@ namespace n_keyword {
 		return 0;
 	}
 
-	int Ckeyword::execute(n_runtime::Ccontext *ctx)
+	int Ckeyword::execute(n_keyword::Ccontext *ctx)
 	{
 		const char *node_kind;
 		int rc = 0;
@@ -643,16 +798,16 @@ namespace n_keyword {
 				if (ctx->node_child_count() > 0) rc = eval_child(ctx, 0, v);
 				else v = Cvalue::make_none();
 				ctx->return_value = v;
-				ctx->set_control(n_runtime::ControlFlow::return_);
+				ctx->set_control(n_keyword::ControlFlow::return_);
 				this->result = v;
 			}
 			break;
 		case KeywordKind::break_:
-			ctx->set_control(n_runtime::ControlFlow::break_);
+			ctx->set_control(n_keyword::ControlFlow::break_);
 			this->result = Cvalue::make_string("break");
 			break;
 		case KeywordKind::continue_:
-			ctx->set_control(n_runtime::ControlFlow::continue_);
+			ctx->set_control(n_keyword::ControlFlow::continue_);
 			this->result = Cvalue::make_string("continue");
 			break;
 		case KeywordKind::pass_:

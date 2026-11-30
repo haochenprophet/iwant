@@ -9,6 +9,7 @@ namespace n___stdcall {
 	public:
 		C__stdcall();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

@@ -10,3 +10,8 @@ C__virtual_inheritance::C__virtual_inheritance()
 {
 	this->my_init();
 }
+
+int C__virtual_inheritance::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

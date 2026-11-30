@@ -10,3 +10,8 @@ Cnoreturn::Cnoreturn()
 {
 	this->my_init();
 }
+
+int Cnoreturn::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

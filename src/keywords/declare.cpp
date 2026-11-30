@@ -10,3 +10,8 @@ Cdeclare::Cdeclare()
 {
 	this->my_init();
 }
+
+int Cdeclare::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

@@ -10,3 +10,8 @@ Cthread_local::Cthread_local()
 {
 	this->my_init();
 }
+
+int Cthread_local::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

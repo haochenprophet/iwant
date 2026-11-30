@@ -10,3 +10,8 @@ Cclone::Cclone()
 {
 	this->my_init();
 }
+
+int Cclone::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

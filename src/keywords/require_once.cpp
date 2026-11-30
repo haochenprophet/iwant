@@ -10,3 +10,8 @@ Crequire_once::Crequire_once()
 {
 	this->my_init();
 }
+
+int Crequire_once::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

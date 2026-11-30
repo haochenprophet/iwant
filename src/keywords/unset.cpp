@@ -10,3 +10,8 @@ Cunset::Cunset()
 {
 	this->my_init();
 }
+
+int Cunset::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

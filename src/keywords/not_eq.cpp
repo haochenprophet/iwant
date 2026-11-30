@@ -10,3 +10,8 @@ Cnot_eq::Cnot_eq()
 {
 	this->my_init();
 }
+
+int Cnot_eq::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

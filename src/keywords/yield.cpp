@@ -10,3 +10,8 @@ Cyield::Cyield()
 {
 	this->my_init();
 }
+
+int Cyield::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

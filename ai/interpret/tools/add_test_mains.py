@@ -1,26 +1,26 @@
-"""Append the AGENTS-required guarded standalone main to new src/interpret/runtime cpp files."""
+"""Append the AGENTS-required guarded standalone main to keywords-package cpp files."""
 import os
 
 ROOT = r"E:\github\iwant\src"
 FILES = {
-    r"runtime\value.cpp": ("VALUE_TEST",
+    r"keywords\keyword_value.cpp": ("VALUE_TEST",
         '#include <stdio.h>\nint main()\n{\n\tCvalue v = Cvalue::make_int(42);\n'
         '\tprintf("value=%s\\n", v.to_string().c_str());\n\treturn v.as_int() == 42 ? 0 : 1;\n}\n'),
-    r"runtime\scope.cpp": ("SCOPE_TEST",
+    r"keywords\keyword_scope.cpp": ("SCOPE_TEST",
         'int main()\n{\n\tCscope s;\n\tCvalue v;\n\ts.declare("x", Cvalue::make_int(3));\n'
         '\treturn s.get("x", v) == 0 && v.as_int() == 3 ? 0 : 1;\n}\n'),
-    r"runtime\context.cpp": ("CONTEXT_TEST",
-        'int main()\n{\n\t//Ccontext is abstract; concrete execution is tested in src/interpret\n\treturn 0;\n}\n'),
+    r"keywords\keyword_context.cpp": ("CONTEXT_TEST",
+        'int main()\n{\n\t//Ccontext is abstract; concrete execution is tested in keywords/keyword_exec\n\treturn 0;\n}\n'),
     r"keywords\keyword.cpp": ("KEYWORD_TEST",
         'int main()\n{\n\tCkeyword k;\n\tk.set_word("if");\n'
         '\treturn k.resolve_kind() == KeywordKind::if_ ? 0 : 1;\n}\n'),
-    r"interpret\interpret_node.cpp": ("INTERPRET_NODE_TEST",
-        'int main()\n{\n\tCnode root;\n\troot.add(new Cnode());\n'
+    r"keywords\keyword_node.cpp": ("KEYWORD_NODE_TEST",
+        'int main()\n{\n\tCkeyword_node root;\n\troot.add(new Ckeyword_node());\n'
         '\treturn root.child_count() == 1 ? 0 : 1;\n}\n'),
-    r"interpret\interpret_tree.cpp": ("INTERPRET_TREE_TEST",
-        'int main()\n{\n\t//Ctree requires CcodeParser input; see ai/interpret/validation\n\treturn 0;\n}\n'),
-    r"interpret\interpret_context.cpp": ("INTERPRET_CONTEXT_TEST",
-        'int main()\n{\n\t//Cexec_context requires a Ctree; see ai/interpret/validation\n\treturn 0;\n}\n'),
+    r"keywords\keyword_tree.cpp": ("KEYWORD_TREE_TEST",
+        'int main()\n{\n\t//Ckeyword_tree requires CcodeParser input; see ai/interpret/validation\n\treturn 0;\n}\n'),
+    r"keywords\keyword_exec.cpp": ("KEYWORD_EXEC_TEST",
+        'int main()\n{\n\t//Ckeyword_exec requires a Ckeyword_tree; see ai/interpret/validation\n\treturn 0;\n}\n'),
 }
 
 for rel, (tag, body) in FILES.items():

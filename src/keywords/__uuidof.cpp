@@ -10,3 +10,8 @@ C__uuidof::C__uuidof()
 {
 	this->my_init();
 }
+
+int C__uuidof::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

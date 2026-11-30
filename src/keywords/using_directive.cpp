@@ -10,3 +10,8 @@ Cusing_directive::Cusing_directive()
 {
 	this->my_init();
 }
+
+int Cusing_directive::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

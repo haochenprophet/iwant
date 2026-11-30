@@ -9,6 +9,7 @@ namespace n_friend_as {
 	public:
 		Cfriend_as();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

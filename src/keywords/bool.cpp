@@ -10,3 +10,8 @@ Cbool::Cbool()
 {
 	this->my_init();
 }
+
+int Cbool::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_type(this, ctx);
+}

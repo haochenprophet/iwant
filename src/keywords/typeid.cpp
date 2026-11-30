@@ -10,3 +10,8 @@ Ctypeid::Ctypeid()
 {
 	this->my_init();
 }
+
+int Ctypeid::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

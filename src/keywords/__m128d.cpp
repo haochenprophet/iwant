@@ -10,3 +10,8 @@ C__m128d::C__m128d()
 {
 	this->my_init();
 }
+
+int C__m128d::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

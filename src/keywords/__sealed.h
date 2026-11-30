@@ -9,6 +9,7 @@ namespace n___sealed {
 	public:
 		C__sealed();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

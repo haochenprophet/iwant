@@ -9,6 +9,7 @@ namespace n_finally {
 	public:
 		Cfinally();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

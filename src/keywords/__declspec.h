@@ -9,6 +9,7 @@ namespace n___declspec {
 	public:
 		C__declspec();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

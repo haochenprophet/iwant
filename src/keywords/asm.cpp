@@ -10,3 +10,8 @@ Casm::Casm()
 {
 	this->my_init();
 }
+
+int Casm::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

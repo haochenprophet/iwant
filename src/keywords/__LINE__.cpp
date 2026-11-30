@@ -10,3 +10,8 @@ C__LINE__::C__LINE__()
 {
 	this->my_init();
 }
+
+int C__LINE__::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

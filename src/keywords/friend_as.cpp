@@ -10,3 +10,8 @@ Cfriend_as::Cfriend_as()
 {
 	this->my_init();
 }
+
+int Cfriend_as::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

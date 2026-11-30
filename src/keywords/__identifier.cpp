@@ -10,3 +10,8 @@ C__identifier::C__identifier()
 {
 	this->my_init();
 }
+
+int C__identifier::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

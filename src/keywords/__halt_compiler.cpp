@@ -10,3 +10,8 @@ C__halt_compiler::C__halt_compiler()
 {
 	this->my_init();
 }
+
+int C__halt_compiler::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

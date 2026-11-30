@@ -10,3 +10,8 @@ Cvar::Cvar()
 {
 	this->my_init();
 }
+
+int Cvar::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_type(this, ctx);
+}

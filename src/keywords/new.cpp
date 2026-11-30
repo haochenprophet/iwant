@@ -21,3 +21,8 @@ int Cnew::func(void *p)//p->in --want new size  out ,is *//
 
 	return pm->size_in;
 }
+
+int Cnew::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

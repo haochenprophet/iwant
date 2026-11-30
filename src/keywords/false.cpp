@@ -10,3 +10,8 @@ Cfalse::Cfalse()
 {
 	this->my_init();
 }
+
+int Cfalse::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_literal(this, ctx);
+}

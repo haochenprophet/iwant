@@ -1,7 +1,7 @@
 # smoke.ps1 - behavior gate for the interpret package (C++/Python subsets)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
-$exe = Join-Path $here 'interpret_cli.exe'
+$exe = Join-Path $here 'keywords_cli.exe'
 $samples = Join-Path $here 'samples'
 $script:pass = 0
 $script:fail = 0
@@ -67,6 +67,28 @@ Assert-Match 'py-bool-in' '(?m)^in\s*$' $r.Out
 Assert-Match 'py-bool-not' '(?m)^not\s*$' $r.Out
 Assert-Match 'py-bool-result' 'result=pass' $r.Out
 
+# 7b-7c: C and Java profiles (C-like parser, per-language kdb)
+$r = Run-Cli @('run', (Join-Path $samples 'c\hello.c'), '--lang', 'c')
+Assert-Match 'c-hello' '(?m)^7\s*$' $r.Out
+Assert-Match 'c-hello-result' 'result=pass' $r.Out
+Assert-Exit 'c-hello-exit' 0 $r.Code
+
+$r = Run-Cli @('run', (Join-Path $samples 'java\Hello.java'), '--lang', 'java')
+Assert-Match 'java-hello' '(?m)^6\s*$' $r.Out
+Assert-Match 'java-hello-result' 'result=pass' $r.Out
+Assert-Exit 'java-hello-exit' 0 $r.Code
+
+# 7d: SQL profile (CREATE/INSERT/SELECT/WHERE/ORDER BY)
+$r = Run-Cli @('run', (Join-Path $samples 'sql\demo.sql'), '--lang', 'sql')
+Assert-Match 'sql-created' 'sql_created=t' $r.Out
+Assert-Match 'sql-inserted' 'sql_inserted=3' $r.Out
+Assert-Match 'sql-row-2' 'sql_row=2\|b' $r.Out
+Assert-Match 'sql-row-3' 'sql_row=3\|c' $r.Out
+Assert-Match 'sql-order' '(?s)sql_row=3\|c\s*\r?\n.*sql_row=2\|b' $r.Out
+Assert-Match 'sql-rows' 'sql_rows=2' $r.Out
+Assert-Match 'sql-result' 'result=pass' $r.Out
+Assert-Exit 'sql-exit' 0 $r.Code
+
 # 8-10: CLI eval/status/trace
 $r = Run-Cli @('eval', 'print(1+2*3)', '--lang', 'cpp')
 Assert-Match 'eval-cpp' '(?m)^7\s*$' $r.Out
@@ -80,6 +102,7 @@ $r = Run-Cli @('status')
 Assert-Match 'status-keywords' 'keywords=261' $r.Out
 Assert-Match 'status-partial' 'status=partial' $r.Out
 Assert-Match 'status-gap' 'gap=12' $r.Out
+Assert-Match 'status-languages' 'languages=c,cpp,java,php,py,sql' $r.Out
 Assert-Exit 'status-exit' 0 $r.Code
 
 $r = Run-Cli @('trace', (Join-Path $samples 'cpp\scope.cpp'), '--lang', 'cpp')

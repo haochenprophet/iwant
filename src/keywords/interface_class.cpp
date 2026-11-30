@@ -10,3 +10,8 @@ Cinterface_class::Cinterface_class()
 {
 	this->my_init();
 }
+
+int Cinterface_class::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_class(this, ctx);
+}

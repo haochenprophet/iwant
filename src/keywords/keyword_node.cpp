@@ -1,16 +1,16 @@
-#include "interpret_node.h"
-#include "keywords/keyword.h"
+#include "keyword_node.h"
+#include "keyword.h"
 
-namespace n_interpret {
+namespace n_keyword {
 
-	Cnode::Cnode()
+	Ckeyword_node::Ckeyword_node()
 	{
 		this->line = 0;
 		this->col = 0;
 		this->keyword = nullptr;
 	}
 
-	Cnode::~Cnode()
+	Ckeyword_node::~Ckeyword_node()
 	{
 		size_t i;
 
@@ -23,30 +23,30 @@ namespace n_interpret {
 		}
 	}
 
-	Cnode *Cnode::add(Cnode *kid)
+	Ckeyword_node *Ckeyword_node::add(Ckeyword_node *kid)
 	{
 		if (kid) this->kids.push_back(kid);
 		return kid;
 	}
 
-	int Cnode::child_count() const
+	int Ckeyword_node::child_count() const
 	{
 		return (int)this->kids.size();
 	}
 
-	Cnode *Cnode::child(int index) const
+	Ckeyword_node *Ckeyword_node::child(int index) const
 	{
 		if (index < 0 || index >= (int)this->kids.size()) return nullptr;
 		return this->kids[(size_t)index];
 	}
 }
 
-//#define INTERPRET_NODE_TEST 0//1
-#if INTERPRET_NODE_TEST
+//#define KEYWORD_NODE_TEST 0//1
+#if KEYWORD_NODE_TEST
 int main()
 {
-	Cnode root;
-	root.add(new Cnode());
+	Ckeyword_node root;
+	root.add(new Ckeyword_node());
 	return root.child_count() == 1 ? 0 : 1;
 }
 #endif

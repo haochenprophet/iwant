@@ -10,3 +10,8 @@ Cfrom::Cfrom()
 {
 	this->my_init();
 }
+
+int Cfrom::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

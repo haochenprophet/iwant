@@ -10,3 +10,8 @@ Cnone::Cnone()
 {
 	this->my_init();
 }
+
+int Cnone::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_literal(this, ctx);
+}

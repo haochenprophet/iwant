@@ -10,3 +10,8 @@ Cor_eq::Cor_eq()
 {
 	this->my_init();
 }
+
+int Cor_eq::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

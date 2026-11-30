@@ -10,3 +10,8 @@ C_ifndef::C_ifndef()
 {
 	this->my_init();
 }
+
+int C_ifndef::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

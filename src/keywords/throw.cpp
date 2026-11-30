@@ -10,3 +10,8 @@ Cthrow::Cthrow()
 {
 	this->my_init();
 }
+
+int Cthrow::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_raise(this, ctx);
+}

@@ -10,3 +10,8 @@ Cswitch::Cswitch()
 {
 	this->my_init();
 }
+
+int Cswitch::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_switch(this, ctx);
+}

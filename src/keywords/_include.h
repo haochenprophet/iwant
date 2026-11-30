@@ -9,6 +9,7 @@ namespace n__include {
 	public:
 		C_include();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

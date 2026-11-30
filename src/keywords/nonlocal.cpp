@@ -10,3 +10,8 @@ Cnonlocal::Cnonlocal()
 {
 	this->my_init();
 }
+
+int Cnonlocal::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

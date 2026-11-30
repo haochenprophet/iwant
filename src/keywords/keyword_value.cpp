@@ -1,10 +1,10 @@
-#include "value.h"
+#include "keyword_value.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-namespace n_runtime {
+namespace n_keyword {
 
 	Cvalue::Cvalue()
 	{

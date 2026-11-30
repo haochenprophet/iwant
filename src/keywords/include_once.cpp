@@ -10,3 +10,8 @@ Cinclude_once::Cinclude_once()
 {
 	this->my_init();
 }
+
+int Cinclude_once::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

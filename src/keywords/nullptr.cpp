@@ -10,3 +10,8 @@ Cnullptr::Cnullptr()
 {
 	this->my_init();
 }
+
+int Cnullptr::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_literal(this, ctx);
+}

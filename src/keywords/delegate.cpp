@@ -10,3 +10,8 @@ Cdelegate::Cdelegate()
 {
 	this->my_init();
 }
+
+int Cdelegate::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

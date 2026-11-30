@@ -9,6 +9,7 @@ namespace n_new_noinline {
 	public:
 		Cnew_noinline();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

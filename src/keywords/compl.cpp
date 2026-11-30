@@ -10,3 +10,8 @@ Ccompl::Ccompl()
 {
 	this->my_init();
 }
+
+int Ccompl::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

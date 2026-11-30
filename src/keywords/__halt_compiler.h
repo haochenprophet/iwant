@@ -9,6 +9,7 @@ namespace n___halt_compiler {
 	public:
 		C__halt_compiler();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

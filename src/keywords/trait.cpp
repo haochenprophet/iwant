@@ -10,3 +10,8 @@ Ctrait::Ctrait()
 {
 	this->my_init();
 }
+
+int Ctrait::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_class(this, ctx);
+}

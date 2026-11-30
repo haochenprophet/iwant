@@ -10,3 +10,8 @@ Cnothrow::Cnothrow()
 {
 	this->my_init();
 }
+
+int Cnothrow::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

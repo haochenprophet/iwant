@@ -8,6 +8,7 @@ namespace n_xml {
 	{
 	public:
 		Cxml();
+		int execute(n_keyword::Ccontext *ctx);
 	};
 
 }

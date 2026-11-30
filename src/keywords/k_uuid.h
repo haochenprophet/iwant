@@ -9,6 +9,7 @@ namespace n_k_uuid {
 	public:
 		CKuuid();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

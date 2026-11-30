@@ -10,3 +10,8 @@ C__property::C__property()
 {
 	this->my_init();
 }
+
+int C__property::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

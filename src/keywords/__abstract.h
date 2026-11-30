@@ -9,6 +9,7 @@ namespace n___abstract {
 	public:
 		C__abstract();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

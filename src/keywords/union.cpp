@@ -10,3 +10,8 @@ Cunion::Cunion()
 {
 	this->my_init();
 }
+
+int Cunion::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_class(this, ctx);
+}

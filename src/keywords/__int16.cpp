@@ -10,3 +10,8 @@ C__int16::C__int16()
 {
 	this->my_init();
 }
+
+int C__int16::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

@@ -10,3 +10,8 @@ Catomic_commit::Catomic_commit()
 {
 	this->my_init();
 }
+
+int Catomic_commit::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

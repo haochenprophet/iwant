@@ -10,3 +10,8 @@ C_register::C_register()
 {
 	this->my_init();
 }
+
+int C_register::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

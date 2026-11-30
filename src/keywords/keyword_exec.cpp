@@ -1,7 +1,7 @@
-#include "interpret_context.h"
+#include "keyword_exec.h"
 
 #include "code/code_lexer.h"
-#include "keywords/keyword.h"
+#include "keyword.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace n_interpret {
+namespace n_keyword {
 
 	static bool is_number_text(const std::string &text)
 	{
@@ -52,120 +52,120 @@ namespace n_interpret {
 		return out;
 	}
 
-	static bool value_equal(const n_runtime::Cvalue &a, const n_runtime::Cvalue &b)
+	static bool value_equal(const n_keyword::Cvalue &a, const n_keyword::Cvalue &b)
 	{
 		if (a.is_number() && b.is_number()) return a.as_real() == b.as_real();
 		if (a.kind != b.kind) return false;
 		switch (a.kind)
 		{
-		case n_runtime::ValueKind::none: return true;
-		case n_runtime::ValueKind::boolean: return a.b == b.b;
-		case n_runtime::ValueKind::string: return a.s == b.s;
+		case n_keyword::ValueKind::none: return true;
+		case n_keyword::ValueKind::boolean: return a.b == b.b;
+		case n_keyword::ValueKind::string: return a.s == b.s;
 		default: return false;
 		}
 	}
 
-	Cexec_context::Cexec_context(n_runtime::Ccontext *parent) : n_runtime::Ccontext(parent)
+	Ckeyword_exec::Ckeyword_exec(n_keyword::Ccontext *parent) : n_keyword::Ccontext(parent)
 	{
 		this->eval_count = 0;
 		this->exec_count = 0;
 		this->trace = 0;
 	}
 
-	Cexec_context::~Cexec_context()
+	Ckeyword_exec::~Ckeyword_exec()
 	{
 	}
 
-	Cnode *Cexec_context::as_node(void *p)
+	Ckeyword_node *Ckeyword_exec::as_node(void *p)
 	{
-		return (Cnode *)p;
+		return (Ckeyword_node *)p;
 	}
 
-	int Cexec_context::node_child_count()
+	int Ckeyword_exec::node_child_count()
 	{
 		return this->node_child_count(this->current);
 	}
 
-	void *Cexec_context::node_child(int index)
+	void *Ckeyword_exec::node_child(int index)
 	{
 		return this->node_child(this->current, index);
 	}
 
-	const char *Cexec_context::node_child_kind(int index)
+	const char *Ckeyword_exec::node_child_kind(int index)
 	{
 		return this->node_child_kind(this->current, index);
 	}
 
-	const char *Cexec_context::node_child_value(int index)
+	const char *Ckeyword_exec::node_child_value(int index)
 	{
 		return this->node_child_value(this->current, index);
 	}
 
-	int Cexec_context::node_child_count(void *node)
+	int Ckeyword_exec::node_child_count(void *node)
 	{
-		Cnode *n = this->as_node(node);
+		Ckeyword_node *n = this->as_node(node);
 		return n ? n->child_count() : 0;
 	}
 
-	void *Cexec_context::node_child(void *node, int index)
+	void *Ckeyword_exec::node_child(void *node, int index)
 	{
-		Cnode *n = this->as_node(node);
+		Ckeyword_node *n = this->as_node(node);
 		if (!n) return nullptr;
 		return n->child(index);
 	}
 
-	const char *Cexec_context::node_child_kind(void *node, int index)
+	const char *Ckeyword_exec::node_child_kind(void *node, int index)
 	{
-		Cnode *n = this->as_node(node);
+		Ckeyword_node *n = this->as_node(node);
 		if (!n) return "";
-		Cnode *c = n->child(index);
+		Ckeyword_node *c = n->child(index);
 		return c ? c->kind.c_str() : "";
 	}
 
-	const char *Cexec_context::node_child_value(void *node, int index)
+	const char *Ckeyword_exec::node_child_value(void *node, int index)
 	{
-		Cnode *n = this->as_node(node);
+		Ckeyword_node *n = this->as_node(node);
 		if (!n) return "";
-		Cnode *c = n->child(index);
+		Ckeyword_node *c = n->child(index);
 		return c ? c->value.c_str() : "";
 	}
 
-	const char *Cexec_context::node_kind()
+	const char *Ckeyword_exec::node_kind()
 	{
-		Cnode *n = this->as_node(this->current);
+		Ckeyword_node *n = this->as_node(this->current);
 		return n ? n->kind.c_str() : "";
 	}
 
-	const char *Cexec_context::node_value()
+	const char *Ckeyword_exec::node_value()
 	{
-		Cnode *n = this->as_node(this->current);
+		Ckeyword_node *n = this->as_node(this->current);
 		return n ? n->value.c_str() : "";
 	}
 
-	int Cexec_context::eval(void *p, n_runtime::Cvalue &out)
+	int Ckeyword_exec::eval(void *p, n_keyword::Cvalue &out)
 	{
-		Cnode *n = this->as_node(p);
+		Ckeyword_node *n = this->as_node(p);
 		void *save = this->current;
 		int rc = 0;
 
-		if (!n) { out = n_runtime::Cvalue::make_none(); return 0; }
+		if (!n) { out = n_keyword::Cvalue::make_none(); return 0; }
 		if (0 != this->tick()) return 1;
 		++this->eval_count;
 		this->current = p;
-		out = n_runtime::Cvalue::make_none();
+		out = n_keyword::Cvalue::make_none();
 
 		if (n->kind == "Number")
 		{
-			if (is_number_text(n->value)) out = n_runtime::Cvalue::make_real(strtod(n->value.c_str(), nullptr));
-			else out = n_runtime::Cvalue::make_int((long long)strtoll(n->value.c_str(), nullptr, 0));
+			if (is_number_text(n->value)) out = n_keyword::Cvalue::make_real(strtod(n->value.c_str(), nullptr));
+			else out = n_keyword::Cvalue::make_int((long long)strtoll(n->value.c_str(), nullptr, 0));
 		}
 		else if (n->kind == "String")
 		{
-			out = n_runtime::Cvalue::make_string(unquote(n->value));
+			out = n_keyword::Cvalue::make_string(unquote(n->value));
 		}
 		else if (n->kind == "Bool")
 		{
-			out = n_runtime::Cvalue::make_bool(n->value == "true" || n->value == "True");
+			out = n_keyword::Cvalue::make_bool(n->value == "true" || n->value == "True");
 		}
 		else if (n->kind == "Ident")
 		{
@@ -181,7 +181,7 @@ namespace n_interpret {
 		}
 		else if (n->kind == "Assign")
 		{
-			n_runtime::Cvalue v;
+			n_keyword::Cvalue v;
 			if (n->child_count() < 2) rc = this->error("assign needs two operands");
 			else
 			{
@@ -208,7 +208,7 @@ namespace n_interpret {
 		}
 		else if (n->kind == "Empty")
 		{
-			out = n_runtime::Cvalue::make_none();
+			out = n_keyword::Cvalue::make_none();
 		}
 		else if (n->kind == "Error")
 		{
@@ -222,7 +222,7 @@ namespace n_interpret {
 		else
 		{
 			rc = this->gap(n->kind);
-			out = n_runtime::Cvalue::make_none();
+			out = n_keyword::Cvalue::make_none();
 		}
 
 		n->result = out;
@@ -231,9 +231,9 @@ namespace n_interpret {
 		return rc;
 	}
 
-	int Cexec_context::exec(void *p)
+	int Ckeyword_exec::exec(void *p)
 	{
-		Cnode *n = this->as_node(p);
+		Ckeyword_node *n = this->as_node(p);
 		void *save = this->current;
 		int rc = 0;
 		int i;
@@ -281,7 +281,7 @@ namespace n_interpret {
 		}
 		else if (n->kind == "Assign" || n->kind == "ExprStmt")
 		{
-			n_runtime::Cvalue v;
+			n_keyword::Cvalue v;
 			rc = this->eval(n, v);
 		}
 		else if (n->keyword)
@@ -307,7 +307,7 @@ namespace n_interpret {
 		return rc;
 	}
 
-	int Cexec_context::exec_block(Cnode *n)
+	int Ckeyword_exec::exec_block(Ckeyword_node *n)
 	{
 		int i;
 		int rc = 0;
@@ -322,102 +322,102 @@ namespace n_interpret {
 		return rc;
 	}
 
-	int Cexec_context::eval_ident(Cnode *n, n_runtime::Cvalue &out)
+	int Ckeyword_exec::eval_ident(Ckeyword_node *n, n_keyword::Cvalue &out)
 	{
 		if (0 == this->get(n->value, out)) return 0;
-		if (n->value == "true" || n->value == "True") { out = n_runtime::Cvalue::make_bool(true); return 0; }
-		if (n->value == "false" || n->value == "False") { out = n_runtime::Cvalue::make_bool(false); return 0; }
+		if (n->value == "true" || n->value == "True") { out = n_keyword::Cvalue::make_bool(true); return 0; }
+		if (n->value == "false" || n->value == "False") { out = n_keyword::Cvalue::make_bool(false); return 0; }
 		if (n->value == "nullptr" || n->value == "none" || n->value == "None" || n->value == "null")
 		{
-			out = n_runtime::Cvalue::make_none();
+			out = n_keyword::Cvalue::make_none();
 			return 0;
 		}
 		return this->error("undefined variable: " + n->value);
 	}
 
-	int Cexec_context::apply_binary(const std::string &op, const n_runtime::Cvalue &a,
-		const n_runtime::Cvalue &b, n_runtime::Cvalue &out)
+	int Ckeyword_exec::apply_binary(const std::string &op, const n_keyword::Cvalue &a,
+		const n_keyword::Cvalue &b, n_keyword::Cvalue &out)
 	{
 		if (op == "+")
 		{
-			if (a.kind == n_runtime::ValueKind::string || b.kind == n_runtime::ValueKind::string)
-				out = n_runtime::Cvalue::make_string(a.as_string() + b.as_string());
-			else if (a.kind == n_runtime::ValueKind::integer && b.kind == n_runtime::ValueKind::integer)
-				out = n_runtime::Cvalue::make_int(a.i + b.i);
-			else out = n_runtime::Cvalue::make_real(a.as_real() + b.as_real());
+			if (a.kind == n_keyword::ValueKind::string || b.kind == n_keyword::ValueKind::string)
+				out = n_keyword::Cvalue::make_string(a.as_string() + b.as_string());
+			else if (a.kind == n_keyword::ValueKind::integer && b.kind == n_keyword::ValueKind::integer)
+				out = n_keyword::Cvalue::make_int(a.i + b.i);
+			else out = n_keyword::Cvalue::make_real(a.as_real() + b.as_real());
 			return 0;
 		}
 		if (op == "-")
 		{
-			if (a.kind == n_runtime::ValueKind::integer && b.kind == n_runtime::ValueKind::integer)
-				out = n_runtime::Cvalue::make_int(a.i - b.i);
-			else out = n_runtime::Cvalue::make_real(a.as_real() - b.as_real());
+			if (a.kind == n_keyword::ValueKind::integer && b.kind == n_keyword::ValueKind::integer)
+				out = n_keyword::Cvalue::make_int(a.i - b.i);
+			else out = n_keyword::Cvalue::make_real(a.as_real() - b.as_real());
 			return 0;
 		}
 		if (op == "*")
 		{
-			if (a.kind == n_runtime::ValueKind::integer && b.kind == n_runtime::ValueKind::integer)
-				out = n_runtime::Cvalue::make_int(a.i * b.i);
-			else out = n_runtime::Cvalue::make_real(a.as_real() * b.as_real());
+			if (a.kind == n_keyword::ValueKind::integer && b.kind == n_keyword::ValueKind::integer)
+				out = n_keyword::Cvalue::make_int(a.i * b.i);
+			else out = n_keyword::Cvalue::make_real(a.as_real() * b.as_real());
 			return 0;
 		}
 		if (op == "/")
 		{
 			if ((a.is_number() && b.as_real() == 0.0) || (b.is_number() && b.as_real() == 0.0))
 				return this->error("division by zero");
-			if (a.kind == n_runtime::ValueKind::integer && b.kind == n_runtime::ValueKind::integer)
-				out = n_runtime::Cvalue::make_int(a.i / b.i);
-			else out = n_runtime::Cvalue::make_real(a.as_real() / b.as_real());
+			if (a.kind == n_keyword::ValueKind::integer && b.kind == n_keyword::ValueKind::integer)
+				out = n_keyword::Cvalue::make_int(a.i / b.i);
+			else out = n_keyword::Cvalue::make_real(a.as_real() / b.as_real());
 			return 0;
 		}
 		if (op == "%")
 		{
 			if (b.as_int() == 0) return this->error("modulo by zero");
-			out = n_runtime::Cvalue::make_int(a.as_int() % b.as_int());
+			out = n_keyword::Cvalue::make_int(a.as_int() % b.as_int());
 			return 0;
 		}
-		if (op == "==") { out = n_runtime::Cvalue::make_bool(value_equal(a, b)); return 0; }
-		if (op == "!=") { out = n_runtime::Cvalue::make_bool(!value_equal(a, b)); return 0; }
-		if (op == "<") { out = n_runtime::Cvalue::make_bool(a.as_real() < b.as_real()); return 0; }
-		if (op == ">") { out = n_runtime::Cvalue::make_bool(a.as_real() > b.as_real()); return 0; }
-		if (op == "<=") { out = n_runtime::Cvalue::make_bool(a.as_real() <= b.as_real()); return 0; }
-		if (op == ">=") { out = n_runtime::Cvalue::make_bool(a.as_real() >= b.as_real()); return 0; }
-		if (op == "&&" || op == "and") { out = n_runtime::Cvalue::make_bool(a.as_bool() && b.as_bool()); return 0; }
-		if (op == "||" || op == "or") { out = n_runtime::Cvalue::make_bool(a.as_bool() || b.as_bool()); return 0; }
-		if (op == "is") { out = n_runtime::Cvalue::make_bool(value_equal(a, b)); return 0; }
+		if (op == "==") { out = n_keyword::Cvalue::make_bool(value_equal(a, b)); return 0; }
+		if (op == "!=") { out = n_keyword::Cvalue::make_bool(!value_equal(a, b)); return 0; }
+		if (op == "<") { out = n_keyword::Cvalue::make_bool(a.as_real() < b.as_real()); return 0; }
+		if (op == ">") { out = n_keyword::Cvalue::make_bool(a.as_real() > b.as_real()); return 0; }
+		if (op == "<=") { out = n_keyword::Cvalue::make_bool(a.as_real() <= b.as_real()); return 0; }
+		if (op == ">=") { out = n_keyword::Cvalue::make_bool(a.as_real() >= b.as_real()); return 0; }
+		if (op == "&&" || op == "and") { out = n_keyword::Cvalue::make_bool(a.as_bool() && b.as_bool()); return 0; }
+		if (op == "||" || op == "or") { out = n_keyword::Cvalue::make_bool(a.as_bool() || b.as_bool()); return 0; }
+		if (op == "is") { out = n_keyword::Cvalue::make_bool(value_equal(a, b)); return 0; }
 		if (op == "in")
 		{
 			bool found = false;
 			size_t k;
-			if (b.kind == n_runtime::ValueKind::array)
+			if (b.kind == n_keyword::ValueKind::array)
 			{
 				for (k = 0; k < b.items.size(); ++k)
 				{
 					if (value_equal(a, b.items[k])) { found = true; break; }
 				}
 			}
-			else if (b.kind == n_runtime::ValueKind::string)
+			else if (b.kind == n_keyword::ValueKind::string)
 			{
 				found = b.s.find(a.as_string()) != std::string::npos;
 			}
-			else if (b.kind == n_runtime::ValueKind::object)
+			else if (b.kind == n_keyword::ValueKind::object)
 			{
 				found = b.fields.find(a.as_string()) != b.fields.end();
 			}
-			out = n_runtime::Cvalue::make_bool(found);
+			out = n_keyword::Cvalue::make_bool(found);
 			return 0;
 		}
-		if (op == "&") { out = n_runtime::Cvalue::make_int(a.as_int() & b.as_int()); return 0; }
-		if (op == "|") { out = n_runtime::Cvalue::make_int(a.as_int() | b.as_int()); return 0; }
-		if (op == "^") { out = n_runtime::Cvalue::make_int(a.as_int() ^ b.as_int()); return 0; }
-		if (op == "<<") { out = n_runtime::Cvalue::make_int(a.as_int() << b.as_int()); return 0; }
-		if (op == ">>") { out = n_runtime::Cvalue::make_int(a.as_int() >> b.as_int()); return 0; }
+		if (op == "&") { out = n_keyword::Cvalue::make_int(a.as_int() & b.as_int()); return 0; }
+		if (op == "|") { out = n_keyword::Cvalue::make_int(a.as_int() | b.as_int()); return 0; }
+		if (op == "^") { out = n_keyword::Cvalue::make_int(a.as_int() ^ b.as_int()); return 0; }
+		if (op == "<<") { out = n_keyword::Cvalue::make_int(a.as_int() << b.as_int()); return 0; }
+		if (op == ">>") { out = n_keyword::Cvalue::make_int(a.as_int() >> b.as_int()); return 0; }
 		return this->error("unsupported binary operator: " + op);
 	}
 
-	int Cexec_context::eval_binary(Cnode *n, n_runtime::Cvalue &out)
+	int Ckeyword_exec::eval_binary(Ckeyword_node *n, n_keyword::Cvalue &out)
 	{
-		n_runtime::Cvalue a, b;
+		n_keyword::Cvalue a, b;
 		int rc;
 
 		if (n->child_count() < 2) return this->error("binary needs two operands");
@@ -428,9 +428,9 @@ namespace n_interpret {
 		return this->apply_binary(n->value, a, b, out);
 	}
 
-	int Cexec_context::eval_unary(Cnode *n, n_runtime::Cvalue &out)
+	int Ckeyword_exec::eval_unary(Ckeyword_node *n, n_keyword::Cvalue &out)
 	{
-		n_runtime::Cvalue a;
+		n_keyword::Cvalue a;
 		int rc;
 
 		if (n->child_count() < 1) return this->error("unary needs one operand");
@@ -438,17 +438,17 @@ namespace n_interpret {
 		if (0 != rc) return rc;
 		if (n->value == "-")
 		{
-			if (a.kind == n_runtime::ValueKind::integer) out = n_runtime::Cvalue::make_int(-a.i);
-			else out = n_runtime::Cvalue::make_real(-a.as_real());
+			if (a.kind == n_keyword::ValueKind::integer) out = n_keyword::Cvalue::make_int(-a.i);
+			else out = n_keyword::Cvalue::make_real(-a.as_real());
 			return 0;
 		}
 		if (n->value == "+") { out = a; return 0; }
-		if (n->value == "!" || n->value == "not") { out = n_runtime::Cvalue::make_bool(!a.as_bool()); return 0; }
-		if (n->value == "~") { out = n_runtime::Cvalue::make_int(~a.as_int()); return 0; }
+		if (n->value == "!" || n->value == "not") { out = n_keyword::Cvalue::make_bool(!a.as_bool()); return 0; }
+		if (n->value == "~") { out = n_keyword::Cvalue::make_int(~a.as_int()); return 0; }
 		return this->error("unsupported unary operator: " + n->value);
 	}
 
-	int Cexec_context::assign(Cnode *lhs, const n_runtime::Cvalue &v)
+	int Ckeyword_exec::assign(Ckeyword_node *lhs, const n_keyword::Cvalue &v)
 	{
 		if (!lhs) return this->error("assign target missing");
 		if (lhs->kind == "Ident")
@@ -459,11 +459,11 @@ namespace n_interpret {
 		}
 		if (lhs->kind == "Index")
 		{
-			n_runtime::Cvalue base, index;
+			n_keyword::Cvalue base, index;
 			if (lhs->child_count() < 2) return this->error("index target needs base/index");
 			if (0 != this->eval(lhs->child(0), base)) return 1;
 			if (0 != this->eval(lhs->child(1), index)) return 1;
-			if (base.kind == n_runtime::ValueKind::array)
+			if (base.kind == n_keyword::ValueKind::array)
 			{
 				long long i = index.as_int();
 				if (i < 0 || i >= (long long)base.items.size()) return this->error("array index out of range");
@@ -475,9 +475,9 @@ namespace n_interpret {
 		return this->error("unsupported assign target: " + lhs->kind);
 	}
 
-	int Cexec_context::eval_index(Cnode *n, n_runtime::Cvalue &out)
+	int Ckeyword_exec::eval_index(Ckeyword_node *n, n_keyword::Cvalue &out)
 	{
-		n_runtime::Cvalue base, index;
+		n_keyword::Cvalue base, index;
 		int rc;
 
 		if (n->child_count() < 2) return this->error("index needs base/index");
@@ -485,58 +485,58 @@ namespace n_interpret {
 		if (0 != rc) return rc;
 		rc = this->eval(n->child(1), index);
 		if (0 != rc) return rc;
-		if (base.kind == n_runtime::ValueKind::array)
+		if (base.kind == n_keyword::ValueKind::array)
 		{
 			long long i = index.as_int();
 			if (i < 0 || i >= (long long)base.items.size()) return this->error("array index out of range");
 			out = base.items[(size_t)i];
 			return 0;
 		}
-		if (base.kind == n_runtime::ValueKind::string)
+		if (base.kind == n_keyword::ValueKind::string)
 		{
 			long long i = index.as_int();
 			if (i < 0 || i >= (long long)base.s.size()) return this->error("string index out of range");
-			out = n_runtime::Cvalue::make_string(std::string(1, base.s[(size_t)i]));
+			out = n_keyword::Cvalue::make_string(std::string(1, base.s[(size_t)i]));
 			return 0;
 		}
 		return this->error("index expects array or string");
 	}
 
-	int Cexec_context::eval_call(Cnode *n, n_runtime::Cvalue &out)
+	int Ckeyword_exec::eval_call(Ckeyword_node *n, n_keyword::Cvalue &out)
 	{
-		std::vector<n_runtime::Cvalue> args;
+		std::vector<n_keyword::Cvalue> args;
 		int i;
 
 		for (i = 0; i < n->child_count(); ++i)
 		{
-			n_runtime::Cvalue v;
+			n_keyword::Cvalue v;
 			if (0 != this->eval(n->child(i), v)) return 1;
 			args.push_back(v);
 		}
 		return this->call_function(n->value, args, out);
 	}
 
-	int Cexec_context::call_builtin(const std::string &name, std::vector<n_runtime::Cvalue> &args,
-		n_runtime::Cvalue &out)
+	int Ckeyword_exec::call_builtin(const std::string &name, std::vector<n_keyword::Cvalue> &args,
+		n_keyword::Cvalue &out)
 	{
 		size_t i;
 
 		if (name == "assert")
 		{
 			if (args.empty() || !args[0].as_bool()) return this->error("assertion failed");
-			out = n_runtime::Cvalue::make_bool(true);
+			out = n_keyword::Cvalue::make_bool(true);
 			return 0;
 		}
 		if (name == "sizeof")
 		{
-			if (args.empty()) { out = n_runtime::Cvalue::make_int(0); return 0; }
-			if (args[0].kind == n_runtime::ValueKind::boolean ||
-				args[0].kind == n_runtime::ValueKind::string)
-				out = n_runtime::Cvalue::make_int((long long)args[0].size());
-			else if (args[0].kind == n_runtime::ValueKind::real)
-				out = n_runtime::Cvalue::make_int(8);
+			if (args.empty()) { out = n_keyword::Cvalue::make_int(0); return 0; }
+			if (args[0].kind == n_keyword::ValueKind::boolean ||
+				args[0].kind == n_keyword::ValueKind::string)
+				out = n_keyword::Cvalue::make_int((long long)args[0].size());
+			else if (args[0].kind == n_keyword::ValueKind::real)
+				out = n_keyword::Cvalue::make_int(8);
 			else
-				out = n_runtime::Cvalue::make_int(8);
+				out = n_keyword::Cvalue::make_int(8);
 			return 0;
 		}
 		if (name == "print" || name == "println" || name == "write")
@@ -549,31 +549,31 @@ namespace n_interpret {
 			}
 			if (name != "write") text += "\n";
 			this->emit(text);
-			out = n_runtime::Cvalue::make_none();
+			out = n_keyword::Cvalue::make_none();
 			return 0;
 		}
 		if (name == "len")
 		{
-			out = n_runtime::Cvalue::make_int(args.empty() ? 0 : (long long)args[0].size());
+			out = n_keyword::Cvalue::make_int(args.empty() ? 0 : (long long)args[0].size());
 			return 0;
 		}
-		if (name == "str") { out = n_runtime::Cvalue::make_string(args.empty() ? "" : args[0].as_string()); return 0; }
-		if (name == "int") { out = n_runtime::Cvalue::make_int(args.empty() ? 0 : args[0].as_int()); return 0; }
-		if (name == "float") { out = n_runtime::Cvalue::make_real(args.empty() ? 0.0 : args[0].as_real()); return 0; }
-		if (name == "bool") { out = n_runtime::Cvalue::make_bool(args.empty() ? false : args[0].as_bool()); return 0; }
-		if (name == "type") { out = n_runtime::Cvalue::make_string(args.empty() ? "none" : args[0].type_name()); return 0; }
+		if (name == "str") { out = n_keyword::Cvalue::make_string(args.empty() ? "" : args[0].as_string()); return 0; }
+		if (name == "int") { out = n_keyword::Cvalue::make_int(args.empty() ? 0 : args[0].as_int()); return 0; }
+		if (name == "float") { out = n_keyword::Cvalue::make_real(args.empty() ? 0.0 : args[0].as_real()); return 0; }
+		if (name == "bool") { out = n_keyword::Cvalue::make_bool(args.empty() ? false : args[0].as_bool()); return 0; }
+		if (name == "type") { out = n_keyword::Cvalue::make_string(args.empty() ? "none" : args[0].type_name()); return 0; }
 		if (name == "abs")
 		{
-			if (args.empty()) out = n_runtime::Cvalue::make_int(0);
-			else if (args[0].kind == n_runtime::ValueKind::integer)
+			if (args.empty()) out = n_keyword::Cvalue::make_int(0);
+			else if (args[0].kind == n_keyword::ValueKind::integer)
 			{
 				long long v = args[0].i;
-				out = n_runtime::Cvalue::make_int(v < 0 ? -v : v);
+				out = n_keyword::Cvalue::make_int(v < 0 ? -v : v);
 			}
 			else
 			{
 				double v = args[0].as_real();
-				out = n_runtime::Cvalue::make_real(v < 0 ? -v : v);
+				out = n_keyword::Cvalue::make_real(v < 0 ? -v : v);
 			}
 			return 0;
 		}
@@ -588,24 +588,24 @@ namespace n_interpret {
 		{
 			long long n = args.empty() ? 0 : args[0].as_int();
 			long long k;
-			out = n_runtime::Cvalue::make_array();
-			for (k = 0; k < n; ++k) out.items.push_back(n_runtime::Cvalue::make_int(k));
+			out = n_keyword::Cvalue::make_array();
+			for (k = 0; k < n; ++k) out.items.push_back(n_keyword::Cvalue::make_int(k));
 			return 0;
 		}
 		return 1;
 	}
 
-	int Cexec_context::call_function(const std::string &name, std::vector<n_runtime::Cvalue> &args,
-		n_runtime::Cvalue &out)
+	int Ckeyword_exec::call_function(const std::string &name, std::vector<n_keyword::Cvalue> &args,
+		n_keyword::Cvalue &out)
 	{
 		int builtin = this->call_builtin(name, args, out);
-		std::map<std::string, n_runtime::Cfunction*>::iterator it;
-		n_runtime::Cfunction *f;
-		Cexec_context *child;
+		std::map<std::string, n_keyword::Cfunction*>::iterator it;
+		n_keyword::Cfunction *f;
+		Ckeyword_exec *child;
 		size_t i;
 
 		if (0 == builtin) return 0;
-		if (this->control == n_runtime::ControlFlow::error) return 1;
+		if (this->control == n_keyword::ControlFlow::error) return 1;
 		if (!this->functions) return this->error("no function table");
 		it = this->functions->find(name);
 		if (it == this->functions->end()) return this->error("undefined function: " + name);
@@ -614,15 +614,15 @@ namespace n_interpret {
 		if (args.size() != f->params.size())
 			return this->error("argument count mismatch: " + name);
 		if (this->depth >= this->max_depth) return this->error("call depth exceeded");
-		child = new Cexec_context(this);
+		child = new Ckeyword_exec(this);
 		child->language = this->language;
 		for (i = 0; i < f->params.size(); ++i) child->declare(f->params[i], args[i]);
 		child->exec(f->body);
-		if (child->control == n_runtime::ControlFlow::return_)
+		if (child->control == n_keyword::ControlFlow::return_)
 		{
 			out = child->return_value;
 		}
-		else if (child->control == n_runtime::ControlFlow::error)
+		else if (child->control == n_keyword::ControlFlow::error)
 		{
 			this->output += child->output;
 			this->steps += child->steps;
@@ -632,7 +632,7 @@ namespace n_interpret {
 		}
 		else
 		{
-			out = n_runtime::Cvalue::make_none();
+			out = n_keyword::Cvalue::make_none();
 		}
 		this->output += child->output;
 		this->steps += child->steps;
@@ -642,11 +642,11 @@ namespace n_interpret {
 	}
 }
 
-//#define INTERPRET_CONTEXT_TEST 0//1
-#if INTERPRET_CONTEXT_TEST
+//#define KEYWORD_EXEC_TEST 0//1
+#if KEYWORD_EXEC_TEST
 int main()
 {
-	//Cexec_context requires a Ctree; see ai/interpret/validation
+	//Ckeyword_exec requires a Ckeyword_tree; see ai/interpret/validation
 	return 0;
 }
 #endif

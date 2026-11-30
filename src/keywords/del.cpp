@@ -10,3 +10,8 @@ Cdel::Cdel()
 {
 	this->my_init();
 }
+
+int Cdel::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

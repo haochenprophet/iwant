@@ -10,3 +10,8 @@ Calignas::Calignas()
 {
 	this->my_init();
 }
+
+int Calignas::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

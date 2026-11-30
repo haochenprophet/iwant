@@ -10,3 +10,8 @@ C_using::C_using()
 {
 	this->my_init();
 }
+
+int C_using::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

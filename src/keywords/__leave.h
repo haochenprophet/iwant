@@ -9,6 +9,7 @@ namespace n___leave {
 	public:
 		C__leave();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

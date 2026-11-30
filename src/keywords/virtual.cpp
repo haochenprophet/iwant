@@ -10,3 +10,8 @@ Cvirtual::Cvirtual()
 {
 	this->my_init();
 }
+
+int Cvirtual::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

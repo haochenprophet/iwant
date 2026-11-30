@@ -10,3 +10,8 @@ C__forceinline::C__forceinline()
 {
 	this->my_init();
 }
+
+int C__forceinline::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

@@ -9,6 +9,7 @@ namespace n___nogc {
 	public:
 		C__nogc();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

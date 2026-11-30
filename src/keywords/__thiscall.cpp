@@ -10,3 +10,8 @@ C__thiscall::C__thiscall()
 {
 	this->my_init();
 }
+
+int C__thiscall::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

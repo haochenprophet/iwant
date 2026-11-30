@@ -10,3 +10,8 @@ Ceval::Ceval()
 {
 	this->my_init();
 }
+
+int Ceval::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

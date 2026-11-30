@@ -9,6 +9,7 @@ namespace n_insteadof {
 	public:
 		Cinsteadof();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

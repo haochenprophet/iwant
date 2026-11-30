@@ -9,6 +9,7 @@ namespace n__line {
 	public:
 		C_line();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

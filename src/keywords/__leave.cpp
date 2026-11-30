@@ -10,3 +10,8 @@ C__leave::C__leave()
 {
 	this->my_init();
 }
+
+int C__leave::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

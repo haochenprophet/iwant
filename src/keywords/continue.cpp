@@ -10,3 +10,8 @@ Ccontinue::Ccontinue()
 {
 	this->my_init();
 }
+
+int Ccontinue::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_continue(this, ctx);
+}

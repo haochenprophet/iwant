@@ -10,3 +10,8 @@ C__unhook::C__unhook()
 {
 	this->my_init();
 }
+
+int C__unhook::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

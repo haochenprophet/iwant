@@ -10,3 +10,8 @@ Cconstexpr::Cconstexpr()
 {
 	this->my_init();
 }
+
+int Cconstexpr::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

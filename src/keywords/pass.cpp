@@ -10,3 +10,8 @@ Cpass::Cpass()
 {
 	this->my_init();
 }
+
+int Cpass::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_pass(this, ctx);
+}

@@ -10,3 +10,8 @@ C__hook::C__hook()
 {
 	this->my_init();
 }
+
+int C__hook::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

@@ -10,3 +10,8 @@ Cforeach::Cforeach()
 {
 	this->my_init();
 }
+
+int Cforeach::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_for(this, ctx);
+}

@@ -10,3 +10,8 @@ C__wchar_t::C__wchar_t()
 {
 	this->my_init();
 }
+
+int C__wchar_t::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

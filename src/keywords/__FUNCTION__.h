@@ -9,6 +9,7 @@ namespace n___FUNCTION__ {
 	public:
 		C__FUNCTION__();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

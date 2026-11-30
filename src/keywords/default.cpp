@@ -10,3 +10,8 @@ Cdefault::Cdefault()
 {
 	this->my_init();
 }
+
+int Cdefault::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_noop(this, ctx);
+}

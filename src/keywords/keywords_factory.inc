@@ -261,7 +261,7 @@
 #include "keywords/xor_eq.h"
 #include "keywords/yield.h"
 
-namespace n_interpret {
+namespace n_keyword {
 
 Ckeyword *make_keyword_all(const char *word)
 {

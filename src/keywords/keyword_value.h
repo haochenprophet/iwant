@@ -1,14 +1,14 @@
-#ifndef RUNTIME_VALUE_H
-#define RUNTIME_VALUE_H
+#ifndef KEYWORD_VALUE_H
+#define KEYWORD_VALUE_H
 
 #include <string>
 #include <vector>
 #include <map>
 #include <stddef.h>
 
-namespace n_runtime {
+namespace n_keyword {
 
-	//Cvalue: interpreter runtime value (dynamic type + owned payload).
+	//Cvalue: keyword runtime value (dynamic type + owned payload).
 	//Helper class, not an Object: values are copied on every expression evaluation,
 	//so they stay POD-like (same boundary as CodeToken/CodeNode in src/code).
 	enum class ValueKind
@@ -58,6 +58,6 @@ namespace n_runtime {
 	};
 }
 
-using namespace n_runtime;
+using namespace n_keyword;
 
 #endif

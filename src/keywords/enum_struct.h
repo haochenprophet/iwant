@@ -9,6 +9,7 @@ namespace n_enum_struct {
 	public:
 		Cenum_struct();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

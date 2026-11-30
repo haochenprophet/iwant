@@ -10,3 +10,8 @@ C_ifdef::C_ifdef()
 {
 	this->my_init();
 }
+
+int C_ifdef::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

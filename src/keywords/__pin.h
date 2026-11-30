@@ -9,6 +9,7 @@ namespace n___pin {
 	public:
 		C__pin();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

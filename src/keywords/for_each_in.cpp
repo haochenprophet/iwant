@@ -10,3 +10,8 @@ Cfor_each_in::Cfor_each_in()
 {
 	this->my_init();
 }
+
+int Cfor_each_in::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_for(this, ctx);
+}

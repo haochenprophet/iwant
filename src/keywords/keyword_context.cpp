@@ -1,6 +1,6 @@
-#include "context.h"
+#include "keyword_context.h"
 
-namespace n_runtime {
+namespace n_keyword {
 
 	Ccontext::Ccontext(Ccontext *parent)
 	{
@@ -155,7 +155,7 @@ namespace n_runtime {
 #if CONTEXT_TEST
 int main()
 {
-	//Ccontext is abstract; concrete execution is tested in src/interpret
+	//Ccontext is abstract; concrete execution is tested in keywords/keyword_exec
 	return 0;
 }
 #endif

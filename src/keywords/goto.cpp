@@ -10,3 +10,8 @@ Cgoto::Cgoto()
 {
 	this->my_init();
 }
+
+int Cgoto::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

@@ -10,3 +10,8 @@ Cbreak::Cbreak()
 {
 	this->my_init();
 }
+
+int Cbreak::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_break(this, ctx);
+}

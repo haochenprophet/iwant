@@ -9,6 +9,7 @@ namespace n___value {
 	public:
 		C__value();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

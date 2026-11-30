@@ -10,3 +10,8 @@ Catomic_noexcept::Catomic_noexcept()
 {
 	this->my_init();
 }
+
+int Catomic_noexcept::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

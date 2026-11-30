@@ -10,3 +10,8 @@ Cglobal::Cglobal()
 {
 	this->my_init();
 }
+
+int Cglobal::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

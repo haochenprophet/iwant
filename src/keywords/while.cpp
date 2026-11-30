@@ -10,3 +10,8 @@ Cwhile::Cwhile()
 {
 	this->my_init();
 }
+
+int Cwhile::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_while(this, ctx);
+}

@@ -10,3 +10,8 @@ C_error::C_error()
 {
 	this->my_init();
 }
+
+int C_error::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

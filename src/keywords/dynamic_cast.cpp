@@ -10,3 +10,8 @@ Cdynamic_cast::Cdynamic_cast()
 {
 	this->my_init();
 }
+
+int Cdynamic_cast::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

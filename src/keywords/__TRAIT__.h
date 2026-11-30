@@ -9,6 +9,7 @@ namespace n___TRAIT__ {
 	public:
 		C__TRAIT__();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

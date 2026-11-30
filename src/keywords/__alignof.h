@@ -9,6 +9,7 @@ namespace n___alignof {
 	public:
 		C__alignof();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

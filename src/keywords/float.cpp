@@ -10,3 +10,8 @@ Cfloat::Cfloat()
 {
 	this->my_init();
 }
+
+int Cfloat::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_type(this, ctx);
+}

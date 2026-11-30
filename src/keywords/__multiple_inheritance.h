@@ -9,6 +9,7 @@ namespace n___multiple_inheritance {
 	public:
 		C__multiple_inheritance();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

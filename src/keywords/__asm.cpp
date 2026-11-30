@@ -10,3 +10,8 @@ C__asm::C__asm()
 {
 	this->my_init();
 }
+
+int C__asm::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

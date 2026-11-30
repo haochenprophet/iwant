@@ -10,3 +10,8 @@ Cxor_eq::Cxor_eq()
 {
 	this->my_init();
 }
+
+int Cxor_eq::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

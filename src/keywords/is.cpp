@@ -10,3 +10,8 @@ Cis::Cis()
 {
 	this->my_init();
 }
+
+int Cis::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

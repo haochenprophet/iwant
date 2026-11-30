@@ -10,3 +10,8 @@ Cimport::Cimport()
 {
 	this->my_init();
 }
+
+int Cimport::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

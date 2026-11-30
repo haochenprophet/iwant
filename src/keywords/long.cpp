@@ -10,3 +10,8 @@ Clong::Clong()
 {
 	this->my_init();
 }
+
+int Clong::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_type(this, ctx);
+}

@@ -10,3 +10,8 @@ Ctrue::Ctrue()
 {
 	this->my_init();
 }
+
+int Ctrue::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_literal(this, ctx);
+}

@@ -11,6 +11,7 @@ namespace n_const {
 		int my_init(void *p=nullptr);
 		static bool isHex(char *cp);
 		static bool isDec(char *cp);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

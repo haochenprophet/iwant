@@ -10,3 +10,8 @@ Cchar::Cchar()
 {
 	this->my_init();
 }
+
+int Cchar::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_type(this, ctx);
+}

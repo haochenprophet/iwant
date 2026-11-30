@@ -10,3 +10,8 @@ Cdef::Cdef()
 {
 	this->my_init();
 }
+
+int Cdef::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_function(this, ctx);
+}

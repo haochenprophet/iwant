@@ -10,3 +10,8 @@ C__TRAIT__::C__TRAIT__()
 {
 	this->my_init();
 }
+
+int C__TRAIT__::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

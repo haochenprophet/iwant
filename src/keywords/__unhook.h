@@ -9,6 +9,7 @@ namespace n___unhook {
 	public:
 		C__unhook();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

@@ -9,6 +9,7 @@ namespace n___fastcall {
 	public:
 		C__fastcall();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

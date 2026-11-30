@@ -10,3 +10,8 @@ Clambda::Clambda()
 {
 	this->my_init();
 }
+
+int Clambda::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

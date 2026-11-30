@@ -10,3 +10,8 @@ Cvalue_class::Cvalue_class()
 {
 	this->my_init();
 }
+
+int Cvalue_class::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_class(this, ctx);
+}

@@ -10,3 +10,8 @@ C_undef::C_undef()
 {
 	this->my_init();
 }
+
+int C_undef::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

@@ -10,3 +10,8 @@ Cauto::Cauto()
 {
 	this->my_init();
 }
+
+int Cauto::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_type(this, ctx);
+}

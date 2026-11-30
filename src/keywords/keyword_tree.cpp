@@ -1,13 +1,13 @@
-#include "interpret_tree.h"
+#include "keyword_tree.h"
 
-#include "interpret/interpret_keywords.inc"
+#include "keywords_factory.inc"
 
 #include <string.h>
 
 #include <string>
 #include <vector>
 
-namespace n_interpret {
+namespace n_keyword {
 
 	static std::vector<std::string> split_value(const char *text)
 	{
@@ -32,7 +32,7 @@ namespace n_interpret {
 		return out;
 	}
 
-	Ctree::Ctree()
+	Ckeyword_tree::Ckeyword_tree()
 	{
 		this->root = nullptr;
 		this->nodes = 0;
@@ -41,7 +41,7 @@ namespace n_interpret {
 		this->my_init();
 	}
 
-	Ctree::~Ctree()
+	Ckeyword_tree::~Ckeyword_tree()
 	{
 		if (this->root)
 		{
@@ -50,14 +50,14 @@ namespace n_interpret {
 		}
 	}
 
-	int Ctree::my_init(void *p)
+	int Ckeyword_tree::my_init(void *p)
 	{
-		this->name = "Ctree";
+		this->name = "Ckeyword_tree";
 		this->alias = "tree";
 		return 0;
 	}
 
-	int Ctree::build(CodeNode &src)
+	int Ckeyword_tree::build(CodeNode &src)
 	{
 		if (this->root)
 		{
@@ -71,9 +71,9 @@ namespace n_interpret {
 		return this->nodes;
 	}
 
-	Cnode *Ctree::build_node(CodeNode &src)
+	Ckeyword_node *Ckeyword_tree::build_node(CodeNode &src)
 	{
-		Cnode *n = new Cnode();
+		Ckeyword_node *n = new Ckeyword_node();
 		size_t i;
 
 		n->kind = src.kind;
@@ -89,7 +89,7 @@ namespace n_interpret {
 		return n;
 	}
 
-	void Ctree::bind(Cnode *node, CodeNode &src)
+	void Ckeyword_tree::bind(Ckeyword_node *node, CodeNode &src)
 	{
 		std::string word = this->keyword_word(src);
 		if (word.empty()) return;
@@ -97,7 +97,7 @@ namespace n_interpret {
 		if (node->keyword) ++this->keywords;
 	}
 
-	std::string Ctree::keyword_word(CodeNode &src)
+	std::string Ckeyword_tree::keyword_word(CodeNode &src)
 	{
 		const std::string &k = src.kind;
 
@@ -141,7 +141,7 @@ namespace n_interpret {
 		return "";
 	}
 
-	n_keyword::Ckeyword *Ctree::make_keyword(const char *word)
+	n_keyword::Ckeyword *Ckeyword_tree::make_keyword(const char *word)
 	{
 		n_keyword::Ckeyword *k;
 
@@ -154,11 +154,11 @@ namespace n_interpret {
 	}
 }
 
-//#define INTERPRET_TREE_TEST 0//1
-#if INTERPRET_TREE_TEST
+//#define KEYWORD_TREE_TEST 0//1
+#if KEYWORD_TREE_TEST
 int main()
 {
-	//Ctree requires CcodeParser input; see ai/interpret/validation
+	//Ckeyword_tree requires CcodeParser input; see ai/interpret/validation
 	return 0;
 }
 #endif

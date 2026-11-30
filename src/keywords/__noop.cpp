@@ -10,3 +10,8 @@ C__noop::C__noop()
 {
 	this->my_init();
 }
+
+int C__noop::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

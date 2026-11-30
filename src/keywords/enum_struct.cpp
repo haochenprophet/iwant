@@ -10,3 +10,8 @@ Cenum_struct::Cenum_struct()
 {
 	this->my_init();
 }
+
+int Cenum_struct::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_enum(this, ctx);
+}

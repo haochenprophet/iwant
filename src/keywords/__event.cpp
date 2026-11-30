@@ -10,3 +10,8 @@ C__event::C__event()
 {
 	this->my_init();
 }
+
+int C__event::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

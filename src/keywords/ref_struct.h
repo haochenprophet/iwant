@@ -9,6 +9,7 @@ namespace n_ref_struct {
 	public:
 		Cref_struct();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

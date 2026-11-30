@@ -10,3 +10,8 @@ Cunsigned::Cunsigned()
 {
 	this->my_init();
 }
+
+int Cunsigned::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_type(this, ctx);
+}

@@ -10,3 +10,8 @@ Cinterior_ptr::Cinterior_ptr()
 {
 	this->my_init();
 }
+
+int Cinterior_ptr::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

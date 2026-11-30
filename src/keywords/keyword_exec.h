@@ -1,25 +1,25 @@
-#ifndef INTERPRET_CONTEXT_H
-#define INTERPRET_CONTEXT_H
+#ifndef KEYWORD_EXEC_H
+#define KEYWORD_EXEC_H
 
-#include "runtime/context.h"
-#include "interpret/interpret_node.h"
+#include "keyword_context.h"
+#include "keyword_node.h"
 
 #include <string>
 #include <vector>
 
-namespace n_interpret {
+namespace n_keyword {
 
-	//Cexec_context: concrete execution context. It implements the AST hooks that
+	//Ckeyword_exec: concrete execution context. It implements the AST hooks that
 	//keywords use (child access, eval, exec) and the expression evaluator.
-	class Cexec_context : public n_runtime::Ccontext
+	class Ckeyword_exec : public n_keyword::Ccontext
 	{
 	public:
 		long long eval_count;
 		long long exec_count;
 		int trace;
 	public:
-		Cexec_context(n_runtime::Ccontext *parent = nullptr);
-		~Cexec_context();
+		Ckeyword_exec(n_keyword::Ccontext *parent = nullptr);
+		~Ckeyword_exec();
 
 		int node_child_count();
 		void *node_child(int index);
@@ -32,26 +32,26 @@ namespace n_interpret {
 		const char *node_kind();
 		const char *node_value();
 
-		int eval(void *node, n_runtime::Cvalue &out);
+		int eval(void *node, n_keyword::Cvalue &out);
 		int exec(void *node);
-		int call_function(const std::string &name, std::vector<n_runtime::Cvalue> &args,
-			n_runtime::Cvalue &out);
-		int call_builtin(const std::string &name, std::vector<n_runtime::Cvalue> &args,
-			n_runtime::Cvalue &out);
+		int call_function(const std::string &name, std::vector<n_keyword::Cvalue> &args,
+			n_keyword::Cvalue &out);
+		int call_builtin(const std::string &name, std::vector<n_keyword::Cvalue> &args,
+			n_keyword::Cvalue &out);
 	private:
-		Cnode *as_node(void *p);
-		int eval_ident(Cnode *n, n_runtime::Cvalue &out);
-		int eval_binary(Cnode *n, n_runtime::Cvalue &out);
-		int eval_unary(Cnode *n, n_runtime::Cvalue &out);
-		int eval_call(Cnode *n, n_runtime::Cvalue &out);
-		int eval_index(Cnode *n, n_runtime::Cvalue &out);
-		int assign(Cnode *lhs, const n_runtime::Cvalue &v);
-		int exec_block(Cnode *n);
-		int apply_binary(const std::string &op, const n_runtime::Cvalue &a,
-			const n_runtime::Cvalue &b, n_runtime::Cvalue &out);
+		Ckeyword_node *as_node(void *p);
+		int eval_ident(Ckeyword_node *n, n_keyword::Cvalue &out);
+		int eval_binary(Ckeyword_node *n, n_keyword::Cvalue &out);
+		int eval_unary(Ckeyword_node *n, n_keyword::Cvalue &out);
+		int eval_call(Ckeyword_node *n, n_keyword::Cvalue &out);
+		int eval_index(Ckeyword_node *n, n_keyword::Cvalue &out);
+		int assign(Ckeyword_node *lhs, const n_keyword::Cvalue &v);
+		int exec_block(Ckeyword_node *n);
+		int apply_binary(const std::string &op, const n_keyword::Cvalue &a,
+			const n_keyword::Cvalue &b, n_keyword::Cvalue &out);
 	};
 }
 
-using namespace n_interpret;
+using namespace n_keyword;
 
 #endif

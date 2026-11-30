@@ -9,6 +9,7 @@ namespace n_dynamic_cast {
 	public:
 		Cdynamic_cast();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

@@ -10,3 +10,8 @@ Cabstract::Cabstract()
 {
 	this->my_init();
 }
+
+int Cabstract::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

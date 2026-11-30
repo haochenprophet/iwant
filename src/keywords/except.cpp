@@ -10,3 +10,8 @@ Cexcept::Cexcept()
 {
 	this->my_init();
 }
+
+int Cexcept::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

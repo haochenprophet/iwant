@@ -9,6 +9,7 @@ namespace n___delegate {
 	public:
 		C__delegate();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

@@ -10,3 +10,8 @@ Cwith::Cwith()
 {
 	this->my_init();
 }
+
+int Cwith::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

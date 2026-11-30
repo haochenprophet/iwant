@@ -10,3 +10,8 @@ Creturn::Creturn()
 {
 	this->my_init();
 }
+
+int Creturn::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_return(this, ctx);
+}

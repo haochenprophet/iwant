@@ -10,3 +10,8 @@ Celseif::Celseif()
 {
 	this->my_init();
 }
+
+int Celseif::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_noop(this, ctx);
+}

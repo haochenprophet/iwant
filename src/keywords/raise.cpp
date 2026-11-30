@@ -10,3 +10,8 @@ Craise::Craise()
 {
 	this->my_init();
 }
+
+int Craise::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_raise(this, ctx);
+}

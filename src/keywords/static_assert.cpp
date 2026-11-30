@@ -10,3 +10,8 @@ Cstatic_assert::Cstatic_assert()
 {
 	this->my_init();
 }
+
+int Cstatic_assert::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_assert(this, ctx);
+}

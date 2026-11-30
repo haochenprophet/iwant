@@ -9,6 +9,7 @@ namespace n_schedule {
 	public:
 		Cschedule();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

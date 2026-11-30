@@ -1,38 +1,38 @@
-#ifndef INTERPRET_TREE_H
-#define INTERPRET_TREE_H
+#ifndef EEYWORDS_TREE_H
+#define EEYWORDS_TREE_H
 
 #include "code/code_parser.h"
-#include "interpret/interpret_node.h"
-#include "keywords/keyword.h"
+#include "keyword_node.h"
+#include "keyword.h"
 
 #include <string>
 
-namespace n_interpret {
+namespace n_keyword {
 
-	//Ctree: scanner -> AST -> object code tree.
+	//Ckeyword_tree: scanner -> AST -> object code tree.
 	//Reuses CcodeLexer/CcodeParser for tokens/AST, then wraps every CodeNode in a
-	//Cnode and binds the keyword object that will execute this node.
-	class Ctree : public Object
+	//Ckeyword_node and binds the keyword object that will execute this node.
+	class Ckeyword_tree : public Object
 	{
 	public:
-		Cnode *root;
+		Ckeyword_node *root;
 		int nodes;
 		int keywords;
 		int errors;
 	public:
-		Ctree();
-		~Ctree();
+		Ckeyword_tree();
+		~Ckeyword_tree();
 		int build(CodeNode &src);
-		Cnode *build_node(CodeNode &src);
+		Ckeyword_node *build_node(CodeNode &src);
 		std::string keyword_word(CodeNode &src);
 		n_keyword::Ckeyword *make_keyword(const char *word);
 		int my_init(void *p = nullptr);
-		size_t my_size() { return sizeof(Ctree); }
+		size_t my_size() { return sizeof(Ckeyword_tree); }
 	private:
-		void bind(Cnode *node, CodeNode &src);
+		void bind(Ckeyword_node *node, CodeNode &src);
 	};
 }
 
-using namespace n_interpret;
+using namespace n_keyword;
 
 #endif

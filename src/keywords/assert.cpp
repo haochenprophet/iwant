@@ -10,3 +10,8 @@ Cassert::Cassert()
 {
 	this->my_init();
 }
+
+int Cassert::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_assert(this, ctx);
+}

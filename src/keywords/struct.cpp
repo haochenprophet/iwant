@@ -10,3 +10,8 @@ Cstruct::Cstruct()
 {
 	this->my_init();
 }
+
+int Cstruct::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_class(this, ctx);
+}

@@ -9,6 +9,7 @@ namespace n___try__except {
 	public:
 		C__try__except();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

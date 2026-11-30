@@ -10,3 +10,8 @@ C__box::C__box()
 {
 	this->my_init();
 }
+
+int C__box::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

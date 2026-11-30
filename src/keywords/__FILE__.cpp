@@ -10,3 +10,8 @@ C__FILE__::C__FILE__()
 {
 	this->my_init();
 }
+
+int C__FILE__::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

@@ -10,3 +10,8 @@ C__if_exists::C__if_exists()
 {
 	this->my_init();
 }
+
+int C__if_exists::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

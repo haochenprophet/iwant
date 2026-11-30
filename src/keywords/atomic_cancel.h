@@ -9,6 +9,7 @@ namespace n_atomic_cancel {
 	public:
 		Catomic_cancel();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

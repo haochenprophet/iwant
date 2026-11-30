@@ -10,3 +10,8 @@ Cevent::Cevent()
 {
 	this->my_init();
 }
+
+int Cevent::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

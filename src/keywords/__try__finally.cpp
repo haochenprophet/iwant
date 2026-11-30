@@ -10,3 +10,8 @@ C__try__finally::C__try__finally()
 {
 	this->my_init();
 }
+
+int C__try__finally::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

@@ -10,3 +10,8 @@ C__try__except::C__try__except()
 {
 	this->my_init();
 }
+
+int C__try__except::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

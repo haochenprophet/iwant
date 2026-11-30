@@ -9,6 +9,7 @@ namespace n_typedef {
 	public:
 		Ctypedef();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

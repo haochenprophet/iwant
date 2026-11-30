@@ -9,6 +9,7 @@ namespace n___try__finally {
 	public:
 		C__try__finally();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

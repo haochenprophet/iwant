@@ -10,3 +10,8 @@ Cin::Cin()
 {
 	this->my_init();
 }
+
+int Cin::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

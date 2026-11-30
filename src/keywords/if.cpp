@@ -10,3 +10,8 @@ Cif::Cif()
 {
 	this->my_init();
 }
+
+int Cif::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_if(this, ctx);
+}

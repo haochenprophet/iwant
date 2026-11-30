@@ -10,3 +10,8 @@ Cfor::Cfor()
 {
 	this->my_init();
 }
+
+int Cfor::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_for(this, ctx);
+}

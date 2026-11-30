@@ -10,3 +10,8 @@ C_define::C_define()
 {
 	this->my_init();
 }
+
+int C_define::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

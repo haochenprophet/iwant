@@ -9,6 +9,7 @@ namespace n___CLASS__ {
 	public:
 		C__CLASS__();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

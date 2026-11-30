@@ -9,6 +9,7 @@ namespace n_return {
 	public:
 		Creturn();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

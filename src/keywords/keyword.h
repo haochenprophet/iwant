@@ -2,16 +2,17 @@
 #define KEYWORD_H
 
 #include "object/object.h"
-#include "runtime/value.h"
+#include "keyword_value.h"
 
-namespace n_runtime {
+namespace n_keyword {
 	class Ccontext;
 }
 
 namespace n_keyword {
 
 	//KeywordKind: the semantic role of a keyword object. Resolution is lazy
-	//(alias -> table) so the 261 word classes only need to declare name/alias.
+	//(alias -> table) so a word class only declares name/alias, then execute()
+	//dispatches to its category helper in this package.
 	enum class KeywordKind
 	{
 		unknown = 0,
@@ -68,7 +69,7 @@ namespace n_keyword {
 	{
 	public:
 		KeywordKind kind;
-		n_runtime::Cvalue result;
+		n_keyword::Cvalue result;
 		int status;
 		int exec_count;
 	public:
@@ -77,13 +78,37 @@ namespace n_keyword {
 		int my_init(void *p = nullptr);
 		int set_word(const char *word);
 		KeywordKind resolve_kind();
-		int execute(n_runtime::Ccontext *ctx);
+		virtual int execute(n_keyword::Ccontext *ctx);
 		int reset_result();
 		size_t my_size() { return sizeof(Ckeyword); }
 	};
 
 	//alias -> KeywordKind; unknown words are reported as gaps, never faked.
 	KeywordKind keyword_kind_of(const char *word);
+
+	//category entry points called by each keyword class' own execute().
+	//The bodies live in keyword.cpp (shared helpers); this keeps one translation
+	//unit per word class while all semantics stay in src/keywords.
+	int keyword_exec_if(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_while(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_for(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_do(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_switch(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_return(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_break(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_continue(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_pass(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_type(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_function(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_literal(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_modifier(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_class(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_enum(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_typedef(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_assert(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_raise(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_noop(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_gap(Ckeyword *kw, Ccontext *ctx);
 
 }
 

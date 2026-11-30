@@ -1,17 +1,17 @@
-#ifndef INTERPRET_H
-#define INTERPRET_H
+#ifndef KEYWORDS_H
+#define KEYWORDS_H
 
 #include "object/object.h"
-#include "interpret_action.h"
+#include "keywords_action.h"
 
 #include <string>
 
-namespace n_interpret {
+namespace n_keyword {
 
-	//Cinterpret: command object of the interpreter package.
-	//Pipeline: source -> CcodeLexer -> CcodeParser -> Ctree (Cnode + keyword objects)
-	//          -> Cexec_context (scope/context recursion) -> output/results.
-	class Cinterpret : public Object
+	//Ckeywords: command object of the interpreter package.
+	//Pipeline: source -> CcodeLexer -> CcodeParser -> Ckeyword_tree (Ckeyword_node + keyword objects)
+	//          -> Ckeyword_exec (scope/context recursion) -> output/results.
+	class Ckeywords : public Object
 	{
 	public:
 		std::string s_source;
@@ -25,8 +25,8 @@ namespace n_interpret {
 		int gaps;
 		std::string output;
 	public:
-		Cinterpret();
-		~Cinterpret();
+		Ckeywords();
+		~Ckeywords();
 		int my_init(void *p = nullptr);
 		int run_file(const char *path, const char *lang, const char *kdb, int trace);
 		int run_cmd();
@@ -39,10 +39,10 @@ namespace n_interpret {
 		std::string default_kdb(const std::string &lang);
 		std::string detect_lang(const std::string &path);
 		int write_temp(const std::string &text, std::string &path);
-		size_t my_size() { return sizeof(Cinterpret); }
+		size_t my_size() { return sizeof(Ckeywords); }
 	};
 }
 
-using namespace n_interpret;
+using namespace n_keyword;
 
 #endif

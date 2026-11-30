@@ -10,6 +10,7 @@ namespace n_new {
 	public:
 		Cnew();
 		int func(void *p); 
+		int execute(n_keyword::Ccontext *ctx);
 	};
 
 }

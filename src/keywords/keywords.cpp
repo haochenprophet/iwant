@@ -1,12 +1,13 @@
-#include "interpret.h"
-#include "interpret_action.i"
+#include "keywords.h"
+#include "keywords_action.i"
 
 #include "code/code_knowledge.h"
 #include "code/code_lexer.h"
 #include "code/code_parser.h"
-#include "interpret/interpret_context.h"
-#include "interpret/interpret_tree.h"
-#include "keywords/keyword.h"
+#include "keyword_exec.h"
+#include "keyword_sql.h"
+#include "keyword_tree.h"
+#include "keyword.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,12 +16,12 @@
 #include <string>
 #include <vector>
 
-namespace n_interpret {
+namespace n_keyword {
 
 	extern n_keyword::Ckeyword *make_keyword_all(const char *word);
 	extern const char *keyword_words[];
 
-	Cinterpret::Cinterpret()
+	Ckeywords::Ckeywords()
 	{
 		this->trace = 0;
 		this->nodes = 0;
@@ -31,45 +32,51 @@ namespace n_interpret {
 		this->my_init();
 	}
 
-	Cinterpret::~Cinterpret()
+	Ckeywords::~Ckeywords()
 	{
 	}
 
-	int Cinterpret::my_init(void *p)
+	int Ckeywords::my_init(void *p)
 	{
-		this->name = "Cinterpret";
-		this->alias = "interpret";
+		this->name = "Ckeywords";
+		this->alias = "keywords";
 		return 0;
 	}
 
-	std::string Cinterpret::detect_lang(const std::string &path)
+	std::string Ckeywords::detect_lang(const std::string &path)
 	{
 		size_t dot = path.find_last_of('.');
 
 		if (dot != std::string::npos)
 		{
 			std::string ext = path.substr(dot);
+			if (ext == ".c") return "c";
 			if (ext == ".py") return "py";
+			if (ext == ".java") return "java";
+			if (ext == ".php") return "php";
+			if (ext == ".js") return "js";
 			if (ext == ".sql") return "sql";
 		}
 		return "cpp";
 	}
 
-	std::string Cinterpret::default_kdb(const std::string &lang)
+	std::string Ckeywords::default_kdb(const std::string &lang)
 	{
 		const char *env = getenv("CODE_KDB");
 		if (env && env[0]) return std::string(env);
 		if (lang == "py" || lang == "python") return std::string("ai/code-package/validation/knowledge/py.kdb");
+		if (lang == "java") return std::string("ai/code-package/validation/knowledge/java.kdb");
+		if (lang == "php") return std::string("ai/code-package/validation/knowledge/php.kdb");
 		return std::string("ai/code-package/validation/knowledge/cpp.kdb");
 	}
 
-	int Cinterpret::run_file(const char *path, const char *lang, const char *kdb, int trace)
+	int Ckeywords::run_file(const char *path, const char *lang, const char *kdb, int trace)
 	{
 		CcodeKnowledge knowledge;
 		CcodeLexer lexer;
 		CcodeParser parser;
-		Ctree tree;
-		Cexec_context ctx;
+		Ckeyword_tree tree;
+		Ckeyword_exec ctx;
 		std::vector<CodeToken> tokens;
 		std::string language = lang ? lang : "cpp";
 		std::string knowledge_path = (kdb && kdb[0]) ? std::string(kdb) : this->default_kdb(language);
@@ -82,16 +89,29 @@ namespace n_interpret {
 		this->gaps = 0;
 		this->output.clear();
 
+		if (language == "sql")
+		{
+			Ckeyword_sql sql;
+			this->output.clear();
+			rc = sql.run_file(path, this->output);
+			printf("%s", this->output.c_str());
+			if (!this->output.empty() && this->output[this->output.size() - 1] != '\n') printf("\n");
+			printf("keywords_source=%s language=sql parse_errors=0 nodes=0 keyword_nodes=0 steps=0 gaps=0 result=%s\n",
+				path ? path : "", rc == 0 ? "pass" : "fail");
+			this->main_return_value = rc == 0 ? 0 : 1;
+			return this->main_return_value;
+		}
+
 		if (0 != knowledge.load((char *)knowledge_path.c_str()))
 		{
-			printf("interpret_error=knowledge_load_failed path=%s\n", knowledge_path.c_str());
+			printf("keywords_error=knowledge_load_failed path=%s\n", knowledge_path.c_str());
 			this->main_return_value = 1;
 			return 1;
 		}
 		lexer.knowledge = knowledge;
 		if (lexer.scan((char *)path, tokens) < 0)
 		{
-			printf("interpret_error=source_open_failed path=%s\n", path ? path : "");
+			printf("keywords_error=source_open_failed path=%s\n", path ? path : "");
 			this->main_return_value = 1;
 			return 1;
 		}
@@ -112,16 +132,16 @@ namespace n_interpret {
 		this->gaps = ctx.gaps;
 		printf("%s", this->output.c_str());
 		if (!this->output.empty() && this->output[this->output.size() - 1] != '\n') printf("\n");
-		printf("interpret_source=%s language=%s parse_errors=%d nodes=%d keyword_nodes=%d steps=%lld gaps=%d result=%s\n",
+		printf("keywords_source=%s language=%s parse_errors=%d nodes=%d keyword_nodes=%d steps=%lld gaps=%d result=%s\n",
 			path ? path : "", language.c_str(), this->parse_errors, this->nodes, this->keyword_nodes,
 			this->steps, this->gaps,
-			(rc == 0 && this->parse_errors == 0 && ctx.control != n_runtime::ControlFlow::error) ? "pass" : "fail");
+			(rc == 0 && this->parse_errors == 0 && ctx.control != n_keyword::ControlFlow::error) ? "pass" : "fail");
 		this->main_return_value = (rc == 0 && this->parse_errors == 0 &&
-			ctx.control != n_runtime::ControlFlow::error) ? 0 : 1;
+			ctx.control != n_keyword::ControlFlow::error) ? 0 : 1;
 		return this->main_return_value;
 	}
 
-	int Cinterpret::write_temp(const std::string &text, std::string &path)
+	int Ckeywords::write_temp(const std::string &text, std::string &path)
 	{
 		char name[L_tmpnam];
 		FILE *fp;
@@ -135,11 +155,11 @@ namespace n_interpret {
 		return 0;
 	}
 
-	int Cinterpret::run_cmd()
+	int Ckeywords::run_cmd()
 	{
 		if (this->s_source.empty())
 		{
-			printf("interpret_error=missing_source\n");
+			printf("keywords_error=missing_source\n");
 			return 1;
 		}
 		if (this->s_lang.empty()) this->s_lang = this->detect_lang(this->s_source);
@@ -147,7 +167,7 @@ namespace n_interpret {
 		return this->run_file(this->s_source.c_str(), this->s_lang.c_str(), this->s_kdb.c_str(), this->trace);
 	}
 
-	int Cinterpret::eval_cmd()
+	int Ckeywords::eval_cmd()
 	{
 		std::string path;
 		std::string source = this->s_source;
@@ -155,12 +175,13 @@ namespace n_interpret {
 
 		if (source.empty())
 		{
-			printf("interpret_error=missing_source\n");
+			printf("keywords_error=missing_source\n");
 			return 1;
 		}
 		if (this->s_lang.empty()) this->s_lang = "cpp";
 		if (this->s_kdb.empty()) this->s_kdb = this->default_kdb(this->s_lang);
-		if (this->s_lang == "cpp" || this->s_lang == "c")
+		if (this->s_lang == "cpp" || this->s_lang == "c" ||
+			this->s_lang == "java" || this->s_lang == "php" || this->s_lang == "js")
 		{
 			if (source.find(';') == std::string::npos) source += ";\n";
 		}
@@ -170,7 +191,7 @@ namespace n_interpret {
 		}
 		if (0 != this->write_temp(source, path))
 		{
-			printf("interpret_error=temp_write_failed\n");
+			printf("keywords_error=temp_write_failed\n");
 			return 1;
 		}
 		rc = this->run_file(path.c_str(), this->s_lang.c_str(), this->s_kdb.c_str(), this->trace);
@@ -178,13 +199,13 @@ namespace n_interpret {
 		return rc;
 	}
 
-	int Cinterpret::trace_cmd()
+	int Ckeywords::trace_cmd()
 	{
 		this->trace = 1;
 		return this->run_cmd();
 	}
 
-	int Cinterpret::status_cmd()
+	int Ckeywords::status_cmd()
 	{
 		int scanned = 0;
 		int gaps = 0;
@@ -242,46 +263,47 @@ namespace n_interpret {
 		{
 			int executable = types + control + literals + functions + classes;
 			int recognized = scanned - gaps;
-			printf("interpret version=0.2 keywords=261 recognized=%d executable=%d specifier=%d other=%d gap=%d status=%s\n",
+			printf("keywords version=0.2 keywords=261 recognized=%d executable=%d specifier=%d other=%d gap=%d status=%s\n",
 				recognized, executable, modifiers, other, gaps, gaps ? "partial" : "ready");
-			printf("interpret keyword_categories type=%d control=%d literal=%d modifier=%d function=%d class=%d other=%d\n",
+			printf("keywords keyword_categories type=%d control=%d literal=%d modifier=%d function=%d class=%d other=%d\n",
 				types, control, literals, modifiers, functions, classes, other);
 		}
-		if (!gap_words.empty()) printf("interpret gap_words=%s\n", gap_words.c_str());
-		printf("interpret actions=run,eval,trace,status\n");
-		printf("interpret node_results=on keyword_results=on scope_chain=on\n");
+		if (!gap_words.empty()) printf("keywords gap_words=%s\n", gap_words.c_str());
+		printf("keywords actions=run,eval,trace,status\n");
+		printf("keywords languages=c,cpp,java,php,py,sql (profile-driven)\n");
+		printf("keywords node_results=on keyword_results=on scope_chain=on\n");
 		return 0;
 	}
 
-	int Cinterpret::help(void *p)
+	int Ckeywords::help(void *p)
 	{
-		printf("Usage: interpret <action> <source> [knowledge.kdb] [--lang cpp|py] [--trace]\n");
-		printf("Example: interpret run ai/interpret/validation/samples/cpp/fib.cpp --lang cpp\n");
-		printf("         interpret eval \"print(1+2)\" --lang py\n");
-		this->action_help(interpret_action, (int)INTERPRET_ACTION_COUNT);
+		printf("Usage: keywords <action> <source> [knowledge.kdb] [--lang c|cpp|java|php|py|sql] [--trace]\n");
+		printf("Example: keywords run ai/interpret/validation/samples/cpp/fib.cpp --lang cpp\n");
+		printf("         keywords eval \"print(1+2)\" --lang py\n");
+		this->action_help(keywords_action, (int)KEYWORDS_ACTION_COUNT);
 		return 0;
 	}
 
-	int Cinterpret::do_action(void *a)
+	int Ckeywords::do_action(void *a)
 	{
-		if (this->action == (ACTION_T)InterpretAtcion::run) return this->run_cmd();
-		if (this->action == (ACTION_T)InterpretAtcion::eval) return this->eval_cmd();
-		if (this->action == (ACTION_T)InterpretAtcion::trace_run) return this->trace_cmd();
-		if (this->action == (ACTION_T)InterpretAtcion::status) return this->status_cmd();
+		if (this->action == (ACTION_T)KeywordsAtcion::run) return this->run_cmd();
+		if (this->action == (ACTION_T)KeywordsAtcion::eval) return this->eval_cmd();
+		if (this->action == (ACTION_T)KeywordsAtcion::trace_run) return this->trace_cmd();
+		if (this->action == (ACTION_T)KeywordsAtcion::status) return this->status_cmd();
 		return this->help();
 	}
 
-	int Cinterpret::deal_cmd(int argc, char *argv[])
+	int Ckeywords::deal_cmd(int argc, char *argv[])
 	{
 		int i;
 
 		if (argc < 2) return this->help();
 		this->cmd.argc = argc;
 		this->cmd.argv = argv;
-		this->action = this->get_action(interpret_action, (int)INTERPRET_ACTION_COUNT, argv[1]);
+		this->action = this->get_action(keywords_action, (int)KEYWORDS_ACTION_COUNT, argv[1]);
 		if (this->action == 0)
 		{
-			printf("interpret_error=unknown_action action=%s\n", argv[1]);
+			printf("keywords_error=unknown_action action=%s\n", argv[1]);
 			this->main_return_value = 2;
 			this->help();
 			return 2;
@@ -314,7 +336,7 @@ namespace n_interpret {
 			}
 			else
 			{
-				printf("interpret_error=unexpected_argument value=%s\n", argv[i]);
+				printf("keywords_error=unexpected_argument value=%s\n", argv[i]);
 				return 1;
 			}
 		}
@@ -322,11 +344,11 @@ namespace n_interpret {
 	}
 }
 
-#ifndef INTERPRET_TEST
-#define INTERPRET_TEST 0//1
+#ifndef KEYWORDS_TEST
+#define KEYWORDS_TEST 0//1
 #endif
 
-#if INTERPRET_TEST
+#if KEYWORDS_TEST
 #include "all/all_h_include.h"
 int main(int argc, char *argv[])
 {

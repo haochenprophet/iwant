@@ -9,6 +9,7 @@ namespace n___hook {
 	public:
 		C__hook();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

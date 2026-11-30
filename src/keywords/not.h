@@ -9,6 +9,7 @@ namespace n_not {
 	public:
 		Cnot();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

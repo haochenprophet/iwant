@@ -9,6 +9,7 @@ namespace n___interface {
 	public:
 		C__interface();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

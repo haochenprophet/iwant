@@ -1,22 +1,22 @@
-#include "interpret_action.h"
+#include "keywords_action.h"
 
-int Cinterpret_action::my_init(void *p)
+int Ckeywords_action::my_init(void *p)
 {
-	this->name = "Cinterpret_action";
-	this->alias = "interpret_action";
+	this->name = "Ckeywords_action";
+	this->alias = "keywords_action";
 	return 0;
 }
 
-Cinterpret_action::Cinterpret_action()
+Ckeywords_action::Ckeywords_action()
 {
 	this->my_init();
 }
 
-//#define INTERPRET_ACTION_TEST 0//1
-#if INTERPRET_ACTION_TEST
+//#define KEYWORDS_ACTION_TEST 0//1
+#if KEYWORDS_ACTION_TEST
 int main()
 {
-	Cinterpret_action a;
-	return a.alias == "interpret_action" ? 0 : 1;
+	Ckeywords_action a;
+	return a.alias == "keywords_action" ? 0 : 1;
 }
 #endif

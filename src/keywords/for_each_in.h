@@ -9,6 +9,7 @@ namespace n_for_each_in {
 	public:
 		Cfor_each_in();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

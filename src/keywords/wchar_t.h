@@ -9,6 +9,7 @@ namespace n_wchar_t {
 	public:
 		Cwchar_t();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

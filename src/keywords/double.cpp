@@ -10,3 +10,8 @@ Cdouble::Cdouble()
 {
 	this->my_init();
 }
+
+int Cdouble::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_type(this, ctx);
+}

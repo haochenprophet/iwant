@@ -10,3 +10,8 @@ Ctypedef::Ctypedef()
 {
 	this->my_init();
 }
+
+int Ctypedef::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_typedef(this, ctx);
+}

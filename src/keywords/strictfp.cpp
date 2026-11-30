@@ -10,3 +10,8 @@ Cstrictfp::Cstrictfp()
 {
 	this->my_init();
 }
+
+int Cstrictfp::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

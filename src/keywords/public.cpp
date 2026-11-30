@@ -10,3 +10,8 @@ Cpublic::Cpublic()
 {
 	this->my_init();
 }
+
+int Cpublic::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

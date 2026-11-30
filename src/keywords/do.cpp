@@ -10,3 +10,8 @@ Cdo::Cdo()
 {
 	this->my_init();
 }
+
+int Cdo::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_do(this, ctx);
+}

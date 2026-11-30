@@ -10,3 +10,8 @@ Cnamespace::Cnamespace()
 {
 	this->my_init();
 }
+
+int Cnamespace::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

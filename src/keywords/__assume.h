@@ -9,6 +9,7 @@ namespace n___assume {
 	public:
 		C__assume();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

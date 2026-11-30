@@ -10,3 +10,8 @@ Clist::Clist()
 {
 	this->my_init();
 }
+
+int Clist::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

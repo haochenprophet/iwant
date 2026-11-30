@@ -1,14 +1,14 @@
-#ifndef RUNTIME_CONTEXT_H
-#define RUNTIME_CONTEXT_H
+#ifndef KEYWORD_CONTEXT_H
+#define KEYWORD_CONTEXT_H
 
-#include "runtime/value.h"
-#include "runtime/scope.h"
+#include "keyword_value.h"
+#include "keyword_scope.h"
 
 #include <map>
 #include <string>
 #include <vector>
 
-namespace n_runtime {
+namespace n_keyword {
 
 	enum class ControlFlow
 	{
@@ -23,7 +23,7 @@ namespace n_runtime {
 	//Keywords receive this pointer, read the current node through the IAST hooks and
 	//call eval/exec recursively. Every keyword stores its own result; Ccontext stores
 	//the running result, return value, scope chain, output and budget.
-	//AST hooks are pure virtual so src/keywords does not depend on src/interpret.
+	//AST hooks are pure virtual so src/keywords does not depend on a separate interpreter package.
 	class Ccontext
 	{
 	public:
@@ -48,7 +48,7 @@ namespace n_runtime {
 		Ccontext(Ccontext *parent = nullptr);
 		virtual ~Ccontext();
 
-		//AST interface, implemented by Cexec_context in src/interpret
+		//AST interface, implemented by Ckeyword_exec in keyword_exec.cpp
 		virtual int node_child_count() = 0;
 		virtual void *node_child(int index) = 0;
 		virtual const char *node_child_kind(int index) = 0;
@@ -86,6 +86,6 @@ namespace n_runtime {
 	};
 }
 
-using namespace n_runtime;
+using namespace n_keyword;
 
 #endif

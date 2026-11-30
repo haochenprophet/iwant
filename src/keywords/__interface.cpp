@@ -10,3 +10,8 @@ C__interface::C__interface()
 {
 	this->my_init();
 }
+
+int C__interface::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

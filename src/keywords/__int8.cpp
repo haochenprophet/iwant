@@ -10,3 +10,8 @@ C__int8::C__int8()
 {
 	this->my_init();
 }
+
+int C__int8::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

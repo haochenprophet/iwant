@@ -10,3 +10,8 @@ Cusing_declaration::Cusing_declaration()
 {
 	this->my_init();
 }
+
+int Cusing_declaration::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

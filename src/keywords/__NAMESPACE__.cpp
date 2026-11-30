@@ -10,3 +10,8 @@ C__NAMESPACE__::C__NAMESPACE__()
 {
 	this->my_init();
 }
+
+int C__NAMESPACE__::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

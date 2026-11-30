@@ -10,3 +10,8 @@ Cnew_noinline::Cnew_noinline()
 {
 	this->my_init();
 }
+
+int Cnew_noinline::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

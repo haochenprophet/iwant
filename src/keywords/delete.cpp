@@ -10,3 +10,8 @@ Cdelete::Cdelete()
 {
 	this->my_init();
 }
+
+int Cdelete::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

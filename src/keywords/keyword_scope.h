@@ -1,13 +1,13 @@
-#ifndef RUNTIME_SCOPE_H
-#define RUNTIME_SCOPE_H
+#ifndef UUNTIME_SCOPE_H
+#define UUNTIME_SCOPE_H
 
-#include "runtime/value.h"
+#include "keyword_value.h"
 
 #include <map>
 #include <string>
 #include <vector>
 
-namespace n_runtime {
+namespace n_keyword {
 
 	//Cfunction: a callable defined by the interpreted source (name/params/body node).
 	class Cfunction
@@ -38,6 +38,6 @@ namespace n_runtime {
 	};
 }
 
-using namespace n_runtime;
+using namespace n_keyword;
 
 #endif

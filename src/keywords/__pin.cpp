@@ -10,3 +10,8 @@ C__pin::C__pin()
 {
 	this->my_init();
 }
+
+int C__pin::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

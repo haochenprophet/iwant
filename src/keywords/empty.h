@@ -9,6 +9,7 @@ namespace n_empty {
 	public:
 		Cempty();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

@@ -10,3 +10,8 @@ C_endif::C_endif()
 {
 	this->my_init();
 }
+
+int C_endif::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}

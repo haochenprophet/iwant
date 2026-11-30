@@ -9,6 +9,7 @@ namespace n___int64 {
 	public:
 		C__int64();
 		int my_init(void *p=nullptr);
+		int execute(n_keyword::Ccontext *ctx);
 	};
 }
 

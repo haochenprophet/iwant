@@ -10,3 +10,8 @@ C_else::C_else()
 {
 	this->my_init();
 }
+
+int C_else::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_modifier(this, ctx);
+}

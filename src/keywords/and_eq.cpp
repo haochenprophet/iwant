@@ -10,3 +10,8 @@ Cand_eq::Cand_eq()
 {
 	this->my_init();
 }
+
+int Cand_eq::execute(n_keyword::Ccontext *ctx)
+{
+	return keyword_exec_gap(this, ctx);
+}
