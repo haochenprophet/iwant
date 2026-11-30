@@ -114,6 +114,14 @@ Assert-Match 'sql-after-delete' 'sql_row=3\|31' $r.Out
 Assert-Match 'sql-ud-result' 'result=pass' $r.Out
 Assert-Exit 'sql-ud-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'sql\join.sql'), '--lang', 'sql')
+Assert-Match 'sql-join-columns' 'sql_columns=u.name\|o.amount' $r.Out
+Assert-Match 'sql-join-row' 'sql_row=a\|30' $r.Out
+Assert-Match 'sql-join-left-null' 'sql_row=b\|NULL' $r.Out
+Assert-Match 'sql-join-unqualified' 'sql_columns=name' $r.Out
+Assert-Match 'sql-join-result' 'result=pass' $r.Out
+Assert-Exit 'sql-join-exit' 0 $r.Code
+
 # 8-10: CLI eval/status/trace
 $r = Run-Cli @('eval', 'print(1+2*3)', '--lang', 'cpp')
 Assert-Match 'eval-cpp' '(?m)^7\s*$' $r.Out

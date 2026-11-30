@@ -152,12 +152,21 @@ namespace n_keyword {
 		int index_of(const std::string &col) const
 		{
 			std::string want = lower_text(col);
+			std::string suffix = "." + want;
 			size_t i;
+			int found = -1;
 			for (i = 0; i < this->columns.size(); ++i)
 			{
-				if (lower_text(this->columns[i]) == want) return (int)i;
+				std::string have = lower_text(this->columns[i]);
+				if (have == want) return (int)i;
+				if (have.size() > suffix.size() &&
+					have.compare(have.size() - suffix.size(), suffix.size(), suffix) == 0)
+				{
+					if (found >= 0) return -1;//ambiguous unqualified name
+					found = (int)i;
+				}
 			}
-			return -1;
+			return found;
 		}
 		Cvalue default_value(const std::string &type) const
 		{
@@ -183,12 +192,15 @@ namespace n_keyword {
 	{
 	public:
 		std::map<std::string, Csql_table*> tables;
+		std::vector<Csql_table*> views;
 	public:
 		~Csql_db()
 		{
 			std::map<std::string, Csql_table*>::iterator it;
 			for (it = this->tables.begin(); it != this->tables.end(); ++it) delete it->second;
 			this->tables.clear();
+			for (size_t i = 0; i < this->views.size(); ++i) delete this->views[i];
+			this->views.clear();
 		}
 		Csql_table *find(const std::string &name)
 		{
@@ -200,6 +212,11 @@ namespace n_keyword {
 			Csql_table *t = new Csql_table();
 			t->name = name;
 			this->tables[lower_text(name)] = t;
+			return t;
+		}
+		Csql_table *add_view(Csql_table *t)
+		{
+			this->views.push_back(t);
 			return t;
 		}
 	};
@@ -252,6 +269,18 @@ namespace n_keyword {
 			++this->pos;
 			return t->text;
 		}
+		std::string parse_column_name()
+		{
+			std::string name = this->expect_name();
+			while (this->accept_sym("."))
+			{
+				std::string part = this->expect_name();
+				if (part.empty()) break;
+				name += ".";
+				name += part;
+			}
+			return name;
+		}
 		int parse_statement();
 		int parse_create();
 		int parse_insert();
@@ -267,6 +296,10 @@ namespace n_keyword {
 		int parse_mul(Cvalue &out);
 		int parse_primary(Cvalue &out);
 		int eval_range(size_t begin, size_t end, Cvalue &out);
+		Csql_table *make_join_table(Csql_table *left, const std::string &left_name,
+			bool left_qualified, Csql_table *right, const std::string &right_name);
+		int fill_join_table(Csql_table *joined, Csql_table *left, Csql_table *right,
+			size_t on_begin, size_t on_end, bool keep_left);
 		Cvalue column_value(const std::string &name);
 		std::string emit_value(const Cvalue &v);
 		void emit_row(const std::vector<Cvalue> &r);
@@ -326,12 +359,20 @@ namespace n_keyword {
 		}
 		if (t->kind == SqlTokKind::word)
 		{
+			std::string name = t->text;
 			std::string w = lower_text(t->text);
 			++this->pos;
+			while (this->accept_sym("."))
+			{
+				std::string part = this->expect_name();
+				if (part.empty()) break;
+				name += ".";
+				name += part;
+			}
 			if (w == "null") { out = Cvalue::make_none(); return 0; }
 			if (w == "true") { out = Cvalue::make_bool(true); return 0; }
 			if (w == "false") { out = Cvalue::make_bool(false); return 0; }
-			out = this->column_value(t->text);
+			out = this->column_value(name);
 			return 0;
 		}
 		++this->errors;
@@ -554,7 +595,7 @@ namespace n_keyword {
 		{
 			while (this->peek() && this->peek()->kind != SqlTokKind::end && !this->is_word("from"))
 			{
-				std::string c = this->expect_name();
+				std::string c = this->parse_column_name();
 				if (c.empty()) return 1;
 				names.push_back(c);
 				if (this->accept_word("as")) this->expect_name();
@@ -565,6 +606,59 @@ namespace n_keyword {
 		name = this->expect_name();
 		t = this->db->find(name);
 		if (!t) { ++this->errors; return 1; }
+		{
+			std::string left_name = name;
+			bool left_qualified = false;
+			if (this->accept_word("as")) left_name = this->expect_name();
+			else if (this->peek() && this->peek()->kind == SqlTokKind::word &&
+				!this->is_word("where") && !this->is_word("join") && !this->is_word("inner") &&
+				!this->is_word("left") && !this->is_word("order") && !this->is_word("limit"))
+				left_name = this->expect_name();
+			while (this->is_word("join") || this->is_word("inner") || this->is_word("left"))
+			{
+				bool keep_left = false;
+				std::string right_name;
+				std::string right_alias;
+				Csql_table *right;
+				Csql_table *joined;
+				size_t on_begin;
+				size_t on_end;
+				if (this->accept_word("inner"))
+				{
+					if (!this->accept_word("join")) { ++this->errors; return 1; }
+				}
+				else if (this->accept_word("left"))
+				{
+					this->accept_word("outer");
+					keep_left = true;
+					if (!this->accept_word("join")) { ++this->errors; return 1; }
+				}
+				else if (!this->accept_word("join")) break;
+				right_name = this->expect_name();
+				right = this->db->find(right_name);
+				if (!right) { ++this->errors; return 1; }
+				right_alias = right_name;
+				if (this->accept_word("as")) right_alias = this->expect_name();
+				else if (this->peek() && this->peek()->kind == SqlTokKind::word &&
+					!this->is_word("on") && !this->is_word("where") && !this->is_word("order") &&
+					!this->is_word("limit") && !this->is_word("join") && !this->is_word("inner") &&
+					!this->is_word("left")) right_alias = this->expect_name();
+				joined = this->make_join_table(t, left_name, left_qualified, right, right_alias);
+				this->table = joined;
+				this->row = nullptr;
+				if (!this->accept_word("on")) { ++this->errors; return 1; }
+				on_begin = this->pos;
+				{
+					Cvalue dummy;
+					if (0 != this->parse_or(dummy)) return 1;
+				}
+				on_end = this->pos;
+				if (0 != this->fill_join_table(joined, t, right, on_begin, on_end, keep_left)) return 1;
+				t = joined;
+				this->table = t;
+				left_qualified = true;
+			}
+		}
 		this->table = t;
 
 		if (this->accept_word("where"))
@@ -581,7 +675,7 @@ namespace n_keyword {
 		if (this->accept_word("order"))
 		{
 			this->accept_word("by");
-			std::string oc = this->expect_name();
+			std::string oc = this->parse_column_name();
 			order_col = t->index_of(oc);
 			if (this->accept_word("desc")) order_desc = true;
 		}
@@ -694,6 +788,70 @@ namespace n_keyword {
 		sub.table = this->table;
 		sub.row = this->row;
 		return sub.parse_or(out);
+	}
+
+	Csql_table *Csql_parser::make_join_table(Csql_table *left, const std::string &left_name,
+		bool left_qualified, Csql_table *right, const std::string &right_name)
+	{
+		Csql_table *joined = this->db->add_view(new Csql_table());
+		size_t i;
+		joined->name = left_name + "_" + right_name;
+		for (i = 0; i < left->columns.size(); ++i)
+		{
+			joined->columns.push_back(left_qualified ? left->columns[i] : left_name + "." + left->columns[i]);
+			joined->types.push_back(left->types[i]);
+		}
+		for (i = 0; i < right->columns.size(); ++i)
+		{
+			joined->columns.push_back(right_name + "." + right->columns[i]);
+			joined->types.push_back(right->types[i]);
+		}
+		return joined;
+	}
+
+	int Csql_parser::fill_join_table(Csql_table *joined, Csql_table *left, Csql_table *right,
+		size_t on_begin, size_t on_end, bool keep_left)
+	{
+		Csql_parser sub(this->db, this->out);
+		SqlToken tail;
+		size_t i;
+		size_t j;
+		std::vector<bool> matched;
+		sub.tokens.assign(this->tokens.begin() + (std::ptrdiff_t)on_begin,
+			this->tokens.begin() + (std::ptrdiff_t)on_end);
+		tail.kind = SqlTokKind::end;
+		sub.tokens.push_back(tail);
+		sub.table = joined;
+		matched.assign(left->rows.size(), false);
+		for (i = 0; i < left->rows.size(); ++i)
+		{
+			for (j = 0; j < right->rows.size(); ++j)
+			{
+				std::vector<Cvalue> row = left->rows[i];
+				Cvalue w;
+				row.insert(row.end(), right->rows[j].begin(), right->rows[j].end());
+				sub.row = &row;
+				sub.pos = 0;
+				if (0 != sub.parse_or(w)) return 1;
+				if (w.as_bool())
+				{
+					joined->rows.push_back(row);
+					matched[i] = true;
+				}
+			}
+		}
+		if (keep_left)
+		{
+			size_t nulls = joined->columns.size() - left->columns.size();
+			for (i = 0; i < left->rows.size(); ++i)
+			{
+				if (matched[i]) continue;
+				std::vector<Cvalue> row = left->rows[i];
+				for (j = 0; j < nulls; ++j) row.push_back(Cvalue::make_none());
+				joined->rows.push_back(row);
+			}
+		}
+		return 0;
 	}
 
 	int Csql_parser::parse_update()
