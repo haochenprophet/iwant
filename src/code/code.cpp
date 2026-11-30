@@ -226,7 +226,7 @@ int Ccode::create_cmd(int argc, char *argv[])
 
 static bool code_is_intel_word(const char *word)
 {
-	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse");
+	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store");
 }
 
 int Ccode::knowledge_cmd()
@@ -258,11 +258,35 @@ int Ccode::parse_cmd()
 	return p.errors > 0 ? 1 : 0;
 }
 
+int Ccode::store_cmd()
+{
+	CcodeStore st;
+	int errors;
+
+	if (0 != st.load((char *)this->s_kdb.c_str())) return -1;
+	st.summary();
+	st.db_status();
+	errors = st.validate();
+	printf("store_errors=%d\n", errors);
+	if (0 == this->s_mode.compare("export"))
+	{
+		if (this->s_source.empty())
+		{
+			printf("Error:store export needs an output path\n");
+			return -1;
+		}
+		if (0 != st.export_kdb((char *)this->s_source.c_str())) return -1;
+		printf("store_export=%s\n", this->s_source.c_str());
+	}
+	return errors > 0 ? 1 : 0;
+}
+
 int Ccode::do_action(void *a)
 {
 	if (this->action == (ACTION_T)CodeAtcion::lang) this->set_main_ret(this->knowledge_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::tokenize) this->set_main_ret(this->tokenize_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::parse) this->set_main_ret(this->parse_cmd());
+	else if (this->action == (ACTION_T)CodeAtcion::store) this->set_main_ret(this->store_cmd());
 	else return -1;
 	return 0;
 }
@@ -276,9 +300,16 @@ int Ccode::deal_cmd(int argc, char *argv[])
 		if (0 == strcmp(argv[1], "lang")) this->action = (ACTION_T)CodeAtcion::lang;
 		if (0 == strcmp(argv[1], "tokenize")) this->action = (ACTION_T)CodeAtcion::tokenize;
 		if (0 == strcmp(argv[1], "parse")) this->action = (ACTION_T)CodeAtcion::parse;
+		if (0 == strcmp(argv[1], "store")) this->action = (ACTION_T)CodeAtcion::store;
 		if (this->action == (ACTION_T)CodeAtcion::lang)
 		{
 			if (argc > 2) this->s_kdb = argv[2];
+		}
+		else if (this->action == (ACTION_T)CodeAtcion::store)
+		{
+			if (argc > 2) this->s_kdb = argv[2];
+			if (argc > 3) this->s_mode = argv[3];
+			if (argc > 4) this->s_source = argv[4];
 		}
 		else
 		{

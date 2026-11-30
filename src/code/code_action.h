@@ -18,6 +18,7 @@ enum class CodeAtcion {
 	lang = BIT4,
 	tokenize = BIT5,
 	parse = BIT6,
+	store = BIT7,
 };
 
 #include "object/object.h"

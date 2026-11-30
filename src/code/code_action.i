@@ -11,10 +11,12 @@ Action code_action[] = {
 #define CODE_LANG_HELP "lang [knowledge.kdb]"
 #define CODE_TOKENIZE_HELP "tokenize <source_file> [knowledge.kdb]"
 #define CODE_PARSE_HELP "parse <source_file> [knowledge.kdb]"
+#define CODE_STORE_HELP "store <knowledge.kdb> [export <out.kdb>]"
 
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::lang , EatcionRelation::equal , nullptr ,(char *)"lang",(char *)CODE_LANG_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::tokenize , EatcionRelation::equal , nullptr ,(char *)"tokenize",(char *)CODE_TOKENIZE_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::parse , EatcionRelation::equal , nullptr ,(char *)"parse",(char *)CODE_PARSE_HELP },
+	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::store , EatcionRelation::equal , nullptr ,(char *)"store",(char *)CODE_STORE_HELP },
 
 	//end:0 is the table end anchor
 	{ 0,0,EatcionRelation::none,nullptr,nullptr,nullptr },

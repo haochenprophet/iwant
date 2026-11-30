@@ -50,6 +50,34 @@ Check 'parse bad errors=2' ($r.Out -match 'errors=2') $r.Out
 $r = Run @('lang', (Join-Path $here 'knowledge\missing.kdb'))
 Check 'lang missing kdb fails' ($r.Code -ne 0 -and $r.Out -match 'can not open the knowledge file') "$($r.Code) $($r.Out)"
 
+$r = Run @('store', $kdb)
+Check 'store exit 0' ($r.Code -eq 0) "$($r.Code)"
+Check 'store reports cpp17' ($r.Out -match 'store lang=cpp' -and $r.Out -match 'version=cpp17') $r.Out
+Check 'store keywords=14' ($r.Out -match 'keywords=14') $r.Out
+Check 'store db not configured' ($r.Out -match 'db=not_configured') $r.Out
+Check 'store validation errors=0' ($r.Out -match 'store_errors=0') $r.Out
+
+$exportKdb = Join-Path $env:TEMP ('code_store_export_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.kdb')
+$r = Run @('store', $kdb, 'export', $exportKdb)
+Check 'store export exit 0' ($r.Code -eq 0) "$($r.Code)"
+Check 'store export writes file' (Test-Path $exportKdb) $exportKdb
+Check 'store export printable path' ($r.Out -match 'store_export=') $r.Out
+
+$exported = Get-Content $exportKdb -Raw
+Check 'export has language line' ($exported -match 'language cpp') $exported
+Check 'export has operator line' ($exported -match 'operator \+ 12 left') $exported
+
+$r = Run @('store', $exportKdb)
+Check 'export round-trip validates' ($r.Code -eq 0 -and $r.Out -match 'store_errors=0') "$($r.Code) $($r.Out)"
+
+$r = Run @('tokenize', $src, $exportKdb)
+Check 'export kdb usable by lexer' ($r.Code -eq 0 -and $r.Out -match 'tokens=50') "$($r.Code) $($r.Out)"
+
+Remove-Item $exportKdb -Force -ErrorAction SilentlyContinue
+
+$r = Run @('store', (Join-Path $here 'knowledge\missing.kdb'))
+Check 'store missing kdb fails' ($r.Code -ne 0 -and $r.Out -match 'can not open the knowledge file') "$($r.Code) $($r.Out)"
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

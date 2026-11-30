@@ -24,7 +24,8 @@ $sources = @(
     (Join-Path $root 'src\code\code.cpp'),
     (Join-Path $root 'src\code\code_knowledge.cpp'),
     (Join-Path $root 'src\code\code_lexer.cpp'),
-    (Join-Path $root 'src\code\code_parser.cpp')
+    (Join-Path $root 'src\code\code_parser.cpp'),
+    (Join-Path $root 'src\code\code_store.cpp')
 )
 
 $arguments = @(

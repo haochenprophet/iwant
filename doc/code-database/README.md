@@ -16,6 +16,7 @@
 | [05-selfgen-closed-loop.md](05-selfgen-closed-loop.md) | **自我代码生成闭环**：G0–G4 分级、v3 新增 28 表（范式/模式/API/需求/配方/轨迹）、九步状态机、自举 B0–B4、闭环指标与安全规则 | 架构/评审 |
 | [06-selfgen-landing-plan.md](06-selfgen-landing-plan.md) | **10 小时落地方案**：H1–H10、20 任务验收集、指标、风险、回滚、两周扩展 | 执行 |
 | [07-code-package-implementation.md](07-code-package-implementation.md) | **P0–P2 实现记录**：`Ccode` 新增 lang/tokenize/parse 动作、3 个 worker（知识/词法/语法）、CLI 实测与 22/22 断言；旧生成命令不变 | 看当前实现进度 |
+| [08-p3-code-store.md](08-p3-code-store.md) | **P3 实现**：`CcodeStore` 知识源抽象、校验、确定性导出、store 命令；35/35 断言 | 看知识源层 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

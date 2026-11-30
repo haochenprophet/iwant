@@ -7,6 +7,7 @@
 #include "code_knowledge.h"
 #include "code_lexer.h"
 #include "code_parser.h"
+#include "code_store.h"
 
 #define GLOBAL_CLASS "global_class"
 #define GLOBAL_CODE "g_code" //global_code
@@ -48,6 +49,7 @@ namespace n_code {
 		char *code_buf;
 		string s_kdb;//code knowledge file (.kdb)
 		string s_source;//source file for tokenize/parse
+		string s_mode;//store sub command: export
 	public:
 		Ccode();
 		~Ccode();
@@ -65,6 +67,7 @@ namespace n_code {
 		int knowledge_cmd();
 		int tokenize_cmd();
 		int parse_cmd();
+		int store_cmd();
 		int help(void *p = nullptr);
 	};
 }
