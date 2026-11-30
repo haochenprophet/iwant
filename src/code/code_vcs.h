@@ -10,6 +10,8 @@
 #include "code_vcs_merge.h"
 #include "code_vcs_remote.h"
 #include "code_vcs_gc.h"
+#include "code_vcs_status.h"
+#include "code_vcs_diff.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -123,6 +125,13 @@ namespace n_code_vcs {
 	//refs/remotes, HEAD and every old/new reflog object name, then deletes the loose objects
 	//under .code/objects that the walk did not reach (Ccode_vcs_gc worker); git packfiles and
 	//the age/grace period of git prune are not modelled, and the index is not a gc root.
+	//P120: the status computation and the merge-stage conflict bookkeeping moved into
+	//Ccode_vcs_status (the status [--short] work tree walk, the status --porcelain
+	//three-way XY lines with the UU/AA/DU/UD conflict codes, merge_index_stages and the
+	//conflict index write of add), and the line diff writer into Ccode_vcs_diff (cmd_diff
+	//and the simplified unified block generator). This class keeps cmd_status/cmd_diff as
+	//thin delegates, and merge_index_stages stays a one line delegate because the
+	//Ccode_vcs_merge conflict guards keep calling it.
 	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
 	//100644), zlib object storage, .git interoperability, index-side deletions written by a
 	//CLI command (rm), branch delete/rename, tag delete, packed-refs, fsck,
@@ -144,12 +153,14 @@ namespace n_code_vcs {
 		Ccode_vcs_merge merge;//three-way merge engine and merge state worker (P116)
 		Ccode_vcs_remote remote;//local path remote protocol worker (P118)
 		Ccode_vcs_gc gc;//reachability walk + loose object prune worker (P119)
+		Ccode_vcs_status status;//status + merge-stage conflict state worker (P120)
+		Ccode_vcs_diff diff;//line diff writer worker (P120)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();
 		int my_init(void *p = nullptr);
 		int run(std::vector<std::string> &args);//sub command dispatcher: 0 ok / 1 fail
-		void sync_repo();//publish repo_dir/cwd to the odb/refs/index/tree/commit/merge/remote/gc components
+		void sync_repo();//publish repo_dir/cwd to the odb/refs/index/tree/commit/merge/remote/gc and status/diff workers
 		size_t my_size() { return sizeof(Ccode_vcs); }
 	public://sub commands
 		int cmd_init(std::vector<std::string> &args);
@@ -185,12 +196,7 @@ namespace n_code_vcs {
 	public://index and work tree helpers
 		int add_path(const std::string &arg, std::map<std::string, std::string> &changes);
 	public://merge state helpers (P113/P114, shared by add/status/merge --continue)
-		int merge_index_stages(std::map<std::string, unsigned int> &stages);//path -> 1<<stage
-	public://status helpers
-		int walk_status(const std::string &dir, const std::string &rel, int depth,
-			std::map<std::string, std::string> &index, std::map<std::string, std::string> &hits,
-			int &untracked, int &modified);
-		int status_porcelain();//three-way HEAD/index/work tree status as XY lines
+		int merge_index_stages(std::map<std::string, unsigned int> &stages);//thin: Ccode_vcs_status
 	};
 }
 

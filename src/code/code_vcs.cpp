@@ -1,6 +1,5 @@
 #include "code_vcs.h"
 
-#include <algorithm>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,69 +15,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 #endif
-
-#define CODE_VCS_DIFF_MAX ((size_t)(16*1024*1024))//diff skips a file whose side is larger
-#define CODE_VCS_DIFF_MAX_LINES 200//changed output lines per file (cap, not counted as result)
-#define CODE_VCS_DIFF_SIDE_LINES (CODE_VCS_DIFF_MAX_LINES / 2)//'-' / '+' output lines per file
-
-//emit one simplified unified diff: '--- a/<path>', '+++ b/<path>', one '@@' hunk header,
-//then '-' lines (old side) and '+' lines (new side); common prefix/suffix lines are trimmed,
-//changed output is capped per file. Returns 0 emitted, 1 skipped (binary or oversized).
-static int code_vcs_emit_diff(const std::string &path,
-	const std::vector<unsigned char> &old_data, const std::vector<unsigned char> &new_data,
-	unsigned long long &added, unsigned long long &removed, unsigned long long &skipped)
-{
-	std::vector<std::string> old_lines;
-	std::vector<std::string> new_lines;
-	size_t prefix = 0;
-	size_t suffix = 0;
-	size_t old_mid;
-	size_t new_mid;
-	size_t i;
-	long long old_start;
-	long long new_start;
-	unsigned int emitted_neg = 0;
-	unsigned int emitted_pos = 0;
-
-	if (old_data.size() > CODE_VCS_DIFF_MAX || new_data.size() > CODE_VCS_DIFF_MAX ||
-		code_vcs_payload_binary(old_data) || code_vcs_payload_binary(new_data))
-	{
-		++skipped;
-		return 1;
-	}
-	code_vcs_split_lines(old_data, old_lines);
-	code_vcs_split_lines(new_data, new_lines);
-	while (prefix < old_lines.size() && prefix < new_lines.size() &&
-		old_lines[prefix] == new_lines[prefix])
-	{
-		++prefix;
-	}
-	while (suffix < old_lines.size() - prefix && suffix < new_lines.size() - prefix &&
-		old_lines[old_lines.size() - 1 - suffix] == new_lines[new_lines.size() - 1 - suffix])
-	{
-		++suffix;
-	}
-	old_mid = old_lines.size() - prefix - suffix;
-	new_mid = new_lines.size() - prefix - suffix;
-	if (old_mid == 0 && new_mid == 0) return 0;
-	added += new_mid;
-	removed += old_mid;
-	old_start = (long long)prefix + (old_mid > 0 ? 1 : 0);
-	new_start = (long long)prefix + (new_mid > 0 ? 1 : 0);
-	printf("--- a/%s\n", path.c_str());
-	printf("+++ b/%s\n", path.c_str());
-	printf("@@ -%lld,%llu +%lld,%llu @@\n", old_start, (unsigned long long)old_mid,
-		new_start, (unsigned long long)new_mid);
-	for (i = 0; i < old_mid && emitted_neg < CODE_VCS_DIFF_SIDE_LINES; ++i, ++emitted_neg)
-	{
-		printf("-%s\n", old_lines[prefix + i].c_str());
-	}
-	for (i = 0; i < new_mid && emitted_pos < CODE_VCS_DIFF_SIDE_LINES; ++i, ++emitted_pos)
-	{
-		printf("+%s\n", new_lines[prefix + i].c_str());
-	}
-	return 0;
-}
 
 int Ccode_vcs::my_init(void *p)
 {
@@ -104,6 +40,13 @@ int Ccode_vcs::my_init(void *p)
 	this->remote.commit = &this->commit;
 	this->gc.odb = &this->odb;
 	this->gc.refs = &this->refs;
+	this->status.odb = &this->odb;
+	this->status.refs = &this->refs;
+	this->status.index = &this->index;
+	this->status.tree = &this->tree;
+	this->diff.odb = &this->odb;
+	this->diff.refs = &this->refs;
+	this->diff.tree = &this->tree;
 	this->odb.cwd.clear();
 	this->sync_repo();
 	return 0;
@@ -118,7 +61,8 @@ Ccode_vcs::~Ccode_vcs()
 {
 }
 
-//publish the repository location to the odb/refs/index/tree/commit/merge components
+//publish the repository location to the odb/refs/index/tree/commit/merge/remote/gc
+//components and to the P120 status/diff workers
 void Ccode_vcs::sync_repo()
 {
 	this->odb.repo_dir = this->repo_dir;
@@ -141,6 +85,12 @@ void Ccode_vcs::sync_repo()
 	this->gc.cwd = this->cwd;
 	this->gc.repo_root = this->repo_root;
 	this->gc.repo_dir = this->repo_dir;
+	this->status.cwd = this->cwd;
+	this->status.repo_root = this->repo_root;
+	this->status.repo_dir = this->repo_dir;
+	this->diff.cwd = this->cwd;
+	this->diff.repo_root = this->repo_root;
+	this->diff.repo_dir = this->repo_dir;
 }
 
 int Ccode_vcs::run(std::vector<std::string> &args)
@@ -629,52 +579,7 @@ int Ccode_vcs::cmd_add(std::vector<std::string> &args)
 	}
 	if (!changes.empty())
 	{
-		std::map<std::string, unsigned int> stages;
-
-		for (it = changes.begin(); it != changes.end(); ++it) index[it->first] = it->second;
-		if (this->merge_index_stages(stages) != 0) return 1;
-		if (stages.empty())
-		{
-			if (this->tree.save_index(index) != 0) return 1;
-		}
-		else
-		{
-			//P114: resolving one path of a multi-path conflict must not drop the stages of
-			//the other paths; keep every entry of another path and write stage 0 for the
-			//added paths, so merge --continue still refuses until all conflicts are resolved
-			std::string index_path = code_vcs_join(this->repo_dir, "index");
-			std::vector<code_vcs_index_entry> entries;
-			std::vector<code_vcs_index_entry> saved;
-			std::string source;
-			bool keep_stage = false;
-			size_t k;
-
-			if (this->index.read_index(index_path, entries, source) != 0) return 1;
-			for (k = 0; k < entries.size(); ++k)
-			{
-				if (changes.find(entries[k].path) != changes.end()) continue;
-				saved.push_back(entries[k]);
-			}
-			for (it = changes.begin(); it != changes.end(); ++it)
-			{
-				code_vcs_index_entry entry;
-
-				entry.path = it->first;
-				entry.oid = it->second;
-				entry.mode = 0100644u;
-				entry.stage = 0;
-				saved.push_back(entry);
-			}
-			for (k = 0; k < saved.size(); ++k)
-			{
-				if (saved[k].stage != 0) keep_stage = true;
-			}
-			if (keep_stage)
-			{
-				if (this->index.save_binary_index(index_path, saved) != 0) return 1;
-			}
-			else if (this->tree.save_index(index) != 0) return 1;//last conflict resolved: L1 text again
-		}
+		if (this->status.save_add_index(index, changes) != 0) return 1;
 	}
 	for (it = changes.begin(); it != changes.end(); ++it)
 	{
@@ -704,345 +609,22 @@ int Ccode_vcs::cmd_write_tree(std::vector<std::string> &args)
 	return 0;
 }
 
-//read the merge stages of .code/index: path -> bitmask 1<<stage (bit 1 base stage 1,
-//bit 2 ours stage 2, bit 3 theirs stage 3); a missing index or one with only stage-0
-//entries yields an empty map, i.e. there is no merge conflict to report
+//P120: the merge stage bitmask reader moved into Ccode_vcs_status; keep its entry point here
 int Ccode_vcs::merge_index_stages(std::map<std::string, unsigned int> &stages)
 {
-	std::string path = code_vcs_join(this->repo_dir, "index");
-	std::vector<code_vcs_index_entry> entries;
-	std::string source;
-	size_t i;
-
-	stages.clear();
-	if (!code_vcs_file_exists(path)) return 0;
-	if (this->index.read_index(path, entries, source) != 0) return 1;
-	for (i = 0; i < entries.size(); ++i)
-	{
-		if (entries[i].stage == 0) continue;
-		stages[entries[i].path] |= 1u << entries[i].stage;
-	}
-	return 0;
+	return this->status.merge_index_stages(stages);
 }
 
-//three-way status (HEAD commit tree vs .code/index vs work tree); output is one
-//'vcs_status_line <XY> <path>' line per changed path, '_' marks an empty column:
-//X = index vs HEAD: 'A' added, 'M' modified, 'D' deleted, '_' same;
-//Y = work tree vs index: 'M' modified, 'D' deleted, '_' same;
-//"??" untracked; deleted files keep the other column empty ("D_", "_D");
-//an unmerged path (index stage 1/2/3) prints the git conflict code UU (both
-//modified), AA (both added), DU (deleted by us) or UD (deleted by them) instead of
-//the two columns and is counted only in the summary's conflicts=<n> field, which is
-//appended only when n > 0 so a conflict-free summary stays byte-identical
-int Ccode_vcs::status_porcelain()
-{
-	std::map<std::string, std::string> index;
-	std::map<std::string, std::string> head;
-	std::map<std::string, std::string> worktree;
-	std::map<std::string, unsigned int> stages;
-	std::map<std::string, std::string> conflict_codes;
-	std::map<std::string, std::string>::const_iterator it;
-	std::map<std::string, std::string>::const_iterator cit;
-	std::map<std::string, unsigned int>::const_iterator sit;
-	std::vector<std::string> paths;
-	unsigned int staged = 0;
-	unsigned int unstaged = 0;
-	unsigned int untracked = 0;
-	unsigned int conflicts = 0;
-	size_t i;
-
-	if (this->tree.load_index(index) != 0) return 1;
-	if (this->merge_index_stages(stages) != 0) return 1;
-	if (this->refs.head_tree_files(head) != 0) return 1;
-	if (this->tree.walk_worktree(this->repo_root, "", 0, worktree) != 0) return 1;
-	for (sit = stages.begin(); sit != stages.end(); ++sit)
-	{
-		conflict_codes[sit->first] = code_vcs_conflict_code(sit->second);
-	}
-	for (it = index.begin(); it != index.end(); ++it) paths.push_back(it->first);
-	for (it = head.begin(); it != head.end(); ++it) paths.push_back(it->first);
-	for (it = worktree.begin(); it != worktree.end(); ++it) paths.push_back(it->first);
-	for (cit = conflict_codes.begin(); cit != conflict_codes.end(); ++cit)
-	{
-		paths.push_back(cit->first);//an unmerged path may be in none of the three sides
-	}
-	std::sort(paths.begin(), paths.end());
-	paths.erase(std::unique(paths.begin(), paths.end()), paths.end());
-	for (i = 0; i < paths.size(); ++i)
-	{
-		const std::string &path = paths[i];
-		std::map<std::string, std::string>::const_iterator ci = conflict_codes.find(path);
-		std::map<std::string, std::string>::const_iterator hi;
-		std::map<std::string, std::string>::const_iterator ii;
-		std::map<std::string, std::string>::const_iterator wi;
-		bool in_head;
-		bool in_index;
-		bool in_work;
-		char x = '_';
-		char y = '_';
-
-		if (ci != conflict_codes.end())
-		{
-			printf("vcs_status_line %s %s\n", ci->second.c_str(), path.c_str());
-			++conflicts;
-			continue;
-		}
-		hi = head.find(path);
-		ii = index.find(path);
-		wi = worktree.find(path);
-		in_head = hi != head.end();
-		in_index = ii != index.end();
-		in_work = wi != worktree.end();
-		if (!in_head && !in_index)
-		{
-			printf("vcs_status_line ?? %s\n", path.c_str());
-			++untracked;
-			continue;
-		}
-		if (!in_head && in_index) x = 'A';
-		else if (in_head && !in_index) x = 'D';
-		else if (code_vcs_lower(hi->second) != code_vcs_lower(ii->second)) x = 'M';
-		if (in_index)
-		{
-			if (!in_work) y = 'D';
-			else if (!wi->second.empty() && code_vcs_lower(wi->second) != code_vcs_lower(ii->second)) y = 'M';
-		}
-		if (x == 'A' || x == 'M' || x == 'D') ++staged;
-		if (y == 'M' || y == 'D') ++unstaged;
-		if (x == '_' && y == '_') continue;//tracked and unchanged: nothing to report
-		printf("vcs_status_line %c%c %s\n", x, y, path.c_str());
-	}
-	if (conflicts > 0)
-	{
-		printf("vcs_status=ok staged=%u unstaged=%u untracked=%u conflicts=%u\n",
-			staged, unstaged, untracked, conflicts);
-	}
-	else
-	{
-		printf("vcs_status=ok staged=%u unstaged=%u untracked=%u\n", staged, unstaged, untracked);
-	}
-	return 0;
-}
-
-int Ccode_vcs::walk_status(const std::string &dir, const std::string &rel, int depth,
-	std::map<std::string, std::string> &index, std::map<std::string, std::string> &hits,
-	int &untracked, int &modified)
-{
-	std::vector<std::string> names;
-	std::vector<int> is_dir;
-	size_t i;
-
-	if (depth > CODE_VCS_MAX_DEPTH)
-	{
-		code_vcs_warn("work tree too deep, skipped: " + dir);
-		return 0;
-	}
-	if (code_vcs_list_dir(dir, names, is_dir) != 0)
-	{
-		if (depth == 0)
-		{
-			code_vcs_error("can not open work tree: " + dir);
-			return 1;
-		}
-		code_vcs_warn("can not open directory: " + dir);
-		return 0;
-	}
-	for (i = 0; i < names.size(); ++i)
-	{
-		std::string child_rel = rel.empty() ? names[i] : rel + "/" + names[i];
-		std::string full = code_vcs_join(dir, names[i]);
-
-		if (depth == 0 && names[i] == ".code") continue;//never report the repository itself
-		if (full.size() > CODE_VCS_MAX_PATH)
-		{
-			code_vcs_warn("path too long, skipped: " + full);
-			continue;
-		}
-		if (is_dir[i])
-		{
-			if (this->walk_status(full, child_rel, depth + 1, index, hits, untracked, modified) != 0) return 1;
-			continue;
-		}
-		{
-			std::map<std::string, std::string>::const_iterator it = index.find(child_rel);
-			if (it == index.end())
-			{
-				hits[child_rel] = "??";
-				++untracked;
-				continue;
-			}
-			{
-				std::string sha;
-				int ret = this->odb.hash_file_blob(full, sha);
-				if (ret == 1)
-				{
-					code_vcs_warn("file too large, skipped: " + child_rel);
-					continue;
-				}
-				if (ret != 0)
-				{
-					code_vcs_warn("can not read file: " + child_rel);
-					continue;
-				}
-				if (code_vcs_lower(it->second) != sha)
-				{
-					hits[child_rel] = "M";
-					++modified;
-				}
-			}
-		}
-	}
-	return 0;
-}
-
+//P120: the status computation (legacy walk, --porcelain XY lines, conflict codes) is delegated
 int Ccode_vcs::cmd_status(std::vector<std::string> &args)
 {
-	int short_mode = 0;
-	int porcelain = 0;
-	size_t i;
-	std::map<std::string, std::string> index;
-	std::map<std::string, std::string> hits;
-	std::map<std::string, std::string>::const_iterator it;
-	int untracked = 0;
-	int modified = 0;
-
-	for (i = 1; i < args.size(); ++i)
-	{
-		if (args[i] == "--short" || args[i] == "-s") short_mode = 1;
-		else if (args[i] == "--porcelain") porcelain = 1;
-		else
-		{
-			code_vcs_error("unknown option: " + args[i]);
-			return 1;
-		}
-	}
-	if (!this->find_repo())
-	{
-		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
-		return 1;
-	}
-	if (porcelain) return this->status_porcelain();//new three-way XY mode
-	if (this->tree.load_index(index) != 0) return 1;
-	if (this->walk_status(this->repo_root, "", 0, index, hits, untracked, modified) != 0) return 1;
-	if (!short_mode) printf("vcs_status=ok untracked=%d modified=%d\n", untracked, modified);
-	for (it = hits.begin(); it != hits.end(); ++it)
-	{
-		printf("vcs_status_line %s %s\n", it->second.c_str(), it->first.c_str());
-	}
-	return 0;
+	return this->status.cmd_status(args, *this);
 }
 
-//line diff: default compares work tree vs index, --cached compares index vs HEAD;
-//output per changed text file: '--- a/<path>', '+++ b/<path>', '@@ ... @@', '-'/'+' lines;
-//binary or oversized sides are skipped and counted; no changes => files=0 exit 0
+//P120: the line diff writer (unified block, 200 line cap, skip and statistics) is delegated
 int Ccode_vcs::cmd_diff(std::vector<std::string> &args)
 {
-	int cached = 0;
-	size_t i;
-	std::map<std::string, std::string> index;
-	std::map<std::string, std::string> head;
-	std::map<std::string, std::string> worktree;
-	const std::map<std::string, std::string> *old_map = nullptr;
-	const std::map<std::string, std::string> *new_map = nullptr;
-	std::map<std::string, std::string>::const_iterator it;
-	std::vector<std::string> paths;
-	std::string head_ref;
-	std::string head_sha;
-	unsigned long long added = 0;
-	unsigned long long removed = 0;
-	unsigned long long skipped = 0;
-	unsigned int files = 0;
-
-	for (i = 1; i < args.size(); ++i)
-	{
-		if (args[i] == "--cached") cached = 1;
-		else
-		{
-			code_vcs_error("unknown option: " + args[i]);
-			return 1;
-		}
-	}
-	if (!this->find_repo())
-	{
-		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
-		return 1;
-	}
-	if (this->tree.load_index(index) != 0) return 1;
-	if (this->refs.read_head(head_ref, head_sha) < 0) return 1;
-	if (!cached && head_sha.empty())
-	{
-		code_vcs_error("no commits yet");
-		return 1;
-	}
-	if (cached)
-	{
-		if (this->refs.head_tree_files(head) != 0) return 1;
-		old_map = &head;
-		new_map = &index;
-		for (it = index.begin(); it != index.end(); ++it) paths.push_back(it->first);
-		for (it = head.begin(); it != head.end(); ++it) paths.push_back(it->first);
-	}
-	else
-	{
-		if (this->tree.walk_worktree(this->repo_root, "", 0, worktree) != 0) return 1;
-		old_map = &index;
-		new_map = &worktree;
-		for (it = index.begin(); it != index.end(); ++it) paths.push_back(it->first);
-	}
-	std::sort(paths.begin(), paths.end());
-	paths.erase(std::unique(paths.begin(), paths.end()), paths.end());
-	for (i = 0; i < paths.size(); ++i)
-	{
-		const std::string &path = paths[i];
-		std::map<std::string, std::string>::const_iterator oi = old_map->find(path);
-		std::map<std::string, std::string>::const_iterator ni = new_map->find(path);
-		bool in_old = oi != old_map->end();
-		bool in_new = ni != new_map->end();
-		std::vector<unsigned char> old_payload;
-		std::vector<unsigned char> new_payload;
-
-		if (in_old && in_new &&
-			code_vcs_lower(oi->second) == code_vcs_lower(ni->second)) continue;
-		if (!cached && in_new && ni->second.empty())
-		{
-			code_vcs_warn("file content unknown, skipped: " + path);
-			++skipped;
-			continue;
-		}
-		if (in_old)
-		{
-			if (this->odb.read_blob_payload(code_vcs_lower(oi->second), old_payload) != 0) return 1;
-		}
-		if (in_new)
-		{
-			if (cached)
-			{
-				if (this->odb.read_blob_payload(code_vcs_lower(ni->second), new_payload) != 0) return 1;
-			}
-			else
-			{
-				int ret = this->odb.read_file(code_vcs_native_path(this->repo_root, path),
-					new_payload, CODE_VCS_DIFF_MAX);
-
-				if (ret == 1)
-				{
-					++skipped;
-					continue;
-				}
-				if (ret != 0)
-				{
-					code_vcs_error("can not read file: " + path);
-					return 1;
-				}
-			}
-		}
-		if (code_vcs_emit_diff(path, old_payload, new_payload, added, removed, skipped) == 0)
-		{
-			++files;
-		}
-	}
-	printf("vcs_diff=ok files=%u added=%llu removed=%llu skipped=%llu\n", files, added, removed, skipped);
-	return 0;
+	return this->diff.cmd_diff(args, *this);
 }
 
 //vcs branch [<name> [<rev>]]: no name lists refs/heads (current branch gets a " *" suffix);

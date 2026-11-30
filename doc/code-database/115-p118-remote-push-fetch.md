@@ -355,7 +355,8 @@ remote.backup.url=\\host\share\mirror
 - **URL 形态**：只接受本地路径。`remote add` 存归一化绝对路径；fetch/push 读到**非绝对**的
   存量 URL 时按 `repo_root` 拼（[code_vcs_remote.cpp:724/815](../../src/code/code_vcs_remote.cpp)）。
   网络 scheme 不做专门识别，按路径解析后报“远端不存在/不是仓库”（§5 #1）。
-- 远端必需 `objects/`、`refs/`、`HEAD`；缺任一或路径不可用 ⇒ `not a .code repository: <url>`
+- 远端必需 `objects/`（直接传 `.code` 目录时还要 `HEAD`）；`refs/` 缺失按空处理。
+  缺 `objects/` 或路径不可用 ⇒ `not a .code repository: <url>`
   （fetch/clone）或 `not a .code repository: <url>`（push，路径存在但非仓库时）。
   远端索引/工作区不是必需项。
 
@@ -752,7 +753,7 @@ vcs_error: unknown branch: nosuch                      # exit 1
 $ vcs fetch nope
 vcs_error: unknown remote: nope                        # exit 1
 $ vcs remote add origin https://example.com/repo
-vcs_remote_add=ok name=origin path=E:\tmp\a\https:\example.com\repo   # 不加 scheme 校验
+vcs_remote_add=ok name=origin path=<归一化后的本地绝对路径>   # 不加 scheme 校验
 $ vcs fetch origin
 vcs_error: remote repository not found: ...            # 网络 URL 被当本地路径解析（§5 #1）
 ```
@@ -760,7 +761,7 @@ vcs_error: remote repository not found: ...            # 网络 URL 被当本地
 ### 3.7 远端 HEAD 与远端工作区
 
 ```bash
-# 1) 首推后远端 HEAD 指向被推分支（仅当原 HEAD unborn）：
+# 1) 首推后远端 HEAD 指向被推分支（仅当原 HEAD unborn；假设本地已有 topic 分支）：
 $ vcs init --bare E:\tmp\srv2
 $ vcs remote add origin2 E:\tmp\srv2
 $ vcs push origin2 topic
@@ -786,7 +787,7 @@ $ vcs push origin master     # 远端工作区文件可能仍是旧内容，远�
 | `powershell -File ai\code-package\validation\vcs_oracle.ps1` | 既有对象对拍结果不变（无 git 则 skipped） | `<!-- LEAD: vcs_oracle=ok objects=... blob=ok tree=ok commit=ok -->` |
 | 旧/新 exe 差分（§4.3） | 既有命令序列 **0 差异**（help 步排除；新子命令不进差分） | `<!-- LEAD: 回填命令步数与差异数 -->` |
 | `python ai\code-package\tools\capability_check.py` | `total=35 supported=35 partial=0 planned=0` | `capability=ok total=35 supported=35 partial=0 planned=0`（本文实测，2026-12-01） |
-| `python ai\code-package\tools\doc_links_check.py` | broken=0（本文加入后） | `doc_links=ok files=120 links=1459`（本文实测，无 broken） |
+| `python ai\code-package\tools\doc_links_check.py` | broken=0（本文加入后） | `doc_links=ok files=120 links=1465`（本文实测，无 broken） |
 | P106–P117 旧 vcs 断言 | 556 条全绿（`vcsRepo1`–`vcsRepo9`） | `<!-- LEAD: 556/556 -->` |
 | P118 新 smoke 断言（`$vcsRepo10`） | 6 条全绿（init bare/remote add list/push/fetch/clone/clone head） | `<!-- LEAD: 6/6 -->` |
 | A→B 远端 round-trip（§4.3） | push 后远端 refs/objects 可见；clone 后 log/oid/工作区一致；non-ff 拒绝；fetch 更新跟踪 ref | `<!-- LEAD: remote_roundtrip=ok cases=N -->` |
@@ -858,7 +859,7 @@ Lead 已在 [smoke.ps1:1547-1574](../../ai/code-package/validation/smoke.ps1) �
   `vcs-object-store` note 末尾为 `; P118 remote/push/fetch/clone`；
   `python ai\code-package\tools\capability_check.py` →
   `capability=ok total=35 supported=35 partial=0 planned=0`。
-- **doc_links（本文加入后）**：`doc_links=ok files=120 links=1459`（无 broken，本文实测）。
+- **doc_links（本文加入后）**：`doc_links=ok files=120 links=1465`（无 broken，本文实测）。
 - **未做**：未构建/未运行共享 `code_cli.exe`（实现轮与 Lead 的负责范围），行为契约来自源码
   只读核对；官方门禁见 §4.1 的 `<!-- LEAD: ... -->`。
 
@@ -951,7 +952,8 @@ Lead 已在 [smoke.ps1:1547-1574](../../ai/code-package/validation/smoke.ps1) �
 
 1. **status/diff worker 拆分**（104 §5.2 主线，P117 §6 #3 顺延）：把
    `status_porcelain`/`walk_status`/`cmd_diff`/`cmd_rev_list`（现行号
-   [code_vcs.cpp:726-1038/1256](../../src/code/code_vcs.cpp)）收进
+   [code_vcs.cpp:725-1037](../../src/code/code_vcs.cpp) 与
+   [code_vcs.cpp:1255](../../src/code/code_vcs.cpp)）收进
    `Ccode_vcs_status`/`Ccode_vcs_rev`，让 `code_vcs.cpp` 从 1,454 行向 800 行阈值靠近；
    顺带统一 `CcodeVcs*` 与 `Ccode_vcs_*` 的命名偏差（104 §5.6）。
 2. **gc / reflog 增强**（103 R7）：`gc`（不可达 loose 对象清理 + `count-objects`，不 repack）、
@@ -995,7 +997,7 @@ Lead 已在 [smoke.ps1:1547-1574](../../ai/code-package/validation/smoke.ps1) �
 | 修改 | `ai/code-package/validation/capability.json`：`vcs-object-store` note 追加 `; P118 remote/push/fetch/clone`（条目 35 不变，35/35/0/0）；`src/code/code_vcs.cpp` 1,454 行、`src/code/code_vcs.h` 180 行；`ai/code-package/validation/smoke.ps1` 新增 `$vcsRepo10` 6 条（556 → 562）；build/build_gen 源列表 34 |
 | 实现（写域外，P118 快照 2026-12-01 05:02–05:10） | 新增 `code_vcs_remote.{h,cpp}`（1,041 + 96 行）；修改 `code_vcs.cpp`（+28：4 薄包装 + 4 分派 + init --bare + help 8 行）、`code_vcs.h`（+14）；16 个 vcs 文件合计 **10,188 行**（+1,179）；build/build_gen **33 → 34**；`vcs help` 42 → 50 行；smoke 556 → 562；行号以实现轮最终代码为准 |
 | capability_check | `capability=ok total=35 supported=35 partial=0 planned=0`（doc-worker42 实测，2026-12-01） |
-| doc_links_check | `doc_links=ok files=120 links=1459`（doc-worker42 实测，无 broken；Lead 集成后复查） |
+| doc_links_check | `doc_links=ok files=120 links=1465`（doc-worker42 实测，无 broken；Lead 集成后复查） |
 | smoke | 556 + 6 = **562**（`$vcsRepo10` 6 条已由 Lead 集成，§4.2；AGENTS §5 已冻结 `pass=562 fail=0`，官方运行结果 `<!-- LEAD: pass=562 fail=0 -->`） |
 | build | `<!-- LEAD: build/build_gen 0 error 0 warning，34 源 -->` |
 | 旧/新差分 | `<!-- LEAD: 既有命令序列 0 差异（help 段排除 1 步；init --bare 新步） -->` |
