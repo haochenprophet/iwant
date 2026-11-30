@@ -226,7 +226,7 @@ int Ccode::create_cmd(int argc, char *argv[])
 
 static bool code_is_intel_word(const char *word)
 {
-	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check") || 0 == strcmp(word, "ir") || 0 == strcmp(word, "gen") || 0 == strcmp(word, "verify");
+	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check") || 0 == strcmp(word, "ir") || 0 == strcmp(word, "gen") || 0 == strcmp(word, "verify") || 0 == strcmp(word, "debug");
 }
 
 int Ccode::knowledge_cmd()
@@ -318,6 +318,15 @@ int Ccode::verify_cmd()
 	return v.verify_file((char *)this->s_source.c_str(), (char *)this->s_mode.c_str());
 }
 
+int Ccode::debug_cmd()
+{
+	CcodeDebug d;
+
+	d.s_term = this->s_kdb;
+	return d.debug_file((char *)this->s_source.c_str(), (char *)this->s_mode.c_str(),
+		this->s_out.empty() ? nullptr : (char *)this->s_out.c_str());
+}
+
 int Ccode::do_action(void *a)
 {
 	if (this->action == (ACTION_T)CodeAtcion::lang) this->set_main_ret(this->knowledge_cmd());
@@ -328,6 +337,7 @@ int Ccode::do_action(void *a)
 	else if (this->action == (ACTION_T)CodeAtcion::ir) this->set_main_ret(this->ir_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::gen) this->set_main_ret(this->gen_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::verify) this->set_main_ret(this->verify_cmd());
+	else if (this->action == (ACTION_T)CodeAtcion::debug) this->set_main_ret(this->debug_cmd());
 	else return -1;
 	return 0;
 }
@@ -346,6 +356,7 @@ int Ccode::deal_cmd(int argc, char *argv[])
 		if (0 == strcmp(argv[1], "ir")) this->action = (ACTION_T)CodeAtcion::ir;
 		if (0 == strcmp(argv[1], "gen")) this->action = (ACTION_T)CodeAtcion::gen;
 		if (0 == strcmp(argv[1], "verify")) this->action = (ACTION_T)CodeAtcion::verify;
+		if (0 == strcmp(argv[1], "debug")) this->action = (ACTION_T)CodeAtcion::debug;
 		if (this->action == (ACTION_T)CodeAtcion::lang)
 		{
 			if (argc > 2) this->s_kdb = argv[2];
@@ -356,7 +367,7 @@ int Ccode::deal_cmd(int argc, char *argv[])
 			if (argc > 3) this->s_mode = argv[3];
 			if (argc > 4) this->s_source = argv[4];
 		}
-		else if (this->action == (ACTION_T)CodeAtcion::gen || this->action == (ACTION_T)CodeAtcion::verify)
+		else if (this->action == (ACTION_T)CodeAtcion::gen || this->action == (ACTION_T)CodeAtcion::verify || this->action == (ACTION_T)CodeAtcion::debug)
 		{
 			if (argc > 2) this->s_source = argv[2];
 			if (argc > 3) this->s_kdb = argv[3];

@@ -23,6 +23,7 @@ enum class CodeAtcion {
 	ir = BIT9,
 	gen = BIT10,
 	verify = BIT11,
+	debug = BIT12,
 };
 
 #include "object/object.h"

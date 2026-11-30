@@ -168,6 +168,35 @@ $env:CODE_CC = $savedCC
 
 Get-ChildItem $env:TEMP -Filter 'code_verify_*' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 
+$traceFile = Join-Path $env:TEMP ('code_trace_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.jsonl')
+$r = Run @('debug', $src, $kdb, 'cpp', $traceFile)
+Check 'debug exit 0' ($r.Code -eq 0) "$($r.Code)"
+Check 'debug stages=6' ($r.Out -match 'trace_result=ok stages=6') $r.Out
+Check 'debug lex ok' ($r.Out -match 'stage=lex status=ok') $r.Out
+Check 'debug parse ok' ($r.Out -match 'stage=parse status=ok') $r.Out
+Check 'debug semantic ok' ($r.Out -match 'stage=semantic status=ok') $r.Out
+Check 'debug ir ok' ($r.Out -match 'stage=ir status=ok') $r.Out
+Check 'debug gen ok' ($r.Out -match 'stage=gen status=ok') $r.Out
+Check 'debug verify ok' ($r.Out -match 'stage=verify status=ok') $r.Out
+Check 'debug trace file written' (Test-Path $traceFile) $traceFile
+if (Test-Path $traceFile) {
+    $traceText = Get-Content $traceFile -Raw
+    Check 'trace file has 6 stages' (($traceText | Select-String -Pattern 'stage=' -AllMatches).Matches.Count -eq 6) $traceText
+}
+Remove-Item $traceFile -Force -ErrorAction SilentlyContinue
+
+$r = Run @('debug', $semBad, $kdb, 'cpp')
+Check 'debug semantic fail exit 1' ($r.Code -eq 1) "$($r.Code)"
+Check 'debug semantic fail stage' ($r.Out -match 'stage=semantic status=fail') $r.Out
+Check 'debug semantic fail result' ($r.Out -match 'trace_result=fail') $r.Out
+
+$savedCC2 = $env:CODE_CC
+$env:CODE_CC = 'no_such_compiler_xyz'
+$r = Run @('debug', $src, $kdb, 'cpp')
+Check 'debug verify fail exit' ($r.Code -ne 0) "$($r.Code)"
+Check 'debug verify fail stage' ($r.Out -match 'stage=verify status=fail') $r.Out
+$env:CODE_CC = $savedCC2
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

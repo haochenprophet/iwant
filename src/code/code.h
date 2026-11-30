@@ -12,6 +12,7 @@
 #include "code_ir.h"
 #include "code_gen.h"
 #include "code_verify.h"
+#include "code_debug.h"
 
 #define GLOBAL_CLASS "global_class"
 #define GLOBAL_CODE "g_code" //global_code
@@ -77,6 +78,7 @@ namespace n_code {
 		int ir_cmd();
 		int gen_cmd();
 		int verify_cmd();
+		int debug_cmd();
 		int help(void *p = nullptr);
 	};
 }

@@ -6,8 +6,8 @@
 > 技能卡：`ai/skills/iwant-code-database/SKILL.md`。
 > **实现进展（2026-11-30）**：P0–P2 已落地（`lang/tokenize/parse`，22/22）；**P3**：`CcodeStore`（BIT7）→ 35/35；
 > **P4**：`CcodeSemantic`（BIT8）→ 45/45；**P5**：`CcodeIR`/`CcodeGen`（BIT9–10）→ 66/66；
-> **P6**：`CcodeProc`/`CcodeVerify`（BIT11，无 shell 进程 + 语义门禁 + 外部编译）→ **75/75**。
-> 详见 `doc/code-database/07`–`11` 与 `ai/code-package/validation/`。
+> **P6**：`CcodeProc`/`CcodeVerify`（BIT11）→ 75/75；**P7**：`CcodeDebug`（BIT12，六阶段 trace）→ **90/90**。
+> 详见 `doc/code-database/07`–`12` 与 `ai/code-package/validation/`。
 
 ## 0. 一句话结论
 
