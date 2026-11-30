@@ -262,7 +262,7 @@ $actFile = Join-Path $here 'actions.kdb'
 $actDir = Join-Path $env:TEMP ('actiongen_' + [guid]::NewGuid().ToString('N').Substring(0,6))
 $r = Run @('actiongen', $actFile, $actDir)
 Check 'actiongen exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
-Check 'actiongen 16 actions' ($r.Out -match 'actiongen_actions=16') $r.Out
+Check 'actiongen 17 actions' ($r.Out -match 'actiongen_actions=17') $r.Out
 Check 'actiongen generated=3' ($r.Out -match 'generated=3') $r.Out
 Check 'actiongen compiled ok' ($r.Out -match 'actiongen_compiled=ok') $r.Out
 $actH = Join-Path $actDir 'code_action_gen.h'
@@ -782,6 +782,27 @@ Set-Content -Path $badTok -Value '@@' -Encoding utf8
 $r = Run @('tokenize', $badTok, $kdb)
 Check 'tokenize stats error count' ($r.Out -match 'token_stats .*error=[1-9]') $r.Out
 Remove-Item $badTok -Force -ErrorAction SilentlyContinue
+
+
+$optSrc = Join-Path $here 'samples\optimize.cpp'
+$r = Run @('opt', $optSrc, $kdb)
+Check 'opt exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'opt stats folded' ($r.Out -match 'opt_stats folded=[1-9]') $r.Out
+Check 'opt stats if_removed' ($r.Out -match 'opt_stats .*if_removed=[1-9]') $r.Out
+Check 'opt stats identities' ($r.Out -match 'opt_stats .*identities=[1-9]') $r.Out
+$mb=[regex]::Match($r.Out,'nodes_before=(\d+)'); $ma=[regex]::Match($r.Out,'nodes_after=(\d+)')
+Check 'opt stats nodes reduced' ($mb.Success -and $ma.Success -and [int]$ma.Groups[1].Value -lt [int]$mb.Groups[1].Value) $r.Out
+
+$optCpp = Join-Path $env:TEMP ('opt_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$r = Run @('opt', $optSrc, $kdb, 'cpp', $optCpp)
+Check 'opt gen cpp exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$optText = Get-Content $optCpp -Raw
+Check 'opt gen cpp folded' ($optText -match 'int x = 5;') $optText
+Check 'opt gen cpp no if' (-not ($optText -match 'if \(')) $optText
+$optObj = Join-Path $env:TEMP ('opt_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.o')
+& python -m ziglang c++ -std=c++11 -c -o $optObj $optCpp 2>&1 | Out-Null
+Check 'opt gen cpp compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $optCpp, $optObj -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)

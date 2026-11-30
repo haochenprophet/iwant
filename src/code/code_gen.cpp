@@ -376,6 +376,39 @@ void CcodeGen::emit_stmt(CodeNode &n, std::string &body, int depth, bool py)
 	body += ind + (py ? "# unsupported node " : "// unsupported node ") + n.kind + "\n";
 }
 
+int CcodeGen::gen_ast(CodeNode &root, char *target, std::string &text)
+{
+	bool py;
+	std::string funcs;
+	std::string main_body;
+	size_t i;
+
+	if (nullptr == target) return -1;
+	py = (0 == strcmp(target, "py") || 0 == strcmp(target, "python"));
+	if (!py && 0 != strcmp(target, "cpp") && 0 != strcmp(target, "c++"))
+	{
+		printf("Error:unsupported target:%s (cpp|py)\n", target);
+		return -1;
+	}
+	for (i = 0; i < root.kids.size(); ++i)
+	{
+		if (root.kids[i].kind == "FunctionDecl")
+			this->emit_function(root.kids[i], funcs, py);
+		else
+			this->emit_stmt(root.kids[i], main_body, 1, py);
+	}
+	if (py)
+	{
+		text = funcs + "def main():\n";
+		text += main_body.empty() ? "    pass\n" : main_body;
+	}
+	else
+	{
+		text = funcs + "int main()\n{\n" + main_body + "}\n";
+	}
+	return 0;
+}
+
 int CcodeGen::gen_file(char *path, char *target, char *out_path)
 {
 	CcodeLexer lex;

@@ -230,7 +230,7 @@ int Ccode::create_cmd(int argc, char *argv[])
 
 static bool code_is_intel_word(const char *word)
 {
-	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check") || 0 == strcmp(word, "ir") || 0 == strcmp(word, "gen") || 0 == strcmp(word, "verify") || 0 == strcmp(word, "debug") || 0 == strcmp(word, "selfhost") || 0 == strcmp(word, "repair") || 0 == strcmp(word, "actiongen") || 0 == strcmp(word, "scan");
+	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check") || 0 == strcmp(word, "ir") || 0 == strcmp(word, "gen") || 0 == strcmp(word, "verify") || 0 == strcmp(word, "debug") || 0 == strcmp(word, "selfhost") || 0 == strcmp(word, "repair") || 0 == strcmp(word, "actiongen") || 0 == strcmp(word, "scan") || 0 == strcmp(word, "opt");
 }
 
 int Ccode::knowledge_cmd()
@@ -400,6 +400,16 @@ int Ccode::scan_cmd()
 		this->s_out.empty() ? nullptr : (char *)this->s_out.c_str());
 }
 
+int Ccode::opt_cmd()
+{
+	CcodeOptimize o;
+
+	o.s_term = this->s_kdb;
+	return o.run((char *)this->s_source.c_str(),
+		this->s_mode.empty() ? nullptr : (char *)this->s_mode.c_str(),
+		this->s_out.empty() ? nullptr : (char *)this->s_out.c_str());
+}
+
 int Ccode::do_action(void *a)
 {
 	if (this->action == (ACTION_T)CodeAtcion::lang) this->set_main_ret(this->knowledge_cmd());
@@ -415,6 +425,7 @@ int Ccode::do_action(void *a)
 	else if (this->action == (ACTION_T)CodeAtcion::repair) this->set_main_ret(this->repair_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::actiongen) this->set_main_ret(this->actiongen_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::scan) this->set_main_ret(this->scan_cmd());
+	else if (this->action == (ACTION_T)CodeAtcion::opt) this->set_main_ret(this->opt_cmd());
 	else return -1;
 	return 0;
 }
@@ -438,6 +449,7 @@ int Ccode::deal_cmd(int argc, char *argv[])
 		if (0 == strcmp(argv[1], "repair")) this->action = (ACTION_T)CodeAtcion::repair;
 		if (0 == strcmp(argv[1], "actiongen")) this->action = (ACTION_T)CodeAtcion::actiongen;
 		if (0 == strcmp(argv[1], "scan")) this->action = (ACTION_T)CodeAtcion::scan;
+		if (0 == strcmp(argv[1], "opt")) this->action = (ACTION_T)CodeAtcion::opt;
 		if (this->action == (ACTION_T)CodeAtcion::lang)
 		{
 			if (argc > 2) this->s_kdb = argv[2];
@@ -460,7 +472,7 @@ int Ccode::deal_cmd(int argc, char *argv[])
 			if (argc > 3) this->s_out = argv[3];
 			if (this->action == (ACTION_T)CodeAtcion::actiongen && argc > 4) this->s_mode = argv[4];
 		}
-		else if (this->action == (ACTION_T)CodeAtcion::gen || this->action == (ACTION_T)CodeAtcion::verify || this->action == (ACTION_T)CodeAtcion::debug || this->action == (ACTION_T)CodeAtcion::repair)
+		else if (this->action == (ACTION_T)CodeAtcion::gen || this->action == (ACTION_T)CodeAtcion::verify || this->action == (ACTION_T)CodeAtcion::debug || this->action == (ACTION_T)CodeAtcion::repair || this->action == (ACTION_T)CodeAtcion::opt)
 		{
 			if (argc > 2) this->s_source = argv[2];
 			if (argc > 3) this->s_kdb = argv[3];

@@ -20,6 +20,7 @@ namespace n_code_gen {
 		~CcodeGen();
 		int my_init(void *p = nullptr);
 		int gen_file(char *path, char *target, char *out_path);
+		int gen_ast(CodeNode &root, char *target, std::string &text);
 		int dump_stats(char *target, char *out_path);
 		size_t my_size() { return sizeof(CcodeGen); }
 	private:
