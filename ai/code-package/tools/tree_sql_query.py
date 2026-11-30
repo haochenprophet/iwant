@@ -4,7 +4,9 @@
 
 Reads the MySQL INSERT script written by tree_import.py, loads its rows into an
 in-memory SQLite copy of `code_tree_node`, and runs one of the five P84 tree
-queries against them (no MySQL server, nothing is written to disk):
+queries against them (no MySQL server, nothing is written to disk). P98 hardens
+the boundaries: --limit is range checked before SQLite sees it (1..MAX_LIMIT,
+default 20) and the stats/top row order is fully deterministic.
 
     code_cli.exe tree samples/tree_sample.cpp knowledge/cpp.kdb cpp tree.json
     python tree_import.py --json tree.json --file samples/tree_sample.cpp --sql tree_node.sql
@@ -32,13 +34,17 @@ MySQL 8.0 -> SQLite conversion of the input script:
   kind   kind = '<value>'                 exact match
   name   name LIKE '%<value>%'            substring match
   path   path LIKE '<value>%'             subtree prefix match
-  stats  kind, COUNT(*) GROUP BY kind     ordered by count DESC, kind
-  top    ORDER BY depth DESC, line ASC LIMIT --limit (default 20)
+  stats  kind, COUNT(*) GROUP BY kind     ordered by count DESC, kind ASC
+  top    ORDER BY depth DESC, line ASC, node_index ASC, file ASC
+         LIMIT --limit (default 20, accepted range 1..1000000)
 
 The two LIKE filters escape %, _ and backslash in --value (ESCAPE '\\'), so the
 value is always matched literally, and they use SQLite's default LIKE, i.e. the
 same ASCII case handling as the MySQL utf8mb4 default collation in the P84
 templates. name/path rows are ordered by file,node_index like those templates.
+The extra `file` key after depth/line/node_index in `top` only breaks ties
+between rows of different files, keeping the order stable for a multi-file
+script as well.
 
 Output: one line per result row, then one machine-readable summary line:
 
@@ -48,9 +54,10 @@ Output: one line per result row, then one machine-readable summary line:
 
 rows = result rows printed (0 is a valid answer: exit 0, rows=0); table_rows =
 rows in code_tree_node after the import. Errors (missing --sql/--query, unknown
---query, missing --value for kind/name/path, bad --limit, unreadable/empty/
-unparsable SQL, failed statement) print one `tree_sql_query_error: ...` line
-and exit 1. Only the standard library, Python 3.8+, UTF-8.
+--query, missing --value for kind/name/path, a --limit that is not an integer
+in 1..1000000, unreadable/empty/unparsable SQL, failed statement) print one
+`tree_sql_query_error: ...` line and exit 1. Only the standard library,
+Python 3.8+, UTF-8.
 """
 from __future__ import annotations
 
@@ -65,6 +72,10 @@ if hasattr(sys.stdout, "reconfigure"):
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_LIMIT = 20
+# Upper bound for --limit: above this an answer is certainly a typo, and letting
+# the value through would either print an unbounded result set or overflow
+# SQLite's 64-bit LIMIT binding (OverflowError, not a tree_sql_query_error line).
+MAX_LIMIT = 1000000
 QUERIES = ("kind", "name", "path", "stats", "top")
 FILTER_QUERIES = ("kind", "name", "path")
 QUOTES = ("'", '"', "`")
@@ -318,11 +329,12 @@ def fetch_rows(conn: sqlite3.Connection, query: str, value: str,
         params = (like_escape(value) + "%",)
     elif query == "stats":
         sql = ("SELECT kind, COUNT(*) FROM code_tree_node "
-               "GROUP BY kind ORDER BY COUNT(*) DESC, kind")
+               "GROUP BY kind ORDER BY COUNT(*) DESC, kind ASC")
         params = ()
     else:  # top, the only query whose result size --limit bounds
         sql = ("SELECT %s FROM code_tree_node "
-               "ORDER BY depth DESC, line ASC LIMIT ?" % columns)
+               "ORDER BY depth DESC, line ASC, node_index ASC, file ASC "
+               "LIMIT ?" % columns)
         params = (limit,)
     return conn.execute(sql, params).fetchall()
 
@@ -340,16 +352,26 @@ def print_row(query: str, row: tuple) -> None:
 # argument validation
 # ---------------------------------------------------------------------------
 
+def limit_text(raw: str) -> str:
+    """Bound the --limit value shown in an error message (absurd input stays short)."""
+    compact = " ".join(raw.split())
+    return compact if len(compact) <= 32 else compact[:32] + "..."
+
+
 def parse_limit(raw: str | None) -> int:
-    """--limit: default 20; any non-negative integer is accepted."""
+    """--limit: default 20; an integer in 1..MAX_LIMIT (0 is not "all rows")."""
     if raw is None:
         return DEFAULT_LIMIT
     try:
         value = int(raw, 10)
     except ValueError:
-        raise QueryError("invalid --limit %r (expected a non-negative integer)" % raw)
-    if value < 0:
-        raise QueryError("invalid --limit %r (must be >= 0)" % raw)
+        raise QueryError("invalid --limit %r (expected an integer in 1..%d)"
+                         % (limit_text(raw), MAX_LIMIT))
+    if value < 1:
+        raise QueryError("invalid --limit %r (must be >= 1)" % limit_text(raw))
+    if value > MAX_LIMIT:
+        raise QueryError("invalid --limit %r (must be <= %d)"
+                         % (limit_text(raw), MAX_LIMIT))
     return value
 
 
@@ -380,7 +402,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="filter value for kind (exact), name (substring) and "
                              "path (prefix); ignored by stats/top")
     parser.add_argument("--limit", default=None,
-                        help="top row count, default %d" % DEFAULT_LIMIT)
+                        help="top row count, %d..%d, default %d"
+                             % (1, MAX_LIMIT, DEFAULT_LIMIT))
     return parser
 
 

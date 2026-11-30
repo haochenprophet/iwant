@@ -1,8 +1,8 @@
 # code 包开发者手册（DEVELOPER-GUIDE）
 
-> 版本：2026-11-30（P0–P97 完成（已解冻））　状态：**487/487 断言通过；file 包 60/12/39 无回归**
+> 版本：2026-11-30（P0–P98 完成（已解冻，维护期））　状态：**489/489 断言通过；capability 32 条（31 supported / 0 partial / 1 planned）；file 包 60/12/39 无回归**
 > 面向：要维护/扩展 `src/code` 包与 `database/code` 知识库的开发者。
-> 常用命令速查：[52-cli-cheatsheet.md](52-cli-cheatsheet.md)。实现细节按阶段见 `07`–`53` 篇；本手册是"一页入门 + 扩展配方 + 坑位清单"。
+> 常用命令速查：[52-cli-cheatsheet.md](52-cli-cheatsheet.md)。实现细节按阶段见 `07`–`95` 篇；本手册是"一页入门 + 扩展配方 + 坑位清单"。
 
 ---
 
@@ -11,7 +11,7 @@
 ```powershell
 # 1) 编译 code 包验证壳（真实 src/code + src/file + 最小桩）
 powershell -File ai\code-package\validation\build.ps1
-# 2) 跑 222 项行为回归
+# 2) 跑 489 项行为回归
 powershell -File ai\code-package\validation\smoke.ps1
 # 3) B4 生成动作表变体编译（可选）
 powershell -File ai\code-package\validation\build_gen.ps1
@@ -32,6 +32,10 @@ code_cli.exe selfhost words.kdb out_dir
 code_cli.exe repair   samples\sample.cpp knowledge\cpp.kdb cpp out.cpp
 code_cli.exe actiongen actions.kdb out_dir [compat]
 code_cli.exe scan     src cpp list.txt
+code_cli.exe opt      samples\optimize.cpp knowledge\cpp.kdb cpp
+code_cli.exe tree     samples\tree_sample.cpp knowledge\cpp.kdb cpp out.json
+code_cli.exe tree_find samples\tree_sample.cpp knowledge\cpp.kdb Function add
+code_cli.exe help     tools
 ```
 
 环境变量（可选）：`CODE_KDB`（默认知识库）、`CODE_CC`（默认 `zig c++`）、`CODE_PY`（默认 `python`）、
@@ -51,15 +55,18 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
  ├─ 观测：CcodeDebug（六阶段 trace）
  ├─ 自举：CcodeSelfGen（词→类）、CcodeActionGen（spec→动作表）
  ├─ 修复：CcodeRepair（A→B 风格重试）
- └─ 扫描：CcodeScan（目录递归统计）
+ ├─ 扫描：CcodeScan（目录递归统计）
+ ├─ 树：Ccode_tree（8 语言 AST 树 → JSON / code_tree_node SQL / tree_find）
+ ├─ 优化：CcodeOptimize（规则链 + 范围过滤 + opt_stats）
+ └─ help：Ccode::intel_help（数据驱动 help_text.kdb / help_text SQL）
 ```
 
-动作表：`code_action.h/.i`，纯 `BITn`（BIT0–BIT16），末行全 0 锚点，`CODE_ACTION_COUNT` 含锚点。
+动作表：`code_action.h/.i`，纯 `BITn`（BIT0–BIT19，19 行），末行全 0 锚点，`CODE_ACTION_COUNT` 含锚点。
 旧 3 个生成动作保持原行为；新命令只在 `argv[1]` 命中白名单时路由。
 
 ---
 
-## 3. 命令表（17 条）
+## 3. 命令表（17 条：16 条 intel 动作 + `help`；另 legacy 生成器）
 
 | 命令 | 语法 | 输出/退出 |
 | --- | --- | --- |
@@ -76,10 +83,14 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | `repair` | `repair <file> <kdb> <cpp\|py> [out]` | `repair_result=pass attempts=N style=A\|B` |
 | `actiongen` | `actiongen <actions.kdb> <out_dir> [compat]` | 生成动作表 + 编译检查；compat 供 B4 |
 | `scan` | `scan <dir> <cpp\|py> [list]` | `scan_files/tokens/lines/errors` + 清单 |
+| `opt` | `opt <file> <kdb> [cpp\|py] [out]` | `opt_stats ... parse_errors=0` + `opt_rules ...` + `opt_range ...`；0/1 |
+| `tree` | `tree <file> <kdb> [lang] [json]` | 缩进节点行 + `tree_language=.. tree_items=.. tree_*=N`；0/1 |
+| `tree_find` | `tree_find <file> <kdb> <kind> [name]` | `tree_match index=.. path=.. line=.. type=..` + `tree_find=ok matches=.. mode=exact\|contains`；0/1 |
+| `help` | `help [topic]` / `help --json [topic]` / `help all` | 数据驱动帮助（11 主题）；未知主题 1 |
 | legacy | `code <src_path> <pack> <action>` | 原生成器行为不变 |
 
 > Python 源（`py.kdb`）：`parse/check/gen py/verify py` 可用；`gen cpp` 对 Python 源明确报错。
-> 语言子集与边界以 `ai/code-package/validation/capability.json` 为准（15 supported / 2 planned）。
+> 语言子集与边界以 `ai/code-package/validation/capability.json` 为准（32 条：31 supported / 0 partial / 1 planned `mysql-smoke`）。
 
 ---
 
@@ -90,6 +101,7 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
   最小解析器（无第三方库），支持 `\" \\ \n \t \r \/`。
 - **SQL**：`code_v2.sql` 表结构；`kdb_sql_sync.py` 离线互转（幂等 INSERT）。
 - **一致性**：`format_consistency.py a.kdb b.kdb`；kdb→JSON→kdb→SQL 链路已纳入 smoke。
+- **数据驱动配置**：`knowledge/help_text.kdb`（11 主题 help）、`lang_profile.kdb`（8 语言 profile）、`actions.kdb`（19 动作表 spec）。
 
 ---
 
@@ -124,9 +136,13 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | 级别 | 命令 | 期望 |
 | --- | --- | --- |
 | code 编译 | `build.ps1` | 0 warning / 0 error |
-| code 行为 | `smoke.ps1` | **487/487** |
+| code 行为 | `smoke.ps1` | **489/489**（`pass=489 fail=0`） |
 | 生成表变体 | `build_gen.ps1` + smoke 内 `code_cli_gen` 运行 | 构建/运行通过 |
+| 统一工具门禁 | `tools_check.py` | `tools_check=ok checkers=15 failed=0 skipped=0` |
 | 静态/单测 | `file_action_check.py`、`kb_check.py`、`command_catalog.py`、`test_kdb_sql_sync.py` | errors=0 / 7 OK |
+| capability / 动作表 / 链接 | `capability_check.py`、`action_diff.py`、`doc_links_check.py` | total=32 / 19/19/19 / ok |
+| SQL 冒烟 | `mysql_smoke.py` | `skipped`（无客户端，exit 0）或 `ok`；失败 exit 1 |
+| tree SQL 查询 | `tree_sql_query.py`（smoke 断言 5 类查询） | `tree_sql_query=ok query=.. rows=..` |
 | file 包回归 | file `build/smoke/security/bat` | 0 warning / 60/12/39 |
 
 失败排查：`build.log` 看 warning/error；`code_cli <cmd> ...` 手工复跑；`CODE_CC` 指向可用编译器；
@@ -170,20 +186,26 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | `27`–`28` | P23–P24 | 最终回归发布、break/continue（**238**） |
 | `29`–`33` | P25–P30 | 文档/技能卡、do-while、能力矩阵、Python 缩进设计（254） |
 | `34`–`38` | P31–P35 | Python 缩进词法/解析/闭环、第五轮回归（**280**） |
+| `39`–`45` | P37–P44 | 交付归档、行内 suite、多行括号、switch、第六轮回归、gen style、tokenize 统计（303→314） |
+| `46`–`64` | P45–P67 | 第七–十一轮回归、优化器/死代码/规则文件/Pass 流水线、冻结审计、package profile |
+| `65`–`90` | P68–P93 | tree/tree_find/lang profile、opt/opt_flow/opt_trend、help 数据驱动、tree_flow、批量 profile、SQL lint/schema/sqlite、第十二轮回归（478） |
+| `91`–`95` | P94–P98 | tree SQL 查询、help tools/flow query、tools_check/mysql_smoke、指针解析、收尾归档（489） |
 
 ---
 
 ## 9. 路线图
 
-| 优先级 | 事项 |
-| --- | --- |
-| P0 | MySQL 实连：`CcodeStore` 读 `token/operator`（需实例） |
-| P0 | 更多语言：Python 缩进 lexer、JS/Go 词表与生成目标 |
-| P1 | 语义作用域：局部作用域/遮蔽/返回类型 |
-| P1 | 数组赋值/lvalue、结构体/指针子集 |
-| P2 | 模板入库（`code_template/gen_rule`）替代 if 分支 |
-| P2 | DAP 调试适配器（gdb/debugpy） |
-| P3 | B4 正式切换生成动作表为默认（需全量回归 + 人工审阅） |
+| 优先级 | 事项 | 状态 |
+| --- | --- | --- |
+| P0 | MySQL 实连：`CcodeStore` 读 `token/operator`（需实例） | 未开始（`mysql_smoke` 仅 skipped） |
+| P0 | 更多语言：JS/Go 词表与生成目标 | 部分：词表/tree profile 8 语言；生成目标仅 cpp/py |
+| P1 | 语义作用域：局部作用域/遮蔽/返回类型 | 未开始 |
+| P1 | 结构体/指针子集 | 语法最小支持（P97；无类型/继承语义） |
+| P1 | capability 逐条复核（sample 存在 + smoke 标签稳定性） | 待办（计数已复核 32 条） |
+| P2 | 模板入库（`code_template/gen_rule`）替代 if 分支 | 未开始 |
+| P2 | opt_rule 数据库驱动 | 未开始 |
+| P2 | DAP 调试适配器（gdb/debugpy） | 未开始 |
+| P3 | B4 正式切换生成动作表为默认 | 未开始（需全量回归 + 人工审阅） |
 
 ---
 
@@ -197,6 +219,8 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | IR/生成 | `code_ir.*`、`code_gen.*` |
 | 验证/观测 | `code_proc.*`、`code_verify.*`、`code_debug.*` |
 | 自举/修复/扫描 | `code_selfgen.*`、`code_actiongen.*`、`code_repair.*`、`code_scan.*` |
+| 树/优化 | `code_tree.*`、`code_optimize.*` |
+| help | `doc/code-database/code_v3_help_text.sql`、`ai/code-package/validation/knowledge/help_text.kdb` |
 | 验证壳 | `ai/code-package/validation/`（build/smoke/build_gen/stub） |
-| 工具 | `ai/code-package/tools/`（kdb_sql_sync、action_diff、format_consistency） |
-| 知识样本 | `ai/code-package/validation/knowledge/cpp.kdb`、`actions.kdb`、`selfhost_words.kdb` |
+| 工具 | `ai/code-package/tools/`（33 个 Python 工具：kdb_sql_sync、action_diff、format_consistency、tree_*、opt_*、sql_lint、sql_schema_check、sqlite_sim、tools_check、mysql_smoke 等；另 `ai/file-class/tools` 5 个） |
+| 知识样本 | `ai/code-package/validation/knowledge/`：`cpp.kdb`、`py.kdb`、`actions.kdb`、`selfhost_words.kdb`、`help_text.kdb`、`lang_profile.kdb` |

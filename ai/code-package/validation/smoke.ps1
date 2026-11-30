@@ -1219,6 +1219,15 @@ $r = Run @('parse', (Join-Path $here 'samples\ptr_struct.cpp'), $kdb)
 Check 'parse pointer struct' ($r.Code -eq 0 -and $r.Out -match 'errors=0' -and $r.Out -match 'VarDecl Widget\* next' -and $r.Out -match 'VarDecl int\* data' -and $r.Out -match 'VarDecl Widget\* global_widget') "$($r.Code) $($r.Out)"
 $r = Run @('opt', (Join-Path $here 'samples\ptr_struct.cpp'), $kdb, 'cpp')
 Check 'opt pointer struct' ($r.Code -eq 0 -and $r.Out -match 'parse_errors=0') "$($r.Code) $($r.Out)"
+$tsq2Json = Join-Path $env:TEMP ('tsq2_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$r = Run @('tree', $treeCpp, $kdb, 'cpp', $tsq2Json)
+$tsq2Sql = Join-Path $env:TEMP ('tsq2_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+& python (Join-Path $repoRoot 'ai\code-package\tools\tree_import.py') --json $tsq2Json --file 'samples/tree_sample.cpp' --sql $tsq2Sql 2>&1 | Out-Null
+$out = & python $tsqTool --sql $tsq2Sql --query name --value add 2>&1 | Out-String
+Check 'tree sql query name' ($LASTEXITCODE -eq 0 -and $out -match 'tree_sql_query=ok query=name rows=1') $out
+$out = & python $tsqTool --sql $tsq2Sql --query top --limit 3 2>&1 | Out-String
+Check 'tree sql query top' ($LASTEXITCODE -eq 0 -and $out -match 'tree_sql_query=ok query=top rows=3') $out
+Remove-Item $tsq2Json, $tsq2Sql -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

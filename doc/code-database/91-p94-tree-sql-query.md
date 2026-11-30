@@ -70,7 +70,7 @@
 | `--sql` | 是 | `tree_import.py --sql` 生成的 `code_tree_node` 入库 SQL 文件（含 `INSERT ... ON DUPLICATE KEY UPDATE`）；相对路径先按 CWD、再按**仓库根**解析（`resolve_input_path()` `:255-265`） |
 | `--query` | 是 | 查询类别：`kind` / `name` / `path` / `stats` / `top`；非法值不是 argparse 报错，而是 `tree_sql_query_error: invalid --query ...` 退出 1 |
 | `--value` | 条件 | `kind`/`name`/`path` 的过滤值；`stats`/`top` 忽略；缺 `--value` 时 `tree_sql_query_error: --value is required ...` 退出 1 |
-| `--limit` | 否 | 仅 `top` 使用：返回行数上限，默认 `20`；须为非负整数（`0` 合法 = 返回 0 行），`abc`/负数 → 错误退出 1；其余查询也会解析该参数，非法值同样报错 |
+| `--limit` | 否 | 仅 `top` 使用：返回行数上限，默认 `20`；须为 1..1000000 的整数（P98 起收紧；`0`/负数/`abc`/超大值 → 错误退出 1），默认 20；其余查询也会解析该参数，非法值同样报错 |
 
 只使用 Python 标准库 `sqlite3`，全程 `:memory:`，**不写仓库文件**、不连 MySQL
 （与 P92 `sqlite_sim.py` 同一离线思路；文件头注释 `:1-54`）。
@@ -284,7 +284,7 @@ python ai\code-package\tools\tree_sql_query.py --sql $sql --query kind
 python ai\code-package\tools\tree_sql_query.py --sql $sql --query zzz
 # 实测 → tree_sql_query_error: invalid --query 'zzz' (expected kind|name|path|stats|top)   (exit 1)
 python ai\code-package\tools\tree_sql_query.py --sql $sql --query top --limit abc
-# 实测 → tree_sql_query_error: invalid --limit 'abc' (expected a non-negative integer)   (exit 1)
+# 实测 → tree_sql_query_error: invalid --limit 'abc' (expected an integer in 1..1000000)   (exit 1)
 
 # 输入不是 INSERT（例如误传建表 SQL）：退出 1
 python ai\code-package\tools\tree_sql_query.py --sql "$env:TEMP\p94_bad.sql" --query stats

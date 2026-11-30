@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P97，已解冻）**：code 包 **487/487** 断言（最终阶段总结见 [64-p67-regression-11.md](64-p67-regression-11.md)）、编译 0 warning；双语言（C-like + Python 缩进）闭环；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P98，已解冻，维护期）**：code 包 **489/489** 断言（P97 487 + P98 新增 2；收尾归档见 [95-p98-archive-close.md](95-p98-archive-close.md)）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **32 条（31 supported / 0 partial / 1 planned）**；工具 **33 个 Python 工具**（+ file 包 5 个）；文档 `01`–`95`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -57,7 +57,9 @@
 | [42-p40-switch.md](42-p40-switch.md) | **P40 维护增强**：C-like `switch/case/default`（C++ 生成、Python 明确拒绝）；303/303 断言 | 看分支语句 |
 | [43-p41-regression-6.md](43-p41-regression-6.md) | **P41 第六轮回归**：P35→P41 证据表（280→303）、维护期新增、双语言能力、限制 | 看维护期基线 |
 | [44-p43-gen-style.md](44-p43-gen-style.md) | **P43 维护增强**：`gen ... [style 0|1]` 暴露 A/B 生成风格；308/308 断言 | 看生成风格 |
-| [45-p44-tokenize-stats.md](45-p44-tokenize-stats.md) | **P44 维护增强**：	okenize 分类统计（含 Python indent/dedent/newline）；314/314 断言 | 看词法统计 |
+| [45-p44-tokenize-stats.md](45-p44-tokenize-stats.md) | **P44 维护增强**：tokenize 分类统计（含 Python indent/dedent/newline）；314/314 断言 | 看词法统计 |
+| `46`–`94` | **P45–P97 维护轮**：第七–十二轮回归、优化器/opt 链路、tree/tree_find/tree_flow、批量 profile、help 数据驱动、SQL lint/schema/sqlite、tools_check/mysql_smoke、类成员与指针解析（按阶段查阅） | 看演进过程 |
+| [95-p98-archive-close.md](95-p98-archive-close.md) | **P98 收尾归档**：SQL 5 类查询覆盖（`name`/`top`）、交付清单、最终门禁、已知限制与 P99+ 路线 | 看最终交付 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
