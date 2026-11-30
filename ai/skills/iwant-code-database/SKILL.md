@@ -1,12 +1,13 @@
 ---
 name: iwant-code-database
-description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 v2/v3 表设计、可执行 DDL、code 包引擎化方案、16 语言流水线，以及 P0–P24 已落地实现（17 条命令、238/238 断言）。
+description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 v2/v3 表设计、可执行 DDL、code 包引擎化方案、16 语言流水线，以及 P0–P35 已落地实现（17 条命令、双语言 C-like+Python、280/280 断言）。
 ---
 
 # iwant code-database：`code` 库 + `src/code` 包的事实卡与行动规程
 
-> 状态：**P0–P24 已实现并验证**（2026-11-30）；code 包 **238/238** 断言、编译 0 warning；
-> file 包 60/12/39 无回归。一页入门见 `doc/code-database/DEVELOPER-GUIDE.md`。
+> 状态：**P0–P35 已实现并验证**（2026-11-30）；code 包 **280/280** 断言、编译 0 warning；
+> file 包 60/12/39 无回归；双语言：C-like（cpp）+ Python 缩进语法。
+> 一页入门见 `doc/code-database/DEVELOPER-GUIDE.md`。
 
 ## 何时用我
 
@@ -27,7 +28,8 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
 | v2 设计 | 33 表 / 16 语言 / 10 词法类 / 24 IR op / 15 动作 | `doc/code-database/02-database-design.md` |
 | DDL | MySQL 8.0，可直接执行 + 种子 | `doc/code-database/code_v2.sql` |
 | 迁移 | 旧表改名 `legacy_*` + 视图，幂等 | `doc/code-database/code_v2_migrate.sql` |
-| 当前实现 | `src/code` 30 文件 / 16 worker；`Ccode` 17 条命令；`CcodeProc` 无 shell 进程；六阶段 trace；自举 B1/B3/B4 可行性；修复环 | `src/code/` |
+| 当前实现 | `src/code` 30 文件 / 16 worker；`Ccode` 17 条命令；`CcodeProc` 无 shell 进程；六阶段 trace；自举 B1/B3/B4 可行性；修复环；**双语言（C-like + Python 缩进）** | `src/code/` |
+| 双语言能力 | C-like：声明/表达式/if/while/for/do-while/break-continue/函数/调用/数组/下标/左值赋值/return；Python：def+参数/调用/if/elif/else/while/for-in/return/赋值/pass，含 `check/gen py/verify py` | `capability.json` |
 | 知识格式 | `.kdb` 文本 ↔ JSON ↔ SQL（离线互转 + 往返校验） | `src/code/code_store.*`、`tools/kdb_sql_sync.py` |
 | 验证壳 | `build.ps1` / `smoke.ps1`（238）/ `build_gen.ps1` / stub | `ai/code-package/validation/` |
 
@@ -41,7 +43,8 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
    SQL 由 `kdb_sql_sync.py` 生成/解析并在任意 MySQL 8 执行。
 6. **跑流水线**：`code lang/tokenize/parse/store/check/ir/gen/verify/debug/selfhost/repair/actiongen/scan`；
    另有旧 `code <src_path> <pack> <action>` 生成行为保持兼容。
-7. **验收**：编译 0 warning；`smoke.ps1` 238/238；`build_gen.ps1` 生成表变体；旧 `code` 生成行为不回归。
+   Python 源支持 `parse/check/gen py/verify py`；`gen cpp` 对 Python 源明确报错（不做伪跨语言翻译）。
+7. **验收**：编译 0 warning；`smoke.ps1` 280/280；`build_gen.ps1` 生成表变体；旧 `code` 生成行为不回归。
 
 ## 硬规则（源自 AGENTS.md 与本次审计）
 
@@ -59,11 +62,13 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
 # C++ 侧（无需 MSVC，Zig clang；0 warning）
 powershell -File ai/code-package/validation/build.ps1
 powershell -File ai/code-package/validation/build_gen.ps1   # 生成动作表变体
-powershell -File ai/code-package/validation/smoke.ps1       # code-cli: pass=238 fail=0
+powershell -File ai/code-package/validation/smoke.ps1       # code-cli: pass=280 fail=0
 
-# 知识/工具
+# 知识/工具/质量门禁
 python ai/code-package/tools/test_kdb_sql_sync.py           # 7/7 OK
 python ai/code-package/tools/action_diff.py                 # actions=16/16/16
+python ai/code-package/tools/capability_check.py            # total=17 supported=15 planned=2
+python ai/code-package/tools/doc_links_check.py             # doc_links=ok
 python ai/file-class/tools/file_action_check.py             # errors=0
 python ai/file-class/tools/kb_check.py check                # errors=0
 python ai/file-class/tools/command_catalog.py check         # errors=0
@@ -96,6 +101,9 @@ Python 目前支持知识/词法/扫描（缩进语法未解析）。
 | 新语言/关键字 | 加关键字必须同步 `cpp.kdb` 与 smoke/单测的关键字计数断言 |
 | for 的 step | `i = i + 1` 必须按 lvalue 解析（prec 3 + 识别 `=`），否则被当成二元 `=` |
 | Python 生成 | 内联语句（for init）要去掉 C 类型；缩进语法未支持 |
+| Python 缩进解析 | NEWLINE 不能被"跳过噪声"吞掉；`parser.knowledge` 必须与 lexer 同步，否则按 C-like 解析 |
+| Python 能力边界 | 行内 suite（`if x: pass`）、多行括号表达式、类/异常/lambda/f-string 未支持；`gen cpp` 明确拒绝 |
+| 能力矩阵 | 新增构造必须同步 `capability.json` 的 sample+smoke 标签，否则 `capability_check.py` 失败 |
 | 生成表切换 | `-DCODE_ACTION_USE_GEN=1` + `gen_table/` 仅在 `build_gen.ps1` 使用，默认仍手写表 |
 
 ## 文件坐标

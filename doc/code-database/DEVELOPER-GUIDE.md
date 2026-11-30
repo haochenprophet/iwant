@@ -78,6 +78,9 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | `scan` | `scan <dir> <cpp\|py> [list]` | `scan_files/tokens/lines/errors` + 清单 |
 | legacy | `code <src_path> <pack> <action>` | 原生成器行为不变 |
 
+> Python 源（`py.kdb`）：`parse/check/gen py/verify py` 可用；`gen cpp` 对 Python 源明确报错。
+> 语言子集与边界以 `ai/code-package/validation/capability.json` 为准（15 supported / 2 planned）。
+
 ---
 
 ## 4. 知识格式
@@ -165,6 +168,8 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | `21`–`23` | P16–P18 | JSON 存储、三格式一致、第二轮回归 |
 | `24`–`26` | P19–P22 | 开发者手册、Python 知识、左值赋值、for 循环 |
 | `27`–`28` | P23–P24 | 最终回归发布、break/continue（**238**） |
+| `29`–`33` | P25–P30 | 文档/技能卡、do-while、能力矩阵、Python 缩进设计（254） |
+| `34`–`38` | P31–P35 | Python 缩进词法/解析/闭环、第五轮回归（**280**） |
 
 ---
 
