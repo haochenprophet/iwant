@@ -33,6 +33,14 @@ int CcodeScan::my_init(void *p)
 	this->bytes = 0;
 	this->parse_errors = 0;
 	this->failed_files = 0;
+	this->keywords = 0;
+	this->identifiers = 0;
+	this->numbers = 0;
+	this->strings = 0;
+	this->operators = 0;
+	this->puncts = 0;
+	this->comments = 0;
+	this->token_errors = 0;
 	return 0;
 }
 
@@ -93,6 +101,24 @@ int CcodeScan::scan_file(const std::string &path, std::ofstream *list)
 	this->lines += file_lines;
 	this->bytes += file_bytes;
 	this->parse_errors += errs;
+	{
+		size_t ti;
+		for (ti = 0; ti < toks.size(); ++ti)
+		{
+			switch (toks[ti].kind)
+			{
+			case code_keyword: ++this->keywords; break;
+			case code_identifier: ++this->identifiers; break;
+			case code_number: ++this->numbers; break;
+			case code_string: ++this->strings; break;
+			case code_operator: ++this->operators; break;
+			case code_punct: ++this->puncts; break;
+			case code_comment: ++this->comments; break;
+			case code_error: ++this->token_errors; break;
+			default: break;
+			}
+		}
+	}
 	if (list)
 		(*list) << "file=" << path << " lines=" << file_lines << " bytes=" << file_bytes
 			<< " tokens=" << toks.size() << " errors=" << errs << "\n";
@@ -184,6 +210,14 @@ int CcodeScan::scan_dir(char *dir, char *lang, char *list_out)
 	this->bytes = 0;
 	this->parse_errors = 0;
 	this->failed_files = 0;
+	this->keywords = 0;
+	this->identifiers = 0;
+	this->numbers = 0;
+	this->strings = 0;
+	this->operators = 0;
+	this->puncts = 0;
+	this->comments = 0;
+	this->token_errors = 0;
 	if (nullptr != list_out && '\0' != list_out[0])
 	{
 		list.open(list_out);
@@ -207,9 +241,12 @@ int CcodeScan::scan_dir(char *dir, char *lang, char *list_out)
 int CcodeScan::run_stats()
 {
 	printf("scan_language=%s scan_files=%d scan_tokens=%lld scan_lines=%lld scan_bytes=%lld "
-		"scan_errors=%d list=%s\n",
+		"scan_errors=%d scan_keywords=%lld scan_identifiers=%lld scan_numbers=%lld scan_strings=%lld "
+		"scan_operators=%lld scan_puncts=%lld scan_comments=%lld scan_token_errors=%lld list=%s\n",
 		this->language.c_str(), this->files, this->tokens, this->lines, this->bytes,
-		this->parse_errors, this->list_path.empty() ? "" : this->list_path.c_str());
+		this->parse_errors, this->keywords, this->identifiers, this->numbers, this->strings,
+		this->operators, this->puncts, this->comments, this->token_errors,
+		this->list_path.empty() ? "" : this->list_path.c_str());
 	return 0;
 }
 

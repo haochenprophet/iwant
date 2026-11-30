@@ -21,6 +21,14 @@ namespace n_code_scan {
 		long long tokens;
 		long long lines;
 		long long bytes;
+		long long keywords;
+		long long identifiers;
+		long long numbers;
+		long long strings;
+		long long operators;
+		long long puncts;
+		long long comments;
+		long long token_errors;
 		int parse_errors;
 		int failed_files;
 	public:

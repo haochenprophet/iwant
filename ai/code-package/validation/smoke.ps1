@@ -364,6 +364,9 @@ $scanList = Join-Path $env:TEMP ('scan_list_' + [guid]::NewGuid().ToString('N').
 $r = Run @('scan', $scanDir, 'cpp', $scanList)
 Check 'scan exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
 Check 'scan files=3' ($r.Out -match 'scan_files=3') $r.Out
+Check 'scan keywords counted' ($r.Out -match 'scan_keywords=[1-9]') $r.Out
+Check 'scan identifiers counted' ($r.Out -match 'scan_identifiers=[1-9]') $r.Out
+Check 'scan numbers counted' ($r.Out -match 'scan_numbers=[1-9]') $r.Out
 Check 'scan errors detected' ($r.Out -match 'scan_errors=[1-9]') $r.Out
 Check 'scan list written' (Test-Path $scanList) $scanList
 if (Test-Path $scanList) {
