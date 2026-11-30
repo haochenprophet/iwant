@@ -1180,6 +1180,19 @@ Remove-Item $tbDir, $tbEmpty -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $tbSql -Force -ErrorAction SilentlyContinue
 & python (Join-Path $repoRoot 'ai\code-package\tools\sql_lint.py') 2>&1 | Out-Null
 Check 'sql lint ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+& python (Join-Path $repoRoot 'ai\code-package\tools\sql_schema_check.py') 2>&1 | Out-Null
+Check 'sql schema check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+$simJson = Join-Path $env:TEMP ('sim_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$r = Run @('tree', $treeCpp, $kdb, 'cpp', $simJson)
+$simTreeSql = Join-Path $env:TEMP ('simtree_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+& python (Join-Path $repoRoot 'ai\code-package\tools\tree_import.py') --json $simJson --file 'samples/tree_sample.cpp' --sql $simTreeSql 2>&1 | Out-Null
+$out = & python (Join-Path $repoRoot 'ai\code-package\tools\sqlite_sim.py') --sql $simTreeSql 2>&1 | Out-String
+Check 'sqlite sim tree import' ($LASTEXITCODE -eq 0 -and $out -match 'sqlite_sim=ok .*rows=9') $out
+$simOptSql = Join-Path $env:TEMP ('simopt_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+& python (Join-Path $repoRoot 'ai\code-package\tools\opt_stats_import.py') --cli $exe --src (Join-Path $here 'samples\optimize.cpp') --kdb $kdb --source optimize.cpp --sql $simOptSql 2>&1 | Out-Null
+$out = & python (Join-Path $repoRoot 'ai\code-package\tools\sqlite_sim.py') --sql $simOptSql 2>&1 | Out-String
+Check 'sqlite sim opt run' ($LASTEXITCODE -eq 0 -and $out -match 'sqlite_sim=ok .*rows=1') $out
+Remove-Item $simJson, $simTreeSql, $simOptSql -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
