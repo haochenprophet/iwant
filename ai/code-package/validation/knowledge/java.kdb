@@ -1,0 +1,48 @@
+# Java 17 knowledge subset for code tree / tokenizer
+language java
+version java17
+keyword class
+keyword interface
+keyword enum
+keyword record
+keyword extends
+keyword implements
+keyword public
+keyword private
+keyword protected
+keyword static
+keyword final
+keyword abstract
+keyword new
+keyword return
+keyword if
+keyword else
+keyword for
+keyword while
+keyword do
+keyword switch
+keyword case
+keyword try
+keyword catch
+keyword finally
+keyword void
+keyword int
+keyword char
+keyword long
+keyword short
+keyword double
+keyword float
+keyword boolean
+keyword byte
+operator = 2 right
+operator + 12 left
+operator - 12 left
+operator * 13 left
+operator / 13 left
+operator % 13 left
+operator < 9 left
+operator > 9 left
+operator <= 9 left
+operator >= 9 left
+operator == 8 left
+operator != 8 left

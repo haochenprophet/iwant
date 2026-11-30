@@ -1,0 +1,47 @@
+# PHP 8 knowledge subset for code tree / tokenizer
+language php
+version php8
+keyword class
+keyword interface
+keyword trait
+keyword enum
+keyword function
+keyword public
+keyword private
+keyword protected
+keyword static
+keyword final
+keyword abstract
+keyword extends
+keyword implements
+keyword new
+keyword return
+keyword if
+keyword else
+keyword elseif
+keyword for
+keyword foreach
+keyword while
+keyword do
+keyword switch
+keyword case
+keyword try
+keyword catch
+keyword finally
+keyword echo
+keyword require
+keyword include
+keyword namespace
+keyword use
+operator = 2 right
+operator + 12 left
+operator - 12 left
+operator * 13 left
+operator / 13 left
+operator % 13 left
+operator < 9 left
+operator > 9 left
+operator <= 9 left
+operator >= 9 left
+operator == 8 left
+operator != 8 left

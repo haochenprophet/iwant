@@ -262,7 +262,7 @@ $actFile = Join-Path $here 'actions.kdb'
 $actDir = Join-Path $env:TEMP ('actiongen_' + [guid]::NewGuid().ToString('N').Substring(0,6))
 $r = Run @('actiongen', $actFile, $actDir)
 Check 'actiongen exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
-Check 'actiongen 17 actions' ($r.Out -match 'actiongen_actions=17') $r.Out
+Check 'actiongen 18 actions' ($r.Out -match 'actiongen_actions=18') $r.Out
 Check 'actiongen generated=3' ($r.Out -match 'generated=3') $r.Out
 Check 'actiongen compiled ok' ($r.Out -match 'actiongen_compiled=ok') $r.Out
 $actH = Join-Path $actDir 'code_action_gen.h'
@@ -869,6 +869,27 @@ $profileText = Get-Content $profileSql -Raw
 Check 'package profile rows' (($profileText | Select-String -Pattern "\('" -AllMatches).Matches.Count -ge 100) 'row count'
 Check 'package profile content' ($profileText -match "'math'" -and $profileText -match "'code'") 'missing package'
 Remove-Item $profileSql -Force -ErrorAction SilentlyContinue
+$treeCpp = Join-Path $here 'samples\tree_sample.cpp'
+$treeJson = Join-Path $env:TEMP ('tree_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$r = Run @('tree', $treeCpp, $kdb, 'cpp', $treeJson)
+Check 'tree cpp exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'tree cpp stats' ($r.Out -match 'tree_language=cpp .*tree_classes=1 .*tree_functions=1 .*tree_variables=3 .*tree_parameters=2') $r.Out
+Check 'tree cpp class node' ($r.Out -match 'Class Demo') $r.Out
+Check 'tree cpp function node' ($r.Out -match 'Function add') $r.Out
+Check 'tree cpp json file' (Test-Path $treeJson) $treeJson
+& python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); assert d['language']=='cpp' and len(d['nodes'])>=8" $treeJson 2>&1 | Out-Null
+Check 'tree cpp json valid' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+Remove-Item $treeJson -Force -ErrorAction SilentlyContinue
+
+$r = Run @('tree', (Join-Path $here 'samples\tree_sample.java'), (Join-Path $here 'knowledge\java.kdb'))
+Check 'tree java stats' ($r.Code -eq 0 -and $r.Out -match 'tree_language=java .*tree_classes=1 .*tree_functions=1 .*tree_parameters=2') "$($r.Code) $($r.Out)"
+$r = Run @('tree', (Join-Path $here 'samples\tree_sample.php'), (Join-Path $here 'knowledge\php.kdb'))
+Check 'tree php stats' ($r.Code -eq 0 -and $r.Out -match 'tree_language=php .*tree_classes=1 .*tree_functions=1 .*tree_variables=2 .*tree_parameters=2') "$($r.Code) $($r.Out)"
+Check 'tree php dollar vars' ($r.Out -match 'Variable \$count' -and $r.Out -match 'Variable \$sum') $r.Out
+$r = Run @('tree', (Join-Path $here 'samples\tree_sample.py'), (Join-Path $here 'knowledge\py.kdb'))
+Check 'tree python stats' ($r.Code -eq 0 -and $r.Out -match 'tree_language=python .*tree_classes=1 .*tree_functions=1 .*tree_variables=2 .*tree_parameters=3') "$($r.Code) $($r.Out)"
+$r = Run @('tree', (Join-Path $here 'samples\no_such_tree.cpp'), $kdb)
+Check 'tree missing file fails' ($r.Code -ne 0 -and $r.Out -match 'can not open') "$($r.Code) $($r.Out)"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

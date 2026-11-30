@@ -22,6 +22,7 @@ Action code_action[] = {
 #define CODE_ACTIONGEN_HELP "actiongen <actions.kdb> <out_dir>"
 #define CODE_SCAN_HELP "scan <dir> <cpp|py> [list_out]"
 #define CODE_OPT_HELP "opt <source_file> <knowledge.kdb> [cpp|py] [out_file]"
+#define CODE_TREE_HELP "tree <source_file> <knowledge.kdb> [language] [json_out]"
 
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::lang , EatcionRelation::equal , nullptr ,(char *)"lang",(char *)CODE_LANG_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::tokenize , EatcionRelation::equal , nullptr ,(char *)"tokenize",(char *)CODE_TOKENIZE_HELP },
@@ -37,6 +38,7 @@ Action code_action[] = {
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::actiongen , EatcionRelation::equal , nullptr ,(char *)"actiongen",(char *)CODE_ACTIONGEN_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::scan , EatcionRelation::equal , nullptr ,(char *)"scan",(char *)CODE_SCAN_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::opt , EatcionRelation::equal , nullptr ,(char *)"opt",(char *)CODE_OPT_HELP },
+	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::tree , EatcionRelation::equal , nullptr ,(char *)"tree",(char *)CODE_TREE_HELP },
 
 	//end:0 is the table end anchor
 	{ 0,0,EatcionRelation::none,nullptr,nullptr,nullptr },

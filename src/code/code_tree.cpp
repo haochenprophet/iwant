@@ -1,10 +1,10 @@
 #include "code_tree.h"
-int Ccode_tree::my_init(void *p)
-{
-	this->name = "Ccode_tree";
-	this->alias = "code_tree";
-	return 0;
-}
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cctype>
+#include <fstream>
+#include <string>
 
 Ccode_tree::Ccode_tree()
 {
@@ -13,7 +13,693 @@ Ccode_tree::Ccode_tree()
 
 Ccode_tree::~Ccode_tree()
 {
+}
 
+int Ccode_tree::my_init(void *p)
+{
+	this->name = "Ccode_tree";
+	this->alias = "code_tree";
+	this->language = "cpp";
+	this->items.clear();
+	return 0;
+}
+
+bool Ccode_tree::is_word(const CodeToken &t, const char *word)
+{
+	return 0 == t.text.compare(word);
+}
+
+bool Ccode_tree::in_list(const std::string &s, const std::vector<std::string> &list)
+{
+	size_t i;
+
+	for (i = 0; i < list.size(); ++i) if (0 == s.compare(list[i])) return true;
+	return false;
+}
+
+bool Ccode_tree::is_type(const CodeToken &t, CodeLangProfile &p)
+{
+	if (this->in_list(t.text, p.type_words)) return true;
+	if (t.kind == code_identifier)
+	{
+		unsigned char c = (unsigned char)t.text[0];
+		if (c >= 'A' && c <= 'Z') return true;//Java/Go style type names
+	}
+	return false;
+}
+
+int Ccode_tree::add_item(int parent, const char *kind, const std::string &name, const std::string &type,
+	const std::string &value, int line, int col)
+{
+	CodeTreeItem item;
+
+	item.kind = kind;
+	item.name = name;
+	item.type = type;
+	item.value = value;
+	item.line = line;
+	item.col = col;
+	item.parent = parent;
+	item.depth = (parent >= 0 && parent < (int)this->items.size()) ? this->items[parent].depth + 1 : 0;
+	this->items.push_back(item);
+	{
+		int index = (int)this->items.size() - 1;
+		if (parent >= 0 && parent < (int)this->items.size()) this->items[parent].kids.push_back(index);
+		return index;
+	}
+}
+
+std::string Ccode_tree::detect_lang(const std::string &path, const std::string &lang)
+{
+	if (!lang.empty()) return lang;
+	size_t dot = path.find_last_of('.');
+	std::string ext = (dot == std::string::npos) ? "" : path.substr(dot);
+	if (ext == ".py") return "python";
+	if (ext == ".java") return "java";
+	if (ext == ".php") return "php";
+	if (ext == ".js") return "javascript";
+	if (ext == ".ts") return "typescript";
+	if (ext == ".go") return "go";
+	if (ext == ".rs") return "rust";
+	if (ext == ".cs") return "csharp";
+	if (ext == ".c" || ext == ".h" || ext == ".cpp" || ext == ".hpp" || ext == ".cc") return "cpp";
+	return "cpp";
+}
+
+int Ccode_tree::make_profile(const std::string &lang, CodeLangProfile &p)
+{
+	std::string l = lang;
+	size_t i;
+	for (i = 0; i < l.size(); ++i) l[i] = (char)tolower((unsigned char)l[i]);
+	p = CodeLangProfile();
+	p.lang = l;
+	p.indent_family = 0;
+	if (l == "python" || l == "py")
+	{
+		p.indent_family = 1;
+		p.class_words.push_back("class");
+		p.control_words.push_back("if");
+		p.control_words.push_back("elif");
+		p.control_words.push_back("else");
+		p.control_words.push_back("for");
+		p.control_words.push_back("while");
+		p.control_words.push_back("try");
+		p.control_words.push_back("except");
+		p.control_words.push_back("finally");
+		p.control_words.push_back("with");
+		return 0;
+	}
+	if (l == "java")
+	{
+		const char *cw[] = { "class", "interface", "enum", "record", nullptr };
+		const char *tw[] = { "int", "char", "float", "double", "long", "short", "boolean", "void", "byte",
+			"String", "Integer", "Double", "Float", "Object", "List", "Map", nullptr };
+		const char *ct[] = { "if", "else", "for", "while", "do", "switch", "case", "try", "catch", "finally", nullptr };
+		const char *mw[] = { "public", "private", "protected", "static", "final", "abstract", "synchronized",
+			"native", "transient", "volatile", "default", nullptr };
+		for (i = 0; cw[i]; ++i) p.class_words.push_back(cw[i]);
+		for (i = 0; tw[i]; ++i) p.type_words.push_back(tw[i]);
+		for (i = 0; ct[i]; ++i) p.control_words.push_back(ct[i]);
+		for (i = 0; mw[i]; ++i) p.modifier_words.push_back(mw[i]);
+		return 0;
+	}
+	if (l == "php")
+	{
+		const char *cw[] = { "class", "interface", "trait", "enum", nullptr };
+		const char *tw[] = { "int", "float", "string", "bool", "array", "void", "mixed", "callable",
+			"iterable", "object", "null", nullptr };
+		const char *ct[] = { "if", "else", "elseif", "for", "foreach", "while", "do", "switch", "case",
+			"try", "catch", "finally", nullptr };
+		const char *mw[] = { "public", "private", "protected", "static", "final", "abstract", "readonly", nullptr };
+		for (i = 0; cw[i]; ++i) p.class_words.push_back(cw[i]);
+		for (i = 0; tw[i]; ++i) p.type_words.push_back(tw[i]);
+		for (i = 0; ct[i]; ++i) p.control_words.push_back(ct[i]);
+		for (i = 0; mw[i]; ++i) p.modifier_words.push_back(mw[i]);
+		return 0;
+	}
+	if (l == "javascript" || l == "js" || l == "typescript" || l == "ts")
+	{
+		const char *cw[] = { "class", nullptr };
+		const char *tw[] = { "let", "const", "var", "function", nullptr };
+		const char *ct[] = { "if", "else", "for", "while", "do", "switch", "case", "try", "catch", "finally", nullptr };
+		const char *mw[] = { "async", "export", "default", "static", "public", "private", nullptr };
+		for (i = 0; cw[i]; ++i) p.class_words.push_back(cw[i]);
+		for (i = 0; tw[i]; ++i) p.type_words.push_back(tw[i]);
+		for (i = 0; ct[i]; ++i) p.control_words.push_back(ct[i]);
+		for (i = 0; mw[i]; ++i) p.modifier_words.push_back(mw[i]);
+		return 0;
+	}
+	if (l == "go")
+	{
+		const char *cw[] = { "type", "struct", "interface", nullptr };
+		const char *tw[] = { "int", "int32", "int64", "uint", "string", "bool", "float32", "float64",
+			"byte", "rune", "error", "var", "const", nullptr };
+		const char *ct[] = { "if", "else", "for", "switch", "case", "select", "defer", "go", nullptr };
+		for (i = 0; cw[i]; ++i) p.class_words.push_back(cw[i]);
+		for (i = 0; tw[i]; ++i) p.type_words.push_back(tw[i]);
+		for (i = 0; ct[i]; ++i) p.control_words.push_back(ct[i]);
+		return 0;
+	}
+	if (l == "rust" || l == "rs")
+	{
+		const char *cw[] = { "struct", "enum", "trait", "impl", "mod", nullptr };
+		const char *tw[] = { "let", "const", "static", "i8", "i16", "i32", "i64", "u8", "u16", "u32",
+			"u64", "f32", "f64", "bool", "String", "usize", "fn", nullptr };
+		const char *ct[] = { "if", "else", "for", "while", "loop", "match", "try", nullptr };
+		const char *mw[] = { "pub", "async", "unsafe", "extern", "mut", "ref", nullptr };
+		for (i = 0; cw[i]; ++i) p.class_words.push_back(cw[i]);
+		for (i = 0; tw[i]; ++i) p.type_words.push_back(tw[i]);
+		for (i = 0; ct[i]; ++i) p.control_words.push_back(ct[i]);
+		for (i = 0; mw[i]; ++i) p.modifier_words.push_back(mw[i]);
+		return 0;
+	}
+	if (l == "csharp" || l == "cs")
+	{
+		const char *cw[] = { "class", "struct", "interface", "enum", "namespace", nullptr };
+		const char *tw[] = { "int", "char", "float", "double", "long", "short", "bool", "void", "byte",
+			"string", "var", "object", nullptr };
+		const char *ct[] = { "if", "else", "for", "foreach", "while", "do", "switch", "case", "try", "catch", "finally", nullptr };
+		const char *mw[] = { "public", "private", "protected", "internal", "static", "readonly", "override",
+			"virtual", "abstract", "sealed", "async", nullptr };
+		for (i = 0; cw[i]; ++i) p.class_words.push_back(cw[i]);
+		for (i = 0; tw[i]; ++i) p.type_words.push_back(tw[i]);
+		for (i = 0; ct[i]; ++i) p.control_words.push_back(ct[i]);
+		for (i = 0; mw[i]; ++i) p.modifier_words.push_back(mw[i]);
+		return 0;
+	}
+	//cpp/c-like default
+	{
+		const char *cw[] = { "class", "struct", "union", "enum", "namespace", nullptr };
+		const char *tw[] = { "int", "char", "float", "double", "long", "short", "bool", "void", "unsigned",
+			"signed", "size_t", "string", "auto", "wchar_t", nullptr };
+		const char *ct[] = { "if", "else", "for", "while", "do", "switch", "case", "try", "catch", nullptr };
+		const char *mw[] = { "static", "inline", "virtual", "extern", "const", "volatile", "constexpr",
+			"explicit", "public", "private", "protected", "override", "friend", "typedef", "using",
+			"template", "typename", nullptr };
+		for (i = 0; cw[i]; ++i) p.class_words.push_back(cw[i]);
+		for (i = 0; tw[i]; ++i) p.type_words.push_back(tw[i]);
+		for (i = 0; ct[i]; ++i) p.control_words.push_back(ct[i]);
+		for (i = 0; mw[i]; ++i) p.modifier_words.push_back(mw[i]);
+	}
+	return 0;
+}
+
+int Ccode_tree::parse_params(int fn, std::vector<CodeToken> &toks, size_t open_paren, CodeLangProfile &p)
+{
+	size_t i = open_paren + 1;
+	int depth = 0;
+	std::string last_type;
+
+	while (i < toks.size())
+	{
+		CodeToken &t = toks[i];
+		if (t.kind == code_punct && 0 == t.text.compare("(")) ++depth;
+		else if (t.kind == code_punct && 0 == t.text.compare(")"))
+		{
+			if (0 == depth) return (int)i + 1;
+			--depth;
+		}
+		else if (t.kind == code_punct && 0 == t.text.compare(",") && 0 == depth)
+		{
+			last_type.clear();
+		}
+		else if (t.kind == code_punct && 0 == t.text.compare("$") && 0 == depth &&
+			i + 1 < toks.size() && toks[i + 1].kind == code_identifier)
+		{
+			this->add_item(fn, "Parameter", "$" + toks[i + 1].text, last_type, "", t.line, t.col);
+			++i;
+		}
+		else if (t.kind == code_identifier && 0 == depth)
+		{
+			if (i + 1 < toks.size() && toks[i + 1].kind == code_identifier)
+			{
+				this->add_item(fn, "Parameter", toks[i + 1].text, t.text, "", t.line, t.col);
+				last_type = t.text;
+				++i;
+			}
+			else if (i + 1 < toks.size() && toks[i + 1].kind == code_punct &&
+				(0 == toks[i + 1].text.compare(",") || 0 == toks[i + 1].text.compare(")")))
+			{
+				this->add_item(fn, "Parameter", t.text, last_type, "", t.line, t.col);
+			}
+		}
+		++i;
+	}
+	return (int)toks.size();
+}
+
+void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
+{
+	std::vector<int> scope;
+	size_t i;
+
+	scope.push_back(0);
+	{
+		int pending = -1;
+		for (i = 0; i < toks.size(); ++i)
+		{
+			CodeToken &t = toks[i];
+			size_t j;
+			if (t.kind == code_comment)
+			{
+				this->add_item(scope.back(), "Comment", "", "", t.text, t.line, t.col);
+				continue;
+			}
+			if (t.kind == code_punct && 0 == t.text.compare("{"))
+			{
+				if (pending >= 0) { scope.push_back(pending); pending = -1; }
+				continue;
+			}
+			if (t.kind == code_punct && 0 == t.text.compare("}"))
+			{
+				if (scope.size() > 1) scope.pop_back();
+				pending = -1;
+				continue;
+			}
+			if (t.kind == code_punct && 0 == t.text.compare(";"))
+			{
+				pending = -1;
+				continue;
+			}
+			if (t.kind == code_punct && 0 == t.text.compare("$") && i + 1 < toks.size() &&
+				toks[i + 1].kind == code_identifier)
+			{
+				bool declaration = false;
+				if (i > 0)
+				{
+					CodeToken &prev = toks[i - 1];
+					if (prev.kind == code_punct && (0 == prev.text.compare(";") ||
+						0 == prev.text.compare("{") || 0 == prev.text.compare("}"))) declaration = true;
+					if (this->in_list(prev.text, p.modifier_words)) declaration = true;
+				}
+				if (i + 2 < toks.size() && toks[i + 2].kind == code_punct &&
+					0 == toks[i + 2].text.compare("=")) declaration = true;
+				if (declaration)
+					this->add_item(scope.back(), "Variable", "$" + toks[i + 1].text, "", "", t.line, t.col);
+				++i;
+				continue;
+			}
+			//skip modifiers (public/private/static/...) to find the real construct
+			j = i;
+			while (j < toks.size() && this->in_list(toks[j].text, p.modifier_words)) ++j;
+			//class/struct/interface/enum/namespace ...
+			if (j < toks.size() && this->in_list(toks[j].text, p.class_words) &&
+				(toks[j].kind == code_keyword || toks[j].kind == code_identifier))
+			{
+				size_t cj = j + 1;
+				while (cj < toks.size() && toks[cj].kind == code_comment) ++cj;
+				if (cj < toks.size() && toks[cj].kind == code_identifier)
+				{
+					std::string kind = "Class";
+					if (0 == toks[j].text.compare("struct")) kind = "Struct";
+					else if (0 == toks[j].text.compare("interface")) kind = "Interface";
+					else if (0 == toks[j].text.compare("enum")) kind = "Enum";
+					else if (0 == toks[j].text.compare("namespace")) kind = "Namespace";
+					else if (0 == toks[j].text.compare("trait")) kind = "Trait";
+					else if (0 == toks[j].text.compare("impl")) kind = "Impl";
+					else if (0 == toks[j].text.compare("type")) kind = "Type";
+					int idx = this->add_item(scope.back(), kind.c_str(), toks[cj].text, toks[j].text, "", toks[j].line, toks[j].col);
+					pending = idx;
+					i = cj;
+					continue;
+				}
+				continue;
+			}
+			//function keyword: function/def/func/fn
+			if (j < toks.size() && (this->is_word(toks[j], "function") || this->is_word(toks[j], "func") ||
+				this->is_word(toks[j], "fn") || this->is_word(toks[j], "def")) &&
+				(toks[j].kind == code_keyword || toks[j].kind == code_identifier))
+			{
+				size_t fj = j + 1;
+				while (fj < toks.size() && toks[fj].kind == code_comment) ++fj;
+				if (fj < toks.size() && toks[fj].kind == code_identifier)
+				{
+					int fn = this->add_item(scope.back(), "Function", toks[fj].text, toks[j].text, "", toks[j].line, toks[j].col);
+					size_t k = fj + 1;
+					while (k < toks.size() && toks[k].kind == code_comment) ++k;
+					if (k < toks.size() && toks[k].kind == code_punct && 0 == toks[k].text.compare("("))
+						k = (size_t)this->parse_params(fn, toks, k, p);
+					pending = fn;
+					i = (k > 0) ? k - 1 : fj;
+					continue;
+				}
+				continue;
+			}
+			//skip modifiers already done: j is the declaration start
+			if (j < toks.size() && j + 1 < toks.size() &&
+				(this->is_type(toks[j], p) || toks[j].kind == code_identifier) &&
+				toks[j + 1].kind == code_identifier)
+			{
+				CodeToken &type = toks[j];
+				CodeToken &name = toks[j + 1];
+				size_t k = j + 2;
+				while (k < toks.size() && toks[k].kind == code_comment) ++k;
+				if (k < toks.size() && toks[k].kind == code_punct && 0 == toks[k].text.compare("("))
+				{
+					int fn = this->add_item(scope.back(), "Function", name.text, type.text, "", name.line, name.col);
+					k = (size_t)this->parse_params(fn, toks, k, p);
+					pending = fn;
+					i = (k > 0) ? k - 1 : j + 1;
+					continue;
+				}
+				{
+					int vi = this->add_item(scope.back(), "Variable", name.text, type.text, "", name.line, name.col);
+					size_t m = j + 2;
+					std::string val;
+					while (m < toks.size() && !(toks[m].kind == code_punct && 0 == toks[m].text.compare(";")))
+					{
+						if (toks[m].kind == code_punct && 0 == toks[m].text.compare("="))
+						{
+							++m;
+							while (m < toks.size() && !(toks[m].kind == code_punct && 0 == toks[m].text.compare(";")))
+							{
+								if (!val.empty()) val += " ";
+								val += toks[m].text;
+								if (val.size() > 60) break;
+								++m;
+							}
+							break;
+						}
+						++m;
+					}
+					if (!val.empty()) this->items[vi].value = val;
+					i = k - 1;
+					continue;
+				}
+			}
+			//control statements
+			if (this->in_list(t.text, p.control_words))
+			{
+				int ci = this->add_item(scope.back(), "Control", t.text, "", "", t.line, t.col);
+				pending = ci;
+				continue;
+			}
+			//imports
+			if (this->is_word(t, "import") || this->is_word(t, "include") || this->is_word(t, "require"))
+			{
+				if (i + 1 < toks.size())
+					this->add_item(scope.back(), "Import", toks[i + 1].text, t.text, "", t.line, t.col);
+				continue;
+			}
+		}
+	}
+}
+
+int Ccode_tree::parse_py_params(int fn, std::vector<CodeToken> &toks, size_t open_paren)
+{
+	size_t i = open_paren + 1;
+
+	while (i < toks.size())
+	{
+		CodeToken &t = toks[i];
+		if (t.kind == code_punct && 0 == t.text.compare(")")) break;
+		if (t.kind == code_identifier)
+			this->add_item(fn, "Parameter", t.text, "", "", t.line, t.col);
+		++i;
+	}
+	return (int)i + 1;
+}
+
+void Ccode_tree::build_indent(std::vector<CodeToken> &toks, CodeLangProfile &p)
+{
+	std::vector<int> scope;
+	size_t i;
+	int level = 0;
+	int pending = -1;
+
+	scope.push_back(0);
+	for (i = 0; i < toks.size(); ++i)
+	{
+		CodeToken &t = toks[i];
+		if (t.kind == code_comment)
+		{
+			this->add_item(scope.back(), "Comment", "", "", t.text, t.line, t.col);
+			continue;
+		}
+		if (t.kind == code_newline) continue;
+		if (t.kind == code_indent)
+		{
+			++level;
+			if (pending >= 0) { scope.push_back(pending); pending = -1; }
+			else scope.push_back(scope.back());
+			continue;
+		}
+		if (t.kind == code_dedent)
+		{
+			if (level > 0)
+			{
+				--level;
+				if (scope.size() > 1) scope.pop_back();
+			}
+			pending = -1;
+			continue;
+		}
+		if (this->is_word(t, "class"))
+		{
+			if (i + 1 < toks.size() && toks[i + 1].kind == code_identifier)
+			{
+				pending = this->add_item(scope.back(), "Class", toks[i + 1].text, "class", "", t.line, t.col);
+				++i;
+			}
+			continue;
+		}
+		if (this->is_word(t, "def"))
+		{
+			if (i + 1 < toks.size() && toks[i + 1].kind == code_identifier)
+			{
+				int fn = this->add_item(scope.back(), "Function", toks[i + 1].text, "def", "", t.line, t.col);
+				size_t k = i + 2;
+				if (k < toks.size() && toks[k].kind == code_punct && 0 == toks[k].text.compare("("))
+					k = (size_t)this->parse_py_params(fn, toks, k);
+				pending = fn;
+				i = k - 1;
+			}
+			continue;
+		}
+		if (this->in_list(t.text, p.control_words))
+		{
+			pending = this->add_item(scope.back(), "Control", t.text, "", "", t.line, t.col);
+			continue;
+		}
+		if (this->is_word(t, "import") || this->is_word(t, "from"))
+		{
+			if (i + 1 < toks.size()) this->add_item(scope.back(), "Import", toks[i + 1].text, t.text, "", t.line, t.col);
+			continue;
+		}
+		if (t.kind == code_identifier && i + 1 < toks.size() && toks[i + 1].kind == code_operator &&
+			0 == toks[i + 1].text.compare("="))
+		{
+			int vi = this->add_item(scope.back(), "Variable", t.text, "", "", t.line, t.col);
+			size_t m = i + 2;
+			std::string val;
+			while (m < toks.size() && toks[m].kind != code_newline && toks[m].kind != code_indent &&
+				toks[m].kind != code_dedent)
+			{
+				if (!val.empty()) val += " ";
+				val += toks[m].text;
+				if (val.size() > 60) break;
+				++m;
+			}
+			if (!val.empty()) this->items[vi].value = val;
+		}
+	}
+}
+
+int Ccode_tree::build_tokens(std::vector<CodeToken> &toks, const std::string &lang)
+{
+	this->items.clear();
+	this->language = lang;
+	this->add_item(-1, "Module", "module", lang, "", 0, 0);
+	{
+		CodeLangProfile p;
+		this->make_profile(lang, p);
+		if (p.indent_family) this->build_indent(toks, p);
+		else this->build_braces(toks, p);
+	}
+	return (int)this->items.size();
+}
+
+int Ccode_tree::build_file(char *path, char *lang)
+{
+	std::vector<CodeToken> toks;
+	std::string detected;
+	int n;
+
+	if (nullptr == path) return -1;
+	detected = this->detect_lang(path, (lang && '\0' != lang[0]) ? lang : "");
+	{
+		const char *kdb = getenv("CODE_KDB");
+		if (this->s_term.empty() && kdb && '\0' != kdb[0]) this->s_term = kdb;
+		if (!this->s_term.empty()) this->lexer.knowledge.load((char *)this->s_term.c_str());
+	}
+	n = this->lexer.scan(path, toks);
+	if (n < 0) return -1;
+	this->build_tokens(toks, detected);
+	return 0;
+}
+
+int Ccode_tree::find(const char *kind, const char *name, std::vector<int> &out)
+{
+	size_t i;
+
+	out.clear();
+	for (i = 0; i < this->items.size(); ++i)
+	{
+		if (kind && 0 != this->items[i].kind.compare(kind)) continue;
+		if (name && 0 != this->items[i].name.compare(name)) continue;
+		out.push_back((int)i);
+	}
+	return (int)out.size();
+}
+
+int Ccode_tree::find_all(const char *kind, std::vector<int> &out)
+{
+	return this->find(kind, nullptr, out);
+}
+
+void Ccode_tree::traverse(std::vector<int> &order)
+{
+	std::vector<int> stack;
+
+	order.clear();
+	if (this->items.empty()) return;
+	stack.push_back(0);
+	while (!stack.empty())
+	{
+		int index = stack.back();
+		size_t k;
+		stack.pop_back();
+		order.push_back(index);
+		for (k = 0; k < this->items[(size_t)index].kids.size(); ++k)
+			stack.push_back(this->items[(size_t)index].kids[this->items[(size_t)index].kids.size() - 1 - k]);
+	}
+}
+
+int Ccode_tree::dump()
+{
+	std::vector<int> order;
+	size_t i;
+
+	this->traverse(order);
+	for (i = 0; i < order.size(); ++i)
+	{
+		CodeTreeItem &item = this->items[(size_t)order[i]];
+		int d;
+		printf("%d", order[i]);
+		for (d = 0; d < item.depth; ++d) printf("  ");
+		printf("%s", item.kind.c_str());
+		if (!item.name.empty()) printf(" %s", item.name.c_str());
+		if (!item.type.empty()) printf(" : %s", item.type.c_str());
+		if (!item.value.empty()) printf(" = %s", item.value.c_str());
+		printf(" @%d:%d\n", item.line, item.col);
+	}
+	return (int)order.size();
+}
+
+int Ccode_tree::stats()
+{
+	std::vector<int> order;
+	size_t i;
+	int classes = 0;
+	int functions = 0;
+	int variables = 0;
+	int parameters = 0;
+	int controls = 0;
+	int comments = 0;
+	int imports = 0;
+	int max_depth = 0;
+
+	this->traverse(order);
+	for (i = 0; i < order.size(); ++i)
+	{
+		CodeTreeItem &item = this->items[(size_t)order[i]];
+		if (item.depth > max_depth) max_depth = item.depth;
+		if (item.kind == "Class" || item.kind == "Struct" || item.kind == "Interface" ||
+			item.kind == "Enum" || item.kind == "Trait" || item.kind == "Impl" || item.kind == "Type" ||
+			item.kind == "Namespace") ++classes;
+		else if (item.kind == "Function") ++functions;
+		else if (item.kind == "Variable") ++variables;
+		else if (item.kind == "Parameter") ++parameters;
+		else if (item.kind == "Control") ++controls;
+		else if (item.kind == "Comment") ++comments;
+		else if (item.kind == "Import") ++imports;
+	}
+	printf("tree_language=%s tree_items=%d tree_classes=%d tree_functions=%d tree_variables=%d "
+		"tree_parameters=%d tree_controls=%d tree_comments=%d tree_imports=%d tree_max_depth=%d\n",
+		this->language.c_str(), (int)this->items.size(), classes, functions, variables, parameters,
+		controls, comments, imports, max_depth);
+	return (int)this->items.size();
+}
+
+static void json_escape(std::string &out, const std::string &in)
+{
+	size_t i;
+
+	for (i = 0; i < in.size(); ++i)
+	{
+		char c = in[i];
+		if (c == '"' || c == '\\') { out += '\\'; out += c; }
+		else if (c == '\n') out += "\\n";
+		else if (c == '\r') out += "\\r";
+		else if (c == '\t') out += "\\t";
+		else out += c;
+	}
+}
+
+std::string Ccode_tree::to_json()
+{
+	std::string out = "{\"language\":\"";
+	std::string tmp;
+	size_t i;
+
+	json_escape(out, this->language);
+	out += "\",\"nodes\":[";
+	for (i = 0; i < this->items.size(); ++i)
+	{
+		CodeTreeItem &item = this->items[i];
+		if (i) out += ",";
+		out += "{\"index\":" + std::to_string((long long)i);
+		out += ",\"kind\":\""; json_escape(out, item.kind); out += "\"";
+		out += ",\"name\":\""; json_escape(out, item.name); out += "\"";
+		out += ",\"type\":\""; json_escape(out, item.type); out += "\"";
+		out += ",\"value\":\""; json_escape(out, item.value); out += "\"";
+		out += ",\"line\":" + std::to_string((long long)item.line);
+		out += ",\"col\":" + std::to_string((long long)item.col);
+		out += ",\"depth\":" + std::to_string((long long)item.depth);
+		out += ",\"parent\":" + std::to_string((long long)item.parent);
+		out += ",\"kids\":[";
+		{
+			size_t k;
+			for (k = 0; k < item.kids.size(); ++k)
+			{
+				if (k) out += ",";
+				out += std::to_string((long long)item.kids[k]);
+			}
+		}
+		out += "]}";
+	}
+	(void)tmp;
+	out += "]}";
+	return out;
+}
+
+int Ccode_tree::export_json(char *path)
+{
+	std::string text;
+	std::ofstream out;
+
+	if (nullptr == path || '\0' == path[0]) return -1;
+	text = this->to_json();
+	out.open(path, std::ios::binary);
+	if (!out.is_open())
+	{
+		printf("Error:can not create tree json:%s\n", path);
+		return -1;
+	}
+	out << text;
+	out.close();
+	printf("tree_json=%s bytes=%u\n", path, (unsigned int)text.size());
+	return 0;
 }
 
 #ifndef CODE_TREE_TEST
@@ -21,11 +707,14 @@ Ccode_tree::~Ccode_tree()
 #endif
 
 #if CODE_TREE_TEST
-#include "all/all_h_include.h"
 int main(int argc, char *argv[])
 {
-	WHERE_I;
+	Ccode_tree tree;
 
+	if (argc < 2) return -1;
+	if (tree.build_file(argv[1], argc > 2 ? argv[2] : nullptr) < 0) return -1;
+	tree.dump();
+	tree.stats();
 	return 0;
 }
 #endif

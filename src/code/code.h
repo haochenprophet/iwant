@@ -18,6 +18,7 @@
 #include "code_actiongen.h"
 #include "code_scan.h"
 #include "code_optimize.h"
+#include "code_tree.h"
 
 #define GLOBAL_CLASS "global_class"
 #define GLOBAL_CODE "g_code" //global_code
@@ -90,6 +91,7 @@ namespace n_code {
 		int actiongen_cmd();
 		int scan_cmd();
 		int opt_cmd();
+		int tree_cmd();
 		int help(void *p = nullptr);
 	};
 }

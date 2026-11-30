@@ -1,16 +1,72 @@
 #ifndef CODE_TREE_H
 #define CODE_TREE_H
 
-#include "object/object.h"
+#include "code_lexer.h"
+#include <string>
+#include <vector>
 
 namespace n_code_tree {
-	class Ccode_tree :public Object
+
+	//One element of the unified code tree (language independent).
+	struct CodeTreeItem
 	{
+		std::string kind;   //Module/Class/Struct/Interface/Enum/Namespace/Function/Variable/Parameter/Control/Comment/Import/Block
+		std::string name;
+		std::string type;   //declared type / keyword that created the item
+		std::string value;  //signature / initializer summary
+		int line;
+		int col;
+		int depth;
+		int parent;
+		std::vector<int> kids;
+	};
+
+	//Language profile: keywords that drive tree building.
+	struct CodeLangProfile
+	{
+		std::string lang;
+		int indent_family;//1=python-like indentation, 0=brace languages
+		std::vector<std::string> class_words;
+		std::vector<std::string> type_words;
+		std::vector<std::string> control_words;
+		std::vector<std::string> modifier_words;
+	};
+
+	//Ccode_tree: build a traversable code tree (classes/functions/variables/parameters...) for
+	//C++/Java/Python/PHP and other brace/indent languages, from the shared lexer token stream.
+	class Ccode_tree : public Object
+	{
+	public:
+		CcodeKnowledge knowledge;
+		CcodeLexer lexer;
+		std::vector<CodeTreeItem> items;
+		std::string language;
 	public:
 		Ccode_tree();
 		~Ccode_tree();
-		int my_init(void *p=nullptr);
-		size_t my_size() {return sizeof(Ccode_tree); }
+		int my_init(void *p = nullptr);
+		int build_file(char *path, char *lang);
+		int build_tokens(std::vector<CodeToken> &toks, const std::string &lang);
+		int make_profile(const std::string &lang, CodeLangProfile &p);
+		std::string detect_lang(const std::string &path, const std::string &lang);
+		int add_item(int parent, const char *kind, const std::string &name, const std::string &type,
+			const std::string &value, int line, int col);
+		int find(const char *kind, const char *name, std::vector<int> &out);
+		int find_all(const char *kind, std::vector<int> &out);
+		void traverse(std::vector<int> &order);
+		int dump();
+		int stats();
+		std::string to_json();
+		int export_json(char *path);
+		size_t my_size() { return sizeof(Ccode_tree); }
+	private:
+		void build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p);
+		void build_indent(std::vector<CodeToken> &toks, CodeLangProfile &p);
+		int parse_params(int fn, std::vector<CodeToken> &toks, size_t open_paren, CodeLangProfile &p);
+		int parse_py_params(int fn, std::vector<CodeToken> &toks, size_t open_paren);
+		bool is_word(const CodeToken &t, const char *word);
+		bool in_list(const std::string &s, const std::vector<std::string> &list);
+		bool is_type(const CodeToken &t, CodeLangProfile &p);
 	};
 }
 
