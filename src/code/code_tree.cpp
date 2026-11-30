@@ -941,17 +941,70 @@ int Ccode_tree::export_json(char *path)
 	return 0;
 }
 
+int Ccode_tree::help()
+{
+	printf("Usage:code_cli.exe tree <source_file> <knowledge.kdb> [language] [json_out]\n");
+	printf("Usage:code_cli.exe tree_find <source_file> <knowledge.kdb> <kind> [name]\n");
+	printf("Build a language independent code tree; tree_find queries the tree nodes.\n");
+	printf("[arguments]\n");
+	printf("  source_file  code file to parse, e.g. samples\\tree_sample.cpp\n");
+	printf("  knowledge    lexer keyword table, e.g. knowledge\\cpp.kdb (default:CODE_KDB)\n");
+	printf("  language     override detection:cpp|java|python|php|javascript|go|rust\n");
+	printf("  json_out     optional code_tree/1 JSON output file\n");
+	printf("  kind         node kind, e.g. Class|Function|Variable|Parameter\n");
+	printf("  name         node name; exact match first, then substring (optional)\n");
+	printf("[node kinds]\n");
+	printf("  Module Class Struct Interface Enum Trait Impl Type Namespace\n");
+	printf("  Function Variable Parameter Control Comment Import Block\n");
+	printf("[examples]\n");
+	printf("  code_cli.exe tree samples\\tree_sample.cpp knowledge\\cpp.kdb\n");
+	printf("  code_cli.exe tree samples\\tree_sample.py knowledge\\py.kdb python out.json\n");
+	printf("  code_cli.exe tree_find samples\\tree_sample.cpp knowledge\\cpp.kdb Function add\n");
+	printf("  code_cli.exe tree_find samples\\tree_sample.cpp knowledge\\cpp.kdb Variable\n");
+	printf("[environment]\n");
+	printf("  CODE_KDB             default knowledge file\n");
+	printf("  CODE_LANG_PROFILE    language profile file\n");
+	printf("  CODE_TREE_FIND_MAX   keep at most N tree_find matches\n");
+	printf("  CODE_TREE_FIND_JSON  write tree_find hits JSON to this path\n");
+	printf("[output]\n");
+	printf("  tree      : indented nodes + tree_language=... tree_items=... stats\n");
+	printf("  tree_find : tree_match index= path= line= type= + tree_find=ok|none\n");
+	printf("Exit:0=ok, 1=no match, bad arguments or IO error\n");
+	printf("Help:code_cli.exe help | code_cli.exe help tree\n");
+	return 0;
+}
+
 #ifndef CODE_TREE_TEST
 #define CODE_TREE_TEST 0//1
 #endif
 
 #if CODE_TREE_TEST
+static bool code_tree_is_help_word(const char *word)
+{
+	if (nullptr == word) return false;
+	if (0 == strcmp(word, "help")) return true;
+	if (0 == strcmp(word, "-h")) return true;
+	if (0 == strcmp(word, "--help")) return true;
+	if (0 == strcmp(word, "-help")) return true;
+	if (0 == strcmp(word, "/?")) return true;
+	return false;
+}
+
 int main(int argc, char *argv[])
 {
 	Ccode_tree tree;
 
-	if (argc < 2) return -1;
-	if (tree.build_file(argv[1], argc > 2 ? argv[2] : nullptr) < 0) return -1;
+	if (argc < 2 || code_tree_is_help_word(argv[1]))
+	{
+		printf("Usage:code_tree <source_file> [language]\n");
+		printf("Example:code_tree ..\\..\\src\\code\\code_tree.cpp cpp\n");
+		return tree.help();
+	}
+	if (tree.build_file(argv[1], argc > 2 ? argv[2] : nullptr) < 0)
+	{
+		printf("Hint:code_tree help\n");
+		return -1;
+	}
 	tree.dump();
 	tree.stats();
 	return 0;

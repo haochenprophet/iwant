@@ -93,6 +93,7 @@ namespace n_code {
 		int opt_cmd();
 		int tree_cmd();
 		int tree_find_cmd();
+		int tree_help();
 		int help(void *p = nullptr);
 	};
 }

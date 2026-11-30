@@ -960,6 +960,30 @@ Check 'tree profile link sql' ($profileSqlText -match "'code'" -and $profileSqlT
 & python (Join-Path $repoRoot 'ai\code-package\tools\tree_profile_check.py') 2>&1 | Out-Null
 Check 'tree profile check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Remove-Item $profileSql, $treeProfileJson -Force -ErrorAction SilentlyContinue
+# P73: code_tree command line help
+$r = Run @('help')
+Check 'help exit 0' ($r.Code -eq 0 -and $r.Out -match 'Usage:code_cli.exe <command>') "$($r.Code) $($r.Out)"
+Check 'help lists tree' ($r.Out -match 'tree :tree <source_file>') $r.Out
+Check 'help topics' ($r.Out -match 'Help topics:help \| help tree \| help tree_find') $r.Out
+$r = Run @('help', 'tree')
+Check 'help tree usage' ($r.Code -eq 0 -and $r.Out -match 'Usage:code_cli.exe tree <source_file>') "$($r.Code) $($r.Out)"
+Check 'help tree env' ($r.Out -match 'CODE_TREE_FIND_MAX' -and $r.Out -match 'CODE_TREE_FIND_JSON') $r.Out
+$r = Run @('help', 'tree_find')
+Check 'help tree_find usage' ($r.Code -eq 0 -and $r.Out -match 'Usage:code_cli.exe tree_find') "$($r.Code) $($r.Out)"
+$r = Run @('help', 'no_such_topic')
+Check 'help unknown topic fails' ($r.Code -ne 0 -and $r.Out -match 'Error:unknown help topic') "$($r.Code) $($r.Out)"
+$r = Run @('tree', '--help')
+Check 'tree --help exit 0' ($r.Code -eq 0 -and $r.Out -match 'Usage:code_cli.exe tree <source_file>') "$($r.Code) $($r.Out)"
+$r = Run @('tree', 'help')
+Check 'tree help exit 0' ($r.Code -eq 0 -and $r.Out -match 'Usage:code_cli.exe tree_find') "$($r.Code) $($r.Out)"
+$r = Run @('tree_find', '-h')
+Check 'tree_find -h exit 0' ($r.Code -eq 0 -and $r.Out -match 'Usage:code_cli.exe tree_find') "$($r.Code) $($r.Out)"
+$r = Run @('tree')
+Check 'tree no source shows help' ($r.Code -ne 0 -and $r.Out -match 'Error:tree needs a <source_file>' -and $r.Out -match 'Usage:code_cli.exe tree') "$($r.Code) $($r.Out)"
+$r = Run @('tree_find', $treeCpp, $kdb)
+Check 'tree_find no kind shows help' ($r.Code -ne 0 -and $r.Out -match 'Error:tree_find needs a <kind>' -and $r.Out -match 'Usage:code_cli.exe tree') "$($r.Code) $($r.Out)"
+$r = Run @('tree', (Join-Path $here 'samples\no_such_tree.cpp'), $kdb)
+Check 'tree failure hint help' ($r.Code -ne 0 -and $r.Out -match 'Hint:code_cli.exe help tree') "$($r.Code) $($r.Out)"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

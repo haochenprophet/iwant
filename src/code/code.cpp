@@ -234,6 +234,18 @@ static bool code_is_intel_word(const char *word)
 	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check") || 0 == strcmp(word, "ir") || 0 == strcmp(word, "gen") || 0 == strcmp(word, "verify") || 0 == strcmp(word, "debug") || 0 == strcmp(word, "selfhost") || 0 == strcmp(word, "repair") || 0 == strcmp(word, "actiongen") || 0 == strcmp(word, "scan") || 0 == strcmp(word, "opt") || 0 == strcmp(word, "tree") || 0 == strcmp(word, "tree_find");
 }
 
+//Command line help words accepted before/after a command word.
+static bool code_is_help_word(const char *word)
+{
+	if (nullptr == word) return false;
+	if (0 == strcmp(word, "help")) return true;
+	if (0 == strcmp(word, "-h")) return true;
+	if (0 == strcmp(word, "--help")) return true;
+	if (0 == strcmp(word, "-help")) return true;
+	if (0 == strcmp(word, "/?")) return true;
+	return false;
+}
+
 int Ccode::knowledge_cmd()
 {
 	CcodeKnowledge k;
@@ -415,9 +427,19 @@ int Ccode::tree_cmd()
 {
 	Ccode_tree tree;
 
+	if (this->s_source.empty())
+	{
+		printf("Error:tree needs a <source_file>\n");
+		this->tree_help();
+		return 1;
+	}
 	tree.s_term = this->s_kdb;
 	if (tree.build_file((char *)this->s_source.c_str(),
-		this->s_mode.empty() ? nullptr : (char *)this->s_mode.c_str()) < 0) return -1;
+		this->s_mode.empty() ? nullptr : (char *)this->s_mode.c_str()) < 0)
+	{
+		printf("Hint:code_cli.exe help tree\n");
+		return -1;
+	}
 	tree.dump();
 	tree.stats();
 	if (!this->s_out.empty() && tree.export_json((char *)this->s_out.c_str()) < 0) return -1;
@@ -437,8 +459,19 @@ int Ccode::tree_find_cmd()
 	long max_hits = 0;
 	size_t i;
 
+	if (this->s_source.empty() || this->s_mode.empty())
+	{
+		if (this->s_source.empty()) printf("Error:tree_find needs a <source_file>\n");
+		if (this->s_mode.empty()) printf("Error:tree_find needs a <kind>\n");
+		this->tree_help();
+		return 1;
+	}
 	tree.s_term = this->s_kdb;
-	if (tree.build_file((char *)this->s_source.c_str(), nullptr) < 0) return -1;
+	if (tree.build_file((char *)this->s_source.c_str(), nullptr) < 0)
+	{
+		printf("Hint:code_cli.exe help tree\n");
+		return -1;
+	}
 	tree.find(kind.empty() ? nullptr : kind.c_str(), name.empty() ? nullptr : name.c_str(), hits);
 	if (hits.empty() && !name.empty())
 	{
@@ -449,6 +482,7 @@ int Ccode::tree_find_cmd()
 	if (hits.empty())
 	{
 		printf("tree_find=none mode=%s kind=%s name=%s\n", mode, kind.c_str(), name.c_str());
+		printf("Hint:check <kind>|<name>, see:code_cli.exe help tree\n");
 		return 1;
 	}
 	total = (unsigned int)hits.size();
@@ -513,6 +547,12 @@ int Ccode::deal_cmd(int argc, char *argv[])
 {
 	//this->list_cmd(argc, argv);//test
 	if (argc < 2)	return this->help();
+	if (code_is_help_word(argv[1]))
+	{
+		if (argc > 2) this->s_source = argv[2];//help topic
+		this->set_main_ret(this->help());
+		return 0;
+	}
 	if (code_is_intel_word(argv[1]))
 	{
 		if (0 == strcmp(argv[1], "lang")) this->action = (ACTION_T)CodeAtcion::lang;
@@ -566,6 +606,18 @@ int Ccode::deal_cmd(int argc, char *argv[])
 			if (argc > 2) this->s_source = argv[2];
 			if (argc > 3) this->s_kdb = argv[3];
 		}
+		if (this->action == (ACTION_T)CodeAtcion::tree || this->action == (ACTION_T)CodeAtcion::tree_find)
+		{
+			int i;//help word can follow the command or any argument
+			for (i = 2; i < argc; ++i)
+			{
+				if (code_is_help_word(argv[i]))
+				{
+					this->set_main_ret(this->tree_help());
+					return 0;
+				}
+			}
+		}
 		if (this->s_kdb.empty()) this->s_kdb = "code.kdb";
 		return this->do_action();
 	}
@@ -588,9 +640,28 @@ int Ccode::deal_cmd(int argc, char *argv[])
 	return 0;
 }
 
+int Ccode::tree_help()
+{
+	Ccode_tree tree;
+
+	return tree.help();//help text lives in Ccode_tree (code_tree.cpp)
+}
+
 int Ccode::help(void *p)
 {
-	printf("Usage:Ccode <src_path> <pack_name> <action>\nExample: Code ../src/ cstdio\n");
+	if (0 == this->s_source.compare("tree") || 0 == this->s_source.compare("tree_find"))
+		return this->tree_help();
+	if (!this->s_source.empty())
+	{
+		printf("Error:unknown help topic:%s\n", this->s_source.c_str());
+		printf("Help topics:help | help tree | help tree_find\n");
+		return 1;
+	}
+	printf("Usage:code_cli.exe <command> [args]\n");
+	printf("Example:code_cli.exe tree samples\\tree_sample.cpp knowledge\\cpp.kdb\n");
+	printf("Help topics:help | help tree | help tree_find\n");
+	printf("Any command also accepts -h|--help, e.g.:code_cli.exe tree --help\n");
+	printf("Legacy generator:code_cli.exe <src_path> <pack_name> <action>\n");
 	this->action_help(code_action, (int)CODE_ACTION_COUNT);
 	return 0;
 }

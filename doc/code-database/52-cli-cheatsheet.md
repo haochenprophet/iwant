@@ -96,3 +96,12 @@ python ai\code-package\tools\doc_links_check.py    # 文档断链
 | `python source requires py target` | Python 源不能生成 C++ |
 | `verify_result=fail` | 看 `artifact=` 指向的编译日志；修复环可 `repair` |
 | `parse_errors>0` | `parse` 输出定位到具体行列；先补语法 |
+
+## 帮助
+
+```
+code_cli.exe help
+code_cli.exe help tree
+code_cli.exe tree --help
+code_cli.exe tree_find -h
+```

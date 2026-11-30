@@ -62,6 +62,7 @@ namespace n_code_tree {
 		void traverse(std::vector<int> &order);
 		int dump();
 		int stats();
+		int help();
 		std::string to_json();
 		std::string to_json_hits(std::vector<int> &hits);
 		int export_json(char *path);
