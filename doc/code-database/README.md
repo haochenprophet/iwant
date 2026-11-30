@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P103，已解冻，维护期）**：code 包 **497/497** 断言（P102 enum 3 项 + P103 typedef 2 项；enum 见 [99-p102-enum-decl.md](99-p102-enum-decl.md)、冻结见 [100-p103-freeze.md](100-p103-freeze.md)）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **34 条（33 supported / 0 partial / 1 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`100`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P104，维护冻结）**：code 包 **497/497** 断言（P102 enum 3 项 + P103 typedef 2 项；enum 见 [99-p102-enum-decl.md](99-p102-enum-decl.md)、冻结见 [100-p103-freeze.md](100-p103-freeze.md)）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **34 条（33 supported / 0 partial / 1 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`101`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -65,6 +65,7 @@
 | [98-p101-maintenance.md](98-p101-maintenance.md) | **P101 维护轮**：清理 X/占位、`tools_check --list` 门禁、第十四轮回归 | 看维护记录 |
 | [99-p102-enum-decl.md](99-p102-enum-decl.md) | **P102 实现**：parser/tree enum 声明（EnumDecl/EnumItem、kind=Enum） | 看 enum 解析 |
 | [100-p103-freeze.md](100-p103-freeze.md) | **P103 冻结审计**：typedef 声明（TypedefDecl/kind=Type）+ 最终归档；497/497 断言 | 看冻结归档 |
+| [101-p104-delivery-close.md](101-p104-delivery-close.md) | **P104 交付收尾**：P0–P103 总结、冻结声明、债务与维护入口；497/497 断言 | 看交付收尾 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
