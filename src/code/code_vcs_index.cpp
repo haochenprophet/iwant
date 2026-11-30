@@ -949,6 +949,154 @@ int Ccode_vcs_index::read_index(const std::string &path,
 	return 0;
 }
 
+static void code_vcs_index_put_be16(std::vector<unsigned char> &data, unsigned int value)
+{
+	data.push_back((unsigned char)((value >> 8) & 0xff));
+	data.push_back((unsigned char)(value & 0xff));
+}
+
+static void code_vcs_index_put_be32(std::vector<unsigned char> &data, unsigned int value)
+{
+	data.push_back((unsigned char)((value >> 24) & 0xff));
+	data.push_back((unsigned char)((value >> 16) & 0xff));
+	data.push_back((unsigned char)((value >> 8) & 0xff));
+	data.push_back((unsigned char)(value & 0xff));
+}
+
+//serialize a git "DIRC" version 2 index: header, entries sorted by (path, stage),
+//zero stat cache except the mode field, then the trailing object-name checksum.
+//The object name width follows the first entry (40 hex => sha1/20 bytes, 64 hex =>
+//sha256/32 bytes), so the same writer serves both repository widths.
+int Ccode_vcs_index::build_binary_index(const std::vector<code_vcs_index_entry> &entries,
+	std::vector<unsigned char> &data)
+{
+	std::vector<code_vcs_index_entry> sorted = entries;
+	size_t oid_size = CODE_VCS_INDEX_SHA256_SIZE;
+	size_t i;
+	unsigned char digest[CODE_VCS_INDEX_SHA256_SIZE];
+
+	data.clear();
+	std::sort(sorted.begin(), sorted.end(), code_vcs_index_entry_less);
+	if (!sorted.empty())
+	{
+		size_t oid_text = sorted[0].oid.size();
+
+		if (oid_text == CODE_VCS_INDEX_SHA1_SIZE * 2) oid_size = CODE_VCS_INDEX_SHA1_SIZE;
+		else if (oid_text == CODE_VCS_INDEX_SHA256_SIZE * 2) oid_size = CODE_VCS_INDEX_SHA256_SIZE;
+		else
+		{
+			code_vcs_error("invalid index: invalid object name width: " +
+				code_vcs_index_count(oid_text));
+			return 1;
+		}
+	}
+	for (i = 0; i < sorted.size(); ++i)
+	{
+		const code_vcs_index_entry &entry = sorted[i];
+
+		if (entry.oid.size() != oid_size * 2 || !code_vcs_index_oid_text(entry.oid))
+		{
+			code_vcs_error("invalid index: invalid object name: " + entry.oid);
+			return 1;
+		}
+		if (!code_vcs_index_mode_valid(entry.mode))
+		{
+			char mode_text[32];
+
+			snprintf(mode_text, sizeof(mode_text), "%o", entry.mode);
+			code_vcs_error("invalid index: unknown file mode: " + std::string(mode_text));
+			return 1;
+		}
+		if (entry.stage > 3)
+		{
+			code_vcs_error("invalid index: invalid merge stage: " +
+				code_vcs_index_count(entry.stage));
+			return 1;
+		}
+		if (!code_vcs_index_path_safe(entry.path))
+		{
+			code_vcs_error("invalid index: path escapes the repository: " + entry.path);
+			return 1;
+		}
+	}
+	data.push_back((unsigned char)'D');
+	data.push_back((unsigned char)'I');
+	data.push_back((unsigned char)'R');
+	data.push_back((unsigned char)'C');
+	code_vcs_index_put_be32(data, 2);//version 2: no extended flags
+	code_vcs_index_put_be32(data, (unsigned int)sorted.size());
+	for (i = 0; i < sorted.size(); ++i)
+	{
+		const code_vcs_index_entry &entry = sorted[i];
+		std::vector<unsigned char> raw;
+		unsigned int name_len;
+		size_t entry_start = data.size();
+		size_t entry_len;
+		size_t pad;
+		size_t k;
+
+		//stat cache: ten big endian u32 words; mode is the seventh (offset 24)
+		for (k = 0; k < 10; ++k)
+		{
+			code_vcs_index_put_be32(data, k == 6 ? entry.mode : 0u);
+		}
+		if (!code_vcs_hex_to_bytes(entry.oid, raw) || raw.size() != oid_size)
+		{
+			code_vcs_error("invalid index: invalid object name: " + entry.oid);
+			return 1;
+		}
+		data.insert(data.end(), raw.begin(), raw.end());
+		name_len = entry.path.size() < CODE_VCS_INDEX_NAME_MASK ?
+			(unsigned int)entry.path.size() : CODE_VCS_INDEX_NAME_MASK;
+		code_vcs_index_put_be16(data, name_len | ((unsigned int)entry.stage << 12));
+		data.insert(data.end(), entry.path.begin(), entry.path.end());
+		data.push_back(0);//NUL terminated path
+		entry_len = data.size() - entry_start;
+		pad = (CODE_VCS_INDEX_ALIGN - (entry_len % CODE_VCS_INDEX_ALIGN)) % CODE_VCS_INDEX_ALIGN;
+		for (k = 0; k < pad; ++k) data.push_back(0);
+	}
+	if (data.size() > CODE_VCS_INDEX_MAX_FILE)
+	{
+		code_vcs_error("invalid index: serialized index too large (max 256 MiB)");
+		data.clear();
+		return 1;
+	}
+	if (oid_size == CODE_VCS_INDEX_SHA1_SIZE)
+	{
+		code_vcs_index_sha1(data.empty() ? nullptr : &data[0], data.size(), digest);
+		data.insert(data.end(), digest, digest + CODE_VCS_INDEX_SHA1_SIZE);
+	}
+	else
+	{
+		code_vcs_index_sha256(data.empty() ? nullptr : &data[0], data.size(), digest);
+		data.insert(data.end(), digest, digest + CODE_VCS_INDEX_SHA256_SIZE);
+	}
+	return 0;
+}
+
+//write a binary DIRC version 2 index through the same exclusive ".lock" + rename
+//path as the ref files, so a failed write keeps the previous index file intact
+int Ccode_vcs_index::save_binary_index(const std::string &path,
+	const std::vector<code_vcs_index_entry> &entries)
+{
+	std::vector<unsigned char> data;
+	std::string bytes;
+
+	if (path.empty())
+	{
+		code_vcs_error("invalid index: empty index path");
+		return 1;
+	}
+	if (path.size() > CODE_VCS_INDEX_MAX_PATH)
+	{
+		code_vcs_error("invalid index: index path too long");
+		return 1;
+	}
+	if (this->build_binary_index(entries, data) != 0) return 1;
+	bytes.assign((const char *)&data[0], data.size());
+	return code_vcs_write_file_locked(path, bytes);
+}
+
 }
 
 #ifndef CODE_VCS_INDEX_TEST

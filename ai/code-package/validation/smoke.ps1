@@ -1392,7 +1392,7 @@ $r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'conf side'
 $r = Run @('vcs', 'checkout', 'master')
 Set-Content -Path 'a.txt' -Value 'master-side' -NoNewline
 $r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'master side')
-$r = Run @('vcs', 'merge', 'conf')
+$r = Run @('vcs', 'merge', 'conf', '--no-markers')
 Check 'vcs merge conflict' ($r.Code -ne 0 -and $r.Out -match 'vcs_merge_conflict a.txt' -and $r.Out -match 'vcs_merge=failed conflicts=1') "$($r.Code) $($r.Out)"
 $r = Run @('vcs', 'status', '--porcelain')
 Check 'vcs merge clean state' ($r.Code -eq 0 -and $r.Out -match 'vcs_status=ok staged=0 unstaged=0 untracked=0') $r.Out
@@ -1419,6 +1419,37 @@ $r = Run @('vcs', 'read-tree', '--index', 'no_such_index')
 Check 'vcs read-tree missing' ($r.Code -ne 0) "$($r.Code) $($r.Out)"
 Pop-Location
 Remove-Item $vcsRepo6 -Recurse -Force -ErrorAction SilentlyContinue
+
+
+$vcsRepo7 = Join-Path $env:TEMP ('vcsrepo7_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo7 | Out-Null
+Push-Location $vcsRepo7
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'base' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'base')
+$r = Run @('vcs', 'branch', 'conf'); $r = Run @('vcs', 'checkout', 'conf')
+Set-Content -Path 'a.txt' -Value 'theirs-side' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'theirs')
+$r = Run @('vcs', 'checkout', 'master')
+Set-Content -Path 'a.txt' -Value 'ours-side' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'ours')
+$r = Run @('vcs', 'merge', 'conf')
+Check 'vcs merge conflict fail' ($r.Code -ne 0 -and $r.Out -match 'vcs_merge=failed conflicts=1') "$($r.Code) $($r.Out)"
+$vcsMarked = Get-Content -Path 'a.txt' -Raw
+Check 'vcs conflict markers' ($vcsMarked -match '<<<<<<< ours' -and $vcsMarked -match '=======' -and $vcsMarked -match '>>>>>>> conf') $vcsMarked
+$r = Run @('vcs', 'ls-files', '--stage')
+Check 'vcs conflict stages' ($r.Code -eq 0 -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 1 a.txt' -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 2 a.txt' -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 3 a.txt') $r.Out
+$r = Run @('vcs', 'merge', '--continue')
+Check 'vcs merge continue stub' ($r.Code -ne 0 -and $r.Out -match 'merge --continue not implemented') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'merge', '--abort')
+Check 'vcs merge abort' ($r.Code -eq 0 -and $r.Out -match 'vcs_merge_abort=ok') $r.Out
+$vcsAbortText = Get-Content -Path 'a.txt' -Raw
+$r = Run @('vcs', 'status', '--porcelain')
+Check 'vcs merge abort clean' ($r.Code -eq 0 -and $vcsAbortText -match 'ours-side' -and $r.Out -match 'vcs_status=ok staged=0 unstaged=0 untracked=0') "$($r.Code) $($r.Out)"
+Pop-Location
+Remove-Item $vcsRepo7 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)

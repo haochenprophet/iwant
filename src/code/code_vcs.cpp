@@ -25,10 +25,12 @@
 #define CODE_VCS_COMMIT_USAGE \
 	"usage: commit -m <message> [--author <name <email>>] [--date \"<unix> <tz>\"] [-a]"
 #define CODE_VCS_MERGE_USAGE \
-	"usage: merge <branch-or-oid> [--ff-only] [--no-ff] [-m <message>]"
+	"usage: merge <branch-or-oid> [--ff-only] [--no-ff] [-m <message>] [--no-markers] | merge --abort | merge --continue"
 #define CODE_VCS_MERGE_MAX_LINES 20000//line cap of one three-way merge side
 #define CODE_VCS_MERGE_MAX_CELLS 4000000//LCS table cap (base lines * side lines)
 #define CODE_VCS_MERGE_MAX_WALK 1000000//ancestor walk visit cap
+#define CODE_VCS_MERGE_HEAD_FILE "MERGE_HEAD"//<repo>/.code/MERGE_HEAD holds the target commit oid
+#define CODE_VCS_MERGE_SIMPLIFY_GAP 3//git xdl_simplify_non_conflicts: gap <= 3 lines merges conflicts
 
 //git base_name_compare: raw name bytes, then end-of-name (or the virtual trailing '/' of a
 //directory) decides, so "a.txt" < "a/" < "a0.txt" holds for a directory named "a"
@@ -367,6 +369,421 @@ static int code_vcs_merge3(const std::vector<unsigned char> &base,
 	return 0;
 }
 
+// ---------------------------------------------------------------------------
+// P113 conflict markers: a port of git xdiff's three-way merge (xdl_do_merge at
+// XDL_MERGE_ZEALOUS level, the level `git merge` uses). The P110 merge above only
+// answers clean/conflict; this engine tells the marker writer how git groups hunks:
+// changes that overlap in the base become one conflict, a conflict hunk is refined
+// by diffing the two sides, and two conflicts separated by at most 3 non-conflicting
+// lines are merged into one marker block. Only the stdio-free line lists are kept.
+// ---------------------------------------------------------------------------
+
+//one change hunk of a two-way line diff: from [i1, i1+chg1) to [i2, i2+chg2)
+struct code_vcs_merge_change
+{
+	long long i1;
+	long long chg1;
+	long long i2;
+	long long chg2;
+};
+
+//one merged region: mode 0 conflict, 1 take ours, 2 take theirs, 3 take both,
+//4 identical (the lines were already copied as part of the next region's prefix)
+struct code_vcs_merge_region
+{
+	long long i0;//base preimage range (kept for a future diff3 style)
+	long long chg0;
+	long long i1;//ours postimage range
+	long long chg1;
+	long long i2;//theirs postimage range
+	long long chg2;
+	int mode;
+};
+
+//build the change script of a two-way line diff; the same LCS (and the same
+//oversized fallback) as the P110 merge keeps both line engines consistent
+static void code_vcs_merge_script(const std::vector<std::string> &from,
+	const std::vector<std::string> &to, std::vector<code_vcs_merge_change> &script)
+{
+	std::vector<int> match;
+	size_t n = from.size();
+	size_t m = to.size();
+	size_t b = 0;
+	size_t s = 0;
+	size_t i;
+
+	script.clear();
+	if (code_vcs_lcs_match(from, to, match) != 0)
+	{
+		code_vcs_prefix_suffix_match(from, to, match);
+	}
+	for (i = 0; i < n; ++i)
+	{
+		size_t j;
+
+		if (match[i] < 0) continue;
+		j = (size_t)match[i];
+		if (i > b || j > s)
+		{
+			code_vcs_merge_change change;
+
+			change.i1 = (long long)b;
+			change.chg1 = (long long)(i - b);
+			change.i2 = (long long)s;
+			change.chg2 = (long long)(j - s);
+			script.push_back(change);
+		}
+		b = i + 1;
+		s = j + 1;
+	}
+	if (b < n || s < m)
+	{
+		code_vcs_merge_change change;
+
+		change.i1 = (long long)b;
+		change.chg1 = (long long)(n - b);
+		change.i2 = (long long)s;
+		change.chg2 = (long long)(m - s);
+		script.push_back(change);
+	}
+}
+
+//append one merged region, coalescing it into the previous one when the two
+//touch in either postimage (git xdl_append_merge); a mode mismatch means conflict
+static void code_vcs_merge_append_region(std::vector<code_vcs_merge_region> &regions,
+	int mode, long long i0, long long chg0, long long i1, long long chg1,
+	long long i2, long long chg2)
+{
+	code_vcs_merge_region region;
+
+	if (!regions.empty())
+	{
+		code_vcs_merge_region &last = regions.back();
+
+		if (i1 <= last.i1 + last.chg1 || i2 <= last.i2 + last.chg2)
+		{
+			if (mode != last.mode) last.mode = 0;
+			last.chg0 = i0 + chg0 - last.i0;
+			last.chg1 = i1 + chg1 - last.i1;
+			last.chg2 = i2 + chg2 - last.i2;
+			return;
+		}
+	}
+	region.mode = mode;
+	region.i0 = i0;
+	region.chg0 = chg0;
+	region.i1 = i1;
+	region.chg1 = chg1;
+	region.i2 = i2;
+	region.chg2 = chg2;
+	regions.push_back(region);
+}
+
+static bool code_vcs_merge_same_lines(const std::vector<std::string> &a, long long ai,
+	const std::vector<std::string> &b, long long bi, long long count)
+{
+	long long k;
+
+	if (ai < 0 || bi < 0 || count < 0 || (size_t)(ai + count) > a.size() ||
+		(size_t)(bi + count) > b.size())
+	{
+		return false;
+	}
+	for (k = 0; k < count; ++k)
+	{
+		if (a[(size_t)(ai + k)] != b[(size_t)(bi + k)]) return false;
+	}
+	return true;
+}
+
+//split one conflict region at the lines both sides do share (git xdl_refine_conflicts):
+//the surviving sub-regions are the real minimal conflicts, the gaps between them are
+//identical lines that are printed once by the next region's prefix copy
+static void code_vcs_merge_refine_regions(const std::vector<std::string> &ours,
+	const std::vector<std::string> &theirs, std::vector<code_vcs_merge_region> &regions)
+{
+	std::vector<code_vcs_merge_region> refined;
+	size_t i;
+
+	refined.reserve(regions.size());
+	for (i = 0; i < regions.size(); ++i)
+	{
+		const code_vcs_merge_region region = regions[i];
+		std::vector<std::string> ours_segment;
+		std::vector<std::string> theirs_segment;
+		std::vector<code_vcs_merge_change> script;
+		size_t k;
+
+		if (region.mode != 0 || region.chg1 == 0 || region.chg2 == 0 ||
+			region.i1 < 0 || region.i2 < 0 ||
+			(size_t)(region.i1 + region.chg1) > ours.size() ||
+			(size_t)(region.i2 + region.chg2) > theirs.size())
+		{
+			refined.push_back(region);
+			continue;
+		}
+		ours_segment.assign(ours.begin() + (size_t)region.i1,
+			ours.begin() + (size_t)(region.i1 + region.chg1));
+		theirs_segment.assign(theirs.begin() + (size_t)region.i2,
+			theirs.begin() + (size_t)(region.i2 + region.chg2));
+		code_vcs_merge_script(ours_segment, theirs_segment, script);
+		if (script.empty())
+		{
+			code_vcs_merge_region clean = region;
+
+			clean.mode = 4;//both sides are identical here: print the lines once
+			refined.push_back(clean);
+			continue;
+		}
+		for (k = 0; k < script.size(); ++k)
+		{
+			code_vcs_merge_region sub;
+
+			sub.mode = 0;
+			sub.i0 = region.i0;
+			sub.chg0 = region.chg0;
+			sub.i1 = region.i1 + script[k].i1;
+			sub.chg1 = script[k].chg1;
+			sub.i2 = region.i2 + script[k].i2;
+			sub.chg2 = script[k].chg2;
+			refined.push_back(sub);
+		}
+	}
+	regions.swap(refined);
+}
+
+//merge two conflict regions when at most 3 non-conflicting lines separate them
+//(git xdl_simplify_non_conflicts at the plain ZEALOUS level used by git merge;
+//the ZEALOUS_ALNUM extra rule of merge-file is intentionally not applied)
+static void code_vcs_merge_simplify_regions(std::vector<code_vcs_merge_region> &regions)
+{
+	size_t i = 0;
+
+	while (i + 1 < regions.size())
+	{
+		code_vcs_merge_region &cur = regions[i];
+		code_vcs_merge_region &next = regions[i + 1];
+		long long begin = cur.i1 + cur.chg1;
+		long long end = next.i1;
+
+		if (cur.mode == 0 && next.mode == 0 &&
+			end - begin <= (long long)CODE_VCS_MERGE_SIMPLIFY_GAP)
+		{
+			cur.chg1 = next.i1 + next.chg1 - cur.i1;
+			cur.chg2 = next.i2 + next.chg2 - cur.i2;
+			regions.erase(regions.begin() + (long long)(i + 1));
+			continue;
+		}
+		++i;
+	}
+}
+
+//run the git level merge over three line lists
+static void code_vcs_merge_records(const std::vector<std::string> &base,
+	const std::vector<std::string> &ours, const std::vector<std::string> &theirs,
+	std::vector<code_vcs_merge_region> &regions)
+{
+	std::vector<code_vcs_merge_change> ours_script;
+	std::vector<code_vcs_merge_change> theirs_script;
+	long long base_count = (long long)base.size();
+	size_t p1 = 0;
+	size_t p2 = 0;
+
+	regions.clear();
+	code_vcs_merge_script(base, ours, ours_script);
+	code_vcs_merge_script(base, theirs, theirs_script);
+	while (p1 < ours_script.size() && p2 < theirs_script.size())
+	{
+		const code_vcs_merge_change &c1 = ours_script[p1];
+		const code_vcs_merge_change &c2 = theirs_script[p2];
+
+		if (c1.i1 + c1.chg1 < c2.i1)
+		{
+			code_vcs_merge_append_region(regions, 1, c1.i1, c1.chg1, c1.i2, c1.chg2,
+				c2.i2 - c2.i1 + c1.i1, c1.chg1);
+			++p1;
+			continue;
+		}
+		if (c2.i1 + c2.chg1 < c1.i1)
+		{
+			code_vcs_merge_append_region(regions, 2, c2.i1, c2.chg1,
+				c1.i2 - c1.i1 + c2.i1, c2.chg1, c2.i2, c2.chg2);
+			++p2;
+			continue;
+		}
+		if (c1.i1 != c2.i1 || c1.chg1 != c2.chg1 || c1.chg2 != c2.chg2 ||
+			!code_vcs_merge_same_lines(ours, c1.i2, theirs, c2.i2, c1.chg2))
+		{
+			long long off = c1.i1 - c2.i1;
+			long long ffo = off + c1.chg1 - c2.chg1;
+			long long i0 = c1.i1;
+			long long i1 = c1.i2;
+			long long i2 = c2.i2;
+			long long chg0;
+			long long chg1;
+			long long chg2;
+
+			if (off > 0)
+			{
+				i0 -= off;
+				i1 -= off;
+			}
+			else
+			{
+				i2 += off;
+			}
+			chg0 = c1.i1 + c1.chg1 - i0;
+			chg1 = c1.i2 + c1.chg2 - i1;
+			chg2 = c2.i2 + c2.chg2 - i2;
+			if (ffo < 0)
+			{
+				chg0 -= ffo;
+				chg1 -= ffo;
+			}
+			else
+			{
+				chg2 += ffo;
+			}
+			code_vcs_merge_append_region(regions, 0, i0, chg0, i1, chg1, i2, chg2);
+		}
+		{
+			long long end1 = c1.i1 + c1.chg1;
+			long long end2 = c2.i1 + c2.chg1;
+
+			if (end1 >= end2) ++p2;
+			if (end2 >= end1) ++p1;
+		}
+	}
+	while (p1 < ours_script.size())
+	{
+		const code_vcs_merge_change &c = ours_script[p1];
+
+		code_vcs_merge_append_region(regions, 1, c.i1, c.chg1, c.i2, c.chg2,
+			c.i1 + (long long)theirs.size() - base_count, c.chg1);
+		++p1;
+	}
+	while (p2 < theirs_script.size())
+	{
+		const code_vcs_merge_change &c = theirs_script[p2];
+
+		code_vcs_merge_append_region(regions, 2, c.i1, c.chg1,
+			c.i1 + (long long)ours.size() - base_count, c.chg1, c.i2, c.chg2);
+		++p2;
+	}
+	code_vcs_merge_refine_regions(ours, theirs, regions);
+	code_vcs_merge_simplify_regions(regions);
+}
+
+//copy a run of lines, keeping the "no newline at end of file" case when the run
+//reaches the end of its file; add_newline emulates git's xdl_recs_copy(add_nl=1).
+//Out of range runs are clamped instead of reading past the line list.
+static void code_vcs_merge_copy(std::string &out, const std::vector<std::string> &lines,
+	bool newline, long long start, long long count, bool add_newline)
+{
+	long long k;
+
+	if (start < 0 || count <= 0) return;
+	if ((size_t)start >= lines.size()) return;
+	if ((size_t)(start + count) > lines.size()) count = (long long)lines.size() - start;
+	for (k = 0; k < count; ++k)
+	{
+		out += lines[(size_t)(start + k)];
+		if ((size_t)(start + k) + 1 < lines.size() || newline) out += '\n';
+	}
+	if (add_newline && !out.empty() && out[out.size() - 1] != '\n') out += '\n';
+}
+
+//build the whole-file marker fallback (used only when the line engine finds no
+//conflict although the P110 file-level decision was conflict, e.g. add/add of an
+//empty side, which the P110 engine rejects but git itself would auto-merge)
+static int code_vcs_merge_whole_markers(const std::vector<unsigned char> &ours,
+	const std::vector<unsigned char> &theirs, const std::string &label,
+	std::vector<unsigned char> &out)
+{
+	code_vcs_text_lines ours_text;
+	code_vcs_text_lines theirs_text;
+	std::string text;
+
+	out.clear();
+	code_vcs_split_text_lines(ours, ours_text);
+	code_vcs_split_text_lines(theirs, theirs_text);
+	text += "<<<<<<< ours\n";
+	code_vcs_merge_copy(text, ours_text.lines, ours_text.newline, 0,
+		(long long)ours_text.lines.size(), true);
+	text += "=======\n";
+	code_vcs_merge_copy(text, theirs_text.lines, theirs_text.newline, 0,
+		(long long)theirs_text.lines.size(), true);
+	text += ">>>>>>> " + label + "\n";
+	if (text.size() > CODE_VCS_MAX_FILE) return -1;
+	out.assign(text.begin(), text.end());
+	return 0;
+}
+
+//render a text conflict the way git merge does: non-conflicting hunks stay merged,
+//each conflicting hunk becomes "<<<<<<< ours" / "=======" / ">>>>>>> <label>" with
+//LF marker lines (no diff3 "|||||||" base section). 0 markers written, 1 the two
+//sides actually merge cleanly, -1 output larger than the object limit.
+static int code_vcs_merge_markers(const std::vector<unsigned char> &base,
+	const std::vector<unsigned char> &ours, const std::vector<unsigned char> &theirs,
+	const std::string &label, std::vector<unsigned char> &out)
+{
+	code_vcs_text_lines base_text;
+	code_vcs_text_lines ours_text;
+	code_vcs_text_lines theirs_text;
+	std::vector<code_vcs_merge_region> regions;
+	std::string text;
+	long long pos = 0;
+	size_t r;
+	bool conflict = false;
+
+	out.clear();
+	code_vcs_split_text_lines(base, base_text);
+	code_vcs_split_text_lines(ours, ours_text);
+	code_vcs_split_text_lines(theirs, theirs_text);
+	code_vcs_merge_records(base_text.lines, ours_text.lines, theirs_text.lines, regions);
+	for (r = 0; r < regions.size(); ++r)
+	{
+		const code_vcs_merge_region &region = regions[r];
+
+		if (region.mode == 0)
+		{
+			conflict = true;
+			code_vcs_merge_copy(text, ours_text.lines, ours_text.newline, pos,
+				region.i1 - pos, false);
+			text += "<<<<<<< ours\n";
+			code_vcs_merge_copy(text, ours_text.lines, ours_text.newline, region.i1,
+				region.chg1, true);
+			text += "=======\n";
+			code_vcs_merge_copy(text, theirs_text.lines, theirs_text.newline, region.i2,
+				region.chg2, true);
+			text += ">>>>>>> " + label + "\n";
+			pos = region.i1 + region.chg1;
+		}
+		else if ((region.mode & 3) != 0)
+		{
+			code_vcs_merge_copy(text, ours_text.lines, ours_text.newline, pos,
+				region.i1 - pos, false);
+			if ((region.mode & 1) != 0)
+			{
+				code_vcs_merge_copy(text, ours_text.lines, ours_text.newline, region.i1,
+					region.chg1, (region.mode & 2) != 0);
+			}
+			if ((region.mode & 2) != 0)
+			{
+				code_vcs_merge_copy(text, theirs_text.lines, theirs_text.newline,
+					region.i2, region.chg2, false);
+			}
+			pos = region.i1 + region.chg1;
+		}
+		if (text.size() > CODE_VCS_MAX_FILE) return -1;
+	}
+	code_vcs_merge_copy(text, ours_text.lines, ours_text.newline, pos,
+		(long long)ours_text.lines.size() - pos, false);
+	if (text.size() > CODE_VCS_MAX_FILE) return -1;
+	out.assign(text.begin(), text.end());
+	return conflict ? 0 : 1;
+}
+
 //emit one simplified unified diff: '--- a/<path>', '+++ b/<path>', one '@@' hunk header,
 //then '-' lines (old side) and '+' lines (new side); common prefix/suffix lines are trimmed,
 //changed output is capped per file. Returns 0 emitted, 1 skipped (binary or oversized).
@@ -424,6 +841,31 @@ static int code_vcs_emit_diff(const std::string &path,
 		printf("+%s\n", new_lines[prefix + i].c_str());
 	}
 	return 0;
+}
+
+//path of the P113 merge state file: <repo>/.code/MERGE_HEAD holds the target commit oid
+static std::string code_vcs_merge_head_path(const std::string &repo_dir)
+{
+	return code_vcs_join(repo_dir, CODE_VCS_MERGE_HEAD_FILE);
+}
+
+static bool code_vcs_merge_in_progress(const std::string &repo_dir)
+{
+	return code_vcs_file_exists(code_vcs_merge_head_path(repo_dir));
+}
+
+static int code_vcs_merge_write_head(const std::string &repo_dir, const std::string &oid)
+{
+	return code_vcs_write_file_locked(code_vcs_merge_head_path(repo_dir), oid + "\n");
+}
+
+//drop MERGE_HEAD after a finished merge or after --abort; a missing file is fine
+static void code_vcs_merge_clear_head(const std::string &repo_dir)
+{
+	std::string path = code_vcs_merge_head_path(repo_dir);
+
+	if (!code_vcs_file_exists(path)) return;
+	if (remove(path.c_str()) != 0) code_vcs_warn("can not remove merge state file: " + path);
 }
 
 int Ccode_vcs::my_init(void *p)
@@ -529,7 +971,9 @@ int Ccode_vcs::cmd_help()
 	printf("  branch [<name> [<rev>]] list branches, or create refs/heads/<name> at <rev> (default HEAD)\n");
 	printf("  tag [<name> [<rev>]] [-m <msg>]  list tags, or create a lightweight/annotated tag\n");
 	printf("  checkout <branch|commit> switch branch or detach HEAD, overwrite the work tree\n");
-	printf("  merge <branch|oid> [--ff-only] [--no-ff] [-m <msg>]  fast-forward or three-way merge\n");
+	printf("  merge <branch|oid> [--ff-only] [--no-ff] [-m <msg>] [--no-markers]  fast-forward or three-way merge\n");
+	printf("  merge --abort           restore the HEAD tree into work tree/index and drop MERGE_HEAD\n");
+	printf("  merge --continue        not implemented yet (use --abort)\n");
 	printf("  read-tree [--index <path>]  read a git index (v2/v3) or the text .code/index, print the entry count\n");
 	printf("  ls-files [--stage]      list index entries as mode oid [stage] path\n");
 	printf("  help                    print this help\n");
@@ -812,20 +1256,40 @@ int Ccode_vcs::cmd_rev_parse(std::vector<std::string> &args)
 	return 0;
 }
 
+//read .code/index into a flat path -> blob map. The native L1 text index is parsed
+//line by line; after a P113 conflict the file is a binary DIRC v2 whose stage 1/2/3
+//entries carry no work-tree state, so only stage 0 entries enter the flat map and the
+//other commands keep working (a conflicted path simply looks absent from the index).
 int Ccode_vcs::load_index(std::map<std::string, std::string> &index)
 {
 	std::string path = code_vcs_join(this->repo_dir, "index");
+	std::vector<unsigned char> data;
 	std::string text;
 	size_t pos = 0;
 	unsigned int line_no = 0;
 
 	index.clear();
 	if (!code_vcs_file_exists(path)) return 0;//missing index means empty index
-	if (this->odb.read_text(path, text, CODE_VCS_MAX_FILE) != 0)
+	if (this->odb.read_file(path, data, CODE_VCS_MAX_FILE) != 0)
 	{
 		code_vcs_error("can not read index: " + path);
 		return 1;
 	}
+	if (data.size() >= 4 && data[0] == 'D' && data[1] == 'I' && data[2] == 'R' &&
+		data[3] == 'C')
+	{
+		std::vector<code_vcs_index_entry> entries;
+		size_t k;
+
+		if (this->index.read_binary_index(data, entries) != 0) return 1;
+		for (k = 0; k < entries.size(); ++k)
+		{
+			if (entries[k].stage != 0) continue;
+			index[entries[k].path] = code_vcs_lower(entries[k].oid);
+		}
+		return 0;
+	}
+	if (!data.empty()) text.assign((const char *)&data[0], data.size());
 	while (pos <= text.size())
 	{
 		size_t end = text.find('\n', pos);
@@ -2522,13 +2986,236 @@ int Ccode_vcs::merge_files(const std::map<std::string, std::string> &base_files,
 	return 0;
 }
 
-//vcs merge <branch|oid> [--ff-only] [--no-ff] [-m <message>]:
+//P113 default-mode conflict state: write the git style marker version of every
+//conflicted text file into the work tree (binary and delete/modify conflicts keep
+//the surviving side), stage 1/2/3 entries into a binary DIRC v2 .code/index (stage 0
+//for the cleanly merged paths), and record the target commit in MERGE_HEAD so that
+//"merge --abort" can restore the pre-merge state. No ref is moved and no commit is
+//written; returns 1 like the conflict itself (the summary is printed here).
+int Ccode_vcs::merge_conflict_state(
+	const std::map<std::string, std::string> &base_files,
+	const std::map<std::string, std::string> &ours_files,
+	const std::map<std::string, std::string> &theirs_files,
+	const std::map<std::string, std::string> &clean_files,
+	const std::vector<std::string> &conflicts,
+	const std::string &target_oid, const std::string &target)
+{
+	std::map<std::string, std::string> clean = clean_files;
+	std::map<std::string, std::vector<unsigned char> > writes;
+	std::vector<code_vcs_index_entry> entries;
+	std::map<std::string, std::string>::const_iterator it;
+	std::map<std::string, std::vector<unsigned char> >::const_iterator wit;
+	size_t i;
+
+	if (code_vcs_filter_tree_files(clean) != 0) return 1;//never write .code internals
+	for (it = clean.begin(); it != clean.end(); ++it)
+	{
+		std::vector<unsigned char> payload;
+		code_vcs_index_entry entry;
+
+		if (this->odb.read_blob_payload(code_vcs_lower(it->second), payload) != 0) return 1;
+		writes[it->first] = payload;
+		entry.path = it->first;
+		entry.oid = code_vcs_lower(it->second);
+		entry.mode = 0100644u;
+		entry.stage = 0;
+		entries.push_back(entry);
+	}
+	for (i = 0; i < conflicts.size(); ++i)
+	{
+		const std::string &path = conflicts[i];
+		std::map<std::string, std::string>::const_iterator bit = base_files.find(path);
+		std::map<std::string, std::string>::const_iterator oit = ours_files.find(path);
+		std::map<std::string, std::string>::const_iterator tit = theirs_files.find(path);
+		bool base_present = bit != base_files.end();
+		bool ours_present = oit != ours_files.end();
+		bool theirs_present = tit != theirs_files.end();
+		std::vector<unsigned char> payload;
+
+		if (code_vcs_is_checkout_skipped_path(path))
+		{
+			code_vcs_error("invalid merge path: " + path);
+			return 1;
+		}
+		if (!ours_present && !theirs_present) continue;//unreachable: both deleted is clean
+		if (ours_present && theirs_present)
+		{
+			std::vector<unsigned char> base_payload;
+			std::vector<unsigned char> ours_payload;
+			std::vector<unsigned char> theirs_payload;
+			bool binary;
+
+			if (base_present && this->odb.read_blob_payload(code_vcs_lower(bit->second),
+				base_payload) != 0)
+			{
+				return 1;
+			}
+			if (this->odb.read_blob_payload(code_vcs_lower(oit->second), ours_payload) != 0) return 1;
+			if (this->odb.read_blob_payload(code_vcs_lower(tit->second), theirs_payload) != 0)
+			{
+				return 1;
+			}
+			binary = code_vcs_payload_binary(base_payload) ||
+				code_vcs_payload_binary(ours_payload) ||
+				code_vcs_payload_binary(theirs_payload);
+			if (binary)
+			{
+				payload = ours_payload;//git leaves ours in the work tree for binary conflicts
+			}
+			else
+			{
+				int ret = code_vcs_merge_markers(base_payload, ours_payload, theirs_payload,
+					target, payload);
+
+				if (ret < 0)
+				{
+					code_vcs_error("conflict marker file too large: " + path);
+					return 1;
+				}
+				if (ret == 1 &&
+					code_vcs_merge_whole_markers(ours_payload, theirs_payload, target, payload) != 0)
+				{
+					code_vcs_error("conflict marker file too large: " + path);
+					return 1;
+				}
+			}
+		}
+		else if (ours_present)
+		{
+			if (this->odb.read_blob_payload(code_vcs_lower(oit->second), payload) != 0) return 1;
+		}
+		else
+		{
+			if (this->odb.read_blob_payload(code_vcs_lower(tit->second), payload) != 0) return 1;
+		}
+		writes[path] = payload;
+		//stage 1 base / 2 ours / 3 theirs; executable bit is not modelled (always 100644)
+		if (base_present)
+		{
+			code_vcs_index_entry entry;
+
+			entry.path = path;
+			entry.oid = code_vcs_lower(bit->second);
+			entry.mode = 0100644u;
+			entry.stage = 1;
+			entries.push_back(entry);
+		}
+		if (ours_present)
+		{
+			code_vcs_index_entry entry;
+
+			entry.path = path;
+			entry.oid = code_vcs_lower(oit->second);
+			entry.mode = 0100644u;
+			entry.stage = 2;
+			entries.push_back(entry);
+		}
+		if (theirs_present)
+		{
+			code_vcs_index_entry entry;
+
+			entry.path = path;
+			entry.oid = code_vcs_lower(tit->second);
+			entry.mode = 0100644u;
+			entry.stage = 3;
+			entries.push_back(entry);
+		}
+	}
+	//work tree: merged and marker files first, then the cleanly deleted tracked files
+	for (wit = writes.begin(); wit != writes.end(); ++wit)
+	{
+		std::string full = code_vcs_native_path(this->repo_root, wit->first);
+
+		if (this->write_worktree_file(full, wit->second) != 0) return 1;
+	}
+	for (it = ours_files.begin(); it != ours_files.end(); ++it)
+	{
+		std::string full;
+
+		if (writes.find(it->first) != writes.end()) continue;
+		if (code_vcs_is_checkout_skipped_path(it->first)) continue;
+		full = code_vcs_native_path(this->repo_root, it->first);
+		if (!code_vcs_file_exists(full)) continue;
+		if (remove(full.c_str()) != 0)
+		{
+			code_vcs_error("can not remove work tree file: " + it->first);
+			return 1;
+		}
+	}
+	//conflict index stages, then the merge state marker; the summary comes last
+	if (this->index.save_binary_index(code_vcs_join(this->repo_dir, "index"), entries) != 0) return 1;
+	if (code_vcs_merge_write_head(this->repo_dir, target_oid) != 0) return 1;
+	for (i = 0; i < conflicts.size(); ++i)
+	{
+		printf("vcs_merge_conflict %s\n", conflicts[i].c_str());
+	}
+	printf("vcs_merge=failed conflicts=%u\n", (unsigned int)conflicts.size());
+	return 1;
+}
+
+//vcs merge --abort: put the HEAD tree (the ours commit) back into the work tree and
+//write the L1 text index again, then drop MERGE_HEAD. The conflict state is
+//intentionally discarded without a dirty check (that is what aborting means).
+int Ccode_vcs::merge_abort()
+{
+	std::string head_ref;
+	std::string head_sha;
+	std::string index_path = code_vcs_join(this->repo_dir, "index");
+	std::map<std::string, std::string> head_files;
+	std::map<std::string, std::string> old_files;
+	size_t i;
+
+	if (!code_vcs_merge_in_progress(this->repo_dir))
+	{
+		code_vcs_error("no merge in progress");
+		return 1;
+	}
+	if (this->refs.read_head(head_ref, head_sha) < 0) return 1;
+	if (head_sha.empty())
+	{
+		code_vcs_error("no commits yet");
+		return 1;
+	}
+	if (this->refs.head_tree_files(head_files) != 0) return 1;
+	if (code_vcs_filter_tree_files(head_files) != 0) return 1;
+	if (code_vcs_file_exists(index_path))
+	{
+		std::vector<code_vcs_index_entry> entries;
+		std::string source;
+
+		if (this->index.read_index(index_path, entries, source) != 0) return 1;
+		for (i = 0; i < entries.size(); ++i)
+		{
+			old_files[entries[i].path] = code_vcs_lower(entries[i].oid);
+		}
+	}
+	if (this->materialize_files(old_files, head_files) != 0) return 1;
+	code_vcs_merge_clear_head(this->repo_dir);
+	printf("vcs_merge_abort=ok, files=%u\n", (unsigned int)head_files.size());
+	return 0;
+}
+
+//vcs merge --continue: honest placeholder, only --abort exists in P113
+int Ccode_vcs::merge_continue()
+{
+	if (!code_vcs_merge_in_progress(this->repo_dir))
+	{
+		code_vcs_error("no merge in progress");
+		return 1;
+	}
+	code_vcs_error("merge --continue not implemented (use --abort)");
+	return 1;
+}
+
+//vcs merge <branch|oid> [--ff-only] [--no-ff] [-m <message>] [--no-markers]:
 //up-to-date when the target is already reachable from HEAD; fast-forward moves the
 //current branch (or detached HEAD) over the target tree through the checkout kernel
 //without a commit; otherwise a three-way merge against the merge base writes a
 //two-parent commit (parents ours, theirs), materializes the work tree/index and moves
-//the ref. A conflict writes no commit and no ref: the work tree and .code/index keep
-//ours (no conflict markers) and the command exits 1.
+//the ref. Default mode on a conflict writes conflict markers into the work tree, stage
+//1/2/3 entries into .code/index and the target oid into MERGE_HEAD, then exits 1;
+//--no-markers keeps the P110 whole refusal (nothing written but the conflict lines);
+//--abort restores the HEAD tree and drops MERGE_HEAD; --continue is not implemented.
 int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 {
 	std::string target;
@@ -2555,6 +3242,9 @@ int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 	bool have_message = false;
 	bool ff_only = false;
 	bool no_ff = false;
+	bool no_markers = false;
+	bool abort_mode = false;
+	bool continue_mode = false;
 	bool target_is_ancestor;
 	bool head_is_ancestor;
 	bool fast_forward;
@@ -2568,6 +3258,9 @@ int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 
 		if (a == "--ff-only") ff_only = true;
 		else if (a == "--no-ff") no_ff = true;
+		else if (a == "--no-markers") no_markers = true;
+		else if (a == "--abort") abort_mode = true;
+		else if (a == "--continue") continue_mode = true;
 		else if (a == "-m" || a == "--message")
 		{
 			if (i + 1 >= args.size())
@@ -2590,7 +3283,20 @@ int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 			return 1;
 		}
 	}
-	if (target.empty())
+	if (abort_mode || continue_mode)
+	{
+		if (abort_mode && continue_mode)
+		{
+			code_vcs_error("options --abort and --continue are mutually exclusive");
+			return 1;
+		}
+		if (!target.empty() || no_markers || ff_only || no_ff || have_message)
+		{
+			code_vcs_error(CODE_VCS_MERGE_USAGE);
+			return 1;
+		}
+	}
+	else if (target.empty())
 	{
 		code_vcs_error(CODE_VCS_MERGE_USAGE);
 		return 1;
@@ -2610,6 +3316,8 @@ int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
 		return 1;
 	}
+	if (abort_mode) return this->merge_abort();
+	if (continue_mode) return this->merge_continue();
 	if (this->refs.read_head(head_ref, head_sha) < 0) return 1;
 	if (head_sha.empty())
 	{
@@ -2653,12 +3361,17 @@ int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 		}
 		if (!conflicts.empty())
 		{
-			for (i = 0; i < conflicts.size(); ++i)
+			if (no_markers)
 			{
-				printf("vcs_merge_conflict %s\n", conflicts[i].c_str());
+				for (i = 0; i < conflicts.size(); ++i)
+				{
+					printf("vcs_merge_conflict %s\n", conflicts[i].c_str());
+				}
+				printf("vcs_merge=failed conflicts=%u\n", (unsigned int)conflicts.size());
+				return 1;
 			}
-			printf("vcs_merge=failed conflicts=%u\n", (unsigned int)conflicts.size());
-			return 1;
+			return this->merge_conflict_state(base_files, ours_files, theirs_files,
+				result_files, conflicts, target_oid, target);
 		}
 	}
 	if (code_vcs_filter_tree_files(result_files) != 0) return 1;
@@ -2688,6 +3401,7 @@ int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 	{
 		return 1;
 	}
+	code_vcs_merge_clear_head(this->repo_dir);//a finished merge never leaves merge state behind
 	if (fast_forward)
 	{
 		printf("vcs_merge=ok type=fast-forward from=%s to=%s files=%u\n",

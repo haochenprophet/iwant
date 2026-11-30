@@ -56,10 +56,19 @@ namespace n_code_vcs {
 	//P112: read-tree and ls-files read a foreign git index through Ccode_vcs_index (binary
 	//DIRC v2/v3 with sha1/sha256 autodetect, or the native text .code/index); the walk
 	//uses an index-aware repository finder that accepts .git as well as .code.
+	//P113: merge conflicts now leave a recoverable state (default mode): the work tree
+	//gets git style 2-way conflict markers ("<<<<<<< ours" / "=======" / ">>>>>>> <target>",
+	//LF line endings, no diff3 base section), .code/index is rewritten as a binary DIRC v2
+	//with stage 1 (base) / 2 (ours) / 3 (theirs) entries, and .code/MERGE_HEAD holds the
+	//target commit oid; "merge --abort" restores the HEAD tree into work tree and index
+	//(L1 text index again) and removes MERGE_HEAD; "merge --continue" is an honest
+	//placeholder that errors out. "merge --no-markers" keeps the P110 whole-refusal
+	//behavior (no work tree/index/ref/MERGE_HEAD write, only the conflict lines).
 	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
 	//100644), zlib object storage, .git interoperability, index-side deletions written by a
 	//CLI command (rm), branch delete/rename, tag delete, remote refs, packed-refs, fsck,
-	//rename detection and conflict stage 1/2/3 entries in the index.
+	//rename detection, conflict state consumed by status (no UU/AA/DU/UD columns) and by
+	//merge --continue (only --abort is provided), diff3 base sections.
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -133,6 +142,15 @@ namespace n_code_vcs {
 			std::string &oid, size_t &count);//write the tree objects of an arbitrary file map
 		int materialize_files(const std::map<std::string, std::string> &old_files,
 			const std::map<std::string, std::string> &target_files);//work tree + .code/index
+	public://merge conflict state helpers (P113)
+		int merge_conflict_state(const std::map<std::string, std::string> &base_files,
+			const std::map<std::string, std::string> &ours_files,
+			const std::map<std::string, std::string> &theirs_files,
+			const std::map<std::string, std::string> &clean_files,
+			const std::vector<std::string> &conflicts,
+			const std::string &target_oid, const std::string &target);//markers + stages + MERGE_HEAD
+		int merge_abort();//restore the HEAD tree into work tree/index, drop MERGE_HEAD
+		int merge_continue();//honest placeholder: always errors out
 	public://commit helpers
 		int read_ident(const std::string &author_arg, const std::string &date_arg,
 			code_vcs_ident &ident);

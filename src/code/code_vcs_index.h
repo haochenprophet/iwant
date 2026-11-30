@@ -30,7 +30,7 @@ namespace n_code_vcs {
 		unsigned int stage;//0..3 merge stage taken from the flags field
 	};
 
-	//Ccode_vcs_index: read side of the git index of the vcs engine.
+	//Ccode_vcs_index: read/write side of the git index of the vcs engine.
 	//binary layout (git "DIRC" index, versions 2 and 3):
 	//  12 byte header "DIRC" + u32 be version + u32 be entry count;
 	//  per entry: 40 byte stat block (ctime/mtime/dev/ino/mode/uid/gid/size, u32 be),
@@ -43,8 +43,13 @@ namespace n_code_vcs {
 	//  before it. version 4 (prefix compressed paths) is reported as unsupported.
 	//text layout (native .code/index): one "<sha> <path>" line per entry, the sha is
 	//40 or 64 hex chars; text entries have no stat data, so mode=0100644 and stage=0.
-	//missing behavior: no index writing, no version 4, no split index (link/sdir
-	//extensions), no checkout/stat-cache semantics; only entries are extracted.
+	//write side (save_binary_index): DIRC version 2, ordered by (path, stage), all
+	//stat fields zero except mode, path length clamped to 0x0fff, object name width
+	//taken from the entry oids (20 sha1 / 32 sha256) and the trailer hashed with the
+	//same function. A zeroed stat cache is accepted by git; it only costs a refresh.
+	//missing behavior: no version 4, no split index (link/sdir extensions), no
+	//extended flags on write, no checkout/stat-cache semantics; only entries are
+	//read or written.
 	class Ccode_vcs_index : public Object
 	{
 	public:
@@ -65,6 +70,10 @@ namespace n_code_vcs {
 		int read_text_index(const std::vector<unsigned char> &data,
 			std::vector<code_vcs_index_entry> &entries);//parse the native text L1 buffer
 		int read_file(const std::string &path, std::vector<unsigned char> &data, size_t max_size);
+		int build_binary_index(const std::vector<code_vcs_index_entry> &entries,
+			std::vector<unsigned char> &data);//serialize a DIRC version 2 buffer (incl. trailer)
+		int save_binary_index(const std::string &path,
+			const std::vector<code_vcs_index_entry> &entries);//atomic .lock write of build_binary_index
 	};
 }
 
