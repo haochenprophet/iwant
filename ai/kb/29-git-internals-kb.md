@@ -205,7 +205,7 @@ payload := object <hex-oid> LF
 - 签名追加在 message 末尾（in-body），不是头部字段；轻量 tag **不是对象**，只是
   `refs/tags/<name>` 文件。
 - `tagger` 极老对象可能缺失：解析容错，但写新对象必须写。
-- tag 签名 payload 的"末尾 LF 处理"未形式化（01 §2.5 `[需实测]`）；R7 只做格式校验，
+- tag 签名 payload 的"末尾 LF 处理"未形式化（01 §2.5 `[需实测]`）；R4 只做格式校验，
   GPG 验证占位，不做密码学承诺。
 
 ### 1.6 index v2（最小可接受布局）
@@ -244,10 +244,10 @@ index := "DIRC" u32be version(2) u32be entry_count
 <repo>/.code/HEAD                  "ref: refs/heads/master\n"   （符号引用）
 <repo>/.code/refs/heads/<name>     "<hex-oid>\n"
 <repo>/.code/refs/tags/<name>      "<hex-oid>\n"（轻量 tag）
-<repo>/.code/packed-refs           （P2；仅 loose 缺失时回退；loose 优先）
+<repo>/.code/packed-refs           （推迟；仅 loose 缺失时回退；loose 优先）
 ```
 
-packed-refs 行格式（P2 才支持）：
+packed-refs 行格式（推迟支持）：
 
 ```text
 # pack-refs with: peeled fully-peeled sorted
@@ -631,7 +631,7 @@ action/`deal_cmd`。
 | D-04 | 对象压缩 | `object_storage=raw` 默认；`object_storage=stored-zlib` 时套 zlib stored 外壳（约 40–60 行）；读 git 对象先只支持 stored | 默认最简；stored 写出已实测可被 git 读；103 §9.3.7 同 | 读 git 默认（dynamic deflate）对象需 inflate；失败要明确提示 |
 | D-05 | index | **先 L1 文本（`--debug-index`）→ R2 目标 v2 二进制**（stat 全零、mode 合法、无扩展）；`.git` 布局必须 v2 | L1 易调试；v2 已被实测 git 接受；103 §9.3.2 同 | v2 每次 status 全量哈希；后续轮再优化 stat |
 | D-06 | refs | **R2 必须** lockfile + CAS + rename + reflog；`HEAD` 符号引用；`packed-refs` 推迟 | 崩溃/并发安全；与 git 语义一致；103 §9.3.4 同 | Windows rename 需 `MoveFileExW`；锁残留处理策略 |
-| D-07 | 写入顺序 | 对象 → tree → commit → **最后 ref**；临时文件同目录、失败清理 | 最坏留不可达对象，不出现悬空 ref | 需要清理策略（`vcs prune` P2） |
+| D-07 | 写入顺序 | 对象 → tree → commit → **最后 ref**；临时文件同目录、失败清理 | 最坏留不可达对象，不出现悬空 ref | 不可达对象清理放在 R7/R8（`vcs prune`） |
 | D-08 | reflog | R2 起与 ref 写同轮实现；格式严格按 §1.8 | `log -g`/恢复/GC 需要 | message 折叠规则待实测；先做 sanitize |
 | D-09 | Windows | `CREATE_NEW`/`wbx` 独占、`_commit`、`MoveFileExW(REPLACE_EXISTING)`、`_setmode(_O_BINARY)`、路径 `/` 归一化 | AGENTS §6 已有同类约定 | 只读目标/AV 占用/长路径需专门用例 |
 | D-10 | 退出码 | 内部 `-1/0/1`；CLI 默认 **0/1**；`--git-exit-codes`（或 `VCS_GIT_EXIT=1`）映射 0/1/128/129 | 保持 iwant 三态契约；需要 shell 兼容时显式开启 | 默认不模仿 git 的 128，测试脚本不要混用 |
@@ -677,7 +677,8 @@ find_repo():
   （`repo=` 紧跟 `ok`，保持 103 §6.3 的 `vcs_init=ok repo=` 断言可匹配）。
   默认分支 **master**（git 2.45 行为；`init.defaultBranch` 配置后续轮再支持）。
   R1 的 `init` 还不写 `config`（缺省按 `layout=code`/`sha256`/`raw` 处理）；R2 起首次 `init`/`find_repo`
-  必须能读它，旧仓库缺 `config` 时按缺省值并给 `vcs_warn: config missing, assuming code/sha256`。
+  必须能读它（103 计划完整 config 在 R6，但**格式三键 `object_format/object_storage/layout` 允许提前写**），
+  旧仓库缺 `config` 时按缺省值并给 `vcs_warn: config missing, assuming code/sha256`。
 - **兼容模式**（103 §4.9/§9.3.7/§9.3.8）由 config 两个键打开：
   `object_storage=raw|stored-zlib`（默认 raw）、`object_format=sha256|sha1`（默认 sha256）；
   再加 `.git` 布局 + index v2，才构成"git 可读"的完整组合。默认 `.code` 不承诺 `.git` 互通。
@@ -724,7 +725,7 @@ public:
   先不做 SHA-1DC 防碰撞变体，文档明确"不承诺恶意碰撞检测"。
 - **所有受影响位置**（漏一处就坏）：tree 条目 raw oid 长度、commit 的 `tree/parent` hex、
   tag 的 `object` hex、index 尾部校验、index 条目 oid、refs 文件、reflog 行、对象分片路径、
-  `cat-file` 输出、`rev-parse` 输出、short oid（P2）。
+  `cat-file` 输出、`rev-parse` 输出、short oid（R3）。
 - 仓库格式探测**先于**一切读写：读 `.code/config` 或 `.git/config` 的
   `repositoryformatversion` + `extensions.objectformat`（+`extensions.refstorage`）；
   不认识的扩展/哈希/refStorage → 明确 `vcs_error: unsupported repository format`，不猜。
@@ -739,7 +740,7 @@ public:
 | --- | --- | --- | --- | --- | --- |
 | A raw | 信封原样 | 原样 | 否 | 0 | `.code` 默认 |
 | B stored-zlib | `78 01` + stored block + adler32 | 只解 stored | **是**（04 §5 #15 实测） | 40–60 行 | `.git` 布局 |
-| C 完整 deflate/inflate | 系统 zlib/miniz | 全部 | 是 | 第三方或 ~500 行 | R4+ 再评估（读 git 默认对象需要） |
+| C 完整 deflate/inflate | 系统 zlib/miniz | 全部 | 是 | 第三方或 ~500 行 | 后续轮再评估（读 git 默认对象需要） |
 
 实现要点：
 
@@ -748,7 +749,7 @@ public:
    每块头是 1 字节（字节对齐后 `0x01`/`0x00`）+ LEN/NLEN 小端 + 原始字节。
 3. `adler32` 覆盖**原始 payload**（不含头），4 字节**大端**。
 4. 读 git 对象：先解析 zlib 头；`BTYPE==00` 才解；`BTYPE==01/10` 报
-   `vcs_error: compressed object unsupported`，并在 help 中提示可用 `git cat-file`/P4 嵌 `puff.c`。
+   `vcs_error: compressed object unsupported`，并在 help 中提示可用 `git cat-file`/后续轮嵌 `puff.c`。
 5. 防 zlib bomb：stored 的 LEN 有上限；未来 inflate 前校验声明 size ≤ 64 MiB 且输出不超声明。
 6. **需实测确认**：stored-zlib + SHA-256 组合（04 只在 SHA-1 仓验证过；§6 R1）。
 
@@ -821,9 +822,9 @@ update_ref(ref, new_oid, old_oid, msg):
   的 symref；detached HEAD 才直接把 oid 写进 HEAD（R1 可拒绝 detached 写）。
 - 锁文件名为 `<ref>.lock`、`HEAD` 的锁为 `HEAD.lock`（git 实现约定，01 §5.5 标需实测）；
   R2 实现前用 `git update-ref` 并发/中断场景核对一次，再定常量。
-- 多 ref 事务（P2）：按 refname 排序逐个加锁，全部成功再 rename；R2 单 ref 足够。
+- 多 ref 事务（R4 起）：按 refname 排序逐个加锁，全部成功再 rename；R2 单 ref 足够。
 - 锁重试：最多 100 次、有上限的退避；**不自动删除**他人的 `.lock`（可能是活进程），
-  提供 `vcs ref --unlock` 的人工恢复（P2）。
+  提供 `vcs ref --unlock` 的人工恢复（后续轮）。
 - 目录 fsync：POSIX 上 rename 持久化需要目录 fsync；Windows 无等价简单操作，
   标注 `[需实测]`，崩溃一致性只承诺"不产生半截文件"。
 
@@ -849,8 +850,9 @@ update_ref(ref, new_oid, old_oid, msg):
 | 场景 | git 实测/文档 | 内部返回 | 默认 CLI | `--git-exit-codes` |
 | --- | --- | --- | --- | --- |
 | 成功（含 init 重入、status 有变更、log 空结果但仍成功） | 0 | 0 | 0 | 0 |
-| `cat-file -e` 对象不存在 | 1 | 1（预期负结果） | 1 | 1 |
-| `diff --exit-code` 有差异 / `grep` 无匹配 | 1 | 1 | 1 | 1 |
+| `cat-file -e` 对象不存在 | 1 | 1（预期负结果） | 1（存在性测试例外） | 1 |
+| `diff` 有差异（仅显式 `--exit-code` 要求 1） | 1 | 1（负结果） | 0（负结果默认 0） | 1 |
+| `grep` 无匹配 | 1 | 1（负结果） | 0（默认）；`-q`/`--exit-code` 时 1 | 1 |
 | `commit` 无内容、空消息、未解冲突 | 1 | 1 | 1 | 1 |
 | `merge` 冲突 | 1 | 1 | 1 | 1 |
 | 非仓库、未知修订、对象缺失、索引/对象损坏 | 128 | -1（fatal） | 1 | 128 |
@@ -858,7 +860,9 @@ update_ref(ref, new_oid, old_oid, msg):
 | I/O 失败（权限、磁盘满、锁被占） | 128（多为 die） | -1 | 1 | 128（锁可细分） |
 | 被信号终止 | 128+signum（POSIX） | — | — | —（Windows 强杀显示 exit 1，不可用于推断） |
 
-- 默认 CLI 保持 103 §4.7 契约：`0` 成功、`1` 结果/失败、`<0` 参数/IO（harness 映射非零）。
+- 默认 CLI 保持 103 §4.7/§9.3.6 契约：`0` 成功（**负结果默认也 0**），`1` 失败或显式请求的负结果，
+  `<0` 参数/IO（harness 映射非零）。负结果策略：`diff`/`grep` 默认 0，只有 `--exit-code`/`-q` 才 1；
+  `cat-file -e` 例外（语义就是存在性测试，缺失直接 1）。
 - **不要**在默认模式下模仿 git 的 128；测试断言分两套：`--git-exit-codes` 才逐值对拍。
 - 错误分类只在内部区分（`VcsErrorKind { Usage, Fatal, Negative, Io }`），CLI 映射集中在一处，
   禁止各命令各自 `return 128`。
@@ -877,7 +881,7 @@ payload    cat-file -p 的原字节            stdout（Windows 二进制模式�
   （R1 已如此，`code_vcs.cpp:953/977`），便于 `git cat-file` 风格的原始字节对拍。R1 仅实现 `-t/-p`，
   `-s` 在 R2 补；对拍时尺寸用 `git cat-file -s` 交叉。
 - `rev-parse` 输出 `vcs_rev=<hex>`；`hash-object` 输出 `vcs_hash=ok sha256=<hex> stored=0|1`。
-- 与 git 的差异是**有意**的（T6）：需要 git 文本时另加 `--porcelain=git`（P2），
+- 与 git 的差异是**有意**的（T6）：需要 git 文本时另加 `--porcelain=git`（后续轮），
   不要在默认输出里混入 git 的提示语/颜色/缩写规则。
 
 ### 4.10 安全边界与路径/格式校验
@@ -999,7 +1003,7 @@ git 的 fatal 文本/颜色/缩写/提示语、`status` 长格式。sha256+store
 | `init` | 12 | P0.1.1（绝对路径+`/.git/` 输出）/P0.1.4（`-b main` 写 HEAD）/P0.1.5（默认 master）/P0.1.8（骨架存在、无 index——**我们 init 建 index，属自定义偏离，需单列断言**）/P0.1.9（sha256 仓）/P0.1.12（幂等） |
 | `hash-object` | 14 | P0.2.1（hello→`ce0136…`）/P0.2.2（空 blob）/P0.2.4（`-w` 后 cat-file 类型/尺寸）/P0.2.5（非仓库不带 `-w` 合法）/P0.2.10（缺文件失败）/P0.2.12（sha256 值） |
 | `cat-file` | 14 | P0.3.1（HEAD→commit）/P0.3.4（`-p` 精确 payload）/P0.3.6–3.7（`-e` 存在 0、缺失 1）/P0.3.8（缺失对象 fatal）/P0.3.12（tree 渲染） |
-| `rev-parse` | 17 | P0.4.1（HEAD 40/64 hex）/P0.4.4（`--verify -q` 无效=1）/P0.4.6（`--abbrev-ref`）/P0.4.15（unborn HEAD 失败）/P0.4.16（`^{tree}`；R3 后） |
+| `rev-parse` | 17 | P0.4.1（HEAD 40/64 hex）/P0.4.4（`--verify -q` 无效=1）/P0.4.6（`--abbrev-ref`）/P0.4.15（unborn HEAD 失败）/P0.4.16（`^{tree}`；R3/R4 后） |
 | `status` | 18 | P0.5.1（干净）/P0.5.2（有变更仍 0）/P0.5.3（非仓库失败）/P0.5.8（detached）/P0.5.10（`A `）/P0.5.11（` M`）/P0.5.12（`D `/` D`）/P0.5.13（`??`） |
 | `add` | 15 | P0.6.1（新增后 `A `）/P0.6.2（`ls-files --stage` 有 mode/oid/stage）/P0.6.3（`-n` 只打印不落 index）/P0.6.5（pathspec 不匹配失败）/P0.6.7（`-A` 暂存删除） |
 | `commit` | 20 | P0.7.1（root 提交摘要 3 行）/P0.7.6（干净仓库 exit 1）/P0.7.8（空消息 exit 1）/P0.7.13（`cat-file -p HEAD` 字段序）/P0.7.14（HEAD 前移）/P0.7.19（非仓库失败） |
@@ -1060,11 +1064,11 @@ hooks/rebase 的少数边界）在测试清单标 `deferred:<reason>`，不许�
 | 3 | **Windows rename/替换/占用** | `rename` 不覆盖、只读目标、AV/索引器占用、跨卷失败；ref 更新可能半途失败 | 对下列场景各写用例：目标已存在、目标只读、文件被另一进程打开、目标与临时文件不同卷、进程被杀后残留 `.lock` | POSIX 用 `rename`；Windows 用 `MoveFileExW(REPLACE_EXISTING)` + 短重试；失败保留 `.lock` 并报 `vcs_error`，提供人工解锁说明 |
 | 4 | **`commit` 无变化/空消息/冲突的退出码** | 04 未实测 git 2.45 的"无可提交内容"具体码；我们默认 0/1 与 git 1/128 混用会写错断言 | 干净仓库 `git commit -m m`；`git commit -m ""`；手工造 stage>0 后 `git commit`；记录 exit + stderr | 默认 CLI 用 1；`--git-exit-codes` 按实测值映射；测试只断言"失败+关键词" |
 | 5 | **非 ASCII/大小写/长路径** | Windows ANSI API vs UTF-8 `std::string`；NTFS 大小写不敏感；>260 字符需 `\\?\`；git 要求路径 UTF-8 NFC | 用中文/emoji 文件名、`A.txt`+`a.txt`、300 字符路径各跑 add/status/checkout（我们）与 git（oracle）；对比 index 中字节 | 文档声明不支持项并报错（AGENTS §8 同款）；R1 保持 UTF-8 字节直通，不做 ACP 转换；长路径按需加前缀 |
-| 6 | **64 MiB 上限、内存与流式** | `cat-file -p` 全量读入；大 blob 可能撑爆内存；tree 条目数/目录深度放大 | 生成 64 MiB、64 MiB+1 的对象；测读耗时/峰值内存；`git hash-object` 对流式大文件作对照 | 超限明确报错；`cat-file -p` 改流式（`hash_fd` 已有雏形）；R4 再评估上限 |
-| 7 | **并发写/锁顺序/残留锁** | 两个 `add/commit` 同时跑会互相覆盖 index/ref；git 按 refname 排序加锁，我们尚未实现 | 两进程并发 `add`/`commit`；手工留 `.lock` 再跑；观察是否丢更新/死锁/永久锁死 | R2 起单写者 + 锁失败即报错；多 ref 事务按名排序（P2）；不自动删活锁，提供 `--unlock` |
-| 8 | **reflog / symref / packed-refs 细节** | 行格式、message 折叠、是否同时写 `logs/HEAD` 与 `logs/refs/heads/x`、symref 深度、packed trait/`^` 配对都可能读错 | 03/01 M8–M12：`git update-ref -m "a\nb"` 后看 logs；`git commit` 后看两个日志；`git pack-refs --all` 后看 `packed-refs` 头部/peel 行；构造 symref 环 | reflog 先写单行 sanitize 版本；symref 深度上限 10；packed-refs P2 前不支持，检测到只读 loose 缺失时明确报错 |
-| 9 | **签名/多行头部的逐字节复原** | `gpgsig`/`mergetag` 的 SP 续行、tag 签名尾部 LF、ident 中 `<>` 边界；差 1 字节签名就验不过、OID 也错 | 对 signed commit/tag 用 `git cat-file commit/tag` 取原始字节；我们的 parser→serializer 往返逐字节 diff；`git verify-commit/tag` 交叉 | R1–R7 **不生成签名**；解析时保留原始字节（`raw` 字段），不做"重组后重签"；签名验证 P3 不做 |
-| 10 | **oracle fixture 与 diff/merge 语义偏离** | clone 下来的仓库默认 packed（我们读不了）；rename 检测/merge 无 rename 会让 diff/merge 与 git 不一致 | 若 fixture 被 pack：`mv pack` 后 `git unpack-objects`；对比 `git diff` vs `vcs diff` 在改名/二进制/权限变化上的输出 | 测试 fixture 一律自建 loose 仓库；diff/merge 在 help 写"无 rename 检测"；P2 再补相似度检测 |
+| 6 | **64 MiB 上限、内存与流式** | `cat-file -p` 全量读入；大 blob 可能撑爆内存；tree 条目数/目录深度放大 | 生成 64 MiB、64 MiB+1 的对象；测读耗时/峰值内存；`git hash-object` 对流式大文件作对照 | 超限明确报错；`cat-file -p` 改流式（`hash_fd` 已有雏形）；后续轮再评估上限 |
+| 7 | **并发写/锁顺序/残留锁** | 两个 `add/commit` 同时跑会互相覆盖 index/ref；git 按 refname 排序加锁，我们尚未实现 | 两进程并发 `add`/`commit`；手工留 `.lock` 再跑；观察是否丢更新/死锁/永久锁死 | R2 起单写者 + 锁失败即报错；多 ref 事务按名排序（R4+）；不自动删活锁，提供 `--unlock` |
+| 8 | **reflog / symref / packed-refs 细节** | 行格式、message 折叠、是否同时写 `logs/HEAD` 与 `logs/refs/heads/x`、symref 深度、packed trait/`^` 配对都可能读错 | 03/01 M8–M12：`git update-ref -m "a\nb"` 后看 logs；`git commit` 后看两个日志；`git pack-refs --all` 后看 `packed-refs` 头部/peel 行；构造 symref 环 | reflog 先写单行 sanitize 版本；symref 深度上限 10；packed-refs 推迟（R2 前不支持），检测到只读 loose 缺失时明确报错 |
+| 9 | **签名/多行头部的逐字节复原** | `gpgsig`/`mergetag` 的 SP 续行、tag 签名尾部 LF、ident 中 `<>` 边界；差 1 字节签名就验不过、OID 也错 | 对 signed commit/tag 用 `git cat-file commit/tag` 取原始字节；我们的 parser→serializer 往返逐字节 diff；`git verify-commit/tag` 交叉 | R1–R8 **不生成签名**；解析时保留原始字节（`raw` 字段），不做"重组后重签"；签名验证 P3 不做 |
+| 10 | **oracle fixture 与 diff/merge 语义偏离** | clone 下来的仓库默认 packed（我们读不了）；rename 检测/merge 无 rename 会让 diff/merge 与 git 不一致 | 若 fixture 被 pack：`mv pack` 后 `git unpack-objects`；对比 `git diff` vs `vcs diff` 在改名/二进制/权限变化上的输出 | 测试 fixture 一律自建 loose 仓库；diff/merge 在 help 写"无 rename 检测"；后续轮再补相似度检测 |
 
 **次级待实测**（不占 Top 10，但实现前应记录）：短 oid 唯一性扫描、`--all` 在空仓库的 log 行为
 （03 P0.8.19）、`rev-parse` 把无效参数先打印到 stdout 的怪癖（04 §1.1，不模仿）、
@@ -1132,6 +1136,8 @@ hooks/rebase 的少数边界）在测试清单标 `deferred:<reason>`，不许�
 ---
 
 **维护说明**：本文只新增 `ai/kb/29-git-internals-kb.md`，未改其他文件，未执行 git 操作。
-每轮实现后更新：§3.1 现状快照、§3.7 风险状态、§5 的实测断言数、§6 的待测状态；
-若 Lead 同意 §3.8/§4.2 的修正，同步更新 103。
+每轮实现后更新：§3.1 现状快照、§3.7 风险状态、§5 的实测断言数、§6 的待测状态。
+本文已与 103 校正轮（§9，2026-12-01）对齐；若 103 后续再变，以 103 §9 与本文 §4 的字节格式
+共同为准，冲突时先查 §7 的 git 官方格式文档。`AGENTS.md` §5 的 code 包基线已从 498 涨到 505，
+103 §6 的 498→499 是 R1 接线前口径，测试目标以 AGENTS 当前值为准。
 
