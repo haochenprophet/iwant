@@ -6,8 +6,9 @@
 > 技能卡：`ai/skills/iwant-code-database/SKILL.md`。
 > **实现进展（2026-11-30）**：P0–P2 已落地——`Ccode` 新增 `lang/tokenize/parse` 动作（BIT4–6）、
 > `CcodeKnowledge/CcodeLexer/CcodeParser` 三个 worker、独立验证壳（`ai/code-package/validation/`），
-> 编译 0 warning、22/22 断言通过。**P3**：`CcodeStore`（BIT7，校验/导出/知识源抽象）→ 35/35 断言。
-> 详见 `doc/code-database/07-code-package-implementation.md`、`08-p3-code-store.md`。
+> 编译 0 warning、22/22 断言通过。**P3**：`CcodeStore`（BIT7，校验/导出/知识源抽象）→ 35/35 断言；
+> **P4**：`CcodeSemantic`（BIT8，两遍语义检查）→ **45/45** 断言。
+> 详见 `doc/code-database/07`、`08`、`09`。
 
 ## 0. 一句话结论
 

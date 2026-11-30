@@ -8,6 +8,7 @@
 #include "code_lexer.h"
 #include "code_parser.h"
 #include "code_store.h"
+#include "code_semantic.h"
 
 #define GLOBAL_CLASS "global_class"
 #define GLOBAL_CODE "g_code" //global_code
@@ -68,6 +69,7 @@ namespace n_code {
 		int tokenize_cmd();
 		int parse_cmd();
 		int store_cmd();
+		int check_cmd();
 		int help(void *p = nullptr);
 	};
 }

@@ -226,7 +226,7 @@ int Ccode::create_cmd(int argc, char *argv[])
 
 static bool code_is_intel_word(const char *word)
 {
-	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store");
+	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check");
 }
 
 int Ccode::knowledge_cmd()
@@ -281,12 +281,22 @@ int Ccode::store_cmd()
 	return errors > 0 ? 1 : 0;
 }
 
+int Ccode::check_cmd()
+{
+	CcodeSemantic s;
+
+	s.s_term = this->s_kdb;
+	if (0 != s.check_file((char *)this->s_source.c_str())) return -1;
+	return s.errors > 0 ? 1 : 0;
+}
+
 int Ccode::do_action(void *a)
 {
 	if (this->action == (ACTION_T)CodeAtcion::lang) this->set_main_ret(this->knowledge_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::tokenize) this->set_main_ret(this->tokenize_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::parse) this->set_main_ret(this->parse_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::store) this->set_main_ret(this->store_cmd());
+	else if (this->action == (ACTION_T)CodeAtcion::check) this->set_main_ret(this->check_cmd());
 	else return -1;
 	return 0;
 }
@@ -301,6 +311,7 @@ int Ccode::deal_cmd(int argc, char *argv[])
 		if (0 == strcmp(argv[1], "tokenize")) this->action = (ACTION_T)CodeAtcion::tokenize;
 		if (0 == strcmp(argv[1], "parse")) this->action = (ACTION_T)CodeAtcion::parse;
 		if (0 == strcmp(argv[1], "store")) this->action = (ACTION_T)CodeAtcion::store;
+		if (0 == strcmp(argv[1], "check")) this->action = (ACTION_T)CodeAtcion::check;
 		if (this->action == (ACTION_T)CodeAtcion::lang)
 		{
 			if (argc > 2) this->s_kdb = argv[2];

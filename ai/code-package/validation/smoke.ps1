@@ -78,6 +78,25 @@ Remove-Item $exportKdb -Force -ErrorAction SilentlyContinue
 $r = Run @('store', (Join-Path $here 'knowledge\missing.kdb'))
 Check 'store missing kdb fails' ($r.Code -ne 0 -and $r.Out -match 'can not open the knowledge file') "$($r.Code) $($r.Out)"
 
+$r = Run @('check', $src, $kdb)
+Check 'check good exit 0' ($r.Code -eq 0) "$($r.Code)"
+Check 'check good symbols=1' ($r.Out -match 'symbols=1') $r.Out
+Check 'check good sem_errors=0' ($r.Out -match 'sem_errors=0') $r.Out
+
+$semBad = Join-Path $here 'samples\sem_bad.cpp'
+$r = Run @('check', $semBad, $kdb)
+Check 'check bad exit 1' ($r.Code -eq 1) "$($r.Code)"
+Check 'check undeclared reported' ($r.Out -match 'undeclared y') $r.Out
+Check 'check duplicate reported' ($r.Out -match 'duplicate x') $r.Out
+Check 'check type_mismatch reported' ($r.Out -match 'type_mismatch') $r.Out
+Check 'check sem_errors=3' ($r.Out -match 'sem_errors=3') $r.Out
+
+$r = Run @('check', (Join-Path $here 'samples\missing.cpp'), $kdb)
+Check 'check missing source fails' ($r.Code -ne 0 -and $r.Out -match 'can not open the source file') "$($r.Code) $($r.Out)"
+
+$r = Run @('check', $src, (Join-Path $here 'knowledge\missing.kdb'))
+Check 'check missing kdb fails' ($r.Code -ne 0 -and $r.Out -match 'can not open the knowledge file') "$($r.Code) $($r.Out)"
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
