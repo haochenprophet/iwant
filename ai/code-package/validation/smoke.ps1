@@ -860,6 +860,8 @@ $r = Run @('opt', $optSrc, $kdb)
 Check 'opt rule file missing fails' ($r.Code -ne 0 -and $r.Out -match 'can not open opt rule file') "$($r.Code) $($r.Out)"
 Remove-Item Env:CODE_OPT_RULE_FILE -ErrorAction SilentlyContinue
 Remove-Item $ruleJson, $ruleKdb, $filterJson -Force -ErrorAction SilentlyContinue
+& python (Join-Path $repoRoot 'ai\code-package\tools\preprocess_check.py') 2>&1 | Out-Null
+Check 'object platform guard check' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
