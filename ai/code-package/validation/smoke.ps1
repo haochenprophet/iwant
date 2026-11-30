@@ -804,6 +804,23 @@ $optObj = Join-Path $env:TEMP ('opt_' + [guid]::NewGuid().ToString('N').Substrin
 Check 'opt gen cpp compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
 Remove-Item $optCpp, $optObj -Force -ErrorAction SilentlyContinue
 
+
+$deadSrc = Join-Path $here 'samples\deadcode.cpp'
+$r = Run @('opt', $deadSrc, $kdb)
+Check 'deadcode opt exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'deadcode dead_removed' ($r.Out -match 'dead_removed=[1-9]') $r.Out
+Check 'deadcode folded' ($r.Out -match 'folded=[1-9]') $r.Out
+$deadCpp = Join-Path $env:TEMP ('dead_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$r = Run @('opt', $deadSrc, $kdb, 'cpp', $deadCpp)
+Check 'deadcode gen exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$deadText = Get-Content $deadCpp -Raw
+Check 'deadcode gen folded x' ($deadText -match 'int x = 4;') $deadText
+Check 'deadcode gen unreachable removed' (-not ($deadText -match 'a = 9')) $deadText
+$deadObj = Join-Path $env:TEMP ('dead_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.o')
+& python -m ziglang c++ -std=c++11 -c -o $deadObj $deadCpp 2>&1 | Out-Null
+Check 'deadcode gen compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $deadCpp, $deadObj -Force -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

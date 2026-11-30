@@ -20,6 +20,7 @@ int CcodeOptimize::my_init(void *p)
 	this->folded = 0;
 	this->if_removed = 0;
 	this->identities = 0;
+	this->dead_removed = 0;
 	this->nodes_before = 0;
 	this->nodes_after = 0;
 	return 0;
@@ -31,6 +32,20 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 	CodeNode out;
 
 	for (i = 0; i < n.kids.size(); ++i) n.kids[i] = this->optimize(n.kids[i]);
+	if (n.kind == "Block")
+	{
+		std::vector<CodeNode> kept;
+		bool terminated = false;
+		for (i = 0; i < n.kids.size(); ++i)
+		{
+			if (terminated) { ++this->dead_removed; continue; }
+			kept.push_back(n.kids[i]);
+			if (n.kids[i].kind == "Return" || n.kids[i].kind == "Break" || n.kids[i].kind == "Continue")
+				terminated = true;
+		}
+		if (kept.size() != n.kids.size()) n.kids = kept;
+		if (n.kids.empty()) { out.kind = "Empty"; return out; }
+	}
 
 	if (n.kind == "Binary" && n.kids.size() >= 2)
 	{
@@ -163,9 +178,9 @@ int CcodeOptimize::run(char *path, char *target, char *out_path)
 
 int CcodeOptimize::dump_stats()
 {
-	printf("opt_stats folded=%d if_removed=%d identities=%d nodes_before=%d nodes_after=%d parse_errors=%d\n",
-		this->folded, this->if_removed, this->identities, this->nodes_before, this->nodes_after,
-		this->parser.errors);
+	printf("opt_stats folded=%d if_removed=%d identities=%d dead_removed=%d nodes_before=%d nodes_after=%d parse_errors=%d\n",
+		this->folded, this->if_removed, this->identities, this->dead_removed, this->nodes_before,
+		this->nodes_after, this->parser.errors);
 	return 0;
 }
 

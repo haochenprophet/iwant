@@ -17,6 +17,7 @@ namespace n_code_optimize {
 		int folded;
 		int if_removed;
 		int identities;
+		int dead_removed;
 		int nodes_before;
 		int nodes_after;
 	public:
