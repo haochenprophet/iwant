@@ -31,6 +31,7 @@
 | [20-p15-b4-action-table.md](20-p15-b4-action-table.md) | **P15 实现（B4 可行性）**：生成动作表编译进真实 Ccode（条件包含 + static_assert + 差异报告）；163/163 断言 | 看自举收尾 |
 | [21-p16-json-store.md](21-p16-json-store.md) | **P16 实现**：`CcodeStore` JSON 导入/导出（最小解析器、BOM 兼容）；177/177 断言 | 看知识格式互通 |
 | [22-p17-format-consistency.md](22-p17-format-consistency.md) | **P17 实现**：kdb ↔ JSON ↔ SQL 三格式一致性链路与差异检测；182/182 断言 | 看格式互通验证 |
+| [23-p18-regression-2.md](23-p18-regression-2.md) | **P18 第二轮全量回归**：P12 vs P18 证据表（128→182）、兼容性与限制 | 看整体验证 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
