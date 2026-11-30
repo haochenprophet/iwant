@@ -7,7 +7,7 @@
 
 | 内容 | 说明 | 文件 |
 | --- | --- | --- |
-| 链接检查 | 扫描指定 Markdown，解析 `[text](path)`，相对路径按文档目录解析；跳过 http(s)/锚点/模板占位 | `ai/code-package/tools/doc_links_check.py` |
+| 链接检查 | 扫描指定 Markdown，解析方括号链接（目标为相对路径，按文档所在目录解析）；跳过 http(s)/锚点/模板占位 | `ai/code-package/tools/doc_links_check.py` |
 | 扫描范围 | `doc/code-database/*.md`（30 篇）+ `ai/kb/25-*.md` + 技能卡 + `AGENTS.md`，共 34 文件 | 同上 |
 | 门禁 | smoke 增加 1 项：脚本退出 0（239） | `validation/smoke.ps1` |
 
