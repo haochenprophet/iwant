@@ -1,6 +1,6 @@
 # code 包开发者手册（DEVELOPER-GUIDE）
 
-> 版本：2026-11-30（P0–P18 完成）　状态：**182/182 断言通过；file 包 60/12/39 无回归**
+> 版本：2026-11-30（P0–P18 完成）　状态：**222/222 断言通过；file 包 60/12/39 无回归**
 > 面向：要维护/扩展 `src/code` 包与 `database/code` 知识库的开发者。
 > 实现细节按阶段见 `07`–`23` 篇；本手册是"一页入门 + 扩展配方 + 坑位清单"。
 
@@ -11,7 +11,7 @@
 ```powershell
 # 1) 编译 code 包验证壳（真实 src/code + src/file + 最小桩）
 powershell -File ai\code-package\validation\build.ps1
-# 2) 跑 182 项行为回归
+# 2) 跑 222 项行为回归
 powershell -File ai\code-package\validation\smoke.ps1
 # 3) B4 生成动作表变体编译（可选）
 powershell -File ai\code-package\validation\build_gen.ps1
@@ -121,7 +121,7 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | 级别 | 命令 | 期望 |
 | --- | --- | --- |
 | code 编译 | `build.ps1` | 0 warning / 0 error |
-| code 行为 | `smoke.ps1` | **182/182** |
+| code 行为 | `smoke.ps1` | **222/222** |
 | 生成表变体 | `build_gen.ps1` + smoke 内 `code_cli_gen` 运行 | 构建/运行通过 |
 | 静态/单测 | `file_action_check.py`、`kb_check.py`、`command_catalog.py`、`test_kdb_sql_sync.py` | errors=0 / 7 OK |
 | file 包回归 | file `build/smoke/security/bat` | 0 warning / 60/12/39 |
@@ -161,7 +161,7 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | `15` | P10 | 动作表 B3（127） |
 | `16` | P11 | kdb↔SQL 离线同步（128） |
 | `17` | P12 | 第一轮全量回归 |
-| `18`–`20` | P13–P15 | 函数/数组、目录扫描、B4 生成表（182） |
+| `18`–`26` | P13–P22 | 函数/数组、目录扫描、B4/JSON/一致性/Python/lvalue/for（222） |
 | `21`–`23` | P16–P18 | JSON 存储、三格式一致、第二轮回归 |
 
 ---
