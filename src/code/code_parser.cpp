@@ -1231,6 +1231,86 @@ CodeNode CcodeParser::parse_python_return()
 	return n;
 }
 
+CodeNode CcodeParser::parse_python_try()
+{
+	CodeNode n;
+
+	n.kind = "Try";
+	this->mark(n);
+	++this->pos;//try
+	if (this->expect_punct(":", "expected ':' after try") < 0) { n.kind = "Error"; return n; }
+	n.kids.push_back(this->parse_python_suite());
+	while (this->accept_python_word("except"))
+	{
+		CodeNode c;
+		c.kind = "Catch";
+		this->mark(c);
+		this->skip_python_noise();
+		while (this->peek() && !(this->peek()->kind == code_punct && 0 == this->peek()->text.compare(":")))
+		{
+			c.value += this->peek()->text;
+			c.value += " ";
+			++this->pos;
+		}
+		if (this->expect_punct(":", "expected ':' after except") < 0) { n.kind = "Error"; return n; }
+		c.kids.push_back(this->parse_python_suite());
+		n.kids.push_back(c);
+	}
+	if (this->accept_python_word("else"))
+	{
+		CodeNode e;
+		e.kind = "Else";
+		this->mark(e);
+		if (this->expect_punct(":", "expected ':' after except-else") < 0) { n.kind = "Error"; return n; }
+		e.kids.push_back(this->parse_python_suite());
+		n.kids.push_back(e);
+	}
+	if (this->accept_python_word("finally"))
+	{
+		CodeNode f;
+		f.kind = "Finally";
+		this->mark(f);
+		if (this->expect_punct(":", "expected ':' after finally") < 0) { n.kind = "Error"; return n; }
+		f.kids.push_back(this->parse_python_suite());
+		n.kids.push_back(f);
+	}
+	return n;
+}
+
+CodeNode CcodeParser::parse_python_raise()
+{
+	CodeNode n;
+
+	n.kind = "Throw";
+	this->mark(n);
+	++this->pos;//raise
+	this->skip_python_noise();
+	if (this->peek() && this->peek()->kind != code_newline) n.kids.push_back(this->parse_expression(0));
+	this->expect_python_newline();
+	return n;
+}
+
+CodeNode CcodeParser::parse_python_assert()
+{
+	CodeNode n;
+
+	n.kind = "Assert";
+	this->mark(n);
+	++this->pos;//assert
+	this->skip_python_noise();
+	n.kids.push_back(this->parse_expression(0));
+	if (this->accept_punct(","))
+	{
+		CodeNode message;
+		message.kind = "String";
+		this->skip_python_noise();
+		if (this->peek() && this->peek()->kind == code_string) message.value = this->peek()->text;
+		while (this->peek() && this->peek()->kind != code_newline) ++this->pos;
+	}
+	this->expect_python_newline();
+	return n;
+}
+
 CodeNode CcodeParser::parse_python_simple()
 {
 	CodeNode n;
@@ -1273,6 +1353,9 @@ CodeNode CcodeParser::parse_python_statement()
 		if (0 == t->text.compare("pass")) { n.kind = "Pass"; this->mark(n); ++this->pos; this->expect_python_newline(); return n; }
 		if (0 == t->text.compare("break")) { n.kind = "Break"; this->mark(n); ++this->pos; this->expect_python_newline(); return n; }
 		if (0 == t->text.compare("continue")) { n.kind = "Continue"; this->mark(n); ++this->pos; this->expect_python_newline(); return n; }
+		if (0 == t->text.compare("try")) return this->parse_python_try();
+		if (0 == t->text.compare("raise")) return this->parse_python_raise();
+		if (0 == t->text.compare("assert")) return this->parse_python_assert();
 		if (0 == t->text.compare("elif") || 0 == t->text.compare("else"))
 		{
 			this->error("unexpected elif/else");

@@ -274,7 +274,7 @@ namespace n_keyword {
 		}
 		else if (n->kind == "If" || n->kind == "While" || n->kind == "For" || n->kind == "ForIn" ||
 			n->kind == "DoWhile" || n->kind == "Switch" || n->kind == "Try" ||
-			n->kind == "Return" || n->kind == "Throw" ||
+			n->kind == "Return" || n->kind == "Throw" || n->kind == "Assert" ||
 			n->kind == "Break" || n->kind == "Continue" || n->kind == "Pass")
 		{
 			if (n->keyword) rc = n->keyword->execute(this);
@@ -312,14 +312,15 @@ namespace n_keyword {
 	{
 		int i;
 		int rc = 0;
+		bool python_scope = (this->language == "py" || this->language == "python");
 
-		this->push_scope();
+		if (!python_scope) this->push_scope();
 		for (i = 0; i < n->child_count() && !this->stopped(); ++i)
 		{
 			rc = this->exec(n->child(i));
 			if (0 != rc) break;
 		}
-		this->pop_scope();
+		if (!python_scope) this->pop_scope();
 		return rc;
 	}
 

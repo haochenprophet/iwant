@@ -76,6 +76,14 @@ Assert-Match 'py-bool-in' '(?m)^in\s*$' $r.Out
 Assert-Match 'py-bool-not' '(?m)^not\s*$' $r.Out
 Assert-Match 'py-bool-result' 'result=pass' $r.Out
 
+$r = Run-Cli @('run', (Join-Path $samples 'py\try.py'), '--lang', 'py')
+Assert-Match 'py-try-done' '(?m)^done\s*$' $r.Out
+Assert-Match 'py-try-catch' '(?m)^-1\s*$' $r.Out
+Assert-Match 'py-try-else' '(?m)^30\s*$' $r.Out
+Assert-Match 'py-try-assert' '(?m)^assert-ok\s*$' $r.Out
+Assert-Match 'py-try-result' 'result=pass' $r.Out
+Assert-Exit 'py-try-exit' 0 $r.Code
+
 # 7b-7c: C and Java profiles (C-like parser, per-language kdb)
 $r = Run-Cli @('run', (Join-Path $samples 'c\hello.c'), '--lang', 'c')
 Assert-Match 'c-hello' '(?m)^7\s*$' $r.Out

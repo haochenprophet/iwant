@@ -86,6 +86,9 @@ namespace n_code_parser {
 		CodeNode parse_python_while();
 		CodeNode parse_python_for();
 		CodeNode parse_python_return();
+		CodeNode parse_python_try();
+		CodeNode parse_python_raise();
+		CodeNode parse_python_assert();
 		CodeNode parse_python_simple();
 	};
 }

@@ -114,6 +114,7 @@ namespace n_keyword {
 		if (k == "Pass") return "pass";
 		if (k == "Try") return "try";
 		if (k == "Throw") return "throw";
+		if (k == "Assert") return "assert";
 		if (k == "ClassDecl") return "class";
 		if (k == "EnumDecl") return "enum";
 		if (k == "TypedefDecl") return "typedef";
