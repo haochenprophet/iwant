@@ -19,6 +19,7 @@ int CcodeGen::my_init(void *p)
 	this->name = "CcodeGen";
 	this->alias = "code_gen";
 	this->out_lines = 0;
+	this->style = 0;
 	return 0;
 }
 
@@ -33,10 +34,38 @@ std::string CcodeGen::indent(int depth, bool py)
 
 std::string CcodeGen::expr(CodeNode &n)
 {
+	if (0 != this->style) return this->expr_prec(n, 0);
 	if (n.kind == "Binary" && n.kids.size() >= 2)
 		return "(" + this->expr(n.kids[0]) + " " + n.value + " " + this->expr(n.kids[1]) + ")";
 	if (n.kind == "Unary" && n.kids.size() >= 1)
 		return "(" + n.value + this->expr(n.kids[0]) + ")";
+	if (n.kind == "Number" || n.kind == "String" || n.kind == "Bool" || n.kind == "Ident")
+		return n.value;
+	if (n.kind == "Error") return "0";
+	return n.value.empty() ? "0" : n.value;
+}
+
+std::string CcodeGen::expr_prec(CodeNode &n, int min_prec)
+{
+	int prec;
+	int right;
+	std::string out;
+
+	if (n.kind == "Binary" && n.kids.size() >= 2)
+	{
+		prec = this->knowledge.precedence(n.value.c_str());
+		if (prec <= 0) prec = 10;
+		right = prec + 1;
+		out = this->expr_prec(n.kids[0], prec) + " " + n.value + " " + this->expr_prec(n.kids[1], right);
+		if (prec < min_prec) out = "(" + out + ")";
+		return out;
+	}
+	if (n.kind == "Unary" && n.kids.size() >= 1)
+	{
+		out = n.value + this->expr_prec(n.kids[0], 14);
+		if (14 < min_prec) out = "(" + out + ")";
+		return out;
+	}
 	if (n.kind == "Number" || n.kind == "String" || n.kind == "Bool" || n.kind == "Ident")
 		return n.value;
 	if (n.kind == "Error") return "0";
@@ -181,6 +210,7 @@ int CcodeGen::gen_file(char *path, char *target, char *out_path)
 	}
 	if (0 != lex.knowledge.load((char *)this->s_term.c_str())) return -1;
 	if (lex.scan(path, toks) < 0) return -1;
+	this->knowledge = lex.knowledge;
 	this->parser.parse_tokens(toks);
 	for (i = 0; i < this->parser.root.kids.size(); ++i)
 		this->emit_stmt(this->parser.root.kids[i], body, py ? 1 : 1, py);

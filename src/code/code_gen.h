@@ -14,6 +14,7 @@ namespace n_code_gen {
 		CcodeParser parser;
 		std::string out_text;
 		int out_lines;
+		int style;//0=parenthesize all, 1=minimal parentheses
 	public:
 		CcodeGen();
 		~CcodeGen();
@@ -23,6 +24,7 @@ namespace n_code_gen {
 		size_t my_size() { return sizeof(CcodeGen); }
 	private:
 		std::string expr(CodeNode &n);
+		std::string expr_prec(CodeNode &n, int min_prec);
 		std::string indent(int depth, bool py);
 		void emit_stmt(CodeNode &n, std::string &body, int depth, bool py);
 		void emit_block(CodeNode &n, std::string &body, int depth, bool py);

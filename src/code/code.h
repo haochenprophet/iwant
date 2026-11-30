@@ -14,6 +14,7 @@
 #include "code_verify.h"
 #include "code_debug.h"
 #include "code_selfgen.h"
+#include "code_repair.h"
 
 #define GLOBAL_CLASS "global_class"
 #define GLOBAL_CODE "g_code" //global_code
@@ -81,6 +82,7 @@ namespace n_code {
 		int verify_cmd();
 		int debug_cmd();
 		int selfhost_cmd();
+		int repair_cmd();
 		int help(void *p = nullptr);
 	};
 }

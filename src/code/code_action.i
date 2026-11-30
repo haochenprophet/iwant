@@ -18,6 +18,7 @@ Action code_action[] = {
 #define CODE_VERIFY_HELP "verify <source_file> <knowledge.kdb> <cpp|py>"
 #define CODE_DEBUG_HELP "debug <source_file> <knowledge.kdb> <cpp|py> [trace_file]"
 #define CODE_SELFHOST_HELP "selfhost <words.kdb> <out_dir>"
+#define CODE_REPAIR_HELP "repair <source_file> <knowledge.kdb> <cpp|py> [out_file]"
 
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::lang , EatcionRelation::equal , nullptr ,(char *)"lang",(char *)CODE_LANG_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::tokenize , EatcionRelation::equal , nullptr ,(char *)"tokenize",(char *)CODE_TOKENIZE_HELP },
@@ -29,6 +30,7 @@ Action code_action[] = {
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::verify , EatcionRelation::equal , nullptr ,(char *)"verify",(char *)CODE_VERIFY_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::debug , EatcionRelation::equal , nullptr ,(char *)"debug",(char *)CODE_DEBUG_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::selfhost , EatcionRelation::equal , nullptr ,(char *)"selfhost",(char *)CODE_SELFHOST_HELP },
+	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::repair , EatcionRelation::equal , nullptr ,(char *)"repair",(char *)CODE_REPAIR_HELP },
 
 	//end:0 is the table end anchor
 	{ 0,0,EatcionRelation::none,nullptr,nullptr,nullptr },

@@ -231,6 +231,29 @@ $r = Run @('selfhost', (Join-Path $here 'selfhost_missing.kdb'), $selfDir)
 Check 'selfhost missing list fails' ($r.Code -ne 0 -and $r.Out -match 'can not open the word list') "$($r.Code) $($r.Out)"
 Remove-Item $selfDir -Recurse -Force -ErrorAction SilentlyContinue
 
+$repairOut = Join-Path $env:TEMP ('repair_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$r = Run @('repair', $src, $kdb, 'cpp', $repairOut)
+Check 'repair normal exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'repair normal pass attempts=1' ($r.Out -match 'repair_result=pass attempts=1') $r.Out
+Check 'repair normal style=A' ($r.Out -match 'style=A') $r.Out
+Check 'repair artifact exists' (Test-Path $repairOut) $repairOut
+Remove-Item $repairOut -Force -ErrorAction SilentlyContinue
+
+$env:CODE_REPAIR_FORCE_FAIL_FIRST = '1'
+$repair2 = Join-Path $env:TEMP ('repair2_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$r = Run @('repair', $src, $kdb, 'cpp', $repair2)
+Check 'repair forced retry exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'repair forced attempts=2' ($r.Out -match 'repair_result=pass attempts=2') $r.Out
+Check 'repair forced style=B' ($r.Out -match 'style=B') $r.Out
+Remove-Item $repair2 -Force -ErrorAction SilentlyContinue
+Remove-Item Env:CODE_REPAIR_FORCE_FAIL_FIRST -ErrorAction SilentlyContinue
+
+$r = Run @('repair', $semBad, $kdb, 'cpp')
+Check 'repair semantic fail' ($r.Code -eq 1 -and $r.Out -match 'repair_result=fail reason=semantic') "$($r.Code) $($r.Out)"
+
+$r = Run @('repair', $src, $kdb, 'rust')
+Check 'repair unknown target fails' ($r.Code -ne 0 -and $r.Out -match 'unsupported target') "$($r.Code) $($r.Out)"
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
