@@ -1205,6 +1205,12 @@ Check 'tree sql query path' ($LASTEXITCODE -eq 0 -and $out -match 'tree_sql_quer
 $out = & python $tsqTool --sql $tsqSql --query stats 2>&1 | Out-String
 Check 'tree sql query stats' ($LASTEXITCODE -eq 0 -and $out -match 'tree_sql_query=ok query=stats rows=') $out
 Remove-Item $tsqJson, $tsqSql -Force -ErrorAction SilentlyContinue
+$env:CODE_HELP_FILE = (Join-Path $here 'knowledge\help_text.kdb')
+$r = Run @('help', 'tools')
+Check 'help tools topic' ($r.Code -eq 0 -and $r.Out -match 'tree_flow' -and $r.Out -match 'sql_lint') "$($r.Code) $($r.Out)"
+Remove-Item Env:CODE_HELP_FILE -ErrorAction SilentlyContinue
+$out = & python $treeFlowTool --cli $exe --src $treeCpp --kdb $kdb --kind Function --name add --query kind --value Function 2>&1 | Out-String
+Check 'tree flow query' ($LASTEXITCODE -eq 0 -and $out -match 'tree_flow_query=ok query=kind rows=1') $out
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

@@ -15,7 +15,7 @@ KDB = ROOT / "ai" / "code-package" / "validation" / "knowledge" / "help_text.kdb
 SQL = ROOT / "doc" / "code-database" / "code_v3_help_text.sql"
 
 TOPICS = ("general", "tree", "tree_find", "opt", "scan", "gen", "verify", "debug",
-          "opt-flow", "tree-flow")
+          "opt-flow", "tree-flow", "tools")
 
 # Column order and the definitions the data-driven help loader expects.
 COLUMNS = ("id", "topic", "command", "body", "priority", "enabled")

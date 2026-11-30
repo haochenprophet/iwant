@@ -1,6 +1,6 @@
 # help_text.kdb - data-driven CLI help for the code package (P74)
 # format: help <topic> <priority> <body...>
-# topic: general|tree|tree_find|opt|scan|gen|verify|debug|opt-flow|tree-flow (shown by ascending priority)
+# topic: general|tree|tree_find|opt|scan|gen|verify|debug|opt-flow|tree-flow|tools (shown by ascending priority)
 help general 10 Usage:code_cli.exe <command> [args]; help | help <topic>; -h/--help accepted
 help tree 20 tree <source_file> <knowledge.kdb> [language] [json_out]; data-driven help
 help tree_find 21 tree_find <source> <kdb> <kind> [name]; exact then contains
@@ -11,3 +11,4 @@ help verify 60 verify <source> <kdb> [target]; process-isolated verify
 help debug 70 debug <source> <kdb> [target]; semantic/verify trace
 help opt-flow 80 opt-flow: opt_flow.py --cli <cli> --src <src> --kdb <kdb> --kind <kind> [--name] [--span]
 help tree-flow 81 tree-flow: tree_flow.py --cli <cli> --src <src> --kdb <kdb> [--kind] [--name]
+help tools 90 tools: tree_flow/opt_flow/tree_batch_profile/tree_sql_query/sql_lint/sql_schema_check/sqlite_sim/opt_trend/package_class_audit; run --help or docs under doc/code-database

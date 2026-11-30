@@ -251,11 +251,12 @@ static bool code_is_help_word(const char *word)
 }
 
 //Topics served by the data driven help file (tree/tree_find use Ccode::tree_help;
-//opt-flow/tree-flow are help topics for the external pipeline tools).
+//opt-flow/tree-flow are help topics for the external pipeline tools; tools lists
+//the ai/code-package tools).
 static bool code_is_data_help_topic(const char *topic)
 {
 	if (nullptr == topic) return false;
-	return 0 == strcmp(topic, "general") || 0 == strcmp(topic, "opt") || 0 == strcmp(topic, "scan") || 0 == strcmp(topic, "gen") || 0 == strcmp(topic, "verify") || 0 == strcmp(topic, "debug") || 0 == strcmp(topic, "opt-flow") || 0 == strcmp(topic, "tree-flow");
+	return 0 == strcmp(topic, "general") || 0 == strcmp(topic, "opt") || 0 == strcmp(topic, "scan") || 0 == strcmp(topic, "gen") || 0 == strcmp(topic, "verify") || 0 == strcmp(topic, "debug") || 0 == strcmp(topic, "opt-flow") || 0 == strcmp(topic, "tree-flow") || 0 == strcmp(topic, "tools");
 }
 
 //One data driven help record: "help <topic> <priority> <body...>"
