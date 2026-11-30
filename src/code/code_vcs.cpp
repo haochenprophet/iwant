@@ -30,6 +30,9 @@
 #define CODE_VCS_MERGE_MAX_CELLS 4000000//LCS table cap (base lines * side lines)
 #define CODE_VCS_MERGE_MAX_WALK 1000000//ancestor walk visit cap
 #define CODE_VCS_MERGE_HEAD_FILE "MERGE_HEAD"//<repo>/.code/MERGE_HEAD holds the target commit oid
+#define CODE_VCS_MERGE_MSG_FILE "MERGE_MSG"//<repo>/.code/MERGE_MSG holds the merge commit message
+#define CODE_VCS_MERGE_NAME_FILE "MERGE_NAME"//<repo>/.code/MERGE_NAME holds the merge target name
+#define CODE_VCS_MERGE_SHORT_OID 12//hex digits of the fallback "Merge <short oid>" label
 #define CODE_VCS_MERGE_SIMPLIFY_GAP 3//git xdl_simplify_non_conflicts: gap <= 3 lines merges conflicts
 
 //git base_name_compare: raw name bytes, then end-of-name (or the virtual trailing '/' of a
@@ -843,10 +846,16 @@ static int code_vcs_emit_diff(const std::string &path,
 	return 0;
 }
 
+//path of one merge state file: <repo>/.code/MERGE_HEAD, MERGE_MSG or MERGE_NAME
+static std::string code_vcs_merge_state_path(const std::string &repo_dir, const char *file)
+{
+	return code_vcs_join(repo_dir, file);
+}
+
 //path of the P113 merge state file: <repo>/.code/MERGE_HEAD holds the target commit oid
 static std::string code_vcs_merge_head_path(const std::string &repo_dir)
 {
-	return code_vcs_join(repo_dir, CODE_VCS_MERGE_HEAD_FILE);
+	return code_vcs_merge_state_path(repo_dir, CODE_VCS_MERGE_HEAD_FILE);
 }
 
 static bool code_vcs_merge_in_progress(const std::string &repo_dir)
@@ -854,18 +863,50 @@ static bool code_vcs_merge_in_progress(const std::string &repo_dir)
 	return code_vcs_file_exists(code_vcs_merge_head_path(repo_dir));
 }
 
-static int code_vcs_merge_write_head(const std::string &repo_dir, const std::string &oid)
+//write one merge state file as a single text line through the same locked write as a ref
+static int code_vcs_merge_write_file(const std::string &repo_dir, const char *file,
+	const std::string &text)
 {
-	return code_vcs_write_file_locked(code_vcs_merge_head_path(repo_dir), oid + "\n");
+	return code_vcs_write_file_locked(code_vcs_merge_state_path(repo_dir, file), text + "\n");
 }
 
-//drop MERGE_HEAD after a finished merge or after --abort; a missing file is fine
-static void code_vcs_merge_clear_head(const std::string &repo_dir)
+static int code_vcs_merge_write_head(const std::string &repo_dir, const std::string &oid)
 {
-	std::string path = code_vcs_merge_head_path(repo_dir);
+	return code_vcs_merge_write_file(repo_dir, CODE_VCS_MERGE_HEAD_FILE, oid);
+}
+
+//drop one merge state file after a finished merge or after --abort; missing is fine
+static void code_vcs_merge_clear_file(const std::string &repo_dir, const char *file)
+{
+	std::string path = code_vcs_merge_state_path(repo_dir, file);
 
 	if (!code_vcs_file_exists(path)) return;
 	if (remove(path.c_str()) != 0) code_vcs_warn("can not remove merge state file: " + path);
+}
+
+//drop MERGE_HEAD/MERGE_MSG/MERGE_NAME: the merge is finished or aborted
+static void code_vcs_merge_clear_state(const std::string &repo_dir)
+{
+	code_vcs_merge_clear_file(repo_dir, CODE_VCS_MERGE_HEAD_FILE);
+	code_vcs_merge_clear_file(repo_dir, CODE_VCS_MERGE_MSG_FILE);
+	code_vcs_merge_clear_file(repo_dir, CODE_VCS_MERGE_NAME_FILE);
+}
+
+//git two-letter status code of one unmerged index path from its stage bitmask
+//(bit 1 = base stage 1, bit 2 = ours stage 2, bit 3 = theirs stage 3): stage 2+3
+//is UU (both modified) or AA (both added: no base), stage 2 only is UD (deleted by
+//them), stage 3 only is DU (deleted by us); the merge writer never stages a lone
+//side without a base, so that case stays a defensive UU
+static std::string code_vcs_conflict_code(unsigned int stages)
+{
+	bool base = (stages & (1u << 1)) != 0;
+	bool ours = (stages & (1u << 2)) != 0;
+	bool theirs = (stages & (1u << 3)) != 0;
+
+	if (ours && theirs) return base ? std::string("UU") : std::string("AA");
+	if (ours) return std::string("UD");
+	if (theirs) return std::string("DU");
+	return std::string("UU");
 }
 
 int Ccode_vcs::my_init(void *p)
@@ -962,6 +1003,7 @@ int Ccode_vcs::cmd_help()
 	printf("  rev-parse <rev>         resolve HEAD | refs/heads/<name> | <name>\n");
 	printf("  status [--short]        compare work tree files with .code/index\n");
 	printf("  status --porcelain      three-way HEAD/index/work tree status as XY lines\n");
+	printf("                          conflict codes: UU both modified, AA both added, DU deleted by us, UD deleted by them\n");
 	printf("  diff [--cached]         simplified line diff: work tree vs index, or index vs HEAD\n");
 	printf("  rev-list [--max-count N] walk first-parent commit history from HEAD\n");
 	printf("  add <path>...           hash blobs and stage them in .code/index\n");
@@ -972,8 +1014,8 @@ int Ccode_vcs::cmd_help()
 	printf("  tag [<name> [<rev>]] [-m <msg>]  list tags, or create a lightweight/annotated tag\n");
 	printf("  checkout <branch|commit> switch branch or detach HEAD, overwrite the work tree\n");
 	printf("  merge <branch|oid> [--ff-only] [--no-ff] [-m <msg>] [--no-markers]  fast-forward or three-way merge\n");
-	printf("  merge --abort           restore the HEAD tree into work tree/index and drop MERGE_HEAD\n");
-	printf("  merge --continue        not implemented yet (use --abort)\n");
+	printf("  merge --abort           restore the HEAD tree into work tree/index and drop the merge state\n");
+	printf("  merge --continue        commit a resolved merge: stage-0 index, parents HEAD+MERGE_HEAD, reflog\n");
 	printf("  read-tree [--index <path>]  read a git index (v2/v3) or the text .code/index, print the entry count\n");
 	printf("  ls-files [--stage]      list index entries as mode oid [stage] path\n");
 	printf("  help                    print this help\n");
@@ -1568,8 +1610,52 @@ int Ccode_vcs::cmd_add(std::vector<std::string> &args)
 	}
 	if (!changes.empty())
 	{
+		std::map<std::string, unsigned int> stages;
+
 		for (it = changes.begin(); it != changes.end(); ++it) index[it->first] = it->second;
-		if (this->save_index(index) != 0) return 1;
+		if (this->merge_index_stages(stages) != 0) return 1;
+		if (stages.empty())
+		{
+			if (this->save_index(index) != 0) return 1;
+		}
+		else
+		{
+			//P114: resolving one path of a multi-path conflict must not drop the stages of
+			//the other paths; keep every entry of another path and write stage 0 for the
+			//added paths, so merge --continue still refuses until all conflicts are resolved
+			std::string index_path = code_vcs_join(this->repo_dir, "index");
+			std::vector<code_vcs_index_entry> entries;
+			std::vector<code_vcs_index_entry> saved;
+			std::string source;
+			bool keep_stage = false;
+			size_t k;
+
+			if (this->index.read_index(index_path, entries, source) != 0) return 1;
+			for (k = 0; k < entries.size(); ++k)
+			{
+				if (changes.find(entries[k].path) != changes.end()) continue;
+				saved.push_back(entries[k]);
+			}
+			for (it = changes.begin(); it != changes.end(); ++it)
+			{
+				code_vcs_index_entry entry;
+
+				entry.path = it->first;
+				entry.oid = it->second;
+				entry.mode = 0100644u;
+				entry.stage = 0;
+				saved.push_back(entry);
+			}
+			for (k = 0; k < saved.size(); ++k)
+			{
+				if (saved[k].stage != 0) keep_stage = true;
+			}
+			if (keep_stage)
+			{
+				if (this->index.save_binary_index(index_path, saved) != 0) return 1;
+			}
+			else if (this->save_index(index) != 0) return 1;//last conflict resolved: L1 text again
+		}
 	}
 	for (it = changes.begin(); it != changes.end(); ++it)
 	{
@@ -2012,43 +2098,95 @@ int Ccode_vcs::walk_worktree(const std::string &dir, const std::string &rel, int
 	return 0;
 }
 
+//read the merge stages of .code/index: path -> bitmask 1<<stage (bit 1 base stage 1,
+//bit 2 ours stage 2, bit 3 theirs stage 3); a missing index or one with only stage-0
+//entries yields an empty map, i.e. there is no merge conflict to report
+int Ccode_vcs::merge_index_stages(std::map<std::string, unsigned int> &stages)
+{
+	std::string path = code_vcs_join(this->repo_dir, "index");
+	std::vector<code_vcs_index_entry> entries;
+	std::string source;
+	size_t i;
+
+	stages.clear();
+	if (!code_vcs_file_exists(path)) return 0;
+	if (this->index.read_index(path, entries, source) != 0) return 1;
+	for (i = 0; i < entries.size(); ++i)
+	{
+		if (entries[i].stage == 0) continue;
+		stages[entries[i].path] |= 1u << entries[i].stage;
+	}
+	return 0;
+}
+
 //three-way status (HEAD commit tree vs .code/index vs work tree); output is one
 //'vcs_status_line <XY> <path>' line per changed path, '_' marks an empty column:
 //X = index vs HEAD: 'A' added, 'M' modified, 'D' deleted, '_' same;
 //Y = work tree vs index: 'M' modified, 'D' deleted, '_' same;
-//"??" untracked; deleted files keep the other column empty ("D_", "_D")
+//"??" untracked; deleted files keep the other column empty ("D_", "_D");
+//an unmerged path (index stage 1/2/3) prints the git conflict code UU (both
+//modified), AA (both added), DU (deleted by us) or UD (deleted by them) instead of
+//the two columns and is counted only in the summary's conflicts=<n> field, which is
+//appended only when n > 0 so a conflict-free summary stays byte-identical
 int Ccode_vcs::status_porcelain()
 {
 	std::map<std::string, std::string> index;
 	std::map<std::string, std::string> head;
 	std::map<std::string, std::string> worktree;
+	std::map<std::string, unsigned int> stages;
+	std::map<std::string, std::string> conflict_codes;
 	std::map<std::string, std::string>::const_iterator it;
+	std::map<std::string, std::string>::const_iterator cit;
+	std::map<std::string, unsigned int>::const_iterator sit;
 	std::vector<std::string> paths;
 	unsigned int staged = 0;
 	unsigned int unstaged = 0;
 	unsigned int untracked = 0;
+	unsigned int conflicts = 0;
 	size_t i;
 
 	if (this->load_index(index) != 0) return 1;
+	if (this->merge_index_stages(stages) != 0) return 1;
 	if (this->refs.head_tree_files(head) != 0) return 1;
 	if (this->walk_worktree(this->repo_root, "", 0, worktree) != 0) return 1;
+	for (sit = stages.begin(); sit != stages.end(); ++sit)
+	{
+		conflict_codes[sit->first] = code_vcs_conflict_code(sit->second);
+	}
 	for (it = index.begin(); it != index.end(); ++it) paths.push_back(it->first);
 	for (it = head.begin(); it != head.end(); ++it) paths.push_back(it->first);
 	for (it = worktree.begin(); it != worktree.end(); ++it) paths.push_back(it->first);
+	for (cit = conflict_codes.begin(); cit != conflict_codes.end(); ++cit)
+	{
+		paths.push_back(cit->first);//an unmerged path may be in none of the three sides
+	}
 	std::sort(paths.begin(), paths.end());
 	paths.erase(std::unique(paths.begin(), paths.end()), paths.end());
 	for (i = 0; i < paths.size(); ++i)
 	{
 		const std::string &path = paths[i];
-		std::map<std::string, std::string>::const_iterator hi = head.find(path);
-		std::map<std::string, std::string>::const_iterator ii = index.find(path);
-		std::map<std::string, std::string>::const_iterator wi = worktree.find(path);
-		bool in_head = hi != head.end();
-		bool in_index = ii != index.end();
-		bool in_work = wi != worktree.end();
+		std::map<std::string, std::string>::const_iterator ci = conflict_codes.find(path);
+		std::map<std::string, std::string>::const_iterator hi;
+		std::map<std::string, std::string>::const_iterator ii;
+		std::map<std::string, std::string>::const_iterator wi;
+		bool in_head;
+		bool in_index;
+		bool in_work;
 		char x = '_';
 		char y = '_';
 
+		if (ci != conflict_codes.end())
+		{
+			printf("vcs_status_line %s %s\n", ci->second.c_str(), path.c_str());
+			++conflicts;
+			continue;
+		}
+		hi = head.find(path);
+		ii = index.find(path);
+		wi = worktree.find(path);
+		in_head = hi != head.end();
+		in_index = ii != index.end();
+		in_work = wi != worktree.end();
 		if (!in_head && !in_index)
 		{
 			printf("vcs_status_line ?? %s\n", path.c_str());
@@ -2068,7 +2206,15 @@ int Ccode_vcs::status_porcelain()
 		if (x == '_' && y == '_') continue;//tracked and unchanged: nothing to report
 		printf("vcs_status_line %c%c %s\n", x, y, path.c_str());
 	}
-	printf("vcs_status=ok staged=%u unstaged=%u untracked=%u\n", staged, unstaged, untracked);
+	if (conflicts > 0)
+	{
+		printf("vcs_status=ok staged=%u unstaged=%u untracked=%u conflicts=%u\n",
+			staged, unstaged, untracked, conflicts);
+	}
+	else
+	{
+		printf("vcs_status=ok staged=%u unstaged=%u untracked=%u\n", staged, unstaged, untracked);
+	}
 	return 0;
 }
 
@@ -2989,16 +3135,18 @@ int Ccode_vcs::merge_files(const std::map<std::string, std::string> &base_files,
 //P113 default-mode conflict state: write the git style marker version of every
 //conflicted text file into the work tree (binary and delete/modify conflicts keep
 //the surviving side), stage 1/2/3 entries into a binary DIRC v2 .code/index (stage 0
-//for the cleanly merged paths), and record the target commit in MERGE_HEAD so that
-//"merge --abort" can restore the pre-merge state. No ref is moved and no commit is
-//written; returns 1 like the conflict itself (the summary is printed here).
+//for the cleanly merged paths), record the target commit in MERGE_HEAD and the merge
+//message/target name in MERGE_MSG/MERGE_NAME (P114) so that "merge --abort" can
+//restore the pre-merge state and "merge --continue" can finish the merge. No ref is
+//moved and no commit is written; returns 1 like the conflict itself (summary here).
 int Ccode_vcs::merge_conflict_state(
 	const std::map<std::string, std::string> &base_files,
 	const std::map<std::string, std::string> &ours_files,
 	const std::map<std::string, std::string> &theirs_files,
 	const std::map<std::string, std::string> &clean_files,
 	const std::vector<std::string> &conflicts,
-	const std::string &target_oid, const std::string &target)
+	const std::string &target_oid, const std::string &target,
+	const std::string &message)
 {
 	std::map<std::string, std::string> clean = clean_files;
 	std::map<std::string, std::vector<unsigned char> > writes;
@@ -3142,9 +3290,11 @@ int Ccode_vcs::merge_conflict_state(
 			return 1;
 		}
 	}
-	//conflict index stages, then the merge state marker; the summary comes last
+	//conflict index stages, then the merge state files; the summary comes last
 	if (this->index.save_binary_index(code_vcs_join(this->repo_dir, "index"), entries) != 0) return 1;
 	if (code_vcs_merge_write_head(this->repo_dir, target_oid) != 0) return 1;
+	if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_MERGE_MSG_FILE, message) != 0) return 1;
+	if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_MERGE_NAME_FILE, target) != 0) return 1;
 	for (i = 0; i < conflicts.size(); ++i)
 	{
 		printf("vcs_merge_conflict %s\n", conflicts[i].c_str());
@@ -3154,8 +3304,8 @@ int Ccode_vcs::merge_conflict_state(
 }
 
 //vcs merge --abort: put the HEAD tree (the ours commit) back into the work tree and
-//write the L1 text index again, then drop MERGE_HEAD. The conflict state is
-//intentionally discarded without a dirty check (that is what aborting means).
+//write the L1 text index again, then drop MERGE_HEAD/MERGE_MSG/MERGE_NAME. The conflict
+//state is intentionally discarded without a dirty check (that is what aborting means).
 int Ccode_vcs::merge_abort()
 {
 	std::string head_ref;
@@ -3190,21 +3340,119 @@ int Ccode_vcs::merge_abort()
 		}
 	}
 	if (this->materialize_files(old_files, head_files) != 0) return 1;
-	code_vcs_merge_clear_head(this->repo_dir);
+	code_vcs_merge_clear_state(this->repo_dir);
 	printf("vcs_merge_abort=ok, files=%u\n", (unsigned int)head_files.size());
 	return 0;
 }
 
-//vcs merge --continue: honest placeholder, only --abort exists in P113
+//vcs merge --continue: finish a conflicted merge. A merge must be in progress
+//(.code/MERGE_HEAD exists) and .code/index must have no unmerged stage 1/2/3 entries;
+//the stage-0 index becomes the tree through the write-tree kernel, the commit gets
+//parents HEAD (ours) then MERGE_HEAD (theirs) and the message from .code/MERGE_MSG
+//(fallback: the P110 default message built from .code/MERGE_NAME, then
+//"Merge <short oid>"). The commit object is written first; only a successful atomic
+//branch/HEAD + reflog update removes the three merge state files, so a failed ref
+//write leaves MERGE_HEAD in place and the merge resumable.
 int Ccode_vcs::merge_continue()
 {
+	std::string head_ref;
+	std::string head_sha;
+	std::string merge_sha;
+	std::string merge_text;
+	std::string message;
+	std::string target_name;
+	std::string merge_msg_path = code_vcs_merge_state_path(this->repo_dir, CODE_VCS_MERGE_MSG_FILE);
+	std::string merge_name_path = code_vcs_merge_state_path(this->repo_dir, CODE_VCS_MERGE_NAME_FILE);
+	std::string tree_oid;
+	std::string commit_oid;
+	std::string ident_line;
+	std::string ref_name;
+	std::map<std::string, unsigned int> stages;
+	std::vector<std::string> parents;
+	std::vector<unsigned char> payload;
+	code_vcs_ident ident;
+	bool have_message = false;
+	size_t files = 0;
+
 	if (!code_vcs_merge_in_progress(this->repo_dir))
 	{
 		code_vcs_error("no merge in progress");
 		return 1;
 	}
-	code_vcs_error("merge --continue not implemented (use --abort)");
-	return 1;
+	if (this->merge_index_stages(stages) != 0) return 1;
+	if (!stages.empty())
+	{
+		code_vcs_error("unmerged index entries remain");
+		return 1;
+	}
+	if (this->odb.read_text(code_vcs_merge_head_path(this->repo_dir), merge_text,
+		CODE_VCS_MAX_REF) != 0)
+	{
+		code_vcs_error("can not read merge state: " + code_vcs_merge_head_path(this->repo_dir));
+		return 1;
+	}
+	code_vcs_trim(merge_text);
+	if (!code_vcs_is_sha(merge_text))
+	{
+		code_vcs_error("invalid MERGE_HEAD: " + merge_text);
+		return 1;
+	}
+	merge_sha = code_vcs_lower(merge_text);
+	{
+		std::string type;
+		std::vector<unsigned char> merge_payload;
+
+		if (this->odb.read_object_any(merge_sha, type, merge_payload) != 0) return 1;
+		if (type != "commit")
+		{
+			code_vcs_error("MERGE_HEAD is not a commit: " + merge_sha);
+			return 1;
+		}
+	}
+	if (this->refs.read_head(head_ref, head_sha) < 0) return 1;
+	if (head_sha.empty())
+	{
+		code_vcs_error("no commits yet");
+		return 1;
+	}
+	//message priority: MERGE_MSG content > P110 default from MERGE_NAME > short oid
+	if (code_vcs_file_exists(merge_msg_path))
+	{
+		if (this->odb.read_text(merge_msg_path, message, CODE_VCS_MAX_MESSAGE) != 0)
+		{
+			code_vcs_error("can not read merge message: " + merge_msg_path);
+			return 1;
+		}
+		have_message = true;
+	}
+	else if (code_vcs_file_exists(merge_name_path) &&
+		this->odb.read_text(merge_name_path, target_name, CODE_VCS_MAX_REF) == 0)
+	{
+		code_vcs_trim(target_name);
+		if (!target_name.empty())
+		{
+			message = code_vcs_merge_message(target_name, merge_sha);
+			have_message = true;
+		}
+	}
+	if (!have_message) message = "Merge " + merge_sha.substr(0, CODE_VCS_MERGE_SHORT_OID);
+	code_vcs_strip_trailing_newlines(message);
+	if (this->read_ident("", "", ident) != 0) return 1;
+	ident_line = code_vcs_ident_text(ident);
+	if (this->write_index_tree(tree_oid, files) != 0) return 1;
+	parents.push_back(head_sha);
+	parents.push_back(merge_sha);
+	if (this->odb.build_commit_payload(tree_oid, parents, ident, message, payload) != 0) return 1;
+	if (this->odb.write_object("commit", payload, commit_oid) != 0) return 1;
+	ref_name = head_ref.empty() ? std::string("HEAD") : head_ref;
+	if (this->refs.update_ref_atomic(ref_name, commit_oid, head_sha, ident_line, message) != 0)
+	{
+		return 1;//the merge state stays: a failed ref write must stay resumable
+	}
+	code_vcs_merge_clear_state(this->repo_dir);
+	printf("vcs_merge_continue=ok commit=%s parents=2 files=%llu\n", commit_oid.c_str(),
+		(unsigned long long)files);
+	return 0;
 }
 
 //vcs merge <branch|oid> [--ff-only] [--no-ff] [-m <message>] [--no-markers]:
@@ -3213,9 +3461,10 @@ int Ccode_vcs::merge_continue()
 //without a commit; otherwise a three-way merge against the merge base writes a
 //two-parent commit (parents ours, theirs), materializes the work tree/index and moves
 //the ref. Default mode on a conflict writes conflict markers into the work tree, stage
-//1/2/3 entries into .code/index and the target oid into MERGE_HEAD, then exits 1;
-//--no-markers keeps the P110 whole refusal (nothing written but the conflict lines);
-//--abort restores the HEAD tree and drops MERGE_HEAD; --continue is not implemented.
+//1/2/3 entries into .code/index and the target oid/message/name into
+//MERGE_HEAD/MERGE_MSG/MERGE_NAME, then exits 1; --no-markers keeps the P110 whole
+//refusal (nothing written but the conflict lines); --abort restores the HEAD tree and
+//drops the merge state; --continue commits the resolved index with two parents.
 int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 {
 	std::string target;
@@ -3370,8 +3619,14 @@ int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 				printf("vcs_merge=failed conflicts=%u\n", (unsigned int)conflicts.size());
 				return 1;
 			}
-			return this->merge_conflict_state(base_files, ours_files, theirs_files,
-				result_files, conflicts, target_oid, target);
+			{
+				std::string state_message = have_message ? message :
+					code_vcs_merge_message(target, target_oid);
+
+				code_vcs_strip_trailing_newlines(state_message);
+				return this->merge_conflict_state(base_files, ours_files, theirs_files,
+					result_files, conflicts, target_oid, target, state_message);
+			}
 		}
 	}
 	if (code_vcs_filter_tree_files(result_files) != 0) return 1;
@@ -3401,7 +3656,7 @@ int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 	{
 		return 1;
 	}
-	code_vcs_merge_clear_head(this->repo_dir);//a finished merge never leaves merge state behind
+	code_vcs_merge_clear_state(this->repo_dir);//a finished merge never leaves merge state behind
 	if (fast_forward)
 	{
 		printf("vcs_merge=ok type=fast-forward from=%s to=%s files=%u\n",

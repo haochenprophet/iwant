@@ -1441,7 +1441,13 @@ Check 'vcs conflict markers' ($vcsMarked -match '<<<<<<< ours' -and $vcsMarked -
 $r = Run @('vcs', 'ls-files', '--stage')
 Check 'vcs conflict stages' ($r.Code -eq 0 -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 1 a.txt' -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 2 a.txt' -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 3 a.txt') $r.Out
 $r = Run @('vcs', 'merge', '--continue')
-Check 'vcs merge continue stub' ($r.Code -ne 0 -and $r.Out -match 'merge --continue not implemented') "$($r.Code) $($r.Out)"
+Check 'vcs merge continue unmerged' ($r.Code -ne 0 -and $r.Out -match 'unmerged index entries remain') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'add', 'a.txt')
+$r = Run @('vcs', 'merge', '--continue')
+Check 'vcs merge continue ok' ($r.Code -eq 0 -and $r.Out -match 'vcs_merge_continue=ok commit=[0-9a-f]{64} parents=2') $r.Out
+$r = Run @('vcs', 'log')
+Check 'vcs merge continue parents' ($r.Code -eq 0 -and $r.Out -match 'parents=2' -and $r.Out -match 'vcs_log=ok commits=3') $r.Out
+Check 'vcs merge continue cleanup' (-not (Test-Path (Join-Path $vcsRepo7 '.code\MERGE_HEAD'))) 'MERGE_HEAD remains'
 $r = Run @('vcs', 'merge', '--abort')
 Check 'vcs merge abort' ($r.Code -eq 0 -and $r.Out -match 'vcs_merge_abort=ok') $r.Out
 $vcsAbortText = Get-Content -Path 'a.txt' -Raw

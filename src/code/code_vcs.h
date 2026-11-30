@@ -61,14 +61,26 @@ namespace n_code_vcs {
 	//LF line endings, no diff3 base section), .code/index is rewritten as a binary DIRC v2
 	//with stage 1 (base) / 2 (ours) / 3 (theirs) entries, and .code/MERGE_HEAD holds the
 	//target commit oid; "merge --abort" restores the HEAD tree into work tree and index
-	//(L1 text index again) and removes MERGE_HEAD; "merge --continue" is an honest
-	//placeholder that errors out. "merge --no-markers" keeps the P110 whole-refusal
-	//behavior (no work tree/index/ref/MERGE_HEAD write, only the conflict lines).
+	//(L1 text index again) and removes the merge state. "merge --no-markers" keeps the
+	//P110 whole-refusal behavior (no work tree/index/ref/MERGE_HEAD write, only the
+	//conflict lines).
+	//P114: the conflict state also writes .code/MERGE_MSG (the message the merge would
+	//commit) and .code/MERGE_NAME (the target argument); "merge --continue" refuses while
+	//.code/index still holds stage 1/2/3 (unmerged) entries and otherwise builds the tree
+	//from the stage-0 index (write-tree kernel), commits it with parents HEAD,MERGE_HEAD
+	//(in that order) and the MERGE_MSG message (fallback: the P110 default message, then
+	//"Merge <short oid>"), moves the current branch/HEAD atomically through
+	//update_ref_atomic (reflog included) and only then removes MERGE_HEAD/MERGE_MSG/
+	//MERGE_NAME. add replaces the stage 1/2/3 entries of the added paths with a stage 0
+	//entry and keeps the other unmerged paths, so a multi-path conflict is resolved path
+	//by path. status --porcelain reports unmerged paths as UU (both modified), AA (both
+	//added), DU (deleted by us) or UD (deleted by them) and appends "conflicts=<n>" to the
+	//summary only when n > 0, so the conflict-free summary stays byte-identical.
 	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
 	//100644), zlib object storage, .git interoperability, index-side deletions written by a
 	//CLI command (rm), branch delete/rename, tag delete, remote refs, packed-refs, fsck,
-	//rename detection, conflict state consumed by status (no UU/AA/DU/UD columns) and by
-	//merge --continue (only --abort is provided), diff3 base sections.
+	//rename detection, diff3 base sections, MERGE_MODE/ORIG_HEAD, and MERGE_HEAD guards on
+	//commit/checkout.
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -142,15 +154,17 @@ namespace n_code_vcs {
 			std::string &oid, size_t &count);//write the tree objects of an arbitrary file map
 		int materialize_files(const std::map<std::string, std::string> &old_files,
 			const std::map<std::string, std::string> &target_files);//work tree + .code/index
-	public://merge conflict state helpers (P113)
+	public://merge conflict state helpers (P113/P114)
 		int merge_conflict_state(const std::map<std::string, std::string> &base_files,
 			const std::map<std::string, std::string> &ours_files,
 			const std::map<std::string, std::string> &theirs_files,
 			const std::map<std::string, std::string> &clean_files,
 			const std::vector<std::string> &conflicts,
-			const std::string &target_oid, const std::string &target);//markers + stages + MERGE_HEAD
-		int merge_abort();//restore the HEAD tree into work tree/index, drop MERGE_HEAD
-		int merge_continue();//honest placeholder: always errors out
+			const std::string &target_oid, const std::string &target,
+			const std::string &message);//markers + stages + MERGE_HEAD/MERGE_MSG/MERGE_NAME
+		int merge_abort();//restore the HEAD tree into work tree/index, drop the merge state
+		int merge_continue();//resolved index => tree + two-parent commit + ref/reflog + cleanup
+		int merge_index_stages(std::map<std::string, unsigned int> &stages);//path -> 1<<stage
 	public://commit helpers
 		int read_ident(const std::string &author_arg, const std::string &date_arg,
 			code_vcs_ident &ident);
