@@ -226,7 +226,7 @@ int Ccode::create_cmd(int argc, char *argv[])
 
 static bool code_is_intel_word(const char *word)
 {
-	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check");
+	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check") || 0 == strcmp(word, "ir") || 0 == strcmp(word, "gen");
 }
 
 int Ccode::knowledge_cmd()
@@ -290,6 +290,26 @@ int Ccode::check_cmd()
 	return s.errors > 0 ? 1 : 0;
 }
 
+int Ccode::ir_cmd()
+{
+	CcodeIR ir;
+
+	ir.s_term = this->s_kdb;
+	if (ir.build_file((char *)this->s_source.c_str()) < 0) return -1;
+	ir.dump();
+	return ir.parser.errors > 0 ? 1 : 0;
+}
+
+int Ccode::gen_cmd()
+{
+	CcodeGen g;
+
+	g.s_term = this->s_kdb;
+	if (0 != g.gen_file((char *)this->s_source.c_str(), (char *)this->s_mode.c_str(),
+		this->s_out.empty() ? nullptr : (char *)this->s_out.c_str())) return -1;
+	return g.parser.errors > 0 ? 1 : 0;
+}
+
 int Ccode::do_action(void *a)
 {
 	if (this->action == (ACTION_T)CodeAtcion::lang) this->set_main_ret(this->knowledge_cmd());
@@ -297,6 +317,8 @@ int Ccode::do_action(void *a)
 	else if (this->action == (ACTION_T)CodeAtcion::parse) this->set_main_ret(this->parse_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::store) this->set_main_ret(this->store_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::check) this->set_main_ret(this->check_cmd());
+	else if (this->action == (ACTION_T)CodeAtcion::ir) this->set_main_ret(this->ir_cmd());
+	else if (this->action == (ACTION_T)CodeAtcion::gen) this->set_main_ret(this->gen_cmd());
 	else return -1;
 	return 0;
 }
@@ -312,6 +334,8 @@ int Ccode::deal_cmd(int argc, char *argv[])
 		if (0 == strcmp(argv[1], "parse")) this->action = (ACTION_T)CodeAtcion::parse;
 		if (0 == strcmp(argv[1], "store")) this->action = (ACTION_T)CodeAtcion::store;
 		if (0 == strcmp(argv[1], "check")) this->action = (ACTION_T)CodeAtcion::check;
+		if (0 == strcmp(argv[1], "ir")) this->action = (ACTION_T)CodeAtcion::ir;
+		if (0 == strcmp(argv[1], "gen")) this->action = (ACTION_T)CodeAtcion::gen;
 		if (this->action == (ACTION_T)CodeAtcion::lang)
 		{
 			if (argc > 2) this->s_kdb = argv[2];
@@ -321,6 +345,13 @@ int Ccode::deal_cmd(int argc, char *argv[])
 			if (argc > 2) this->s_kdb = argv[2];
 			if (argc > 3) this->s_mode = argv[3];
 			if (argc > 4) this->s_source = argv[4];
+		}
+		else if (this->action == (ACTION_T)CodeAtcion::gen)
+		{
+			if (argc > 2) this->s_source = argv[2];
+			if (argc > 3) this->s_kdb = argv[3];
+			if (argc > 4) this->s_mode = argv[4];
+			if (argc > 5) this->s_out = argv[5];
 		}
 		else
 		{

@@ -2,6 +2,9 @@
 $ErrorActionPreference = 'Continue'
 $exe = (Resolve-Path (Join-Path $PSScriptRoot 'code_cli.exe')).Path
 $here = $PSScriptRoot
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+$deps = Join-Path $repoRoot 'ai\file-class\tools\deps'
+$env:PYTHONPATH = $deps
 $script:pass = 0
 $script:fail = 0
 
@@ -96,6 +99,47 @@ Check 'check missing source fails' ($r.Code -ne 0 -and $r.Out -match 'can not op
 
 $r = Run @('check', $src, (Join-Path $here 'knowledge\missing.kdb'))
 Check 'check missing kdb fails' ($r.Code -ne 0 -and $r.Out -match 'can not open the knowledge file') "$($r.Code) $($r.Out)"
+
+$r = Run @('ir', $src, $kdb)
+Check 'ir exit 0' ($r.Code -eq 0) "$($r.Code)"
+Check 'ir var line' ($r.Out -match 'ir:\s*var int x') $r.Out
+Check 'ir binop line' ($r.Out -match 'ir:\s*binop \+') $r.Out
+Check 'ir if/while/return' ($r.Out -match 'ir:\s*if' -and $r.Out -match 'ir:\s*while' -and $r.Out -match 'ir:\s*return') $r.Out
+Check 'ir nodes reported' ($r.Out -match 'ir_nodes=\d+') $r.Out
+
+$genDir = Join-Path $env:TEMP ('codegen_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $genDir -Force | Out-Null
+$cppOut = Join-Path $genDir 'gen.cpp'
+$r = Run @('gen', $src, $kdb, 'cpp', $cppOut)
+Check 'gen cpp exit 0' ($r.Code -eq 0) "$($r.Code)"
+Check 'gen cpp writes file' (Test-Path $cppOut) $cppOut
+$cppText = Get-Content $cppOut -Raw
+Check 'gen cpp main' ($cppText -match 'int main\(') $cppText
+Check 'gen cpp var' ($cppText -match 'int x =') $cppText
+Check 'gen cpp if/while' ($cppText -match 'if \(' -and $cppText -match 'while \(') $cppText
+Check 'gen cpp return' ($cppText -match 'return x;') $cppText
+Check 'gen stats' ($r.Out -match 'gen_target=cpp') $r.Out
+
+$cppObj = Join-Path $genDir 'gen.o'
+& python -m ziglang c++ -std=c++11 -c -o $cppObj $cppOut 2>&1 | Out-Null
+Check 'generated cpp compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+
+$pyOut = Join-Path $genDir 'gen.py'
+$r = Run @('gen', $src, $kdb, 'py', $pyOut)
+Check 'gen py exit 0' ($r.Code -eq 0) "$($r.Code)"
+Check 'gen py writes file' (Test-Path $pyOut) $pyOut
+$pyText = Get-Content $pyOut -Raw
+Check 'gen py main' ($pyText -match 'def main\(\):') $pyText
+Check 'gen py var' ($pyText -match 'x =') $pyText
+Check 'gen py if/while' ($pyText -match 'if ' -and $pyText -match 'while ') $pyText
+Check 'gen py return' ($pyText -match 'return x') $pyText
+
+& python -m py_compile $pyOut 2>&1 | Out-Null
+Check 'generated py compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+
+$r = Run @('gen', $src, $kdb, 'rust', $cppOut)
+Check 'gen unknown target fails' ($r.Code -ne 0 -and $r.Out -match 'unsupported target') "$($r.Code) $($r.Out)"
+Remove-Item $genDir -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)

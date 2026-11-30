@@ -20,6 +20,8 @@ enum class CodeAtcion {
 	parse = BIT6,
 	store = BIT7,
 	check = BIT8,
+	ir = BIT9,
+	gen = BIT10,
 };
 
 #include "object/object.h"

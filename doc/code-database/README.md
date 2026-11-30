@@ -18,6 +18,7 @@
 | [07-code-package-implementation.md](07-code-package-implementation.md) | **P0–P2 实现记录**：`Ccode` 新增 lang/tokenize/parse 动作、3 个 worker（知识/词法/语法）、CLI 实测与 22/22 断言；旧生成命令不变 | 看当前实现进度 |
 | [08-p3-code-store.md](08-p3-code-store.md) | **P3 实现**：`CcodeStore` 知识源抽象、校验、确定性导出、store 命令；35/35 断言 | 看知识源层 |
 | [09-p4-code-semantic.md](09-p4-code-semantic.md) | **P4 实现**：`CcodeSemantic` 两遍检查（重复/未声明/类型不匹配）、check 命令；45/45 断言 | 看语义层 |
+| [10-p5-ir-and-codegen.md](10-p5-ir-and-codegen.md) | **P5 实现**：`CcodeIR`（AST→IR）、`CcodeGen`（cpp/py 生成 + 编译验证）；66/66 断言 | 看生成层 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

@@ -9,6 +9,8 @@
 #include "code_parser.h"
 #include "code_store.h"
 #include "code_semantic.h"
+#include "code_ir.h"
+#include "code_gen.h"
 
 #define GLOBAL_CLASS "global_class"
 #define GLOBAL_CODE "g_code" //global_code
@@ -51,6 +53,7 @@ namespace n_code {
 		string s_kdb;//code knowledge file (.kdb)
 		string s_source;//source file for tokenize/parse
 		string s_mode;//store sub command: export
+		string s_out;//gen output file
 	public:
 		Ccode();
 		~Ccode();
@@ -70,6 +73,8 @@ namespace n_code {
 		int parse_cmd();
 		int store_cmd();
 		int check_cmd();
+		int ir_cmd();
+		int gen_cmd();
 		int help(void *p = nullptr);
 	};
 }
