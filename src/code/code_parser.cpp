@@ -143,20 +143,22 @@ CodeNode CcodeParser::parse_statement()
 		if (this->expect_punct(";", "expected ';' after declaration") < 0) decl.kind = "Error";
 		return decl;
 	}
-	if (t->kind == code_identifier && this->pos + 1 < this->tokens.size() &&
-		this->tokens[this->pos + 1].kind == code_operator && 0 == this->tokens[this->pos + 1].text.compare("="))
+	//lvalue assignment or expression statement: <expr> ( = <expr> ) ? ;
 	{
-		n.kind = "Assign";
-		n.value = t->text;
-		this->pos += 2;
-		n.kids.push_back(this->parse_expression(0));
-		if (this->expect_punct(";", "expected ';' after assignment") < 0) n.kind = "Error";
+		CodeNode lhs = this->parse_expression(3);//above assignment precedence (2)
+		if (this->accept_punct("="))
+		{
+			n.kind = "Assign";
+			n.kids.push_back(lhs);
+			n.kids.push_back(this->parse_expression(0));
+			if (this->expect_punct(";", "expected ';' after assignment") < 0) n.kind = "Error";
+			return n;
+		}
+		n.kind = "ExprStmt";
+		n.kids.push_back(lhs);
+		if (this->expect_punct(";", "expected ';' after expression") < 0) n.kind = "Error";
 		return n;
 	}
-	n.kind = "ExprStmt";
-	n.kids.push_back(this->parse_expression(0));
-	if (this->expect_punct(";", "expected ';' after expression") < 0) n.kind = "Error";
-	return n;
 }
 
 CodeNode CcodeParser::parse_block()

@@ -183,11 +183,13 @@ void CcodeGen::emit_stmt(CodeNode &n, std::string &body, int depth, bool py)
 	}
 	if (n.kind == "Assign")
 	{
-		if (!n.kids.empty())
-		{
-			body += ind + n.value + " = " + this->expr(n.kids[0]);
-			body += py ? "\n" : ";\n";
-		}
+		std::string lhs;
+		std::string rhs;
+		if (n.kids.size() >= 2) { lhs = this->expr(n.kids[0]); rhs = this->expr(n.kids[1]); }
+		else if (n.kids.size() == 1) { lhs = n.value; rhs = this->expr(n.kids[0]); }
+		else return;
+		body += ind + lhs + " = " + rhs;
+		body += py ? "\n" : ";\n";
 		return;
 	}
 	if (n.kind == "If" && n.kids.size() >= 2)

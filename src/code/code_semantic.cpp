@@ -108,6 +108,9 @@ int CcodeSemantic::check_tokens(std::vector<CodeToken> &toks)
 			this->error_at(&t, "undeclared", t.text.c_str());
 			continue;
 		}
+		if (this->symbols[t.text] == "function" && i + 1 < this->tokens.size() &&
+			this->tokens[i + 1].kind == code_operator && 0 == this->tokens[i + 1].text.compare("="))
+			this->error_at(&t, "assign_function", "cannot assign to function name");
 		//type mismatch: <type-var> = "string"
 		if (i + 1 < this->tokens.size() && this->tokens[i + 1].kind == code_operator &&
 			0 == this->tokens[i + 1].text.compare("=") && i + 2 < this->tokens.size())

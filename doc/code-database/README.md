@@ -34,6 +34,7 @@
 | [22-p17-format-consistency.md](22-p17-format-consistency.md) | **P17 实现**：kdb ↔ JSON ↔ SQL 三格式一致性链路与差异检测；182/182 断言 | 看格式互通验证 |
 | [23-p18-regression-2.md](23-p18-regression-2.md) | **P18 第二轮全量回归**：P12 vs P18 证据表（128→182）、兼容性与限制 | 看整体验证 |
 | [24-p20-python-knowledge.md](24-p20-python-knowledge.md) | **P20 实现**：Python 知识库/`#` 注释词法/扫描样例；194/194 断言 | 看语言扩展 |
+| [25-p21-lvalue-assign.md](25-p21-lvalue-assign.md) | **P21 实现**：左值赋值（`arr[0]=`）、统一 Assign AST、`assign_function` 诊断；209/209 断言 | 看语法扩展 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

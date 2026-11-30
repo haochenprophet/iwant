@@ -46,7 +46,7 @@ Check 'parse VarDecl int x' ($r.Out -match 'VarDecl int x') $r.Out
 Check 'parse precedence *' ($r.Out -match '(?m)^\s+Binary \*\s*$') $r.Out
 Check 'parse If/While' ($r.Out -match '(?m)^\s+If\s*$' -and $r.Out -match '(?m)^\s+While\s*$') $r.Out
 Check 'parse Return' ($r.Out -match '(?m)^\s+Return\s*$') $r.Out
-Check 'parse ast_nodes=32' ($r.Out -match 'ast_nodes=32') $r.Out
+Check 'parse ast_nodes=35' ($r.Out -match 'ast_nodes=35') $r.Out
 Check 'parse errors=0' ($r.Out -match 'errors=0') $r.Out
 
 $r = Run @('parse', $bad, $kdb)
@@ -395,7 +395,7 @@ if (Test-Path $genExe) {
     Check 'build_gen lang works' ($code -eq 0 -and $r -match 'keywords=14') "$code $r"
     $r = & $genExe parse (Join-Path $here 'samples\sample.cpp') $kdb 2>&1 | Out-String
     $code = $LASTEXITCODE
-    Check 'build_gen parse works' ($code -eq 0 -and $r -match 'ast_nodes=32') "$code $r"
+    Check 'build_gen parse works' ($code -eq 0 -and $r -match 'ast_nodes=35') "$code $r"
 }
 & python (Join-Path $repoRoot 'ai\code-package\tools\action_diff.py') 2>&1 | Out-Null
 Check 'action table diff ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
@@ -481,6 +481,40 @@ Check 'python scan exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
 Check 'python scan files=2' ($r.Out -match 'scan_files=2') $r.Out
 Check 'python scan language=py' ($r.Out -match 'scan_language=py') $r.Out
 Remove-Item $pyScanDir -Recurse -Force -ErrorAction SilentlyContinue
+
+$lvSrc = Join-Path $here 'samples\lvalue.cpp'
+$lvBad = Join-Path $here 'samples\lvalue_bad.cpp'
+$r = Run @('parse', $lvSrc, $kdb)
+Check 'lvalue parse exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'lvalue Assign node' ($r.Out -match '(?m)^\s*Assign\s*$') $r.Out
+Check 'lvalue Index node' ($r.Out -match '(?m)^\s+Index\s*$') $r.Out
+Check 'lvalue parse errors=0' ($r.Out -match 'errors=0') $r.Out
+
+$r = Run @('check', $lvSrc, $kdb)
+Check 'lvalue check exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'lvalue check sem_errors=0' ($r.Out -match 'sem_errors=0') $r.Out
+
+$r = Run @('ir', $lvSrc, $kdb)
+Check 'lvalue ir assign' ($r.Out -match 'ir:\s*assign') $r.Out
+Check 'lvalue ir index' ($r.Out -match 'ir:\s*index') $r.Out
+
+$lvCpp = Join-Path $env:TEMP ('lvalue_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$r = Run @('gen', $lvSrc, $kdb, 'cpp', $lvCpp)
+Check 'lvalue gen exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$lvText = Get-Content $lvCpp -Raw
+Check 'lvalue gen array assign' ($lvText -match 'arr\[0\] = 7;') $lvText
+Check 'lvalue gen var assign' ($lvText -match 'x = \(arr\[0\] \+ 1\);') $lvText
+$lvObj = Join-Path $env:TEMP ('lvalue_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.o')
+& python -m ziglang c++ -std=c++11 -c -o $lvObj $lvCpp 2>&1 | Out-Null
+Check 'lvalue gen cpp compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $lvCpp, $lvObj -Force -ErrorAction SilentlyContinue
+
+$r = Run @('verify', $lvSrc, $kdb, 'cpp')
+Check 'lvalue verify pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass') "$($r.Code) $($r.Out)"
+
+$r = Run @('check', $lvBad, $kdb)
+Check 'lvalue bad assign_function' ($r.Code -eq 1 -and $r.Out -match 'assign_function') "$($r.Code) $($r.Out)"
+Check 'lvalue bad undeclared' ($r.Out -match 'undeclared y') $r.Out
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
