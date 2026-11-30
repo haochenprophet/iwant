@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P114，维护冻结）**：code 包 **543/543** 断言（P114 merge --continue 5 项）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`111`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P115，维护冻结）**：code 包 **545/545** 断言（P115 tree/commit 拆分 + guard 2 项）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`112`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -76,6 +76,7 @@
 | [109-p112-index-v2.md](109-p112-index-v2.md) | **P112 实现**：Ccode_vcs_index 读取 git DIRC v2/v3（SHA-1/256 自适应）+ read-tree/ls-files；533/533 断言 | 看 index 读取 |
 | [110-p113-diff3-conflict.md](110-p113-diff3-conflict.md) | **P113 实现**：merge 冲突标记 + index stage 1/2/3 + merge --abort/--no-markers；539/539 断言 | 看冲突处理 |
 | [111-p114-merge-continue.md](111-p114-merge-continue.md) | **P114 实现**：merge --continue（双父 commit）+ status 冲突码 UU/AA/DU/UD；543/543 断言 | 看合并收尾 |
+| [112-p115-tree-commit-split.md](112-p115-tree-commit-split.md) | **P115 重构**：拆出 tree/commit worker（3,804→2,727 行）+ commit/checkout merge 守卫；545/545 断言 | 看第三阶段拆分 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

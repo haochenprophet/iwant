@@ -1440,6 +1440,10 @@ $vcsMarked = Get-Content -Path 'a.txt' -Raw
 Check 'vcs conflict markers' ($vcsMarked -match '<<<<<<< ours' -and $vcsMarked -match '=======' -and $vcsMarked -match '>>>>>>> conf') $vcsMarked
 $r = Run @('vcs', 'ls-files', '--stage')
 Check 'vcs conflict stages' ($r.Code -eq 0 -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 1 a.txt' -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 2 a.txt' -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 3 a.txt') $r.Out
+$r = Run @('vcs', 'commit', '-m', 'blocked')
+Check 'vcs commit merge guard' ($r.Code -ne 0 -and $r.Out -match 'merge in progress \(use merge --continue or --abort\)') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'checkout', 'master')
+Check 'vcs checkout merge guard' ($r.Code -ne 0 -and $r.Out -match 'merge in progress \(use merge --abort\)') "$($r.Code) $($r.Out)"
 $r = Run @('vcs', 'merge', '--continue')
 Check 'vcs merge continue unmerged' ($r.Code -ne 0 -and $r.Out -match 'unmerged index entries remain') "$($r.Code) $($r.Out)"
 $r = Run @('vcs', 'merge', '--abort')

@@ -5,13 +5,13 @@
 #include "code_vcs_odb.h"
 #include "code_vcs_refs.h"
 #include "code_vcs_index.h"
+#include "code_vcs_tree.h"
+#include "code_vcs_commit.h"
 #include <map>
 #include <string>
 #include <vector>
 
 namespace n_code_vcs {
-
-	struct code_vcs_tree_node;
 
 	//Ccode_vcs: content-addressed object store engine (git-like) + CLI worker.
 	//repository layout:
@@ -52,7 +52,8 @@ namespace n_code_vcs {
 	//ours and no conflict markers are written, exit 1).
 	//P111 split: the object store lives in Ccode_vcs_odb (object bytes/oid/file helpers) and
 	//the refs/HEAD/revision layer in Ccode_vcs_refs (ref paths, lock+rename, reflog); this
-	//class keeps the command layer (cmd_*, run/help, index, tree write, checkout/merge).
+	//class keeps the command layer (cmd_*, run/help, merge engine); P115 moves its index
+	//load/save, tree write, work tree materialization and checkout into Ccode_vcs_tree.
 	//P112: read-tree and ls-files read a foreign git index through Ccode_vcs_index (binary
 	//DIRC v2/v3 with sha1/sha256 autodetect, or the native text .code/index); the walk
 	//uses an index-aware repository finder that accepts .git as well as .code.
@@ -76,11 +77,17 @@ namespace n_code_vcs {
 	//by path. status --porcelain reports unmerged paths as UU (both modified), AA (both
 	//added), DU (deleted by us) or UD (deleted by them) and appends "conflicts=<n>" to the
 	//summary only when n > 0, so the conflict-free summary stays byte-identical.
+	//P115: the tree layer (Ccode_vcs_tree: path guards, text index load/save, tree object
+	//build/write, work tree walk/materialize, checkout) and the commit layer
+	//(Ccode_vcs_commit: identity, payload build/parse delegation, parent chain,
+	//commit/log/rev-list) are split out of this class, which keeps the command dispatch and
+	//the merge engine. "commit" is refused while .code/MERGE_HEAD exists (finish with
+	//merge --continue or cancel with merge --abort) and "checkout" is refused while a merge
+	//is in progress (abort it first); merge --abort/--continue keep working.
 	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
 	//100644), zlib object storage, .git interoperability, index-side deletions written by a
 	//CLI command (rm), branch delete/rename, tag delete, remote refs, packed-refs, fsck,
-	//rename detection, diff3 base sections, MERGE_MODE/ORIG_HEAD, and MERGE_HEAD guards on
-	//commit/checkout.
+	//rename detection, diff3 base sections and MERGE_MODE/ORIG_HEAD.
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -90,12 +97,14 @@ namespace n_code_vcs {
 		Ccode_vcs_odb odb;//object store engine (object bytes/oid helpers)
 		Ccode_vcs_refs refs;//refs/HEAD/revision layer (delegates object reads to odb)
 		Ccode_vcs_index index;//read side of a git index / text L1 index (P112)
+		Ccode_vcs_tree tree;//tree object + index/work tree materialization worker (P115)
+		Ccode_vcs_commit commit;//commit identity/payload/parent chain worker (P115)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();
 		int my_init(void *p = nullptr);
 		int run(std::vector<std::string> &args);//sub command dispatcher: 0 ok / 1 fail
-		void sync_repo();//publish repo_dir/cwd to the odb/refs components
+		void sync_repo();//publish repo_dir/cwd to the odb/refs/index/tree/commit components
 		size_t my_size() { return sizeof(Ccode_vcs); }
 	public://sub commands
 		int cmd_init(std::vector<std::string> &args);
@@ -119,26 +128,9 @@ namespace n_code_vcs {
 	public://repository helpers
 		bool find_repo();//search cwd and its parents for a .code directory
 		bool find_index_repo();//search cwd and its parents for a .git or .code directory
-	public://index, tree and work tree helpers
-		int load_index(std::map<std::string, std::string> &index);
-		int save_index(const std::map<std::string, std::string> &index);
-		int rel_from_root(const std::string &path, std::string &rel);
-		int add_file(const std::string &full, const std::string &rel,
-			std::map<std::string, std::string> &changes);
+	public://index and work tree helpers
 		int add_path(const std::string &arg, std::map<std::string, std::string> &changes);
-		int walk_add(const std::string &dir, const std::string &rel, int depth,
-			std::map<std::string, std::string> &changes);
-		int build_index_tree(code_vcs_tree_node &root, size_t &files);
-		int write_tree_node(code_vcs_tree_node &node, size_t &trees, std::string &oid);
-		int write_index_tree(std::string &oid, size_t &files);
-	public://checkout helpers (P109)
-		int checkout_dirty(const std::map<std::string, std::string> &target_files, bool &dirty);
-		int write_worktree_file(const std::string &full, const std::vector<unsigned char> &payload);
 	public://merge helpers (P110)
-		int collect_ancestors(const std::string &commit_oid,
-			std::map<std::string, char> &ancestors);//reachable commits, self included
-		int find_merge_base(const std::string &ours,
-			const std::map<std::string, char> &theirs_ancestors, std::string &base);//first-parent chain
 		int merge_file_content(const std::string &base_oid, bool base_present,
 			const std::string &ours_oid, bool ours_present,
 			const std::string &theirs_oid, bool theirs_present,
@@ -148,12 +140,6 @@ namespace n_code_vcs {
 			const std::map<std::string, std::string> &theirs_files,
 			std::map<std::string, std::string> &result_files,
 			std::vector<std::string> &conflicts);
-		int build_files_tree(const std::map<std::string, std::string> &files,
-			code_vcs_tree_node &root, size_t &count);//flat path -> blob => nested tree nodes
-		int write_files_tree(const std::map<std::string, std::string> &files,
-			std::string &oid, size_t &count);//write the tree objects of an arbitrary file map
-		int materialize_files(const std::map<std::string, std::string> &old_files,
-			const std::map<std::string, std::string> &target_files);//work tree + .code/index
 	public://merge conflict state helpers (P113/P114)
 		int merge_conflict_state(const std::map<std::string, std::string> &base_files,
 			const std::map<std::string, std::string> &ours_files,
@@ -165,32 +151,11 @@ namespace n_code_vcs {
 		int merge_abort();//restore the HEAD tree into work tree/index, drop the merge state
 		int merge_continue();//resolved index => tree + two-parent commit + ref/reflog + cleanup
 		int merge_index_stages(std::map<std::string, unsigned int> &stages);//path -> 1<<stage
-	public://commit helpers
-		int read_ident(const std::string &author_arg, const std::string &date_arg,
-			code_vcs_ident &ident);
 	public://status helpers
 		int walk_status(const std::string &dir, const std::string &rel, int depth,
 			std::map<std::string, std::string> &index, std::map<std::string, std::string> &hits,
 			int &untracked, int &modified);
 		int status_porcelain();//three-way HEAD/index/work tree status as XY lines
-	public://history and diff helpers
-		int walk_worktree(const std::string &dir, const std::string &rel, int depth,
-			std::map<std::string, std::string> &files);//rel path -> blob sha, "" when unreadable
-	};
-
-	//one serialized tree entry (built then sorted before writing the tree object)
-	struct code_vcs_tree_entry
-	{
-		std::string mode;//"100644" regular file or "40000" directory
-		std::string name;//single path component
-		std::string oid;//64 hex object name of blob or subtree
-	};
-
-	//in-memory directory node: .code/index (flat) -> nested tree objects
-	struct code_vcs_tree_node
-	{
-		std::map<std::string, std::string> files;//name -> blob oid
-		std::map<std::string, code_vcs_tree_node> dirs;//name -> child node
 	};
 }
 
