@@ -1070,6 +1070,20 @@ Check 'parse class members decl' ($r.Out -match 'FunctionDecl int get') $r.Out
 $r = Run @('tree', (Join-Path $here 'samples\tree_ctor.cpp'), $kdb)
 Check 'tree constructor' ($r.Code -eq 0 -and $r.Out -match 'Constructor Widget') "$($r.Code) $($r.Out)"
 Check 'tree destructor' ($r.Out -match 'Destructor ~Widget') $r.Out
+$optRunA = Join-Path $env:TEMP ('opta_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+$optRunB = Join-Path $env:TEMP ('optb_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+& python (Join-Path $repoRoot 'ai\code-package\tools\opt_stats_import.py') --cli $exe --src (Join-Path $here 'samples\optimize.cpp') --kdb $kdb --source optimize.cpp --sql $optRunA 2>&1 | Out-Null
+& python (Join-Path $repoRoot 'ai\code-package\tools\opt_stats_import.py') --cli $exe --src (Join-Path $here 'samples\opt_range.cpp') --kdb $kdb --source opt_range.cpp --sql $optRunB 2>&1 | Out-Null
+$optTrendTool = Join-Path $repoRoot 'ai\code-package\tools\opt_trend.py'
+$out = & python $optTrendTool --sql "$optRunA,$optRunB" 2>&1 | Out-String
+Check 'opt trend ok' ($LASTEXITCODE -eq 0 -and $out -match 'opt_trend=ok runs=2' -and $out -match 'optimize.cpp' -and $out -match 'opt_range.cpp') $out
+& python (Join-Path $repoRoot 'ai\code-package\tools\tree_query_sql_check.py') 2>&1 | Out-Null
+Check 'tree query sql check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+$optBad = Join-Path $env:TEMP ('optbad_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+Set-Content -Path $optBad -Value 'no rows' -Encoding utf8
+$out = & python $optTrendTool --sql $optBad 2>&1 | Out-String
+Check 'opt trend no data' ($LASTEXITCODE -ne 0 -and $out -match 'opt_trend_error') $out
+Remove-Item $optRunA, $optRunB, $optBad -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
