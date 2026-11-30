@@ -2,6 +2,7 @@
 #define CODE_OPTIMIZE_H
 
 #include "code_gen.h"
+#include <map>
 #include <string>
 
 namespace n_code_optimize {
@@ -20,6 +21,7 @@ namespace n_code_optimize {
 		int dead_removed;
 		int nodes_before;
 		int nodes_after;
+		std::map<std::string, int> rule_counts;
 	public:
 		CcodeOptimize();
 		~CcodeOptimize();

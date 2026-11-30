@@ -21,6 +21,7 @@ int CcodeOptimize::my_init(void *p)
 	this->if_removed = 0;
 	this->identities = 0;
 	this->dead_removed = 0;
+	this->rule_counts.clear();
 	this->nodes_before = 0;
 	this->nodes_after = 0;
 	return 0;
@@ -38,7 +39,7 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 		bool terminated = false;
 		for (i = 0; i < n.kids.size(); ++i)
 		{
-			if (terminated) { ++this->dead_removed; continue; }
+			if (terminated) { ++this->dead_removed; ++this->rule_counts["dead_after_term"]; continue; }
 			kept.push_back(n.kids[i]);
 			if (n.kids[i].kind == "Return" || n.kids[i].kind == "Break" || n.kids[i].kind == "Continue")
 				terminated = true;
@@ -79,29 +80,31 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 				num.kind = "Number";
 				num.value = buf;
 				++this->folded;
+				++this->rule_counts["const_fold"];
 				return num;
 			}
 		}
 		//identity simplifications
 		if (0 == n.value.compare("*"))
 		{
-			if (right_num && 1 == b) { ++this->identities; return n.kids[0]; }
-			if (left_num && 1 == a) { ++this->identities; return n.kids[1]; }
+			if (right_num && 1 == b) { ++this->identities; ++this->rule_counts["mul_one"]; return n.kids[0]; }
+			if (left_num && 1 == a) { ++this->identities; ++this->rule_counts["mul_one"]; return n.kids[1]; }
 			if ((left_num && 0 == a) || (right_num && 0 == b))
 			{
 				CodeNode zero;
 				zero.kind = "Number";
 				zero.value = "0";
 				++this->identities;
+				++this->rule_counts["mul_zero"];
 				return zero;
 			}
 		}
 		if (0 == n.value.compare("+"))
 		{
-			if (right_num && 0 == b) { ++this->identities; return n.kids[0]; }
-			if (left_num && 0 == a) { ++this->identities; return n.kids[1]; }
+			if (right_num && 0 == b) { ++this->identities; ++this->rule_counts["add_zero"]; return n.kids[0]; }
+			if (left_num && 0 == a) { ++this->identities; ++this->rule_counts["add_zero"]; return n.kids[1]; }
 		}
-		if (0 == n.value.compare("-") && right_num && 0 == b) { ++this->identities; return n.kids[0]; }
+		if (0 == n.value.compare("-") && right_num && 0 == b) { ++this->identities; ++this->rule_counts["add_zero"]; return n.kids[0]; }
 	}
 	if (n.kind == "Unary" && 0 == n.value.compare("-") && n.kids.size() == 1 && n.kids[0].kind == "Number")
 	{
@@ -111,12 +114,14 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 		num.kind = "Number";
 		num.value = buf;
 		++this->folded;
+		++this->rule_counts["unary_fold"];
 		return num;
 	}
 	if (n.kind == "If" && !n.kids.empty() && n.kids[0].kind == "Number")
 	{
 		int cond = atoi(n.kids[0].value.c_str());
 		++this->if_removed;
+		++this->rule_counts["if_const"];
 		if (cond) return (n.kids.size() > 1) ? n.kids[1] : CodeNode();
 		if (n.kids.size() > 2) return n.kids[2];
 		out.kind = "Empty";
@@ -126,6 +131,7 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 		0 == atoi(n.kids[0].value.c_str()))
 	{
 		++this->if_removed;
+		++this->rule_counts["while_zero"];
 		out.kind = "Empty";
 		return out;
 	}
@@ -181,6 +187,11 @@ int CcodeOptimize::dump_stats()
 	printf("opt_stats folded=%d if_removed=%d identities=%d dead_removed=%d nodes_before=%d nodes_after=%d parse_errors=%d\n",
 		this->folded, this->if_removed, this->identities, this->dead_removed, this->nodes_before,
 		this->nodes_after, this->parser.errors);
+	printf("opt_rules const_fold=%d unary_fold=%d mul_one=%d add_zero=%d mul_zero=%d if_const=%d "
+		"while_zero=%d dead_after_term=%d\n",
+		this->rule_counts["const_fold"], this->rule_counts["unary_fold"], this->rule_counts["mul_one"],
+		this->rule_counts["add_zero"], this->rule_counts["mul_zero"], this->rule_counts["if_const"],
+		this->rule_counts["while_zero"], this->rule_counts["dead_after_term"]);
 	return 0;
 }
 

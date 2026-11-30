@@ -821,6 +821,16 @@ $deadObj = Join-Path $env:TEMP ('dead_' + [guid]::NewGuid().ToString('N').Substr
 Check 'deadcode gen compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
 Remove-Item $deadCpp, $deadObj -Force -ErrorAction SilentlyContinue
 
+$r = Run @('opt', $optSrc, $kdb)
+Check 'opt rules line' ($r.Out -match 'opt_rules const_fold=') $r.Out
+Check 'opt rule mul_one' ($r.Out -match 'opt_rules .*mul_one=[1-9]') $r.Out
+Check 'opt rule add_zero' ($r.Out -match 'opt_rules .*add_zero=[1-9]') $r.Out
+Check 'opt rule if_const' ($r.Out -match 'opt_rules .*if_const=[1-9]') $r.Out
+Check 'opt rule const_fold' ($r.Out -match 'opt_rules const_fold=[1-9]') $r.Out
+$r = Run @('opt', (Join-Path $here 'samples\deadcode.cpp'), $kdb)
+Check 'opt rule dead_after_term' ($r.Out -match 'opt_rules .*dead_after_term=[1-9]') $r.Out
+& python (Join-Path $repoRoot 'ai\code-package\tools\opt_rules_check.py') 2>&1 | Out-Null
+Check 'opt rules check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
