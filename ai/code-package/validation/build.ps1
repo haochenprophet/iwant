@@ -38,6 +38,8 @@ $sources = @(
     (Join-Path $root 'src\code\code_scan.cpp'),
     (Join-Path $root 'src\code\code_optimize.cpp'),
     (Join-Path $root 'src\code\code_tree.cpp'),
+    (Join-Path $root 'src\code\code_vcs_odb.cpp'),
+    (Join-Path $root 'src\code\code_vcs_refs.cpp'),
     (Join-Path $root 'src\code\code_vcs.cpp')
 )
 

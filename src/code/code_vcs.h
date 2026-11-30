@@ -2,14 +2,14 @@
 #define CODE_VCS_H
 
 #include "object/object.h"
+#include "code_vcs_odb.h"
+#include "code_vcs_refs.h"
 #include <map>
 #include <string>
 #include <vector>
 
 namespace n_code_vcs {
 
-	struct code_vcs_ident;
-	struct code_vcs_commit;
 	struct code_vcs_tree_node;
 
 	//Ccode_vcs: content-addressed object store engine (git-like) + CLI worker.
@@ -49,6 +49,9 @@ namespace n_code_vcs {
 	//=> tree + two-parent commit (parents ours,theirs) + atomic ref update + work tree/
 	//index materialize + reflog; conflict => no commit/ref write, work tree and index keep
 	//ours and no conflict markers are written, exit 1).
+	//P111 split: the object store lives in Ccode_vcs_odb (object bytes/oid/file helpers) and
+	//the refs/HEAD/revision layer in Ccode_vcs_refs (ref paths, lock+rename, reflog); this
+	//class keeps the command layer (cmd_*, run/help, index, tree write, checkout/merge).
 	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
 	//100644), zlib object storage, .git interoperability, index-side deletions written by a
 	//CLI command (rm), branch delete/rename, tag delete, remote refs, packed-refs, fsck,
@@ -59,11 +62,14 @@ namespace n_code_vcs {
 		std::string cwd;//process working directory, normalized
 		std::string repo_root;//work tree that holds .code, empty when not found
 		std::string repo_dir;//<repo_root>/.code
+		Ccode_vcs_odb odb;//object store engine (object bytes/oid helpers)
+		Ccode_vcs_refs refs;//refs/HEAD/revision layer (delegates object reads to odb)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();
 		int my_init(void *p = nullptr);
 		int run(std::vector<std::string> &args);//sub command dispatcher: 0 ok / 1 fail
+		void sync_repo();//publish repo_dir/cwd to the odb/refs components
 		size_t my_size() { return sizeof(Ccode_vcs); }
 	public://sub commands
 		int cmd_init(std::vector<std::string> &args);
@@ -82,37 +88,8 @@ namespace n_code_vcs {
 		int cmd_checkout(std::vector<std::string> &args);
 		int cmd_merge(std::vector<std::string> &args);
 		int cmd_help();
-	public://repository and ref helpers
+	public://repository helpers
 		bool find_repo();//search cwd and its parents for a .code directory
-		std::string object_path(const std::string &sha) const;
-		int resolve_rev(const std::string &rev, std::string &sha);
-		int resolve_commit(const std::string &rev, std::string &oid);//rev (empty => HEAD) that must name a commit
-		int read_head(std::string &ref_name, std::string &sha);//0 symbolic (unborn => sha empty), 1 detached, -1 error
-		int update_ref_atomic(const std::string &ref_name, const std::string &new_sha,
-			const std::string &old_sha, const std::string &ident_line, const std::string &message);
-		int append_reflog(const std::string &path, const std::string &old_sha,
-			const std::string &new_sha, const std::string &ident_line, const std::string &message);
-		bool ref_exists(const std::string &ref_name);
-		int create_ref_locked(const std::string &ref_name, const std::string &sha);//refs/*: lock file + rename
-		int write_head_atomic(const std::string &text);//HEAD through a lock file + rename
-		int list_refs(const std::string &prefix, std::map<std::string, std::string> &refs);
-		int walk_refs(const std::string &dir, const std::string &prefix,
-			std::map<std::string, std::string> &refs, int depth);
-		int peel_tag(const std::string &oid, std::string &peeled);//follow tag objects to the target object
-	public://object helpers
-		int read_file(const std::string &path, std::vector<unsigned char> &out, size_t max_size);
-		int read_text(const std::string &path, std::string &text, size_t max_size);
-		int build_object(const std::string &type, const std::vector<unsigned char> &payload,
-			std::vector<unsigned char> &object);
-		int build_blob(const std::vector<unsigned char> &payload, std::vector<unsigned char> &blob);
-		int hash_blob(const std::vector<unsigned char> &blob, std::string &sha);
-		int hash_file_blob(const std::string &path, std::string &sha);
-		int write_object(const std::string &type, const std::vector<unsigned char> &payload,
-			std::string &oid);
-		int store_object(const std::string &sha, const std::vector<unsigned char> &blob);
-		int read_object(const std::string &sha, std::vector<unsigned char> &blob);
-		int read_object_any(const std::string &oid, std::string &type,
-			std::vector<unsigned char> &payload);
 	public://index, tree and work tree helpers
 		int load_index(std::map<std::string, std::string> &index);
 		int save_index(const std::map<std::string, std::string> &index);
@@ -126,13 +103,9 @@ namespace n_code_vcs {
 		int write_tree_node(code_vcs_tree_node &node, size_t &trees, std::string &oid);
 		int write_index_tree(std::string &oid, size_t &files);
 	public://checkout helpers (P109)
-		int resolve_checkout_target(const std::string &target, std::string &oid,
-			std::string &branch, bool &detached);
 		int checkout_dirty(const std::map<std::string, std::string> &target_files, bool &dirty);
 		int write_worktree_file(const std::string &full, const std::vector<unsigned char> &payload);
 	public://merge helpers (P110)
-		int read_commit_files(const std::string &commit_oid,
-			std::map<std::string, std::string> &files);//commit tree flattened to rel path -> blob
 		int collect_ancestors(const std::string &commit_oid,
 			std::map<std::string, char> &ancestors);//reachable commits, self included
 		int find_merge_base(const std::string &ours,
@@ -155,23 +128,14 @@ namespace n_code_vcs {
 	public://commit helpers
 		int read_ident(const std::string &author_arg, const std::string &date_arg,
 			code_vcs_ident &ident);
-		int build_commit_payload(const std::string &tree, const std::vector<std::string> &parents,
-			const code_vcs_ident &ident, const std::string &message,
-			std::vector<unsigned char> &payload);
-		int parse_commit(const std::string &oid, const std::vector<unsigned char> &payload,
-			code_vcs_commit &commit);
 	public://status helpers
 		int walk_status(const std::string &dir, const std::string &rel, int depth,
 			std::map<std::string, std::string> &index, std::map<std::string, std::string> &hits,
 			int &untracked, int &modified);
 		int status_porcelain();//three-way HEAD/index/work tree status as XY lines
 	public://history and diff helpers
-		int head_tree_files(std::map<std::string, std::string> &files);//flatten HEAD commit tree, unborn => empty
-		int flatten_tree(const std::string &tree_oid, const std::string &prefix,
-			std::map<std::string, std::string> &files, int depth);
 		int walk_worktree(const std::string &dir, const std::string &rel, int depth,
 			std::map<std::string, std::string> &files);//rel path -> blob sha, "" when unreadable
-		int read_blob_payload(const std::string &oid, std::vector<unsigned char> &payload);
 	};
 
 	//one serialized tree entry (built then sorted before writing the tree object)
@@ -187,27 +151,6 @@ namespace n_code_vcs {
 	{
 		std::map<std::string, std::string> files;//name -> blob oid
 		std::map<std::string, code_vcs_tree_node> dirs;//name -> child node
-	};
-
-	//commit identity/time; the same value is written to author and committer lines
-	struct code_vcs_ident
-	{
-		std::string name;
-		std::string email;
-		long long date;//unix seconds
-		std::string tz;//"+0800"
-	};
-
-	//parsed commit object payload (only the fields log/show need)
-	struct code_vcs_commit
-	{
-		std::string oid;
-		std::string tree;
-		std::vector<std::string> parents;
-		std::string author_name;
-		std::string author_email;
-		long long author_date;
-		std::string subject;//first message line, no trailing CR/LF
 	};
 }
 

@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P110，维护冻结）**：code 包 **529/529** 断言（P110 vcs merge 6 项）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`107`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P111，维护冻结）**：code 包 **529/529** 断言（P111 vcs 引擎拆分 Odb/Refs）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`108`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -72,6 +72,7 @@
 | [105-p108-status-diff-revlist.md](105-p108-status-diff-revlist.md) | **P108 实现**：status 三态 XY + diff/--cached + rev-list；517/517 断言 | 看三态/diff |
 | [106-p109-branch-tag-checkout.md](106-p109-branch-tag-checkout.md) | **P109 实现**：branch/tag（轻量+annotated）/checkout 分支与 detached；523/523 断言 | 看分支/标签 |
 | [107-p110-merge.md](107-p110-merge.md) | **P110 实现**：merge（fast-forward/up-to-date/三路合并+冲突拒绝），merge commit 与 git 2.45.2 对拍一致；529/529 断言 | 看合并 |
+| [108-p111-engine-split.md](108-p111-engine-split.md) | **P111 重构**：code_vcs 拆出 Odb/Refs worker（4,476→2,681 行，行为零漂移）；529/529 断言 | 看引擎拆分 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
