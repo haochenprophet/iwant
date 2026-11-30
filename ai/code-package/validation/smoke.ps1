@@ -1162,6 +1162,24 @@ $out = & python $optFlowTool --cli $exe --kdb $kdb --batch-dir $optBatchDir2 --j
 Check 'opt flow batch json' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Remove-Item $optBatchDir2 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $optFlowJson2 -Force -ErrorAction SilentlyContinue
+$tbDir = Join-Path $env:TEMP ('tbp_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $tbDir -Force | Out-Null
+Copy-Item (Join-Path $here 'samples\tree_sample.cpp') $tbDir
+Copy-Item (Join-Path $here 'samples\tree_ctor.cpp') $tbDir
+$tbSql = Join-Path $env:TEMP ('tbp_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+$treeBatchProfileTool = Join-Path $repoRoot 'ai\code-package\tools\tree_batch_profile.py'
+$out = & python $treeBatchProfileTool --cli $exe --kdb $kdb --batch-dir $tbDir --package code --sql $tbSql 2>&1 | Out-String
+Check 'tree batch profile' ($LASTEXITCODE -eq 0 -and (Test-Path $tbSql) -and $out -match 'tree_batch_profile=ok files=2') $out
+$tbText = Get-Content $tbSql -Raw
+Check 'tree batch profile sql' ($tbText -match "'code'" -and $tbText -match 'tree_functions') 'sql'
+$tbEmpty = Join-Path $env:TEMP ('tbpe_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $tbEmpty -Force | Out-Null
+$out = & python $treeBatchProfileTool --cli $exe --kdb $kdb --batch-dir $tbEmpty --package code --sql $tbSql 2>&1 | Out-String
+Check 'tree batch profile empty' ($LASTEXITCODE -ne 0) $out
+Remove-Item $tbDir, $tbEmpty -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $tbSql -Force -ErrorAction SilentlyContinue
+& python (Join-Path $repoRoot 'ai\code-package\tools\sql_lint.py') 2>&1 | Out-Null
+Check 'sql lint ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
