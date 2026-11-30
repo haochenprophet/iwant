@@ -19,6 +19,7 @@
 #include "code_scan.h"
 #include "code_optimize.h"
 #include "code_tree.h"
+#include "code_vcs.h"
 
 #define GLOBAL_CLASS "global_class"
 #define GLOBAL_CODE "g_code" //global_code
@@ -47,6 +48,9 @@
 //data driven CLI help: every line is "help <topic> <priority> <body...>"
 #define CODE_HELP_FILE_ENV "CODE_HELP_FILE"
 #define CODE_HELP_FILE_DEFAULT "knowledge/help_text.kdb"
+#include <string>
+#include <vector>
+
 namespace n_code {
 
 	class Ccode :public Object
@@ -67,6 +71,7 @@ namespace n_code {
 		string s_out;//gen output file
 		string s_style;//gen style: 0=parenthesize all, 1=minimal
 		string s_extra;//opt second CLI option: --rules=.. / --range=..
+		std::vector<std::string> s_args;//vcs sub command arguments (argv[2..])
 	public:
 		Ccode();
 		~Ccode();
@@ -97,6 +102,8 @@ namespace n_code {
 		int opt_cmd();
 		int tree_cmd();
 		int tree_find_cmd();
+		int vcs_cmd();
+		int vcs_help();
 		int intel_help(const char *topic);//print data driven help bodies for topic, return printed count
 		int intel_help_json(const char *topic);//print data driven help as one line JSON, return printed count
 		int tree_help();

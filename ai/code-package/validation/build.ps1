@@ -37,7 +37,8 @@ $sources = @(
     (Join-Path $root 'src\code\code_actiongen.cpp'),
     (Join-Path $root 'src\code\code_scan.cpp'),
     (Join-Path $root 'src\code\code_optimize.cpp'),
-    (Join-Path $root 'src\code\code_tree.cpp')
+    (Join-Path $root 'src\code\code_tree.cpp'),
+    (Join-Path $root 'src\code\code_vcs.cpp')
 )
 
 $arguments = @(

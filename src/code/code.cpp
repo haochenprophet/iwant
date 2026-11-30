@@ -235,7 +235,7 @@ int Ccode::create_cmd(int argc, char *argv[])
 
 static bool code_is_intel_word(const char *word)
 {
-	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check") || 0 == strcmp(word, "ir") || 0 == strcmp(word, "gen") || 0 == strcmp(word, "verify") || 0 == strcmp(word, "debug") || 0 == strcmp(word, "selfhost") || 0 == strcmp(word, "repair") || 0 == strcmp(word, "actiongen") || 0 == strcmp(word, "scan") || 0 == strcmp(word, "opt") || 0 == strcmp(word, "tree") || 0 == strcmp(word, "tree_find") || 0 == strcmp(word, "opt-flow") || 0 == strcmp(word, "tree-flow");//P89: opt-flow|tree-flow answer "--help" from the data help file
+	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check") || 0 == strcmp(word, "ir") || 0 == strcmp(word, "gen") || 0 == strcmp(word, "verify") || 0 == strcmp(word, "debug") || 0 == strcmp(word, "selfhost") || 0 == strcmp(word, "repair") || 0 == strcmp(word, "actiongen") || 0 == strcmp(word, "scan") || 0 == strcmp(word, "opt") || 0 == strcmp(word, "tree") || 0 == strcmp(word, "tree_find") || 0 == strcmp(word, "vcs") || 0 == strcmp(word, "opt-flow") || 0 == strcmp(word, "tree-flow");//P89: opt-flow|tree-flow answer "--help" from the data help file
 }
 
 //Command line help words accepted before/after a command word.
@@ -638,6 +638,20 @@ int Ccode::tree_find_cmd()
 	return 0;
 }
 
+int Ccode::vcs_cmd()
+{
+	Ccode_vcs vcs;
+
+	return vcs.run(this->s_args);
+}
+
+int Ccode::vcs_help()
+{
+	Ccode_vcs vcs;
+
+	return vcs.cmd_help();
+}
+
 int Ccode::do_action(void *a)
 {
 	if (this->action == (ACTION_T)CodeAtcion::lang) this->set_main_ret(this->knowledge_cmd());
@@ -656,6 +670,7 @@ int Ccode::do_action(void *a)
 	else if (this->action == (ACTION_T)CodeAtcion::opt) this->set_main_ret(this->opt_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::tree) this->set_main_ret(this->tree_cmd());
 	else if (this->action == (ACTION_T)CodeAtcion::tree_find) this->set_main_ret(this->tree_find_cmd());
+	else if (this->action == (ACTION_T)CodeAtcion::vcs) this->set_main_ret(this->vcs_cmd());
 	else return -1;
 	return 0;
 }
@@ -693,6 +708,16 @@ int Ccode::deal_cmd(int argc, char *argv[])
 		if (0 == strcmp(argv[1], "opt")) this->action = (ACTION_T)CodeAtcion::opt;
 		if (0 == strcmp(argv[1], "tree")) this->action = (ACTION_T)CodeAtcion::tree;
 		if (0 == strcmp(argv[1], "tree_find")) this->action = (ACTION_T)CodeAtcion::tree_find;
+		if (0 == strcmp(argv[1], "vcs")) this->action = (ACTION_T)CodeAtcion::vcs;
+		if (this->action == (ACTION_T)CodeAtcion::vcs)
+		{
+			int j;
+
+			this->s_args.clear();
+			for (j = 2; j < argc; ++j) this->s_args.push_back(argv[j]);
+			this->s_kdb = "code.kdb";
+			return this->do_action();
+		}
 		if (this->action == (ACTION_T)CodeAtcion::lang)
 		{
 			if (argc > 2) this->s_kdb = argv[2];
@@ -900,6 +925,7 @@ int Ccode::help(void *p)
 		this->s_source.clear();
 		return this->help();//no data help file: fall back to the built in total help
 	}
+	if (0 == this->s_source.compare("vcs")) return this->vcs_help();
 	data_topic = code_is_data_help_topic(this->s_source.c_str());
 	if (0 == this->s_source.compare("tree") || 0 == this->s_source.compare("tree_find"))
 		return this->tree_help();

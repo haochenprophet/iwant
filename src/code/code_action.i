@@ -24,6 +24,7 @@ Action code_action[] = {
 #define CODE_OPT_HELP "opt <source_file> <knowledge.kdb> [cpp|py] [out_file]"
 #define CODE_TREE_HELP "tree <source_file> <knowledge.kdb> [language] [json_out]"
 #define CODE_TREE_FIND_HELP "tree_find <source_file> <knowledge.kdb> <kind> [name]"
+#define CODE_VCS_HELP "vcs init [dir] | hash-object [-w] <file> | cat-file -t|-p <sha> | rev-parse <rev> | status [--short]"
 
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::lang , EatcionRelation::equal , nullptr ,(char *)"lang",(char *)CODE_LANG_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::tokenize , EatcionRelation::equal , nullptr ,(char *)"tokenize",(char *)CODE_TOKENIZE_HELP },
@@ -41,6 +42,7 @@ Action code_action[] = {
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::opt , EatcionRelation::equal , nullptr ,(char *)"opt",(char *)CODE_OPT_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::tree , EatcionRelation::equal , nullptr ,(char *)"tree",(char *)CODE_TREE_HELP },
 	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::tree_find , EatcionRelation::equal , nullptr ,(char *)"tree_find",(char *)CODE_TREE_FIND_HELP },
+	{ (int)CodeAtcionClass::none,(ACTION_T)CodeAtcion::vcs , EatcionRelation::equal , nullptr ,(char *)"vcs",(char *)CODE_VCS_HELP },
 
 	//end:0 is the table end anchor
 	{ 0,0,EatcionRelation::none,nullptr,nullptr,nullptr },

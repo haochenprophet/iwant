@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P105，维护冻结）**：code 包 **498/498** 断言（P102 enum 3 项 + P103 typedef 2 项；enum 见 [99-p102-enum-decl.md](99-p102-enum-decl.md)、冻结见 [100-p103-freeze.md](100-p103-freeze.md)）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **34 条（34 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`102`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P106，维护冻结）**：code 包 **505/505** 断言（P106 vcs 引擎 7 项；git 映射见 [103-p106-git-vcs-map.md](103-p106-git-vcs-map.md)）、编译 0 warning；双语言（C-like + Python 缩进）闭环；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`103`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，

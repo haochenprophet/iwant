@@ -104,4 +104,10 @@ code_cli.exe help
 code_cli.exe help tree
 code_cli.exe tree --help
 code_cli.exe tree_find -h
+code_cli.exe vcs init .
+code_cli.exe vcs hash-object -w a.txt
+code_cli.exe vcs cat-file -p <sha>
+code_cli.exe vcs rev-parse HEAD
+code_cli.exe vcs status --short
+code_cli.exe help vcs
 ```

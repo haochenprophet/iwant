@@ -262,7 +262,7 @@ $actFile = Join-Path $here 'actions.kdb'
 $actDir = Join-Path $env:TEMP ('actiongen_' + [guid]::NewGuid().ToString('N').Substring(0,6))
 $r = Run @('actiongen', $actFile, $actDir)
 Check 'actiongen exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
-Check 'actiongen 19 actions' ($r.Out -match 'actiongen_actions=19') $r.Out
+Check 'actiongen 20 actions' ($r.Out -match 'actiongen_actions=20') $r.Out
 Check 'actiongen generated=3' ($r.Out -match 'generated=3') $r.Out
 Check 'actiongen compiled ok' ($r.Out -match 'actiongen_compiled=ok') $r.Out
 $actH = Join-Path $actDir 'code_action_gen.h'
@@ -1253,6 +1253,32 @@ Check 'tree typedef kind' ($r.Code -eq 0 -and $LASTEXITCODE -eq 0) "$($r.Code)"
 Remove-Item $typedefJson -Force -ErrorAction SilentlyContinue
 & python (Join-Path $repoRoot 'ai\code-package\tools\test_mysql_smoke.py') 2>&1 | Out-Null
 Check 'mysql smoke isolate rewrite' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+
+$r = Run @('help', 'vcs')
+Check 'help vcs usage' ($r.Code -eq 0 -and $r.Out -match 'usage:code_vcs') "$($r.Code) $($r.Out)"
+$vcsRepo = Join-Path $env:TEMP ('vcsrepo_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo | Out-Null
+Push-Location $vcsRepo
+$r = Run @('vcs', 'init', '.')
+Check 'vcs init' ($r.Code -eq 0 -and $r.Out -match 'vcs_init=ok repo=') $r.Out
+Set-Content -Path 'a.txt' -Value 'hello' -NoNewline
+$r = Run @('vcs', 'hash-object', '-w', 'a.txt')
+$vcsSha = ''
+if ($r.Out -match 'sha256=([0-9a-f]{64})') { $vcsSha = $Matches[1] }
+Check 'vcs hash-object' ($r.Code -eq 0 -and $vcsSha.Length -eq 64 -and $r.Out -match 'stored=1') $r.Out
+$r = Run @('vcs', 'cat-file', '-t', $vcsSha)
+Check 'vcs cat-file type' ($r.Code -eq 0 -and $r.Out -match 'vcs_type=blob') $r.Out
+$r = Run @('vcs', 'rev-parse', 'HEAD')
+Check 'vcs rev-parse unborn' ($r.Code -ne 0 -and $r.Out -match 'vcs_error: unknown revision: HEAD') "$($r.Code) $($r.Out)"
+New-Item -ItemType Directory -Path (Join-Path $vcsRepo '.code\refs\heads') -Force | Out-Null
+[IO.File]::WriteAllText((Join-Path $vcsRepo '.code\refs\heads\master'), $vcsSha + "`n")
+$r = Run @('vcs', 'rev-parse', 'HEAD')
+Check 'vcs rev-parse head' ($r.Code -eq 0 -and $r.Out -match ('vcs_rev=' + $vcsSha)) $r.Out
+$r = Run @('vcs', 'status')
+Check 'vcs status untracked' ($r.Code -eq 0 -and $r.Out -match 'vcs_status=ok untracked=1 modified=0') $r.Out
+Pop-Location
+Remove-Item $vcsRepo -Recurse -Force -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

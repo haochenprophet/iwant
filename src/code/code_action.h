@@ -31,6 +31,7 @@ enum class CodeAtcion {
 	opt = BIT17,
 	tree = BIT18,
 	tree_find = BIT19,
+	vcs = BIT20,
 };
 
 #include "object/object.h"
