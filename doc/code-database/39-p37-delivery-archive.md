@@ -14,7 +14,7 @@
 | 验证 | 语义门禁 → 外部编译（Zig clang / py_compile）→ 修复环 A/B 重试；SQL 离线结构/列一致性校验 + SQLite 内存模拟 |
 | 自举 | B1（词→类）、B3（动作表生成）、B4（生成表编译变体 + 三方 diff） |
 | 知识 | `.kdb` / JSON / SQL 三格式互转 + 往返一致性；离线工具 `kdb_sql_sync.py`；help 文本数据驱动（11 主题） |
-| 质量 | **544 断言**、doc links、action_diff 19/19/19、capability matrix（35 条：35 supported / 0 partial / 0 planned）、file 包全量回归 |
+| 质量 | **543 断言**、doc links、action_diff 19/19/19、capability matrix（35 条：35 supported / 0 partial / 0 planned）、file 包全量回归 |
 | 工具 | `ai/code-package/tools/` **34 个** Python 工具：`tree_flow`/`opt_flow`/`tree_batch_profile`/`tree_sql_query`/`sql_lint`/`sql_schema_check`/`sqlite_sim`/`tools_check`/`mysql_smoke` 等（另 `ai/file-class/tools/` 5 个） |
 | 文档 | `doc/code-database/01`–`99`（设计 + 实现日志 + 12 轮回归 + 手册 + 收尾归档） |
 | 技能 | `ai/skills/iwant-code-database/SKILL.md`（P0–P35 状态；P36–P98 见本目录阶段文档） |

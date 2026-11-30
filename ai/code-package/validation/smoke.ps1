@@ -1442,17 +1442,19 @@ $r = Run @('vcs', 'ls-files', '--stage')
 Check 'vcs conflict stages' ($r.Code -eq 0 -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 1 a.txt' -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 2 a.txt' -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 3 a.txt') $r.Out
 $r = Run @('vcs', 'merge', '--continue')
 Check 'vcs merge continue unmerged' ($r.Code -ne 0 -and $r.Out -match 'unmerged index entries remain') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'merge', '--abort')
+Check 'vcs merge abort' ($r.Code -eq 0 -and $r.Out -match 'vcs_merge_abort=ok') $r.Out
+$vcsAbortText = Get-Content -Path 'a.txt' -Raw
+$r = Run @('vcs', 'status', '--porcelain')
+Check 'vcs merge abort clean' ($r.Code -eq 0 -and $vcsAbortText -match 'ours-side' -and $r.Out -match 'vcs_status=ok staged=0 unstaged=0 untracked=0') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'merge', 'conf')
+Check 'vcs merge re-conflict' ($r.Code -ne 0 -and $r.Out -match 'vcs_merge=failed conflicts=1') "$($r.Code) $($r.Out)"
 $r = Run @('vcs', 'add', 'a.txt')
 $r = Run @('vcs', 'merge', '--continue')
 Check 'vcs merge continue ok' ($r.Code -eq 0 -and $r.Out -match 'vcs_merge_continue=ok commit=[0-9a-f]{64} parents=2') $r.Out
 $r = Run @('vcs', 'log')
 Check 'vcs merge continue parents' ($r.Code -eq 0 -and $r.Out -match 'parents=2' -and $r.Out -match 'vcs_log=ok commits=3') $r.Out
 Check 'vcs merge continue cleanup' (-not (Test-Path (Join-Path $vcsRepo7 '.code\MERGE_HEAD'))) 'MERGE_HEAD remains'
-$r = Run @('vcs', 'merge', '--abort')
-Check 'vcs merge abort' ($r.Code -eq 0 -and $r.Out -match 'vcs_merge_abort=ok') $r.Out
-$vcsAbortText = Get-Content -Path 'a.txt' -Raw
-$r = Run @('vcs', 'status', '--porcelain')
-Check 'vcs merge abort clean' ($r.Code -eq 0 -and $vcsAbortText -match 'ours-side' -and $r.Out -match 'vcs_status=ok staged=0 unstaged=0 untracked=0') "$($r.Code) $($r.Out)"
 Pop-Location
 Remove-Item $vcsRepo7 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue

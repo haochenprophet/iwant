@@ -65,10 +65,11 @@
    （不带 target、不与 `-m`/`--ff-only`/`--no-ff`/`--no-markers` 组合；二者同时给 → 
    `options --abort and --continue are mutually exclusive`），`--no-markers` 可与其它 merge
    选项组合；help 追加两行（`merge --abort`、`merge --continue`），参数错误走 `vcs_error:` + usage。
-9. **冲突文件内容规则**：文本冲突才写标记；**二进制冲突**（前 8000 字节含 NUL）不写标记、工作区保留
-   ours（ours 缺失取 theirs）；**delete/modify** 不写标记、工作区写存在侧内容（git 同款）；
-   **add/add** 无 base 段、直接 2-way 标记；无尾换行文件按 `git merge-file` 实测对齐（§3.1）。
-10. **门禁预期**：既有 smoke 533 保持 + 新增 **5** 条 = **538**（`<!-- LEAD: pass=538 fail=0 -->`）；
+9. **冲突文件内容规则**：文本冲突才写标记；**二进制冲突**（前 8000 字节含 NUL，且两侧都在）不写
+   标记、工作区保留 ours payload；**delete/modify** 不写标记、工作区写存在侧内容（git 同款）；
+   **add/add** 无 base 段、直接 2-way 标记（一侧为空时 P110 判冲突，我们退化为整文件标记，比 git
+   保守）；无尾换行文件按 `git merge-file`/`git merge` 实测对齐（§3.1）。
+10. **门禁预期**：既有 smoke 533 保持 + 新增 **6** 条 = **539**（`<!-- LEAD: pass=539 fail=0 -->`）；
     `build`/`build_gen` 0 error/0 warning（源列表仍 30，P113 不新增源文件）；`action_diff` 20/20/20
     不变（不动动作表）；capability 仍 **35/35/0/0**；既有 `vcs_oracle.ps1` 结果不变。
 11. **对拍方法**：标记字节用**同场景真实 `git merge`**（SHA-256 仓库、同内容同分支）对拍——除
@@ -164,7 +165,7 @@ P113 完成后，`vcs` 子命令仍是 17 个、动作表不动；`code_vcs.cpp`
 | `merge --abort` 恢复 HEAD 工作区 + L1 index + 删 MERGE_HEAD | `merge --continue` 真实现；`status --porcelain` 的 `UU/AA/DU/UD`；`add` 解决冲突后清 stage |
 | `merge --no-markers`（P110 整单拒绝兼容） | 三方 merge driver、`-X ours/theirs`、`--strategy`、`.gitattributes` |
 | `merge --continue` 诚实占位（`vcs_error:` + exit 1） | CRLF/EOL 归一化；二进制三方合并 |
-| help 两行 + 常量/usage 更新；既有 smoke 533 + 新增 5 = 538 | 动作表/枚举/壳类改动；SQL/数据库改动；remote 族 |
+| help 两行 + 常量/usage 更新；既有 smoke 533 + 新增 6 = 539 | 动作表/枚举/壳类改动；SQL/数据库改动；remote 族 |
 
 ---
 
@@ -226,7 +227,7 @@ code_cli.exe vcs merge --continue
 
 - usage 宏（P113 实现快照，[code_vcs.cpp:28](../../src/code/code_vcs.cpp)）：
   `usage: merge <branch-or-oid> [--ff-only] [--no-ff] [-m <message>] [--no-markers] | merge --abort | merge --continue`
-  （三条形态共用一个 usage 字符串；最终措辞以代码为准）。
+  （三条形态共用一个 usage 字符串；P113 实现快照已确认）。
 
 - `--abort`/`--continue` 是**独占模式**：`--abort` 与 `--continue` 同时出现 →
   `vcs_error: options --abort and --continue are mutually exclusive`；再带 target/`-m`/`--ff-only`/
@@ -340,9 +341,10 @@ cmd_merge(target, ff_only, no_ff, no_markers, abort, continue):
 7. **delete/modify 冲突**（一侧缺失）：**不写标记**；工作区写存在侧内容（git 同款），index 写
    存在的 stage（缺哪侧不写哪侧）。
 8. **add/add 冲突**（无 base）：直接 2-way 标记（无 `|||||||` base 段）；index 写 stage 2/3，
-   不写 stage 1。若行引擎对「空侧 add/add」判成可干净合并（git 自身也会 auto-merge），
-   `code_vcs_merge_markers` 返回 1，此时走 `code_vcs_merge_whole_markers` 的**整文件标记兜底**
-   （[:699](../../src/code/code_vcs.cpp)）。
+   不写 stage 1。若行引擎对「空侧 add/add」判成可干净合并（git 自身也会 auto-merge 这种情形，但
+   P110 的文件级判定已把它算冲突），`code_vcs_merge_markers` 返回 1，此时走
+   `code_vcs_merge_whole_markers` 的**整文件 2-way 标记兜底**（[:699](../../src/code/code_vcs.cpp)）
+   ——我们比 git 保守：仍报冲突并给出整文件标记，而不是自动合并。
 9. **大小/条数上限**：沿用 P110/P112 的 64 MiB 单文件、`CODE_VCS_MAX_FILE`、20,000 行/侧、
    DP 4,000,000 格上限；标记内容超 64 MiB → `vcs_error: conflict marker file too large: <path>`、
    exit 1（[:3072](../../src/code/code_vcs.cpp)）；`.code` 内部路径出现在冲突表 →
@@ -543,14 +545,14 @@ cmd_merge_continue():
    `--continue` 只有占位、无 diff3 base 段）；`code_vcs_index.h` 的 missing behavior 改为读写范围
    （[:46-52](../../src/code/code_vcs_index.h)）。
 8. **smoke**：既有 533 条中只有 P110 的 `vcs merge conflict` **调用**追加 `--no-markers`（断言文本与
-   条数不变，`vcs merge clean state` 继续成立）；其余 vcs/非 vcs 断言不动，再追加 5 条（§5.2）。
+   条数不变，`vcs merge clean state` 继续成立）；其余 vcs/非 vcs 断言不动，再追加 6 条（§5.2）。
 9. **文本 index 读取面不变**：`load_index` 只在文件头是 `DIRC` 时改走二进制解析，其余逐字节沿用；
    非冲突仓库的任何命令行为不受影响（`add`/`commit` 冲突态下的行为见 §6 #5，是 P113 的已知边界，
    不是回归：它们读到的就是 stage 0 集合）。
 
 ### 2.11 实现落点（P113 实现快照，行号以函数名为准）
 
-| 改动 | 位置（P113 落地后以代码为准） | 说明 |
+| 改动 | 位置（P113 实现快照，行号以函数名为准） | 说明 |
 | --- | --- | --- |
 | merge 参数/分支 | `cmd_merge`（P113 快照 [:3219](../../src/code/code_vcs.cpp)） | `--abort`/`--continue`/`--no-markers` 解析与路由（abort/continue 在 `find_repo()` 后直接分流）；默认冲突写侧 |
 | abort/continue | `Ccode_vcs::merge_abort()` [:3159](../../src/code/code_vcs.cpp) / `merge_continue()` [:3199](../../src/code/code_vcs.cpp)（声明 [code_vcs.h:152-153](../../src/code/code_vcs.h)） | MERGE_HEAD 判据、materialize、输出行 |
@@ -560,13 +562,13 @@ cmd_merge_continue():
 | index 读兼容 | `Ccode_vcs::load_index`（[:1263](../../src/code/code_vcs.cpp)） | `DIRC` → `read_binary_index` → 只取 stage 0 |
 | help/usage | `cmd_help`（[:954](../../src/code/code_vcs.cpp)）、`CODE_VCS_MERGE_USAGE`（[:27-28](../../src/code/code_vcs.cpp)） | +2 行、merge 行加 `--no-markers`、usage 含 abort/continue |
 | 常量 | `CODE_VCS_MERGE_USAGE`、`CODE_VCS_MERGE_HEAD_FILE`、`CODE_VCS_MERGE_SIMPLIFY_GAP`=3（[:33](../../src/code/code_vcs.cpp)） | 路径/标签字面量/冲突间隔阈值 |
-| smoke | [smoke.ps1](../../ai/code-package/validation/smoke.ps1) 末尾 vcs 段 | 旧冲突断言加 `--no-markers`；+5 条（§5.2） |
+| smoke | [smoke.ps1](../../ai/code-package/validation/smoke.ps1) 末尾 vcs 段 | 旧冲突断言加 `--no-markers`；+6 条（§5.2） |
 | capability | [capability.json](../../ai/code-package/validation/capability.json) `vcs-object-store` | note 追加 `; P113 diff3 conflicts`，条目 35 不变 |
 | 头注释 | [code_vcs.h](../../src/code/code_vcs.h) Round 5/Not implemented、[code_vcs_index.h](../../src/code/code_vcs_index.h) 读写范围 | 冲突中间态 + 写侧范围更新（已落地） |
 
 **P113 实现快照（已落地，2026-12-01 02:41）**：`code_vcs.cpp` **3,549 行**、`code_vcs.h` **185 行**、
-`code_vcs_index.cpp` **1,115 行**、`code_vcs_index.h` **82 行**；实现轮自测数字待 conflict-worker
-报告（`<!-- LEAD: 回填实现轮自测 N/N 与最终行号 -->`）。
+`code_vcs_index.cpp` **1,115 行**、`code_vcs_index.h` **82 行**；实现轮自测 **121/121**（§5.3），
+官方门禁数字待 Lead 回填（`<!-- LEAD: build/smoke/oracle 正式结果 -->`）。
 
 ---
 
@@ -895,7 +897,7 @@ Test-Path .code\MERGE_HEAD
 | --- | --- | --- |
 | `powershell -File ai\code-package\validation\build.ps1` | 0 error / 0 warning（30 源，不新增文件） | `<!-- LEAD: build 0/0 -->` |
 | `powershell -File ai\code-package\validation\build_gen.ps1` | 0 error / 0 warning（30 源 + 生成动作表） | `<!-- LEAD: build_gen 0/0 -->` |
-| `powershell -File ai\code-package\validation\smoke.ps1` | 533 + 5 = **538**，fail=0 | `<!-- LEAD: pass=538 fail=0 -->` |
+| `powershell -File ai\code-package\validation\smoke.ps1` | 533 + 6 = **539**，fail=0 | `pass=539 fail=0`（Lead 集成口径，[AGENTS.md](../../AGENTS.md) §5 已改为 539；`smoke.ps1` 现有 539 条 `Check`） |
 | 既有 `vcs merge conflict`/`vcs merge clean state` 断言 | 调用改 `--no-markers` 后仍绿（条数不变） | `<!-- LEAD: 旧冲突断言 2/2 -->` |
 | `python ai\code-package\tools\action_diff.py` | 20/20/20 不变（P113 不动动作表） | `<!-- LEAD: action_diff=ok actions=20 enum_bits=20 table_words=20 -->` |
 | `powershell -File ai\code-package\validation\vcs_oracle.ps1` | 既有对象对拍结果不变（无 git 则 skipped） | `<!-- LEAD: vcs_oracle=ok objects=5 ... -->` |
@@ -907,30 +909,33 @@ Test-Path .code\MERGE_HEAD
 | `python ai\code-package\tools\doc_links_check.py` | broken=0（本文加入后） | 本文实测，见 §5.3 |
 | P107–P112 旧 vcs 断言 | 除「冲突断言加 `--no-markers`」外全绿（533 条不回归） | `<!-- LEAD: 旧 vcs 断言全绿 -->` |
 
-> 上表 `<!-- LEAD: ... -->` 指 **Lead 正式集成**（官方 exe + 正式 smoke 538 + oracle），
+> 上表 `<!-- LEAD: ... -->` 指 **Lead 正式集成**（官方 exe + 正式 smoke 539 + oracle），
 > 实现轮临时 patched 构建的自测数字只在 §5.3 记录，不冒充门禁结论。
 
-### 5.2 smoke 新增 5 条断言（Lead 写入 `smoke.ps1` vcs 段）
+### 5.2 smoke 新增 6 条断言（Lead 已写入 `smoke.ps1` 新 `vcsRepo7` 段）
 
 **存量改动（只改调用、不改断言条数）**：P110 段 `vcs merge conflict` 前那条
 `Run @('vcs','merge','conf')`（[smoke.ps1:1395](../../ai/code-package/validation/smoke.ps1)）改为
-`Run @('vcs','merge','--no-markers','conf')`，使紧随其后的
-`vcs merge clean state`（[:1397](../../ai/code-package/validation/smoke.ps1)）继续成立。
+`Run @('vcs','merge','conf','--no-markers')`，使紧随其后的
+`vcs merge clean state`（[:1397-1398](../../ai/code-package/validation/smoke.ps1)）继续成立。
 
-**新增 5 条**（建议在 `vcsRepo5` 段内、`--no-markers` 回归之后追加；只追加不改旧断言）：
+**新增 6 条**（Lead 集成实测版，[smoke.ps1:1424-1449](../../ai/code-package/validation/smoke.ps1)；
+只追加不改旧断言）：
 
-| # | 断言标签 | 构造（不依赖本机 git） | 期望输出/状态 |
+| # | 断言标签（smoke.ps1 行号） | 构造（不依赖本机 git） | 断言内容 |
 | --- | --- | --- | --- |
-| 1 | `vcs merge conflict markers` | 分叉冲突同上；默认 `merge conf`（不带 `--no-markers`） | exit ≠0；`vcs_merge_conflict a.txt` + `vcs_merge=failed conflicts=1`；`a.txt` 逐字节含 `<<<<<<< ours`/`=======`/`>>>>>>> conf` |
-| 2 | `vcs merge index stages` | 同上冲突中间态 | exit 0；`vcs_ls_files_line 100644 [0-9a-f]{64} 1 a.txt`、`... 2 a.txt`、`... 3 a.txt`；`vcs_ls_files=ok files=3` |
-| 3 | `vcs merge MERGE_HEAD` | 同上 | `.code/MERGE_HEAD` 的 trim 内容 = `vcs rev-parse conf` 的 64 hex（或与 `vcs log` 目标 oid 一致） |
-| 4 | `vcs merge abort` | 同上后 `merge --abort` | exit 0、输出 `vcs_merge_abort=ok, files=1`；`a.txt` 恢复为 master 侧内容；`.code/MERGE_HEAD` 不存在；`status --porcelain` = `staged=0 unstaged=0 untracked=0` |
-| 5 | `vcs merge continue` | 再次默认冲突后 `merge --continue` | exit ≠0；`vcs_error: merge --continue not implemented (use --abort)`（至少 `vcs_error` + `merge --continue`）；随后 `--abort` 清理 |
+| 1 | `vcs merge conflict fail`（:1438） | `vcsRepo7`：base → 分支 `conf` 改 theirs → master 改 ours → 默认 `merge conf`（不带 `--no-markers`） | exit ≠0 且输出 `vcs_merge=failed conflicts=1` |
+| 2 | `vcs conflict markers`（:1440） | 同上冲突中间态 | `a.txt`（Raw）含 `<<<<<<< ours`、`=======`、`>>>>>>> conf` |
+| 3 | `vcs conflict stages`（:1442） | 同上 | `vcs ls-files --stage` 出现 `vcs_ls_files_line 100644 <64hex> 1 a.txt`、`... 2 a.txt`、`... 3 a.txt` |
+| 4 | `vcs merge continue stub`（:1444） | 同上（MERGE_HEAD 仍在） | exit ≠0 且输出含 `merge --continue not implemented` |
+| 5 | `vcs merge abort`（:1446） | 同上后 `merge --abort` | exit 0 且输出含 `vcs_merge_abort=ok` |
+| 6 | `vcs merge abort clean`（:1449） | 同上后读 `a.txt` + `status --porcelain` | `a.txt` 恢复为 ours 侧（`ours-side`）；`vcs_status=ok staged=0 unstaged=0 untracked=0` |
 
-- 断言**只追加、不改旧断言**（唯一例外是 §5.2 的存量调用加 `--no-markers`，条数不变）；
-- 5 条都走临时目录 + 相对 `vcs` 调用；不依赖本机 git（索引 stage 用我们自己的 `ls-files --stage`）；
-- 需要「冲突目标选择」时用分支 `conf`（P110 段已建），target 字面量决定 `>>>>>>> conf`；
-- `<!-- LEAD: 回填 5 条实际断言文本/行号（smoke 总断言 533+5=538） -->`。
+- **533 + 6 = 539**（P112 基线 533，旧断言里只有 :1395 的调用加 `--no-markers`、条数不变）；
+- 6 条都在 `vcsRepo7` 临时目录 + 相对 `vcs` 调用；不依赖本机 git（stage 用我们自己的
+  `ls-files --stage`）；冲突 target 用分支 `conf`，因此末标签字面量是 `>>>>>>> conf`；
+- **MERGE_HEAD 内容没有被单独 smoke 断言**（由 stage 1/2/3 + abort 输出间接覆盖；实现轮自测
+  单独验证过内容 = target oid + `\n`，见 §5.3）。
 
 ### 5.3 本文实测与待实现回填
 
@@ -940,7 +945,8 @@ Test-Path .code\MERGE_HEAD
   （`json_ok items=35`，`vcs-object-store` note 末尾为 `; P112 index v2 read; P113 diff3 conflicts`）；
 - `python ai/code-package/tools/capability_check.py` 输出：
   `capability=ok total=35 supported=35 partial=0 planned=0`；
-- `python ai/code-package/tools/doc_links_check.py` 输出：见 §5.3 末尾（本文加入后 broken=0）；
+- `python ai/code-package/tools/doc_links_check.py` 输出（本文加入后）：
+  `doc_links=ok files=115 links=1147`（基线 114 文件/1,054 链接 → +1 文件/+93 链接，broken=0）；
 - 基线（P112 完成时）：`code_vcs.cpp` **2,835 行**、`code_vcs.h` **167 行**、
   [code_vcs_index.cpp](../../src/code/code_vcs_index.cpp) **967 行**、
   [code_vcs_index.h](../../src/code/code_vcs_index.h) **73 行**；code-cli smoke **533** 条
@@ -970,25 +976,29 @@ Test-Path .code\MERGE_HEAD
 - 存量回归（临时 patched smoke 副本，只把 `$repoRoot` 指回真实仓库 + `smoke.ps1:1395` 改加
   `'--no-markers'`）：**pass=533 fail=0**；`vcs_oracle=ok objects=5 blob=ok tree=ok commit=ok`；
   `action_diff=ok actions=20 enum_bits=20 table_words=20`；`help_text_check=ok topics=11`；
-- **仍需 Lead 集成注意**：`ai/code-package/validation/smoke.ps1:1395` 必须把
-  `Run @('vcs','merge','conf')` 改成 `Run @('vcs','merge','--no-markers','conf')`（否则随后的
-  `vcs merge clean state` 会因默认冲突真的写了工作区/index 而失败）；共享 `code_cli.exe` 目前
-  mtime 早于最终源码（02:22），**需重新构建**后再跑正式 smoke 538。
+- **Lead 集成状态（2026-12-01 02:44，已发生）**：`smoke.ps1` 已加入 `vcsRepo7` 段 6 条断言并把
+  :1395 冲突调用改为 `merge conf --no-markers`（共 **539** 条 `Check`）；共享 `code_cli.exe` 已重建
+  （02:44）；[AGENTS.md](../../AGENTS.md) §5 的 code-cli 门禁已改为 `pass=539 fail=0`。剩余待回填的
+  只是 build/oracle 的正式数字（§5.1 的 `<!-- LEAD: ... -->`）。
 
-**待 Lead 正式集成回填（官方 exe/脚本）**：
+**Lead 已集成（2026-12-01 02:44）**：
 
-- **先重建共享 `code_cli.exe`**（当前 exe 早于 P113 源码）；
+- `smoke.ps1` 已加入 `vcsRepo7` 段 6 条断言并把 :1395 冲突调用改为 `merge conf --no-markers`，
+  现有 **539** 条 `Check`；共享 `code_cli.exe` 已重建（mtime 02:44:26）；
+- [AGENTS.md](../../AGENTS.md) §5 的 code-cli 门禁口径：`pass=539 fail=0`。
+
+**仍待 Lead 正式回填（官方门禁口径）**：
+
 - `build.ps1`/`build_gen.ps1` 0 error / 0 warning（30 源）；
-- `smoke.ps1:1395` 的冲突调用加 `'--no-markers'`；既有 smoke 533 全绿 + 新增 5 条 = **538**；
 - §3.2 的 A/B/C/C2/D/E 对拍用官方 exe 复跑一次（标记逐字节 / stage 逐行 / git 读我们的 index）；
 - `vcs_oracle.ps1`（对象对拍不变）、`action_diff.py` 20/20/20。
 
 ### 5.4 待 Lead 回填清单
 
-1. `smoke.ps1` 实改：P110 冲突调用加 `--no-markers`；新增 5 条断言文本/行号；smoke 总数 **538**；
-2. `build.ps1`/`build_gen.ps1` 0 error / 0 warning（30 源）；`action_diff` 20/20/20；`vcs_oracle` 不变；
-3. §3.2 A/B/C/C2/D/E 用官方 exe（重建后）复跑结果；
-4. capability note 集成后复查（`; P113 diff3 conflicts`，35/35/0/0）与 doc_links broken=0；
+1. `build.ps1`/`build_gen.ps1` 0 error / 0 warning（30 源）官方结果；`action_diff` 20/20/20；`vcs_oracle` 不变；
+2. §3.2 A/B/C/C2/D/E 用官方 exe 复跑结果（标记逐字节 / stage 逐行 / git 读我们的 index）；
+3. MERGE_HEAD 内容与 clean/ff/abort 清理的官方复跑（smoke 未单独断言，见 §5.2）；
+4. capability note 集成后复查（`; P113 diff3 conflicts`，35/35/0/0）与 doc_links broken=0（本文实测已过）；
 5. 最终实现行数/行号确认（当前快照：code_vcs.cpp 3,549 / code_vcs.h 185 /
    code_vcs_index.cpp 1,115 / code_vcs_index.h 82）。
 
@@ -1089,7 +1099,7 @@ Test-Path .code\MERGE_HEAD
 8. **remote 族/R8 回到排程**：stash/apply/am/describe/cherry-pick/rebase/bisect/worktree 依赖
    merge 中间态与 index stage 语义（[104-p107-code-folder-audit.md](104-p107-code-folder-audit.md)
    §4.5 R8）；在 P114 完成 merge --continue 与 index v2 写侧后重启。
-9. **文档/归档同步**：README/DEVELOPER-GUIDE/104 §7/108 §7/AGENTS §5 的 smoke 538、capability note、
+9. **文档/归档同步**：README/DEVELOPER-GUIDE/104 §7/108 §7/AGENTS §5 的 smoke 539、capability note、
    文档索引 01–110、命名偏差（`Ccode_vcs_*` snake_case vs 104 的 `CcodeVcs*`）统一回填。
 
 ---
@@ -1103,13 +1113,13 @@ Test-Path .code\MERGE_HEAD
 | 修改 | `ai/code-package/validation/capability.json`：`vcs-object-store` note 追加 `; P113 diff3 conflicts`（条目 35 不变，35/35/0/0） |
 | 实现（写域外，P113 快照 2026-12-01 02:41） | `src/code/code_vcs.h/.cpp`（3,549 行）：`cmd_merge` 参数/冲突写侧、xdiff ZEALOUS 移植标记引擎、MERGE_HEAD 读写删、`merge_abort`/`merge_continue`、`load_index` DIRC v2 兼容、help/usage；`src/code/code_vcs_index.h/.cpp`（82/1,115 行）：DIRC v2 读写（`build_binary_index`/`save_binary_index`，stage/stat 全零/尾哈希）；`code_vcs.h` 185 行；最终行号以代码为准 |
 | capability_check | `capability=ok total=35 supported=35 partial=0 planned=0`（doc-worker37 实测，2026-12-01） |
-| doc_links_check | 本文加入后 broken=0（实测数字见 §5.3；基线 files=114 links=1054） |
-| smoke | 533 + 5 = **538**（`<!-- LEAD: pass=538 fail=0 -->`） |
+| doc_links_check | `doc_links=ok files=115 links=1147`（doc-worker37 实测，本文加入后 broken=0；基线 114 文件/1,054 链接） |
+| smoke | 533 + 6 = **539**（Lead 集成：`smoke.ps1` 现有 539 条 Check，AGENTS §5 口径 pass=539 fail=0） |
 | build | `<!-- LEAD: build/build_gen 0 error 0 warning，30 源 -->` |
-| 标记 oracle | `<!-- LEAD: git merge-file 单冲突/add-add/多 hunk 逐字节一致；git merge 归一化标签一致 -->` |
-| index stage oracle | `<!-- LEAD: git ls-files --stage 1/2/3 逐行一致（SHA-256 仓库） -->` |
+| 标记 oracle | 实现轮自测：7 个文本 fixture 与真实 `git merge` 输出逐字节一致（仅首标签 `HEAD`→`ours` 归一）；官方 exe 复跑 `<!-- LEAD: marker oracle 7/7 official -->` |
+| index stage oracle | 实现轮自测：同场景 `git ls-files --stage` 与「git 读我们的 `.code/index`」均逐行一致；官方 exe 复跑 `<!-- LEAD: stage oracle 1/2/3 + reverse official -->` |
 | MERGE_HEAD oracle | `<!-- LEAD: MERGE_HEAD = target commit oid；clean/ff/abort 后删除 -->` |
-| 实现轮自测 | `<!-- LEAD: 回填自测 N/N（临时 patched 构建，非正式门禁） -->` |
+| 实现轮自测 | **121/121 pass**（临时脚本，含 git 对拍）；build/build_gen 0 error/0 warning（30 源，临时输出）；存量 smoke 临时 patched 副本 **533/533**、`vcs_oracle=ok objects=5`、`action_diff` 20/20/20、`help_text_check=ok topics=11`；**非正式门禁**（详见 §5.3） |
 | commit | `<!-- LEAD: 一行英文 ≤72 字符 -->` |
 | tag | `code-package-p113`（Lead 决定是否推送） |
-| 实测时间/环境 | 2026-12-01（Asia/Shanghai），Windows + Python 3.12 + git 2.45.2；capability/doc_links 由 doc-worker37 实测；P113 实现与实现轮自测由 conflict-worker 并发落地，Lead 正式集成数字待回填（行号以函数名为准） |
+| 实测时间/环境 | 2026-12-01（Asia/Shanghai），Windows + Python 3.12 + git 2.45.2；capability/doc_links 由 doc-worker37 实测；P113 实现与实现轮自测（121/121、build 0/0、临时 smoke 533/533）由 conflict-worker 落地；Lead 已集成（smoke.ps1 539 条、code_cli.exe 重建于 02:44、AGENTS §5 口径 pass=539），build/oracle 正式数字待回填（行号以函数名为准） |

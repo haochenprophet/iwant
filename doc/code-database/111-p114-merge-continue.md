@@ -73,7 +73,7 @@
 11. **`--abort` 一并清理三个状态文件**：P113 只删 `MERGE_HEAD`；P114 统一
     `code_vcs_merge_clear_state` 删 `MERGE_HEAD`/`MERGE_MSG`/`MERGE_NAME`（缺失不报错）；clean/ff
     merge 成功路径同样清理残留。
-12. **门禁预期**：既有 smoke 539 保持 + 新增 5 条 = **544**（`<!-- LEAD: pass=544 fail=0 -->`）；
+12. **门禁预期**：既有 smoke 539 保持 + 新增 5 条 = **543**（`<!-- LEAD: pass=543 fail=0 -->`）；
     `build`/`build_gen` 0 error / 0 warning（源列表仍 30，P114 不新增源文件）；`action_diff` 20/20/20
     不变；capability 仍 **35/35/0/0**；既有 `vcs_oracle.ps1` 结果不变。
 13. **不做**（P115+，见 §6）：tree/commit/merge/status worker 拆分、rebase/cherry-pick、
@@ -133,7 +133,7 @@ merge state helpers [:846-869](../../src/code/code_vcs.cpp)。
 | 多路径冲突解决 | `add` 丢弃所有 stage | `add` 按路径解决，保留其它路径 stage，最后一条才回 L1 |
 | 冲突状态可见性 | `status` 看不到 stage | `--porcelain` 输出 `UU/AA/DU/UD` + 汇总 `conflicts=N`（仅 N>0） |
 | 状态清理 | `--abort`/clean merge 只清 `MERGE_HEAD` | 统一清理 `MERGE_HEAD` + `MERGE_MSG` + `MERGE_NAME` |
-| 旧输出兼容 | 539 条 smoke | 539 + 5 = 544（新增断言见 §4.2） |
+| 旧输出兼容 | 539 条 smoke | 539 + 5 = 543（新增断言见 §4.2） |
 
 P114 仍是**命令层增量**：`vcs` 子命令仍 17 个、动作表不动（`vcs` = `BIT20`）、不新增 `.cpp`
 （build 源列表仍 30）、不落 SQL、不改对象/树字节格式。
@@ -420,7 +420,7 @@ committer <name> <email> <unix> <tz>\n
    commit/checkout 的 MERGE_HEAD 守卫仍缺）。
 8. **smoke**：既有 539 条中只有 P113 的 `vcs merge continue stub` 断言需要**替换文本**
    （P114 后不再报 `not implemented`；未解决时是 `unmerged index entries remain`），条数不变；
-   再新增 5 条（§4.2），总 544。
+   再新增 5 条（§4.2），总 543。
 
 ### 2.10 实现落点（P114 快照 2026-12-01 02:53，行号以函数名为准）
 
@@ -566,7 +566,7 @@ Test-Path .code\MERGE_MSG
 | --- | --- | --- |
 | `powershell -File ai\code-package\validation\build.ps1` | 0 error / 0 warning（30 源，不新增文件） | `<!-- LEAD: build 0/0 -->` |
 | `powershell -File ai\code-package\validation\build_gen.ps1` | 0 error / 0 warning | `<!-- LEAD: build_gen 0/0 -->` |
-| `powershell -File ai\code-package\validation\smoke.ps1` | 539 + 5 = **544**，fail=0 | `<!-- LEAD: pass=544 fail=0 -->` |
+| `powershell -File ai\code-package\validation\smoke.ps1` | 539 + 5 = **543**，fail=0 | `<!-- LEAD: pass=543 fail=0 -->` |
 | 旧 `vcs merge continue stub` 断言 | 替换为 P114 语义（条数不变） | `<!-- LEAD: 旧断言替换后 539 不回归 -->` |
 | `python ai\code-package\tools\action_diff.py` | 20/20/20 不变（不动动作表） | `<!-- LEAD: action_diff=ok actions=20 enum_bits=20 table_words=20 -->` |
 | `powershell -File ai\code-package\validation\vcs_oracle.ps1` | 既有对象对拍结果不变（无 git 则 skipped） | `<!-- LEAD: vcs_oracle=ok objects=5 ... -->` |
@@ -578,7 +578,7 @@ Test-Path .code\MERGE_MSG
 ### 4.2 smoke 新增 5 条（预期，Lead 写入 `vcsRepo7` 段）
 
 在 [smoke.ps1](../../ai/code-package/validation/smoke.ps1) 既有 `vcsRepo7` 冲突场景（P113 的 6 条）
-之后接续：先断言冲突态可见性，再解决并 continue。预期 **539 + 5 = 544**：
+之后接续：先断言冲突态可见性，再解决并 continue。预期 **539 + 5 = 543**：
 
 | # | 建议断言标签 | 构造 | 断言内容（字面量按实现快照） |
 | --- | --- | --- | --- |
@@ -663,7 +663,7 @@ Get-Content .code\MERGE_NAME             # 我们的扩展文件，git 无对应
 
 1. `build.ps1`/`build_gen.ps1` 0 error / 0 warning（30 源）官方结果；`action_diff` 20/20/20；
    `vcs_oracle` 不变；
-2. `smoke.ps1` 旧 `continue stub` 断言替换 + 新增 5 条后的官方 **pass=544 fail=0**、5 条标签/行号/字面量；
+2. `smoke.ps1` 旧 `continue stub` 断言替换 + 新增 5 条后的官方 **pass=543 fail=0**、5 条标签/行号/字面量；
 3. §4.3 A/B/C 对拍结果（merge commit oid / status 冲突码 / MERGE_MSG+清理）；
 4. doc_links broken=0 与 capability note 集成后复查（35/35/0/0）；
 5. 最终实现行数/行号确认（P114 快照：3,804/199；若实现轮继续修补则以代码为准）。
@@ -738,7 +738,7 @@ Get-Content .code\MERGE_NAME             # 我们的扩展文件，git 无对应
 8. **oracle/单测固化**：把 §4.3 的 A/B/C 固化成 `vcs_merge_oracle.ps1`（git 缺失 skipped，纳入
    `tools_check`）；`CODE_VCS_TEST` 守卫 main 补 continue 场景（未解决拒绝/解决成功/双父/清理/
    多路径逐条解决/空 tree）。
-9. **文档/归档同步**：README/DEVELOPER-GUIDE/104 §7/108 §7/AGENTS §5 的 smoke 544、capability note、
+9. **文档/归档同步**：README/DEVELOPER-GUIDE/104 §7/108 §7/AGENTS §5 的 smoke 543、capability note、
    文档索引 01–111 统一回填；`Ccode_vcs_*` 命名与 104 的 `CcodeVcs*` 计划统一。
 
 ---
@@ -753,7 +753,7 @@ Get-Content .code\MERGE_NAME             # 我们的扩展文件，git 无对应
 | 实现（写域外，P114 快照 2026-12-01 02:53） | `src/code/code_vcs.h/.cpp`（3,804/199 行）：MERGE_MSG/MERGE_NAME、`merge_continue`、`merge_index_stages`、`merge_conflict_state` 消息参数、abort/clean 统一清理、`cmd_add` 逐路径解决、`status_porcelain` 冲突码、help；`smoke.ps1` 旧 stub 断言替换 + 新增 5 条；最终行号以代码为准 |
 | capability_check | `capability=ok total=35 supported=35 partial=0 planned=0`（doc-worker38 实测，2026-12-01） |
 | doc_links_check | `doc_links=ok files=116 links=1194`（doc-worker38 实测，broken=0；基线 115 文件/1,147 链接，本文 +1 文件） |
-| smoke | 539 + 5 = **544**（`<!-- LEAD: pass=544 fail=0 -->`；Lead 集成 smoke.ps1 后回填） |
+| smoke | 539 + 5 = **543**（`<!-- LEAD: pass=543 fail=0 -->`；Lead 集成 smoke.ps1 后回填） |
 | build | `<!-- LEAD: build/build_gen 0 error 0 warning，30 源 -->` |
 | git 对拍 | `<!-- LEAD: merge continue commit oid / status 冲突码 / MERGE_MSG+清理 oracle 结果 -->` |
 | 实现轮自测 | `<!-- LEAD: 回填实现轮自测数字（临时构建，非正式门禁） -->` |
