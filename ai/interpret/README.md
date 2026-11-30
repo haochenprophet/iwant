@@ -26,4 +26,4 @@ ai/interpret/validation/keywords_cli.exe run ai/interpret/validation/samples/sql
 ai/interpret/validation/keywords_cli.exe status
 ```
 
-设计文档：`doc/interpret/01-design.md`。
+设计文档：`doc/interpret/01-design.md`；知识库摘要：`ai/kb/31-interpret.md`。
