@@ -124,8 +124,8 @@
     （`action_diff` 仍 20/20/20）。
 11. **门禁**：smoke 新增 5 类断言（**gc 拆成 dry-run/prune 两条 `Check`，共 6 条**）——Lead 已
     集成 `$vcsRepo11`（[smoke.ps1:1577-1604](../../ai/code-package/validation/smoke.ps1)，
-    2026-12-01 05:25），smoke 源文件 `Check` 行数 **562 → 568**；**AGENTS §5 当前冻结写的是
-    `pass=568 fail=0`**，与 568 相差 1，需 Lead 定稿（§4.2、§4.5 #2）。build/build_gen
+    2026-12-01 05:25），smoke 源文件 `Check` 行数 **562 → 568**；AGENTS §5 已冻结
+    `pass=568 fail=0`（口径与 6 条新 `Check` 一致）。build/build_gen
     **35 源 0 error / 0 warning**；`action_diff` 20/20/20 不变；`vcs_oracle.ps1` 不变；旧 562 条
     断言零回归；capability **35/35/0/0**（本文实测）；官方运行数字用 `<!-- LEAD: ... -->`
     占位（§4.1、§4.5）。
@@ -184,7 +184,7 @@ P106–P118 依次在 `src/code/code_vcs*` 落对象库/提交链（P106/P107）
 | gc | 可达性根集 + tag/commit/tree 遍历 + loose 对象分片删除 + `--dry-run`（pruned=0） | §2.4 |
 | help | **50 → 54 行 printf**（reflog 1 + reset 1 + reset 说明 1 + gc 1） | §2.6 |
 | build | build/build_gen 源列表 **34 → 35** | build.ps1:48、build_gen.ps1:52 |
-| smoke | `$vcsRepo11` **5** 条断言待 Lead 集成，**562 → 568**（§4.2） | 待 Lead 回填 |
+| smoke | `$vcsRepo11` **6 条 `Check`** 已集成，**562 → 568**；AGENTS §5 冻结 `pass=568 fail=0`（§4.2） | AGENTS §5 |
 | 动作表 | `vcs` 仍 `BIT20`、`CODE_ACTION_COUNT`=21；64 壳类保持空壳 | [code_action.i](../../src/code/code_action.i) 零改动 |
 
 ### 1.3 为什么 reflog/reset/gc 是当前最自然的下一步
@@ -226,8 +226,9 @@ P106–P118 依次在 `src/code/code_vcs*` 落对象库/提交链（P106/P107）
    恢复、untracked 文件保留。
 7. **`--mixed`/`--hard` 写 L1 文本 index**：与 checkout/merge --abort 的现有内核一致，不是
    DIRC v2；stat cache 不保留（P112 的 index v2 仍只读）。
-8. **smoke 5 条已规划但待 Lead 集成**：`$vcsRepo11` 的 5 条断言（§4.2）由实现轮自测覆盖，正式
-   `Check` 计数 562 → 568；AGENTS §5 的 `pass=562` 需 Lead 集成时同步为 568（写域外）。
+8. **smoke 已由 Lead 集成**：`$vcsRepo11` 的 5 类断言被拆成 **6 条 `Check`**（gc dry-run /
+   gc prune 分列），smoke 源文件 `Check` 计数 **562 → 568**；AGENTS §5 已同步冻结
+   `pass=568 fail=0`（§4.2）。
 9. **文档索引**：README/DEVELOPER-GUIDE/AGENTS §5/`39-p37-delivery-archive.md` 的 smoke/
    capability/文档索引数字由 Lead 集成时统一回填（本文写域外）。
 
@@ -691,7 +692,7 @@ corrupt tree object: <oid>             corrupt tag object: <oid>      can not re
 | 其余 12 个 vcs 文件 | 7,937 | **零改动** | 0 |
 | **合计** | **10,188（16 文件）** | **11,027（18 文件）** | **+839** |
 | build 源列表 | 34 | **35** | +1（`code_vcs_gc.cpp`，build.ps1:48 / build_gen.ps1:52） |
-| smoke `Check` | 562 | **568**（待 Lead 集成） | +5（`$vcsRepo11`） |
+| smoke `Check` | 562 | **568**（Lead 已集成 6 条；AGENTS §5 冻结 `pass=568`） | +6 |
 | `vcs help` printf | 50 | **54** | +4 |
 | 子命令 | 23 业务 + help | **26 业务 + help** | +3 |
 
@@ -945,12 +946,12 @@ vcs_push=ok remote=origin branch=master from=<old> to=<new> objects=<K>   # push
 | --- | --- | --- |
 | `powershell -File ai\code-package\validation\build.ps1` | 0 error / 0 warning（**35 源**） | `<!-- LEAD: build 0/0 sources=35 -->` |
 | `powershell -File ai\code-package\validation\build_gen.ps1` | 0 error / 0 warning（35 源 + 生成动作表） | `<!-- LEAD: build_gen 0/0 -->` |
-| `powershell -File ai\code-package\validation\smoke.ps1` | 562 + 5 = **568**（集成版实际 6 条 Check → 568，见 §4.2） | `<!-- LEAD: pass=568 fail=0 -->`（AGENTS §5 冻结值；若复跑输出 568 以 568 为准） |
+| `powershell -File ai\code-package\validation\smoke.ps1` | 562 + 6 = **568**（`$vcsRepo11` 6 条 Check，§4.2） | `pass=568 fail=0`（AGENTS §5 已冻结；Lead 复跑数） |
 | `python ai\code-package\tools\action_diff.py` | 20/20/20 不变（不动动作表） | `<!-- LEAD: action_diff=ok actions=20 enum_bits=20 table_words=20 -->` |
 | `powershell -File ai\code-package\validation\vcs_oracle.ps1` | 既有对象对拍结果不变（无 git 则 skipped） | `<!-- LEAD: vcs_oracle=ok objects=... blob=ok tree=ok commit=ok -->` |
 | 旧/新 exe 差分（§4.3） | 既有命令序列 **0 差异**（help 步排除；新子命令不进差分） | `<!-- LEAD: 回填命令步数与差异数 -->` |
 | `python ai\code-package\tools\capability_check.py` | `total=35 supported=35 partial=0 planned=0` | `capability=ok total=35 supported=35 partial=0 planned=0`（本文实测，2026-12-01） |
-| `python ai\code-package\tools\doc_links_check.py` | broken=0（本文加入后） | `doc_links=ok files=121 links=1519`（本文实测，2026-12-01） |
+| `python ai\code-package\tools\doc_links_check.py` | broken=0（本文加入后） | `doc_links=ok files=121 links=1523`（本文实测，2026-12-01） |
 | P106–P118 旧 vcs 断言 | 562 条全绿（`vcsRepo1`–`vcsRepo10`） | `<!-- LEAD: 562/562 -->`（实现轮隔离副本实测 `pass=562 fail=0`） |
 | P119 新 smoke 断言（`$vcsRepo11`） | **6 条**全绿（reflog entries / reset soft / reset mixed / reset hard / gc dry-run / gc prune） | `<!-- LEAD: 6/6 -->`（Lead 已集成，[smoke.ps1:1588-1601](../../ai/code-package/validation/smoke.ps1)；实现轮预演 5/5，§4.4） |
 | gc 可达性 round-trip（§4.3） | 孤对象 dry-run 不删、实删后消失、二次 gc=0、可达对象/refs 不变 | `<!-- LEAD: gc_roundtrip=ok cases=N -->`（实现轮自测覆盖，§4.4） |
@@ -964,8 +965,7 @@ vcs_push=ok remote=origin branch=master from=<old> to=<new> objects=<K>   # push
 Lead 已在 [smoke.ps1:1577-1604](../../ai/code-package/validation/smoke.ps1) 集成
 `$vcsRepo11`：固定 `VCS_AUTHOR_*`，`a.txt`=`one` 提交 `<C1>`，`b.txt`=`two` 提交 `<C2>`。
 共 **6 条 `Check`**（gc 拆成 dry-run / prune 两条），smoke 源文件 `Check` 行数
-**562 → 568**；**AGENTS §5 当前冻结 `pass=568 fail=0`，与 568 差 1，需 Lead 定稿**
-（§4.5 #2）。
+**562 → 568**；AGENTS §5 已冻结 `pass=568 fail=0`（与 6 条新 `Check` 的口径一致）。
 
 | # | 断言标签（已集成） | 构造（smoke.ps1:1581-1601） | 断言字面量（已集成） |
 | --- | --- | --- | --- |
@@ -976,10 +976,9 @@ Lead 已在 [smoke.ps1:1577-1604](../../ai/code-package/validation/smoke.ps1) �
 | 5 | `vcs gc dry-run` | `hash-object -w orphan.txt` 后 `vcs gc --dry-run` | exit 0、`vcs_gc=ok reachable=[0-9]+ pruned=0 dry_run=1` |
 | 6 | `vcs gc prune` | 紧接 `vcs gc` | exit 0、`vcs_gc=ok reachable=[0-9]+ pruned=[1-9]` |
 
-- **计数差异（如实）**：实现轮按「5 条」预演（gc 的 dry-run+prune 合成 1 条），Lead 集成时把
-  gc 拆成 2 条 `Check` ⇒ 源文件实际 6 条新断言、`Check` 计数 **562 → 568**；AGENTS §5 冻结的
-  `pass=568` 是 +5 的口径。**以 Lead 复跑 `smoke.ps1` 的实际 `pass=` 输出为准**（写域外，
-  AGENTS 由 Lead 改；本文 §4.1/§7 保留 568 作为合同数并标注 568 集成数）。
+- **计数对账（如实）**：实现轮按「5 条」预演（gc 的 dry-run+prune 合成 1 条），Lead 集成时把
+  gc 拆成 2 条 `Check` ⇒ 源文件实际 6 条新断言、`Check` 计数 **562 → 568**，AGENTS §5 按
+  实际集成冻结 `pass=568 fail=0`；两者已一致（早期合同草稿的 +5=567 口径作废）。
 - 集成版只断言行输出（dry-run 的 `pruned=0 dry_run=1`、实删的 `pruned=[1-9]`），**未在
   dry-run 与实删之间做 `Test-Path`**；若后续要加强「dry-run 后对象仍在」的断言，必须按顺序
   dry-run → `Test-Path` 存变量 → 实删 → `-not (Test-Path ...)`，否则实删后必然 false
@@ -1054,7 +1053,7 @@ Lead 已在 [smoke.ps1:1577-1604](../../ai/code-package/validation/smoke.ps1) �
   `vcs-object-store` note 末尾为 `; P119 reflog/reset/gc`；
   `python ai\code-package\tools\capability_check.py` →
   `capability=ok total=35 supported=35 partial=0 planned=0`（本文实测，2026-12-01）。
-- **doc_links（本文加入后）**：`doc_links=ok files=121 links=1519`（无 broken，本文实测，
+- **doc_links（本文加入后）**：`doc_links=ok files=121 links=1523`（无 broken，本文实测，
   2026-12-01）。
 - **未做**：未构建/未运行共享 `code_cli.exe`（实现轮与 Lead 的负责范围）；P119 语法/输出/错误
   文案按 05:17–05:21 落盘代码只读核对，官方门禁见 §4.1 的 `<!-- LEAD: ... -->`。
@@ -1062,9 +1061,9 @@ Lead 已在 [smoke.ps1:1577-1604](../../ai/code-package/validation/smoke.ps1) �
 ### 4.5 待 Lead 回填清单
 
 1. `build.ps1`/`build_gen.ps1` 0 error / 0 warning 官方结果（**35 源**）；
-2. `smoke.ps1` 官方运行结果：AGENTS §5 冻结 `pass=568 fail=0`，但 Lead 集成版 `$vcsRepo11`
-   实际有 **6 条 Check**（gc 拆 dry-run/prune），源文件计数 **562 → 568**——需 Lead 复跑后把
-   AGENTS §5 与本文 §4.2/§7 统一成一个数（568 或 568）；
+2. `smoke.ps1` 官方运行结果：AGENTS §5 已冻结 `pass=568 fail=0`；Lead 集成版 `$vcsRepo11`
+   实际 **6 条 Check**（gc 拆 dry-run/prune），源文件计数 **562 → 568**，两处口径已一致
+   （本文 §4.2/§7 同口径）；
 3. §4.3 reset/gc round-trip 的正式结果（用例数、三档状态断言、孤对象/可达对象集合核对）；
 4. 旧/新差分官方结果（命令步数、`help_steps_excluded`、differences=0）；
 5. `action_diff` 20/20/20、`vcs_oracle.ps1` 不变、Linux 分支编译 0 warning；
@@ -1076,7 +1075,8 @@ Lead 已在 [smoke.ps1:1577-1604](../../ai/code-package/validation/smoke.ps1) �
    `%TEMP%\p119_smoke5.ps1` **5/5 PASS**、`build.ps1` 35 源 0 warning、既有 smoke 562/562
    （均在 `%TEMP%` 隔离副本，不覆盖共享 exe）；官方复跑仍由 Lead 执行（§4.1）；
 9. `doc_links` broken=0 与 capability note 集成后复查（35/35/0/0）；
-10. smoke 5 条最终标签/构造以 Lead 集成版为准（§4.2），并冻结 AGENTS §5 `pass=568 fail=0`。
+10. smoke 集成版 **6 条**标签/构造以 `smoke.ps1:1577-1604` 为准（§4.2），AGENTS §5 已冻结
+    `pass=568 fail=0`。
 
 ### 4.6 实现定稿与原建议契约的差异（已对齐）
 
@@ -1228,17 +1228,17 @@ Lead 已在 [smoke.ps1:1577-1604](../../ai/code-package/validation/smoke.ps1) �
 | --- | --- |
 | 轮次 | **P119**（`vcs reflog` 只读 / `reset` 三档 / `gc` 可达性清理 + `--dry-run`：reflog 读 `logs/HEAD` + 当前分支日志去重补足与 `--limit`、reset 的 ref/index/工作区动作与 `reset: moving to` reflog 行、merge/cherry-pick/rebase 状态守卫、gc 的 refs+HEAD+reflog 可达性遍历与 loose 分片删除；**不新增网络协议/packfile/reflog 写侧**） |
 | 新增 | `doc/code-database/116-p119-reflog-reset-gc.md`（本文，doc-worker43，task-114）；`src/code/code_vcs_gc.cpp` 397 行、`src/code/code_vcs_gc.h` 50 行（实现轮，写域外） |
-| 修改 | `ai/code-package/validation/capability.json`：`vcs-object-store` note 追加 `; P119 reflog/reset/gc`（条目 35 不变，35/35/0/0）；`src/code/code_vcs.cpp` 1,715、`code_vcs.h` 199、`code_vcs_refs.cpp` 658、`code_vcs_refs.h` 71（实现轮）；build/build_gen 源列表 34 → 35；smoke `$vcsRepo11` 5 条（562 → 568，Lead 集成） |
+| 修改 | `ai/code-package/validation/capability.json`：`vcs-object-store` note 追加 `; P119 reflog/reset/gc`（条目 35 不变，35/35/0/0）；`src/code/code_vcs.cpp` 1,715、`code_vcs.h` 199、`code_vcs_refs.cpp` 658、`code_vcs_refs.h` 71（实现轮）；build/build_gen 源列表 34 → 35；smoke `$vcsRepo11` **6 条 Check**（562 → 568，Lead 集成） |
 | 实现（写域外，P119 快照 2026-12-01 05:17–05:21） | 新增 `Ccode_vcs_gc` worker（根集/遍历/分片删除/`--dry-run`，输出固定 `pruned=0 dry_run=1`）；`Ccode_vcs_refs::read_reflog` + `code_vcs_reflog_entry`；命令层 `cmd_reflog`/`cmd_reset`/`cmd_gc` + 3 分派 + help 4 行 + 第 8 个值成员；`vcs help` 50 → 54 行；18 文件 11,027 行（+839） |
 | capability_check | `capability=ok total=35 supported=35 partial=0 planned=0`（doc-worker43 实测，2026-12-01） |
-| doc_links_check | `doc_links=ok files=121 links=1519`（doc-worker43 实测，无 broken；Lead 集成后复查） |
-| smoke | 562 + 5 = **568**（`$vcsRepo11` 5 条待 Lead 集成，§4.2；AGENTS §5 冻结 `pass=568 fail=0`） |
+| doc_links_check | `doc_links=ok files=121 links=1523`（doc-worker43 实测，无 broken；Lead 集成后复查） |
+| smoke | 562 + 6 = **568**（`$vcsRepo11` **6 条 Check** 已集成，§4.2；AGENTS §5 已冻结 `pass=568 fail=0`） |
 | build | `<!-- LEAD: build/build_gen 0 error 0 warning，35 源 -->` |
 | 旧/新差分 | `<!-- LEAD: 既有命令序列 0 差异（help 段排除 1 步；新子命令不进差分） -->` |
 | reset/gc round-trip | `<!-- LEAD: reset_roundtrip=ok cases=N；gc_roundtrip=ok cases=N -->` |
 | vcs_oracle | `<!-- LEAD: vcs_oracle=ok ...（无 git 则 skipped，不算失败） -->` |
-| 实现轮自测 | `<!-- LEAD: 自测 checks=N PASS；隔离环境；共享 code_cli.exe 未覆盖 -->` |
+| 实现轮自测 | **73/73 PASS**（settle-worker `%TEMP%\p119_selftest.ps1`；隔离副本，共享 `code_cli.exe` 未覆盖）；`p119_smoke5.ps1` 预演 5/5（§4.4） |
 | commit | `<!-- LEAD: 一行英文 ≤72 字符 -->` |
 | tag | `code-package-p119`（Lead 决定是否推送） |
-| 实测时间/环境 | 2026-12-01（Asia/Shanghai），Windows + Python 3.12；capability/doc_links 由 doc-worker43 实测；P119 实现由 settle-worker 落地、Lead 集成；行号以实现轮代码为准 |
+| 实测时间/环境 | 2026-12-01（Asia/Shanghai），Windows + Python 3.12；capability/doc_links 由 doc-worker43 实测；P119 实现由 settle-worker 落地（05:17–05:21 定稿）、Lead 集成；行号按 05:21 实现快照（§2.7） |
 
