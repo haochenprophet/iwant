@@ -1400,6 +1400,26 @@ Pop-Location
 Remove-Item $vcsRepo5 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo6 = Join-Path $env:TEMP ('vcsrepo6_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo6 | Out-Null
+Push-Location $vcsRepo6
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt')
+$r = Run @('vcs', 'read-tree')
+Check 'vcs read-tree text' ($r.Code -eq 0 -and $r.Out -match 'vcs_read_tree=ok entries=1 source=text') $r.Out
+$r = Run @('vcs', 'ls-files', '--stage')
+Check 'vcs ls-files stage' ($r.Code -eq 0 -and $r.Out -match 'vcs_ls_files_line 100644 [0-9a-f]{64} 0 a.txt' -and $r.Out -match 'vcs_ls_files=ok files=1') $r.Out
+New-Item -ItemType Directory -Path '.git' | Out-Null
+[IO.File]::WriteAllText((Join-Path $vcsRepo6 '.git\index'), 'not a real index')
+$r = Run @('vcs', 'read-tree', '--index', '.git/index')
+Check 'vcs read-tree corrupt' ($r.Code -ne 0 -and $r.Out -match 'vcs_error: invalid index') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'read-tree', '--index', 'no_such_index')
+Check 'vcs read-tree missing' ($r.Code -ne 0) "$($r.Code) $($r.Out)"
+Pop-Location
+Remove-Item $vcsRepo6 -Recurse -Force -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

@@ -1,7 +1,7 @@
 # 39 P37：交付归档与最终验收（后续维护更新至 P98）
 
 > 时间：2026-11-30 15:02（Asia/Shanghai）；最后更新：2026-11-30 21:32（P98）　环境：Windows + Zig clang + Python 3.12
-> 结论：**交付基线全绿；维护至 P111（tree SQL 5 类查询执行覆盖 + 交付索引收口）后 code 529/529，file 60/12/39，双语言（C-like + Python）闭环。**
+> 结论：**交付基线全绿；维护至 P112（tree SQL 5 类查询执行覆盖 + 交付索引收口）后 code 533/533，file 60/12/39，双语言（C-like + Python）闭环。**
 > 本文是 code 包阶段的"一页交付清单"；细节见同目录 `07`–`103`，P98 收尾见 [95-p98-archive-close.md](95-p98-archive-close.md)。
 
 ## 1. 一页总览
@@ -14,7 +14,7 @@
 | 验证 | 语义门禁 → 外部编译（Zig clang / py_compile）→ 修复环 A/B 重试；SQL 离线结构/列一致性校验 + SQLite 内存模拟 |
 | 自举 | B1（词→类）、B3（动作表生成）、B4（生成表编译变体 + 三方 diff） |
 | 知识 | `.kdb` / JSON / SQL 三格式互转 + 往返一致性；离线工具 `kdb_sql_sync.py`；help 文本数据驱动（11 主题） |
-| 质量 | **529 断言**、doc links、action_diff 19/19/19、capability matrix（35 条：35 supported / 0 partial / 0 planned）、file 包全量回归 |
+| 质量 | **533 断言**、doc links、action_diff 19/19/19、capability matrix（35 条：35 supported / 0 partial / 0 planned）、file 包全量回归 |
 | 工具 | `ai/code-package/tools/` **34 个** Python 工具：`tree_flow`/`opt_flow`/`tree_batch_profile`/`tree_sql_query`/`sql_lint`/`sql_schema_check`/`sqlite_sim`/`tools_check`/`mysql_smoke` 等（另 `ai/file-class/tools/` 5 个） |
 | 文档 | `doc/code-database/01`–`99`（设计 + 实现日志 + 12 轮回归 + 手册 + 收尾归档） |
 | 技能 | `ai/skills/iwant-code-database/SKILL.md`（P0–P35 状态；P36–P98 见本目录阶段文档） |

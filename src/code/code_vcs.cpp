@@ -449,11 +449,14 @@ Ccode_vcs::~Ccode_vcs()
 {
 }
 
-//publish the repository location to the odb/refs components
+//publish the repository location to the odb/refs/index components
 void Ccode_vcs::sync_repo()
 {
 	this->odb.repo_dir = this->repo_dir;
 	this->refs.repo_dir = this->repo_dir;
+	this->index.cwd = this->cwd;
+	this->index.repo_root = this->repo_root;
+	this->index.repo_dir = this->repo_dir;
 }
 
 int Ccode_vcs::run(std::vector<std::string> &args)
@@ -493,6 +496,8 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "tag") ret = this->cmd_tag(args);
 		else if (cmd == "checkout") ret = this->cmd_checkout(args);
 		else if (cmd == "merge") ret = this->cmd_merge(args);
+		else if (cmd == "read-tree") ret = this->cmd_read_tree(args);
+		else if (cmd == "ls-files") ret = this->cmd_ls_files(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
 		else
 		{
@@ -525,6 +530,8 @@ int Ccode_vcs::cmd_help()
 	printf("  tag [<name> [<rev>]] [-m <msg>]  list tags, or create a lightweight/annotated tag\n");
 	printf("  checkout <branch|commit> switch branch or detach HEAD, overwrite the work tree\n");
 	printf("  merge <branch|oid> [--ff-only] [--no-ff] [-m <msg>]  fast-forward or three-way merge\n");
+	printf("  read-tree [--index <path>]  read a git index (v2/v3) or the text .code/index, print the entry count\n");
+	printf("  ls-files [--stage]      list index entries as mode oid [stage] path\n");
 	printf("  help                    print this help\n");
 	return 0;
 }
@@ -541,6 +548,36 @@ bool Ccode_vcs::find_repo()
 	{
 		std::string parent;
 		if (code_vcs_dir_exists(code_vcs_join(dir, ".code")))
+		{
+			this->repo_root = dir;
+			this->repo_dir = code_vcs_join(dir, ".code");
+			this->sync_repo();
+			return true;
+		}
+		parent = code_vcs_parent(dir);
+		if (parent.empty() || parent == dir) break;
+		dir = parent;
+	}
+	return false;
+}
+
+//index-aware repository finder (P112): read-tree/ls-files must work in a plain
+//git repository, so .git counts as a repository root here; find_repo() keeps the
+//.code-only behavior every other subcommand relies on
+bool Ccode_vcs::find_index_repo()
+{
+	std::string dir = this->cwd;
+	int depth = 0;
+
+	this->repo_root.clear();
+	this->repo_dir.clear();
+	if (dir.empty()) return false;
+	while (depth++ < CODE_VCS_MAX_DEPTH)
+	{
+		std::string parent;
+
+		if (code_vcs_dir_exists(code_vcs_join(dir, ".git")) ||
+			code_vcs_dir_exists(code_vcs_join(dir, ".code")))
 		{
 			this->repo_root = dir;
 			this->repo_dir = code_vcs_join(dir, ".code");
@@ -2662,6 +2699,123 @@ int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 			head_sha.c_str(), target_oid.c_str(), commit_oid.c_str(),
 			(unsigned int)result_files.size());
 	}
+	return 0;
+}
+
+//vcs read-tree [--index <path>]: read a git index (DIRC v2/v3, sha1 or sha256
+//object names) or the native text L1 .code/index and report the entry count;
+//default file is <repo_root>/.git/index, falling back to <repo_root>/.code/index
+int Ccode_vcs::cmd_read_tree(std::vector<std::string> &args)
+{
+	std::string index_path;
+	int explicit_path = 0;
+	size_t i;
+	std::vector<code_vcs_index_entry> entries;
+	std::string source;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		const std::string &a = args[i];
+
+		if (a == "--index")
+		{
+			if (i + 1 >= args.size() || args[i + 1].empty())
+			{
+				code_vcs_error("usage: read-tree [--index <path>]");
+				return 1;
+			}
+			index_path = args[++i];
+			explicit_path = 1;
+		}
+		else if (a.size() > 8 && a.compare(0, 8, "--index=") == 0)
+		{
+			index_path = a.substr(8);
+			explicit_path = 1;
+			if (index_path.empty())
+			{
+				code_vcs_error("usage: read-tree [--index <path>]");
+				return 1;
+			}
+		}
+		else
+		{
+			code_vcs_error("unknown option: " + a);
+			code_vcs_error("usage: read-tree [--index <path>]");
+			return 1;
+		}
+	}
+	if (!explicit_path)
+	{
+		if (!this->find_index_repo())
+		{
+			code_vcs_error("not a repository (no .git or .code directory from " + this->cwd + ")");
+			return 1;
+		}
+		index_path = this->index.default_index_path();
+		if (index_path.empty())
+		{
+			code_vcs_error("invalid index: no index file (.git/index or .code/index)");
+			return 1;
+		}
+	}
+	else
+	{
+		if (!code_vcs_is_abs(index_path)) index_path = code_vcs_join(this->cwd, index_path);
+		index_path = code_vcs_normalize(index_path);
+	}
+	if (this->index.read_index(index_path, entries, source) != 0) return 1;
+	printf("vcs_read_tree=ok entries=%u source=%s\n",
+		(unsigned int)entries.size(), source.c_str());
+	return 0;
+}
+
+//vcs ls-files [--stage]: list the entries of the default index
+//(.git/index first, then .code/index); --stage adds the merge stage column
+int Ccode_vcs::cmd_ls_files(std::vector<std::string> &args)
+{
+	int with_stage = 0;
+	size_t i;
+	std::vector<code_vcs_index_entry> entries;
+	std::string source;
+	std::string index_path;
+	size_t k;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		if (args[i] == "--stage") with_stage = 1;
+		else
+		{
+			code_vcs_error("unknown option: " + args[i]);
+			code_vcs_error("usage: ls-files [--stage]");
+			return 1;
+		}
+	}
+	if (!this->find_index_repo())
+	{
+		code_vcs_error("not a repository (no .git or .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	index_path = this->index.default_index_path();
+	if (index_path.empty())
+	{
+		code_vcs_error("invalid index: no index file (.git/index or .code/index)");
+		return 1;
+	}
+	if (this->index.read_index(index_path, entries, source) != 0) return 1;
+	for (k = 0; k < entries.size(); ++k)
+	{
+		if (with_stage)
+		{
+			printf("vcs_ls_files_line %o %s %u %s\n", entries[k].mode,
+				entries[k].oid.c_str(), entries[k].stage, entries[k].path.c_str());
+		}
+		else
+		{
+			printf("vcs_ls_files_line %o %s %s\n", entries[k].mode,
+				entries[k].oid.c_str(), entries[k].path.c_str());
+		}
+	}
+	printf("vcs_ls_files=ok files=%u\n", (unsigned int)entries.size());
 	return 0;
 }
 

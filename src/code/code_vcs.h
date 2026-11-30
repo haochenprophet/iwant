@@ -4,6 +4,7 @@
 #include "object/object.h"
 #include "code_vcs_odb.h"
 #include "code_vcs_refs.h"
+#include "code_vcs_index.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -52,6 +53,9 @@ namespace n_code_vcs {
 	//P111 split: the object store lives in Ccode_vcs_odb (object bytes/oid/file helpers) and
 	//the refs/HEAD/revision layer in Ccode_vcs_refs (ref paths, lock+rename, reflog); this
 	//class keeps the command layer (cmd_*, run/help, index, tree write, checkout/merge).
+	//P112: read-tree and ls-files read a foreign git index through Ccode_vcs_index (binary
+	//DIRC v2/v3 with sha1/sha256 autodetect, or the native text .code/index); the walk
+	//uses an index-aware repository finder that accepts .git as well as .code.
 	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
 	//100644), zlib object storage, .git interoperability, index-side deletions written by a
 	//CLI command (rm), branch delete/rename, tag delete, remote refs, packed-refs, fsck,
@@ -64,6 +68,7 @@ namespace n_code_vcs {
 		std::string repo_dir;//<repo_root>/.code
 		Ccode_vcs_odb odb;//object store engine (object bytes/oid helpers)
 		Ccode_vcs_refs refs;//refs/HEAD/revision layer (delegates object reads to odb)
+		Ccode_vcs_index index;//read side of a git index / text L1 index (P112)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();
@@ -87,9 +92,12 @@ namespace n_code_vcs {
 		int cmd_tag(std::vector<std::string> &args);
 		int cmd_checkout(std::vector<std::string> &args);
 		int cmd_merge(std::vector<std::string> &args);
+		int cmd_read_tree(std::vector<std::string> &args);
+		int cmd_ls_files(std::vector<std::string> &args);
 		int cmd_help();
 	public://repository helpers
 		bool find_repo();//search cwd and its parents for a .code directory
+		bool find_index_repo();//search cwd and its parents for a .git or .code directory
 	public://index, tree and work tree helpers
 		int load_index(std::map<std::string, std::string> &index);
 		int save_index(const std::map<std::string, std::string> &index);
