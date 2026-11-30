@@ -52,6 +52,15 @@ $r = Run-Cli @('run', (Join-Path $samples 'cpp\scope.cpp'), '--lang', 'cpp')
 Assert-Match 'cpp-scope' '(?ms)^2\s*\r?\n1\s*$' $r.Out
 Assert-Match 'cpp-scope-result' 'result=pass' $r.Out
 
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\try.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-try' '(?m)^3\s*$' $r.Out
+Assert-Match 'cpp-try-result' 'result=pass' $r.Out
+Assert-Exit 'cpp-try-exit' 0 $r.Code
+
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\throw_bad.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-uncaught' 'result=fail' $r.Out
+Assert-Exit 'cpp-uncaught-exit' 1 $r.Code
+
 # 5-7: Python subset
 $r = Run-Cli @('run', (Join-Path $samples 'py\fib.py'), '--lang', 'py')
 Assert-Match 'py-fib' '(?m)^55\s*$' $r.Out

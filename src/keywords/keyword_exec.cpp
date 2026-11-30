@@ -273,7 +273,8 @@ namespace n_keyword {
 			else rc = this->gap(n->kind);
 		}
 		else if (n->kind == "If" || n->kind == "While" || n->kind == "For" || n->kind == "ForIn" ||
-			n->kind == "DoWhile" || n->kind == "Switch" || n->kind == "Return" ||
+			n->kind == "DoWhile" || n->kind == "Switch" || n->kind == "Try" ||
+			n->kind == "Return" || n->kind == "Throw" ||
 			n->kind == "Break" || n->kind == "Continue" || n->kind == "Pass")
 		{
 			if (n->keyword) rc = n->keyword->execute(this);

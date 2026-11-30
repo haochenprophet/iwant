@@ -3,8 +3,8 @@
 | 路径 | 内容 |
 | --- | --- |
 | `validation/build.ps1` | 用仓库 vendored Zig + code 包最小 Object 桩，编译 `keywords_cli.exe` |
-| `validation/smoke.ps1` | 54 项行为断言（C/C++/Java/Python/SQL、eval/status/trace、负例） |
-| `validation/samples/cpp` | fib/loop/switch/scope/bad 样例 |
+| `validation/smoke.ps1` | 59 项行为断言（C/C++/Java/Python/SQL、try/throw、eval/status/trace、负例） |
+| `validation/samples/cpp` | fib/loop/switch/scope/try/throw_bad 样例 |
 | `validation/samples/c` | C hello 样例 |
 | `validation/samples/java` | Java hello 样例 |
 | `validation/samples/py` | fib/loop/bool 样例 |
@@ -18,7 +18,7 @@
 
 ```powershell
 powershell -File ai/interpret/validation/build.ps1   # 0 warning
-powershell -File ai/interpret/validation/smoke.ps1   # pass=54 fail=0
+powershell -File ai/interpret/validation/smoke.ps1   # pass=59 fail=0
 
 ai/interpret/validation/keywords_cli.exe run ai/interpret/validation/samples/cpp/fib.cpp --lang cpp
 ai/interpret/validation/keywords_cli.exe run ai/interpret/validation/samples/py/fib.py --lang py

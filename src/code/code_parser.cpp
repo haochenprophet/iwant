@@ -367,6 +367,53 @@ CodeNode CcodeParser::parse_statement()
 		n.kind = "Error";
 		return n;
 	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("try"))
+	{
+		n.kind = "Try";
+		this->mark(n);
+		this->pos++;
+		n.kids.push_back(this->parse_block());
+		while (this->peek() && this->peek()->text.compare("catch") == 0 &&
+			(this->peek()->kind == code_keyword || this->peek()->kind == code_identifier))
+		{
+			CodeNode c;
+			c.kind = "Catch";
+			this->mark(c);
+			this->pos++;
+			if (this->accept_punct("("))
+			{
+				int depth = 1;
+				while (this->peek() && depth > 0)
+				{
+					if (this->peek()->kind == code_punct && 0 == this->peek()->text.compare("(")) ++depth;
+					if (this->peek()->kind == code_punct && 0 == this->peek()->text.compare(")")) --depth;
+					++this->pos;
+				}
+			}
+			c.kids.push_back(this->parse_block());
+			n.kids.push_back(c);
+		}
+		if (this->peek() && this->peek()->text.compare("finally") == 0 &&
+			(this->peek()->kind == code_keyword || this->peek()->kind == code_identifier))
+		{
+			CodeNode f;
+			f.kind = "Finally";
+			this->mark(f);
+			++this->pos;
+			f.kids.push_back(this->parse_block());
+			n.kids.push_back(f);
+		}
+		return n;
+	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("throw"))
+	{
+		n.kind = "Throw";
+		this->mark(n);
+		++this->pos;
+		if (!this->accept_punct(";")) n.kids.push_back(this->parse_expression(0));
+		this->accept_punct(";");
+		return n;
+	}
 	if (t->kind == code_keyword && 0 == t->text.compare("return"))
 	{
 		n.kind = "Return";
