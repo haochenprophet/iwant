@@ -483,6 +483,70 @@ int Ccode_tree::parse_params(int fn, std::vector<CodeToken> &toks, size_t open_p
 	return (int)toks.size();
 }
 
+//P103: scan a typedef declaration that starts at token index begin ("typedef").
+//Returns the ';' index that terminates it (toks.size() when it is missing) and fills
+//alias = declarator name and type = declaration type text. A balanced
+//struct/class/union/enum body "{ ... }" is skipped; the alias is then the identifier
+//after the closing '}', otherwise the last identifier before the ';'.
+static size_t scan_typedef_decl(std::vector<CodeToken> &toks, size_t begin,
+	std::string &alias, std::string &type)
+{
+	size_t i;
+	size_t q;
+	size_t last_ident = (size_t)-1;
+	size_t first_after_body = (size_t)-1;
+	size_t alias_index = (size_t)-1;
+	size_t end = toks.size();
+	int depth = 0;
+	int saw_body = 0;
+	std::vector<size_t> decl;//token indices of the declaration outside the body
+
+	alias.clear();
+	type.clear();
+	for (i = begin + 1; i < toks.size(); ++i)
+	{
+		CodeToken &t = toks[i];
+
+		if (t.kind == code_comment) continue;
+		if (t.kind == code_punct && 0 == t.text.compare("{"))
+		{
+			if (0 == depth) saw_body = 1;
+			++depth;
+			continue;
+		}
+		if (t.kind == code_punct && 0 == t.text.compare("}"))
+		{
+			if (depth > 0) --depth;
+			if (0 == depth) first_after_body = i + 1;
+			continue;
+		}
+		if (depth > 0) continue;
+		if (t.kind == code_punct && 0 == t.text.compare(";")) { end = i; break; }
+		decl.push_back(i);
+		if (t.kind == code_identifier) last_ident = i;
+	}
+	if (saw_body && first_after_body != (size_t)-1)
+	{
+		for (q = 0; q < decl.size(); ++q)
+			if (decl[q] >= first_after_body && toks[decl[q]].kind == code_identifier)
+				alias_index = decl[q];
+	}
+	if (alias_index == (size_t)-1) alias_index = last_ident;
+	if (alias_index != (size_t)-1) alias = toks[alias_index].text;
+	//type text: every declaration token before the alias; '*'/'&' stay attached
+	for (q = 0; q < decl.size(); ++q)
+	{
+		CodeToken &t = toks[decl[q]];
+
+		if (decl[q] == alias_index) continue;
+		if (t.kind == code_punct || t.kind == code_operator) { type += t.text; continue; }
+		if (!type.empty() && ' ' != type[type.size() - 1] && '*' != type[type.size() - 1] &&
+			'&' != type[type.size() - 1]) type += ' ';
+		type += t.text;
+	}
+	return end;
+}
+
 void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 {
 	std::vector<int> scope;
@@ -547,6 +611,21 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 				if (declaration)
 					this->add_item(scope.back(), "Variable", "$" + toks[i + 1].text, "", "", t.line, t.col);
 				++i;
+				continue;
+			}
+			//P103: typedef declaration -> Type node named by the alias; the balanced
+			//struct/enum body form ("typedef struct { ... } Name;") is skipped here.
+			//typedef is a C/C++ declaration word, only honored for those profiles.
+			if ((0 == p.lang.compare("cpp") || 0 == p.lang.compare("c")) &&
+				(t.kind == code_keyword || t.kind == code_identifier) && this->is_word(t, "typedef"))
+			{
+				std::string alias;
+				std::string type;
+				size_t end = scan_typedef_decl(toks, i, alias, type);
+
+				if (!alias.empty())
+					this->add_item(scope.back(), "Type", alias, type, "", t.line, t.col);
+				i = (end < toks.size()) ? end : (toks.size() > 0 ? toks.size() - 1 : 0);
 				continue;
 			}
 			//skip modifiers (public/private/static/...) to find the real construct

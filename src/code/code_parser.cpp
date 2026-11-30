@@ -232,6 +232,9 @@ CodeNode CcodeParser::parse_statement()
 	//P102: enum declaration "enum [class|struct] Name [: type] { ... };" (see parse_enum)
 	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("enum"))
 		return this->parse_enum();
+	//P103: typedef alias declaration "typedef <type> <name>;" (see parse_typedef)
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("typedef"))
+		return this->parse_typedef();
 	if (t->kind == code_keyword && 0 == t->text.compare("if"))
 	{
 		n.kind = "If";
@@ -588,6 +591,92 @@ CodeNode CcodeParser::parse_enum()
 		return n;
 	}
 	this->accept_punct(";");
+	return n;
+}
+
+//P103: C++ typedef alias declaration. Two shapes are accepted:
+//  "typedef <type> <name>;" - <type> may be multi word ("unsigned long") or carry
+//  '*'/'&' markers; the alias is the last identifier before the ';'.
+//  "typedef struct|class|union|enum [Tag] { ... } <name>;" - the balanced body is
+//  skipped and the alias is the identifier after the closing '}'.
+//The node is TypedefDecl (value = alias name) and the alias is recorded in
+//seen_classes so a later "MyInt a;" parses as a declaration.
+CodeNode CcodeParser::parse_typedef()
+{
+	CodeNode n;
+	std::vector<CodeToken> head;
+	std::vector<CodeToken> tail;
+	const CodeToken *p;
+	std::string alias;
+	size_t i;
+	int depth = 0;
+	int saw_body = 0;
+	int got_semicolon = 0;
+
+	this->mark(n);
+	n.kind = "TypedefDecl";
+	++this->pos;//typedef
+	for (;;)
+	{
+		p = this->peek();
+		if (!p) break;
+		if (0 == saw_body && p->kind == code_punct && 0 == p->text.compare("{"))
+		{
+			//balanced struct/enum body: "typedef struct { ... } Name;"
+			saw_body = 1;
+			depth = 0;
+			while (this->peek())
+			{
+				const CodeToken *q = this->peek();
+
+				if (q->kind == code_punct && 0 == q->text.compare("{")) ++depth;
+				else if (q->kind == code_punct && 0 == q->text.compare("}")) --depth;
+				++this->pos;
+				if (0 == depth) break;
+			}
+			if (depth != 0)
+			{
+				this->error("expected '}' in typedef body");
+				n.kind = "Error";
+				return n;
+			}
+			continue;
+		}
+		if (p->kind == code_punct && 0 == p->text.compare(";"))
+		{
+			++this->pos;
+			got_semicolon = 1;
+			break;
+		}
+		if (saw_body) tail.push_back(*p);
+		else head.push_back(*p);
+		++this->pos;
+	}
+	if (!got_semicolon)
+	{
+		this->error("expected ';' after typedef");
+		n.kind = "Error";
+		return n;
+	}
+	//alias: the last identifier of the declarators (after the body when present)
+	if (!tail.empty())
+	{
+		for (i = 0; i < tail.size(); ++i)
+			if (tail[i].kind == code_identifier) alias = tail[i].text;
+	}
+	if (alias.empty())
+	{
+		for (i = 0; i < head.size(); ++i)
+			if (head[i].kind == code_identifier) alias = head[i].text;
+	}
+	if (alias.empty())
+	{
+		this->error("expected typedef name");
+		n.kind = "Error";
+		return n;
+	}
+	n.value = alias;
+	this->seen_classes.insert(alias);//P103: alias usable as a custom declaration type
 	return n;
 }
 

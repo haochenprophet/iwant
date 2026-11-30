@@ -1243,6 +1243,14 @@ Check 'tree enum decl' ($r.Code -eq 0 -and $r.Out -match 'tree_items=') "$($r.Co
 & python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); assert d['schema']=='code_tree/1'; assert any(n['kind']=='Enum' for n in d['nodes'])" $enumJson 2>&1 | Out-Null
 Check 'tree enum kind' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Remove-Item $enumJson -Force -ErrorAction SilentlyContinue
+$typedefSrc = Join-Path $here 'samples\typedef_decl.cpp'
+$r = Run @('parse', $typedefSrc, $kdb)
+Check 'parse typedef decl' ($r.Code -eq 0 -and $r.Out -match 'errors=0' -and $r.Out -match 'TypedefDecl size_t2' -and $r.Out -match 'TypedefDecl MyInt' -and $r.Out -match 'TypedefDecl Point') "$($r.Code) $($r.Out)"
+$typedefJson = Join-Path $env:TEMP ('typedef_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$r = Run @('tree', $typedefSrc, $kdb, 'cpp', $typedefJson)
+& python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); assert d['schema']=='code_tree/1'; assert any(n['kind']=='Type' for n in d['nodes'])" $typedefJson 2>&1 | Out-Null
+Check 'tree typedef kind' ($r.Code -eq 0 -and $LASTEXITCODE -eq 0) "$($r.Code)"
+Remove-Item $typedefJson -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

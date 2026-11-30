@@ -262,7 +262,7 @@ python ai/code-package/tools/tools_check.py
 | `capability_check.py` | `total=33 supported=32 partial=0 planned=1` | **33/32/0/1** |
 | `doc_links_check.py` | 本文加入后链接不破坏 | **files=104 links=497 broken=0** |
 | `tools_check.py` | 16 项 checker failed=0 | **16/0/0** |
-| 第 15 轮回归（file 四门禁 / demo / POSIX 编译） | file 60/12/39、demo `ALL PASS checks=18`、POSIX 编译 exit=0 | **PASS（60/12/39、18、exit0）** |
+| P102 集成门禁（file 四门禁 / demo / POSIX 编译抽查） | file 60/12/39、demo `ALL PASS checks=18`、POSIX 编译 exit=0 | **PASS（60/12/39、18、exit0）** |
 
 ## 6. 限制（如实）
 
