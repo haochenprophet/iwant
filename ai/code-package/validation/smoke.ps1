@@ -646,6 +646,26 @@ Check 'dowhile verify pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pas
 & python (Join-Path $repoRoot 'ai\code-package\tools\capability_check.py') 2>&1 | Out-Null
 Check 'capability matrix ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 
+$pyGood = Join-Path $here 'samples\py_good.py'
+$pyBad = Join-Path $here 'samples\py_bad.py'
+$r = Run @('parse', $pyGood, $pyKdb)
+Check 'python parse exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'python parse def' ($r.Out -match 'FunctionDecl def add') $r.Out
+Check 'python parse param' ($r.Out -match 'Param a') $r.Out
+Check 'python parse If' ($r.Out -match '(?m)^\s*If\s*$') $r.Out
+Check 'python parse While' ($r.Out -match '(?m)^\s*While\s*$') $r.Out
+Check 'python parse ForIn' ($r.Out -match 'ForIn i') $r.Out
+Check 'python parse Return' ($r.Out -match '(?m)^\s*Return\s*$') $r.Out
+Check 'python parse errors=0' ($r.Out -match 'errors=0') $r.Out
+
+$r = Run @('ir', $pyGood, $pyKdb)
+Check 'python ir def' ($r.Out -match 'ir:\s*func def add') $r.Out
+Check 'python ir forin' ($r.Out -match 'ir:\s*forin i') $r.Out
+Check 'python ir while' ($r.Out -match 'ir:\s*while') $r.Out
+
+$r = Run @('parse', $pyBad, $pyKdb)
+Check 'python bad parse exit 1' ($r.Code -eq 1 -and $r.Out -match 'error:') "$($r.Code) $($r.Out)"
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

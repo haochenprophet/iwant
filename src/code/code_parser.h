@@ -30,6 +30,7 @@ namespace n_code_parser {
 		int my_init(void *p = nullptr);
 		int parse_file(char *path);
 		int parse_tokens(std::vector<CodeToken> &toks);
+		int parse_python();
 		int dump();
 		int count_nodes(CodeNode &n);
 		size_t my_size() { return sizeof(CcodeParser); }
@@ -50,6 +51,22 @@ namespace n_code_parser {
 		int precedence_of(const std::string &op);
 		int is_right_assoc(const std::string &op);
 		void dump_node(CodeNode &n, int depth);
+		//python indentation grammar helpers
+		void skip_python_noise();
+		void skip_python_comments();
+		int accept_python_word(const char *text);
+		int expect_python_newline();
+		int expect_python_indent();
+		int expect_python_dedent();
+		CodeNode parse_python_statement();
+		CodeNode parse_python_suite();
+		CodeNode parse_python_def();
+		CodeNode parse_python_if();
+		CodeNode parse_python_if_tail();
+		CodeNode parse_python_while();
+		CodeNode parse_python_for();
+		CodeNode parse_python_return();
+		CodeNode parse_python_simple();
 	};
 }
 

@@ -402,11 +402,275 @@ int CcodeParser::parse_tokens(std::vector<CodeToken> &toks)
 	this->tokens = toks;
 	this->pos = 0;
 	this->errors = 0;
+	if (0 == this->knowledge.language.compare("py") || 0 == this->knowledge.language.compare("python"))
+		return this->parse_python();
 	this->root.kind = "Program";
 	this->root.kids.clear();
 	while (this->peek())
 	{
 		this->root.kids.push_back(this->parse_statement());
+		if (this->errors > 20) break;
+	}
+	return this->errors;
+}
+
+//--------------- python indentation grammar ----------------
+void CcodeParser::skip_python_noise()
+{
+	while (this->pos < this->tokens.size() &&
+		(this->tokens[this->pos].kind == code_comment || this->tokens[this->pos].kind == code_newline))
+		++this->pos;
+}
+
+void CcodeParser::skip_python_comments()
+{
+	while (this->pos < this->tokens.size() && this->tokens[this->pos].kind == code_comment) ++this->pos;
+}
+
+int CcodeParser::accept_python_word(const char *text)
+{
+	this->skip_python_comments();
+	if (this->pos < this->tokens.size() && this->tokens[this->pos].kind == code_keyword &&
+		0 == this->tokens[this->pos].text.compare(text))
+	{
+		++this->pos;
+		return 1;
+	}
+	return 0;
+}
+
+int CcodeParser::expect_python_newline()
+{
+	this->skip_python_comments();
+	if (this->pos < this->tokens.size() && this->tokens[this->pos].kind == code_newline)
+	{
+		++this->pos;
+		return 0;
+	}
+	this->error("expected NEWLINE");
+	return -1;
+}
+
+int CcodeParser::expect_python_indent()
+{
+	this->skip_python_comments();
+	if (this->pos < this->tokens.size() && this->tokens[this->pos].kind == code_indent)
+	{
+		++this->pos;
+		return 0;
+	}
+	this->error("expected INDENT");
+	return -1;
+}
+
+int CcodeParser::expect_python_dedent()
+{
+	this->skip_python_comments();
+	if (this->pos < this->tokens.size() && this->tokens[this->pos].kind == code_dedent)
+	{
+		++this->pos;
+		return 0;
+	}
+	this->error("expected DEDENT");
+	return -1;
+}
+
+CodeNode CcodeParser::parse_python_suite()
+{
+	CodeNode block;
+	CodeNode fail;
+
+	block.kind = "Block";
+	if (this->expect_python_newline() < 0) { fail.kind = "Error"; return fail; }
+	if (this->expect_python_indent() < 0) { fail.kind = "Error"; return fail; }
+	for (;;)
+	{
+		this->skip_python_noise();
+		if (!this->peek()) break;
+		if (this->peek()->kind == code_dedent) { ++this->pos; return block; }
+		block.kids.push_back(this->parse_python_statement());
+		if (this->errors > 20) break;
+	}
+	this->error("expected DEDENT");
+	return block;
+}
+
+CodeNode CcodeParser::parse_python_def()
+{
+	CodeNode n;
+	CodeNode fail;
+
+	n.kind = "FunctionDecl";
+	++this->pos;//def
+	this->skip_python_noise();
+	if (!this->peek() || this->peek()->kind != code_identifier) { this->error("expected function name"); fail.kind = "Error"; return fail; }
+	n.value = "def " + this->peek()->text;
+	++this->pos;
+	if (this->expect_punct("(", "expected '(' after function name") < 0) { fail.kind = "Error"; return fail; }
+	for (;;)
+	{
+		this->skip_python_noise();
+		if (!this->peek()) { fail.kind = "Error"; return fail; }
+		if (this->peek()->kind == code_punct && 0 == this->peek()->text.compare(")")) { ++this->pos; break; }
+		if (this->peek()->kind != code_identifier) { this->error("expected parameter name"); fail.kind = "Error"; return fail; }
+		{
+			CodeNode p;
+			p.kind = "Param";
+			p.value = this->peek()->text;
+			n.kids.push_back(p);
+		}
+		++this->pos;
+		this->skip_python_noise();
+		if (this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare(",")) { ++this->pos; continue; }
+	}
+	if (this->expect_punct(":", "expected ':' after def parameters") < 0) { fail.kind = "Error"; return fail; }
+	n.kids.push_back(this->parse_python_suite());
+	return n;
+}
+
+CodeNode CcodeParser::parse_python_if_tail()
+{
+	CodeNode n;
+	CodeNode fail;
+
+	n.kind = "If";
+	n.kids.push_back(this->parse_expression(0));
+	if (this->expect_punct(":", "expected ':' after elif condition") < 0) { fail.kind = "Error"; return fail; }
+	n.kids.push_back(this->parse_python_suite());
+	if (this->accept_python_word("elif")) n.kids.push_back(this->parse_python_if_tail());
+	else if (this->accept_python_word("else"))
+	{
+		if (this->expect_punct(":", "expected ':' after else") < 0) { fail.kind = "Error"; return fail; }
+		n.kids.push_back(this->parse_python_suite());
+	}
+	return n;
+}
+
+CodeNode CcodeParser::parse_python_if()
+{
+	CodeNode n;
+	CodeNode fail;
+
+	n.kind = "If";
+	++this->pos;//if
+	n.kids.push_back(this->parse_expression(0));
+	if (this->expect_punct(":", "expected ':' after if condition") < 0) { fail.kind = "Error"; return fail; }
+	n.kids.push_back(this->parse_python_suite());
+	if (this->accept_python_word("elif")) n.kids.push_back(this->parse_python_if_tail());
+	else if (this->accept_python_word("else"))
+	{
+		if (this->expect_punct(":", "expected ':' after else") < 0) { fail.kind = "Error"; return fail; }
+		n.kids.push_back(this->parse_python_suite());
+	}
+	return n;
+}
+
+CodeNode CcodeParser::parse_python_while()
+{
+	CodeNode n;
+	CodeNode fail;
+
+	n.kind = "While";
+	++this->pos;//while
+	n.kids.push_back(this->parse_expression(0));
+	if (this->expect_punct(":", "expected ':' after while condition") < 0) { fail.kind = "Error"; return fail; }
+	n.kids.push_back(this->parse_python_suite());
+	return n;
+}
+
+CodeNode CcodeParser::parse_python_for()
+{
+	CodeNode n;
+	CodeNode fail;
+
+	n.kind = "ForIn";
+	++this->pos;//for
+	this->skip_python_noise();
+	if (!this->peek() || this->peek()->kind != code_identifier) { this->error("expected loop variable"); fail.kind = "Error"; return fail; }
+	n.value = this->peek()->text;
+	++this->pos;
+	if (!this->accept_python_word("in")) { this->error("expected 'in'"); fail.kind = "Error"; return fail; }
+	n.kids.push_back(this->parse_expression(0));
+	if (this->expect_punct(":", "expected ':' after for clause") < 0) { fail.kind = "Error"; return fail; }
+	n.kids.push_back(this->parse_python_suite());
+	return n;
+}
+
+CodeNode CcodeParser::parse_python_return()
+{
+	CodeNode n;
+
+	n.kind = "Return";
+	++this->pos;//return
+	this->skip_python_noise();
+	if (this->peek() && this->peek()->kind != code_newline) n.kids.push_back(this->parse_expression(0));
+	this->expect_python_newline();
+	return n;
+}
+
+CodeNode CcodeParser::parse_python_simple()
+{
+	CodeNode n;
+	CodeNode lhs;
+
+	lhs = this->parse_expression(3);
+	if (this->accept_punct("="))
+	{
+		n.kind = "Assign";
+		n.kids.push_back(lhs);
+		n.kids.push_back(this->parse_expression(0));
+	}
+	else
+	{
+		n.kind = "ExprStmt";
+		n.kids.push_back(lhs);
+	}
+	if (this->expect_python_newline() < 0) n.kind = "Error";
+	return n;
+}
+
+CodeNode CcodeParser::parse_python_statement()
+{
+	CodeNode n;
+	const CodeToken *t;
+
+	this->skip_python_noise();
+	t = this->peek();
+	if (!t) { n.kind = "Empty"; return n; }
+	if (t->kind == code_indent || t->kind == code_dedent) { ++this->pos; n.kind = "Empty"; return n; }
+	if (t->kind == code_keyword)
+	{
+		if (0 == t->text.compare("def")) return this->parse_python_def();
+		if (0 == t->text.compare("if")) return this->parse_python_if();
+		if (0 == t->text.compare("while")) return this->parse_python_while();
+		if (0 == t->text.compare("for")) return this->parse_python_for();
+		if (0 == t->text.compare("return")) return this->parse_python_return();
+		if (0 == t->text.compare("pass")) { ++this->pos; n.kind = "Pass"; this->expect_python_newline(); return n; }
+		if (0 == t->text.compare("elif") || 0 == t->text.compare("else"))
+		{
+			this->error("unexpected elif/else");
+			n.kind = "Error";
+			++this->pos;
+			return n;
+		}
+	}
+	return this->parse_python_simple();
+}
+
+int CcodeParser::parse_python()
+{
+	this->root.kind = "Program";
+	this->root.kids.clear();
+	this->skip_python_noise();
+	while (this->peek())
+	{
+		if (this->peek()->kind == code_indent || this->peek()->kind == code_dedent)
+		{
+			++this->pos;
+			continue;
+		}
+		this->root.kids.push_back(this->parse_python_statement());
+		this->skip_python_noise();
 		if (this->errors > 20) break;
 	}
 	return this->errors;

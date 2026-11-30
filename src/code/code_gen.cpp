@@ -352,6 +352,7 @@ int CcodeGen::gen_file(char *path, char *target, char *out_path)
 	if (0 != lex.knowledge.load((char *)this->s_term.c_str())) return -1;
 	if (lex.scan(path, toks) < 0) return -1;
 	this->knowledge = lex.knowledge;
+	this->parser.knowledge = lex.knowledge;
 	this->parser.parse_tokens(toks);
 	for (i = 0; i < this->parser.root.kids.size(); ++i)
 	{

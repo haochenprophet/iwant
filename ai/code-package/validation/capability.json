@@ -16,7 +16,7 @@
     {"construct": "lvalue-assign", "status": "supported", "sample": "samples/lvalue.cpp", "smoke": "lvalue Assign node", "note": "arr[i] = expr supported"},
     {"construct": "return", "status": "supported", "sample": "samples/sample.cpp", "smoke": "Return", "note": ""},
     {"construct": "python-tokenize", "status": "supported", "sample": "samples/sample.py", "smoke": "python tokenize keyword def", "note": "lang/tokenize/scan for py"},
-    {"construct": "python-parse", "status": "partial", "sample": "samples/sample.py", "smoke": "", "note": "indentation grammar not parsed yet"},
+    {"construct": "python-parse", "status": "partial", "sample": "samples/sample.py", "smoke": "", "note": "parse works (P33); semantic/gen pending"},
     {"construct": "switch", "status": "planned", "sample": "", "smoke": "", "note": "not implemented"},
     {"construct": "pointer-struct-class", "status": "planned", "sample": "", "smoke": "", "note": "not implemented"}
   ]

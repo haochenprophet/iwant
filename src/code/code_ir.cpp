@@ -47,6 +47,8 @@ void CcodeIR::emit(CodeNode &n, int depth)
 	else if (n.kind == "While") line += "while";
 	else if (n.kind == "DoWhile") line += "dowhile";
 	else if (n.kind == "For") line += "for";
+	else if (n.kind == "ForIn") line += "forin " + n.value;
+	else if (n.kind == "Pass") line += "pass";
 	else if (n.kind == "Return") line += "return";
 	else if (n.kind == "Break") line += "break";
 	else if (n.kind == "Continue") line += "continue";
@@ -72,6 +74,7 @@ int CcodeIR::build_file(char *path)
 	n = lex.scan(path, toks);
 	if (n < 0) return -1;
 	this->knowledge = lex.knowledge;
+	this->parser.knowledge = lex.knowledge;
 	this->parser.parse_tokens(toks);
 	this->lines.clear();
 	this->emit(this->parser.root, 0);

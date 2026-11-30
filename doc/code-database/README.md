@@ -45,6 +45,7 @@
 | [33-p30-capability-matrix.md](33-p30-capability-matrix.md) | **P30 实现**：语言能力矩阵（capability.json）+ 校验工具 + smoke 门禁（254/254） | 看能力边界 |
 | [34-p31-python-indent-design.md](34-p31-python-indent-design.md) | **P31 设计**：Python 缩进语法预研（indent/dedent/newline、块栈、语义/生成、风险与回滚） | 看下一阶段设计 |
 | [35-p32-python-indent-lexer.md](35-p32-python-indent-lexer.md) | **P32 实现**：Python 缩进词法（indent/dedent/newline + 混用/不一致诊断）；259/259 断言 | 看 Python 词法 |
+| [36-p33-python-parser.md](36-p33-python-parser.md) | **P33 实现**：Python 缩进语法解析（def/if/elif/while/for-in/return/赋值/IR）；271/271 断言 | 看 Python 解析 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
