@@ -24,6 +24,7 @@
 | [13-p8-selfhost.md](13-p8-selfhost.md) | **P8 实现（自举 B1）**：`CcodeSelfGen` 从词表生成 `Ccode_<word>` 类并逐个编译；103/103 断言 | 看自举能力 |
 | [14-p9-repair-loop.md](14-p9-repair-loop.md) | **P9 实现**：`CcodeRepair` 两风格重试（A 全括号/B 最小括号），attempts 可审计；112/112 断言 | 看修复环 |
 | [15-p10-actiongen.md](15-p10-actiongen.md) | **P10 实现（自举 B3）**：`CcodeActionGen` 从 actions.kdb 生成动作表并编译校验；127/127 断言 | 看动作表自举 |
+| [16-p11-kdb-sql-sync.md](16-p11-kdb-sql-sync.md) | **P11 实现**：`.kdb` ↔ `code_v2.sql` 离线互转与往返校验（Python 7 单测 + smoke 128/128） | 看知识入库路径 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

@@ -300,6 +300,10 @@ Remove-Item $emptyAct -Force -ErrorAction SilentlyContinue
 $r = Run @('actiongen', (Join-Path $here 'actions_missing.kdb'), (Join-Path $env:TEMP 'actiongen_missing'))
 Check 'actiongen missing spec fails' ($r.Code -ne 0 -and $r.Out -match 'can not open the action spec') "$($r.Code) $($r.Out)"
 
+$syncTest = Join-Path $repoRoot 'ai\code-package\tools\test_kdb_sql_sync.py'
+& python $syncTest 2>&1 | Out-Null
+Check 'kdb-sql sync tests pass' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
