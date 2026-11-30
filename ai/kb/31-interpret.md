@@ -40,7 +40,7 @@ keywords=261 recognized=249 executable=61 specifier=163 other=25 gap=12 status=p
 | C | `--lang c` | C-like 子集 |
 | C++ | `--lang cpp` | C-like 子集 |
 | Java | `--lang java` | `java.kdb` 语句/表达式子集 |
-| Python | `--lang py` | 缩进子集（break/continue、word operators） |
+| Python | `--lang py` | 缩进子集（break/continue、try/except/finally、raise/assert、word operators） |
 | SQL | `--lang sql` | CREATE/INSERT/SELECT/UPDATE/DELETE（WHERE/ORDER BY/LIMIT） |
 
 ## 5. 验证
