@@ -1229,6 +1229,9 @@ Check 'tree sql query name' ($LASTEXITCODE -eq 0 -and $out -match 'tree_sql_quer
 $out = & python $tsqTool --sql $tsq2Sql --query top --limit 3 2>&1 | Out-String
 Check 'tree sql query top' ($LASTEXITCODE -eq 0 -and $out -match 'tree_sql_query=ok query=top rows=3') $out
 Remove-Item $tsq2Json, $tsq2Sql -Force -ErrorAction SilentlyContinue
+$optRuleProtoTool = Join-Path $repoRoot 'ai\code-package\tools\opt_rule_proto.py'
+$out = & python $optRuleProtoTool --cli $exe --kdb $kdb 2>&1 | Out-String
+Check 'opt rule proto' ($LASTEXITCODE -eq 0 -and $out -match 'opt_rule_proto=ok rules=8 cli_ok=8') $out
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
