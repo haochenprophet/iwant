@@ -158,16 +158,33 @@ namespace n_code_vcs {
 	//objects stay readable through the loose-first/pack-fallback read path; --dry-run reports
 	//the would-be counters without writing. Plain gc/--dry-run and the single branch
 	//fetch/push output lines stay byte-identical.
-	//Not implemented: git packfile interoperability (pack-<sha>.pack/idx, zlib/delta
-	//objects), index v2/stat cache, executable-bit modes (always 100644), zlib object
-	//storage, .git interoperability, index-side deletions written by a CLI command (rm),
+	//P123: the pack container is version 2 and "repack" rebuilds it. Every v2 record payload
+	//is one zlib stored-block frame (78 01 + BFINAL/BTYPE=00 blocks of at most 65535 bytes +
+	//adler32 big endian), while v1 containers (verbatim payload) stay readable and are
+	//rewritten as v2 by "pack". "repack [--dry-run]" computes the reachable object set of
+	//every ref/HEAD/reflog (Ccode_vcs_gc::collect_reachable, the same walk as gc) and rebuilds
+	//objects.pack + objects.pack.idx with only those objects: the unreachable records of the
+	//old pack disappear, the reachable loose objects are packed and their loose copies are
+	//removed, and unreachable loose files stay for gc. It prints
+	//"vcs_repack=ok objects=N dropped=M bytes=B" (dry-run: "... dropped=M dry_run=1") and fails
+	//without touching the old files when the old pack is corrupt or when there is no pack and
+	//no loose object. "verify --pack" additionally validates the v2 stored-block frame
+	//structure, the LEN/NLEN complement, the decoded payload length and the adler32 checksum;
+	//a corrupt compressed stream is reported as "vcs_error: corrupt pack: ..." (exit 1).
+	//"gc --pack" now has the repack semantics: it prunes the unreachable loose objects and then
+	//rewrites the pack with only the reachable objects (unreachable old pack records vanish and
+	//the packed loose copies are removed); its summary line
+	//"vcs_gc=ok reachable=N pruned=P packed=K[ dry_run=1]" keeps its frozen P122 fields.
+	//Not implemented: git packfile interoperability (pack-<sha>.pack/idx, real deflate/delta
+	//objects, zlib compression beyond stored blocks), index v2/stat cache, executable-bit modes
+	//(always 100644), .git interoperability, index-side deletions written by a CLI command (rm),
 	//branch delete/rename, tag delete, packed-refs, fsck, rename detection, CRLF conflict
 	//markers, MERGE_MODE and interactive rebase (rebase --onto/--autosquash/--autostash are
 	//not supported; rebase replays one linear first-parent chain and skips no empty commit).
 	//Remote network transport, packfile negotiation/transport (a packed remote must be
 	//unpacked before fetch/push/clone), refspec configuration/wildcards, force or
-	//force-with-lease push, remote tag deletion, fetch prune of packed-only objects and
-	//packed-only unreachable object cleanup are not implemented.
+	//force-with-lease push, remote tag deletion, and fetch prune of packed-only objects are
+	//not implemented.
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -222,6 +239,7 @@ namespace n_code_vcs {
 		int cmd_pack(std::vector<std::string> &args);
 		int cmd_unpack(std::vector<std::string> &args);
 		int cmd_verify(std::vector<std::string> &args);
+		int cmd_repack(std::vector<std::string> &args);
 		int cmd_help();
 	public://repository helpers
 		bool find_repo();//search cwd and its parents for a .code directory

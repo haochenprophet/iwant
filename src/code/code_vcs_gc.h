@@ -18,23 +18,25 @@ namespace n_code_vcs {
 	//and new object names of every reflog line under <repo>/.code/logs/HEAD and
 	//<repo>/.code/logs/refs/...
 	//walk: commit => tree + parents, tree => blob/subtree entries, tag => target object,
-	//blob => leaf; every visited object is marked reachable.
+	//blob => leaf; every visited object is marked reachable. collect_reachable() publishes
+	//exactly that root set and walk so the P123 repack worker can reuse it.
 	//prune: a file <repo>/.code/objects/<2 hex>/<62 hex> whose object name is not marked
 	//reachable is deleted (the empty fan directory is removed afterwards); files that do
 	//not have an object name (leftover temporary files) are never touched. --dry-run walks
 	//and reports but writes nothing.
-	//P122 --pack: after the same reachable prune the remaining loose objects are handed to
-	//the P121 Ccode_vcs_pack worker (cmd_pack --prune: they are appended to the cumulative
-	//objects.pack/objects.pack.idx, then their loose files and the empty fan directories are
-	//removed). The worker runs with stdout redirected to the null device so the command keeps
-	//exactly one summary line: "vcs_gc=ok reachable=N pruned=M packed=K" where K counts the
-	//loose objects written into the pack; "--pack --dry-run" writes nothing and reports the
-	//would-be pruned and packed counts instead. Plain gc/--dry-run output is unchanged.
-	//missing behavior: packed-only unreachable objects are not rewritten out of the pack (no
-	//repack), no index roots (a blob staged but never committed is unreachable and pruned),
-	//no age/grace period (git prune keeps recent unreachable objects), no fsck of reachable
-	//objects, no gc lock, no fsck/packed refs, and the merge/cherry-pick/rebase state oids
-	//are covered only through the reflogs and refs.
+	//P122/P123 --pack: after the same reachable prune the pack is rebuilt with the repack
+	//semantics (Ccode_vcs_pack::cmd_repack): only the reachable objects stay in
+	//objects.pack/objects.pack.idx (version 2 records), the unreachable records of the old
+	//pack disappear, the reachable loose objects are packed and their loose copies and empty
+	//fan directories are removed. The worker runs with stdout redirected to the null device
+	//so the command keeps exactly one summary line: "vcs_gc=ok reachable=N pruned=M packed=K"
+	//where K counts the reachable loose objects written into the pack; "--pack --dry-run"
+	//writes nothing and reports the would-be pruned and packed counts instead. Plain
+	//gc/--dry-run output is unchanged.
+	//missing behavior: no index roots (a blob staged but never committed is unreachable and
+	//pruned), no age/grace period (git prune keeps recent unreachable objects), no fsck of
+	//reachable objects, no gc lock, no fsck/packed refs, and the
+	//merge/cherry-pick/rebase state oids are covered only through the reflogs and refs.
 	class Ccode_vcs_gc : public Object
 	{
 	public:
@@ -50,6 +52,9 @@ namespace n_code_vcs {
 		size_t my_size() { return sizeof(Ccode_vcs_gc); }
 	public:
 		int cmd_gc(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs gc [--dry-run] [--pack]
+		//P123: collect the roots (refs/HEAD/reflogs) and walk the object graph; a missing
+		//object is warned about and a corrupt object aborts. Shared by cmd_gc and repack.
+		int collect_reachable(std::map<std::string, char> &reachable);
 	};
 }
 

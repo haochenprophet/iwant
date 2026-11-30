@@ -16,8 +16,10 @@
 //Ccode_vcs_gc (P119): reachability walk and loose object prune of the vcs engine.
 //The roots are the refs (heads/tags/remotes), HEAD and every old/new object name of the
 //reflogs; the walk follows commit -> tree/parents, tag -> target and tree -> entries.
-//P122 "--pack" then hands the remaining loose objects to the P121 pack worker so the
-//reachable set is kept as one objects.pack container and the loose copies disappear.
+//P122 "--pack" then hands the remaining loose objects to the pack worker so the reachable set
+//is kept as one objects.pack container and the loose copies disappear. P123 turns that into
+//the repack semantics: the container is rebuilt with only the reachable objects (unreachable
+//old pack records disappear too) and collect_reachable() is shared with "vcs repack".
 
 namespace n_code_vcs {
 
@@ -296,20 +298,19 @@ static int code_vcs_gc_prune(const std::string &objects_dir,
 	return 0;
 }
 
-//gc --pack delegates the container writing to the P121 pack worker, but the command owns
-//exactly one summary line: the worker's stdout is pointed at the null device for the duration
-//of the call (its errors still go to stderr), so "vcs_pack=ok ..." never mixes with the gc
-//line. When the redirect can not be set up the worker runs normally: the gc counters stay
-//correct, only an extra stdout line would appear.
-static int code_vcs_gc_pack_quiet(Ccode_vcs_pack &pack, Ccode_vcs &vcs)
+//gc --pack runs the P123 repack worker (reachable-only rebuild of objects.pack), but the
+//command owns exactly one summary line: the worker's stdout is pointed at the null device for
+//the duration of the call (its errors still go to stderr), so "vcs_repack=ok ..." never mixes
+//with the gc line. When the redirect can not be set up the worker runs normally: the gc
+//counters stay correct, only an extra stdout line would appear.
+static int code_vcs_gc_repack_quiet(Ccode_vcs_pack &pack, Ccode_vcs &vcs)
 {
 	std::vector<std::string> args;
 	int saved = -1;
 	int null_fd = -1;
 	int ret;
 
-	args.push_back("pack");
-	args.push_back("--prune");
+	args.push_back("repack");
 	fflush(stdout);
 #if WINDOWS_OS
 	saved = _dup(_fileno(stdout));
@@ -320,7 +321,7 @@ static int code_vcs_gc_pack_quiet(Ccode_vcs_pack &pack, Ccode_vcs &vcs)
 	if (saved >= 0) null_fd = open("/dev/null", O_WRONLY);
 	if (null_fd >= 0) (void)dup2(null_fd, fileno(stdout));
 #endif
-	ret = pack.cmd_pack(args, vcs);
+	ret = pack.cmd_repack(args, vcs);
 	fflush(stdout);
 	if (saved >= 0)
 	{
@@ -365,27 +366,50 @@ int Ccode_vcs_gc::my_init(void *p)
 	return 0;
 }
 
+//P123: collect every reachability root (refs/heads, refs/tags, refs/remotes, HEAD, the old/new
+//object names of logs/HEAD and logs/refs/...) and walk the object graph; every visited object
+//is marked reachable. Shared by cmd_gc and the repack worker so both use exactly the same set.
+int Ccode_vcs_gc::collect_reachable(std::map<std::string, char> &reachable)
+{
+	std::string head_ref;
+	std::string head_sha;
+	std::string logs_dir;
+	std::vector<std::string> roots;
+
+	reachable.clear();
+	if (code_vcs_gc_ref_roots(*this->refs, roots) != 0) return 1;
+	if (this->refs->read_head(head_ref, head_sha) < 0) return 1;
+	if (!head_sha.empty()) roots.push_back(head_sha);
+	if (code_vcs_gc_reflog_roots(*this->refs, code_vcs_join(this->repo_dir, "logs/HEAD"),
+		roots) != 0)
+	{
+		return 1;
+	}
+	logs_dir = code_vcs_join(this->repo_dir, "logs/refs");
+	if (code_vcs_dir_exists(logs_dir))
+	{
+		if (code_vcs_gc_log_dir(*this->refs, logs_dir, roots, 0) != 0) return 1;
+	}
+	return code_vcs_gc_walk(*this->odb, roots, reachable);
+}
+
 //vcs gc [--dry-run] [--pack]: walk refs + HEAD + reflogs, then prune the unreachable loose
 //objects. Output is one summary line:
 //  gc [--dry-run]       vcs_gc=ok reachable=N pruned=M[ dry_run=1]  (pruned=0 on dry-run)
 //  gc --pack            vcs_gc=ok reachable=N pruned=M packed=K
 //  gc --pack --dry-run  vcs_gc=ok reachable=N pruned=M packed=K dry_run=1
-//--pack hands the remaining (reachable) loose objects to the P121 pack worker with --prune:
-//they are appended to the cumulative objects.pack/objects.pack.idx and then removed from the
-//loose store together with the empty fan directories. The packed objects stay readable through
-//the odb loose-first/pack-fallback read path, so cat-file/log/checkout/verify keep working.
-//--pack --dry-run writes nothing and reports the counts a real run would prune/pack; the
-//plain P119 --dry-run keeps its fixed pruned=0 contract.
+//--pack (P123) rebuilds objects.pack with the repack semantics after the reachable prune: only
+//the reachable objects stay in the container (unreachable old pack records disappear), the
+//reachable loose objects are packed and their loose copies and empty fan directories are
+//removed. The packed objects stay readable through the odb loose-first/pack-fallback read path,
+//so cat-file/log/checkout/verify keep working. --pack --dry-run writes nothing and reports the
+//counts a real run would prune/pack; the plain P119 --dry-run keeps its fixed pruned=0 contract.
 int Ccode_vcs_gc::cmd_gc(std::vector<std::string> &args, Ccode_vcs &vcs)
 {
 	bool dry_run = false;
 	bool use_pack = false;
 	size_t i;
 	std::string objects_dir;
-	std::string logs_dir;
-	std::string head_ref;
-	std::string head_sha;
-	std::vector<std::string> roots;
 	std::map<std::string, char> reachable;
 	unsigned long long pruned = 0;
 	unsigned long long loose_objects = 0;
@@ -424,20 +448,7 @@ int Ccode_vcs_gc::cmd_gc(std::vector<std::string> &args, Ccode_vcs &vcs)
 		code_vcs_error("object store not found: " + objects_dir);
 		return 1;
 	}
-	if (code_vcs_gc_ref_roots(*this->refs, roots) != 0) return 1;
-	if (this->refs->read_head(head_ref, head_sha) < 0) return 1;
-	if (!head_sha.empty()) roots.push_back(head_sha);
-	if (code_vcs_gc_reflog_roots(*this->refs, code_vcs_join(this->repo_dir, "logs/HEAD"),
-		roots) != 0)
-	{
-		return 1;
-	}
-	logs_dir = code_vcs_join(this->repo_dir, "logs/refs");
-	if (code_vcs_dir_exists(logs_dir))
-	{
-		if (code_vcs_gc_log_dir(*this->refs, logs_dir, roots, 0) != 0) return 1;
-	}
-	if (code_vcs_gc_walk(*this->odb, roots, reachable) != 0) return 1;
+	if (this->collect_reachable(reachable) != 0) return 1;
 	if (use_pack)
 	{
 		if (code_vcs_gc_prune(objects_dir, reachable, dry_run, pruned, &loose_objects) != 0)
@@ -445,10 +456,12 @@ int Ccode_vcs_gc::cmd_gc(std::vector<std::string> &args, Ccode_vcs &vcs)
 			return 1;
 		}
 		packed = loose_objects - pruned;
-		if (!dry_run && packed > 0)
+		if (!dry_run &&
+			(packed > 0 || code_vcs_file_exists(code_vcs_join(this->repo_dir, "objects.pack"))))
 		{
-			//the worker packs (and prunes) every loose object that survived the reachable prune
-			if (code_vcs_gc_pack_quiet(vcs.pack, vcs) != 0) return 1;
+			//P123: the pack is rebuilt with only the reachable objects (repack semantics); this
+			//also removes the unreachable records an older cumulative pack may still hold
+			if (code_vcs_gc_repack_quiet(vcs.pack, vcs) != 0) return 1;
 		}
 		if (dry_run)
 		{

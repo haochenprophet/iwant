@@ -1663,6 +1663,32 @@ Pop-Location
 Remove-Item $vcsRepo13 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo14 = Join-Path $env:TEMP ('vcsrepo14_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo14 | Out-Null
+Push-Location $vcsRepo14
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'repack-one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'repack work')
+$r = Run @('vcs', 'rev-parse', 'HEAD'); $vcsRepackHead = [regex]::Match($r.Out, 'vcs_rev=([0-9a-f]{64})').Groups[1].Value
+$r = Run @('vcs', 'pack', '--prune')
+$r = Run @('vcs', 'verify', '--pack')
+Check 'vcs pack v2 verify' ($r.Code -eq 0 -and $r.Out -match 'vcs_verify=ok objects=3 source=pack') $r.Out
+$r = Run @('vcs', 'cat-file', '-t', $vcsRepackHead)
+Check 'vcs cat-file packed v2' ($r.Code -eq 0 -and $r.Out -match 'vcs_type=commit') $r.Out
+$r = Run @('vcs', 'repack')
+Check 'vcs repack' ($r.Code -eq 0 -and $r.Out -match 'vcs_repack=ok objects=3 dropped=0 bytes=[0-9]+') $r.Out
+$r = Run @('vcs', 'repack', '--dry-run')
+Check 'vcs repack dry-run' ($r.Code -eq 0 -and $r.Out -match 'vcs_repack=ok objects=3 dropped=0.*dry_run=1') $r.Out
+Set-Content -Path 'orphan2.txt' -Value 'orphan-two' -NoNewline
+$r = Run @('vcs', 'hash-object', '-w', 'orphan2.txt')
+$r = Run @('vcs', 'repack')
+Check 'vcs repack drops unreachable' ($r.Code -eq 0 -and $r.Out -match 'vcs_repack=ok objects=3 dropped=[1-9]') $r.Out
+Pop-Location
+Remove-Item $vcsRepo14 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

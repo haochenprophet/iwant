@@ -2,6 +2,7 @@
 #include "code_vcs.h"
 
 #include <algorithm>
+#include <map>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,12 +22,13 @@
 #include <unistd.h>
 #endif
 
-//Ccode_vcs_pack (P121): self-developed pack container of the vcs engine.
+//Ccode_vcs_pack (P121/P123): self-developed pack container of the vcs engine.
 //The byte layout is documented in code_vcs_pack.h; every multi byte integer is written and
-//read as explicit little endian, the payload is stored verbatim (no zlib, no delta) and the
-//object identity stays the repository SHA-256 oid. loose objects remain the primary store:
-//Ccode_vcs_odb::read_object/has_object try the loose file first and only then call the read
-//side declared in this header (code_vcs_pack_read_object/code_vcs_pack_has_object).
+//read as explicit little endian, the version 2 payload is one zlib stored-block frame (no
+//real deflate compression yet) and the object identity stays the repository SHA-256 oid.
+//loose objects remain the primary store: Ccode_vcs_odb::read_object/has_object try the loose
+//file first and only then call the read side declared in this header
+//(code_vcs_pack_read_object/code_vcs_pack_has_object).
 
 namespace n_code_vcs {
 
@@ -70,6 +72,203 @@ namespace n_code_vcs {
 
 		for (i = 0; i < 8; ++i) value |= ((unsigned long long)p[i]) << (8 * i);
 		return value;
+	}
+
+	static void code_vcs_pack_put_u32_be(unsigned char *p, unsigned int value)
+	{
+		p[0] = (unsigned char)((value >> 24) & 0xffu);
+		p[1] = (unsigned char)((value >> 16) & 0xffu);
+		p[2] = (unsigned char)((value >> 8) & 0xffu);
+		p[3] = (unsigned char)(value & 0xffu);
+	}
+
+	static unsigned int code_vcs_pack_get_u32_be(const unsigned char *p)
+	{
+		return ((unsigned int)p[0] << 24) | ((unsigned int)p[1] << 16) |
+			((unsigned int)p[2] << 8) | (unsigned int)p[3];
+	}
+
+	//------------------------------------------------------------------------------
+	//version 2 zlib stored-block frames (P123)
+	//
+	//A version 2 record payload is one complete zlib stream that uses stored (uncompressed)
+	//deflate blocks only. The frame length is therefore a pure function of the original
+	//payload length P, which keeps the record area walk-able and lets verify derive and check
+	//the stored size: 78 01 + blocks * 5 + P + 4, blocks = P == 0 ? 1 : ceil(P / 65535).
+	//The writer always emits the canonical split (a full 65535 byte block until the last one),
+	//so the reader can reject a non canonical or truncated stream instead of trusting LEN/NLEN.
+	//------------------------------------------------------------------------------
+
+	static unsigned int code_vcs_pack_adler32(const unsigned char *data, size_t size)
+	{
+		unsigned int a = 1;
+		unsigned int b = 0;
+		size_t i;
+
+		for (i = 0; i < size; ++i)
+		{
+			a += (unsigned int)data[i];
+			if (a >= 65521u) a -= 65521u;
+			b += a;
+			if (b >= 65521u) b -= 65521u;
+		}
+		return (b << 16) | a;
+	}
+
+	//stored frame length of one version 2 record payload (0 ok / 1 payload too large)
+	static int code_vcs_pack_zlib_stored_size(unsigned long long payload_size,
+		unsigned long long &stored_size)
+	{
+		unsigned long long blocks;
+
+		stored_size = 0;
+		if (payload_size > (unsigned long long)CODE_VCS_MAX_FILE) return 1;
+		blocks = payload_size == 0 ? 1 : (payload_size + 65534) / 65535;
+		stored_size = 2 + blocks * 5 + payload_size + 4;
+		return 0;
+	}
+
+	static int code_vcs_pack_zlib_encode(const std::vector<unsigned char> &payload,
+		std::vector<unsigned char> &frame)
+	{
+		unsigned long long stored = 0;
+		unsigned int adler;
+		size_t blocks;
+		size_t block;
+		size_t pos = 0;
+
+		frame.clear();
+		if (code_vcs_pack_zlib_stored_size((unsigned long long)payload.size(), stored) != 0)
+		{
+			return 1;
+		}
+		blocks = payload.empty() ? 1 :
+			(payload.size() + (size_t)CODE_VCS_PACK_ZLIB_BLOCK_MAX - 1) /
+			(size_t)CODE_VCS_PACK_ZLIB_BLOCK_MAX;
+		frame.reserve((size_t)stored);
+		frame.push_back((unsigned char)CODE_VCS_PACK_ZLIB_CMF);
+		frame.push_back((unsigned char)CODE_VCS_PACK_ZLIB_FLG);
+		for (block = 0; block < blocks; ++block)
+		{
+			size_t len = payload.size() - pos;
+			unsigned int nlen;
+
+			if (len > (size_t)CODE_VCS_PACK_ZLIB_BLOCK_MAX)
+			{
+				len = (size_t)CODE_VCS_PACK_ZLIB_BLOCK_MAX;
+			}
+			nlen = (~(unsigned int)len) & 0xffffu;
+			frame.push_back(block + 1 == blocks ? (unsigned char)0x01 : (unsigned char)0x00);
+			frame.push_back((unsigned char)(len & 0xffu));
+			frame.push_back((unsigned char)((len >> 8) & 0xffu));
+			frame.push_back((unsigned char)(nlen & 0xffu));
+			frame.push_back((unsigned char)((nlen >> 8) & 0xffu));
+			if (len > 0)
+			{
+				frame.insert(frame.end(), payload.begin() + pos, payload.begin() + (pos + len));
+			}
+			pos += len;
+		}
+		adler = code_vcs_pack_adler32(payload.empty() ? nullptr : &payload[0],
+			payload.size());
+		frame.insert(frame.end(), (size_t)CODE_VCS_PACK_ZLIB_ADLER, 0);
+		code_vcs_pack_put_u32_be(&frame[frame.size() - CODE_VCS_PACK_ZLIB_ADLER], adler);
+		return 0;
+	}
+
+	//decode/validate one version 2 stored-block frame against the original payload length;
+	//canonical block split, LEN/NLEN complement, exact frame size, decoded length and adler32
+	//are all checked, so a corrupted compressed stream is reported instead of a wrong payload
+	static int code_vcs_pack_zlib_decode(const std::vector<unsigned char> &frame,
+		unsigned long long payload_size, std::vector<unsigned char> &payload,
+		std::string &err)
+	{
+		unsigned long long stored = 0;
+		unsigned int want_adler;
+		unsigned int got_adler;
+		size_t blocks;
+		size_t block;
+		size_t pos = 2;
+
+		payload.clear();
+		err.clear();
+		if (code_vcs_pack_zlib_stored_size(payload_size, stored) != 0)
+		{
+			err = "object payload too large";
+			return 1;
+		}
+		if (frame.size() != (size_t)stored)
+		{
+			err = "zlib stored frame size mismatch";
+			return 1;
+		}
+		if (frame.size() < 6 ||
+			frame[0] != (unsigned char)CODE_VCS_PACK_ZLIB_CMF ||
+			frame[1] != (unsigned char)CODE_VCS_PACK_ZLIB_FLG)
+		{
+			err = "invalid zlib header";
+			return 1;
+		}
+		blocks = payload_size == 0 ? 1 :
+			((size_t)payload_size + (size_t)CODE_VCS_PACK_ZLIB_BLOCK_MAX - 1) /
+			(size_t)CODE_VCS_PACK_ZLIB_BLOCK_MAX;
+		payload.reserve((size_t)payload_size);
+		for (block = 0; block < blocks; ++block)
+		{
+			unsigned long long left = payload_size - (unsigned long long)payload.size();
+			size_t want = left > (unsigned long long)CODE_VCS_PACK_ZLIB_BLOCK_MAX ?
+				(size_t)CODE_VCS_PACK_ZLIB_BLOCK_MAX : (size_t)left;
+			unsigned int len;
+			unsigned int nlen;
+
+			if (pos + 5 > frame.size())
+			{
+				err = "truncated zlib stored block";
+				return 1;
+			}
+			if (frame[pos] != (block + 1 == blocks ? (unsigned char)0x01 : (unsigned char)0x00))
+			{
+				err = "invalid zlib stored block header";
+				return 1;
+			}
+			len = (unsigned int)frame[pos + 1] | ((unsigned int)frame[pos + 2] << 8);
+			nlen = (unsigned int)frame[pos + 3] | ((unsigned int)frame[pos + 4] << 8);
+			pos += 5;
+			if ((size_t)len != want || nlen != ((~len) & 0xffffu))
+			{
+				err = "invalid zlib stored block length";
+				return 1;
+			}
+			if (pos + (size_t)len > frame.size())
+			{
+				err = "truncated zlib stored block data";
+				return 1;
+			}
+			if (len > 0)
+			{
+				payload.insert(payload.end(), frame.begin() + pos, frame.begin() + (pos + len));
+			}
+			pos += (size_t)len;
+		}
+		if (pos + (size_t)CODE_VCS_PACK_ZLIB_ADLER != frame.size())
+		{
+			err = "invalid zlib adler32 trailer";
+			return 1;
+		}
+		want_adler = code_vcs_pack_get_u32_be(&frame[pos]);
+		got_adler = code_vcs_pack_adler32(payload.empty() ? nullptr : &payload[0],
+			payload.size());
+		if (want_adler != got_adler)
+		{
+			err = "zlib adler32 mismatch";
+			return 1;
+		}
+		if ((unsigned long long)payload.size() != payload_size)
+		{
+			err = "zlib payload length mismatch";
+			return 1;
+		}
+		return 0;
 	}
 
 	//------------------------------------------------------------------------------
@@ -173,11 +372,13 @@ namespace n_code_vcs {
 	//container headers and index
 	//------------------------------------------------------------------------------
 
+	//read magic/version/count of objects.pack or objects.pack.idx; the version itself is
+	//validated by the caller because a pack may be version 2 (written) or version 1 (legacy)
 	static int code_vcs_pack_read_container_header(FILE *fp, unsigned long long size,
-		const char *magic, const char *kind, unsigned int &count, std::string &err)
+		const char *magic, const char *kind, unsigned int &version, unsigned int &count,
+		std::string &err)
 	{
 		unsigned char header[CODE_VCS_PACK_HEADER];
-		unsigned int version;
 
 		if (size < (unsigned long long)CODE_VCS_PACK_HEADER)
 		{
@@ -195,12 +396,6 @@ namespace n_code_vcs {
 			return 1;
 		}
 		version = code_vcs_pack_get_u32(header + 4);
-		if (version != CODE_VCS_PACK_VERSION)
-		{
-			err = std::string("unsupported ") + kind + " version: " +
-				code_vcs_pack_num_text((unsigned long long)version);
-			return 1;
-		}
 		count = code_vcs_pack_get_u32(header + 8);
 		if (count > CODE_VCS_PACK_MAX_OBJECTS)
 		{
@@ -212,21 +407,33 @@ namespace n_code_vcs {
 	}
 
 	static int code_vcs_pack_read_pack_header(FILE *fp, unsigned long long size,
-		unsigned int &count, std::string &err)
+		unsigned int &version, unsigned int &count, std::string &err)
 	{
 		if (size < (unsigned long long)(CODE_VCS_PACK_HEADER + CODE_VCS_PACK_TRAILER))
 		{
 			err = "pack too small";
 			return 1;
 		}
-		return code_vcs_pack_read_container_header(fp, size, CODE_VCS_PACK_MAGIC, "pack",
-			count, err);
+		version = 0;
+		if (code_vcs_pack_read_container_header(fp, size, CODE_VCS_PACK_MAGIC, "pack",
+			version, count, err) != 0)
+		{
+			return 1;
+		}
+		if (version != CODE_VCS_PACK_VERSION && version != CODE_VCS_PACK_VERSION_LEGACY)
+		{
+			err = "unsupported pack version: " +
+				code_vcs_pack_num_text((unsigned long long)version);
+			return 1;
+		}
+		return 0;
 	}
 
 	static int code_vcs_pack_read_index_header(FILE *fp, unsigned long long size,
 		unsigned int &count, std::string &err)
 	{
 		unsigned long long expected;
+		unsigned int version = 0;
 
 		if (size < (unsigned long long)CODE_VCS_PACK_INDEX_HEADER)
 		{
@@ -234,8 +441,14 @@ namespace n_code_vcs {
 			return 1;
 		}
 		if (code_vcs_pack_read_container_header(fp, size, CODE_VCS_PACK_INDEX_MAGIC, "index",
-			count, err) != 0)
+			version, count, err) != 0)
 		{
+			return 1;
+		}
+		if (version != CODE_VCS_PACK_INDEX_VERSION)
+		{
+			err = "unsupported index version: " +
+				code_vcs_pack_num_text((unsigned long long)version);
 			return 1;
 		}
 		expected = (unsigned long long)CODE_VCS_PACK_INDEX_HEADER +
@@ -415,11 +628,16 @@ namespace n_code_vcs {
 	//record, envelope and hash helpers
 	//------------------------------------------------------------------------------
 
-	//read one record at `offset`: type byte, raw 32 byte oid and payload; the caller checks
-	//the oid against the index and the trailer range against the file size
+	//read one record at `offset`: type byte, raw 32 byte oid and payload. A version 1 record
+	//stores the payload verbatim (stored_size = payload length); a version 2 record stores one
+	//zlib stored-block frame whose length is derived from the original payload length, so the
+	//frame structure, LEN/NLEN, adler32 and decoded length are checked while reading. The
+	//caller checks the oid against the index and advances the record area by stored_size.
 	static int code_vcs_pack_read_record(FILE *fp, unsigned long long pack_size,
-		unsigned long long offset, std::vector<unsigned char> &raw_oid, unsigned int &type,
-		std::vector<unsigned char> &payload, std::string &err)
+		unsigned int pack_version, unsigned long long offset,
+		std::vector<unsigned char> &raw_oid, unsigned int &type,
+		std::vector<unsigned char> &payload, unsigned long long &stored_size,
+		std::string &err)
 	{
 		unsigned char head[CODE_VCS_PACK_RECORD_HEADER];
 		unsigned long long payload_size;
@@ -427,6 +645,7 @@ namespace n_code_vcs {
 
 		raw_oid.clear();
 		payload.clear();
+		stored_size = 0;
 		type = 0;
 		if (offset < (unsigned long long)CODE_VCS_PACK_HEADER ||
 			offset + (unsigned long long)CODE_VCS_PACK_RECORD_HEADER >
@@ -453,19 +672,58 @@ namespace n_code_vcs {
 			err = "object payload too large";
 			return 1;
 		}
-		if (offset + (unsigned long long)CODE_VCS_PACK_RECORD_HEADER + payload_size >
+		if (pack_version == CODE_VCS_PACK_VERSION_LEGACY)
+		{
+			stored_size = payload_size;
+		}
+		else if (pack_version == CODE_VCS_PACK_VERSION)
+		{
+			if (code_vcs_pack_zlib_stored_size(payload_size, stored_size) != 0)
+			{
+				err = "object payload too large";
+				return 1;
+			}
+		}
+		else
+		{
+			err = "unsupported pack version: " +
+				code_vcs_pack_num_text((unsigned long long)pack_version);
+			return 1;
+		}
+		if (offset + (unsigned long long)CODE_VCS_PACK_RECORD_HEADER + stored_size >
 			pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER)
 		{
 			err = "object payload out of range";
 			return 1;
 		}
-		if (payload_size > 0)
+		if (pack_version == CODE_VCS_PACK_VERSION_LEGACY)
 		{
-			payload.assign((size_t)payload_size, 0);
-			if (code_vcs_pack_read_at(fp, offset + CODE_VCS_PACK_RECORD_HEADER,
-				&payload[0], (size_t)payload_size) != 0)
+			if (payload_size > 0)
 			{
-				err = "can not read object payload";
+				payload.assign((size_t)payload_size, 0);
+				if (code_vcs_pack_read_at(fp, offset + CODE_VCS_PACK_RECORD_HEADER,
+					&payload[0], (size_t)payload_size) != 0)
+				{
+					err = "can not read object payload";
+					return 1;
+				}
+			}
+			return 0;
+		}
+		{
+			std::vector<unsigned char> frame((size_t)stored_size, 0);
+			std::string decode_err;
+
+			if (stored_size > 0 &&
+				code_vcs_pack_read_at(fp, offset + CODE_VCS_PACK_RECORD_HEADER,
+				&frame[0], (size_t)stored_size) != 0)
+			{
+				err = "can not read compressed payload";
+				return 1;
+			}
+			if (code_vcs_pack_zlib_decode(frame, payload_size, payload, decode_err) != 0)
+			{
+				err = decode_err;
 				return 1;
 			}
 		}
@@ -754,34 +1012,51 @@ namespace n_code_vcs {
 	}
 
 	//------------------------------------------------------------------------------
-	//pack writer (same directory temporary file + rename; the index is written next to it)
+	//pack writer (version 2 records, same directory temporary file + rename; the index is
+	//written next to it)
 	//------------------------------------------------------------------------------
 
-	static int code_vcs_pack_write_pack_temp(const std::string &repo_dir, bool has_old,
-		const std::string &old_pack_path, unsigned long long old_records, unsigned int old_count,
-		std::vector<code_vcs_pack_new_object> &new_objects,
-		std::vector<code_vcs_pack_entry> &new_entries, std::string &tmp_pack,
-		unsigned long long &pack_bytes, std::string &err)
+	static bool code_vcs_pack_object_less(const code_vcs_pack_new_object &a,
+		const code_vcs_pack_new_object &b)
+	{
+		return a.oid < b.oid;
+	}
+
+	//write all objects (sorted by oid, one version 2 record each) into a temporary pack under
+	//<repo>/.code and append the SHA-256 trailer; the caller renames it over objects.pack
+	static int code_vcs_pack_write_pack_temp(const std::string &repo_dir,
+		std::vector<code_vcs_pack_new_object> &objects, std::string &tmp_pack,
+		unsigned long long &pack_bytes, std::vector<code_vcs_pack_entry> &entries,
+		std::string &err)
 	{
 		unsigned char header[CODE_VCS_PACK_HEADER];
 		unsigned char record[CODE_VCS_PACK_RECORD_HEADER];
 		unsigned char trailer[CODE_VCS_PACK_TRAILER];
 		std::vector<unsigned char> raw_oid;
 		std::vector<unsigned char> trailer_bytes;
+		std::vector<unsigned char> frame;
 		std::string hex;
 		unsigned long long offset;
-		unsigned long long total_objects;
 		FILE *fp = nullptr;
 		size_t i;
 
 		tmp_pack.clear();
 		pack_bytes = 0;
-		new_entries.clear();
-		total_objects = (unsigned long long)old_count + (unsigned long long)new_objects.size();
-		if (total_objects > (unsigned long long)CODE_VCS_PACK_MAX_OBJECTS)
+		entries.clear();
+		if (objects.size() > (size_t)CODE_VCS_PACK_MAX_OBJECTS)
 		{
-			err = "too many objects in one pack: " + code_vcs_pack_num_text(total_objects);
+			err = "too many objects in one pack: " + code_vcs_pack_num_text(
+				(unsigned long long)objects.size());
 			return 1;
+		}
+		std::sort(objects.begin(), objects.end(), code_vcs_pack_object_less);
+		for (i = 1; i < objects.size(); ++i)
+		{
+			if (!(objects[i - 1].oid < objects[i].oid))
+			{
+				err = "duplicate object name: " + objects[i].oid;
+				return 1;
+			}
 		}
 		if (code_vcs_open_temp(repo_dir, "objects.pack_", tmp_pack, &fp) != 0)
 		{
@@ -790,75 +1065,43 @@ namespace n_code_vcs {
 		}
 		memcpy(header, CODE_VCS_PACK_MAGIC, 4);
 		code_vcs_pack_put_u32(header + 4, CODE_VCS_PACK_VERSION);
-		code_vcs_pack_put_u32(header + 8, (unsigned int)total_objects);
+		code_vcs_pack_put_u32(header + 8, (unsigned int)objects.size());
 		if (code_vcs_write_stream(fp, header, sizeof(header)) != 0)
 		{
 			err = "can not write pack header";
 			return code_vcs_pack_cleanup(fp, tmp_pack);
 		}
-		if (has_old)
-		{
-			FILE *old_fp = fopen(old_pack_path.c_str(), "rb");
-			unsigned char buf[65536];
-			unsigned long long left = old_records;
-
-			if (!old_fp)
-			{
-				err = "can not open existing pack: " + old_pack_path;
-				return code_vcs_pack_cleanup(fp, tmp_pack);
-			}
-			if (code_vcs_pack_read_at(old_fp, CODE_VCS_PACK_HEADER, nullptr, 0) != 0)
-			{
-				fclose(old_fp);
-				err = "can not seek existing pack: " + old_pack_path;
-				return code_vcs_pack_cleanup(fp, tmp_pack);
-			}
-			while (left > 0)
-			{
-				size_t want = left < sizeof(buf) ? (size_t)left : sizeof(buf);
-
-				if (fread(buf, 1, want, old_fp) != want)
-				{
-					fclose(old_fp);
-					err = "can not read existing pack: " + old_pack_path;
-					return code_vcs_pack_cleanup(fp, tmp_pack);
-				}
-				if (code_vcs_write_stream(fp, buf, want) != 0)
-				{
-					fclose(old_fp);
-					err = "can not write pack records";
-					return code_vcs_pack_cleanup(fp, tmp_pack);
-				}
-				left -= want;
-			}
-			fclose(old_fp);
-		}
-		offset = (unsigned long long)CODE_VCS_PACK_HEADER + old_records;
-		for (i = 0; i < new_objects.size(); ++i)
+		offset = (unsigned long long)CODE_VCS_PACK_HEADER;
+		for (i = 0; i < objects.size(); ++i)
 		{
 			code_vcs_pack_entry entry;
 
-			if (!code_vcs_hex_to_bytes(new_objects[i].oid, raw_oid) || raw_oid.size() != 32)
+			if (!code_vcs_hex_to_bytes(objects[i].oid, raw_oid) || raw_oid.size() != 32)
 			{
-				err = "invalid object name: " + new_objects[i].oid;
+				err = "invalid object name: " + objects[i].oid;
 				return code_vcs_pack_cleanup(fp, tmp_pack);
 			}
-			record[0] = (unsigned char)new_objects[i].type;
+			if (code_vcs_pack_zlib_encode(objects[i].payload, frame) != 0)
+			{
+				err = "can not encode object payload: " + objects[i].oid;
+				return code_vcs_pack_cleanup(fp, tmp_pack);
+			}
+			record[0] = (unsigned char)objects[i].type;
 			memcpy(record + 1, &raw_oid[0], 32);
 			code_vcs_pack_put_u64(record + 33,
-				(unsigned long long)new_objects[i].payload.size());
+				(unsigned long long)objects[i].payload.size());
 			if (code_vcs_write_stream(fp, record, sizeof(record)) != 0 ||
-				code_vcs_write_stream(fp, new_objects[i].payload.empty() ? nullptr :
-					&new_objects[i].payload[0], new_objects[i].payload.size()) != 0)
+				code_vcs_write_stream(fp, frame.empty() ? nullptr : &frame[0],
+					frame.size()) != 0)
 			{
-				err = "can not write pack record: " + new_objects[i].oid;
+				err = "can not write pack record: " + objects[i].oid;
 				return code_vcs_pack_cleanup(fp, tmp_pack);
 			}
-			entry.oid = new_objects[i].oid;
+			entry.oid = objects[i].oid;
 			entry.offset = offset;
-			new_entries.push_back(entry);
+			entries.push_back(entry);
 			offset += (unsigned long long)CODE_VCS_PACK_RECORD_HEADER +
-				(unsigned long long)new_objects[i].payload.size();
+				(unsigned long long)frame.size();
 		}
 		if (code_vcs_sync_stream(fp) != 0)
 		{
@@ -933,7 +1176,7 @@ namespace n_code_vcs {
 			return 1;
 		}
 		memcpy(header, CODE_VCS_PACK_INDEX_MAGIC, 4);
-		code_vcs_pack_put_u32(header + 4, CODE_VCS_PACK_VERSION);
+		code_vcs_pack_put_u32(header + 4, CODE_VCS_PACK_INDEX_VERSION);
 		code_vcs_pack_put_u32(header + 8, (unsigned int)sorted.size());
 		if (code_vcs_write_stream(fp, header, sizeof(header)) != 0)
 		{
@@ -970,12 +1213,13 @@ namespace n_code_vcs {
 	}
 
 	//------------------------------------------------------------------------------
-	//full pack verification (header, index, records, envelope hashes, trailer checksum)
+	//full pack verification (header, index, records, v2 frame structure/adler32, envelope
+	//hashes, trailer checksum); the accepted pack version is reported to the caller
 	//------------------------------------------------------------------------------
 
 	static int code_vcs_pack_verify_file(const std::string &repo_dir,
 		std::vector<code_vcs_pack_entry> *entries_out, unsigned long long &objects,
-		std::string &err)
+		unsigned int &version, std::string &err)
 	{
 		std::string pack_path = code_vcs_pack_path_of(repo_dir);
 		std::string idx_path = code_vcs_pack_index_path_of(repo_dir);
@@ -988,6 +1232,7 @@ namespace n_code_vcs {
 		size_t i;
 
 		objects = 0;
+		version = 0;
 		if (!code_vcs_file_exists(pack_path))
 		{
 			err = "pack not found: " + pack_path;
@@ -999,7 +1244,7 @@ namespace n_code_vcs {
 			return 1;
 		}
 		if (code_vcs_pack_open_read(pack_path, fp, pack_size, err) != 0) return 1;
-		if (code_vcs_pack_read_pack_header(fp, pack_size, pack_count, err) != 0)
+		if (code_vcs_pack_read_pack_header(fp, pack_size, version, pack_count, err) != 0)
 		{
 			fclose(fp);
 			return 1;
@@ -1026,6 +1271,7 @@ namespace n_code_vcs {
 			std::vector<unsigned char> payload;
 			std::vector<unsigned char> envelope;
 			unsigned int type = 0;
+			unsigned long long stored_size = 0;
 			std::string hex;
 			std::string hash_err;
 
@@ -1035,8 +1281,8 @@ namespace n_code_vcs {
 				err = "record offset mismatch at: " + by_offset[i].oid;
 				return 1;
 			}
-			if (code_vcs_pack_read_record(fp, pack_size, by_offset[i].offset, raw_oid, type,
-				payload, err) != 0)
+			if (code_vcs_pack_read_record(fp, pack_size, version, by_offset[i].offset,
+				raw_oid, type, payload, stored_size, err) != 0)
 			{
 				fclose(fp);
 				err = "record at " + by_offset[i].oid + ": " + err;
@@ -1064,7 +1310,7 @@ namespace n_code_vcs {
 				return 1;
 			}
 			expected = by_offset[i].offset + (unsigned long long)CODE_VCS_PACK_RECORD_HEADER +
-				(unsigned long long)payload.size();
+				stored_size;
 		}
 		if (expected != pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER)
 		{
@@ -1134,6 +1380,9 @@ namespace n_code_vcs {
 		std::string pack_path = code_vcs_pack_path_of(repo_dir);
 		unsigned long long offset = 0;
 		unsigned long long pack_size = 0;
+		unsigned long long stored_size = 0;
+		unsigned int version = 0;
+		unsigned int count = 0;
 		bool found = false;
 		std::vector<unsigned char> raw_oid;
 		std::vector<unsigned char> payload;
@@ -1145,7 +1394,13 @@ namespace n_code_vcs {
 		if (repo_dir.empty() || !code_vcs_is_sha(oid)) return 1;
 		if (code_vcs_pack_lookup(repo_dir, oid, offset, found) != 0 || !found) return 1;
 		if (code_vcs_pack_open_read(pack_path, fp, pack_size, err) != 0) return 1;
-		if (code_vcs_pack_read_record(fp, pack_size, offset, raw_oid, type, payload, err) != 0)
+		if (code_vcs_pack_read_pack_header(fp, pack_size, version, count, err) != 0)
+		{
+			fclose(fp);
+			return 1;
+		}
+		if (code_vcs_pack_read_record(fp, pack_size, version, offset, raw_oid, type, payload,
+			stored_size, err) != 0)
 		{
 			fclose(fp);
 			return 1;
@@ -1167,6 +1422,94 @@ namespace n_code_vcs {
 		if (repo_dir.empty() || !code_vcs_is_sha(oid)) return false;
 		if (code_vcs_pack_lookup(repo_dir, oid, offset, found) != 0) return false;
 		return found;
+	}
+
+	//------------------------------------------------------------------------------
+	//object sourcing helpers shared by pack and repack: read one loose object file and
+	//decode the verified records of an existing pack (v1 verbatim / v2 stored-block frame)
+	//------------------------------------------------------------------------------
+
+	//read one loose object file (raw "<type> <size>\0<payload>" bytes) into a writer object;
+	//the error texts are the ones "pack" already printed in P121
+	static int code_vcs_pack_read_loose_object(Ccode_vcs_odb &odb, const std::string &oid,
+		const std::string &path, code_vcs_pack_new_object &object, std::string &err)
+	{
+		std::vector<unsigned char> blob;
+		std::vector<unsigned char> payload;
+		std::string type_name;
+		unsigned long long payload_size = 0;
+		size_t payload_offset = 0;
+		unsigned int type = 0;
+		int ret;
+
+		err.clear();
+		object.oid = oid;
+		object.type = 0;
+		object.payload.clear();
+		ret = odb.read_file(path, blob, CODE_VCS_MAX_FILE + CODE_VCS_MAX_HEADER);
+		if (ret == 1)
+		{
+			err = "object too large: " + oid;
+			return 1;
+		}
+		if (ret != 0)
+		{
+			err = "can not read loose object: " + oid;
+			return 1;
+		}
+		if (code_vcs_parse_header(blob, type_name, payload_size, payload_offset) != 0)
+		{
+			err = "corrupt object: " + oid + ": invalid object header";
+			return 1;
+		}
+		if (code_vcs_pack_type_value(type_name, type) != 0)
+		{
+			err = "corrupt object: " + oid + ": invalid object type";
+			return 1;
+		}
+		object.type = type;
+		payload.assign(blob.begin() + payload_offset, blob.end());
+		object.payload.swap(payload);
+		return 0;
+	}
+
+	//decode the records of an already verified pack; when `keep` is not null only the records
+	//whose object name is inside that set are read, so repack never inflates a dropped record
+	static int code_vcs_pack_read_pack_objects(FILE *fp, unsigned long long pack_size,
+		unsigned int version, const std::vector<code_vcs_pack_entry> &entries,
+		const std::map<std::string, char> *keep,
+		std::vector<code_vcs_pack_new_object> &objects, std::string &err)
+	{
+		size_t i;
+
+		objects.clear();
+		for (i = 0; i < entries.size(); ++i)
+		{
+			code_vcs_pack_new_object object;
+			std::vector<unsigned char> raw_oid;
+			std::vector<unsigned char> payload;
+			unsigned long long stored_size = 0;
+			unsigned int type = 0;
+
+			if (keep && keep->find(entries[i].oid) == keep->end()) continue;
+			if (code_vcs_pack_read_record(fp, pack_size, version, entries[i].offset, raw_oid,
+				type, payload, stored_size, err) != 0)
+			{
+				err = "record at " + entries[i].oid + ": " + err;
+				return 1;
+			}
+			if (code_vcs_bytes_to_hex(raw_oid.empty() ? nullptr : &raw_oid[0],
+				raw_oid.size()) != entries[i].oid)
+			{
+				err = "object oid mismatch: " + entries[i].oid;
+				return 1;
+			}
+			object.oid = entries[i].oid;
+			object.type = type;
+			object.payload.swap(payload);
+			objects.push_back(object);
+		}
+		return 0;
 	}
 
 	//------------------------------------------------------------------------------
@@ -1203,9 +1546,10 @@ namespace n_code_vcs {
 		return code_vcs_pack_index_path_of(this->repo_dir);
 	}
 
-	//vcs pack [--prune]: every loose object (plus the objects already stored in the existing
-	//single pack) is written into objects.pack + objects.pack.idx in one atomic-ish pass;
-	//--prune deletes the packed loose files and the now empty fan directories afterwards
+	//vcs pack [--prune]: every loose object plus the objects of the existing single pack is
+	//written into objects.pack + objects.pack.idx as version 2 records in one atomic-ish pass
+	//(older version 1 records are decoded and re-encoded, so the container never mixes
+	//versions); --prune deletes the packed loose files and the now empty fan directories
 	int Ccode_vcs_pack::cmd_pack(std::vector<std::string> &args, Ccode_vcs &vcs)
 	{
 		std::string pack_path;
@@ -1214,14 +1558,11 @@ namespace n_code_vcs {
 		std::vector<std::string> paths;
 		std::vector<std::string> fan_dirs;
 		std::vector<code_vcs_pack_entry> old_entries;
-		std::vector<code_vcs_pack_entry> new_entries;
-		std::vector<code_vcs_pack_entry> merged_entries;
-		std::vector<code_vcs_pack_new_object> new_objects;
+		std::vector<code_vcs_pack_entry> entries;
+		std::vector<code_vcs_pack_new_object> objects;
 		std::string err;
 		std::string tmp_pack;
 		std::string tmp_idx;
-		unsigned long long old_size = 0;
-		unsigned long long old_records = 0;
 		unsigned long long old_objects = 0;
 		unsigned long long pack_bytes = 0;
 		bool has_old = false;
@@ -1266,6 +1607,8 @@ namespace n_code_vcs {
 		if (code_vcs_file_exists(pack_path) || code_vcs_file_exists(idx_path))
 		{
 			FILE *old_fp = nullptr;
+			unsigned long long old_size = 0;
+			unsigned int old_version = 0;
 			std::string verify_err;
 
 			if (!code_vcs_file_exists(pack_path) || !code_vcs_file_exists(idx_path))
@@ -1273,7 +1616,7 @@ namespace n_code_vcs {
 				code_vcs_error("corrupt pack: index missing");
 				return 1;
 			}
-			if (code_vcs_pack_verify_file(this->repo_dir, &old_entries, old_objects,
+			if (code_vcs_pack_verify_file(this->repo_dir, &old_entries, old_objects, old_version,
 				verify_err) != 0)
 			{
 				code_vcs_error("corrupt pack: " + verify_err);
@@ -1284,59 +1627,35 @@ namespace n_code_vcs {
 				code_vcs_error(err);
 				return 1;
 			}
+			if (code_vcs_pack_read_pack_objects(old_fp, old_size, old_version, old_entries,
+				nullptr, objects, err) != 0)
+			{
+				fclose(old_fp);
+				code_vcs_error("corrupt pack: " + err);
+				return 1;
+			}
 			fclose(old_fp);
-			old_records = old_size - (unsigned long long)CODE_VCS_PACK_HEADER -
-				(unsigned long long)CODE_VCS_PACK_TRAILER;
 			has_old = true;
 		}
 		for (i = 0; i < oids.size(); ++i)
 		{
-			std::vector<unsigned char> blob;
-			std::vector<unsigned char> payload;
-			std::string type_name;
-			unsigned long long payload_size = 0;
-			size_t payload_offset = 0;
-			unsigned int type = 0;
-			int ret;
+			code_vcs_pack_new_object object;
 
 			if (has_old && code_vcs_pack_entry_find(old_entries, oids[i])) continue;
-			ret = vcs.odb.read_file(paths[i], blob, CODE_VCS_MAX_FILE + CODE_VCS_MAX_HEADER);
-			if (ret == 1)
+			if (code_vcs_pack_read_loose_object(vcs.odb, oids[i], paths[i], object, err) != 0)
 			{
-				code_vcs_error("object too large: " + oids[i]);
+				code_vcs_error(err);
 				return 1;
 			}
-			if (ret != 0)
-			{
-				code_vcs_error("can not read loose object: " + oids[i]);
-				return 1;
-			}
-			if (code_vcs_parse_header(blob, type_name, payload_size, payload_offset) != 0)
-			{
-				code_vcs_error("corrupt object: " + oids[i] + ": invalid object header");
-				return 1;
-			}
-			if (code_vcs_pack_type_value(type_name, type) != 0)
-			{
-				code_vcs_error("corrupt object: " + oids[i] + ": invalid object type");
-				return 1;
-			}
-			new_objects.resize(new_objects.size() + 1);
-			new_objects.back().oid = oids[i];
-			new_objects.back().type = type;
-			payload.assign(blob.begin() + payload_offset, blob.end());
-			new_objects.back().payload.swap(payload);
+			objects.push_back(object);
 		}
-		if (code_vcs_pack_write_pack_temp(this->repo_dir, has_old, pack_path, old_records,
-			(unsigned int)old_entries.size(), new_objects, new_entries, tmp_pack, pack_bytes,
-			err) != 0)
+		if (code_vcs_pack_write_pack_temp(this->repo_dir, objects, tmp_pack, pack_bytes,
+			entries, err) != 0)
 		{
 			code_vcs_error(err);
 			return 1;
 		}
-		merged_entries = old_entries;
-		merged_entries.insert(merged_entries.end(), new_entries.begin(), new_entries.end());
-		if (code_vcs_pack_write_index_temp(this->repo_dir, merged_entries, tmp_idx, err) != 0)
+		if (code_vcs_pack_write_index_temp(this->repo_dir, entries, tmp_idx, err) != 0)
 		{
 			code_vcs_error(err);
 			remove(tmp_pack.c_str());
@@ -1370,8 +1689,8 @@ namespace n_code_vcs {
 				(void)code_vcs_pack_remove_dir(fan_dirs[i]);//fails while objects remain (ignored)
 			}
 		}
-		printf("vcs_pack=ok objects=%llu bytes=%llu path=%s\n", (unsigned long long)merged_entries.size(),
-			pack_bytes, pack_path.c_str());
+		printf("vcs_pack=ok objects=%llu bytes=%llu path=%s\n",
+			(unsigned long long)entries.size(), pack_bytes, pack_path.c_str());
 		return 0;
 	}
 
@@ -1386,6 +1705,7 @@ namespace n_code_vcs {
 		std::string err;
 		unsigned long long objects = 0;
 		unsigned long long pack_size = 0;
+		unsigned int version = 0;
 		FILE *fp = nullptr;
 		bool prune = false;
 		size_t i;
@@ -1420,7 +1740,7 @@ namespace n_code_vcs {
 			code_vcs_error("pack not found: " + pack_path);
 			return 1;
 		}
-		if (code_vcs_pack_verify_file(this->repo_dir, &entries, objects, err) != 0)
+		if (code_vcs_pack_verify_file(this->repo_dir, &entries, objects, version, err) != 0)
 		{
 			code_vcs_error("corrupt pack: " + err);
 			return 1;
@@ -1438,10 +1758,11 @@ namespace n_code_vcs {
 			std::vector<unsigned char> old_blob;
 			std::string loose;
 			unsigned int type = 0;
+			unsigned long long stored_size = 0;
 			int ret;
 
-			if (code_vcs_pack_read_record(fp, pack_size, entries[i].offset, raw_oid, type,
-				payload, err) != 0)
+			if (code_vcs_pack_read_record(fp, pack_size, version, entries[i].offset, raw_oid,
+				type, payload, stored_size, err) != 0)
 			{
 				fclose(fp);
 				code_vcs_error("corrupt pack: record at " + entries[i].oid + ": " + err);
@@ -1528,13 +1849,14 @@ namespace n_code_vcs {
 		if (use_pack)
 		{
 			unsigned long long objects = 0;
+			unsigned int version = 0;
 
 			if (!code_vcs_file_exists(pack_path))
 			{
 				code_vcs_error("pack not found: " + pack_path);
 				return 1;
 			}
-			if (code_vcs_pack_verify_file(this->repo_dir, nullptr, objects, err) != 0)
+			if (code_vcs_pack_verify_file(this->repo_dir, nullptr, objects, version, err) != 0)
 			{
 				code_vcs_error("corrupt pack: " + err);
 				return 1;
@@ -1593,6 +1915,190 @@ namespace n_code_vcs {
 			}
 		}
 		printf("vcs_verify=ok objects=%llu source=loose\n", (unsigned long long)oids.size());
+		return 0;
+	}
+
+	//vcs repack [--dry-run]: rebuild objects.pack (version 2) + objects.pack.idx with only the
+	//objects reachable from refs/HEAD/reflogs (Ccode_vcs_gc::collect_reachable is the same walk
+	//gc uses). Reachable loose objects are packed and their loose copies removed, the
+	//unreachable records of the old pack disappear, and unreachable loose files stay for gc.
+	//The existing pair is verified first (a corrupt old pack aborts before any temporary file is
+	//created), the old files are replaced only after the new pack + index are complete, and a
+	//--dry-run writes nothing at all.
+	int Ccode_vcs_pack::cmd_repack(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string pack_path;
+		std::string idx_path;
+		std::string objects_dir;
+		std::vector<std::string> oids;
+		std::vector<std::string> paths;
+		std::vector<std::string> fan_dirs;
+		std::vector<code_vcs_pack_entry> old_entries;
+		std::vector<code_vcs_pack_entry> entries;
+		std::vector<code_vcs_pack_new_object> objects;
+		std::map<std::string, char> reachable;
+		std::map<std::string, char> available;
+		std::map<std::string, char> kept;
+		std::map<std::string, char>::const_iterator it;
+		std::string err;
+		std::string tmp_pack;
+		std::string tmp_idx;
+		unsigned long long old_objects = 0;
+		unsigned long long dropped = 0;
+		unsigned long long pack_bytes = 0;
+		unsigned int old_version = 0;
+		bool dry_run = false;
+		bool has_pack = false;
+		size_t i;
+
+		for (i = 1; i < args.size(); ++i)
+		{
+			if (args[i] == "--dry-run")
+			{
+				dry_run = true;
+			}
+			else if (!args[i].empty() && args[i][0] == '-')
+			{
+				code_vcs_error("unknown option: " + args[i]);
+				code_vcs_error("usage: repack [--dry-run]");
+				return 1;
+			}
+			else
+			{
+				code_vcs_error("usage: repack [--dry-run]");
+				return 1;
+			}
+		}
+		if (!vcs.find_repo())
+		{
+			code_vcs_error("not a repository (no .code directory from " + vcs.cwd + ")");
+			return 1;
+		}
+		pack_path = this->pack_path();
+		idx_path = this->index_path();
+		objects_dir = code_vcs_join(this->repo_dir, "objects");
+		if (code_vcs_dir_exists(objects_dir))
+		{
+			if (code_vcs_pack_list_loose(this->repo_dir, oids, paths, fan_dirs, err) != 0)
+			{
+				code_vcs_error(err);
+				return 1;
+			}
+		}
+		has_pack = code_vcs_file_exists(pack_path) || code_vcs_file_exists(idx_path);
+		if (!has_pack && oids.empty())
+		{
+			code_vcs_error("no objects to repack");
+			return 1;
+		}
+		if (has_pack)
+		{
+			std::string verify_err;
+
+			if (!code_vcs_file_exists(pack_path))
+			{
+				code_vcs_error("corrupt pack: pack missing");
+				return 1;
+			}
+			if (!code_vcs_file_exists(idx_path))
+			{
+				code_vcs_error("corrupt pack: index missing");
+				return 1;
+			}
+			if (code_vcs_pack_verify_file(this->repo_dir, &old_entries, old_objects,
+				old_version, verify_err) != 0)
+			{
+				code_vcs_error("corrupt pack: " + verify_err);
+				return 1;
+			}
+		}
+		if (vcs.gc.collect_reachable(reachable) != 0) return 1;
+		if (has_pack)
+		{
+			FILE *old_fp = nullptr;
+			unsigned long long old_size = 0;
+
+			if (code_vcs_pack_open_read(pack_path, old_fp, old_size, err) != 0)
+			{
+				code_vcs_error(err);
+				return 1;
+			}
+			if (code_vcs_pack_read_pack_objects(old_fp, old_size, old_version, old_entries,
+				&reachable, objects, err) != 0)
+			{
+				fclose(old_fp);
+				code_vcs_error("corrupt pack: " + err);
+				return 1;
+			}
+			fclose(old_fp);
+		}
+		for (i = 0; i < objects.size(); ++i) kept[objects[i].oid] = 1;
+		for (i = 0; i < oids.size(); ++i)
+		{
+			code_vcs_pack_new_object object;
+
+			if (reachable.find(oids[i]) == reachable.end()) continue;
+			if (kept.find(oids[i]) != kept.end()) continue;
+			if (code_vcs_pack_read_loose_object(vcs.odb, oids[i], paths[i], object, err) != 0)
+			{
+				code_vcs_error(err);
+				return 1;
+			}
+			objects.push_back(object);
+		}
+		for (i = 0; i < old_entries.size(); ++i) available[old_entries[i].oid] = 1;
+		for (i = 0; i < oids.size(); ++i) available[oids[i]] = 1;
+		dropped = 0;
+		for (it = available.begin(); it != available.end(); ++it)
+		{
+			if (reachable.find(it->first) == reachable.end()) ++dropped;
+		}
+		if (dry_run)
+		{
+			printf("vcs_repack=ok objects=%llu dropped=%llu dry_run=1\n",
+				(unsigned long long)objects.size(), dropped);
+			return 0;
+		}
+		if (code_vcs_pack_write_pack_temp(this->repo_dir, objects, tmp_pack, pack_bytes,
+			entries, err) != 0)
+		{
+			code_vcs_error(err);
+			return 1;
+		}
+		if (code_vcs_pack_write_index_temp(this->repo_dir, entries, tmp_idx, err) != 0)
+		{
+			code_vcs_error(err);
+			remove(tmp_pack.c_str());
+			return 1;
+		}
+		if (code_vcs_rename_replace(tmp_pack, pack_path) != 0)
+		{
+			code_vcs_error("can not rename temporary pack to: " + pack_path);
+			remove(tmp_pack.c_str());
+			remove(tmp_idx.c_str());
+			return 1;
+		}
+		if (code_vcs_rename_replace(tmp_idx, idx_path) != 0)
+		{
+			code_vcs_error("can not rename temporary pack index to: " + idx_path);
+			remove(tmp_idx.c_str());
+			return 1;
+		}
+		for (i = 0; i < paths.size(); ++i)
+		{
+			if (reachable.find(oids[i]) == reachable.end()) continue;
+			if (remove(paths[i].c_str()) != 0)
+			{
+				code_vcs_error("can not remove loose object: " + paths[i]);
+				return 1;
+			}
+		}
+		for (i = 0; i < fan_dirs.size(); ++i)
+		{
+			(void)code_vcs_pack_remove_dir(fan_dirs[i]);//fails while objects remain (ignored)
+		}
+		printf("vcs_repack=ok objects=%llu dropped=%llu bytes=%llu\n",
+			(unsigned long long)entries.size(), dropped, pack_bytes);
 		return 0;
 	}
 }
