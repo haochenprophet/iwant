@@ -754,19 +754,20 @@ public:
 
 ### 4.5 index：先文本（L1），后 v2
 
-**L1 文本（`.code` 默认，R2）**：
+**L1 文本（迁移期 + `--debug-index`，103 §9.3.2）**：
 
 ```text
 每行：<hex-oid> SP <path> LF        // path 仓库相对、'/' 分隔；按 memcmp 排序
 ```
 
-- 保留 R1 的读写逻辑（`code_vcs.cpp:1056-1101`），但 R2 必须补：
-  - 写（新增 `cmd_add`）：hash 文件 → 写 blob → 更新/插入 path 行 → 排好序 → `.lock` + rename；
-  - 删除检测：`status` 要遍历 **index ∪ 工作区**，index 有而工作区无 → ` D`；
-  - 同路径重复 add 覆盖不重复。
+- 保留 R1 的读写逻辑（`code_vcs.cpp:1056-1101`），作为 v2 上线前的过渡与调试视图；
+  `--debug-index` 强制用 L1 打印/导入（便于人工核对与迁移）。
+- R2 实现顺序：先用 L1 把 `add`（hash 文件→写 blob→更新/插入 path 行→排序→`.lock`+rename）
+  跑通，**同轮**加 L2 codec；`index_format=text|v2`（默认 v2，`.git` 布局强制 v2）。
 - 限制：无 mode/stage/stat；不能表达可执行位、symlink、冲突；写进 help。
+- 删除检测在 R3 status 三态时补（遍历 **index ∪ 工作区**，index 有而工作区无 → ` D`）。
 
-**L2 v2（`.git` 布局强制，R4；也可 `.code` 配 `index.format=v2`）**：
+**L2 v2（R2 目标；`.git` 布局强制；`.code` 默认）**：
 
 ```text
 save_v2(entries, hash):
@@ -793,7 +794,8 @@ save_v2(entries, hash):
   **不要**比较 stat 字节。
 - stat 全零实测可被 `git ls-files/write-tree/status/fsck` 接受，但每次 status 都会全量重哈希；
   mode=0 会触发 git BUG（04 §3.5 实测），所以 mode 必须合法。
-- 升级命令（P2）：`vcs index --upgrade` 把 L1 转 v2；回退可保留 `index.text`。
+- 升级命令（R2 起）：`vcs index --upgrade` 把 L1 转 v2；回退可保留 `index.text`；
+  `--debug-index` 只读 L1，不写回。
 
 ### 4.6 refs 原子写（lock + rename + CAS）
 
@@ -899,7 +901,7 @@ payload    cat-file -p 的原字节            stdout（Windows 二进制模式�
 | 动作表 | `code_action.i` 加 `CODE_VCS_HELP` + 表行（锚点前） | 表行 20、`CODE_ACTION_COUNT`=21 |
 | 路由 | `code.h/.cpp`：`vcs_args`、白名单 `"vcs"`、`vcs_cmd()`、`do_action` 分支、`--help` | `vcs init` 可跑 |
 | 构建 | `build.ps1`/`build_gen.ps1` 源列表加 `code_vcs.cpp` | build 0 error/0 warning |
-| 断言 | `smoke.ps1`：actiongen 19→20 + VCS ≥1 条 | pass≥499 fail=0 |
+| 断言 | `smoke.ps1`：R1 接线已加 VCS 断言并改 actiongen 19→20 | 当前基线 **pass=505 fail=0**（AGENTS §5）；新增只增不减 |
 | 数据 | `actions.kdb` 加 `vcs BIT20`；`capability.json` 加 `vcs-object-store` | 34→35；`actiongen_actions=20` |
 | 文档 | 103/README/DEVELOPER-GUIDE/52-cli-cheatsheet 同步（实现轮） | `doc_links_check` ok |
 
@@ -1007,7 +1009,7 @@ git 的 fatal 文本/颜色/缩写/提示语、`status` 长格式。sha256+store
 
 | 断言名 | 检查 | 期望片段 |
 | --- | --- | --- |
-| `vcs init ok` | `vcs init <tmp>` exit 0 | `vcs_init=ok layout=code repo=` |
+| `vcs init ok` | `vcs init <tmp>` exit 0 | `vcs_init=ok repo=`（layout/format 字段追加在 `repo=` 之后） |
 | `vcs hash deterministic` | 同文件两次 `hash-object` | 两个 `sha256=` 相同、64 hex |
 | `vcs hash stored` | `hash-object -w` | `stored=1` 且 `.code/objects/xx/yyyy` 存在 |
 | `vcs cat-file type` | `cat-file -t <sha>` | `vcs_type=blob` |
@@ -1036,7 +1038,7 @@ hooks/rebase 的少数边界）在测试清单标 `deferred:<reason>`，不许�
 | --- | --- | --- |
 | 编译 | `powershell -File ai/code-package/validation/build.ps1` | 0 error / 0 warning |
 | 生成表 | `powershell -File ai/code-package/validation/build_gen.ps1` | ok（动作表 20 条 static_assert 全过） |
-| 行为 | `powershell -File ai/code-package/validation/smoke.ps1` | pass≥499 fail=0（R2 起随轮只增） |
+| 行为 | `powershell -File ai/code-package/validation/smoke.ps1` | **pass=505 fail=0**（AGENTS §5 当前基线；103 §6 的 498→499 是 R1 旧口径）；只增不减 |
 | 静态 | `action_diff.py`/`doc_links_check.py`/`capability_check.py`/`help_text_check.py` | actions=20；links ok；capability 35；help ok |
 | 工具总门 | `python ai/code-package/tools/tools_check.py` | ok、failed=0 |
 | VCS 单测 | `CODE_VCS_TEST=1` 独立编译 + 运行 | 断言全过，exit 0 |
