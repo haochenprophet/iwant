@@ -30,7 +30,7 @@ verify_suite 1─n verify_case 1─n verify_run
 source_file 1─n debug_session 1─n debug_event
 ```
 
-## 3. 表字典（31 张）
+## 3. 表字典（33 张 = 31 核心 + string/schema_meta）
 
 ### 3.1 语言层（4）
 
@@ -140,7 +140,7 @@ JOIN verify_case c ON c.id=r.case_id ORDER BY r.created_at DESC LIMIT 20;
 | 步骤 | SQL 要点 |
 | --- | --- |
 | 1 | `RENAME TABLE class TO legacy_class, lang TO legacy_lang, string TO legacy_string, temp TO legacy_temp, token TO legacy_token, token_type TO legacy_token_type, type TO legacy_type;` |
-| 2 | 建 31 张新表（`code_v2.sql`） |
+| 2 | 建 33 张新表（31 核心 + string/schema_meta，`code_v2.sql`） |
 | 3 | 迁移语言：`INSERT INTO language(code,name) SELECT name,name FROM legacy_type;`（24 行，按需补 spec_url） |
 | 4 | 迁移文件后缀：`INSERT INTO file_ext(...) SELECT ... FROM legacy_type;`（`suffix` → `ext`） |
 | 5 | 迁移词法类别：`INSERT INTO token_type(name) SELECT name FROM legacy_token_type;`（补 5 类） |

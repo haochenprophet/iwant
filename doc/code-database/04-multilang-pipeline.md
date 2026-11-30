@@ -1,6 +1,6 @@
 # 04 多语言流水线：识别 / 转换 / 生成 / 验证 / 调试
 
-> 依据：`doc/code-database/02-database-design.md`（31 表）、`03-code-package-optimization.md`（C++ 引擎）。
+> 依据：`doc/code-database/02-database-design.md`（33 表）、`03-code-package-optimization.md`（C++ 引擎）。
 > 核心主张：**不为每门语言写一套编译器**，而是"数据库描述语言 + 一套通用流水线 + 每语言一个适配器"。
 
 ## 1. 16 语言能力矩阵（种子见 `code_v2.sql`）

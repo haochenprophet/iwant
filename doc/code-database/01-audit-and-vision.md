@@ -56,7 +56,7 @@
 ## 4. 目标架构（database + package）
 
 ```
-┌───────────────────────────── MySQL `code`（31 表）─────────────────────────────┐
+┌───────────────────────────── MySQL `code`（33 表）─────────────────────────────┐
 │ language/language_version/file_ext/lang_capability/token_type/token/operator    │
 │ grammar_rule/grammar_alt/ast_type/ast_node/scope/symbol/type_def                 │
 │ semantic_rule/semantic_diag/project/source_file/parse                            │

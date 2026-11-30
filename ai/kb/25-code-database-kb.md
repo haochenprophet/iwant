@@ -1,7 +1,7 @@
 # 25 code 数据库 + code 包：多语言代码智能知识库
 
 > 事实层：`database/code.sql`（7 表雏形）与 `src/code`（136 文件脚手架）的实测审计。
-> 方案层：31 表设计、可执行 DDL、code 包引擎化、16 语言流水线。
+> 方案层：33 表设计、可执行 DDL、code 包引擎化、16 语言流水线。
 > 最终产品：`doc/code-database/`（README + 01–04 + `code_v2.sql` + `code_v2_migrate.sql`）。
 > 技能卡：`ai/skills/iwant-code-database/SKILL.md`。
 
@@ -10,7 +10,7 @@
 **数据库是语言的事实的唯一来源，C++ 包只是执行器。**
 `code.sql` 已经给出了正确方向（语言/词法/类/模板），但只完成了 7 张表、`token/class/temp` 三表全空；
 `src/code` 是"先命名 66 个 AST 概念、再生成注册表"的脚手架。本方案把它们升级为：
-**31 表描述语言 → 8 阶段流水线 → 16 语言能力矩阵 → 识别/转换/生成/验证/调试闭环。**
+**33 表描述语言 → 8 阶段流水线 → 16 语言能力矩阵 → 识别/转换/生成/验证/调试闭环。**
 
 ## 1. 现状事实（实测）
 
@@ -44,7 +44,7 @@
 | --- | --- |
 | `doc/code-database/README.md` | 总览 + 架构图 |
 | `doc/code-database/01-audit-and-vision.md` | 现状审计（7 表逐表、136 文件、范式、差距） |
-| `doc/code-database/02-database-design.md` | 31 表设计、ER、关键查询、迁移、运维安全、C++ 接口 |
+| `doc/code-database/02-database-design.md` | 33 表设计、ER、关键查询、迁移、运维安全、C++ 接口 |
 | `doc/code-database/code_v2.sql` | 可执行 DDL + 16 语言/词法/IR/模板/验证种子 |
 | `doc/code-database/code_v2_migrate.sql` | 旧库迁移（改名/搬迁/视图，幂等） |
 | `doc/code-database/03-code-package-optimization.md` | code 包类图、动作表、参数槽、DB 集成、P0–P8 |

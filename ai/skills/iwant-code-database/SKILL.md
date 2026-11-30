@@ -1,6 +1,6 @@
 ---
 name: iwant-code-database
-description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 7 表现状、31 表 v2 设计、可执行 DDL、code 包引擎化方案、16 语言流水线与 P0–P8 路线。
+description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 7 表现状、33 表 v2 设计、可执行 DDL、code 包引擎化方案、16 语言流水线与 P0–P8 路线。
 ---
 
 # iwant code-database：`code` 库 + `src/code` 包的事实卡与行动规程
@@ -21,7 +21,7 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
 | `src/code` | 136 文件；`Ccode` 274 行；66 个空词条类（约 400 B/个）；4 动作 `BIT0..BIT3` | `src/code/` |
 | 现有能力 | `code <src_path> <pack> <action>` → `[tag]` 模板生成 `g_code.h/.i/func.i` 与类文件 | `code.cpp:208-245` |
 | DB 集成 | 目前为 0；范式参考 `Cmy_sql` + `Cstock_db` | `src/my_sql`、`src/stock` |
-| v2 设计 | 31 表 / 16 语言 / 10 词法类 / 24 IR op / 15 动作 | `doc/code-database/02-database-design.md` |
+| v2 设计 | 33 表 / 16 语言 / 10 词法类 / 24 IR op / 15 动作 | `doc/code-database/02-database-design.md` |
 | DDL | MySQL 8.0，可直接执行 + 种子 | `doc/code-database/code_v2.sql` |
 | 迁移 | 旧表改名 `legacy_*` + 视图，幂等 | `doc/code-database/code_v2_migrate.sql` |
 
