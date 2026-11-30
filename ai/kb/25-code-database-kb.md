@@ -3,7 +3,7 @@
 > 事实层：`database/code.sql`（7 表雏形）与 `src/code`（136 文件脚手架）的实测审计。
 > 方案层：33 表设计、可执行 DDL、code 包引擎化、16 语言流水线。
 > 最终产品：`doc/code-database/`（README + 01–04 + `code_v2.sql` + `code_v2_migrate.sql`）。
-> 技能卡：`ai/skills/iwant-code-database/SKILL.md`。
+> 技能卡：`ai/skills/iwant-code-database/SKILL.md`；一页入门：`doc/code-database/DEVELOPER-GUIDE.md`。
 > **实现进展（2026-11-30）**：P0–P2（22/22）→ P3 35/35 → P4 45/45 → P5 66/66 → P6 75/75 → P7 90/90 →
 > P8 自举 B1 103/103 → P9 修复环 112/112 → P10 动作表 B3 127/127 → P11 离线同步 128/128 →
 > P12 全量回归 → P13 150/150 → P14 158/158 → P15 B4 163/163 → P16 JSON 177/177 → P17 182/182 →

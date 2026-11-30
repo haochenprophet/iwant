@@ -40,7 +40,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | `file` package session playbook (current numbers, defect taxonomy, verification) | `ai/kb/21-file-class-playbook.md` |
 | `file` package deep docs: framework, API, CLI, style, defects, literature, 300 optimizations, roadmap, ref impl, command catalog, implementation log, CLI reference, commit style | `doc/file/file-class/01…13-*.md` |
 | Loadable skill card | `ai/skills/iwant-file-class/SKILL.md` |
-| code database + multi-language code intelligence | `ai/kb/25-code-database-kb.md`; `doc/code-database/` (`01` audit, `02` schema, `code_v2.sql`, `code_v2_migrate.sql`, `03` package plan, `04` pipeline) |
+| code database + multi-language code intelligence | `ai/kb/25-code-database-kb.md`; `doc/code-database/DEVELOPER-GUIDE.md`; `doc/code-database/` (`01` audit, `02` schema, `code_v2.sql`, `code_v2_migrate.sql`, `03` package plan, `04` pipeline) |
 | self code generation (knowledge → code → verify → learn) | `ai/kb/26-selfgen-knowledge-base.md`; `doc/code-database/05-selfgen-closed-loop.md`, `06-selfgen-landing-plan.md`, `code_v3_selfgen.sql`, `prototype/selfgen.py` |
 | language/compiler/DSA/C++ capability base | `ai/kb/27-coding-mastery.md`; `doc/coding-mastery/` (01 compiler, 02 DSA, 03 C++/STL, 04 thinking, 05 assessment, 06 resource map) + `demo/trees_demo.cpp`; skill `ai/skills/iwant-coding-mastery/SKILL.md` |
 | Machine-readable data | `doc/file/file-class/data/*.json|csv` (regenerate, never hand-edit) |

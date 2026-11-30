@@ -8,6 +8,7 @@
 
 | 文档 | 内容 | 面向 |
 | --- | --- | --- |
+| [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md) | **开发者手册**：快速开始、架构、17 条命令表、知识格式、扩展配方、测试门禁、坑位清单、阶段索引、路线图 | 第一次接触代码 |
 | [01-audit-and-vision.md](01-audit-and-vision.md) | **现状审计**：`code.sql` 7 表逐表解读、`src/code` 136 文件/66 空类/4 动作、`my_sql`/`stock_db` 范式、目标架构 | 先看 |
 | [02-database-design.md](02-database-design.md) | **数据库设计 v2**：33 张表（语言/词法/语法/AST/语义/IR/转换/模板/验证/调试）、ER、关键查询、迁移、索引与治理 | DBA/后端 |
 | [code_v2.sql](code_v2.sql) | **可执行 DDL**：MySQL 8.0，建库建表 + 16 语言种子 + 词法/IR 种子 | 直接执行 |
