@@ -262,7 +262,7 @@ $actFile = Join-Path $here 'actions.kdb'
 $actDir = Join-Path $env:TEMP ('actiongen_' + [guid]::NewGuid().ToString('N').Substring(0,6))
 $r = Run @('actiongen', $actFile, $actDir)
 Check 'actiongen exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
-Check 'actiongen 18 actions' ($r.Out -match 'actiongen_actions=18') $r.Out
+Check 'actiongen 19 actions' ($r.Out -match 'actiongen_actions=19') $r.Out
 Check 'actiongen generated=3' ($r.Out -match 'generated=3') $r.Out
 Check 'actiongen compiled ok' ($r.Out -match 'actiongen_compiled=ok') $r.Out
 $actH = Join-Path $actDir 'code_action_gen.h'
@@ -915,6 +915,25 @@ Remove-Item Env:CODE_LANG_PROFILE -ErrorAction SilentlyContinue
 Remove-Item $customSrc, $customProf -Force -ErrorAction SilentlyContinue
 & python (Join-Path $repoRoot 'ai\code-package\tools\lang_profile_check.py') 2>&1 | Out-Null
 Check 'lang profile check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+$r = Run @('tree_find', $treeCpp, $kdb, 'Function', 'add')
+Check 'tree find function' ($r.Code -eq 0 -and $r.Out -match 'tree_find=ok matches=1') "$($r.Code) $($r.Out)"
+Check 'tree find path' ($r.Out -match 'Class Demo/Function add') $r.Out
+$r = Run @('tree_find', $treeCpp, $kdb, 'Function', 'zzz')
+Check 'tree find missing' ($r.Code -ne 0 -and $r.Out -match 'tree_find=none') "$($r.Code) $($r.Out)"
+$treeJson2 = Join-Path $env:TEMP ('tree2_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$countFile = Join-Path $env:TEMP ('tree2_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.txt')
+$r = Run @('tree', $treeCpp, $kdb, 'cpp', $treeJson2)
+& python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); assert d.get('schema')=='code_tree/1'; assert any(n.get('path')=='Module module/Class Demo/Function add' for n in d['nodes']); open(sys.argv[2],'w').write(str(len(d['nodes'])))" $treeJson2 $countFile 2>&1 | Out-Null
+Check 'tree json schema path' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+$nodeCount = [int](Get-Content $countFile)
+$treeSql = Join-Path $env:TEMP ('tree2_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+& python (Join-Path $repoRoot 'ai\code-package\tools\tree_import.py') --json $treeJson2 --file 'samples/tree_sample.cpp' --sql $treeSql 2>&1 | Out-Null
+Check 'tree import ok' ($LASTEXITCODE -eq 0 -and (Test-Path $treeSql)) "$LASTEXITCODE"
+$treeSqlText = Get-Content $treeSql -Raw
+$rowCount = ($treeSqlText -split "`n" | Where-Object { $_ -match "^  \('" }).Count
+Check 'tree import rows' ($rowCount -eq $nodeCount) "rows=$rowCount nodes=$nodeCount"
+Check 'tree import content' ($treeSqlText -match "'Function','add'" -and $treeSqlText -match "'Class','Demo'") 'content'
+Remove-Item $treeJson2, $treeSql, $countFile -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

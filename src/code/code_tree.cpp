@@ -734,6 +734,28 @@ int Ccode_tree::find_all(const char *kind, std::vector<int> &out)
 	return this->find(kind, nullptr, out);
 }
 
+std::string Ccode_tree::path_of(int index)
+{
+	std::vector<int> chain;
+	std::string path;
+	int cur = index;
+	size_t i;
+
+	while (cur >= 0 && cur < (int)this->items.size())
+	{
+		chain.push_back(cur);
+		cur = this->items[(size_t)cur].parent;
+	}
+	for (i = chain.size(); i > 0; --i)
+	{
+		CodeTreeItem &item = this->items[(size_t)chain[i - 1]];
+		if (!path.empty()) path += "/";
+		path += item.kind;
+		if (!item.name.empty()) { path += " "; path += item.name; }
+	}
+	return path;
+}
+
 void Ccode_tree::traverse(std::vector<int> &order)
 {
 	std::vector<int> stack;
@@ -825,7 +847,7 @@ static void json_escape(std::string &out, const std::string &in)
 
 std::string Ccode_tree::to_json()
 {
-	std::string out = "{\"language\":\"";
+	std::string out = "{\"schema\":\"code_tree/1\",\"language\":\"";
 	std::string tmp;
 	size_t i;
 
@@ -840,6 +862,7 @@ std::string Ccode_tree::to_json()
 		out += ",\"name\":\""; json_escape(out, item.name); out += "\"";
 		out += ",\"type\":\""; json_escape(out, item.type); out += "\"";
 		out += ",\"value\":\""; json_escape(out, item.value); out += "\"";
+		out += ",\"path\":\""; json_escape(out, this->path_of((int)i)); out += "\"";
 		out += ",\"line\":" + std::to_string((long long)item.line);
 		out += ",\"col\":" + std::to_string((long long)item.col);
 		out += ",\"depth\":" + std::to_string((long long)item.depth);
