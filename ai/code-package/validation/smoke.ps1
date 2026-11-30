@@ -1,4 +1,4 @@
-# smoke.ps1 — src/code 智能动作（lang/tokenize/parse）行为回归
+﻿# smoke.ps1 — src/code 智能动作（lang/tokenize/parse）行为回归
 $ErrorActionPreference = 'Continue'
 $exe = (Resolve-Path (Join-Path $PSScriptRoot 'code_cli.exe')).Path
 $here = $PSScriptRoot
@@ -1358,6 +1358,46 @@ $r = Run @('vcs', 'checkout', 'dev')
 Check 'vcs checkout dirty reject' ($r.Code -ne 0 -and $r.Out -match 'local changes would be overwritten') "$($r.Code) $($r.Out)"
 Pop-Location
 Remove-Item $vcsRepo4 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
+
+$vcsRepo5 = Join-Path $env:TEMP ('vcsrepo5_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo5 | Out-Null
+Push-Location $vcsRepo5
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'base' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'base')
+$r = Run @('vcs', 'branch', 'feature'); $r = Run @('vcs', 'checkout', 'feature')
+Set-Content -Path 'f.txt' -Value 'feature' -NoNewline
+$r = Run @('vcs', 'add', 'f.txt'); $r = Run @('vcs', 'commit', '-m', 'feature work')
+$r = Run @('vcs', 'checkout', 'master')
+Set-Content -Path 'm.txt' -Value 'master' -NoNewline
+$r = Run @('vcs', 'add', 'm.txt'); $r = Run @('vcs', 'commit', '-m', 'master work')
+$r = Run @('vcs', 'merge', 'feature')
+Check 'vcs merge three-way' ($r.Code -eq 0 -and $r.Out -match 'vcs_merge=ok type=merge .*commit=[0-9a-f]{64}') $r.Out
+$r = Run @('vcs', 'log')
+Check 'vcs merge parents' ($r.Code -eq 0 -and $r.Out -match 'vcs_log=ok commits=3' -and $r.Out -match 'parents=2') $r.Out
+$r = Run @('vcs', 'merge', 'feature')
+Check 'vcs merge up-to-date' ($r.Code -eq 0 -and $r.Out -match 'vcs_merge=ok type=up-to-date') $r.Out
+$r = Run @('vcs', 'branch', 'ff'); $r = Run @('vcs', 'checkout', 'ff')
+Set-Content -Path 'g.txt' -Value 'ff' -NoNewline
+$r = Run @('vcs', 'add', 'g.txt'); $r = Run @('vcs', 'commit', '-m', 'ff work')
+$r = Run @('vcs', 'checkout', 'master')
+$r = Run @('vcs', 'merge', 'ff')
+Check 'vcs merge fast-forward' ($r.Code -eq 0 -and $r.Out -match 'vcs_merge=ok type=fast-forward .*files=') $r.Out
+$r = Run @('vcs', 'branch', 'conf'); $r = Run @('vcs', 'checkout', 'conf')
+Set-Content -Path 'a.txt' -Value 'conflict-side' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'conf side')
+$r = Run @('vcs', 'checkout', 'master')
+Set-Content -Path 'a.txt' -Value 'master-side' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'master side')
+$r = Run @('vcs', 'merge', 'conf')
+Check 'vcs merge conflict' ($r.Code -ne 0 -and $r.Out -match 'vcs_merge_conflict a.txt' -and $r.Out -match 'vcs_merge=failed conflicts=1') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'status', '--porcelain')
+Check 'vcs merge clean state' ($r.Code -eq 0 -and $r.Out -match 'vcs_status=ok staged=0 unstaged=0 untracked=0') $r.Out
+Pop-Location
+Remove-Item $vcsRepo5 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
 Write-Host ''

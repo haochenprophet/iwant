@@ -42,9 +42,17 @@ namespace n_code_vcs {
 	//commit), checkout <branch|commit> (materialize the commit tree into the work tree,
 	//rewrite .code/index and atomically switch HEAD; refused when tracked files have
 	//uncommitted changes). Legacy status output (summary + ??/M lines) stays byte-identical.
-	//Not implemented: packfiles, merge, index v2/stat cache, executable-bit modes (always
+	//Round 5 scope: merge <branch|oid> [--ff-only] [--no-ff] [-m <msg>]
+	//(target already reachable from HEAD => up-to-date; HEAD reachable from target =>
+	//fast-forward through the checkout kernel without a commit; otherwise a three-way
+	//content merge against the merge base found on the first-parent chain of HEAD; clean
+	//=> tree + two-parent commit (parents ours,theirs) + atomic ref update + work tree/
+	//index materialize + reflog; conflict => no commit/ref write, work tree and index keep
+	//ours and no conflict markers are written, exit 1).
+	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
 	//100644), zlib object storage, .git interoperability, index-side deletions written by a
-	//CLI command (rm), branch delete/rename, tag delete, remote refs, packed-refs, fsck.
+	//CLI command (rm), branch delete/rename, tag delete, remote refs, packed-refs, fsck,
+	//rename detection and conflict stage 1/2/3 entries in the index.
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -72,6 +80,7 @@ namespace n_code_vcs {
 		int cmd_branch(std::vector<std::string> &args);
 		int cmd_tag(std::vector<std::string> &args);
 		int cmd_checkout(std::vector<std::string> &args);
+		int cmd_merge(std::vector<std::string> &args);
 		int cmd_help();
 	public://repository and ref helpers
 		bool find_repo();//search cwd and its parents for a .code directory
@@ -121,6 +130,28 @@ namespace n_code_vcs {
 			std::string &branch, bool &detached);
 		int checkout_dirty(const std::map<std::string, std::string> &target_files, bool &dirty);
 		int write_worktree_file(const std::string &full, const std::vector<unsigned char> &payload);
+	public://merge helpers (P110)
+		int read_commit_files(const std::string &commit_oid,
+			std::map<std::string, std::string> &files);//commit tree flattened to rel path -> blob
+		int collect_ancestors(const std::string &commit_oid,
+			std::map<std::string, char> &ancestors);//reachable commits, self included
+		int find_merge_base(const std::string &ours,
+			const std::map<std::string, char> &theirs_ancestors, std::string &base);//first-parent chain
+		int merge_file_content(const std::string &base_oid, bool base_present,
+			const std::string &ours_oid, bool ours_present,
+			const std::string &theirs_oid, bool theirs_present,
+			std::string &result_oid, bool &result_present, bool &conflict);
+		int merge_files(const std::map<std::string, std::string> &base_files,
+			const std::map<std::string, std::string> &ours_files,
+			const std::map<std::string, std::string> &theirs_files,
+			std::map<std::string, std::string> &result_files,
+			std::vector<std::string> &conflicts);
+		int build_files_tree(const std::map<std::string, std::string> &files,
+			code_vcs_tree_node &root, size_t &count);//flat path -> blob => nested tree nodes
+		int write_files_tree(const std::map<std::string, std::string> &files,
+			std::string &oid, size_t &count);//write the tree objects of an arbitrary file map
+		int materialize_files(const std::map<std::string, std::string> &old_files,
+			const std::map<std::string, std::string> &target_files);//work tree + .code/index
 	public://commit helpers
 		int read_ident(const std::string &author_arg, const std::string &date_arg,
 			code_vcs_ident &ident);

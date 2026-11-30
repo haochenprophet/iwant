@@ -36,6 +36,11 @@
 	"0000000000000000" "0000000000000000" "0000000000000000" "0000000000000000"//64 hex zeros
 #define CODE_VCS_COMMIT_USAGE \
 	"usage: commit -m <message> [--author <name <email>>] [--date \"<unix> <tz>\"] [-a]"
+#define CODE_VCS_MERGE_USAGE \
+	"usage: merge <branch-or-oid> [--ff-only] [--no-ff] [-m <message>]"
+#define CODE_VCS_MERGE_MAX_LINES 20000//line cap of one three-way merge side
+#define CODE_VCS_MERGE_MAX_CELLS 4000000//LCS table cap (base lines * side lines)
+#define CODE_VCS_MERGE_MAX_WALK 1000000//ancestor walk visit cap
 
 #if WINDOWS_OS
 static const char code_vcs_sep = '\\';
@@ -737,6 +742,29 @@ static bool code_vcs_is_checkout_skipped_path(const std::string &path)
 	return code_vcs_is_repo_internal_path(path) || !code_vcs_is_safe_worktree_path(path);
 }
 
+//prepare a flattened tree file map for materialization: never write .code internals and
+//refuse a tree name that would escape the work tree (e.g. '\\' smuggled into a name)
+static int code_vcs_filter_tree_files(std::map<std::string, std::string> &files)
+{
+	std::map<std::string, std::string>::iterator it = files.begin();
+
+	while (it != files.end())
+	{
+		if (code_vcs_is_repo_internal_path(it->first))
+		{
+			files.erase(it++);//the work tree materialization never writes .code
+			continue;
+		}
+		if (!code_vcs_is_safe_worktree_path(it->first))
+		{
+			code_vcs_error("invalid tree path: " + it->first);
+			return 1;
+		}
+		++it;
+	}
+	return 0;
+}
+
 //split raw payload bytes into lines (a trailing '\n' does not create an empty last line)
 static void code_vcs_split_lines(const std::vector<unsigned char> &data, std::vector<std::string> &lines)
 {
@@ -766,6 +794,276 @@ static bool code_vcs_payload_binary(const std::vector<unsigned char> &data)
 		if (data[i] == 0) return true;
 	}
 	return false;
+}
+
+//one text side split into lines; newline records whether the payload ends with '\n'
+struct code_vcs_text_lines
+{
+	std::vector<std::string> lines;
+	bool newline;
+};
+
+//split payload bytes into lines: a trailing '\n' terminates the last line instead of
+//starting an empty one, and an empty payload has no line at all
+static void code_vcs_split_text_lines(const std::vector<unsigned char> &data,
+	code_vcs_text_lines &text)
+{
+	size_t start = 0;
+	size_t i;
+
+	text.lines.clear();
+	text.newline = !data.empty() && data[data.size() - 1] == '\n';
+	for (i = 0; i < data.size(); ++i)
+	{
+		if (data[i] == '\n')
+		{
+			text.lines.push_back(std::string((const char *)&data[start], i - start));
+			start = i + 1;
+		}
+	}
+	if (start < data.size())
+	{
+		text.lines.push_back(std::string((const char *)&data[start], data.size() - start));
+	}
+}
+
+//longest common subsequence from base to one side: match[i] is the side index of the
+//line matched to base line i, -1 when that base line was removed. 0 on success, 1 when
+//the table would exceed the merge caps (the caller then falls back to prefix/suffix).
+static int code_vcs_lcs_match(const std::vector<std::string> &base,
+	const std::vector<std::string> &side, std::vector<int> &match)
+{
+	size_t n = base.size();
+	size_t m = side.size();
+	std::vector<unsigned short> table;
+	size_t i;
+	size_t j;
+
+	match.assign(n, -1);
+	if (n == 0 || m == 0) return 0;
+	if (n > CODE_VCS_MERGE_MAX_LINES || m > CODE_VCS_MERGE_MAX_LINES) return 1;
+	if (n > CODE_VCS_MERGE_MAX_CELLS / m) return 1;
+	table.assign((n + 1) * (m + 1), 0);
+	for (i = n; i > 0; --i)
+	{
+		size_t bi = i - 1;
+		for (j = m; j > 0; --j)
+		{
+			size_t sj = j - 1;
+			unsigned short value;
+
+			if (base[bi] == side[sj])
+			{
+				value = (unsigned short)(table[(bi + 1) * (m + 1) + (sj + 1)] + 1);
+			}
+			else
+			{
+				unsigned short down = table[(bi + 1) * (m + 1) + sj];
+				unsigned short right = table[bi * (m + 1) + (sj + 1)];
+				value = down >= right ? down : right;
+			}
+			table[bi * (m + 1) + sj] = value;
+		}
+	}
+	i = 0;
+	j = 0;
+	while (i < n && j < m)
+	{
+		if (base[i] == side[j] && table[i * (m + 1) + j] == table[(i + 1) * (m + 1) + (j + 1)] + 1)
+		{
+			match[i] = (int)j;
+			++i;
+			++j;
+		}
+		else if (table[(i + 1) * (m + 1) + j] >= table[i * (m + 1) + (j + 1)])
+		{
+			++i;
+		}
+		else
+		{
+			++j;
+		}
+	}
+	return 0;
+}
+
+//fallback for oversized files: only a common prefix and suffix are matched, so any
+//interior base line stays unmatched and both interior edits are compared as one segment
+static void code_vcs_prefix_suffix_match(const std::vector<std::string> &base,
+	const std::vector<std::string> &side, std::vector<int> &match)
+{
+	size_t n = base.size();
+	size_t m = side.size();
+	size_t prefix = 0;
+	size_t suffix = 0;
+	size_t k;
+
+	match.assign(n, -1);
+	while (prefix < n && prefix < m && base[prefix] == side[prefix]) ++prefix;
+	while (suffix < n - prefix && suffix < m - prefix &&
+		base[n - 1 - suffix] == side[m - 1 - suffix]) ++suffix;
+	for (k = 0; k < prefix; ++k) match[k] = (int)k;
+	for (k = 0; k < suffix; ++k) match[n - 1 - k] = (int)(m - 1 - k);
+}
+
+//append one resolved line segment to the merged line list
+static void code_vcs_append_segment(const std::vector<std::string> &segment,
+	std::vector<std::string> &out)
+{
+	out.insert(out.end(), segment.begin(), segment.end());
+}
+
+//resolve one gap between two anchors of the three-way line merge; false means conflict
+static bool code_vcs_merge_segment(const std::vector<std::string> &base_segment,
+	const std::vector<std::string> &ours_segment, const std::vector<std::string> &theirs_segment,
+	std::vector<std::string> &out)
+{
+	if (ours_segment == theirs_segment)
+	{
+		code_vcs_append_segment(ours_segment, out);
+		return true;
+	}
+	if (ours_segment == base_segment)
+	{
+		code_vcs_append_segment(theirs_segment, out);
+		return true;
+	}
+	if (theirs_segment == base_segment)
+	{
+		code_vcs_append_segment(ours_segment, out);
+		return true;
+	}
+	return false;
+}
+
+//three-way line merge of three blob payloads: 0 merged into out, 1 conflict (out empty),
+//-1 merged result larger than the object limit. A side with a NUL byte is binary and
+//never line-merged, so two different binary blobs stay a conflict; the trailing-newline
+//convention of the file is merged like any other changed value.
+static int code_vcs_merge3(const std::vector<unsigned char> &base,
+	const std::vector<unsigned char> &ours, const std::vector<unsigned char> &theirs,
+	std::vector<unsigned char> &out)
+{
+	code_vcs_text_lines base_text;
+	code_vcs_text_lines ours_text;
+	code_vcs_text_lines theirs_text;
+	std::vector<int> base_ours;
+	std::vector<int> base_theirs;
+	std::vector<std::string> merged;
+	bool newline = false;
+	bool clean = true;
+	size_t bi = 0;
+	size_t oi = 0;
+	size_t ti = 0;
+	size_t anchor;
+	size_t k;
+	std::string text;
+
+	out.clear();
+	if (code_vcs_payload_binary(base) || code_vcs_payload_binary(ours) ||
+		code_vcs_payload_binary(theirs))
+	{
+		return 1;
+	}
+	if (base.size() > CODE_VCS_MAX_FILE || ours.size() > CODE_VCS_MAX_FILE ||
+		theirs.size() > CODE_VCS_MAX_FILE)
+	{
+		return 1;
+	}
+	code_vcs_split_text_lines(base, base_text);
+	code_vcs_split_text_lines(ours, ours_text);
+	code_vcs_split_text_lines(theirs, theirs_text);
+	if (code_vcs_lcs_match(base_text.lines, ours_text.lines, base_ours) != 0)
+	{
+		code_vcs_prefix_suffix_match(base_text.lines, ours_text.lines, base_ours);
+	}
+	if (code_vcs_lcs_match(base_text.lines, theirs_text.lines, base_theirs) != 0)
+	{
+		code_vcs_prefix_suffix_match(base_text.lines, theirs_text.lines, base_theirs);
+	}
+	for (anchor = 0; anchor < base_text.lines.size(); ++anchor)
+	{
+		std::vector<std::string> base_segment;
+		std::vector<std::string> ours_segment;
+		std::vector<std::string> theirs_segment;
+
+		if (base_ours[anchor] < 0 || base_theirs[anchor] < 0) continue;//gap end, not an anchor
+		if ((size_t)base_ours[anchor] < oi || (size_t)base_theirs[anchor] < ti) continue;
+		base_segment.assign(base_text.lines.begin() + bi, base_text.lines.begin() + anchor);
+		ours_segment.assign(ours_text.lines.begin() + oi,
+			ours_text.lines.begin() + base_ours[anchor]);
+		theirs_segment.assign(theirs_text.lines.begin() + ti,
+			theirs_text.lines.begin() + base_theirs[anchor]);
+		if (!code_vcs_merge_segment(base_segment, ours_segment, theirs_segment, merged))
+		{
+			clean = false;
+			break;
+		}
+		merged.push_back(base_text.lines[anchor]);
+		bi = anchor + 1;
+		oi = (size_t)base_ours[anchor] + 1;
+		ti = (size_t)base_theirs[anchor] + 1;
+	}
+	if (clean)
+	{
+		std::vector<std::string> base_segment;
+		std::vector<std::string> ours_segment;
+		std::vector<std::string> theirs_segment;
+
+		base_segment.assign(base_text.lines.begin() + bi, base_text.lines.end());
+		ours_segment.assign(ours_text.lines.begin() + oi, ours_text.lines.end());
+		theirs_segment.assign(theirs_text.lines.begin() + ti, theirs_text.lines.end());
+		if (!code_vcs_merge_segment(base_segment, ours_segment, theirs_segment, merged))
+		{
+			clean = false;
+		}
+	}
+	if (!clean)
+	{
+		out.clear();
+		return 1;
+	}
+	if (ours_text.newline == theirs_text.newline) newline = ours_text.newline;
+	else if (ours_text.newline == base_text.newline) newline = theirs_text.newline;
+	else if (theirs_text.newline == base_text.newline) newline = ours_text.newline;
+	else
+	{
+		out.clear();
+		return 1;
+	}
+	//reassemble: lines separated by '\n' plus the trailing newline when one is kept
+	for (k = 0; k < merged.size(); ++k)
+	{
+		if (k > 0) text += '\n';
+		text += merged[k];
+	}
+	if (newline) text += '\n';
+	if (text.size() > CODE_VCS_MAX_FILE)
+	{
+		out.clear();
+		return -1;
+	}
+	out.assign(text.begin(), text.end());
+	return 0;
+}
+
+//git-like default merge message when -m is omitted: branch name or commit oid
+static std::string code_vcs_merge_message(const std::string &target, const std::string &oid)
+{
+	const char *prefix = "refs/heads/";
+	size_t len = strlen(prefix);
+	size_t slash;
+
+	if (target.size() > len && target.compare(0, len, prefix) == 0)
+	{
+		return "Merge branch '" + target.substr(len) + "'";
+	}
+	slash = target.find('/');
+	if (!code_vcs_is_sha(target) && slash == std::string::npos)
+	{
+		return "Merge branch '" + target + "'";
+	}
+	return "Merge commit '" + oid + "'";
 }
 
 //emit one simplified unified diff: '--- a/<path>', '+++ b/<path>', one '@@' hunk header,
@@ -1035,6 +1333,7 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "branch") ret = this->cmd_branch(args);
 		else if (cmd == "tag") ret = this->cmd_tag(args);
 		else if (cmd == "checkout") ret = this->cmd_checkout(args);
+		else if (cmd == "merge") ret = this->cmd_merge(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
 		else
 		{
@@ -1066,6 +1365,7 @@ int Ccode_vcs::cmd_help()
 	printf("  branch [<name> [<rev>]] list branches, or create refs/heads/<name> at <rev> (default HEAD)\n");
 	printf("  tag [<name> [<rev>]] [-m <msg>]  list tags, or create a lightweight/annotated tag\n");
 	printf("  checkout <branch|commit> switch branch or detach HEAD, overwrite the work tree\n");
+	printf("  merge <branch|oid> [--ff-only] [--no-ff] [-m <msg>]  fast-forward or three-way merge\n");
 	printf("  help                    print this help\n");
 	return 0;
 }
@@ -2285,16 +2585,16 @@ int Ccode_vcs::cmd_add(std::vector<std::string> &args)
 	return 0;
 }
 
-int Ccode_vcs::build_index_tree(code_vcs_tree_node &root, size_t &files)
+//flat path -> blob map (index or a merged tree) into the nested in-memory tree
+int Ccode_vcs::build_files_tree(const std::map<std::string, std::string> &files,
+	code_vcs_tree_node &root, size_t &count)
 {
-	std::map<std::string, std::string> index;
 	std::map<std::string, std::string>::const_iterator it;
 
 	root.files.clear();
 	root.dirs.clear();
-	files = 0;
-	if (this->load_index(index) != 0) return 1;
-	for (it = index.begin(); it != index.end(); ++it)
+	count = 0;
+	for (it = files.begin(); it != files.end(); ++it)
 	{
 		std::vector<std::string> parts;
 		code_vcs_tree_node *node = &root;
@@ -2320,9 +2620,18 @@ int Ccode_vcs::build_index_tree(code_vcs_tree_node &root, size_t &files)
 			return 1;
 		}
 		node->files[parts[parts.size() - 1]] = it->second;
-		++files;
+		++count;
 	}
 	return 0;
+}
+
+int Ccode_vcs::build_index_tree(code_vcs_tree_node &root, size_t &files)
+{
+	std::map<std::string, std::string> index;
+
+	files = 0;
+	if (this->load_index(index) != 0) return 1;
+	return this->build_files_tree(index, root, files);
 }
 
 int Ccode_vcs::write_tree_node(code_vcs_tree_node &node, size_t &trees, std::string &oid)
@@ -2382,6 +2691,20 @@ int Ccode_vcs::write_index_tree(std::string &oid, size_t &files)
 
 	files = 0;
 	if (this->build_index_tree(root, files) != 0) return 1;
+	return this->write_tree_node(root, trees, oid);
+}
+
+//write the tree objects of an arbitrary flat file map (used by merge, which never
+//touches .code/index before the merge is known to be clean)
+int Ccode_vcs::write_files_tree(const std::map<std::string, std::string> &files,
+	std::string &oid, size_t &count)
+{
+	code_vcs_tree_node root;
+	size_t trees = 0;
+
+	oid.clear();
+	count = 0;
+	if (this->build_files_tree(files, root, count) != 0) return 1;
 	return this->write_tree_node(root, trees, oid);
 }
 
@@ -3615,6 +3938,39 @@ int Ccode_vcs::write_worktree_file(const std::string &full, const std::vector<un
 	return 0;
 }
 
+//materialize one flattened tree into the work tree (.code is never written), delete the
+//tracked files that left the tree and rewrite .code/index; the caller updates HEAD/ref
+//afterwards so a failed materialization leaves the old ref in place
+int Ccode_vcs::materialize_files(const std::map<std::string, std::string> &old_files,
+	const std::map<std::string, std::string> &target_files)
+{
+	std::map<std::string, std::string>::const_iterator it;
+
+	for (it = target_files.begin(); it != target_files.end(); ++it)
+	{
+		std::vector<unsigned char> blob;
+		std::string full = code_vcs_native_path(this->repo_root, it->first);
+
+		if (this->read_blob_payload(it->second, blob) != 0) return 1;
+		if (this->write_worktree_file(full, blob) != 0) return 1;
+	}
+	for (it = old_files.begin(); it != old_files.end(); ++it)
+	{
+		std::string full;
+
+		if (target_files.find(it->first) != target_files.end()) continue;
+		if (code_vcs_is_checkout_skipped_path(it->first)) continue;
+		full = code_vcs_native_path(this->repo_root, it->first);
+		if (!code_vcs_file_exists(full)) continue;
+		if (remove(full.c_str()) != 0)
+		{
+			code_vcs_error("can not remove work tree file: " + it->first);
+			return 1;
+		}
+	}
+	return this->save_index(target_files);
+}
+
 //vcs checkout <branch|commit>: expand the target commit tree into the work tree (never .code),
 //rewrite .code/index from that tree and switch HEAD atomically; local changes are refused
 int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
@@ -3627,7 +3983,6 @@ int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
 	code_vcs_commit commit;
 	std::map<std::string, std::string> target_files;
 	std::map<std::string, std::string> old_files;
-	std::map<std::string, std::string>::const_iterator it;
 	bool detached = false;
 	bool dirty = false;
 
@@ -3651,24 +4006,7 @@ int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
 	}
 	if (this->parse_commit(oid, payload, commit) != 0) return 1;
 	if (this->flatten_tree(commit.tree, "", target_files, 0) != 0) return 1;
-	{
-		std::map<std::string, std::string>::iterator tit = target_files.begin();
-
-		while (tit != target_files.end())
-		{
-			if (code_vcs_is_repo_internal_path(tit->first))
-			{
-				target_files.erase(tit++);//the work tree checkout never writes .code
-				continue;
-			}
-			if (!code_vcs_is_safe_worktree_path(tit->first))
-			{
-				code_vcs_error("invalid tree path: " + tit->first);
-				return 1;
-			}
-			++tit;
-		}
-	}
+	if (code_vcs_filter_tree_files(target_files) != 0) return 1;
 	if (this->checkout_dirty(target_files, dirty) != 0) return 1;
 	if (dirty)
 	{
@@ -3676,29 +4014,7 @@ int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
 		return 1;
 	}
 	if (this->head_tree_files(old_files) != 0) return 1;
-	for (it = target_files.begin(); it != target_files.end(); ++it)
-	{
-		std::vector<unsigned char> blob;
-		std::string full = code_vcs_native_path(this->repo_root, it->first);
-
-		if (this->read_blob_payload(it->second, blob) != 0) return 1;
-		if (this->write_worktree_file(full, blob) != 0) return 1;
-	}
-	for (it = old_files.begin(); it != old_files.end(); ++it)
-	{
-		std::string full;
-
-		if (target_files.find(it->first) != target_files.end()) continue;
-		if (code_vcs_is_checkout_skipped_path(it->first)) continue;
-		full = code_vcs_native_path(this->repo_root, it->first);
-		if (!code_vcs_file_exists(full)) continue;
-		if (remove(full.c_str()) != 0)
-		{
-			code_vcs_error("can not remove work tree file: " + it->first);
-			return 1;
-		}
-	}
-	if (this->save_index(target_files) != 0) return 1;
+	if (this->materialize_files(old_files, target_files) != 0) return 1;
 	if (detached)
 	{
 		if (this->write_head_atomic(oid + "\n") != 0) return 1;
@@ -3709,6 +4025,438 @@ int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
 	}
 	printf("vcs_checkout=ok target=%s mode=%s files=%llu\n", target.c_str(),
 		detached ? "detached" : "branch", (unsigned long long)target_files.size());
+	return 0;
+}
+
+//read one commit object and flatten its tree into rel path -> blob oid
+int Ccode_vcs::read_commit_files(const std::string &commit_oid,
+	std::map<std::string, std::string> &files)
+{
+	std::string type;
+	std::vector<unsigned char> payload;
+	code_vcs_commit commit;
+
+	files.clear();
+	if (this->read_object_any(commit_oid, type, payload) != 0) return 1;
+	if (type != "commit")
+	{
+		code_vcs_error("not a commit: " + commit_oid);
+		return 1;
+	}
+	if (this->parse_commit(commit_oid, payload, commit) != 0) return 1;
+	return this->flatten_tree(commit.tree, "", files, 0);
+}
+
+//collect every commit reachable from commit_oid (BFS over all parents, self included)
+int Ccode_vcs::collect_ancestors(const std::string &commit_oid,
+	std::map<std::string, char> &ancestors)
+{
+	std::vector<std::string> queue;
+	size_t head = 0;
+
+	ancestors.clear();
+	if (!code_vcs_is_sha(commit_oid))
+	{
+		code_vcs_error("invalid commit object name: " + commit_oid);
+		return 1;
+	}
+	ancestors[commit_oid] = 1;
+	queue.push_back(commit_oid);
+	while (head < queue.size())
+	{
+		std::string current = queue[head++];
+		std::string type;
+		std::vector<unsigned char> payload;
+		code_vcs_commit commit;
+		size_t i;
+
+		if (queue.size() > CODE_VCS_MERGE_MAX_WALK)
+		{
+			code_vcs_error("commit history too large to merge");
+			return 1;
+		}
+		if (this->read_object_any(current, type, payload) != 0) return 1;
+		if (type != "commit")
+		{
+			code_vcs_error("not a commit object: " + current);
+			return 1;
+		}
+		if (this->parse_commit(current, payload, commit) != 0) return 1;
+		for (i = 0; i < commit.parents.size(); ++i)
+		{
+			if (ancestors.find(commit.parents[i]) != ancestors.end()) continue;
+			ancestors[commit.parents[i]] = 1;
+			queue.push_back(commit.parents[i]);
+		}
+	}
+	return 0;
+}
+
+//nearest common ancestor along the first-parent chain of ours: the first chain commit
+//that is reachable from theirs. A chain walk yields one base, so the multiple-base case
+//of criss-cross merges is not resolved here; unrelated histories return an empty base.
+int Ccode_vcs::find_merge_base(const std::string &ours,
+	const std::map<std::string, char> &theirs_ancestors, std::string &base)
+{
+	std::string current = ours;
+	std::map<std::string, char> seen;
+	int depth = 0;
+
+	base.clear();
+	while (!current.empty())
+	{
+		std::string type;
+		std::vector<unsigned char> payload;
+		code_vcs_commit commit;
+
+		if (seen.find(current) != seen.end())
+		{
+			code_vcs_error("commit cycle detected at: " + current);
+			return 1;
+		}
+		seen[current] = 1;
+		if (theirs_ancestors.find(current) != theirs_ancestors.end())
+		{
+			base = current;
+			return 0;
+		}
+		if (++depth > CODE_VCS_MERGE_MAX_WALK)
+		{
+			code_vcs_error("commit history too large to merge");
+			return 1;
+		}
+		if (this->read_object_any(current, type, payload) != 0) return 1;
+		if (type != "commit")
+		{
+			code_vcs_error("not a commit object: " + current);
+			return 1;
+		}
+		if (this->parse_commit(current, payload, commit) != 0) return 1;
+		if (commit.parents.empty()) break;
+		current = commit.parents[0];
+	}
+	return 0;//empty base: the two histories are unrelated
+}
+
+//resolve one path of the three-way merge: file-level fast paths first, then a line merge
+//of the three blob payloads; conflict is set (and no new blob written) when both sides
+//changed the path differently. Returns 0 resolved/conflict, 1 fatal error.
+int Ccode_vcs::merge_file_content(const std::string &base_oid, bool base_present,
+	const std::string &ours_oid, bool ours_present,
+	const std::string &theirs_oid, bool theirs_present,
+	std::string &result_oid, bool &result_present, bool &conflict)
+{
+	std::string base = code_vcs_lower(base_oid);
+	std::string ours = code_vcs_lower(ours_oid);
+	std::string theirs = code_vcs_lower(theirs_oid);
+
+	result_oid.clear();
+	result_present = false;
+	conflict = false;
+	if (!base_present)
+	{
+		//added on one or both sides; equal content is a clean add of that content
+		if (!ours_present)
+		{
+			result_present = theirs_present;
+			result_oid = theirs;
+			return 0;
+		}
+		if (!theirs_present)
+		{
+			result_present = true;
+			result_oid = ours;
+			return 0;
+		}
+		if (ours == theirs)
+		{
+			result_present = true;
+			result_oid = ours;
+			return 0;
+		}
+		conflict = true;//both added with different content: no base to merge against
+		return 0;
+	}
+	if (!ours_present && !theirs_present) return 0;//both deleted the path
+	if (!ours_present)
+	{
+		if (base == theirs) return 0;//only ours deleted: keep the deletion
+		conflict = true;//delete/modify conflict
+		return 0;
+	}
+	if (!theirs_present)
+	{
+		if (base == ours) return 0;//only theirs deleted: keep the deletion
+		conflict = true;//delete/modify conflict
+		return 0;
+	}
+	if (ours == theirs)
+	{
+		result_present = true;
+		result_oid = ours;
+		return 0;
+	}
+	if (base == ours)
+	{
+		result_present = true;
+		result_oid = theirs;
+		return 0;
+	}
+	if (base == theirs)
+	{
+		result_present = true;
+		result_oid = ours;
+		return 0;
+	}
+	{
+		std::vector<unsigned char> base_payload;
+		std::vector<unsigned char> ours_payload;
+		std::vector<unsigned char> theirs_payload;
+		std::vector<unsigned char> merged;
+		int ret;
+
+		if (this->read_blob_payload(base, base_payload) != 0) return 1;
+		if (this->read_blob_payload(ours, ours_payload) != 0) return 1;
+		if (this->read_blob_payload(theirs, theirs_payload) != 0) return 1;
+		ret = code_vcs_merge3(base_payload, ours_payload, theirs_payload, merged);
+		if (ret < 0)
+		{
+			code_vcs_error("merged file too large (max 64 MiB)");
+			return 1;
+		}
+		if (ret == 1)
+		{
+			conflict = true;
+			return 0;
+		}
+		if (this->write_object("blob", merged, result_oid) != 0) return 1;
+		result_present = true;
+		return 0;
+	}
+}
+
+//three-way merge of two flattened commit trees against their base; result_files holds
+//the clean resolution and conflicts the paths either side changed differently
+int Ccode_vcs::merge_files(const std::map<std::string, std::string> &base_files,
+	const std::map<std::string, std::string> &ours_files,
+	const std::map<std::string, std::string> &theirs_files,
+	std::map<std::string, std::string> &result_files,
+	std::vector<std::string> &conflicts)
+{
+	std::map<std::string, char> paths;
+	std::map<std::string, char>::const_iterator pit;
+	std::map<std::string, std::string>::const_iterator it;
+
+	result_files.clear();
+	conflicts.clear();
+	for (it = base_files.begin(); it != base_files.end(); ++it) paths[it->first] = 1;
+	for (it = ours_files.begin(); it != ours_files.end(); ++it) paths[it->first] = 1;
+	for (it = theirs_files.begin(); it != theirs_files.end(); ++it) paths[it->first] = 1;
+	for (pit = paths.begin(); pit != paths.end(); ++pit)
+	{
+		const std::string &path = pit->first;
+		std::map<std::string, std::string>::const_iterator bit = base_files.find(path);
+		std::map<std::string, std::string>::const_iterator oit = ours_files.find(path);
+		std::map<std::string, std::string>::const_iterator tit = theirs_files.find(path);
+		std::string result_oid;
+		bool result_present = false;
+		bool conflict = false;
+
+		if (this->merge_file_content(
+			bit == base_files.end() ? std::string() : bit->second, bit != base_files.end(),
+			oit == ours_files.end() ? std::string() : oit->second, oit != ours_files.end(),
+			tit == theirs_files.end() ? std::string() : tit->second, tit != theirs_files.end(),
+			result_oid, result_present, conflict) != 0)
+		{
+			return 1;
+		}
+		if (conflict)
+		{
+			conflicts.push_back(path);
+			continue;
+		}
+		if (result_present) result_files[path] = result_oid;
+	}
+	return 0;
+}
+
+//vcs merge <branch|oid> [--ff-only] [--no-ff] [-m <message>]:
+//up-to-date when the target is already reachable from HEAD; fast-forward moves the
+//current branch (or detached HEAD) over the target tree through the checkout kernel
+//without a commit; otherwise a three-way merge against the merge base writes a
+//two-parent commit (parents ours, theirs), materializes the work tree/index and moves
+//the ref. A conflict writes no commit and no ref: the work tree and .code/index keep
+//ours (no conflict markers) and the command exits 1.
+int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
+{
+	std::string target;
+	std::string message;
+	std::string target_oid;
+	std::string head_ref;
+	std::string head_sha;
+	std::string base_oid;
+	std::string commit_oid;
+	std::string tree_oid;
+	std::string ident_line;
+	std::string ref_name;
+	std::map<std::string, std::string> base_files;
+	std::map<std::string, std::string> ours_files;
+	std::map<std::string, std::string> theirs_files;
+	std::map<std::string, std::string> result_files;
+	std::map<std::string, std::string> old_files;
+	std::map<std::string, char> ours_ancestors;
+	std::map<std::string, char> theirs_ancestors;
+	std::vector<std::string> conflicts;
+	std::vector<std::string> parents;
+	std::vector<unsigned char> payload;
+	code_vcs_ident ident;
+	bool have_message = false;
+	bool ff_only = false;
+	bool no_ff = false;
+	bool target_is_ancestor;
+	bool head_is_ancestor;
+	bool fast_forward;
+	bool dirty = false;
+	size_t files = 0;
+	size_t i;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		const std::string &a = args[i];
+
+		if (a == "--ff-only") ff_only = true;
+		else if (a == "--no-ff") no_ff = true;
+		else if (a == "-m" || a == "--message")
+		{
+			if (i + 1 >= args.size())
+			{
+				code_vcs_error(CODE_VCS_MERGE_USAGE);
+				return 1;
+			}
+			message = args[++i];
+			have_message = true;
+		}
+		else if (!a.empty() && a[0] == '-')
+		{
+			code_vcs_error("unknown option: " + a);
+			return 1;
+		}
+		else if (target.empty()) target = a;
+		else
+		{
+			code_vcs_error(CODE_VCS_MERGE_USAGE);
+			return 1;
+		}
+	}
+	if (target.empty())
+	{
+		code_vcs_error(CODE_VCS_MERGE_USAGE);
+		return 1;
+	}
+	if (ff_only && no_ff)
+	{
+		code_vcs_error("options --ff-only and --no-ff are mutually exclusive");
+		return 1;
+	}
+	if (message.size() > CODE_VCS_MAX_MESSAGE)
+	{
+		code_vcs_error("merge message too long (max 1 MiB)");
+		return 1;
+	}
+	if (!this->find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (this->read_head(head_ref, head_sha) < 0) return 1;
+	if (head_sha.empty())
+	{
+		code_vcs_error("no commits yet");
+		return 1;
+	}
+	if (this->resolve_commit(target, target_oid) != 0) return 1;
+	if (this->collect_ancestors(head_sha, ours_ancestors) != 0) return 1;
+	if (this->collect_ancestors(target_oid, theirs_ancestors) != 0) return 1;
+	target_is_ancestor = ours_ancestors.find(target_oid) != ours_ancestors.end();
+	head_is_ancestor = theirs_ancestors.find(head_sha) != theirs_ancestors.end();
+	if (target_oid == head_sha || target_is_ancestor)
+	{
+		printf("vcs_merge=ok type=up-to-date\n");//no operation: already merged into HEAD
+		return 0;
+	}
+	if (ff_only && !head_is_ancestor)
+	{
+		code_vcs_error("not possible to fast-forward");
+		return 1;
+	}
+	if (this->read_commit_files(head_sha, ours_files) != 0) return 1;
+	if (this->read_commit_files(target_oid, theirs_files) != 0) return 1;
+	fast_forward = head_is_ancestor && !no_ff;
+	if (fast_forward)
+	{
+		result_files = theirs_files;
+	}
+	else
+	{
+		if (this->find_merge_base(head_sha, theirs_ancestors, base_oid) != 0) return 1;
+		if (base_oid.empty())
+		{
+			code_vcs_error("refusing to merge unrelated histories");
+			return 1;
+		}
+		if (this->read_commit_files(base_oid, base_files) != 0) return 1;
+		if (this->merge_files(base_files, ours_files, theirs_files, result_files, conflicts) != 0)
+		{
+			return 1;
+		}
+		if (!conflicts.empty())
+		{
+			for (i = 0; i < conflicts.size(); ++i)
+			{
+				printf("vcs_merge_conflict %s\n", conflicts[i].c_str());
+			}
+			printf("vcs_merge=failed conflicts=%u\n", (unsigned int)conflicts.size());
+			return 1;
+		}
+	}
+	if (code_vcs_filter_tree_files(result_files) != 0) return 1;
+	if (this->checkout_dirty(result_files, dirty) != 0) return 1;
+	if (dirty)
+	{
+		code_vcs_error("local changes would be overwritten");
+		return 1;
+	}
+	if (this->read_ident("", "", ident) != 0) return 1;
+	ident_line = code_vcs_ident_text(ident);
+	if (!fast_forward)
+	{
+		if (this->write_files_tree(result_files, tree_oid, files) != 0) return 1;
+		if (!have_message) message = code_vcs_merge_message(target, target_oid);
+		code_vcs_strip_trailing_newlines(message);
+		parents.push_back(head_sha);
+		parents.push_back(target_oid);
+		if (this->build_commit_payload(tree_oid, parents, ident, message, payload) != 0) return 1;
+		if (this->write_object("commit", payload, commit_oid) != 0) return 1;
+	}
+	old_files = ours_files;
+	if (this->materialize_files(old_files, result_files) != 0) return 1;
+	ref_name = head_ref.empty() ? std::string("HEAD") : head_ref;
+	if (this->update_ref_atomic(ref_name, fast_forward ? target_oid : commit_oid, head_sha,
+		ident_line, fast_forward ? ("merge " + target + ": Fast-forward") : message) != 0)
+	{
+		return 1;
+	}
+	if (fast_forward)
+	{
+		printf("vcs_merge=ok type=fast-forward from=%s to=%s files=%u\n",
+			head_sha.c_str(), target_oid.c_str(), (unsigned int)result_files.size());
+	}
+	else
+	{
+		printf("vcs_merge=ok type=merge from=%s to=%s commit=%s files=%u\n",
+			head_sha.c_str(), target_oid.c_str(), commit_oid.c_str(),
+			(unsigned int)result_files.size());
+	}
 	return 0;
 }
 
