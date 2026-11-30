@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""opt_flow.py - one-shot tree -> opt -> opt_run import -> trend pipeline (P87/P89).
+"""opt_flow.py - one-shot tree -> opt -> opt_run import -> trend pipeline (P87/P89/P90).
 
 The manual flow spans three tools and three environment values:
 
@@ -49,10 +49,27 @@ extra flag. A failing file stops the batch by default (exit 1); with
 long as at least one file succeeded (all files failed still exits 1). An empty
 match set prints `opt_flow_error: no files matched <glob> in <dir>` and exits 1.
 Single-file mode keeps the P87 arguments, output and exit codes unchanged.
+
+P90 JSON output: --json PATH (single-file or batch) writes one machine readable
+object after the text report:
+
+    {"schema":"opt_flow/1",
+     "files":[{"file":"<src>","line":[A,B],"folded":F,"nodes_before":B,
+               "nodes_after":A,"rules":"..."}],
+     "totals":{"files":N,"ok":K,"fail":F,"folded":..,"nodes_reduced":..}}
+
+Single-file mode writes one files[] entry. Batch mode writes one entry per
+matched file; an item for a failed file carries "error":"<digest>" and no
+folded, and totals counts every matched file. A successful run appends
+`opt_flow_json=<path>`; a write error prints
+`opt_flow_error: can not write json:<path>` and exits 1. Every failure path
+returns before the write, so a failed run never creates the file. Without
+--json the output and exit codes are exactly P89's.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -68,6 +85,7 @@ TIMEOUT_SECONDS = 120
 TIMEOUT_EXIT = 124
 OS_ERROR_EXIT = 127
 DIGEST_LIMIT = 300
+JSON_SCHEMA = "opt_flow/1"
 STEP_TREE = "tree_opt"
 STEP_IMPORT = "opt_stats_import"
 STEP_TREND = "opt_trend"
@@ -191,13 +209,59 @@ def _rules_text(text: str) -> str:
     return ",".join(names)
 
 
+def _json_entry(result: FlowResult, source: str) -> dict:
+    """One files[] entry for a successful file (P90)."""
+    return {
+        "file": source,
+        "line": [result.first, result.last],
+        "folded": result.folded,
+        "nodes_before": result.nodes_before,
+        "nodes_after": result.nodes_after,
+        "rules": result.rules_label,
+    }
+
+
+def _json_payload(items: list, total: int, ok: int, fail: int,
+                  folded_total: int, nodes_reduced_total: int) -> dict:
+    """opt_flow/1 object shared by single-file and batch mode (P90)."""
+    return {
+        "schema": JSON_SCHEMA,
+        "files": items,
+        "totals": {
+            "files": total,
+            "ok": ok,
+            "fail": fail,
+            "folded": folded_total,
+            "nodes_reduced": nodes_reduced_total,
+        },
+    }
+
+
+def _write_json(path: str, payload: dict) -> bool:
+    """Write one UTF-8 JSON line; on failure print opt_flow_error and return False."""
+    try:
+        text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    except (TypeError, ValueError):
+        print("opt_flow_error: can not encode json:%s" % path)
+        return False
+    try:
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text + "\n")
+    except (OSError, UnicodeError):
+        print("opt_flow_error: can not write json:%s" % path)
+        return False
+    print("opt_flow_json=%s" % path)
+    return True
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="one-shot tree -> opt -> opt_run import -> trend pipeline",
         epilog="example: opt_flow.py --cli code_cli.exe --src a.cpp --kdb cpp.kdb "
                "--kind Function --name add --span 3 --rules const_fold; "
                "batch: opt_flow.py --cli code_cli.exe --kdb cpp.kdb --batch-dir samples "
-               "--glob *.cpp --continue-on-error")
+               "--glob *.cpp --continue-on-error; "
+               "JSON: append --json %TEMP%\\opt_flow.json")
     parser.add_argument("--cli", required=True, help="code_cli executable path")
     sources = parser.add_mutually_exclusive_group(required=True)
     sources.add_argument("--src", default=None,
@@ -220,6 +284,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "CODE_OPT_RULES; default all rules")
     parser.add_argument("--sql-dir", default=None,
                         help="directory for the opt_run SQL snapshot (default: system TEMP)")
+    parser.add_argument("--json", default=None, metavar="PATH",
+                        help="optional path for an opt_flow/1 JSON result (P90; "
+                             "single-file and batch mode)")
     parser.add_argument("--glob", default="*.cpp", metavar="PATTERN",
                         help="batch mode file pattern, default *.cpp")
     parser.add_argument("--continue-on-error", action="store_true",
@@ -312,6 +379,14 @@ def _pipeline(args: argparse.Namespace) -> int:
     print("opt_flow=ok line=%d..%d folded=%d nodes=%d..%d rules=%s sql=%s trend_runs=%d"
           % (result.first, result.last, result.folded, result.nodes_before,
              result.nodes_after, result.rules_label, result.sql_path, result.runs))
+    #P90: --json is written last, after the text report and every failure path,
+    #so a failed run leaves no file behind.
+    if args.json:
+        payload = _json_payload([_json_entry(result, args.src)], 1, 1, 0,
+                                result.folded,
+                                result.nodes_before - result.nodes_after)
+        if not _write_json(args.json, payload):
+            return 1
     return 0
 
 
@@ -355,6 +430,7 @@ def _run_batch(args: argparse.Namespace) -> int:
     fail = 0
     folded_total = 0
     nodes_reduced_total = 0
+    items: list = []
     for path in files:
         label = path.name
         try:
@@ -369,6 +445,9 @@ def _run_batch(args: argparse.Namespace) -> int:
             result = _run_pipeline(_batch_args(args, path, kind, args.name if args.kind else None))
         except StepError as exc:
             fail += 1
+            #P90: a failed file stays in files[] as {"file":..,"error":..} so the
+            #batch JSON covers every matched file; stop-on-error writes no file.
+            items.append({"file": str(path), "error": exc.digest})
             print("opt_flow_batch_file=%s fail: %s" % (label, exc.digest))
             if not args.continue_on_error:
                 return _fail(exc.step, exc.exit_code, exc.digest)
@@ -376,6 +455,7 @@ def _run_batch(args: argparse.Namespace) -> int:
         ok += 1
         folded_total += result.folded
         nodes_reduced_total += result.nodes_before - result.nodes_after
+        items.append(_json_entry(result, str(path)))
         print("opt_flow_batch_file=%s ok folded=%d line=%d..%d kind=%s"
               % (label, result.folded, result.first, result.last, kind))
 
@@ -385,6 +465,11 @@ def _run_batch(args: argparse.Namespace) -> int:
         return _batch_fail("all files failed files=%d" % total)
     print("opt_flow_batch=ok files=%d ok=%d fail=%d folded_total=%d nodes_reduced_total=%d"
           % (total, ok, fail, folded_total, nodes_reduced_total))
+    if args.json:
+        payload = _json_payload(items, total, ok, fail, folded_total,
+                                nodes_reduced_total)
+        if not _write_json(args.json, payload):
+            return 1
     return 0
 
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tree_flow.py - one-shot tree -> JSON -> query -> import SQL -> checks (P88).
+"""tree_flow.py - one-shot tree -> JSON -> query -> import SQL -> checks (P88/P90).
 
 The manual flow spans one CLI command and four tools:
 
@@ -33,6 +33,25 @@ repository untouched. Any failure prints one line
 and exits 1 (child timeout -> exit 124, child can not run -> exit 127). The
 digest is the first Error line of the failed child, else its first non-empty
 line (300 characters max). Only the standard library, Python 3.8+, no shell.
+
+P90 batch mode: --batch-dir DIR (mutually exclusive with --src) runs the same
+single-file pipeline once per file matching --glob (default *.cpp), sorted by
+file name. Every file prints one line
+
+    tree_flow_batch_file=<name> ok items=I matches=M
+    tree_flow_batch_file=<name> fail: <digest>
+
+and a surviving batch ends with
+
+    tree_flow_batch=ok files=N ok=K fail=F items_total=.. matches_total=..
+
+A failing file stops the batch by default (exit 1); with --continue-on-error
+the batch keeps going, prints the summary, and exits 0 as long as at least one
+file succeeded (all files failed still exits 1). An empty match set prints
+`tree_flow_error: no files matched <glob> in <dir>` and exits 1. In batch mode
+--kind/--name/--lang apply to every file, while --json-out/--sql stay
+single-file only. Single-file mode keeps the P88 arguments, output and exit
+codes unchanged.
 """
 from __future__ import annotations
 
@@ -42,6 +61,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -76,8 +96,24 @@ class StepError(Exception):
         self.digest = digest
 
 
+class FlowResult(NamedTuple):
+    """One successful single-file pipeline; batch mode aggregates these."""
+
+    items: int
+    matches: int
+    rows: int
+    json_path: Path
+    sql_path: Path
+
+
 def _fail(step: str, exit_code: int, digest: str) -> int:
     print("tree_flow_error: step=%s exit=%d: %s" % (step, exit_code, digest))
+    return 1
+
+
+def _batch_fail(digest: str) -> int:
+    """Batch-mode error without a child step, e.g. no files matched."""
+    print("tree_flow_error: " + digest)
     return 1
 
 
@@ -178,9 +214,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="one-shot tree -> JSON -> query -> import SQL -> checks pipeline",
         epilog="example: tree_flow.py --cli code_cli.exe --src samples/tree_sample.cpp "
-               "--kdb knowledge/cpp.kdb --kind Function --name add")
+               "--kdb knowledge/cpp.kdb --kind Function --name add; "
+               "batch: tree_flow.py --cli code_cli.exe --kdb knowledge/cpp.kdb "
+               "--batch-dir samples --glob *.cpp --continue-on-error")
     parser.add_argument("--cli", required=True, help="code_cli executable path")
-    parser.add_argument("--src", required=True, help="source file")
+    sources = parser.add_mutually_exclusive_group(required=True)
+    sources.add_argument("--src", default=None, help="source file (single-file mode)")
+    sources.add_argument("--batch-dir", default=None, metavar="DIR",
+                         help="directory of sources; run one pipeline per --glob "
+                              "match, sorted by name (P90)")
     parser.add_argument("--kdb", required=True, help="language knowledge base (.kdb)")
     parser.add_argument("--kind", default="",
                         help="tree_query node kind, exact match, e.g. Function|Class|Variable")
@@ -190,13 +232,21 @@ def build_parser() -> argparse.ArgumentParser:
                         help="tree language override: cpp|java|python|php|javascript|go|rust "
                              "(default: auto detect via an empty language slot)")
     parser.add_argument("--json-out", default="",
-                        help="code_tree/1 JSON path (default: TEMP/<src-basename>.tree.json)")
+                        help="code_tree/1 JSON path (default: TEMP/<src-basename>.tree.json; "
+                             "single-file mode only)")
     parser.add_argument("--sql", default="",
-                        help="code_tree_node SQL path (default: TEMP/<src-basename>.tree_node.sql)")
+                        help="code_tree_node SQL path (default: TEMP/<src-basename>.tree_node.sql; "
+                             "single-file mode only)")
+    parser.add_argument("--glob", default="*.cpp", metavar="PATTERN",
+                        help="batch mode file pattern, default *.cpp")
+    parser.add_argument("--continue-on-error", action="store_true",
+                        help="batch mode: keep going after a failed file "
+                             "(default: stop and exit 1)")
     return parser
 
 
-def _pipeline(args: argparse.Namespace) -> int:
+def _run_pipeline(args: argparse.Namespace) -> FlowResult:
+    """Run the P88 four-step pipeline for one --src and return its summary."""
     #P88 step 0: resolve the two outputs. Defaults live in the system TEMP
     #directory, so a plain run does not write anything into the repository.
     base = Path(args.src).name
@@ -264,14 +314,79 @@ def _pipeline(args: argparse.Namespace) -> int:
             raise StepError(step, 1, "%s line missing: %s"
                             % (prefix.rstrip("="), _first_line(check_text)))
 
+    return FlowResult(items, matches, rows, json_path, sql_path)
+
+
+def _pipeline(args: argparse.Namespace) -> int:
+    """P88 single-file mode: run one pipeline and print its summary line."""
+    result = _run_pipeline(args)
     print("tree_flow=ok items=%d matches=%d sql_rows=%d sql=%s json=%s"
-          % (items, matches, rows, sql_path, json_path))
+          % (result.items, result.matches, result.rows, result.sql_path, result.json_path))
+    return 0
+
+
+def _batch_args(base: argparse.Namespace, src: Path) -> argparse.Namespace:
+    """Copy the shared options and override the per-file source and outputs."""
+    child = argparse.Namespace(**vars(base))
+    child.src = str(src)
+    child.json_out = ""
+    child.sql = ""
+    return child
+
+
+def _run_batch(args: argparse.Namespace) -> int:
+    """P90: run the single-file pipeline for every file matched by --glob."""
+    directory = Path(args.batch_dir).expanduser()
+    if not directory.is_dir():
+        return _batch_fail("batch dir not found: %s" % directory)
+    try:
+        files = sorted((path for path in directory.glob(args.glob) if path.is_file()),
+                       key=lambda path: path.name)
+    except (OSError, ValueError) as exc:
+        return _batch_fail("can not list %s: %s" % (directory, exc))
+    if not files:
+        return _batch_fail("no files matched %s in %s" % (args.glob, directory))
+
+    total = len(files)
+    ok = 0
+    fail = 0
+    items_total = 0
+    matches_total = 0
+    for path in files:
+        label = path.name
+        try:
+            #P90: every file reuses the untouched P88 pipeline; the per-file
+            #JSON/SQL defaults live in TEMP under the file's basename.
+            result = _run_pipeline(_batch_args(args, path))
+        except StepError as exc:
+            fail += 1
+            print("tree_flow_batch_file=%s fail: %s" % (label, exc.digest))
+            if not args.continue_on_error:
+                return _fail(exc.step, exc.exit_code, exc.digest)
+            continue
+        ok += 1
+        items_total += result.items
+        matches_total += result.matches
+        print("tree_flow_batch_file=%s ok items=%d matches=%d"
+              % (label, result.items, result.matches))
+
+    if ok == 0:
+        print("tree_flow_batch=fail files=%d ok=0 fail=%d items_total=0 matches_total=0"
+              % (total, fail))
+        return _batch_fail("all files failed files=%d" % total)
+    print("tree_flow_batch=ok files=%d ok=%d fail=%d items_total=%d matches_total=%d"
+          % (total, ok, fail, items_total, matches_total))
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.batch_dir is not None and (args.json_out or args.sql):
+        parser.error("--json-out/--sql can not be used with --batch-dir")
     try:
+        if args.batch_dir is not None:
+            return _run_batch(args)
         return _pipeline(args)
     except StepError as exc:
         return _fail(exc.step, exc.exit_code, exc.digest)

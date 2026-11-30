@@ -1135,6 +1135,33 @@ Check 'help opt-flow' ($r.Code -eq 0 -and $r.Out -match 'opt-flow') "$($r.Code) 
 $r = Run @('help', 'tree-flow')
 Check 'help tree-flow' ($r.Code -eq 0 -and $r.Out -match 'tree-flow') "$($r.Code) $($r.Out)"
 Remove-Item Env:CODE_HELP_FILE -ErrorAction SilentlyContinue
+$treeBatchDir = Join-Path $env:TEMP ('treebatch_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $treeBatchDir -Force | Out-Null
+Copy-Item (Join-Path $here 'samples\tree_sample.cpp') $treeBatchDir
+Copy-Item (Join-Path $here 'samples\tree_ctor.cpp') $treeBatchDir
+$out = & python $treeFlowTool --cli $exe --kdb $kdb --batch-dir $treeBatchDir 2>&1 | Out-String
+Check 'tree flow batch' ($LASTEXITCODE -eq 0 -and $out -match 'tree_flow_batch=ok files=2 ok=2 fail=0') $out
+$treeEmptyDir = Join-Path $env:TEMP ('treeempty_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $treeEmptyDir -Force | Out-Null
+$out = & python $treeFlowTool --cli $exe --kdb $kdb --batch-dir $treeEmptyDir 2>&1 | Out-String
+Check 'tree flow batch empty' ($LASTEXITCODE -ne 0 -and $out -match 'no files matched') $out
+Remove-Item $treeBatchDir, $treeEmptyDir -Recurse -Force -ErrorAction SilentlyContinue
+$optFlowJson = Join-Path $env:TEMP ('optflow_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$out = & python $optFlowTool --cli $exe --src $optRangeSrc --kdb $kdb --kind Function --name inside --span 3 --json $optFlowJson 2>&1 | Out-String
+Check 'opt flow json ok' ($LASTEXITCODE -eq 0 -and (Test-Path $optFlowJson) -and $out -match 'opt_flow_json=') $out
+& python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); assert d['schema']=='opt_flow/1'; assert d['totals']['files']==1; assert d['files'][0]['line'][0]==4" $optFlowJson 2>&1 | Out-Null
+Check 'opt flow json valid' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+Remove-Item $optFlowJson -Force -ErrorAction SilentlyContinue
+$optBatchDir2 = Join-Path $env:TEMP ('optbatch2_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $optBatchDir2 -Force | Out-Null
+Copy-Item (Join-Path $here 'samples\optimize.cpp') $optBatchDir2
+Copy-Item (Join-Path $here 'samples\opt_range.cpp') $optBatchDir2
+$optFlowJson2 = Join-Path $env:TEMP ('optflowbatch_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$out = & python $optFlowTool --cli $exe --kdb $kdb --batch-dir $optBatchDir2 --json $optFlowJson2 2>&1 | Out-String
+& python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); assert d['schema']=='opt_flow/1'; assert len(d['files'])==2; assert d['totals']['files']==2; assert d['totals']['ok']==2" $optFlowJson2 2>&1 | Out-Null
+Check 'opt flow batch json' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+Remove-Item $optBatchDir2 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $optFlowJson2 -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
