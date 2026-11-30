@@ -28,6 +28,7 @@ namespace n_code_actiongen {
 		int load_spec(char *path);
 		int validate();
 		int gen_all(char *dir);
+		int gen_compat(char *dir);
 		int gen_header(char *path);
 		int gen_table(char *path);
 		int gen_check(char *path);

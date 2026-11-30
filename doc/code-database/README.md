@@ -28,6 +28,7 @@
 | [17-final-regression.md](17-final-regression.md) | **P12 阶段发布**：file/code/静态检查全量回归证据表；128/128 | 看整体验证 |
 | [18-p13-parser-functions.md](18-p13-parser-functions.md) | **P13 实现**：函数定义/调用/数组（AST/语义 arity/IR/生成）；150/150 断言 | 看语言子集扩展 |
 | [19-p14-scan.md](19-p14-scan.md) | **P14 实现**：`CcodeScan` 目录递归扫描 + 每文件统计 + 清单；158/158 断言 | 看项目级扫描 |
+| [20-p15-b4-action-table.md](20-p15-b4-action-table.md) | **P15 实现（B4 可行性）**：生成动作表编译进真实 Ccode（条件包含 + static_assert + 差异报告）；163/163 断言 | 看自举收尾 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

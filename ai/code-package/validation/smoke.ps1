@@ -259,7 +259,7 @@ $actFile = Join-Path $here 'actions.kdb'
 $actDir = Join-Path $env:TEMP ('actiongen_' + [guid]::NewGuid().ToString('N').Substring(0,6))
 $r = Run @('actiongen', $actFile, $actDir)
 Check 'actiongen exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
-Check 'actiongen 15 actions' ($r.Out -match 'actiongen_actions=15') $r.Out
+Check 'actiongen 16 actions' ($r.Out -match 'actiongen_actions=16') $r.Out
 Check 'actiongen generated=3' ($r.Out -match 'generated=3') $r.Out
 Check 'actiongen compiled ok' ($r.Out -match 'actiongen_compiled=ok') $r.Out
 $actH = Join-Path $actDir 'code_action_gen.h'
@@ -384,6 +384,21 @@ Check 'scan missing dir fails' ($r.Code -ne 0 -and $r.Out -match 'can not open t
 
 $r = Run @('scan', $here, 'rust')
 Check 'scan unknown language fails' ($r.Code -ne 0 -and $r.Out -match 'unsupported language') "$($r.Code) $($r.Out)"
+
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'build_gen.ps1') 2>&1 | Out-Null
+Check 'build_gen variant ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+$genExe = Join-Path $here 'code_cli_gen.exe'
+Check 'build_gen exe exists' (Test-Path $genExe) $genExe
+if (Test-Path $genExe) {
+    $r = & $genExe lang $kdb 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    Check 'build_gen lang works' ($code -eq 0 -and $r -match 'keywords=14') "$code $r"
+    $r = & $genExe parse (Join-Path $here 'samples\sample.cpp') $kdb 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    Check 'build_gen parse works' ($code -eq 0 -and $r -match 'ast_nodes=32') "$code $r"
+}
+& python (Join-Path $repoRoot 'ai\code-package\tools\action_diff.py') 2>&1 | Out-Null
+Check 'action table diff ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)

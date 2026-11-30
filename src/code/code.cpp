@@ -1,5 +1,9 @@
 #include "code.h"
+#if CODE_ACTION_USE_GEN
+#include "code_action_gen_compat.i"
+#else
 #include "code_action.i"
+#endif
 #include "template/temp_def.h"
 #include <stdlib.h>
 
@@ -349,6 +353,7 @@ int Ccode::actiongen_cmd()
 	CcodeActionGen g;
 
 	if (g.load_spec((char *)this->s_source.c_str()) < 0) return -1;
+	if (0 == this->s_mode.compare("compat")) return g.gen_compat((char *)this->s_out.c_str());
 	return g.gen_all((char *)this->s_out.c_str());
 }
 
@@ -419,6 +424,7 @@ int Ccode::deal_cmd(int argc, char *argv[])
 		{
 			if (argc > 2) this->s_source = argv[2];
 			if (argc > 3) this->s_out = argv[3];
+			if (this->action == (ACTION_T)CodeAtcion::actiongen && argc > 4) this->s_mode = argv[4];
 		}
 		else if (this->action == (ACTION_T)CodeAtcion::gen || this->action == (ACTION_T)CodeAtcion::verify || this->action == (ACTION_T)CodeAtcion::debug || this->action == (ACTION_T)CodeAtcion::repair)
 		{
