@@ -266,6 +266,7 @@ namespace n_keyword {
 		int parse_add(Cvalue &out);
 		int parse_mul(Cvalue &out);
 		int parse_primary(Cvalue &out);
+		int eval_range(size_t begin, size_t end, Cvalue &out);
 		Cvalue column_value(const std::string &name);
 		std::string emit_value(const Cvalue &v);
 		void emit_row(const std::vector<Cvalue> &r);
@@ -682,14 +683,137 @@ namespace n_keyword {
 		return this->errors ? 1 : 0;
 	}
 
+		int Csql_parser::eval_range(size_t begin, size_t end, Cvalue &out)
+	{
+		Csql_parser sub(this->db, this->out);
+		SqlToken tail;
+		sub.tokens.assign(this->tokens.begin() + (std::ptrdiff_t)begin,
+			this->tokens.begin() + (std::ptrdiff_t)end);
+		tail.kind = SqlTokKind::end;
+		sub.tokens.push_back(tail);
+		sub.table = this->table;
+		sub.row = this->row;
+		return sub.parse_or(out);
+	}
+
 	int Csql_parser::parse_update()
 	{
-		return 1;
+		struct Assignment
+		{
+			int col;
+			size_t begin;
+			size_t end;
+		};
+		std::string name;
+		Csql_table *t;
+		std::vector<Assignment> assignments;
+		bool has_where = false;
+		size_t where_begin = 0;
+		size_t where_end = 0;
+		int updated = 0;
+		size_t i;
+		size_t j;
+
+		if (!this->accept_word("update")) { ++this->errors; return 1; }
+		name = this->expect_name();
+		t = this->db->find(name);
+		if (!t) { ++this->errors; return 1; }
+		this->table = t;
+		if (!this->accept_word("set")) { ++this->errors; return 1; }
+		while (this->peek() && this->peek()->kind != SqlTokKind::end && !this->is_word("where"))
+		{
+			Assignment a;
+			std::string col = this->expect_name();
+			a.col = t->index_of(col);
+			if (a.col < 0) { ++this->errors; return 1; }
+			if (!this->accept_sym("=")) { ++this->errors; return 1; }
+			a.begin = this->pos;
+			this->row = nullptr;
+			{
+				Cvalue dummy;
+				if (0 != this->parse_or(dummy)) return 1;
+			}
+			a.end = this->pos;
+			assignments.push_back(a);
+			if (!this->accept_sym(",")) break;
+		}
+		if (this->accept_word("where"))
+		{
+			has_where = true;
+			where_begin = this->pos;
+			this->row = nullptr;
+			{
+				Cvalue dummy;
+				if (0 != this->parse_or(dummy)) return 1;
+			}
+			where_end = this->pos;
+		}
+		for (i = 0; i < t->rows.size(); ++i)
+		{
+			std::vector<Cvalue> &row = t->rows[i];
+			this->row = &row;
+			if (has_where)
+			{
+				Cvalue w;
+				if (0 != this->eval_range(where_begin, where_end, w)) return 1;
+				if (!w.as_bool()) continue;
+			}
+			for (j = 0; j < assignments.size(); ++j)
+			{
+				Cvalue v;
+				if (0 != this->eval_range(assignments[j].begin, assignments[j].end, v)) return 1;
+				row[(size_t)assignments[j].col] = v;
+			}
+			++updated;
+		}
+		*this->out += "sql_updated=" + std::to_string(updated) + "\n";
+		return this->errors ? 1 : 0;
 	}
 
 	int Csql_parser::parse_delete()
 	{
-		return 1;
+		std::string name;
+		Csql_table *t;
+		bool has_where = false;
+		size_t where_begin = 0;
+		size_t where_end = 0;
+		std::vector<std::vector<Cvalue> > kept;
+		size_t i;
+		int deleted;
+
+		if (!this->accept_word("delete")) { ++this->errors; return 1; }
+		if (!this->accept_word("from")) { ++this->errors; return 1; }
+		name = this->expect_name();
+		t = this->db->find(name);
+		if (!t) { ++this->errors; return 1; }
+		this->table = t;
+		if (this->accept_word("where"))
+		{
+			has_where = true;
+			where_begin = this->pos;
+			this->row = nullptr;
+			{
+				Cvalue dummy;
+				if (0 != this->parse_or(dummy)) return 1;
+			}
+			where_end = this->pos;
+		}
+		for (i = 0; i < t->rows.size(); ++i)
+		{
+			bool match = true;
+			this->row = &t->rows[i];
+			if (has_where)
+			{
+				Cvalue w;
+				if (0 != this->eval_range(where_begin, where_end, w)) return 1;
+				match = w.as_bool();
+			}
+			if (!match) kept.push_back(t->rows[i]);
+		}
+		deleted = (int)(t->rows.size() - kept.size());
+		t->rows = kept;
+		*this->out += "sql_deleted=" + std::to_string(deleted) + "\n";
+		return this->errors ? 1 : 0;
 	}
 
 	int Csql_parser::parse_statement()

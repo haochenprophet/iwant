@@ -1,6 +1,6 @@
 # 31 interpret —— src/keywords 多语言解释器
 
-> 2026-12-01　状态：C/C++/Java/Python/SQL 子集可运行；48/48 冒烟；code 包 584/584 无回归。
+> 2026-12-01　状态：C/C++/Java/Python/SQL 子集可运行；54/54 冒烟；code 包 584/584 无回归。
 > 设计细节见 [doc/interpret/01-design.md](../../doc/interpret/01-design.md)，验证资产在 [ai/interpret](../../ai/interpret/)。
 
 ## 1. 一句话
@@ -47,13 +47,13 @@ keywords=261 recognized=249 executable=61 specifier=163 other=25 gap=12 status=p
 
 ```powershell
 powershell -File ai/interpret/validation/build.ps1   # 0 warning
-powershell -File ai/interpret/validation/smoke.ps1   # pass=48 fail=0
+powershell -File ai/interpret/validation/smoke.ps1   # pass=54 fail=0
 powershell -File ai/code-package/validation/smoke.ps1 # code-cli: pass=584 fail=0
 ```
 
 ## 6. 下一阶段
 
-1. SQL `UPDATE/DELETE/JOIN`，并把 `src/sql` 词条接入语句元数据。
+1. SQL `JOIN`，并把 `src/sql` 词条接入语句元数据。
 2. PHP `$` 变量/`echo`；C# 等 C-like profile。
 3. Python `class/lambda/import/try/with`；C++ `new/delete`/成员访问。
 4. 把 261 类元数据迁移到 code 数据库（AGENTS §10），C++ 只保留执行器。

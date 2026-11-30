@@ -89,6 +89,14 @@ Assert-Match 'sql-rows' 'sql_rows=2' $r.Out
 Assert-Match 'sql-result' 'result=pass' $r.Out
 Assert-Exit 'sql-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'sql\update_delete.sql'), '--lang', 'sql')
+Assert-Match 'sql-updated' 'sql_updated=2' $r.Out
+Assert-Match 'sql-updated-row' 'sql_row=2\|21' $r.Out
+Assert-Match 'sql-deleted' 'sql_deleted=1' $r.Out
+Assert-Match 'sql-after-delete' 'sql_row=3\|31' $r.Out
+Assert-Match 'sql-ud-result' 'result=pass' $r.Out
+Assert-Exit 'sql-ud-exit' 0 $r.Code
+
 # 8-10: CLI eval/status/trace
 $r = Run-Cli @('eval', 'print(1+2*3)', '--lang', 'cpp')
 Assert-Match 'eval-cpp' '(?m)^7\s*$' $r.Out

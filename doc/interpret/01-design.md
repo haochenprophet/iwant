@@ -1,6 +1,6 @@
 # interpret 包设计：用关键字对象解释代码树
 
-> 版本：2026-12-01　状态：C/C++/Java/Python/SQL 子集可运行，48/48 冒烟通过，code 包回归 584/584 通过。
+> 版本：2026-12-01　状态：C/C++/Java/Python/SQL 子集可运行，54/54 冒烟通过，code 包回归 584/584 通过。
 > 目标：让 `src/keywords` 的 261 个词条类不再是空壳，而是**解释器可调用的执行节点**；扫描器把源码变成代码树，解释器递归传递作用域/上下文，每个关键字/函数保存自己的结果。**主要功能全部位于 `src/keywords`**（不再有独立 `src/interpret` 包）。
 
 ---
@@ -75,7 +75,7 @@ source
 | C++（C-like） | 变量声明/初始化、算术/比较/逻辑/位运算、赋值、if/else、while、for、do-while、switch/case/default、break/continue、return、函数定义/递归调用、数组声明/下标读写、块作用域、enum、struct/class 声明占位、内建 `print/len/str/int/float/bool/type/abs/min/max/range/assert/sizeof` | 无预处理器、模板、类成员访问、new/delete、异常、引用语义、指针解引用 |
 | Java（C-like） | 用 `java.kdb` 词表跑语句/表达式子集 | 无 class/对象/注解/泛型 |
 | Python（缩进） | 赋值、if/elif/else、while、for-in、break/continue、def/return、pass、算术/比较/逻辑（and/or/not/in/is）、函数递归、内建同上 | 无 class/lambda/import/try/with/yield、无列表/字典字面量、无切片 |
-| SQL（profile） | `CREATE TABLE`、`INSERT`、`SELECT`（`*`/列、`WHERE`、`ORDER BY`、`LIMIT`），内存表 | 无 `UPDATE/DELETE/JOIN`、无索引/事务；SQL 词条库 `src/sql` 暂作元数据 |
+| SQL（profile） | `CREATE TABLE`、`INSERT`、`SELECT`（`*`/列、`WHERE`、`ORDER BY`、`LIMIT`）、`UPDATE ... SET ... WHERE`、`DELETE ... WHERE`，内存表 | 无 JOIN/索引/事务；SQL 词条库 `src/sql` 暂作元数据 |
 
 ## 5. 验证
 
@@ -83,9 +83,9 @@ source
 # 编译（0 warning）
 powershell -File ai/interpret/validation/build.ps1
 
-# 48 项行为断言
+# 54 项行为断言
 powershell -File ai/interpret/validation/smoke.ps1
-# smoke: pass=48 fail=0
+# smoke: pass=54 fail=0
 
 # code 包回归（解释器改了两处 Python 钩子，已回归）
 powershell -File ai/code-package/validation/build.ps1
@@ -127,7 +127,7 @@ keywords_cli.exe status
 
 | 优先级 | 事项 | 说明 |
 | --- | --- | --- |
-| P0 | SQL 扩展 | 已支持 `CREATE/INSERT/SELECT`（WHERE/ORDER BY/LIMIT）；补 `UPDATE/DELETE/JOIN` 与 `src/sql` 词条元数据 |
+| P0 | SQL 扩展 | 已支持 `CREATE/INSERT/SELECT/UPDATE/DELETE`（WHERE/ORDER BY/LIMIT）；补 `JOIN` 与 `src/sql` 词条元数据 |
 | P1 | PHP 语言 profile | 复用 C-like parser，补 `$` 变量、`echo`、类/修饰符语义；当前仅登记 `php.kdb` |
 | P1 | Python class/lambda/import/try/with | 需要 parser 扩展（code 包新钩子或独立前端） |
 | P2 | 异常/`goto`/预处理器 | `try/except/finally`、标签表、宏展开 |
