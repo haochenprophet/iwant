@@ -440,6 +440,23 @@ $r = Run @('store', $dupJson, 'import-json', (Join-Path $env:TEMP 'dup_out.kdb')
 Check 'store duplicate operator rejected' ($r.Code -ne 0 -and $r.Out -match 'duplicate operator') "$($r.Code) $($r.Out)"
 Remove-Item $dupJson -Force -ErrorAction SilentlyContinue
 
+$chainJson = Join-Path $env:TEMP ('chain_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$chainKdb = Join-Path $env:TEMP ('chain_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.kdb')
+$r = Run @('store', $kdb, 'export-json', $chainJson)
+Check 'chain kdb->json export ok' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$r = Run @('store', $chainJson, 'import-json', $chainKdb)
+Check 'chain json->kdb import ok' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+& python (Join-Path $repoRoot 'ai\code-package\tools\format_consistency.py') $kdb $chainKdb 2>&1 | Out-Null
+Check 'chain consistency kdb/json' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+& python (Join-Path $repoRoot 'ai\code-package\tools\kdb_sql_sync.py') check $chainKdb 2>&1 | Out-Null
+Check 'chain sql roundtrip ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+
+$brokenKdb = Join-Path $env:TEMP ('chain_broken_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.kdb')
+(Get-Content $chainKdb | Where-Object { $_ -notmatch '^keyword int$' }) | Set-Content -Path $brokenKdb -Encoding utf8
+& python (Join-Path $repoRoot 'ai\code-package\tools\format_consistency.py') $kdb $brokenKdb 2>&1 | Out-Null
+Check 'chain mismatch detected' ($LASTEXITCODE -ne 0) "$LASTEXITCODE"
+Remove-Item $chainJson, $chainKdb, $brokenKdb -Force -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
