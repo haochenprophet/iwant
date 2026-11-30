@@ -1107,6 +1107,17 @@ $out = & python $optFlowTool --cli $exe --src (Join-Path $here 'samples\tree_cto
 Check 'opt flow constructor' ($LASTEXITCODE -eq 0 -and $out -match 'opt_flow=ok line=3\.\.5') $out
 $out = & python $optFlowTool --cli $exe --src $optRangeSrc --kdb $kdb --kind Function --name zzz 2>&1 | Out-String
 Check 'opt flow no match' ($LASTEXITCODE -ne 0 -and $out -match 'opt_flow_error') $out
+$treeFlowTool = Join-Path $repoRoot 'ai\code-package\tools\tree_flow.py'
+$out = & python $treeFlowTool --cli $exe --src $treeCpp --kdb $kdb --kind Function --name add 2>&1 | Out-String
+Check 'tree flow ok' ($LASTEXITCODE -eq 0 -and $out -match 'tree_flow=ok items=9 matches=1 sql_rows=9') $out
+$out = & python $treeFlowTool --cli $exe --src $treeCpp --kdb $kdb --name zzz 2>&1 | Out-String
+Check 'tree flow no match' ($LASTEXITCODE -ne 0 -and $out -match 'tree_flow_error') $out
+$optJson = Join-Path $env:TEMP ('tree_opt_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$out = & python $treeOptTool --cli $exe --src $optRangeSrc --kdb $kdb --kind Function --name inside --span 3 --json $optJson 2>&1 | Out-String
+Check 'tree opt json ok' ($LASTEXITCODE -eq 0 -and (Test-Path $optJson)) $out
+& python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); assert d['schema']=='tree_opt/1'; assert d['line']==[4,6]; assert d['folded']==1; assert d['kind']=='Function' and d['name']=='inside'" $optJson 2>&1 | Out-Null
+Check 'tree opt json valid' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+Remove-Item $optJson -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

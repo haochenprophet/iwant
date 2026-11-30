@@ -1,6 +1,6 @@
 # code 包开发者手册（DEVELOPER-GUIDE）
 
-> 版本：2026-11-30（P0–P87 完成（已解冻））　状态：**458/458 断言通过；file 包 60/12/39 无回归**
+> 版本：2026-11-30（P0–P88 完成（已解冻））　状态：**462/462 断言通过；file 包 60/12/39 无回归**
 > 面向：要维护/扩展 `src/code` 包与 `database/code` 知识库的开发者。
 > 常用命令速查：[52-cli-cheatsheet.md](52-cli-cheatsheet.md)。实现细节按阶段见 `07`–`53` 篇；本手册是"一页入门 + 扩展配方 + 坑位清单"。
 
@@ -124,7 +124,7 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | 级别 | 命令 | 期望 |
 | --- | --- | --- |
 | code 编译 | `build.ps1` | 0 warning / 0 error |
-| code 行为 | `smoke.ps1` | **458/458** |
+| code 行为 | `smoke.ps1` | **462/462** |
 | 生成表变体 | `build_gen.ps1` + smoke 内 `code_cli_gen` 运行 | 构建/运行通过 |
 | 静态/单测 | `file_action_check.py`、`kb_check.py`、`command_catalog.py`、`test_kdb_sql_sync.py` | errors=0 / 7 OK |
 | file 包回归 | file `build/smoke/security/bat` | 0 warning / 60/12/39 |

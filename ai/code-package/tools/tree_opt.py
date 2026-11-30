@@ -28,6 +28,13 @@ Output:
     opt_stats folded=1 ...
     opt_rules const_fold=1 mul_one=0 ...
     opt_range first=4 last=6 skipped=0
+    tree_opt_json=%TEMP%\\x.json                       # only with --json
+
+--json PATH writes one line of machine readable JSON (schema=tree_opt/1) with
+the resolved line range, the opt_stats counters and the rules label; the same
+values are echoed in the text lines above. A failed run (no match / opt error)
+writes no file and keeps its usual exit code 1; a write error prints one
+"tree_opt_error: can not write json:<path>" line and exits 1.
 
 Without --rules the inherited CODE_OPT_RULES/CODE_OPT_RULE_FILE are removed from
 the child environment, so the summary ("rules=all") states what opt really does.
@@ -39,6 +46,7 @@ Only the standard library, Python 3.8+, no shell.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -49,6 +57,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 TIMEOUT_SECONDS = 120
 INT_MAX = 2147483647
+JSON_SCHEMA = "tree_opt/1"
 LINE_RE = re.compile(r"\bline=(\d+)")
 KEEP_OPT_PREFIXES = ("opt_stats", "opt_range", "opt_rules")
 
@@ -126,6 +135,48 @@ def _rules_text(text: str) -> str:
     return ",".join(names)
 
 
+def _stat_int(text: str, key: str) -> int:
+    """Read one opt_stats counter (folded/nodes_before/nodes_after); 0 if absent."""
+    match = re.search(r"\b%s=(-?\d+)" % re.escape(key), text)
+    return int(match.group(1)) if match else 0
+
+
+def _json_payload(first: int, last: int, kind: str, name: str, rules: str,
+                  optimized: subprocess.CompletedProcess, source: str) -> dict:
+    """Build the tree_opt/1 object; unparsed counters stay 0 so JSON is always valid."""
+    text = optimized.stdout or ""
+    return {
+        "schema": JSON_SCHEMA,
+        "line": [first, last],
+        "kind": kind,
+        "name": name,
+        "rules": rules,
+        "folded": _stat_int(text, "folded"),
+        "nodes_before": _stat_int(text, "nodes_before"),
+        "nodes_after": _stat_int(text, "nodes_after"),
+        "range_first": first,
+        "range_last": last,
+        "file": source,
+    }
+
+
+def _write_json(path: str, payload: dict) -> bool:
+    """Write one UTF-8 JSON line; on failure print tree_opt_error and return False."""
+    try:
+        text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    except (TypeError, ValueError):
+        _error("can not encode json:%s" % path)
+        return False
+    try:
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text + "\n")
+    except (OSError, UnicodeError):
+        _error("can not write json:%s" % path)
+        return False
+    print("tree_opt_json=%s" % path)
+    return True
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="find a code tree node with tree_find, then run opt on its line range",
@@ -143,6 +194,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--rules", type=_rules_text, default=None, metavar="R1,R2,...",
                         help="optional comma separated opt rule names passed as "
                              "CODE_OPT_RULES; default all rules")
+    parser.add_argument("--json", default=None, metavar="PATH",
+                        help="optional path for a one-line tree_opt/1 JSON result")
     return parser
 
 
@@ -202,6 +255,13 @@ def main(argv: list[str] | None = None) -> int:
     for out_line in (optimized.stdout or "").splitlines():
         if out_line.startswith(KEEP_OPT_PREFIXES):
             print(out_line.rstrip())
+    #P88: --json keeps the text report untouched; the JSON file is written last,
+    #after every failure path has already returned without creating it.
+    if args.json:
+        payload = _json_payload(first, last, args.kind, name, rules_label,
+                                optimized, args.src)
+        if not _write_json(args.json, payload):
+            return 1
     return 0
 
 
