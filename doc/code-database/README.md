@@ -38,6 +38,7 @@
 | [26-p22-for-loop.md](26-p22-for-loop.md) | **P22 实现**：C-like `for` 循环（parse/IR/gen cpp/py/verify）；222/222 断言 | 看循环支持 |
 | [27-p23-final-release.md](27-p23-final-release.md) | **P23 最终回归发布**：P18 vs P23 证据表（182→222）、阶段总表、限制与后续 | 看发布状态 |
 | [28-p24-break-continue.md](28-p24-break-continue.md) | **P24 实现**：`break`/`continue`（AST/IR/C++/Python/verify）；238/238 断言 | 看循环控制 |
+| [29-p26-regression-3.md](29-p26-regression-3.md) | **P26 第三轮回归发布**：P23 vs P26 证据表、P0–P25 总表、交付物与维护路线 | 看发布基线 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
