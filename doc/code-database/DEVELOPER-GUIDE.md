@@ -1,6 +1,6 @@
 # code 包开发者手册（DEVELOPER-GUIDE）
 
-> 版本：2026-11-30（P0–P42 完成）　状态：**303/303 断言通过；file 包 60/12/39 无回归**
+> 版本：2026-11-30（P0–P43 完成）　状态：**308/308 断言通过；file 包 60/12/39 无回归**
 > 面向：要维护/扩展 `src/code` 包与 `database/code` 知识库的开发者。
 > 实现细节按阶段见 `07`–`23` 篇；本手册是"一页入门 + 扩展配方 + 坑位清单"。
 
@@ -69,7 +69,7 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | `store` | `store <kdb> [export <out> \| export-json <out>]` / `store <json> import-json <out.kdb>` | 统计 + `store_errors=..` |
 | `check` | `check <file> [kdb]` | `sem-error:line:col code msg` + `symbols=.. sem_errors=..` |
 | `ir` | `ir <file> [kdb]` | `ir:...` + `ir_nodes=N` |
-| `gen` | `gen <file> <kdb> <cpp\|py> [out]` | 写文件 + `gen_target=.. gen_lines=..` |
+| `gen` | `gen <file> <kdb> <cpp\|py> [out] [style 0\|1]` | 写文件 + `gen_target=.. gen_lines=..` |
 | `verify` | `verify <file> <kdb> <cpp\|py>` | `verify_result=pass\|fail` + 编译日志；0/1/2 |
 | `debug` | `debug <file> <kdb> <cpp\|py> [trace]` | `trace:stage=.. status=.. ms=..` + `trace_result=..` |
 | `selfhost` | `selfhost <words.kdb> <out_dir>` | 生成 `code_<word>.h/.cpp` 并逐个编译 |
@@ -124,7 +124,7 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | 级别 | 命令 | 期望 |
 | --- | --- | --- |
 | code 编译 | `build.ps1` | 0 warning / 0 error |
-| code 行为 | `smoke.ps1` | **303/303** |
+| code 行为 | `smoke.ps1` | **308/308** |
 | 生成表变体 | `build_gen.ps1` + smoke 内 `code_cli_gen` 运行 | 构建/运行通过 |
 | 静态/单测 | `file_action_check.py`、`kb_check.py`、`command_catalog.py`、`test_kdb_sql_sync.py` | errors=0 / 7 OK |
 | file 包回归 | file `build/smoke/security/bat` | 0 warning / 60/12/39 |

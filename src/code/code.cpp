@@ -333,6 +333,16 @@ int Ccode::gen_cmd()
 	CcodeGen g;
 
 	g.s_term = this->s_kdb;
+	if (!this->s_style.empty())
+	{
+		int style = atoi(this->s_style.c_str());
+		if (style < 0 || style > 1)
+		{
+			printf("Error:unsupported style:%s (0|1)\n", this->s_style.c_str());
+			return -1;
+		}
+		g.style = style;
+	}
 	if (0 != g.gen_file((char *)this->s_source.c_str(), (char *)this->s_mode.c_str(),
 		this->s_out.empty() ? nullptr : (char *)this->s_out.c_str())) return -1;
 	return g.parser.errors > 0 ? 1 : 0;
@@ -456,6 +466,7 @@ int Ccode::deal_cmd(int argc, char *argv[])
 			if (argc > 3) this->s_kdb = argv[3];
 			if (argc > 4) this->s_mode = argv[4];
 			if (argc > 5) this->s_out = argv[5];
+			if (this->action == (ACTION_T)CodeAtcion::gen && argc > 6) this->s_style = argv[6];
 		}
 		else
 		{

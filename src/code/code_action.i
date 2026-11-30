@@ -14,7 +14,7 @@ Action code_action[] = {
 #define CODE_STORE_HELP "store <knowledge.kdb> [export <out.kdb>]"
 #define CODE_CHECK_HELP "check <source_file> [knowledge.kdb]"
 #define CODE_IR_HELP "ir <source_file> [knowledge.kdb]"
-#define CODE_GEN_HELP "gen <source_file> <knowledge.kdb> <cpp|py> [out_file]"
+#define CODE_GEN_HELP "gen <source_file> <knowledge.kdb> <cpp|py> [out_file] [style 0|1]"
 #define CODE_VERIFY_HELP "verify <source_file> <knowledge.kdb> <cpp|py>"
 #define CODE_DEBUG_HELP "debug <source_file> <knowledge.kdb> <cpp|py> [trace_file]"
 #define CODE_SELFHOST_HELP "selfhost <words.kdb> <out_dir>"

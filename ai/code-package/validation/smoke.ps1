@@ -737,6 +737,21 @@ Check 'switch gen py rejected' ($r.Code -eq 1 -and $r.Out -match 'switch is not 
 $r = Run @('verify', $swSrc, $kdb, 'cpp')
 Check 'switch verify pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass') "$($r.Code) $($r.Out)"
 
+$stSrc = Join-Path $here 'samples\sample.cpp'
+$st0 = Join-Path $env:TEMP ('style0_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$st1 = Join-Path $env:TEMP ('style1_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$r = Run @('gen', $stSrc, $kdb, 'cpp', $st0, '0')
+Check 'gen style 0 exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+$r = Run @('gen', $stSrc, $kdb, 'cpp', $st1, '1')
+Check 'gen style 1 exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'gen styles differ' ((Get-Content $st0 -Raw) -ne (Get-Content $st1 -Raw)) 'same output'
+$stObj = Join-Path $env:TEMP ('style_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.o')
+& python -m ziglang c++ -std=c++11 -c -o $stObj $st1 2>&1 | Out-Null
+Check 'gen style 1 compiles' ($LASTEXITCODE -eq 0) "$($LASTEXITCODE)"
+Remove-Item $st0, $st1, $stObj -Force -ErrorAction SilentlyContinue
+$r = Run @('gen', $stSrc, $kdb, 'cpp', (Join-Path $env:TEMP 'bad_style.cpp'), '9')
+Check 'gen bad style fails' ($r.Code -eq 1 -and $r.Out -match 'unsupported style') "$($r.Code) $($r.Out)"
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

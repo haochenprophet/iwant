@@ -60,6 +60,7 @@ namespace n_code {
 		string s_source;//source file for tokenize/parse
 		string s_mode;//store sub command: export
 		string s_out;//gen output file
+		string s_style;//gen style: 0=parenthesize all, 1=minimal
 	public:
 		Ccode();
 		~Ccode();
