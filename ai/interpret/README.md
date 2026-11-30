@@ -8,7 +8,7 @@
 | `validation/samples/c` | C hello 样例 |
 | `validation/samples/java` | Java hello 样例 |
 | `validation/samples/py` | fib/loop/bool 样例 |
-| `validation/samples/sql` | CREATE/INSERT/SELECT/WHERE/ORDER BY 样例 |
+| `validation/samples/sql` | CREATE/INSERT/SELECT/UPDATE/DELETE/WHERE/ORDER BY 样例 |
 | `tools/gen_keyword_factory.py` | 扫描 `src/keywords/*.h` 生成 `src/keywords/keywords_factory.inc`（261 类工厂 + 词表） |
 | `tools/gen_keyword_execute.py` | 给 261 个词条类生成类别化 `execute()`（核心 9 类已手写，勿盲目重跑） |
 | `tools/derive_keyword_base.py` | 一次性把 261 个词条类改为 `:public n_keyword::Ckeyword`（幂等） |

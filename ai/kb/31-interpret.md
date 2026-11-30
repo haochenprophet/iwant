@@ -19,7 +19,7 @@
 | `Ckeyword_tree` | `keyword_tree.h/.cpp` | `CodeNode` → 对象树，绑定关键字对象 |
 | `Ckeyword_exec` | `keyword_exec.h/.cpp` | 表达式求值、函数调用、内建函数、控制流 |
 | `Ckeywords` | `keywords.h/.cpp` | 命令对象：run/eval/trace/status |
-| `Ckeyword_sql` | `keyword_sql.h/.cpp` | SQL profile：内存表 + CREATE/INSERT/SELECT |
+| `Ckeyword_sql` | `keyword_sql.h/.cpp` | SQL profile：内存表 + CREATE/INSERT/SELECT/UPDATE/DELETE |
 
 ## 3. 关键字覆盖
 
@@ -41,7 +41,7 @@ keywords=261 recognized=249 executable=61 specifier=163 other=25 gap=12 status=p
 | C++ | `--lang cpp` | C-like 子集 |
 | Java | `--lang java` | `java.kdb` 语句/表达式子集 |
 | Python | `--lang py` | 缩进子集（break/continue、word operators） |
-| SQL | `--lang sql` | CREATE/INSERT/SELECT（WHERE/ORDER BY/LIMIT） |
+| SQL | `--lang sql` | CREATE/INSERT/SELECT/UPDATE/DELETE（WHERE/ORDER BY/LIMIT） |
 
 ## 5. 验证
 
