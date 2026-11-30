@@ -400,6 +400,46 @@ if (Test-Path $genExe) {
 & python (Join-Path $repoRoot 'ai\code-package\tools\action_diff.py') 2>&1 | Out-Null
 Check 'action table diff ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 
+$jsonOut = Join-Path $env:TEMP ('store_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$r = Run @('store', $kdb, 'export-json', $jsonOut)
+Check 'store export-json exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'store export-json writes file' (Test-Path $jsonOut) $jsonOut
+if (Test-Path $jsonOut) {
+    $jsonText = Get-Content $jsonOut -Raw
+    Check 'json has language' ($jsonText -match '"language": "cpp"') $jsonText
+    Check 'json has keywords array' ($jsonText -match '"keywords": \[') $jsonText
+    Check 'json has operator precedence' ($jsonText -match '"precedence": 12') $jsonText
+}
+$kdb2 = Join-Path $env:TEMP ('store_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.kdb')
+$r = Run @('store', $jsonOut, 'import-json', $kdb2)
+Check 'store import-json exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'store import-json summary' ($r.Out -match 'store_import_json=') $r.Out
+Check 'store import-json writes kdb' (Test-Path $kdb2) $kdb2
+$r = Run @('store', $kdb2)
+Check 'imported kdb validates' ($r.Code -eq 0 -and $r.Out -match 'store_errors=0') "$($r.Code) $($r.Out)"
+Check 'imported kdb keywords=14' ($r.Out -match 'keywords=14') $r.Out
+Check 'imported kdb operators=14' ($r.Out -match 'operators=14') $r.Out
+Remove-Item $jsonOut -Force -ErrorAction SilentlyContinue
+Remove-Item $kdb2 -Force -ErrorAction SilentlyContinue
+
+$badJson = Join-Path $env:TEMP ('store_bad_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+Set-Content -Path $badJson -Value '{"language": "cpp",' -Encoding utf8
+$r = Run @('store', $badJson, 'import-json', (Join-Path $env:TEMP 'bad_out.kdb'))
+Check 'store bad json fails' ($r.Code -ne 0 -and $r.Out -match 'json-error') "$($r.Code) $($r.Out)"
+Remove-Item $badJson -Force -ErrorAction SilentlyContinue
+
+$partialJson = Join-Path $env:TEMP ('store_partial_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+Set-Content -Path $partialJson -Value '{"language":"cpp"}' -Encoding utf8
+$r = Run @('store', $partialJson, 'import-json', (Join-Path $env:TEMP 'partial_out.kdb'))
+Check 'store incomplete json rejected' ($r.Code -eq 1 -and $r.Out -match 'store_errors=') "$($r.Code) $($r.Out)"
+Remove-Item $partialJson -Force -ErrorAction SilentlyContinue
+
+$dupJson = Join-Path $env:TEMP ('store_dup_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+Set-Content -Path $dupJson -Value '{"language":"cpp","version":"cpp17","keywords":["int"],"operators":[{"symbol":"+","precedence":12,"assoc":"left"},{"symbol":"+","precedence":13,"assoc":"left"}]}' -Encoding utf8
+$r = Run @('store', $dupJson, 'import-json', (Join-Path $env:TEMP 'dup_out.kdb'))
+Check 'store duplicate operator rejected' ($r.Code -ne 0 -and $r.Out -match 'duplicate operator') "$($r.Code) $($r.Out)"
+Remove-Item $dupJson -Force -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

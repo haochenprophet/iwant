@@ -267,6 +267,21 @@ int Ccode::store_cmd()
 	CcodeStore st;
 	int errors;
 
+	if (0 == this->s_mode.compare("import-json"))
+	{
+		if (0 != st.import_json((char *)this->s_kdb.c_str())) return -1;
+		st.summary();
+		errors = st.validate();
+		printf("store_errors=%d\n", errors);
+		if (this->s_source.empty())
+		{
+			printf("Error:import-json needs an output kdb path\n");
+			return -1;
+		}
+		if (0 != st.export_kdb((char *)this->s_source.c_str())) return -1;
+		printf("store_export=%s\n", this->s_source.c_str());
+		return errors > 0 ? 1 : 0;
+	}
 	if (0 != st.load((char *)this->s_kdb.c_str())) return -1;
 	st.summary();
 	st.db_status();
@@ -281,6 +296,15 @@ int Ccode::store_cmd()
 		}
 		if (0 != st.export_kdb((char *)this->s_source.c_str())) return -1;
 		printf("store_export=%s\n", this->s_source.c_str());
+	}
+	else if (0 == this->s_mode.compare("export-json"))
+	{
+		if (this->s_source.empty())
+		{
+			printf("Error:store export-json needs an output path\n");
+			return -1;
+		}
+		if (0 != st.export_json((char *)this->s_source.c_str())) return -1;
 	}
 	return errors > 0 ? 1 : 0;
 }

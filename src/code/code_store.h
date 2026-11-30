@@ -21,6 +21,8 @@ namespace n_code_store {
 		int load(char *kdb);
 		int validate();
 		int export_kdb(char *out_path);
+		int export_json(char *out_path);
+		int import_json(char *in_path);
 		int summary();
 		int db_status();
 		size_t my_size() { return sizeof(CcodeStore); }

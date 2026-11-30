@@ -1,8 +1,12 @@
 #include "code_store.h"
+#include <cctype>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <map>
 #include <set>
+#include <string>
 
 CcodeStore::CcodeStore()
 {
@@ -74,6 +78,261 @@ int CcodeStore::export_kdb(char *out_path)
 	out.close();
 	if (!out) return -1;
 	return 0;
+}
+
+int CcodeStore::export_json(char *out_path)
+{
+	std::ofstream out;
+	std::set<std::string>::iterator kit;
+	std::map<std::string, int>::iterator oit;
+	bool first;
+
+	if (nullptr == out_path || '\0' == out_path[0]) return -1;
+	out.open(out_path);
+	if (!out.is_open())
+	{
+		printf("Error:can not create the json file:%s\n", out_path);
+		return -1;
+	}
+	out << "{\n";
+	out << "  \"language\": \"" << this->knowledge.language << "\",\n";
+	out << "  \"version\": \"" << this->knowledge.version << "\",\n";
+	out << "  \"keywords\": [";
+	first = true;
+	for (kit = this->knowledge.keywords.begin(); kit != this->knowledge.keywords.end(); ++kit)
+	{
+		if (!first) out << ", ";
+		out << "\"" << *kit << "\"";
+		first = false;
+	}
+	out << "],\n";
+	out << "  \"operators\": [";
+	first = true;
+	for (oit = this->knowledge.op_prec.begin(); oit != this->knowledge.op_prec.end(); ++oit)
+	{
+		std::map<std::string, char>::iterator ait = this->knowledge.op_assoc.find(oit->first);
+		char assoc = (ait != this->knowledge.op_assoc.end() && ait->second == 'r') ? 'r' : 'l';
+		if (!first) out << ",";
+		out << "\n    {\"symbol\": \"" << oit->first << "\", \"precedence\": " << oit->second
+			<< ", \"assoc\": \"" << (assoc == 'r' ? "right" : "left") << "\"}";
+		first = false;
+	}
+	out << "\n  ]\n}\n";
+	out.close();
+	if (!out) return -1;
+	printf("store_export_json=%s keywords=%u operators=%u\n", out_path,
+		(unsigned int)this->knowledge.keywords.size(), (unsigned int)this->knowledge.op_prec.size());
+	return 0;
+}
+
+// ---- minimal JSON parser for the store schema (no third-party library) ----
+static void json_skip_ws(const char *&p)
+{
+	while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') ++p;
+}
+
+static int json_parse_string(const char *&p, std::string &out)
+{
+	if ('"' != *p) return -1;
+	++p;
+	out.clear();
+	while (*p && '"' != *p)
+	{
+		if ('\\' == *p)
+		{
+			++p;
+			if ('n' == *p) out += '\n';
+			else if ('t' == *p) out += '\t';
+			else if ('r' == *p) out += '\r';
+			else if ('"' == *p || '\\' == *p || '/' == *p) out += *p;
+			else return -1;
+			++p;
+			continue;
+		}
+		out += *p++;
+	}
+	if ('"' != *p) return -1;
+	++p;
+	return 0;
+}
+
+static int json_parse_int(const char *&p, int &out)
+{
+	char *end = nullptr;
+
+	out = (int)strtol(p, &end, 10);
+	if (end == p) return -1;
+	p = end;
+	return 0;
+}
+
+//skip an unknown JSON value (balanced braces/brackets/strings)
+static int json_skip_value(const char *&p)
+{
+	int depth = 0;
+
+	json_skip_ws(p);
+	if ('"' == *p)
+	{
+		std::string ignored;
+		return json_parse_string(p, ignored);
+	}
+	if ('{' == *p || '[' == *p) depth = 0;
+	for (; *p; ++p)
+	{
+		if ('"' == *p)
+		{
+			std::string ignored;
+			if (0 != json_parse_string(p, ignored)) return -1;
+			--p;
+			continue;
+		}
+		if ('{' == *p || '[' == *p) ++depth;
+		else if ('}' == *p || ']' == *p)
+		{
+			--depth;
+			if (depth <= 0) { ++p; return 0; }
+		}
+		else if ('0' == depth && (',' == *p)) return 0;
+	}
+	return depth == 0 ? 0 : -1;
+}
+
+int CcodeStore::import_json(char *in_path)
+{
+	std::ifstream in;
+	std::string text;
+	std::string key;
+	char buf[4096];
+	const char *p;
+	int errors = 0;
+
+	if (nullptr == in_path) return -1;
+	in.open(in_path, std::ios::binary);
+	if (!in.is_open())
+	{
+		printf("Error:can not open the json file:%s\n", in_path);
+		return -1;
+	}
+	while (in.read(buf, sizeof(buf)) || in.gcount() > 0) text.append(buf, (size_t)in.gcount());
+	in.close();
+	if (text.size() >= 3 && (unsigned char)text[0] == 0xEF && (unsigned char)text[1] == 0xBB &&
+		(unsigned char)text[2] == 0xBF) text.erase(0, 3);
+	this->knowledge = CcodeKnowledge();
+	p = text.c_str();
+	json_skip_ws(p);
+	if ('{' != *p) { printf("json-error: expected '{'\n"); return -1; }
+	++p;
+	for (;;)
+	{
+		json_skip_ws(p);
+		if ('}' == *p) { ++p; break; }
+		if (0 != json_parse_string(p, key)) { printf("json-error: bad key\n"); return -1; }
+		json_skip_ws(p);
+		if (':' != *p) { printf("json-error: expected ':'\n"); return -1; }
+		++p;
+		json_skip_ws(p);
+		if (0 == key.compare("language") || 0 == key.compare("version"))
+		{
+			std::string value;
+			if (0 != json_parse_string(p, value)) { printf("json-error: bad %s\n", key.c_str()); return -1; }
+			if (0 == key.compare("language")) this->knowledge.language = value;
+			else this->knowledge.version = value;
+		}
+		else if (0 == key.compare("keywords"))
+		{
+			if ('[' != *p) { printf("json-error: keywords must be array\n"); return -1; }
+			++p;
+			for (;;)
+			{
+				std::string word;
+				json_skip_ws(p);
+				if (']' == *p) { ++p; break; }
+				if (0 != json_parse_string(p, word)) { printf("json-error: bad keyword\n"); return -1; }
+				this->knowledge.keywords.insert(word);
+				json_skip_ws(p);
+				if (',' == *p) { ++p; continue; }
+				if (']' == *p) { ++p; break; }
+				printf("json-error: expected ',' or ']' in keywords\n");
+				return -1;
+			}
+		}
+		else if (0 == key.compare("operators"))
+		{
+			if ('[' != *p) { printf("json-error: operators must be array\n"); return -1; }
+			++p;
+			for (;;)
+			{
+				std::string symbol;
+				std::string assoc = "left";
+				int precedence = 0;
+				json_skip_ws(p);
+				if (']' == *p) { ++p; break; }
+				if ('{' != *p) { printf("json-error: operator must be object\n"); return -1; }
+				++p;
+				for (;;)
+				{
+					std::string okey;
+					json_skip_ws(p);
+					if ('}' == *p) { ++p; break; }
+					if (0 != json_parse_string(p, okey)) { printf("json-error: bad operator key\n"); return -1; }
+					json_skip_ws(p);
+					if (':' != *p) { printf("json-error: expected ':' in operator\n"); return -1; }
+					++p;
+					json_skip_ws(p);
+					if (0 == okey.compare("symbol"))
+					{
+						if (0 != json_parse_string(p, symbol)) { printf("json-error: bad symbol\n"); return -1; }
+					}
+					else if (0 == okey.compare("precedence"))
+					{
+						if (0 != json_parse_int(p, precedence)) { printf("json-error: bad precedence\n"); return -1; }
+					}
+					else if (0 == okey.compare("assoc"))
+					{
+						if (0 != json_parse_string(p, assoc)) { printf("json-error: bad assoc\n"); return -1; }
+					}
+					else
+					{
+						if (0 != json_skip_value(p)) { printf("json-error: bad operator value\n"); return -1; }
+					}
+					json_skip_ws(p);
+					if (',' == *p) { ++p; continue; }
+					if ('}' == *p) { ++p; break; }
+					printf("json-error: expected ',' or '}' in operator\n");
+					return -1;
+				}
+				if (symbol.empty()) { printf("json-error: operator without symbol\n"); return -1; }
+				if (this->knowledge.op_prec.find(symbol) != this->knowledge.op_prec.end())
+				{
+					printf("json-error: duplicate operator:%s\n", symbol.c_str());
+					++errors;
+				}
+				this->knowledge.op_prec[symbol] = precedence;
+				this->knowledge.op_assoc[symbol] = (0 == assoc.compare("right")) ? 'r' : 'l';
+				json_skip_ws(p);
+				if (',' == *p) { ++p; continue; }
+				if (']' == *p) { ++p; break; }
+				printf("json-error: expected ',' or ']' in operators\n");
+				return -1;
+			}
+		}
+		else
+		{
+			if (0 != json_skip_value(p)) { printf("json-error: cannot skip unknown field:%s\n", key.c_str()); return -1; }
+		}
+		json_skip_ws(p);
+		if (',' == *p) { ++p; continue; }
+		if ('}' == *p) { ++p; break; }
+		printf("json-error: expected ',' or '}' at top level\n");
+		return -1;
+	}
+	json_skip_ws(p);
+	if ('\0' != *p) { printf("json-error: trailing content\n"); return -1; }
+	printf("store_import_json=%s language=%s version=%s keywords=%u operators=%u\n",
+		in_path, this->knowledge.language.c_str(), this->knowledge.version.c_str(),
+		(unsigned int)this->knowledge.keywords.size(), (unsigned int)this->knowledge.op_prec.size());
+	return errors > 0 ? -1 : 0;
 }
 
 int CcodeStore::summary()
