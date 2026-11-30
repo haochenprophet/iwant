@@ -589,6 +589,9 @@ Remove-Item $breakPy -Force -ErrorAction SilentlyContinue
 $r = Run @('verify', $breakSrc, $kdb, 'cpp')
 Check 'break verify pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass') "$($r.Code) $($r.Out)"
 
+& python (Join-Path $repoRoot 'ai\code-package\tools\doc_links_check.py') 2>&1 | Out-Null
+Check 'doc links ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
