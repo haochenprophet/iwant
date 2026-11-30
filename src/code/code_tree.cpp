@@ -91,9 +91,19 @@ int Ccode_tree::make_profile(const std::string &lang, CodeLangProfile &p)
 	std::string l = lang;
 	size_t i;
 	for (i = 0; i < l.size(); ++i) l[i] = (char)tolower((unsigned char)l[i]);
+	{
+		std::map<std::string, CodeLangProfile>::iterator it = this->profiles.find(l);
+		if (it != this->profiles.end())
+		{
+			p = it->second;
+			p.lang = l;
+			return 0;
+		}
+	}
 	p = CodeLangProfile();
 	p.lang = l;
 	p.indent_family = 0;
+	p.name_first = 0;
 	if (l == "python" || l == "py")
 	{
 		p.indent_family = 1;
@@ -158,6 +168,7 @@ int Ccode_tree::make_profile(const std::string &lang, CodeLangProfile &p)
 		for (i = 0; cw[i]; ++i) p.class_words.push_back(cw[i]);
 		for (i = 0; tw[i]; ++i) p.type_words.push_back(tw[i]);
 		for (i = 0; ct[i]; ++i) p.control_words.push_back(ct[i]);
+		p.name_first = 1;
 		return 0;
 	}
 	if (l == "rust" || l == "rs")
@@ -204,6 +215,82 @@ int Ccode_tree::make_profile(const std::string &lang, CodeLangProfile &p)
 	return 0;
 }
 
+int Ccode_tree::load_profiles(const char *path)
+{
+	std::ifstream in(path, std::ios::binary);
+	char line[2048];
+
+	this->profiles.clear();
+	if (!in.is_open())
+	{
+		printf("Error:can not open language profile:%s\n", path);
+		return -1;
+	}
+	while (in.getline(line, sizeof(line)))
+	{
+		char *p = line;
+		CodeLangProfile prof;
+		std::string lang;
+
+		while (*p == ' ' || *p == '\t' || *p == '\r') ++p;
+		if (0 == strncmp(p, "\xEF\xBB\xBF", 3)) p += 3;
+		if ('\0' == *p || '#' == *p) continue;
+		if (0 != strncmp(p, "profile", 7)) continue;
+		p += 7;
+		while (*p == ' ' || *p == '\t') ++p;
+		{
+			char *start = p;
+			while (*p && *p != ' ' && *p != '\t' && *p != '\r') ++p;
+			if (*p) *p++ = '\0';
+			lang = start;
+		}
+		while (*p == ' ' || *p == '\t') ++p;
+		prof.lang = lang;
+		prof.indent_family = atoi(p);
+		prof.name_first = 0;
+		while (*p && *p != ' ' && *p != '\t') ++p;
+		while (*p)
+		{
+			char *key;
+			char *val;
+			std::string k;
+
+			while (*p == ' ' || *p == '\t' || *p == '\r') ++p;
+			if ('\0' == *p) break;
+			key = p;
+			while (*p && *p != '=' && *p != ' ' && *p != '\t' && *p != '\r') ++p;
+			if ('=' != *p) break;
+			*p++ = '\0';
+			val = p;
+			while (*p && *p != ' ' && *p != '\t' && *p != '\r') ++p;
+			if (*p) *p++ = '\0';
+			k = key;
+			{
+				std::string v = val;
+				size_t start = 0;
+				for (;;)
+				{
+					size_t comma = v.find(',', start);
+					std::string one = (comma == std::string::npos) ? v.substr(start) : v.substr(start, comma - start);
+					if (!one.empty())
+					{
+						if (0 == k.compare("class")) prof.class_words.push_back(one);
+						else if (0 == k.compare("type")) prof.type_words.push_back(one);
+						else if (0 == k.compare("control")) prof.control_words.push_back(one);
+						else if (0 == k.compare("modifier")) prof.modifier_words.push_back(one);
+						else if (0 == k.compare("name_first")) prof.name_first = atoi(one.c_str());
+					}
+					if (comma == std::string::npos) break;
+					start = comma + 1;
+				}
+			}
+		}
+		if (!prof.lang.empty()) this->profiles[prof.lang] = prof;
+	}
+	in.close();
+	return (int)this->profiles.size();
+}
+
 int Ccode_tree::parse_params(int fn, std::vector<CodeToken> &toks, size_t open_paren, CodeLangProfile &p)
 {
 	size_t i = open_paren + 1;
@@ -231,10 +318,27 @@ int Ccode_tree::parse_params(int fn, std::vector<CodeToken> &toks, size_t open_p
 		}
 		else if (t.kind == code_identifier && 0 == depth)
 		{
-			if (i + 1 < toks.size() && toks[i + 1].kind == code_identifier)
+			if (i + 2 < toks.size() && toks[i + 1].kind == code_punct &&
+				0 == toks[i + 1].text.compare(":") &&
+				(toks[i + 2].kind == code_identifier || toks[i + 2].kind == code_keyword))
 			{
-				this->add_item(fn, "Parameter", toks[i + 1].text, t.text, "", t.line, t.col);
-				last_type = t.text;
+				this->add_item(fn, "Parameter", t.text, toks[i + 2].text, "", t.line, t.col);
+				last_type = toks[i + 2].text;
+				i += 2;
+			}
+			else if (i + 1 < toks.size() &&
+				(toks[i + 1].kind == code_identifier || toks[i + 1].kind == code_keyword))
+			{
+				if (p.name_first)
+				{
+					this->add_item(fn, "Parameter", t.text, toks[i + 1].text, "", t.line, t.col);
+					last_type = toks[i + 1].text;
+				}
+				else
+				{
+					this->add_item(fn, "Parameter", toks[i + 1].text, t.text, "", t.line, t.col);
+					last_type = t.text;
+				}
 				++i;
 			}
 			else if (i + 1 < toks.size() && toks[i + 1].kind == code_punct &&
@@ -279,6 +383,12 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 			if (t.kind == code_punct && 0 == t.text.compare(";"))
 			{
 				pending = -1;
+				continue;
+			}
+			if (p.name_first && this->is_word(t, "package"))
+			{
+				while (i + 1 < toks.size() && !(this->in_list(toks[i + 1].text, p.class_words) ||
+					this->is_word(toks[i + 1], "func") || this->is_word(toks[i + 1], "type"))) ++i;
 				continue;
 			}
 			if (t.kind == code_punct && 0 == t.text.compare("$") && i + 1 < toks.size() &&
@@ -343,6 +453,69 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 					i = (k > 0) ? k - 1 : fj;
 					continue;
 				}
+				continue;
+			}
+			//identifier '(' inside a class-like scope: JS/TS method (constructor/add)
+			if (j < toks.size() && toks[j].kind == code_identifier && j + 1 < toks.size() &&
+				toks[j + 1].kind == code_punct && 0 == toks[j + 1].text.compare("("))
+			{
+				std::string pk = (scope.back() >= 0) ? this->items[(size_t)scope.back()].kind : "";
+				if (pk == "Class" || pk == "Struct" || pk == "Interface" || pk == "Trait" ||
+					pk == "Impl" || pk == "Type" || pk == "Enum")
+				{
+					int fn = this->add_item(scope.back(), "Function", toks[j].text, "", "", toks[j].line, toks[j].col);
+					size_t k = (size_t)this->parse_params(fn, toks, j + 1, p);
+					pending = fn;
+					i = (k > 0) ? k - 1 : j;
+					continue;
+				}
+			}
+			//Go style "name type" declaration (profile name_first)
+			if (j + 1 < toks.size() && toks[j].kind == code_identifier &&
+				(toks[j + 1].kind == code_identifier || toks[j + 1].kind == code_keyword))
+			{
+				CodeToken &name = toks[j];
+				CodeToken &type = toks[j + 1];
+				size_t nk = j + 2;
+				bool terminator = (nk >= toks.size() ||
+					(toks[nk].kind == code_punct && (0 == toks[nk].text.compare(";") || 0 == toks[nk].text.compare("}"))) ||
+					toks[nk].kind == code_keyword);
+				if (p.name_first && terminator)
+				{
+					this->add_item(scope.back(), "Variable", name.text, type.text, "", name.line, name.col);
+					i = j + 1;
+					continue;
+				}
+			}
+			//Rust/Go style colon field: name : type
+			if (j + 2 < toks.size() && toks[j].kind == code_identifier &&
+				toks[j + 1].kind == code_punct && 0 == toks[j + 1].text.compare(":") &&
+				!(toks[j + 2].kind == code_operator && 0 == toks[j + 2].text.compare("=")) &&
+				(toks[j + 2].kind == code_identifier || this->is_type(toks[j + 2], p)))
+			{
+				this->add_item(scope.back(), "Variable", toks[j].text, toks[j + 2].text, "", toks[j].line, toks[j].col);
+				i = j + 2;
+				continue;
+			}
+			//Go short declaration: name := value
+			if (j + 2 < toks.size() && toks[j].kind == code_identifier &&
+				toks[j + 1].kind == code_punct && 0 == toks[j + 1].text.compare(":") &&
+				toks[j + 2].kind == code_operator && 0 == toks[j + 2].text.compare("="))
+			{
+				int vi = this->add_item(scope.back(), "Variable", toks[j].text, "", "", toks[j].line, toks[j].col);
+				size_t m = j + 3;
+				std::string val;
+				while (m < toks.size())
+				{
+					if (toks[m].kind == code_keyword || (toks[m].kind == code_punct &&
+						(0 == toks[m].text.compare("}") || 0 == toks[m].text.compare(";")))) break;
+					if (!val.empty()) val += " ";
+					val += toks[m].text;
+					if (val.size() > 60) break;
+					++m;
+				}
+				if (!val.empty()) this->items[vi].value = val;
+				i = (m > 0) ? m - 1 : j;
 				continue;
 			}
 			//skip modifiers already done: j is the declaration start
@@ -527,6 +700,10 @@ int Ccode_tree::build_file(char *path, char *lang)
 
 	if (nullptr == path) return -1;
 	detected = this->detect_lang(path, (lang && '\0' != lang[0]) ? lang : "");
+	{
+		const char *profile_path = getenv("CODE_LANG_PROFILE");
+		if (profile_path && '\0' != profile_path[0]) this->load_profiles(profile_path);
+	}
 	{
 		const char *kdb = getenv("CODE_KDB");
 		if (this->s_term.empty() && kdb && '\0' != kdb[0]) this->s_term = kdb;

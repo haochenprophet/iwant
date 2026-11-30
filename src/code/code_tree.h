@@ -2,6 +2,7 @@
 #define CODE_TREE_H
 
 #include "code_lexer.h"
+#include <map>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,7 @@ namespace n_code_tree {
 	{
 		std::string lang;
 		int indent_family;//1=python-like indentation, 0=brace languages
+		int name_first;//1=declaration is "name type" (Go style)
 		std::vector<std::string> class_words;
 		std::vector<std::string> type_words;
 		std::vector<std::string> control_words;
@@ -41,6 +43,7 @@ namespace n_code_tree {
 		CcodeLexer lexer;
 		std::vector<CodeTreeItem> items;
 		std::string language;
+		std::map<std::string, CodeLangProfile> profiles;
 	public:
 		Ccode_tree();
 		~Ccode_tree();
@@ -48,6 +51,7 @@ namespace n_code_tree {
 		int build_file(char *path, char *lang);
 		int build_tokens(std::vector<CodeToken> &toks, const std::string &lang);
 		int make_profile(const std::string &lang, CodeLangProfile &p);
+		int load_profiles(const char *path);
 		std::string detect_lang(const std::string &path, const std::string &lang);
 		int add_item(int parent, const char *kind, const std::string &name, const std::string &type,
 			const std::string &value, int line, int col);

@@ -890,6 +890,31 @@ $r = Run @('tree', (Join-Path $here 'samples\tree_sample.py'), (Join-Path $here 
 Check 'tree python stats' ($r.Code -eq 0 -and $r.Out -match 'tree_language=python .*tree_classes=1 .*tree_functions=1 .*tree_variables=2 .*tree_parameters=3') "$($r.Code) $($r.Out)"
 $r = Run @('tree', (Join-Path $here 'samples\no_such_tree.cpp'), $kdb)
 Check 'tree missing file fails' ($r.Code -ne 0 -and $r.Out -match 'can not open') "$($r.Code) $($r.Out)"
+$r = Run @('tree', (Join-Path $here 'samples\tree_sample.js'), $kdb)
+Check 'tree js stats' ($r.Code -eq 0 -and $r.Out -match 'tree_language=javascript .*tree_classes=1 .*tree_functions=2 .*tree_variables=1') "$($r.Code) $($r.Out)"
+Check 'tree js constructor' ($r.Out -match 'Function constructor') $r.Out
+$r = Run @('tree', (Join-Path $here 'samples\tree_sample.go'), $kdb)
+Check 'tree go stats' ($r.Code -eq 0 -and $r.Out -match 'tree_language=go .*tree_classes=1 .*tree_functions=1 .*tree_variables=2 .*tree_parameters=2') "$($r.Code) $($r.Out)"
+Check 'tree go type' ($r.Out -match 'Type Demo') $r.Out
+Check 'tree go field' ($r.Out -match 'Variable count : int') $r.Out
+$r = Run @('tree', (Join-Path $here 'samples\tree_sample.rs'), $kdb)
+Check 'tree rust stats' ($r.Code -eq 0 -and $r.Out -match 'tree_language=rust .*tree_classes=2 .*tree_functions=1 .*tree_variables=2') "$($r.Code) $($r.Out)"
+Check 'tree rust impl' ($r.Out -match 'Impl Demo') $r.Out
+$profFile = Join-Path $here 'knowledge\lang_profile.kdb'
+$env:CODE_LANG_PROFILE = $profFile
+$r = Run @('tree', (Join-Path $here 'samples\tree_sample.js'), $kdb)
+Check 'tree profile file js' ($r.Code -eq 0 -and $r.Out -match 'tree_language=javascript .*tree_classes=1 .*tree_functions=2') "$($r.Code) $($r.Out)"
+$customSrc = Join-Path $env:TEMP ('langx_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.demo')
+$customProf = Join-Path $env:TEMP ('langx_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.kdb')
+Set-Content -Path $customSrc -Value @('klass Foo {', '	zw y;', '}') -Encoding utf8
+Set-Content -Path $customProf -Value 'profile langx 0 class=klass type=zw control=when' -Encoding utf8
+$env:CODE_LANG_PROFILE = $customProf
+$r = Run @('tree', $customSrc, $kdb, 'langx')
+Check 'tree custom profile' ($r.Code -eq 0 -and $r.Out -match 'Class Foo' -and $r.Out -match 'Variable y') "$($r.Code) $($r.Out)"
+Remove-Item Env:CODE_LANG_PROFILE -ErrorAction SilentlyContinue
+Remove-Item $customSrc, $customProf -Force -ErrorAction SilentlyContinue
+& python (Join-Path $repoRoot 'ai\code-package\tools\lang_profile_check.py') 2>&1 | Out-Null
+Check 'lang profile check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

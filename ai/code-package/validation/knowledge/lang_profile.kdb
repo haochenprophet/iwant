@@ -1,0 +1,10 @@
+# lang_profile.kdb - data-driven language profiles for Ccode_tree
+# format: profile <lang> <indent_family 0|1> [name_first=1] class=.. type=.. control=.. modifier=..
+profile cpp 0 class=class,struct,union,enum,namespace type=int,char,float,double,long,short,bool,void,unsigned,signed,size_t,string,auto,wchar_t control=if,else,for,while,do,switch,case,try,catch modifier=static,inline,virtual,extern,const,volatile,constexpr,explicit,public,private,protected,override,friend,typedef,using,template,typename
+profile java 0 class=class,interface,enum,record type=int,char,float,double,long,short,boolean,void,byte,String,Integer,Double,Float,Object,List,Map control=if,else,for,while,do,switch,case,try,catch,finally modifier=public,private,protected,static,final,abstract,synchronized,native,transient,volatile,default
+profile python 1 class=class control=if,elif,else,for,while,try,except,finally,with
+profile php 0 class=class,interface,trait,enum type=int,float,string,bool,array,void,mixed,callable,iterable,object,null control=if,else,elseif,for,foreach,while,do,switch,case,try,catch,finally modifier=public,private,protected,static,final,abstract,readonly
+profile javascript 0 class=class type=let,const,var,function control=if,else,for,while,do,switch,case,try,catch,finally modifier=async,export,default,static,public,private
+profile go 0 name_first=1 class=type,struct,interface type=int,int32,int64,uint,string,bool,float32,float64,byte,rune,error,var,const control=if,else,for,switch,case,select,defer,go
+profile rust 0 class=struct,enum,trait,impl,mod type=let,const,static,i8,i16,i32,i64,u8,u16,u32,u64,f32,f64,bool,String,usize,fn control=if,else,for,while,loop,match,try modifier=pub,async,unsafe,extern,mut,ref
+profile csharp 0 class=class,struct,interface,enum,namespace type=int,char,float,double,long,short,bool,void,byte,string,var,object control=if,else,for,foreach,while,do,switch,case,try,catch,finally modifier=public,private,protected,internal,static,readonly,override,virtual,abstract,sealed,async
