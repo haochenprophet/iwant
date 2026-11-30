@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "note": "language capability matrix; supported items must have a real sample and a smoke assertion",
+  "items": [
+    {"construct": "declaration", "status": "supported", "sample": "samples/sample.cpp", "smoke": "VarDecl", "note": "<type> <name> [= <expr>];"},
+    {"construct": "expression", "status": "supported", "sample": "samples/sample.cpp", "smoke": "Binary", "note": "Pratt precedence, unary, grouping"},
+    {"construct": "if-else", "status": "supported", "sample": "samples/sample.cpp", "smoke": "If", "note": ""},
+    {"construct": "while", "status": "supported", "sample": "samples/sample.cpp", "smoke": "While", "note": ""},
+    {"construct": "for", "status": "supported", "sample": "samples/forloop.cpp", "smoke": "For", "note": "init/cond/step"},
+    {"construct": "do-while", "status": "supported", "sample": "samples/dowhile.cpp", "smoke": "DoWhile", "note": "Python uses while True + break"},
+    {"construct": "break-continue", "status": "supported", "sample": "samples/loop_break.cpp", "smoke": "Break", "note": "no loop-context check yet"},
+    {"construct": "function-definition", "status": "supported", "sample": "samples/functions.cpp", "smoke": "FunctionDecl", "note": "parameters + body"},
+    {"construct": "call", "status": "supported", "sample": "samples/functions.cpp", "smoke": "Call", "note": "arity checked in semantic phase"},
+    {"construct": "array", "status": "supported", "sample": "samples/lvalue.cpp", "smoke": "ArraySize", "note": "size expression only"},
+    {"construct": "index", "status": "supported", "sample": "samples/lvalue.cpp", "smoke": "Index", "note": ""},
+    {"construct": "lvalue-assign", "status": "supported", "sample": "samples/lvalue.cpp", "smoke": "lvalue Assign node", "note": "arr[i] = expr supported"},
+    {"construct": "return", "status": "supported", "sample": "samples/sample.cpp", "smoke": "Return", "note": ""},
+    {"construct": "python-tokenize", "status": "supported", "sample": "samples/sample.py", "smoke": "python tokenize keyword def", "note": "lang/tokenize/scan for py"},
+    {"construct": "python-parse", "status": "partial", "sample": "samples/sample.py", "smoke": "", "note": "indentation grammar not parsed yet"},
+    {"construct": "switch", "status": "planned", "sample": "", "smoke": "", "note": "not implemented"},
+    {"construct": "pointer-struct-class", "status": "planned", "sample": "", "smoke": "", "note": "not implemented"}
+  ]
+}

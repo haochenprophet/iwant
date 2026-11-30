@@ -489,6 +489,7 @@ Check 'lvalue parse exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
 Check 'lvalue Assign node' ($r.Out -match '(?m)^\s*Assign\s*$') $r.Out
 Check 'lvalue Index node' ($r.Out -match '(?m)^\s+Index\s*$') $r.Out
 Check 'lvalue parse errors=0' ($r.Out -match 'errors=0') $r.Out
+Check 'lvalue ArraySize node' ($r.Out -match 'ArraySize') $r.Out
 
 $r = Run @('check', $lvSrc, $kdb)
 Check 'lvalue check exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
@@ -626,6 +627,9 @@ Remove-Item $dwPy -Force -ErrorAction SilentlyContinue
 
 $r = Run @('verify', $dwSrc, $kdb, 'cpp')
 Check 'dowhile verify pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass') "$($r.Code) $($r.Out)"
+
+& python (Join-Path $repoRoot 'ai\code-package\tools\capability_check.py') 2>&1 | Out-Null
+Check 'capability matrix ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
