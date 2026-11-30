@@ -1055,6 +1055,15 @@ Check 'tree query path' ($LASTEXITCODE -eq 0 -and $out -match 'tree_query=ok mat
 $out = & python $treeQueryTool --json $treeQueryJson --name zzz 2>&1 | Out-String
 Check 'tree query none' ($LASTEXITCODE -ne 0 -and $out -match 'tree_query=none') $out
 Remove-Item $treeQueryJson -Force -ErrorAction SilentlyContinue
+$optRunSql = Join-Path $env:TEMP ('opt_run_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.sql')
+$optImportTool = Join-Path $repoRoot 'ai\code-package\tools\opt_stats_import.py'
+& python $optImportTool --cli $exe --src (Join-Path $here 'samples\optimize.cpp') --kdb $kdb --source optimize.cpp --sql $optRunSql 2>&1 | Out-Null
+Check 'opt run import ok' ($LASTEXITCODE -eq 0 -and (Test-Path $optRunSql)) "$LASTEXITCODE"
+$optRunText = Get-Content $optRunSql -Raw
+Check 'opt run sql values' ($optRunText -match "'optimize.cpp'" -and $optRunText -match 'const_fold' -and $optRunText -match 'folded') 'sql'
+& python (Join-Path $repoRoot 'ai\code-package\tools\opt_run_check.py') 2>&1 | Out-Null
+Check 'opt run check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+Remove-Item $optRunSql -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
