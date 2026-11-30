@@ -1495,6 +1495,54 @@ Pop-Location
 Remove-Item $vcsRepo8 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo9 = Join-Path $env:TEMP ('vcsrepo9_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo9 | Out-Null
+Push-Location $vcsRepo9
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'base' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'base')
+$r = Run @('vcs', 'branch', 'side'); $r = Run @('vcs', 'checkout', 'side')
+Set-Content -Path 's.txt' -Value 'side' -NoNewline
+$r = Run @('vcs', 'add', 's.txt'); $r = Run @('vcs', 'commit', '-m', 'side work')
+$r = Run @('vcs', 'rev-parse', 'HEAD'); $vcsSide = [regex]::Match($r.Out, 'vcs_rev=([0-9a-f]{64})').Groups[1].Value
+$r = Run @('vcs', 'checkout', 'master')
+Set-Content -Path 'm.txt' -Value 'master' -NoNewline
+$r = Run @('vcs', 'add', 'm.txt'); $r = Run @('vcs', 'commit', '-m', 'master work')
+$r = Run @('vcs', 'cherry-pick', $vcsSide)
+Check 'vcs cherry-pick clean' ($r.Code -eq 0 -and $r.Out -match 'vcs_cherry_pick=ok commit=[0-9a-f]{64} source=' -and $r.Out -match 'parents=1') $r.Out
+$r = Run @('vcs', 'branch', 'topic'); $r = Run @('vcs', 'checkout', 'topic')
+Set-Content -Path 't.txt' -Value 'topic' -NoNewline
+$r = Run @('vcs', 'add', 't.txt'); $r = Run @('vcs', 'commit', '-m', 'topic work')
+$r = Run @('vcs', 'checkout', 'master')
+Set-Content -Path 'mm.txt' -Value 'master2' -NoNewline
+$r = Run @('vcs', 'add', 'mm.txt'); $r = Run @('vcs', 'commit', '-m', 'master2')
+$r = Run @('vcs', 'checkout', 'topic')
+$r = Run @('vcs', 'rebase', 'master')
+Check 'vcs rebase linear' ($r.Code -eq 0 -and $r.Out -match 'vcs_rebase=ok type=rebase commits=1') $r.Out
+$r = Run @('vcs', 'checkout', 'master')
+$r = Run @('vcs', 'rebase', 'topic')
+Check 'vcs rebase fast-forward' ($r.Code -eq 0 -and $r.Out -match 'vcs_rebase=ok type=fast-forward') $r.Out
+$r = Run @('vcs', 'branch', 'conf'); $r = Run @('vcs', 'checkout', 'conf')
+Set-Content -Path 'a.txt' -Value 'conf-side' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'conf side')
+$r = Run @('vcs', 'rev-parse', 'HEAD'); $vcsConf = [regex]::Match($r.Out, 'vcs_rev=([0-9a-f]{64})').Groups[1].Value
+$r = Run @('vcs', 'checkout', 'master')
+Set-Content -Path 'a.txt' -Value 'master-side' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'master side')
+$r = Run @('vcs', 'cherry-pick', $vcsConf)
+Check 'vcs cherry-pick conflict' ($r.Code -ne 0 -and $r.Out -match 'vcs_cherry_pick=failed conflicts=1') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'cherry-pick', '--abort')
+Check 'vcs cherry-pick abort' ($r.Code -eq 0 -and $r.Out -match 'vcs_cherry_pick_abort=ok') $r.Out
+$r = Run @('vcs', 'rebase', 'conf')
+Check 'vcs rebase conflict' ($r.Code -ne 0 -and $r.Out -match 'vcs_rebase=failed conflicts=1 at=') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'rebase', '--abort')
+Check 'vcs rebase abort' ($r.Code -eq 0 -and $r.Out -match 'vcs_rebase_abort=ok') $r.Out
+Pop-Location
+Remove-Item $vcsRepo9 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

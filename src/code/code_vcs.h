@@ -91,10 +91,21 @@ namespace n_code_vcs {
 	//the "merge" component and delegates to; the conflict marker layout also gains the
 	//git diff3 style ("||||||| base" section) selected by VCS_MERGE_CONFLICT_STYLE=diff3,
 	//while the default stays the P113 two way markers byte for byte.
+	//P117: cherry-pick <commit> [--no-commit] and rebase <upstream> are built on the same
+	//merge engine inside Ccode_vcs_merge (cmd_cherry_pick/cmd_rebase); cherry-pick merges
+	//base=first parent of the picked commit, ours=HEAD tree, theirs=picked tree, commits
+	//the merged tree with the original author and the local committer, and a conflict
+	//leaves CHERRY_PICK_HEAD/CHERRY_PICK_MSG plus the P113 stage/marker state so
+	//--continue/--abort work; rebase walks the first-parent picks after the merge base
+	//oldest first (REBASE_HEAD/REBASE_UPSTREAM/REBASE_TODO/ORIG_HEAD state), moving the
+	//current branch after every pick. commit and checkout are refused while a
+	//cherry-pick or rebase is in progress, exactly like the MERGE_HEAD guard.
 	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
 	//100644), zlib object storage, .git interoperability, index-side deletions written by a
 	//CLI command (rm), branch delete/rename, tag delete, remote refs, packed-refs, fsck,
-	//rename detection, CRLF conflict markers and MERGE_MODE/ORIG_HEAD.
+	//rename detection, CRLF conflict markers, MERGE_MODE and interactive rebase
+	//(rebase --onto/--autosquash/--autostash are not supported; rebase replays one linear
+	//first-parent chain and skips no empty commit).
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -130,6 +141,8 @@ namespace n_code_vcs {
 		int cmd_tag(std::vector<std::string> &args);
 		int cmd_checkout(std::vector<std::string> &args);
 		int cmd_merge(std::vector<std::string> &args);
+		int cmd_cherry_pick(std::vector<std::string> &args);
+		int cmd_rebase(std::vector<std::string> &args);
 		int cmd_read_tree(std::vector<std::string> &args);
 		int cmd_ls_files(std::vector<std::string> &args);
 		int cmd_help();

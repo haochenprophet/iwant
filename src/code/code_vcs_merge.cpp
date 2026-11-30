@@ -769,6 +769,38 @@ static void code_vcs_merge_clear_state(const std::string &repo_dir)
 	code_vcs_merge_clear_file(repo_dir, CODE_VCS_MERGE_NAME_FILE);
 }
 
+//drop CHERRY_PICK_HEAD/CHERRY_PICK_MSG: the cherry-pick is finished or aborted
+static void code_vcs_cherry_pick_clear_state(const std::string &repo_dir)
+{
+	code_vcs_merge_clear_file(repo_dir, CODE_VCS_CHERRY_PICK_HEAD_FILE);
+	code_vcs_merge_clear_file(repo_dir, CODE_VCS_CHERRY_PICK_MSG_FILE);
+}
+
+//drop REBASE_HEAD/REBASE_UPSTREAM/REBASE_TODO/ORIG_HEAD: the rebase is finished or aborted
+static void code_vcs_rebase_clear_state(const std::string &repo_dir)
+{
+	code_vcs_merge_clear_file(repo_dir, CODE_VCS_REBASE_HEAD_FILE);
+	code_vcs_merge_clear_file(repo_dir, CODE_VCS_REBASE_UPSTREAM_FILE);
+	code_vcs_merge_clear_file(repo_dir, CODE_VCS_REBASE_TODO_FILE);
+	code_vcs_merge_clear_file(repo_dir, CODE_VCS_ORIG_HEAD_FILE);
+}
+
+//true while a stopped cherry-pick waits for "cherry-pick --continue" or "--abort"
+//(P117 guard: commit and checkout are refused while this is true)
+bool code_vcs_cherry_pick_in_progress(const std::string &repo_dir)
+{
+	return code_vcs_file_exists(code_vcs_merge_state_path(repo_dir,
+		CODE_VCS_CHERRY_PICK_HEAD_FILE));
+}
+
+//true while a stopped rebase waits for "rebase --continue" or "--abort"; REBASE_TODO is
+//checked as well so a torn state (only the todo list left behind) is still recognized
+bool code_vcs_rebase_in_progress(const std::string &repo_dir)
+{
+	return code_vcs_file_exists(code_vcs_merge_state_path(repo_dir, CODE_VCS_REBASE_HEAD_FILE)) ||
+		code_vcs_file_exists(code_vcs_merge_state_path(repo_dir, CODE_VCS_REBASE_TODO_FILE));
+}
+
 //git two-letter status code of one unmerged index path from its stage bitmask
 std::string code_vcs_conflict_code(unsigned int stages)
 {
@@ -924,22 +956,25 @@ int Ccode_vcs_merge::merge_files(const std::map<std::string, std::string> &base_
 	return 0;
 }
 
-//P113 default-mode conflict state: write the git style marker version of every
-//conflicted text file into the work tree (binary and delete/modify conflicts keep
-//the surviving side), stage 1/2/3 entries into a binary DIRC v2 .code/index (stage 0
-//for the cleanly merged paths), record the target commit in MERGE_HEAD and the merge
-//message/target name in MERGE_MSG/MERGE_NAME (P114) so that "merge --abort" can
-//restore the pre-merge state and "merge --continue" can finish the merge. No ref is
-//moved and no commit is written; returns 1 like the conflict itself (summary here).
+//P113/P117 conflict state writer shared by merge, cherry-pick and rebase: write the git
+//style marker version of every conflicted text file into the work tree (binary and
+//delete/modify conflicts keep the surviving side), stage 1/2/3 entries into a binary
+//DIRC v2 .code/index (stage 0 for the cleanly merged paths) and the operation state
+//files selected by kind:
+//  CODE_VCS_CONFLICT_MERGE     MERGE_HEAD/MERGE_MSG/MERGE_NAME (P113/P114 merge)
+//  CODE_VCS_CONFLICT_CHERRY_PICK  CHERRY_PICK_HEAD/CHERRY_PICK_MSG
+//  CODE_VCS_CONFLICT_REBASE    REBASE_HEAD (REBASE_TODO/ORIG_HEAD are written earlier)
+//No ref is moved and no commit is written; 0 state written, 1 a fatal error (the error
+//text has already been printed). The caller prints the conflict lines and summary.
 //style selects the P113 two way or the P116 diff3 marker layout.
-int Ccode_vcs_merge::merge_conflict_state(
+int Ccode_vcs_merge::conflict_state_write(
 	const std::map<std::string, std::string> &base_files,
 	const std::map<std::string, std::string> &ours_files,
 	const std::map<std::string, std::string> &theirs_files,
 	const std::map<std::string, std::string> &clean_files,
 	const std::vector<std::string> &conflicts,
 	const std::string &target_oid, const std::string &target,
-	const std::string &message, int style)
+	const std::string &message, int style, int kind)
 {
 	std::map<std::string, std::string> clean = clean_files;
 	std::map<std::string, std::vector<unsigned char> > writes;
@@ -1085,11 +1120,56 @@ int Ccode_vcs_merge::merge_conflict_state(
 			return 1;
 		}
 	}
-	//conflict index stages, then the merge state files; the summary comes last
+	//conflict index stages, then the operation state files; the caller prints the summary
 	if (this->index->save_binary_index(code_vcs_join(this->repo_dir, "index"), entries) != 0) return 1;
-	if (code_vcs_merge_write_head(this->repo_dir, target_oid) != 0) return 1;
-	if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_MERGE_MSG_FILE, message) != 0) return 1;
-	if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_MERGE_NAME_FILE, target) != 0) return 1;
+	if (kind == CODE_VCS_CONFLICT_MERGE)
+	{
+		if (code_vcs_merge_write_head(this->repo_dir, target_oid) != 0) return 1;
+		if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_MERGE_MSG_FILE, message) != 0) return 1;
+		if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_MERGE_NAME_FILE, target) != 0) return 1;
+	}
+	else if (kind == CODE_VCS_CONFLICT_CHERRY_PICK)
+	{
+		if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_CHERRY_PICK_HEAD_FILE, target_oid) != 0)
+		{
+			return 1;
+		}
+		if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_CHERRY_PICK_MSG_FILE, message) != 0)
+		{
+			return 1;
+		}
+	}
+	else
+	{
+		//rebase: REBASE_UPSTREAM/REBASE_TODO/ORIG_HEAD were written by the rebase loop
+		//before the pick, this file records the commit currently being replayed
+		if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_REBASE_HEAD_FILE, target_oid) != 0)
+		{
+			return 1;
+		}
+	}
+	return 0;
+}
+
+//vcs merge conflict: write the P113 conflict state (markers, stage 1/2/3 index,
+//MERGE_HEAD/MERGE_MSG/MERGE_NAME), report the conflict lines and the failed summary;
+//returns 1 like the conflict itself. Output stays byte-identical to P113/P114.
+int Ccode_vcs_merge::merge_conflict_state(
+	const std::map<std::string, std::string> &base_files,
+	const std::map<std::string, std::string> &ours_files,
+	const std::map<std::string, std::string> &theirs_files,
+	const std::map<std::string, std::string> &clean_files,
+	const std::vector<std::string> &conflicts,
+	const std::string &target_oid, const std::string &target,
+	const std::string &message, int style)
+{
+	size_t i;
+
+	if (this->conflict_state_write(base_files, ours_files, theirs_files, clean_files, conflicts,
+		target_oid, target, message, style, CODE_VCS_CONFLICT_MERGE) != 0)
+	{
+		return 1;
+	}
 	for (i = 0; i < conflicts.size(); ++i)
 	{
 		printf("vcs_merge_conflict %s\n", conflicts[i].c_str());
@@ -1466,6 +1546,1017 @@ int Ccode_vcs_merge::cmd_merge(std::vector<std::string> &args, Ccode_vcs &vcs)
 			head_sha.c_str(), target_oid.c_str(), commit_oid.c_str(),
 			(unsigned int)result_files.size());
 	}
+	return 0;
+}
+
+// ---------------------------------------------------------------------------
+// P117 cherry-pick / rebase: both reuse the P116 file/line merge with
+// base = first parent of a source commit, ours = HEAD tree and theirs = source tree.
+// A clean pick commits the merged tree with the source author and the local committer;
+// a conflict leaves the P113 marker/stage state plus the operation state files behind.
+// ---------------------------------------------------------------------------
+
+//everything one pick needs from the source commit plus the three merged sides
+struct code_vcs_pick_data
+{
+	std::string orig_oid;//source commit being picked
+	std::string head_ref;//current HEAD ref name (empty when detached)
+	std::string head_sha;//current HEAD commit oid (empty on an unborn branch)
+	std::string author;//exact author ident text of the source commit
+	std::string message;//source commit message, trailing newlines stripped
+	std::string subject;//first message line
+	std::vector<std::string> parents;//parents of the source commit (base = parents[0])
+	std::map<std::string, std::string> base_files;
+	std::map<std::string, std::string> ours_files;
+	std::map<std::string, std::string> theirs_files;
+	std::map<std::string, std::string> result_files;
+	std::vector<std::string> conflicts;
+};
+
+//read the exact author ident text and the full message of a commit: a pick keeps the
+//source author while the local identity becomes the committer, and the odb payload
+//builder writes one identity into both lines, so the two fields are extracted here
+static int code_vcs_pick_read_commit(Ccode_vcs_merge &worker, const std::string &oid,
+	std::string &author, std::string &message, std::string &subject)
+{
+	std::string type;
+	std::vector<unsigned char> payload;
+	std::string text;
+	size_t pos = 0;
+	bool has_author = false;
+	bool has_message = false;
+
+	author.clear();
+	message.clear();
+	subject.clear();
+	if (worker.odb->read_object_any(oid, type, payload) != 0) return 1;
+	if (type != "commit")
+	{
+		code_vcs_error("not a commit object: " + oid);
+		return 1;
+	}
+	if (!payload.empty()) text.assign((const char *)&payload[0], payload.size());
+	while (pos < text.size())
+	{
+		size_t end = text.find('\n', pos);
+		std::string line;
+
+		if (end == std::string::npos) end = text.size();
+		line = text.substr(pos, end - pos);
+		pos = end < text.size() ? end + 1 : text.size();
+		if (line.empty())
+		{
+			message = text.substr(pos);//everything after the blank line is the message
+			has_message = true;
+			break;
+		}
+		if (line.compare(0, 7, "author ") == 0)
+		{
+			author = line.substr(7);
+			has_author = !author.empty();
+		}
+	}
+	if (!has_author || !has_message)
+	{
+		code_vcs_error("corrupt commit object: " + oid);
+		return 1;
+	}
+	//the full "name <email> date tz" line carries the angle brackets on purpose, so it is
+	//checked by shape here (the odb parse_commit callers additionally validate name/date/tz)
+	if (author.size() > 300 || author.find(" <") == std::string::npos ||
+		author.find("> ") == std::string::npos)
+	{
+		code_vcs_error("invalid author identity in commit: " + oid);
+		return 1;
+	}
+	code_vcs_strip_trailing_newlines(message);
+	if (message.size() > CODE_VCS_MAX_MESSAGE)
+	{
+		code_vcs_error("commit message too long (max 1 MiB)");
+		return 1;
+	}
+	subject = code_vcs_first_line(message);
+	return 0;
+}
+
+//build the three merged sides of one pick (base = first parent of the source commit,
+//ours = HEAD tree, theirs = source tree) and run the P116 file merge; data.conflicts is
+//empty when the pick merges cleanly
+static int code_vcs_pick_prepare(Ccode_vcs_merge &worker, const std::string &orig_oid,
+	code_vcs_pick_data &data)
+{
+	std::string type;
+	std::vector<unsigned char> payload;
+	code_vcs_commit commit;
+
+	data.orig_oid = orig_oid;
+	data.head_ref.clear();
+	data.head_sha.clear();
+	data.base_files.clear();
+	data.ours_files.clear();
+	data.theirs_files.clear();
+	data.result_files.clear();
+	data.conflicts.clear();
+	data.parents.clear();
+	if (code_vcs_pick_read_commit(worker, orig_oid, data.author, data.message, data.subject) != 0)
+	{
+		return 1;
+	}
+	if (worker.odb->read_object_any(orig_oid, type, payload) != 0) return 1;
+	if (type != "commit")
+	{
+		code_vcs_error("not a commit object: " + orig_oid);
+		return 1;
+	}
+	if (worker.commit->parse_commit(orig_oid, payload, commit) != 0) return 1;
+	data.parents = commit.parents;
+	if (worker.odb->flatten_tree(commit.tree, "", data.theirs_files, 0) != 0) return 1;
+	if (worker.refs->read_head(data.head_ref, data.head_sha) < 0) return 1;
+	if (!data.head_sha.empty() &&
+		worker.commit->read_commit_files(data.head_sha, data.ours_files) != 0)
+	{
+		return 1;
+	}
+	if (!data.parents.empty() &&
+		worker.commit->read_commit_files(data.parents[0], data.base_files) != 0)
+	{
+		return 1;
+	}
+	return worker.merge_files(data.base_files, data.ours_files, data.theirs_files,
+		data.result_files, data.conflicts);
+}
+
+//commit payload of a pick: tree, parent(s), the source author and the local committer.
+//The odb builder writes the same identity into the author and committer lines, a pick
+//must keep the source author, so the same payload grammar is assembled here.
+static int code_vcs_pick_build_payload(const std::string &tree,
+	const std::vector<std::string> &parents, const std::string &author,
+	const std::string &committer, const std::string &message,
+	std::vector<unsigned char> &payload)
+{
+	std::string text;
+	size_t i;
+
+	payload.clear();
+	if (!code_vcs_is_sha(tree))
+	{
+		code_vcs_error("invalid tree object name: " + tree);
+		return 1;
+	}
+	text = "tree " + tree + "\n";
+	for (i = 0; i < parents.size(); ++i)
+	{
+		if (!code_vcs_is_sha(parents[i]))
+		{
+			code_vcs_error("invalid parent object name: " + parents[i]);
+			return 1;
+		}
+		text += "parent " + parents[i] + "\n";
+	}
+	text += "author " + author + "\n";
+	text += "committer " + committer + "\n";
+	text += "\n";
+	text += message;
+	if (!message.empty()) text += '\n';
+	if (text.size() > CODE_VCS_MAX_FILE)
+	{
+		code_vcs_error("commit object too large (max 64 MiB)");
+		return 1;
+	}
+	payload.assign(text.begin(), text.end());
+	return 0;
+}
+
+//write one picked commit from an already merged file map: tree object, commit object
+//(source author, local committer), work tree/index materialization and the atomic
+//ref/reflog move from head_sha to the new commit
+static int code_vcs_pick_commit_map(Ccode_vcs_merge &worker,
+	const std::map<std::string, std::string> &old_files,
+	const std::map<std::string, std::string> &result_files,
+	const std::string &head_ref, const std::string &head_sha,
+	const std::string &author, const std::string &message,
+	const std::string &reflog_message, std::string &commit_oid)
+{
+	code_vcs_ident ident;
+	std::string ident_line;
+	std::string tree_oid;
+	std::string ref_name;
+	std::vector<unsigned char> payload;
+	std::vector<std::string> parents;
+	size_t files = 0;
+
+	if (worker.commit->read_ident("", "", ident) != 0) return 1;
+	ident_line = code_vcs_ident_text(ident);
+	if (worker.tree->write_files_tree(result_files, tree_oid, files) != 0) return 1;
+	if (!head_sha.empty()) parents.push_back(head_sha);
+	if (code_vcs_pick_build_payload(tree_oid, parents, author, ident_line, message, payload) != 0)
+	{
+		return 1;
+	}
+	if (worker.odb->write_object("commit", payload, commit_oid) != 0) return 1;
+	if (worker.tree->materialize_files(old_files, result_files) != 0) return 1;
+	ref_name = head_ref.empty() ? std::string("HEAD") : head_ref;
+	return worker.refs->update_ref_atomic(ref_name, commit_oid, head_sha, ident_line,
+		reflog_message);
+}
+
+//refuse a pick that would overwrite local work: HEAD tree vs index (staged changes),
+//index vs work tree (unstaged changes) and untracked files the result would overwrite
+static int code_vcs_pick_check_dirty(Ccode_vcs_merge &worker,
+	const std::map<std::string, std::string> &result_files)
+{
+	bool dirty = false;
+
+	if (worker.tree->checkout_dirty(result_files, dirty) != 0) return 1;
+	if (dirty)
+	{
+		code_vcs_error("local changes would be overwritten");
+		return 1;
+	}
+	return 0;
+}
+
+//write the stopped cherry-pick state (markers, stage 1/2/3 index, CHERRY_PICK_HEAD and
+//CHERRY_PICK_MSG) and report the conflicts; returns 1 like the conflict itself
+static int code_vcs_cherry_pick_report(Ccode_vcs_merge &worker, const code_vcs_pick_data &data)
+{
+	int style = CODE_VCS_MERGE_STYLE_MERGE;
+	size_t i;
+
+	if (code_vcs_merge_conflict_style(style) != 0) return 1;
+	if (worker.conflict_state_write(data.base_files, data.ours_files, data.theirs_files,
+		data.result_files, data.conflicts, data.orig_oid, data.orig_oid, data.message, style,
+		CODE_VCS_CONFLICT_CHERRY_PICK) != 0)
+	{
+		return 1;
+	}
+	for (i = 0; i < data.conflicts.size(); ++i)
+	{
+		printf("vcs_cherry_pick_conflict %s\n", data.conflicts[i].c_str());
+	}
+	printf("vcs_cherry_pick=failed conflicts=%u\n", (unsigned int)data.conflicts.size());
+	return 1;
+}
+
+//cherry-pick --continue: commit the resolved stage-0 index with the author/message of the
+//stopped source commit (committer = local identity) and drop CHERRY_PICK_HEAD/MSG; the
+//unmerged stage check is the same one merge --continue uses, so every conflicted path
+//must be resolved and "add"ed first
+static int code_vcs_cherry_pick_continue(Ccode_vcs_merge &worker, Ccode_vcs &vcs)
+{
+	std::map<std::string, unsigned int> stages;
+	std::string head_ref;
+	std::string head_sha;
+	std::string source_text;
+	std::string source_oid;
+	std::string author;
+	std::string message;
+	std::string state_message;
+	std::string subject;
+	std::string msg_path;
+	std::string tree_oid;
+	std::string commit_oid;
+	std::string ident_line;
+	std::string ref_name;
+	std::string head_path = code_vcs_merge_state_path(worker.repo_dir, CODE_VCS_CHERRY_PICK_HEAD_FILE);
+	std::vector<std::string> parents;
+	std::vector<unsigned char> payload;
+	code_vcs_ident ident;
+	size_t files = 0;
+
+	if (!code_vcs_cherry_pick_in_progress(worker.repo_dir))
+	{
+		code_vcs_error("no cherry-pick in progress");
+		return 1;
+	}
+	if (vcs.merge_index_stages(stages) != 0) return 1;
+	if (!stages.empty())
+	{
+		code_vcs_error("unmerged index entries remain");
+		return 1;
+	}
+	if (worker.odb->read_text(head_path, source_text, CODE_VCS_MAX_REF) != 0)
+	{
+		code_vcs_error("can not read cherry-pick state: " + head_path);
+		return 1;
+	}
+	code_vcs_trim(source_text);
+	if (!code_vcs_is_sha(source_text))
+	{
+		code_vcs_error("invalid CHERRY_PICK_HEAD: " + source_text);
+		return 1;
+	}
+	source_oid = code_vcs_lower(source_text);
+	if (code_vcs_pick_read_commit(worker, source_oid, author, message, subject) != 0) return 1;
+	msg_path = code_vcs_merge_state_path(worker.repo_dir, CODE_VCS_CHERRY_PICK_MSG_FILE);
+	if (code_vcs_file_exists(msg_path))
+	{
+		if (worker.odb->read_text(msg_path, state_message, CODE_VCS_MAX_MESSAGE) != 0)
+		{
+			code_vcs_error("can not read cherry-pick message: " + msg_path);
+			return 1;
+		}
+		code_vcs_strip_trailing_newlines(state_message);
+		message = state_message;
+		subject = code_vcs_first_line(message);
+	}
+	if (worker.refs->read_head(head_ref, head_sha) < 0) return 1;
+	if (worker.commit->read_ident("", "", ident) != 0) return 1;
+	ident_line = code_vcs_ident_text(ident);
+	if (worker.tree->write_index_tree(tree_oid, files) != 0) return 1;
+	if (!head_sha.empty()) parents.push_back(head_sha);
+	if (code_vcs_pick_build_payload(tree_oid, parents, author, ident_line, message, payload) != 0)
+	{
+		return 1;
+	}
+	if (worker.odb->write_object("commit", payload, commit_oid) != 0) return 1;
+	ref_name = head_ref.empty() ? std::string("HEAD") : head_ref;
+	if (worker.refs->update_ref_atomic(ref_name, commit_oid, head_sha, ident_line,
+		"cherry-pick: " + subject) != 0)
+	{
+		return 1;
+	}
+	code_vcs_cherry_pick_clear_state(worker.repo_dir);
+	printf("vcs_cherry_pick_continue=ok commit=%s\n", commit_oid.c_str());
+	return 0;
+}
+
+//cherry-pick --abort: put the HEAD tree back into the work tree and rewrite the text
+//index from it (the P115 checkout kernel), then drop the cherry-pick state; a cherry-pick
+//never moves HEAD before its commit succeeds, so no ref has to move back
+static int code_vcs_cherry_pick_abort(Ccode_vcs_merge &worker)
+{
+	std::string head_ref;
+	std::string head_sha;
+	std::string index_path = code_vcs_join(worker.repo_dir, "index");
+	std::map<std::string, std::string> head_files;
+	std::map<std::string, std::string> old_files;
+	size_t i;
+
+	if (!code_vcs_cherry_pick_in_progress(worker.repo_dir))
+	{
+		code_vcs_error("no cherry-pick in progress");
+		return 1;
+	}
+	if (worker.refs->read_head(head_ref, head_sha) < 0) return 1;
+	if (head_sha.empty())
+	{
+		code_vcs_error("no commits yet");
+		return 1;
+	}
+	if (worker.refs->head_tree_files(head_files) != 0) return 1;
+	if (code_vcs_filter_tree_files(head_files) != 0) return 1;
+	if (code_vcs_file_exists(index_path))
+	{
+		std::vector<code_vcs_index_entry> entries;
+		std::string source;
+
+		if (worker.index->read_index(index_path, entries, source) != 0) return 1;
+		for (i = 0; i < entries.size(); ++i)
+		{
+			old_files[entries[i].path] = code_vcs_lower(entries[i].oid);
+		}
+	}
+	if (worker.tree->materialize_files(old_files, head_files) != 0) return 1;
+	code_vcs_cherry_pick_clear_state(worker.repo_dir);
+	printf("vcs_cherry_pick_abort=ok, files=%u\n", (unsigned int)head_files.size());
+	return 0;
+}
+
+//write REBASE_TODO: the source commits still to replay starting at index first, one
+//64 hex oid per line so a torn write is detectable when the state is read back
+static int code_vcs_rebase_write_todo(Ccode_vcs_merge &worker,
+	const std::vector<std::string> &commits, size_t first)
+{
+	std::string text;
+	size_t i;
+
+	for (i = first; i < commits.size(); ++i)
+	{
+		if (i > first) text += '\n';
+		text += commits[i];
+	}
+	return code_vcs_merge_write_file(worker.repo_dir, CODE_VCS_REBASE_TODO_FILE, text);
+}
+
+//read REBASE_TODO back: one 64 hex source oid per line, blank lines skipped
+static int code_vcs_rebase_read_todo(Ccode_vcs_merge &worker, std::vector<std::string> &commits)
+{
+	std::string path = code_vcs_merge_state_path(worker.repo_dir, CODE_VCS_REBASE_TODO_FILE);
+	std::string text;
+	size_t pos = 0;
+
+	commits.clear();
+	if (worker.odb->read_text(path, text, CODE_VCS_MAX_MESSAGE) != 0)
+	{
+		code_vcs_error("can not read rebase state: " + path);
+		return 1;
+	}
+	while (pos < text.size())
+	{
+		size_t end = text.find('\n', pos);
+		std::string line;
+
+		if (end == std::string::npos) end = text.size();
+		line = text.substr(pos, end - pos);
+		pos = end < text.size() ? end + 1 : text.size();
+		code_vcs_trim(line);
+		if (line.empty()) continue;
+		if (!code_vcs_is_sha(line))
+		{
+			code_vcs_error("invalid REBASE_TODO entry: " + line);
+			return 1;
+		}
+		commits.push_back(code_vcs_lower(line));
+	}
+	return 0;
+}
+
+//first-parent commits of old_head after base, oldest first: what a rebase replays
+static int code_vcs_rebase_collect(Ccode_vcs_merge &worker, const std::string &old_head,
+	const std::string &base, std::vector<std::string> &commits)
+{
+	std::vector<std::string> chain;
+	std::string current = old_head;
+	size_t i;
+
+	commits.clear();
+	while (!current.empty() && current != base)
+	{
+		std::string type;
+		std::vector<unsigned char> payload;
+		code_vcs_commit commit;
+
+		if (chain.size() >= CODE_VCS_REBASE_MAX_COMMITS)
+		{
+			code_vcs_error("too many commits to rebase");
+			return 1;
+		}
+		if (worker.odb->read_object_any(current, type, payload) != 0) return 1;
+		if (type != "commit")
+		{
+			code_vcs_error("not a commit object: " + current);
+			return 1;
+		}
+		if (worker.commit->parse_commit(current, payload, commit) != 0) return 1;
+		chain.push_back(current);
+		if (commit.parents.empty())
+		{
+			code_vcs_error("upstream is not an ancestor of HEAD");
+			return 1;
+		}
+		current = commit.parents[0];
+	}
+	if (current != base)
+	{
+		code_vcs_error("upstream is not an ancestor of HEAD");
+		return 1;
+	}
+	for (i = chain.size(); i > 0; --i) commits.push_back(chain[i - 1]);
+	return 0;
+}
+
+//move the work tree/index (P115 checkout kernel) and the current branch/HEAD to a commit:
+//used by the rebase start reset and by the rebase fast-forward; local changes are refused
+static int code_vcs_rebase_move_to(Ccode_vcs_merge &worker, const std::string &target_oid,
+	const std::string &reflog_message)
+{
+	std::string head_ref;
+	std::string head_sha;
+	std::string ident_line;
+	std::string ref_name;
+	std::map<std::string, std::string> target_files;
+	std::map<std::string, std::string> old_files;
+	code_vcs_ident ident;
+
+	if (worker.commit->read_commit_files(target_oid, target_files) != 0) return 1;
+	if (code_vcs_filter_tree_files(target_files) != 0) return 1;
+	if (code_vcs_pick_check_dirty(worker, target_files) != 0) return 1;
+	if (worker.refs->read_head(head_ref, head_sha) < 0) return 1;
+	if (worker.refs->head_tree_files(old_files) != 0) return 1;
+	if (code_vcs_filter_tree_files(old_files) != 0) return 1;
+	if (worker.commit->read_ident("", "", ident) != 0) return 1;
+	ident_line = code_vcs_ident_text(ident);
+	if (worker.tree->materialize_files(old_files, target_files) != 0) return 1;
+	ref_name = head_ref.empty() ? std::string("HEAD") : head_ref;
+	return worker.refs->update_ref_atomic(ref_name, target_oid, head_sha, ident_line,
+		reflog_message);
+}
+
+//number of replayed commits between the current HEAD and the upstream it was replayed
+//onto (first-parent distance); used by rebase --continue for the final commits=N count,
+//0 when the chain does not reach upstream (then the todo length is reported instead)
+static size_t code_vcs_rebase_applied(Ccode_vcs_merge &worker, const std::string &head_sha,
+	const std::string &upstream_oid)
+{
+	std::string type;
+	std::vector<unsigned char> payload;
+	std::string current = head_sha;
+	size_t count = 0;
+
+	while (!current.empty() && current != upstream_oid && count < CODE_VCS_REBASE_MAX_COMMITS)
+	{
+		code_vcs_commit commit;
+
+		if (worker.odb->read_object_any(current, type, payload) != 0) return 0;
+		if (type != "commit") return 0;
+		if (worker.commit->parse_commit(current, payload, commit) != 0) return 0;
+		++count;
+		if (commit.parents.empty()) return 0;
+		current = commit.parents[0];
+	}
+	if (current != upstream_oid) return 0;
+	return count;
+}
+
+//replay one source commit onto the current HEAD of a rebase: 0 applied (head_sha becomes
+//the new tip), 1 stopped on a conflict (data holds the merged sides for the state
+//writer), -1 fatal error
+static int code_vcs_rebase_pick_one(Ccode_vcs_merge &worker, const std::string &orig_oid,
+	std::string &head_sha, code_vcs_pick_data &data)
+{
+	std::string commit_oid;
+
+	if (code_vcs_pick_prepare(worker, orig_oid, data) != 0) return -1;
+	if (code_vcs_pick_check_dirty(worker, data.ours_files) != 0) return -1;
+	if (!data.conflicts.empty()) return 1;
+	if (code_vcs_pick_check_dirty(worker, data.result_files) != 0) return -1;
+	if (code_vcs_filter_tree_files(data.result_files) != 0) return -1;
+	if (code_vcs_pick_commit_map(worker, data.ours_files, data.result_files, data.head_ref,
+		data.head_sha, data.author, data.message, "rebase (pick): " + data.subject,
+		commit_oid) != 0)
+	{
+		return -1;
+	}
+	head_sha = commit_oid;
+	return 0;
+}
+
+//write the stopped rebase conflict state (markers, stage 1/2/3 index, REBASE_HEAD) and
+//report the conflict lines; returns 1 like the conflict itself
+static int code_vcs_rebase_report(Ccode_vcs_merge &worker, const code_vcs_pick_data &data)
+{
+	int style = CODE_VCS_MERGE_STYLE_MERGE;
+	size_t i;
+
+	if (code_vcs_merge_conflict_style(style) != 0) return 1;
+	if (worker.conflict_state_write(data.base_files, data.ours_files, data.theirs_files,
+		data.result_files, data.conflicts, data.orig_oid, data.orig_oid, data.message, style,
+		CODE_VCS_CONFLICT_REBASE) != 0)
+	{
+		return 1;
+	}
+	for (i = 0; i < data.conflicts.size(); ++i)
+	{
+		printf("vcs_rebase_conflict %s\n", data.conflicts[i].c_str());
+	}
+	printf("vcs_rebase=failed conflicts=%u at=%s\n",
+		(unsigned int)data.conflicts.size(), data.orig_oid.c_str());
+	return 1;
+}
+
+//rebase --abort: move the current branch (or detached HEAD) back to ORIG_HEAD, restore
+//the ORIG_HEAD tree into the work tree/index (the P115 checkout kernel) and drop every
+//rebase state file; the conflict state is intentionally discarded without a dirty check
+static int code_vcs_rebase_abort(Ccode_vcs_merge &worker)
+{
+	std::string head_ref;
+	std::string head_sha;
+	std::string orig_text;
+	std::string orig_head;
+	std::string ident_line;
+	std::string ref_name;
+	std::map<std::string, std::string> head_files;
+	std::map<std::string, std::string> orig_files;
+	code_vcs_ident ident;
+
+	if (!code_vcs_rebase_in_progress(worker.repo_dir))
+	{
+		code_vcs_error("no rebase in progress");
+		return 1;
+	}
+	if (worker.odb->read_text(code_vcs_merge_state_path(worker.repo_dir, CODE_VCS_ORIG_HEAD_FILE),
+		orig_text, CODE_VCS_MAX_REF) != 0)
+	{
+		code_vcs_error("can not read ORIG_HEAD");
+		return 1;
+	}
+	code_vcs_trim(orig_text);
+	if (!code_vcs_is_sha(orig_text))
+	{
+		code_vcs_error("invalid ORIG_HEAD: " + orig_text);
+		return 1;
+	}
+	orig_head = code_vcs_lower(orig_text);
+	if (worker.refs->read_head(head_ref, head_sha) < 0) return 1;
+	if (worker.refs->head_tree_files(head_files) != 0) return 1;
+	if (code_vcs_filter_tree_files(head_files) != 0) return 1;
+	if (worker.commit->read_commit_files(orig_head, orig_files) != 0) return 1;
+	if (code_vcs_filter_tree_files(orig_files) != 0) return 1;
+	if (worker.tree->materialize_files(head_files, orig_files) != 0) return 1;
+	if (head_sha != orig_head)
+	{
+		if (worker.commit->read_ident("", "", ident) != 0) return 1;
+		ident_line = code_vcs_ident_text(ident);
+		ref_name = head_ref.empty() ? std::string("HEAD") : head_ref;
+		if (worker.refs->update_ref_atomic(ref_name, orig_head, head_sha, ident_line,
+			"rebase: abort") != 0)
+		{
+			return 1;
+		}
+	}
+	code_vcs_rebase_clear_state(worker.repo_dir);
+	printf("vcs_rebase_abort=ok commit=%s files=%u\n", orig_head.c_str(),
+		(unsigned int)orig_files.size());
+	return 0;
+}
+
+//rebase --continue: commit the resolved stage-0 index for the source commit named by
+//REBASE_HEAD (author/message from that commit, committer = local identity) and replay
+//the remaining REBASE_TODO entries; a new conflict stops again instead of losing them
+static int code_vcs_rebase_continue(Ccode_vcs_merge &worker, Ccode_vcs &vcs)
+{
+	std::map<std::string, unsigned int> stages;
+	std::vector<std::string> todo;
+	std::string orig_text;
+	std::string upstream_text;
+	std::string orig_head;
+	std::string upstream_oid;
+	std::string source_oid;
+	std::string head_ref;
+	std::string head_sha;
+	std::string author;
+	std::string message;
+	std::string subject;
+	std::string tree_oid;
+	std::string commit_oid;
+	std::string ident_line;
+	std::string ref_name;
+	std::vector<std::string> parents;
+	std::vector<unsigned char> payload;
+	code_vcs_ident ident;
+	size_t files = 0;
+	size_t replayed;
+	size_t i;
+	int ret;
+
+	if (!code_vcs_rebase_in_progress(worker.repo_dir))
+	{
+		code_vcs_error("no rebase in progress");
+		return 1;
+	}
+	if (vcs.merge_index_stages(stages) != 0) return 1;
+	if (!stages.empty())
+	{
+		code_vcs_error("unmerged index entries remain");
+		return 1;
+	}
+	if (worker.odb->read_text(code_vcs_merge_state_path(worker.repo_dir, CODE_VCS_ORIG_HEAD_FILE),
+		orig_text, CODE_VCS_MAX_REF) != 0)
+	{
+		code_vcs_error("can not read ORIG_HEAD");
+		return 1;
+	}
+	code_vcs_trim(orig_text);
+	if (!code_vcs_is_sha(orig_text))
+	{
+		code_vcs_error("invalid ORIG_HEAD: " + orig_text);
+		return 1;
+	}
+	orig_head = code_vcs_lower(orig_text);
+	if (worker.odb->read_text(code_vcs_merge_state_path(worker.repo_dir,
+		CODE_VCS_REBASE_UPSTREAM_FILE), upstream_text, CODE_VCS_MAX_REF) != 0)
+	{
+		code_vcs_error("can not read REBASE_UPSTREAM");
+		return 1;
+	}
+	code_vcs_trim(upstream_text);
+	if (!code_vcs_is_sha(upstream_text))
+	{
+		code_vcs_error("invalid REBASE_UPSTREAM: " + upstream_text);
+		return 1;
+	}
+	upstream_oid = code_vcs_lower(upstream_text);
+	if (worker.odb->read_text(code_vcs_merge_state_path(worker.repo_dir,
+		CODE_VCS_REBASE_HEAD_FILE), source_oid, CODE_VCS_MAX_REF) != 0)
+	{
+		code_vcs_error("can not read REBASE_HEAD");
+		return 1;
+	}
+	code_vcs_trim(source_oid);
+	if (!code_vcs_is_sha(source_oid))
+	{
+		code_vcs_error("invalid REBASE_HEAD: " + source_oid);
+		return 1;
+	}
+	source_oid = code_vcs_lower(source_oid);
+	if (code_vcs_rebase_read_todo(worker, todo) != 0) return 1;
+	if (todo.empty())
+	{
+		code_vcs_error("invalid REBASE_TODO: empty");
+		return 1;
+	}
+	if (todo[0] != source_oid)
+	{
+		code_vcs_error("rebase state mismatch: REBASE_HEAD is not the first REBASE_TODO entry");
+		return 1;
+	}
+	if (code_vcs_pick_read_commit(worker, source_oid, author, message, subject) != 0) return 1;
+	if (worker.refs->read_head(head_ref, head_sha) < 0) return 1;
+	//how many picks are already applied: the full rebase commits=N is applied + todo length
+	replayed = code_vcs_rebase_applied(worker, head_sha, upstream_oid);
+	if (worker.commit->read_ident("", "", ident) != 0) return 1;
+	ident_line = code_vcs_ident_text(ident);
+	if (worker.tree->write_index_tree(tree_oid, files) != 0) return 1;
+	if (!head_sha.empty()) parents.push_back(head_sha);
+	if (code_vcs_pick_build_payload(tree_oid, parents, author, ident_line, message, payload) != 0)
+	{
+		return 1;
+	}
+	if (worker.odb->write_object("commit", payload, commit_oid) != 0) return 1;
+	ref_name = head_ref.empty() ? std::string("HEAD") : head_ref;
+	if (worker.refs->update_ref_atomic(ref_name, commit_oid, head_sha, ident_line,
+		"rebase (pick): " + subject) != 0)
+	{
+		return 1;
+	}
+	printf("vcs_rebase_continue=ok commit=%s\n", commit_oid.c_str());
+	head_sha = commit_oid;
+	for (i = 1; i < todo.size(); ++i)
+	{
+		code_vcs_pick_data data;
+
+		if (code_vcs_merge_write_file(worker.repo_dir, CODE_VCS_REBASE_HEAD_FILE, todo[i]) != 0)
+		{
+			return 1;
+		}
+		if (code_vcs_rebase_write_todo(worker, todo, i) != 0) return 1;
+		ret = code_vcs_rebase_pick_one(worker, todo[i], head_sha, data);
+		if (ret < 0) return 1;
+		if (ret > 0) return code_vcs_rebase_report(worker, data);
+	}
+	code_vcs_rebase_clear_state(worker.repo_dir);
+	printf("vcs_rebase=ok type=rebase commits=%u from=%s to=%s\n",
+		(unsigned int)(replayed + todo.size()), orig_head.c_str(), head_sha.c_str());
+	return 0;
+}
+
+//vcs cherry-pick <commit> [--no-commit] | cherry-pick --continue | cherry-pick --abort:
+//three-way pick of one commit onto HEAD (base = first parent of <commit>, ours = HEAD
+//tree, theirs = <commit> tree). A clean pick commits the merged tree with the source
+//author and the local committer and moves the current ref/HEAD with a reflog; --no-commit
+//only stages the merged result; a conflict writes markers/stage 1-2-3 index and
+//CHERRY_PICK_HEAD/CHERRY_PICK_MSG and exits 1.
+int Ccode_vcs_merge::cmd_cherry_pick(std::vector<std::string> &args, Ccode_vcs &vcs)
+{
+	std::string target;
+	std::string orig_oid;
+	std::string commit_oid;
+	code_vcs_pick_data data;
+	bool no_commit = false;
+	bool continue_mode = false;
+	bool abort_mode = false;
+	bool have_target = false;
+	size_t i;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		const std::string &a = args[i];
+
+		if (a == "--no-commit" || a == "-n") no_commit = true;
+		else if (a == "--continue") continue_mode = true;
+		else if (a == "--abort") abort_mode = true;
+		else if (!a.empty() && a[0] == '-')
+		{
+			code_vcs_error("unknown option: " + a);
+			code_vcs_error(CODE_VCS_CHERRY_PICK_USAGE);
+			return 1;
+		}
+		else if (!have_target)
+		{
+			target = a;
+			have_target = true;
+		}
+		else
+		{
+			code_vcs_error(CODE_VCS_CHERRY_PICK_USAGE);
+			return 1;
+		}
+	}
+	if (continue_mode && abort_mode)
+	{
+		code_vcs_error("options --continue and --abort are mutually exclusive");
+		return 1;
+	}
+	if ((continue_mode || abort_mode) && (have_target || no_commit))
+	{
+		code_vcs_error(CODE_VCS_CHERRY_PICK_USAGE);
+		return 1;
+	}
+	if (!continue_mode && !abort_mode && !have_target)
+	{
+		code_vcs_error(CODE_VCS_CHERRY_PICK_USAGE);
+		return 1;
+	}
+	if (!vcs.find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + vcs.cwd + ")");
+		return 1;
+	}
+	if (abort_mode) return code_vcs_cherry_pick_abort(*this);
+	if (continue_mode) return code_vcs_cherry_pick_continue(*this, vcs);
+	if (code_vcs_merge_in_progress(this->repo_dir))
+	{
+		code_vcs_error("merge in progress (use merge --continue or --abort)");
+		return 1;
+	}
+	if (code_vcs_rebase_in_progress(this->repo_dir))
+	{
+		code_vcs_error("rebase in progress (use rebase --continue or --abort)");
+		return 1;
+	}
+	if (code_vcs_cherry_pick_in_progress(this->repo_dir))
+	{
+		code_vcs_error("cherry-pick in progress (use cherry-pick --continue or --abort)");
+		return 1;
+	}
+	if (this->refs->resolve_commit(target, orig_oid) != 0) return 1;
+	if (code_vcs_pick_prepare(*this, orig_oid, data) != 0) return 1;
+	//refuse before any marker/state write: a pick must start from a clean HEAD/index/work
+	//tree, otherwise the conflict marker writer could overwrite local edits
+	if (code_vcs_pick_check_dirty(*this, data.ours_files) != 0) return 1;
+	if (!data.conflicts.empty()) return code_vcs_cherry_pick_report(*this, data);
+	if (code_vcs_filter_tree_files(data.result_files) != 0) return 1;
+	if (code_vcs_pick_check_dirty(*this, data.result_files) != 0) return 1;
+	if (no_commit)
+	{
+		if (this->tree->materialize_files(data.ours_files, data.result_files) != 0) return 1;
+		printf("vcs_cherry_pick=ok staged=1 commit=none\n");
+		return 0;
+	}
+	if (code_vcs_pick_commit_map(*this, data.ours_files, data.result_files, data.head_ref,
+		data.head_sha, data.author, data.message, "cherry-pick: " + data.subject,
+		commit_oid) != 0)
+	{
+		return 1;
+	}
+	printf("vcs_cherry_pick=ok commit=%s source=%s parents=%u\n", commit_oid.c_str(),
+		orig_oid.c_str(), (unsigned int)(data.head_sha.empty() ? 0 : 1));
+	return 0;
+}
+
+//vcs rebase <upstream> | rebase --continue | rebase --abort: up-to-date when upstream is
+//reachable from HEAD, fast-forward when HEAD is reachable from upstream, otherwise reset
+//the current branch to upstream and replay the first-parent commits after the merge base
+//oldest first through the cherry-pick engine; a conflict stops at the offending commit
+//and leaves REBASE_HEAD/REBASE_UPSTREAM/REBASE_TODO/ORIG_HEAD state behind.
+int Ccode_vcs_merge::cmd_rebase(std::vector<std::string> &args, Ccode_vcs &vcs)
+{
+	std::string upstream;
+	std::string upstream_oid;
+	std::string orig_head;
+	std::string head_ref;
+	std::string head_sha;
+	std::string base_oid;
+	std::map<std::string, std::string> upstream_files;
+	std::map<std::string, char> ours_ancestors;
+	std::map<std::string, char> theirs_ancestors;
+	std::vector<std::string> commits;
+	bool continue_mode = false;
+	bool abort_mode = false;
+	bool have_upstream = false;
+	size_t i;
+	int ret;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		const std::string &a = args[i];
+
+		if (a == "--continue") continue_mode = true;
+		else if (a == "--abort") abort_mode = true;
+		else if (!a.empty() && a[0] == '-')
+		{
+			code_vcs_error("unknown option: " + a);
+			code_vcs_error(CODE_VCS_REBASE_USAGE);
+			return 1;
+		}
+		else if (!have_upstream)
+		{
+			upstream = a;
+			have_upstream = true;
+		}
+		else
+		{
+			code_vcs_error(CODE_VCS_REBASE_USAGE);
+			return 1;
+		}
+	}
+	if (continue_mode && abort_mode)
+	{
+		code_vcs_error("options --continue and --abort are mutually exclusive");
+		return 1;
+	}
+	if ((continue_mode || abort_mode) && have_upstream)
+	{
+		code_vcs_error(CODE_VCS_REBASE_USAGE);
+		return 1;
+	}
+	if (!continue_mode && !abort_mode && !have_upstream)
+	{
+		code_vcs_error(CODE_VCS_REBASE_USAGE);
+		return 1;
+	}
+	if (!vcs.find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + vcs.cwd + ")");
+		return 1;
+	}
+	if (abort_mode) return code_vcs_rebase_abort(*this);
+	if (continue_mode) return code_vcs_rebase_continue(*this, vcs);
+	if (code_vcs_merge_in_progress(this->repo_dir))
+	{
+		code_vcs_error("merge in progress (use merge --continue or --abort)");
+		return 1;
+	}
+	if (code_vcs_cherry_pick_in_progress(this->repo_dir))
+	{
+		code_vcs_error("cherry-pick in progress (use cherry-pick --continue or --abort)");
+		return 1;
+	}
+	if (code_vcs_rebase_in_progress(this->repo_dir))
+	{
+		code_vcs_error("rebase in progress (use rebase --continue or --abort)");
+		return 1;
+	}
+	if (this->refs->read_head(head_ref, head_sha) < 0) return 1;
+	if (head_sha.empty())
+	{
+		code_vcs_error("no commits yet");
+		return 1;
+	}
+	if (this->refs->resolve_commit(upstream, upstream_oid) != 0) return 1;
+	if (this->commit->collect_ancestors(head_sha, ours_ancestors) != 0) return 1;
+	if (this->commit->collect_ancestors(upstream_oid, theirs_ancestors) != 0) return 1;
+	if (upstream_oid == head_sha || ours_ancestors.find(upstream_oid) != ours_ancestors.end())
+	{
+		printf("vcs_rebase=ok type=up-to-date\n");
+		return 0;
+	}
+	if (theirs_ancestors.find(head_sha) != theirs_ancestors.end())
+	{
+		if (code_vcs_rebase_move_to(*this, upstream_oid, "rebase: fast-forward to " + upstream) != 0)
+		{
+			return 1;
+		}
+		printf("vcs_rebase=ok type=fast-forward\n");
+		return 0;
+	}
+	if (this->commit->find_merge_base(head_sha, theirs_ancestors, base_oid) != 0) return 1;
+	if (base_oid.empty())
+	{
+		code_vcs_error("refusing to rebase unrelated histories");
+		return 1;
+	}
+	if (code_vcs_rebase_collect(*this, head_sha, base_oid, commits) != 0) return 1;
+	if (commits.empty())
+	{
+		printf("vcs_rebase=ok type=up-to-date\n");//defensive: nothing to replay
+		return 0;
+	}
+	if (this->commit->read_commit_files(upstream_oid, upstream_files) != 0) return 1;
+	if (code_vcs_filter_tree_files(upstream_files) != 0) return 1;
+	if (code_vcs_pick_check_dirty(*this, upstream_files) != 0) return 1;
+	orig_head = head_sha;
+	if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_ORIG_HEAD_FILE, orig_head) != 0)
+	{
+		return 1;
+	}
+	if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_REBASE_UPSTREAM_FILE, upstream_oid) != 0)
+	{
+		return 1;
+	}
+	if (code_vcs_rebase_write_todo(*this, commits, 0) != 0) return 1;
+	if (code_vcs_rebase_move_to(*this, upstream_oid, "rebase: start at " + upstream) != 0)
+	{
+		return 1;
+	}
+	head_sha = upstream_oid;
+	for (i = 0; i < commits.size(); ++i)
+	{
+		code_vcs_pick_data data;
+
+		if (code_vcs_merge_write_file(this->repo_dir, CODE_VCS_REBASE_HEAD_FILE, commits[i]) != 0)
+		{
+			return 1;
+		}
+		if (code_vcs_rebase_write_todo(*this, commits, i) != 0) return 1;
+		ret = code_vcs_rebase_pick_one(*this, commits[i], head_sha, data);
+		if (ret < 0) return 1;
+		if (ret > 0) return code_vcs_rebase_report(*this, data);
+	}
+	code_vcs_rebase_clear_state(this->repo_dir);
+	printf("vcs_rebase=ok type=rebase commits=%u from=%s to=%s\n",
+		(unsigned int)commits.size(), orig_head.c_str(), head_sha.c_str());
 	return 0;
 }
 

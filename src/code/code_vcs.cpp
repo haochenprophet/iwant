@@ -169,6 +169,8 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "tag") ret = this->cmd_tag(args);
 		else if (cmd == "checkout") ret = this->cmd_checkout(args);
 		else if (cmd == "merge") ret = this->cmd_merge(args);
+		else if (cmd == "cherry-pick") ret = this->cmd_cherry_pick(args);
+		else if (cmd == "rebase") ret = this->cmd_rebase(args);
 		else if (cmd == "read-tree") ret = this->cmd_read_tree(args);
 		else if (cmd == "ls-files") ret = this->cmd_ls_files(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
@@ -200,15 +202,29 @@ int Ccode_vcs::cmd_help()
 	printf("  write-tree              build and write tree objects from the index\n");
 	printf("  commit -m <msg> [-a]    write-tree + commit object + update refs/heads/master\n");
 	printf("                          refused while .code/MERGE_HEAD exists (use merge --continue or --abort)\n");
+	printf("                          refused while a cherry-pick or rebase is in progress (continue/abort it first)\n");
 	printf("  log                     walk the commit history from HEAD\n");
 	printf("  branch [<name> [<rev>]] list branches, or create refs/heads/<name> at <rev> (default HEAD)\n");
 	printf("  tag [<name> [<rev>]] [-m <msg>]  list tags, or create a lightweight/annotated tag\n");
 	printf("  checkout <branch|commit> switch branch or detach HEAD, overwrite the work tree\n");
-	printf("                          refused while a merge is in progress (use merge --abort first)\n");
+	printf("                          refused while a merge, cherry-pick or rebase is in progress\n");
 	printf("  merge <branch|oid> [--ff-only] [--no-ff] [-m <msg>] [--no-markers]  fast-forward or three-way merge\n");
 	printf("  merge --abort           restore the HEAD tree into work tree/index and drop the merge state\n");
 	printf("  merge --continue        commit a resolved merge: stage-0 index, parents HEAD+MERGE_HEAD, reflog\n");
 	printf("                          conflict marker style: VCS_MERGE_CONFLICT_STYLE=diff3 adds a \"||||||| base\" section\n");
+	printf("  cherry-pick <commit> [--no-commit]  three-way pick of one commit onto HEAD\n");
+	printf("                          base = first parent of <commit>, ours = HEAD tree, theirs = <commit> tree\n");
+	printf("                          clean: new commit (source author, local committer, parent HEAD) + ref/reflog\n");
+	printf("                          --no-commit: stage the merged result only, no commit and no ref move\n");
+	printf("  cherry-pick --continue  commit the resolved stage-0 index (author/message from CHERRY_PICK_HEAD)\n");
+	printf("  cherry-pick --abort     restore the HEAD tree into work tree/index and drop CHERRY_PICK_* state\n");
+	printf("                          a conflict writes markers, index stages 1/2/3 and CHERRY_PICK_HEAD/CHERRY_PICK_MSG\n");
+	printf("  rebase <upstream>       up-to-date | fast-forward | replay first-parent commits onto <upstream>\n");
+	printf("                          each replayed commit keeps its author; the current ref moves per pick (reflog)\n");
+	printf("  rebase --continue       commit the resolved index, then replay the remaining REBASE_TODO commits\n");
+	printf("  rebase --abort          restore ORIG_HEAD into work tree/index and drop the rebase state\n");
+	printf("                          a conflict writes markers, index stages 1/2/3 and REBASE_HEAD/REBASE_UPSTREAM/\n");
+	printf("                          REBASE_TODO/ORIG_HEAD state (VCS_MERGE_CONFLICT_STYLE selects the markers)\n");
 	printf("  read-tree [--index <path>]  read a git index (v2/v3) or the text .code/index, print the entry count\n");
 	printf("  ls-files [--stage]      list index entries as mode oid [stage] path\n");
 	printf("  help                    print this help\n");
@@ -1206,8 +1222,23 @@ int Ccode_vcs::cmd_tag(std::vector<std::string> &args)
 
 //P115: the commit/history commands and checkout now live in the Ccode_vcs_commit and
 //Ccode_vcs_tree workers; the command object keeps the dispatch entry point only.
+//P117: the commit/checkout guards for a stopped cherry-pick or rebase are checked here,
+//so the merge/commit/tree workers stay unchanged (merge in progress keeps its own guard).
 int Ccode_vcs::cmd_commit(std::vector<std::string> &args)
 {
+	if (this->find_repo())
+	{
+		if (code_vcs_cherry_pick_in_progress(this->repo_dir))
+		{
+			code_vcs_error("cherry-pick in progress (use cherry-pick --continue or --abort)");
+			return 1;
+		}
+		if (code_vcs_rebase_in_progress(this->repo_dir))
+		{
+			code_vcs_error("rebase in progress (use rebase --continue or --abort)");
+			return 1;
+		}
+	}
 	return this->commit.cmd_commit(args, *this);
 }
 
@@ -1221,9 +1252,23 @@ int Ccode_vcs::cmd_rev_list(std::vector<std::string> &args)
 	return this->commit.cmd_rev_list(args, *this);
 }
 
-//vcs checkout <branch|commit>: materialize the target commit tree (tree worker, P115)
+//vcs checkout <branch|commit>: materialize the target commit tree (tree worker, P115);
+//P117 refuses the switch while a cherry-pick or rebase is stopped
 int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
 {
+	if (this->find_repo())
+	{
+		if (code_vcs_cherry_pick_in_progress(this->repo_dir))
+		{
+			code_vcs_error("cherry-pick in progress (use cherry-pick --continue or --abort)");
+			return 1;
+		}
+		if (code_vcs_rebase_in_progress(this->repo_dir))
+		{
+			code_vcs_error("rebase in progress (use rebase --continue or --abort)");
+			return 1;
+		}
+	}
 	return this->tree.cmd_checkout(args, *this);
 }
 
@@ -1233,6 +1278,20 @@ int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
 int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 {
 	return this->merge.cmd_merge(args, *this);
+}
+
+//vcs cherry-pick <commit> [--no-commit] | --continue | --abort: the P117 pick engine
+//(three-way merge against the first parent, CHERRY_PICK_* state) lives in the merge worker
+int Ccode_vcs::cmd_cherry_pick(std::vector<std::string> &args)
+{
+	return this->merge.cmd_cherry_pick(args, *this);
+}
+
+//vcs rebase <upstream> | --continue | --abort: the P117 replay engine (REBASE_* state,
+//ORIG_HEAD, per-pick ref moves) lives in the merge worker
+int Ccode_vcs::cmd_rebase(std::vector<std::string> &args)
+{
+	return this->merge.cmd_rebase(args, *this);
 }
 //vcs read-tree [--index <path>]: read a git index (DIRC v2/v3, sha1 or sha256
 //object names) or the native text L1 .code/index and report the entry count;

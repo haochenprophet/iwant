@@ -13,6 +13,10 @@
 
 #define CODE_VCS_MERGE_USAGE \
 	"usage: merge <branch-or-oid> [--ff-only] [--no-ff] [-m <message>] [--no-markers] | merge --abort | merge --continue"
+#define CODE_VCS_CHERRY_PICK_USAGE \
+	"usage: cherry-pick <commit> [--no-commit] | cherry-pick --continue | cherry-pick --abort"
+#define CODE_VCS_REBASE_USAGE \
+	"usage: rebase <upstream> | rebase --continue | rebase --abort"
 #define CODE_VCS_MERGE_MAX_LINES 20000//line cap of one three-way merge side
 #define CODE_VCS_MERGE_MAX_CELLS 4000000//LCS table cap (base lines * side lines)
 #define CODE_VCS_MERGE_MSG_FILE "MERGE_MSG"//<repo>/.code/MERGE_MSG holds the merge commit message
@@ -22,6 +26,24 @@
 #define CODE_VCS_MERGE_STYLE_ENV "VCS_MERGE_CONFLICT_STYLE"//marker style override (P116)
 #define CODE_VCS_MERGE_STYLE_MERGE 0//P113 two way markers (default, byte for byte)
 #define CODE_VCS_MERGE_STYLE_DIFF3 1//P116 git diff3 markers with the "||||||| base" section
+//P117 cherry-pick/rebase state files under <repo>/.code:
+//  CHERRY_PICK_HEAD  the source commit oid of a stopped cherry-pick
+//  CHERRY_PICK_MSG   the message the continued cherry-pick commit would use
+//  REBASE_HEAD       the source commit oid currently being replayed by a rebase
+//  REBASE_UPSTREAM   the upstream commit oid the rebase replays onto
+//  REBASE_TODO       the source oids still to replay, one per line (first = current)
+//  ORIG_HEAD         the HEAD oid before the rebase started (rebase --abort target)
+#define CODE_VCS_CHERRY_PICK_HEAD_FILE "CHERRY_PICK_HEAD"
+#define CODE_VCS_CHERRY_PICK_MSG_FILE "CHERRY_PICK_MSG"
+#define CODE_VCS_REBASE_HEAD_FILE "REBASE_HEAD"
+#define CODE_VCS_REBASE_UPSTREAM_FILE "REBASE_UPSTREAM"
+#define CODE_VCS_REBASE_TODO_FILE "REBASE_TODO"
+#define CODE_VCS_ORIG_HEAD_FILE "ORIG_HEAD"
+#define CODE_VCS_REBASE_MAX_COMMITS 10000//first-parent replay cap of one rebase
+//conflict state kind: which operation state files conflict_state_write creates
+#define CODE_VCS_CONFLICT_MERGE 0//MERGE_HEAD/MERGE_MSG/MERGE_NAME (P113/P114 merge)
+#define CODE_VCS_CONFLICT_CHERRY_PICK 1//CHERRY_PICK_HEAD/CHERRY_PICK_MSG (P117)
+#define CODE_VCS_CONFLICT_REBASE 2//REBASE_HEAD (P117; REBASE_TODO is written by the loop)
 
 namespace n_code_vcs {
 
@@ -37,6 +59,11 @@ namespace n_code_vcs {
 	//them), stage 3 only is DU (deleted by us); the merge writer never stages a lone
 	//side without a base, so that case stays a defensive UU
 	std::string code_vcs_conflict_code(unsigned int stages);
+
+	//P117 operation state: cherry-pick and rebase are refused while another operation
+	//is in progress and commit/checkout are refused while one of these is in progress
+	bool code_vcs_cherry_pick_in_progress(const std::string &repo_dir);
+	bool code_vcs_rebase_in_progress(const std::string &repo_dir);
 
 	//Ccode_vcs_merge: three-way merge engine of the vcs engine (P116 split out of
 	//Ccode_vcs, which keeps the command dispatch and the index/tree/commit/refs workers):
@@ -56,12 +83,30 @@ namespace n_code_vcs {
 	//  - merge --abort (HEAD tree back into work tree/index, drop the state) and
 	//    merge --continue (stage-0 index => tree + two parent commit + ref/reflog);
 	//  - the merge sub command cmd_merge, called by Ccode_vcs::cmd_merge.
+	//P117 adds the pick engine on top of the same file/line merge:
+	//  - cherry-pick <commit> [--no-commit]: three-way merge with base = first parent of
+	//    the picked commit, ours = HEAD tree and theirs = the picked tree. Clean commits
+	//    the merged tree (parent = HEAD, author copied from the picked commit, committer =
+	//    the local identity) and moves the current ref/HEAD atomically with a reflog;
+	//    --no-commit only stages the merged result (stage 0 index + work tree); a
+	//    conflict writes markers/stages/CHERRY_PICK_HEAD/CHERRY_PICK_MSG and stops;
+	//    --continue commits the resolved stage-0 index (author/message from
+	//    CHERRY_PICK_HEAD) and --abort restores the HEAD tree into work tree/index;
+	//  - rebase <upstream>: up-to-date when upstream is reachable from HEAD, fast-forward
+	//    when HEAD is reachable from upstream, otherwise the first-parent commits of HEAD
+	//    after the merge base are replayed oldest first with the cherry-pick engine onto
+	//    upstream (each step writes REBASE_HEAD/REBASE_TODO, moves the ref and records
+	//    ORIG_HEAD/REBASE_UPSTREAM); a conflict stops at the offending commit, and
+	//    --continue resumes after the resolved index, --abort restores ORIG_HEAD;
+	//  - current branch ref updates go through update_ref_atomic (reflog included), so a
+	//    failed write never leaves a partially moved branch.
 	//The marker style is taken from VCS_MERGE_CONFLICT_STYLE (unset/"merge"/"diff3");
 	//an unknown value is refused so a typo never silently changes the conflict format.
 	//missing behavior: CRLF conflict markers (git copies the CRLF style into the marker
 	//lines, this engine always writes LF), binary conflict markers (ours is left in the
 	//work tree), merge strategies other than the default (no favor/--ours/--theirs),
-	//MERGE_MODE and ORIG_HEAD.
+	//MERGE_MODE, interactive rebase, rebase --onto/--autosquash/--autostash and empty
+	//commit skipping.
 	class Ccode_vcs_merge : public Object
 	{
 	public:
@@ -89,17 +134,27 @@ namespace n_code_vcs {
 			std::map<std::string, std::string> &result_files,
 			std::vector<std::string> &conflicts);
 	public://merge conflict state
+		int conflict_state_write(const std::map<std::string, std::string> &base_files,
+			const std::map<std::string, std::string> &ours_files,
+			const std::map<std::string, std::string> &theirs_files,
+			const std::map<std::string, std::string> &clean_files,
+			const std::vector<std::string> &conflicts,
+			const std::string &target_oid, const std::string &target,
+			const std::string &message, int style, int kind);//markers + stages + state files
 		int merge_conflict_state(const std::map<std::string, std::string> &base_files,
 			const std::map<std::string, std::string> &ours_files,
 			const std::map<std::string, std::string> &theirs_files,
 			const std::map<std::string, std::string> &clean_files,
 			const std::vector<std::string> &conflicts,
 			const std::string &target_oid, const std::string &target,
-			const std::string &message, int style);//markers + stages + state files
+			const std::string &message, int style);//markers + stages + MERGE_* state
 		int merge_abort();//restore the HEAD tree into work tree/index, drop the merge state
 		int merge_continue(Ccode_vcs &vcs);//resolved index => tree + two-parent commit + ref cleanup
 	public://sub command
 		int cmd_merge(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs merge ...
+	public://cherry-pick and rebase sub commands (P117)
+		int cmd_cherry_pick(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs cherry-pick ...
+		int cmd_rebase(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs rebase ...
 	};
 }
 
