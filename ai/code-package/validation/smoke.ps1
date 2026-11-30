@@ -1018,6 +1018,8 @@ Check 'help all topics' ($r.Code -eq 0 -and $r.Out -match 'topic: opt' -and $r.O
 Remove-Item Env:CODE_HELP_FILE -ErrorAction SilentlyContinue
 & python (Join-Path $repoRoot 'ai\code-package\tools\tree_languages_check.py') 2>&1 | Out-Null
 Check 'tree languages check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+$r = Run @('parse', $src, $kdb)
+Check 'parse ast positioned' ($r.Code -eq 0 -and $r.Out -match 'ast_positioned=[1-9]') "$($r.Code) $($r.Out)"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

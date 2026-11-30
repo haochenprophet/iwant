@@ -13,6 +13,8 @@ namespace n_code_parser {
 		std::string kind;
 		std::string value;
 		std::vector<CodeNode> kids;
+		int line = 0;
+		int col = 0;
 	};
 
 	//C-like subset parser: declarations / assignment / if / while / return / block / expressions
@@ -34,6 +36,7 @@ namespace n_code_parser {
 		int parse_python();
 		int dump();
 		int count_nodes(CodeNode &n);
+		int count_positioned(CodeNode &n);
 		void node_stats(CodeNode &n, std::map<std::string, int> &counts);
 		size_t my_size() { return sizeof(CcodeParser); }
 	private:
@@ -43,6 +46,7 @@ namespace n_code_parser {
 		int is_type_word(const char *text);
 		int expect_punct(const char *text, const char *what);
 		void error(const char *msg);
+		void mark(CodeNode &n);
 		void skip_comments();
 		CodeNode parse_statement();
 		CodeNode parse_block();

@@ -71,6 +71,16 @@ void CcodeParser::error(const char *msg)
 	else printf("error:eof %s\n", msg);
 }
 
+//fill a node position from the current token; stays (0, 0) at end of input
+void CcodeParser::mark(CodeNode &n)
+{
+	const CodeToken *t = this->peek();
+
+	if (!t) return;
+	n.line = t->line;
+	n.col = t->col;
+}
+
 CodeNode CcodeParser::parse_statement()
 {
 	CodeNode n;
@@ -82,6 +92,7 @@ CodeNode CcodeParser::parse_statement()
 	if (t->kind == code_keyword && 0 == t->text.compare("if"))
 	{
 		n.kind = "If";
+		this->mark(n);
 		this->pos++;
 		if (this->expect_punct("(", "expected '(' after if") < 0) { n.kind = "Error"; return n; }
 		n.kids.push_back(this->parse_expression(0));
@@ -93,6 +104,7 @@ CodeNode CcodeParser::parse_statement()
 	if (t->kind == code_keyword && 0 == t->text.compare("while"))
 	{
 		n.kind = "While";
+		this->mark(n);
 		this->pos++;
 		if (this->expect_punct("(", "expected '(' after while") < 0) { n.kind = "Error"; return n; }
 		n.kids.push_back(this->parse_expression(0));
@@ -103,6 +115,7 @@ CodeNode CcodeParser::parse_statement()
 	if (t->kind == code_keyword && 0 == t->text.compare("for"))
 	{
 		n.kind = "For";
+		this->mark(n);
 		this->pos++;
 		if (this->expect_punct("(", "expected '(' after for") < 0) { n.kind = "Error"; return n; }
 		//init: declaration / assignment / empty, terminated by ';'
@@ -125,6 +138,7 @@ CodeNode CcodeParser::parse_statement()
 			{
 				CodeNode a;
 				a.kind = "Assign";
+				this->mark(a);
 				a.kids.push_back(lhs);
 				a.kids.push_back(this->parse_expression(0));
 				n.kids.push_back(a);
@@ -133,6 +147,7 @@ CodeNode CcodeParser::parse_statement()
 			{
 				CodeNode e;
 				e.kind = "ExprStmt";
+				this->mark(e);
 				e.kids.push_back(lhs);
 				n.kids.push_back(e);
 			}
@@ -144,6 +159,7 @@ CodeNode CcodeParser::parse_statement()
 	if (t->kind == code_keyword && 0 == t->text.compare("do"))
 	{
 		n.kind = "DoWhile";
+		this->mark(n);
 		this->pos++;
 		n.kids.push_back(this->parse_statement());
 		if (!this->accept_word("while")) { this->error("expected 'while' after do body"); n.kind = "Error"; return n; }
@@ -156,6 +172,7 @@ CodeNode CcodeParser::parse_statement()
 	if (t->kind == code_keyword && 0 == t->text.compare("switch"))
 	{
 		n.kind = "Switch";
+		this->mark(n);
 		this->pos++;
 		if (this->expect_punct("(", "expected '(' after switch") < 0) { n.kind = "Error"; return n; }
 		n.kids.push_back(this->parse_expression(0));
@@ -168,6 +185,7 @@ CodeNode CcodeParser::parse_statement()
 			{
 				CodeNode c;
 				c.kind = "Case";
+				this->mark(c);
 				c.kids.push_back(this->parse_expression(0));
 				if (this->expect_punct(":", "expected ':' after case") < 0) { n.kind = "Error"; return n; }
 				while (this->peek())
@@ -184,6 +202,7 @@ CodeNode CcodeParser::parse_statement()
 			{
 				CodeNode c;
 				c.kind = "Default";
+				this->mark(c);
 				if (this->expect_punct(":", "expected ':' after default") < 0) { n.kind = "Error"; return n; }
 				while (this->peek())
 				{
@@ -205,6 +224,7 @@ CodeNode CcodeParser::parse_statement()
 	if (t->kind == code_keyword && 0 == t->text.compare("return"))
 	{
 		n.kind = "Return";
+		this->mark(n);
 		this->pos++;
 		if (!this->accept_punct(";")) n.kids.push_back(this->parse_expression(0));
 		this->accept_punct(";");
@@ -213,6 +233,7 @@ CodeNode CcodeParser::parse_statement()
 	if (t->kind == code_keyword && (0 == t->text.compare("break") || 0 == t->text.compare("continue")))
 	{
 		n.kind = (0 == t->text.compare("break")) ? "Break" : "Continue";
+		this->mark(n);
 		this->pos++;
 		if (this->expect_punct(";", "expected ';' after break/continue") < 0) n.kind = "Error";
 		return n;
@@ -227,6 +248,7 @@ CodeNode CcodeParser::parse_statement()
 		{
 			n.kind = "FunctionDecl";
 			n.value = t->text + " " + this->tokens[this->pos + 1].text;
+			this->mark(n);
 			this->pos += 2;
 			if (0 != this->parse_function(n)) { n.kind = "Error"; return n; }
 			return n;
@@ -234,6 +256,7 @@ CodeNode CcodeParser::parse_statement()
 		CodeNode decl;
 		CodeToken type = *t;
 		decl.kind = "VarDecl";
+		this->mark(decl);
 		this->pos++;
 		if (!this->peek() || this->peek()->kind != code_identifier) { this->error("expected variable name"); decl.kind = "Error"; return decl; }
 		decl.value = type.text + " " + this->peek()->text;
@@ -242,6 +265,7 @@ CodeNode CcodeParser::parse_statement()
 		{
 			CodeNode size;
 			size.kind = "ArraySize";
+			this->mark(size);
 			size.kids.push_back(this->parse_expression(0));
 			if (this->expect_punct("]", "expected ']' after array size") < 0) decl.kind = "Error";
 			decl.kids.push_back(size);
@@ -258,12 +282,14 @@ CodeNode CcodeParser::parse_statement()
 		if (this->accept_punct("="))
 		{
 			n.kind = "Assign";
+			this->mark(n);
 			n.kids.push_back(lhs);
 			n.kids.push_back(this->parse_expression(0));
 			if (this->expect_punct(";", "expected ';' after assignment") < 0) n.kind = "Error";
 			return n;
 		}
 		n.kind = "ExprStmt";
+		this->mark(n);
 		n.kids.push_back(lhs);
 		if (this->expect_punct(";", "expected ';' after expression") < 0) n.kind = "Error";
 		return n;
@@ -274,6 +300,7 @@ CodeNode CcodeParser::parse_block()
 {
 	CodeNode n;
 	n.kind = "Block";
+	this->mark(n);
 	if (!this->accept_punct("{")) { this->error("expected '{'"); n.kind = "Error"; return n; }
 	while (this->peek() && !(this->peek()->kind == code_punct && 0 == this->peek()->text.compare("}")))
 	{
@@ -314,6 +341,7 @@ CodeNode CcodeParser::parse_postfix(CodeNode base)
 		{
 			n.kind = "Call";
 			n.value = base.value;
+			this->mark(n);
 			if (!this->accept_punct(")"))
 			{
 				for (;;)
@@ -332,6 +360,7 @@ CodeNode CcodeParser::parse_postfix(CodeNode base)
 		if (this->accept_punct("["))
 		{
 			n.kind = "Index";
+			this->mark(n);
 			n.kids.push_back(base);
 			n.kids.push_back(this->parse_expression(0));
 			if (this->expect_punct("]", "expected ']' after index") < 0) n.kind = "Error";
@@ -359,6 +388,7 @@ int CcodeParser::parse_function(CodeNode &n)
 				CodeNode p;
 				p.kind = "Param";
 				p.value = t->text + " " + this->tokens[this->pos + 1].text;
+				this->mark(p);
 				this->pos += 2;
 				n.kids.push_back(p);
 			}
@@ -391,6 +421,7 @@ CodeNode CcodeParser::parse_primary()
 	{
 		n.kind = "Unary";
 		n.value = t->text;
+		this->mark(n);
 		this->pos++;
 		n.kids.push_back(this->parse_primary());
 		return n;
@@ -402,12 +433,13 @@ CodeNode CcodeParser::parse_primary()
 		if (this->expect_punct(")", "expected ')'") < 0) n.kind = "Error";
 		return n;
 	}
-	if (t->kind == code_number) { n.kind = "Number"; n.value = t->text; this->pos++; return n; }
-	if (t->kind == code_string) { n.kind = "String"; n.value = t->text; this->pos++; return n; }
+	if (t->kind == code_number) { n.kind = "Number"; n.value = t->text; this->mark(n); this->pos++; return n; }
+	if (t->kind == code_string) { n.kind = "String"; n.value = t->text; this->mark(n); this->pos++; return n; }
 	if (t->kind == code_identifier)
 	{
 		n.kind = "Ident";
 		n.value = t->text;
+		this->mark(n);
 		this->pos++;
 		return this->parse_postfix(n);
 	}
@@ -415,6 +447,7 @@ CodeNode CcodeParser::parse_primary()
 	{
 		n.kind = "Bool";
 		n.value = t->text;
+		this->mark(n);
 		this->pos++;
 		return n;
 	}
@@ -440,6 +473,7 @@ CodeNode CcodeParser::parse_expression(int min_prec)
 		right = this->is_right_assoc(t->text) ? prec : prec + 1;
 		n.kind = "Binary";
 		n.value = t->text;
+		this->mark(n);
 		this->pos++;
 		n.kids.push_back(lhs);
 		n.kids.push_back(this->parse_expression(right));
@@ -457,6 +491,7 @@ int CcodeParser::parse_tokens(std::vector<CodeToken> &toks)
 		return this->parse_python();
 	this->root.kind = "Program";
 	this->root.kids.clear();
+	this->mark(this->root);
 	while (this->peek())
 	{
 		this->root.kids.push_back(this->parse_statement());
@@ -532,6 +567,7 @@ CodeNode CcodeParser::parse_python_suite()
 	CodeNode fail;
 
 	block.kind = "Block";
+	this->mark(block);
 	this->skip_python_comments();
 	//inline suite: ':' simple_stmt NEWLINE
 	if (this->peek() && this->peek()->kind != code_newline && this->peek()->kind != code_indent)
@@ -559,6 +595,7 @@ CodeNode CcodeParser::parse_python_def()
 	CodeNode fail;
 
 	n.kind = "FunctionDecl";
+	this->mark(n);
 	++this->pos;//def
 	this->skip_python_noise();
 	if (!this->peek() || this->peek()->kind != code_identifier) { this->error("expected function name"); fail.kind = "Error"; return fail; }
@@ -575,6 +612,7 @@ CodeNode CcodeParser::parse_python_def()
 			CodeNode p;
 			p.kind = "Param";
 			p.value = this->peek()->text;
+			this->mark(p);
 			n.kids.push_back(p);
 		}
 		++this->pos;
@@ -592,6 +630,7 @@ CodeNode CcodeParser::parse_python_if_tail()
 	CodeNode fail;
 
 	n.kind = "If";
+	this->mark(n);
 	n.kids.push_back(this->parse_expression(0));
 	if (this->expect_punct(":", "expected ':' after elif condition") < 0) { fail.kind = "Error"; return fail; }
 	n.kids.push_back(this->parse_python_suite());
@@ -610,6 +649,7 @@ CodeNode CcodeParser::parse_python_if()
 	CodeNode fail;
 
 	n.kind = "If";
+	this->mark(n);
 	++this->pos;//if
 	n.kids.push_back(this->parse_expression(0));
 	if (this->expect_punct(":", "expected ':' after if condition") < 0) { fail.kind = "Error"; return fail; }
@@ -629,6 +669,7 @@ CodeNode CcodeParser::parse_python_while()
 	CodeNode fail;
 
 	n.kind = "While";
+	this->mark(n);
 	++this->pos;//while
 	n.kids.push_back(this->parse_expression(0));
 	if (this->expect_punct(":", "expected ':' after while condition") < 0) { fail.kind = "Error"; return fail; }
@@ -642,6 +683,7 @@ CodeNode CcodeParser::parse_python_for()
 	CodeNode fail;
 
 	n.kind = "ForIn";
+	this->mark(n);
 	++this->pos;//for
 	this->skip_python_noise();
 	if (!this->peek() || this->peek()->kind != code_identifier) { this->error("expected loop variable"); fail.kind = "Error"; return fail; }
@@ -659,6 +701,7 @@ CodeNode CcodeParser::parse_python_return()
 	CodeNode n;
 
 	n.kind = "Return";
+	this->mark(n);
 	++this->pos;//return
 	this->skip_python_noise();
 	if (this->peek() && this->peek()->kind != code_newline) n.kids.push_back(this->parse_expression(0));
@@ -675,12 +718,14 @@ CodeNode CcodeParser::parse_python_simple()
 	if (this->accept_punct("="))
 	{
 		n.kind = "Assign";
+		this->mark(n);
 		n.kids.push_back(lhs);
 		n.kids.push_back(this->parse_expression(0));
 	}
 	else
 	{
 		n.kind = "ExprStmt";
+		this->mark(n);
 		n.kids.push_back(lhs);
 	}
 	if (this->expect_python_newline() < 0) n.kind = "Error";
@@ -703,7 +748,7 @@ CodeNode CcodeParser::parse_python_statement()
 		if (0 == t->text.compare("while")) return this->parse_python_while();
 		if (0 == t->text.compare("for")) return this->parse_python_for();
 		if (0 == t->text.compare("return")) return this->parse_python_return();
-		if (0 == t->text.compare("pass")) { ++this->pos; n.kind = "Pass"; this->expect_python_newline(); return n; }
+		if (0 == t->text.compare("pass")) { n.kind = "Pass"; this->mark(n); ++this->pos; this->expect_python_newline(); return n; }
 		if (0 == t->text.compare("elif") || 0 == t->text.compare("else"))
 		{
 			this->error("unexpected elif/else");
@@ -719,6 +764,7 @@ int CcodeParser::parse_python()
 {
 	this->root.kind = "Program";
 	this->root.kids.clear();
+	this->mark(this->root);
 	this->skip_python_noise();
 	while (this->peek())
 	{
@@ -758,6 +804,14 @@ int CcodeParser::count_nodes(CodeNode &n)
 	return total;
 }
 
+int CcodeParser::count_positioned(CodeNode &n)
+{
+	int total = (n.line > 0) ? 1 : 0;
+	size_t i;
+	for (i = 0; i < n.kids.size(); ++i) total += this->count_positioned(n.kids[i]);
+	return total;
+}
+
 void CcodeParser::dump_node(CodeNode &n, int depth)
 {
 	int i;
@@ -793,7 +847,7 @@ int CcodeParser::dump()
 		counts["Break"], counts["Continue"], counts["ForIn"], counts["Param"], counts["Block"],
 		counts["ExprStmt"], counts["Empty"]);
 	for (it = counts.begin(); it != counts.end(); ++it) total += it->second;
-	printf("ast_total=%d\n", total);
+	printf("ast_total=%d ast_positioned=%d\n", total, this->count_positioned(this->root));
 	return 0;
 }
 
