@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "file/fileHash.h"
+#include "code_vcs_pack.h"
 
 #if WINDOWS_OS
 #include <windows.h>
@@ -810,10 +811,14 @@ std::string Ccode_vcs_odb::object_path(const std::string &sha) const
 	return code_vcs_join(dir, sha.substr(2));
 }
 
-//true when the content-addressed object file exists (same name means same bytes)
+//true when the content-addressed object file exists (same name means same bytes); P121: a
+//repository whose loose copies were pruned by "pack --prune" still has the object inside
+//<repo>/.code/objects.pack, so the pack index is consulted as a second source
 bool Ccode_vcs_odb::has_object(const std::string &sha) const
 {
-	return code_vcs_file_exists(this->object_path(sha));
+	if (!code_vcs_is_sha(sha)) return false;
+	if (code_vcs_file_exists(this->object_path(sha))) return true;
+	return code_vcs_pack_has_object(this->repo_dir, sha);
 }
 
 int Ccode_vcs_odb::read_file(const std::string &path, std::vector<unsigned char> &out, size_t max_size)
@@ -1054,12 +1059,12 @@ int Ccode_vcs_odb::read_object(const std::string &sha, std::vector<unsigned char
 		code_vcs_error("object too large: " + sha);
 		return 1;
 	}
-	if (ret != 0)
-	{
-		code_vcs_error("object not found: " + sha);
-		return 1;
-	}
-	return 0;
+	if (ret == 0) return 0;
+	//P121: the loose object file is missing, fall back to the self-developed pack container
+	//(loose stays primary; a pack miss keeps the previous "object not found" behavior)
+	if (code_vcs_pack_read_object(this->repo_dir, sha, blob) == 0) return 0;
+	code_vcs_error("object not found: " + sha);
+	return 1;
 }
 
 int Ccode_vcs_odb::read_object_any(const std::string &oid, std::string &type,

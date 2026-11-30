@@ -1603,6 +1603,31 @@ Pop-Location
 Remove-Item $vcsRepo11 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo12 = Join-Path $env:TEMP ('vcsrepo12_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo12 | Out-Null
+Push-Location $vcsRepo12
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'pack-one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'pack work')
+$r = Run @('vcs', 'rev-parse', 'HEAD'); $vcsPackHead = [regex]::Match($r.Out, 'vcs_rev=([0-9a-f]{64})').Groups[1].Value
+$r = Run @('vcs', 'pack', '--prune')
+Check 'vcs pack' ($r.Code -eq 0 -and $r.Out -match 'vcs_pack=ok objects=3 bytes=[0-9]+') $r.Out
+$r = Run @('vcs', 'cat-file', '-t', $vcsPackHead)
+Check 'vcs cat-file from pack' ($r.Code -eq 0 -and $r.Out -match 'vcs_type=commit') $r.Out
+$r = Run @('vcs', 'verify', '--pack')
+Check 'vcs verify pack' ($r.Code -eq 0 -and $r.Out -match 'vcs_verify=ok objects=3 source=pack') $r.Out
+$r = Run @('vcs', 'unpack')
+Check 'vcs unpack' ($r.Code -eq 0 -and $r.Out -match 'vcs_unpack=ok objects=3') $r.Out
+$vcsPackFile = Join-Path $vcsRepo12 '.code\objects.pack'
+[IO.File]::AppendAllText($vcsPackFile, 'x')
+$r = Run @('vcs', 'verify', '--pack')
+Check 'vcs verify corrupt' ($r.Code -ne 0 -and $r.Out -match 'corrupt pack') "$($r.Code) $($r.Out)"
+Pop-Location
+Remove-Item $vcsRepo12 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

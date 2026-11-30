@@ -62,7 +62,7 @@ Ccode_vcs::~Ccode_vcs()
 }
 
 //publish the repository location to the odb/refs/index/tree/commit/merge/remote/gc
-//components and to the P120 status/diff workers
+//components, to the P120 status/diff workers and to the P121 pack worker
 void Ccode_vcs::sync_repo()
 {
 	this->odb.repo_dir = this->repo_dir;
@@ -91,6 +91,9 @@ void Ccode_vcs::sync_repo()
 	this->diff.cwd = this->cwd;
 	this->diff.repo_root = this->repo_root;
 	this->diff.repo_dir = this->repo_dir;
+	this->pack.cwd = this->cwd;
+	this->pack.repo_root = this->repo_root;
+	this->pack.repo_dir = this->repo_dir;
 }
 
 int Ccode_vcs::run(std::vector<std::string> &args)
@@ -141,6 +144,9 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "reflog") ret = this->cmd_reflog(args);
 		else if (cmd == "reset") ret = this->cmd_reset(args);
 		else if (cmd == "gc") ret = this->cmd_gc(args);
+		else if (cmd == "pack") ret = this->cmd_pack(args);
+		else if (cmd == "unpack") ret = this->cmd_unpack(args);
+		else if (cmd == "verify") ret = this->cmd_verify(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
 		else
 		{
@@ -207,6 +213,10 @@ int Ccode_vcs::cmd_help()
 	printf("  reset [--soft|--mixed|--hard] [<rev>]  move the current ref to <rev> (default --mixed HEAD)\n");
 	printf("                          --soft: ref only; --mixed: ref+index; --hard: ref+index+work tree (overwrites local changes)\n");
 	printf("  gc [--dry-run]          prune loose objects unreachable from refs/HEAD/reflogs; --dry-run only reports\n");
+	printf("  pack [--prune]          write every loose object into .code/objects.pack + objects.pack.idx\n");
+	printf("                          --prune deletes the packed loose files and the empty fan directories\n");
+	printf("  unpack [--prune]        restore every packed object as a loose object; --prune deletes pack+index\n");
+	printf("  verify [--pack]         verify loose object ids (default) or the pack header/index/offsets/trailer\n");
 	printf("  help                    print this help\n");
 	return 0;
 }
@@ -1279,6 +1289,23 @@ int Ccode_vcs::cmd_reset(std::vector<std::string> &args)
 int Ccode_vcs::cmd_gc(std::vector<std::string> &args)
 {
 	return this->gc.cmd_gc(args, *this);
+}
+
+//P121: "pack [--prune]", "unpack [--prune]" and "verify [--pack]" are implemented by the
+//Ccode_vcs_pack worker (self-developed VSPK/VSPI container, see code_vcs_pack.h)
+int Ccode_vcs::cmd_pack(std::vector<std::string> &args)
+{
+	return this->pack.cmd_pack(args, *this);
+}
+
+int Ccode_vcs::cmd_unpack(std::vector<std::string> &args)
+{
+	return this->pack.cmd_unpack(args, *this);
+}
+
+int Ccode_vcs::cmd_verify(std::vector<std::string> &args)
+{
+	return this->pack.cmd_verify(args, *this);
 }
 
 #ifndef CODE_VCS_TEST

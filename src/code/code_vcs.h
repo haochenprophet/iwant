@@ -12,6 +12,7 @@
 #include "code_vcs_gc.h"
 #include "code_vcs_status.h"
 #include "code_vcs_diff.h"
+#include "code_vcs_pack.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -132,13 +133,23 @@ namespace n_code_vcs {
 	//and the simplified unified block generator). This class keeps cmd_status/cmd_diff as
 	//thin delegates, and merge_index_stages stays a one line delegate because the
 	//Ccode_vcs_merge conflict guards keep calling it.
-	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
-	//100644), zlib object storage, .git interoperability, index-side deletions written by a
-	//CLI command (rm), branch delete/rename, tag delete, packed-refs, fsck,
-	//rename detection, CRLF conflict markers, MERGE_MODE and interactive rebase
-	//(rebase --onto/--autosquash/--autostash are not supported; rebase replays one linear
-	//first-parent chain and skips no empty commit). Remote network transport, packfile
-	//negotiation, fetch refspec config, fetch prune and remote tag refs are not implemented.
+	//P121: the self-developed pack container (Ccode_vcs_pack) adds "pack [--prune]",
+	//"unpack [--prune]" and "verify [--pack]". <repo>/.code/objects.pack holds a "VSPK"
+	//header, 41 byte records (type byte, raw SHA-256 oid, u64 payload length, verbatim
+	//payload) and a 32 byte SHA-256 trailer; objects.pack.idx holds "VSPI", version/count and
+	//oid sorted 40 byte entries (raw oid + u64 record offset). The format is not a git pack
+	//(no zlib/delta, no pack-<sha> multi pack, SHA-256 and a different byte layout); the
+	//loose object store stays primary and Ccode_vcs_odb::read_object/has_object fall back to
+	//the pack when the loose file is missing, so cat-file/checkout/log/gc keep working after
+	//a "pack --prune".
+	//Not implemented: git packfile interoperability (pack-<sha>.pack/idx, zlib/delta
+	//objects), index v2/stat cache, executable-bit modes (always 100644), zlib object
+	//storage, .git interoperability, index-side deletions written by a CLI command (rm),
+	//branch delete/rename, tag delete, packed-refs, fsck, rename detection, CRLF conflict
+	//markers, MERGE_MODE and interactive rebase (rebase --onto/--autosquash/--autostash are
+	//not supported; rebase replays one linear first-parent chain and skips no empty commit).
+	//Remote network transport, packfile negotiation, fetch refspec config, fetch prune and
+	//remote tag refs are not implemented.
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -155,6 +166,7 @@ namespace n_code_vcs {
 		Ccode_vcs_gc gc;//reachability walk + loose object prune worker (P119)
 		Ccode_vcs_status status;//status + merge-stage conflict state worker (P120)
 		Ccode_vcs_diff diff;//line diff writer worker (P120)
+		Ccode_vcs_pack pack;//pack/unpack/verify worker (P121)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();
@@ -189,6 +201,9 @@ namespace n_code_vcs {
 		int cmd_reflog(std::vector<std::string> &args);
 		int cmd_reset(std::vector<std::string> &args);
 		int cmd_gc(std::vector<std::string> &args);
+		int cmd_pack(std::vector<std::string> &args);
+		int cmd_unpack(std::vector<std::string> &args);
+		int cmd_verify(std::vector<std::string> &args);
 		int cmd_help();
 	public://repository helpers
 		bool find_repo();//search cwd and its parents for a .code directory
