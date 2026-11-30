@@ -1211,8 +1211,9 @@ Check 'help tools topic' ($r.Code -eq 0 -and $r.Out -match 'tree_flow' -and $r.O
 Remove-Item Env:CODE_HELP_FILE -ErrorAction SilentlyContinue
 $out = & python $treeFlowTool --cli $exe --src $treeCpp --kdb $kdb --kind Function --name add --query kind --value Function 2>&1 | Out-String
 Check 'tree flow query' ($LASTEXITCODE -eq 0 -and $out -match 'tree_flow_query=ok query=kind rows=1') $out
-& python (Join-Path $repoRoot 'ai\code-package\tools\tools_check.py') 2>&1 | Out-Null
-Check 'tools check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+$toolsCheckOut = & python (Join-Path $repoRoot 'ai\code-package\tools\tools_check.py') 2>&1 | Out-String
+Check 'tools check ok' ($LASTEXITCODE -eq 0 -and $toolsCheckOut -match 'tools_check=ok checkers=') $toolsCheckOut
+Check 'tools check dynamic' ($toolsCheckOut -match 'tools_check_item name=tree_profile_check ok' -and $toolsCheckOut -match 'checkers=1[6-9]|checkers=[2-9][0-9]') $toolsCheckOut
 $out = & python (Join-Path $repoRoot 'ai\code-package\tools\mysql_smoke.py') 2>&1 | Out-String
 Check 'mysql smoke skipped' ($LASTEXITCODE -eq 0 -and $out -match 'mysql_smoke=skipped') $out
 $r = Run @('parse', (Join-Path $here 'samples\ptr_struct.cpp'), $kdb)
