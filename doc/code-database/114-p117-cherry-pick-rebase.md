@@ -57,7 +57,7 @@
    `code_vcs_pick_prepare` → `merge_files`）。新 commit 只有 1 个 parent（当前 `HEAD`），与 merge
    的双父不同。
 3. **author 保留 + committer 更新**：pick 的 commit payload 单独拼装
-   （[code_vcs_merge.cpp:1689-1725](../../src/code/code_vcs_merge.cpp) 的
+   （[code_vcs_merge.cpp:1692-1728](../../src/code/code_vcs_merge.cpp) 的
    `code_vcs_pick_build_payload`）：`author` 行**逐字节取原提交**（name/email/unix/tz 原文，含时区），
    `committer` 行取当前 ident（优先级 `--author/--date` > `VCS_AUTHOR_*` > 缺省
    `iwant <iwant@localhost> 1700000000 +0800`，P115 语义）；message/tree 按原语义。因此
@@ -317,7 +317,7 @@ Object（src/object/object.h，唯一根）
 （不是原提交的 parent，否则 rebase 会接回旧链）；rebase 在重置到 upstream 之前先写 `ORIG_HEAD`，
 保证 abort 有恢复点。
 
-### 2.3 方法/状态文件清单（P117 新增；行号 = 04:38 实现快照）
+### 2.3 方法/状态文件清单（P117 新增；行号 = 04:52 实现快照）
 
 **`Ccode_vcs` 命令层（2 个新方法 + 2 处守卫 + 2 条分派 + help）**：
 
@@ -417,7 +417,7 @@ find_repo → --abort/--continue 直接分派（先于跨状态守卫）
    **ours**（HEAD tree）的 dirty 检查：未跟踪/已暂存本地修改在写任何 marker/状态之前拒绝
    （[:2385-2387](../../src/code/code_vcs_merge.cpp)）。
 2. **author 保留**：commit payload 由 `code_vcs_pick_build_payload` 单独拼
-   （[code_vcs_merge.cpp:1689-1725](../../src/code/code_vcs_merge.cpp)）：`author` 行取原提交 payload
+   （[code_vcs_merge.cpp:1692-1728](../../src/code/code_vcs_merge.cpp)）：`author` 行取原提交 payload
    原文（name/email/unix/tz 四段原样，时区不换算），`committer` 行取当前 ident；message 取原提交
    消息（去尾随换行）；tree 取合并结果。**同 tree/parent/message/author/committer ⇒ 同 oid**。
 3. **单父**：parent 只有当前 HEAD（含 detached HEAD）；unborn HEAD 时无 parent（`parents=0`）——
@@ -425,11 +425,11 @@ find_repo → --abort/--continue 直接分派（先于跨状态守卫）
 4. **`--no-commit`（别名 `-n`）**：只做「合并结果 → 工作区 + index（stage 0）」，不写 commit、
    不动 ref/HEAD、不写 `CHERRY_PICK_*`；输出 `staged=1 commit=none`。冲突路径**不受 `--no-commit`
    影响**：冲突仍然进入冲突态（否则用户无法 `--continue` 收尾），与 git `cherry-pick -n` 冲突行为
-   一致（代码在 `--no-commit` 分支之前先判冲突，[:2379-2388](../../src/code/code_vcs_merge.cpp)）。
+   一致（代码在 `--no-commit` 分支之前先判冲突，[:2385-2394](../../src/code/code_vcs_merge.cpp)）。
 5. **冲突态**：marker 默认 2-way（`<<<<<<< ours` / `=======` / `>>>>>>> <orig-oid>`；
    `VCS_MERGE_CONFLICT_STYLE=diff3` 时加 `||||||| base` 段——三命令共用
    `conflict_state_write`，`code_vcs_cherry_pick_report` 显式读取 style，
-   [:1778-1796](../../src/code/code_vcs_merge.cpp)）；index 为 DIRC v2 stage 1(base)/2(ours)/
+   [:1781-1799](../../src/code/code_vcs_merge.cpp)）；index 为 DIRC v2 stage 1(base)/2(ours)/
    3(theirs)；二进制冲突保留 ours、delete/modify 保留存活侧（P113 契约）；`CHERRY_PICK_HEAD`/
    `CHERRY_PICK_MSG` 在 index 之后写，写完才打印冲突行与汇总。
 6. **`--continue`**：要求 `CHERRY_PICK_HEAD` 存在 + index 无 unmerged（用 `merge_index_stages`，
@@ -438,7 +438,7 @@ find_repo → --abort/--continue 直接分派（先于跨状态守卫）
    `update_ref_atomic`（reflog `cherry-pick: <subject>`）→ 清两个状态文件 →
    `vcs_cherry_pick_continue=ok commit=<new>`。
    ```text
-   vcs cherry-pick --continue 的判定顺序（:1824-1879）
+   vcs cherry-pick --continue 的判定顺序（:1827-1882）
      no cherry-pick in progress → unmerged index entries remain →
      can not read/invalid CHERRY_PICK_HEAD → （可选）can not read CHERRY_PICK_MSG →
      当前 HEAD → 当前 ident → stage0 tree → 单父 commit → ref/reflog → 清状态
@@ -579,7 +579,7 @@ find_repo → --abort/--continue 直接分派
 | `vcs merge` | **不检查** cherry-pick/rebase（P116 行为） | — | — |
 
 - 三种状态文件正常互斥；跨状态守卫由 cherry-pick/rebase 子命令在 `find_repo` 后、参数解析后检查
-  （[:2363-2377](../../src/code/code_vcs_merge.cpp)、[:2468-2482](../../src/code/code_vcs_merge.cpp)）；
+  （[:2368-2383](../../src/code/code_vcs_merge.cpp)、[:2476-2490](../../src/code/code_vcs_merge.cpp)）；
   `commit`/`checkout` 的守卫在命令层薄包装（worker 文件不改）。
 - `add`/`status`/`diff` 在三种冲突态照常工作（`add` 逐路径解决、`status` 用 `UU/AA/DU/UD` 冲突码；
   复用 P114 语义，[code_vcs_commit.h:33-36](../../src/code/code_vcs_commit.h) 的既有说明同步更新）。
@@ -602,21 +602,21 @@ find_repo → --abort/--continue 直接分派
 
 ### 2.8 行数预算 / 实现快照
 
-| 文件 | P116 基线（2026-12-01 04:01） | P117 实现快照（2026-12-01 04:38） | 变化 |
+| 文件 | P116 基线（2026-12-01 04:01） | P117 实现快照（2026-12-01 04:52） | 变化 |
 | --- | --- | --- | --- |
 | `code_vcs.cpp` | **1,367** | **1,426** | +59（守卫 + help + 分派 + 两个薄包装） |
 | `code_vcs.h` | **153** | **166** | +13（2 个 `cmd_*` 声明 + P117 注释） |
-| `code_vcs_merge.cpp` | **1,487** | **2,573** | +1,086（单父重放引擎/状态/两子命令体/共用冲突写侧） |
+| `code_vcs_merge.cpp` | **1,487** | **2,578** | +1,091（单父重放引擎/状态/两子命令体/共用冲突写侧） |
 | `code_vcs_merge.h` | **108** | **163** | +55（usage/状态文件宏/冲突 kind/声明） |
 | tree/commit/index/odb/refs 五个 worker（10 文件） | 同 [113](113-p116-merge-worker-diff3.md) §2.8 | **零改动** | 0（守卫在命令层，不动 worker） |
-| **合计** | 7,791（14 个文件） | **9,004**（14 个文件，+1,213 / +15.6%） | 只改 4 个文件，**不新增文件** |
+| **合计** | 7,791（14 个文件） | **9,009**（14 个文件，+1,218 / +15.6%） | 只改 4 个文件，**不新增文件** |
 
 - **build 源列表 33 不变**（[build.ps1](../../ai/code-package/validation/build.ps1)/
   [build_gen.ps1](../../ai/code-package/validation/build_gen.ps1) 各 33 条 `$sources` 项），
   `src/code/Makefile` 通配无需改。
 - `vcs help` printf 行数 **28 → 42（+14）**，是默认路径唯一的 stdout 段落变化。
-- 行号口径：本文行号取自 2026-12-01 04:38 实现快照；实现轮后续若修补，以代码为准
-  （§4.1/§4.6）。
+- 行数/行号口径：取自 2026-12-01 04:52 实现轮最终快照（task-111 complete）；若 Lead 集成时
+  再修补，以代码为准（§4.1/§4.6）。
 
 ---
 
@@ -642,7 +642,7 @@ vcs_log sha=<new-oid> tree=<tree> parents=1 author=smoke <smoke@example.com> 170
 
 - 新提交的 `author` 行 = 被 cherry-pick 提交的 author（含日期/时区），`committer` 行 = 当前
   `VCS_AUTHOR_*`；因此与 git 同配置的 `git cherry-pick` 应产生相同 oid（§4.3）。
-- reflog 追加一条 `... cherry-pick: <subject>`（[code_vcs_merge.cpp:2389-2396](../../src/code/code_vcs_merge.cpp)）。
+- reflog 追加一条 `... cherry-pick: <subject>`（[code_vcs_merge.cpp:2397-2404](../../src/code/code_vcs_merge.cpp)）。
 
 ### 3.2 cherry-pick `--no-commit`
 
@@ -754,31 +754,33 @@ vcs_error: cherry-pick in progress (use cherry-pick --continue or --abort)   # �
 | `powershell -File ai\code-package\validation\vcs_oracle.ps1` | 既有对象对拍结果不变（无 git 则 skipped） | `<!-- LEAD: vcs_oracle=ok objects=... blob=ok tree=ok commit=ok -->` |
 | 旧/新 exe 差分（§4.4） | 既有命令序列 **0 差异**（help 步排除；新子命令不进差分） | `<!-- LEAD: 回填命令步数与差异数 -->` |
 | `python ai\code-package\tools\capability_check.py` | `total=35 supported=35 partial=0 planned=0` | `capability=ok total=35 supported=35 partial=0 planned=0`（本文实测，2026-12-01） |
-| `python ai\code-package\tools\doc_links_check.py` | broken=0（本文加入后） | `doc_links=ok files=119 links=1381`（本文实测，无 broken 字段即 0；Lead 集成后复查） |
+| `python ai\code-package\tools\doc_links_check.py` | broken=0（本文加入后） | `doc_links=ok files=119 links=1386`（本文实测，无 broken 字段即 0；Lead 集成后复查） |
 | P106–P116 旧 vcs 断言 | 549 条全绿（`help vcs usage` 起） | `<!-- LEAD: 549/549 -->` |
 | git cherry-pick / rebase 对拍（§4.3） | 同身份/同时间/同消息下 commit oid 一致；冲突 marker 规约标签后内容一致 | `<!-- LEAD: pick_oracle=ok cases=N -->` |
 | 独立编译（win + linux 目标） | `build.ps1` 33 源 0 warning；修改的 4 个 `.cpp/.h` 的 `x86_64-linux-musl` 单文件编译 0 warning | `<!-- LEAD: 实现轮独立编译结果 -->` |
 | 实现轮自测（**非正式门禁**，04:52） | 33 TU 独立编译 0 warning；105 + 20 + 8 checks PASS（cherry-pick/rebase 干净/冲突/continue/abort/--no-commit/守卫/边界/dirty）；隔离副本 smoke 549/0；`vcs_oracle=ok`；git 2.45.2 SHA-256 对拍 oid 相同（cherry-pick `272a5e65…`、线性 rebase tip `74462b7e…`） | 实测（pick-worker，2026-12-01） |
 
-### 4.2 smoke 新增 6 条（建议契约，Lead 写入 smoke.ps1）
+### 4.2 smoke 新增 7 条（Lead 已集成 `vcsRepo9`）
 
-在 [smoke.ps1](../../ai/code-package/validation/smoke.ps1) 的 vcs 段（`vcsRepo7`/`vcsRepo8` 之后）
-新增一个 `vcsRepo9`，固定 `VCS_AUTHOR_*`（author/committer 可复现），建议 **6** 条：
+[smoke.ps1](../../ai/code-package/validation/smoke.ps1) 新增 `$vcsRepo9`（[:1499-1544](../../ai/code-package/validation/smoke.ps1)），
+固定 `VCS_AUTHOR_*`（author/committer 可复现），共 **7** 条 `Check`：既有 **549 → 556**
+（+7；任务合同写 6 条，Lead 集成时多写「`vcs rebase fast-forward`」一条，AGENTS §5 已冻结
+`pass=556 fail=0`）。
 
-| # | 建议断言标签 | 构造 | 断言内容（建议字面量，以 Lead 实现为准） |
+| # | 断言标签（smoke.ps1） | 构造 | 断言字面量（已集成代码） |
 | --- | --- | --- | --- |
-| 1 | `vcs cherry-pick clean` | master base + feature 一次提交；master 上 cherry-pick feature | exit 0、`vcs_cherry_pick=ok commit=[0-9a-f]{64} source=[0-9a-f]{64} parents=1`；`vcs log` 出现 `parents=1` 且 subject=原消息 |
-| 2 | `vcs cherry-pick no-commit` | `cherry-pick feature --no-commit` | exit 0、`vcs_cherry_pick=ok staged=1 commit=none`；`rev-parse HEAD` 输出不变的旧 oid；`status --porcelain` `staged=1` |
-| 3 | `vcs cherry-pick conflict` | 冲突提交：两侧改 `a.txt` 不同内容 | exit≠0、`vcs_cherry_pick_conflict a.txt`、`vcs_cherry_pick=failed conflicts=1`；工作区含 `<<<<<<< ours`/`=======`/`>>>>>>> [0-9a-f]{64}`；`ls-files --stage` 含 stage 1/2/3；`.code/CHERRY_PICK_HEAD` 存在；冲突态 `vcs commit`/`vcs checkout` 分别报 `cherry-pick in progress` |
-| 4 | `vcs cherry-pick continue abort` | 冲突态 `add` + `--continue`；再造一次冲突后 `--abort` | `vcs_cherry_pick_continue=ok commit=[0-9a-f]{64}`；`vcs_cherry_pick_abort=ok, files=`；两个状态文件均被清理；`status --porcelain staged=0` |
-| 5 | `vcs rebase linear` | 在旧 base 上 2 个提交，rebase 到 master | exit 0、`vcs_rebase=ok type=rebase commits=2 from=[0-9a-f]{64} to=[0-9a-f]{64}`；`vcs log` 两个提交 `parents=1`；`rebase master` 第二次 → `type=up-to-date`；HEAD 是 upstream 祖先时 → `type=fast-forward` |
-| 6 | `vcs rebase conflict guard` | 重放提交与 master 冲突 | exit≠0、`vcs_rebase_conflict a.txt`、`vcs_rebase=failed conflicts=1 at=[0-9a-f]{64}`；冲突态下 `vcs commit`/`vcs checkout` 分别报 `rebase in progress`；`--abort` 后 `vcs_rebase_abort=ok commit=` 且 HEAD 恢复 |
+| 1 | `vcs cherry-pick clean` | master base + side 一次提交；master 上 `cherry-pick side` | exit 0、`vcs_cherry_pick=ok commit=[0-9a-f]{64} source=` 且 `parents=1` |
+| 2 | `vcs rebase linear` | topic 在旧 master 上提交，master 前进后 `rebase master` | exit 0、`vcs_rebase=ok type=rebase commits=1` |
+| 3 | `vcs rebase fast-forward` | master 是 topic 祖先时 `rebase topic` | exit 0、`vcs_rebase=ok type=fast-forward` |
+| 4 | `vcs cherry-pick conflict` | 两侧改 `a.txt` 不同内容后 `cherry-pick conf` | exit≠0、`vcs_cherry_pick=failed conflicts=1` |
+| 5 | `vcs cherry-pick abort` | 冲突态 `cherry-pick --abort` | exit 0、`vcs_cherry_pick_abort=ok` |
+| 6 | `vcs rebase conflict` | `rebase conf` 冲突 | exit≠0、`vcs_rebase=failed conflicts=1 at=` |
+| 7 | `vcs rebase abort` | 冲突态 `rebase --abort` | exit 0、`vcs_rebase_abort=ok` |
 
-- 六条都只读工作区/index/`.code` 状态与命令输出，不替换旧断言；`Check` 计数 **549 → 555**。
-- 建议在段末清理 `.code/CHERRY_PICK_*`/`REBASE_*`/`ORIG_HEAD` 与 `VCS_AUTHOR_*`，避免污染后续段。
-- 守卫断言的**准确计数字面量**：`cherry-pick in progress (use cherry-pick --continue or --abort)` /
-  `rebase in progress (use rebase --continue or --abort)`；若 Lead 把守卫拆成独立断言，总数仍以
-  smoke 实测 **555** 为准。
+- 七条都只读工作区/index/`.code` 状态与命令输出，不替换旧断言；`Check` 计数 **549 → 556**。
+- smoke **未覆盖**（由实现轮自测与 §2 契约覆盖）：`--no-commit`、`--continue`、无状态错误、
+  `commit`/`checkout` 守卫、跨状态守卫、diff3 marker、detached HEAD、dirty 拒绝。
+- 段末 `Remove-Item vcsRepo9` 与 `VCS_AUTHOR_*` 清理，不污染后续段。
 
 ### 4.3 与 git 对拍方法
 
@@ -819,6 +821,11 @@ vcs_error: cherry-pick in progress (use cherry-pick --continue or --abort)   # �
 **边界**：root 提交 cherry-pick（无 base）、`--no-commit`、up-to-date、fast-forward、rebase 冲突后
 `--continue` 再冲突、`--abort` 恢复；不纳入对拍：空提交（§5 #6）、多父提交重放（§5 #1）、CRLF（§5 #17）。
 
+**实现轮对拍证据（2026-12-01 04:52，pick-worker）**：按上述方法在本机 git 2.45.2 SHA-256 仓库
+完成干净场景对拍——cherry-pick 干净 commit oid 与 git 相同（`272a5e65…`），线性 rebase 最终
+tip oid 与 git 相同（`74462b7e…`）；**仅覆盖干净场景**（author/committer/消息/链），冲突 marker
+的标签规约逐行 diff 与 `ls-files -u` 对照由 Lead 集成时补（§4.6）。
+
 ### 4.4 旧/新差分（既有路径零回归）
 
 1. **保留旧 exe**：P116 门禁通过的 `code_cli.exe` 复制为 `code_cli_old.exe`；新 exe 由 P117 源构建。
@@ -826,40 +833,48 @@ vcs_error: cherry-pick in progress (use cherry-pick --continue or --abort)   # �
    既有命令（含 merge/continue/abort、status/diff、checkout、commit）old/new 各跑一遍，比较
    stdout/stderr 字节 + 退出码 + 捕获的 64-hex oid。
 3. **P117 预期**：默认路径 0 差异；唯一差异是 `vcs help` 新增 14 行 → `help_steps_excluded=1`。
-   `cherry-pick`/`rebase` 步旧 exe 不认识（`unknown subcommand`），**不进差分**，由 smoke 6 条与
+   `cherry-pick`/`rebase` 步旧 exe 不认识（`unknown subcommand`），**不进差分**，由 smoke 7 条与
    §4.3 对拍覆盖。
 4. **覆盖边界（如实）**：差分只证明命令序列级行为一致，不覆盖并发（同 ref 两进程）、崩溃窗口
    （rebase 重置/逐提交 ref 移动的中间态）、文件系统差异（大小写/长路径/非 ACP 字符）；
    P115/P116 的差分脚本仍未固化（§6 #8）。
 
-### 4.5 本文实测（文档轮，doc-worker41，2026-12-01 04:3x–04:4x）
+### 4.5 实现与本文实测（doc-worker41，2026-12-01 04:5x）
 
 - **只读核对基线**（P116 工作区快照 2026-12-01 04:01）：`code_vcs.cpp` **1,367 行**、
   `code_vcs.h` **153 行**、`code_vcs_merge.cpp` **1,487 行**、`code_vcs_merge.h` **108 行**；
   smoke **549**（`Check` 计数实测）；`build.ps1`/`build_gen.ps1` 各 **33** 条源；
   `doc_links=ok files=118 links=1303`（本文加入前）。
-- **P117 实现快照**（2026-12-01 **04:38**，工作区、未提交；pick-worker 落地，随后自测）：
-  `code_vcs.cpp` **1,426 行**、`code_vcs.h` **166 行**、`code_vcs_merge.cpp` **2,573 行**、
-  `code_vcs_merge.h` **163 行**；4 文件合计 **4,328 行**（+1,213）；build 33 源不变；
-  help printf **42 行**（+14）；新函数/状态文件/输出行按 §2 实测自代码
-  （`cmd_cherry_pick` :2305、`cmd_rebase` :2405、`conflict_state_write` :970 等）。
+- **P117 实现+验证快照**（2026-12-01 **04:52**，工作区、未提交；pick-worker 完成、task-111
+  complete）：`code_vcs.cpp` **1,426 行**、`code_vcs.h` **166 行**、`code_vcs_merge.cpp`
+  **2,578 行**、`code_vcs_merge.h` **163 行**；4 文件合计 **4,333 行**（+1,218）；build 33 源不变；
+  help printf **42 行**（+14）；新函数/状态文件/输出行按 §2 自代码核对
+  （`cmd_cherry_pick` :2310、`cmd_rebase` :2413、`conflict_state_write` :970、pick 前 dirty
+  :2385-2387、守卫 :2368-2383/:2476-2490 等）。
+- **实现轮验证证据（非正式门禁）**：33 TU 独立编译 0 warning；自测 **105 + 20 + 8** checks 全 PASS
+  （干净/冲突/continue/abort/`--no-commit`/无状态/守卫/边界/detached HEAD/diff3/dirty）；隔离副本
+  smoke **pass=549 fail=0**；`vcs_oracle=ok`；git 2.45.2 SHA-256 对拍 oid 相同
+  （cherry-pick `272a5e65…`、线性 rebase tip `74462b7e…`）；`%TEMP%` 全隔离、未覆盖共享
+  `code_cli.exe`。
+- **Lead 集成轮**：`smoke.ps1` 已新增 `vcsRepo9` 7 条断言（**549 → 556**，AGENTS §5 冻结
+  `pass=556 fail=0`）；官方 build/smoke/差分/对拍结果由 Lead 回填（§4.1）。
 - **capability.json 改后**：`python -c "import json; json.load(...)"` 通过（`items=35`），
   `vcs-object-store` note 末尾为 `; P117 cherry-pick/rebase`；
   `python ai\code-package\tools\capability_check.py` →
   `capability=ok total=35 supported=35 partial=0 planned=0`。
-- **doc_links（本文加入后）**：`doc_links=ok files=119 links=1381`（无 broken，实测）。
-- **正式门禁**（build/smoke/差分/对拍/oracle）由 Lead 集成时回填（§4.1 `<!-- LEAD: -->`）。
+- **doc_links（本文加入后）**：`doc_links=ok files=119 links=1386`（无 broken，实测）。
 
 ### 4.6 待 Lead 回填清单
 
 1. `build.ps1`/`build_gen.ps1` 0 error / 0 warning（**33 源不变**）官方结果；
-2. `smoke.ps1` 新增 6 条后的 **pass=555 fail=0** 与 6 条标签/字面量（若条数变化同步 §4.2）；
-3. §4.3 git cherry-pick/rebase 对拍的正式结果（用例数/oid 一致数）；
+2. `smoke.ps1` **pass=556 fail=0** 官方运行结果（7 条标签已集成，§4.2）；
+3. §4.3 git cherry-pick/rebase 对拍的正式扩展结果（冲突 marker 规约标签逐行 diff、`ls-files -u`
+   对照、用例数；干净场景 oid 已由实现轮对拍通过）；
 4. §4.4 旧/新差分官方结果（命令步数、`help_steps_excluded=1`、differences=0）；
 5. `action_diff` 20/20/20、`vcs_oracle.ps1` 不变、Linux 分支编译 0 warning；
 6. `doc_links` broken=0 与 capability note 集成后复查（35/35/0/0）；
-7. 实现轮最终行数/行号确认（§2.2/§2.3/§2.8 的 04:38 快照若被修补以代码为准）；
-8. help 14 行的最终文案与旧/新差分中 help 步的排除步数。
+7. `vcs help` 14 行的最终文案与旧/新差分中 help 步的排除步数；
+8. 若 Lead 集成时对实现做修补，行号以最终代码为准（§2.2/§2.3/§2.8）。
 
 ---
 
@@ -915,6 +930,16 @@ vcs_error: cherry-pick in progress (use cherry-pick --continue or --abort)   # �
     capability/文档索引数字由 Lead 集成时统一回填（本文写域外）。
 22. **实现轮自测不是正式门禁**：P117 实现轮的 build/smoke/对拍快照由实现轮与 Lead 回填；
     官方 build/smoke/oracle 以 `<!-- LEAD: -->` 为准。
+23. **pick 前要求工作区/index 干净**：cherry-pick 在写任何 marker/状态**之前**对 HEAD tree 做
+    dirty 检查（未跟踪/已暂存/未暂存修改 → `local changes would be overwritten`，exit 1）；
+    rebase 在重置到 upstream 前对 upstream tree 检查、每个重放步再对结果检查。因此脏工作区下
+    即使「会冲突」也**不会**进入冲突态；rebase 中途若后续 pick 新增的文件与**未跟踪文件**冲突，
+    会在重放中途中止并保留 `REBASE_*` 状态（可 `--abort`，不丢数据）。
+24. **无 `rm`/`mv` 命令**：delete/modify 冲突仍按 P113 契约保留存活侧并写 stage 1/2/3，
+    但仓库没有 `vcs rm` 可自动 stage 删除侧，需用户手工 `add`/删除文件后 `--continue`。
+25. **对拍/验证覆盖边界**：实现轮 git 对拍只覆盖**干净场景**（cherry-pick oid、线性 rebase tip
+    oid）；冲突 marker 的标签规约逐行 diff、`ls-files -u` 对照、CRLF、多父、空提交等未纳入
+    自动对拍；smoke 7 条也不覆盖 `--no-commit`/`--continue`/守卫/diff3。
 
 ---
 
@@ -943,8 +968,8 @@ vcs_error: cherry-pick in progress (use cherry-pick --continue or --abort)   # �
    git 对拍固化为 `ai/code-package/validation/vcs_split_diff.ps1` / `vcs_pick_oracle.ps1`
    （old-exe/git 缺失时 skipped），纳入 `tools_check`；`CODE_VCS_MERGE_TEST` 等守卫 `main`
    补 cherry-pick/rebase 场景单测（干净/冲突/continue/abort/守卫/多提交重放/root 提交/空提交）。
-9. **文档/归档同步**：README/DEVELOPER-GUIDE/AGENTS §5/104 §7/108–113 §7 的 smoke 555、
-   capability note、文档索引 01–114 统一回填；本文 §2.8 的行数表在 P117 落地后再核对一次。
+9. **文档/归档同步**：README/DEVELOPER-GUIDE/AGENTS §5/104 §7/108–113 §7 的 smoke 556、
+   capability note、文档索引 01–114 统一回填；本文 §2.8 的行数表已按 04:52 快照核对。
 
 ---
 
@@ -955,15 +980,15 @@ vcs_error: cherry-pick in progress (use cherry-pick --continue or --abort)   # �
 | 轮次 | **P117**（`vcs cherry-pick`/`vcs rebase`：单父重放、author 保留 + committer 更新、`CHERRY_PICK_HEAD`/`CHERRY_PICK_MSG` 与 `REBASE_HEAD`/`REBASE_UPSTREAM`/`REBASE_TODO`/`ORIG_HEAD` 状态、continue/abort、commit/checkout 守卫扩展与跨状态守卫；**不新增源文件**，build 33 源不变） |
 | 新增 | `doc/code-database/114-p117-cherry-pick-rebase.md`（本文，doc-worker41，task-110） |
 | 修改 | `ai/code-package/validation/capability.json`：`vcs-object-store` note 追加 `; P117 cherry-pick/rebase`（条目 35 不变，35/35/0/0） |
-| 实现（写域外，P117 快照 2026-12-01 04:38） | 修改 `src/code/code_vcs.cpp`（1,426 行）、`src/code/code_vcs.h`（166 行）、`src/code/code_vcs_merge.cpp`（2,573 行）、`src/code/code_vcs_merge.h`（163 行）共 4 个文件（合计 4,328 行，+1,213）；`build.ps1`/`build_gen.ps1` 源列表 33 不变；`smoke.ps1` 由 Lead 加 6 条断言；行号以实现轮最终代码为准 |
+| 实现（写域外，P117 快照 2026-12-01 04:52） | 修改 `src/code/code_vcs.cpp`（1,426 行）、`src/code/code_vcs.h`（166 行）、`src/code/code_vcs_merge.cpp`（2,578 行）、`src/code/code_vcs_merge.h`（163 行）共 4 个文件（合计 4,333 行，+1,218）；`build.ps1`/`build_gen.ps1` 源列表 33 不变；`smoke.ps1` 由 Lead 加 7 条断言（`vcsRepo9`，549→556）；行号以实现轮最终代码为准 |
 | capability_check | `capability=ok total=35 supported=35 partial=0 planned=0`（doc-worker41 实测，2026-12-01） |
-| doc_links_check | `doc_links=ok files=119 links=1381`（doc-worker41 实测，无 broken；Lead 集成后复查） |
-| smoke | 549 + 6 = **555**（`<!-- LEAD: pass=555 fail=0 -->`；Lead 集成 smoke.ps1 后回填） |
+| doc_links_check | `doc_links=ok files=119 links=1386`（doc-worker41 实测，无 broken；Lead 集成后复查） |
+| smoke | 549 + 7 = **556**（AGENTS §5 已冻结 `pass=556 fail=0`；官方运行结果 `<!-- LEAD: pass=556 fail=0 -->`） |
 | build | `<!-- LEAD: build/build_gen 0 error 0 warning，33 源 -->` |
 | 旧/新差分 | `<!-- LEAD: 既有命令序列 0 差异（help 步排除 1 步、+14 行） -->` |
-| git 对拍 | `<!-- LEAD: pick_oracle=ok cases=N（cherry-pick/rebase 重放链 oid 一致） -->` |
+| git 对拍 | 实现轮干净场景：cherry-pick oid 与线性 rebase tip oid 均与 git 2.45.2 SHA-256 相同（`272a5e65…` / `74462b7e…`）；冲突标签规约对拍 `<!-- LEAD: pick_oracle=ok cases=N -->` |
 | vcs_oracle | `<!-- LEAD: vcs_oracle=ok ...（无 git 则 skipped，不算失败） -->` |
-| 实现轮自测 | `<!-- LEAD: 回填实现轮自测（build ok / 临时 smoke / git 对拍 / win+linux 独立编译） -->` |
+| 实现轮自测 | 33 TU 独立编译 0 warning；105 + 20 + 8 checks PASS；隔离副本 smoke **pass=549 fail=0**；`vcs_oracle=ok`；`%TEMP%` 全隔离、未覆盖共享 `code_cli.exe`（pick-worker 实测，2026-12-01） |
 | commit | `<!-- LEAD: 一行英文 ≤72 字符 -->` |
 | tag | `code-package-p117`（Lead 决定是否推送） |
 | 实测时间/环境 | 2026-12-01（Asia/Shanghai），Windows + Python 3.12 + git 2.45.2.windows.1；capability/doc_links 由 doc-worker41 实测；P117 实现由 pick-worker 落地、Lead 集成；行号以实现轮代码为准 |
