@@ -16,6 +16,7 @@
 #include "code_selfgen.h"
 #include "code_repair.h"
 #include "code_actiongen.h"
+#include "code_scan.h"
 
 #define GLOBAL_CLASS "global_class"
 #define GLOBAL_CODE "g_code" //global_code
@@ -85,6 +86,7 @@ namespace n_code {
 		int selfhost_cmd();
 		int repair_cmd();
 		int actiongen_cmd();
+		int scan_cmd();
 		int help(void *p = nullptr);
 	};
 }

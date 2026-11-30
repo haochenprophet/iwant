@@ -27,6 +27,7 @@ enum class CodeAtcion {
 	selfhost = BIT13,
 	repair = BIT14,
 	actiongen = BIT15,
+	scan = BIT16,
 };
 
 #include "object/object.h"

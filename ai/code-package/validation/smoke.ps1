@@ -21,6 +21,7 @@ function Check([string]$name, [bool]$ok, [string]$detail = '') {
 }
 
 $kdb = Join-Path $here 'knowledge\cpp.kdb'
+$env:CODE_KDB = $kdb
 $src = Join-Path $here 'samples\sample.cpp'
 $bad = Join-Path $here 'samples\bad.cpp'
 
@@ -353,6 +354,36 @@ Check 'functions verify cpp pass' ($r.Code -eq 0 -and $r.Out -match 'verify_resu
 
 $r = Run @('verify', $fnBad, $kdb, 'cpp')
 Check 'functions verify bad semantic fail' ($r.Code -eq 1 -and $r.Out -match 'reason=semantic') "$($r.Code) $($r.Out)"
+
+$scanDir = Join-Path $env:TEMP ('scan_src_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $scanDir -Force | Out-Null
+Copy-Item (Join-Path $here 'samples\sample.cpp') $scanDir -Force
+Copy-Item (Join-Path $here 'samples\functions.cpp') $scanDir -Force
+Copy-Item (Join-Path $here 'samples\bad.cpp') $scanDir -Force
+$scanList = Join-Path $env:TEMP ('scan_list_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.txt')
+$r = Run @('scan', $scanDir, 'cpp', $scanList)
+Check 'scan exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'scan files=3' ($r.Out -match 'scan_files=3') $r.Out
+Check 'scan errors detected' ($r.Out -match 'scan_errors=[1-9]') $r.Out
+Check 'scan list written' (Test-Path $scanList) $scanList
+if (Test-Path $scanList) {
+    $scanText = Get-Content $scanList -Raw
+    Check 'scan list has 3 files' (($scanText | Select-String -Pattern 'file=' -AllMatches).Matches.Count -eq 3) $scanText
+}
+Remove-Item $scanDir -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $scanList -Force -ErrorAction SilentlyContinue
+
+$emptyDir = Join-Path $env:TEMP ('scan_empty_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $emptyDir -Force | Out-Null
+$r = Run @('scan', $emptyDir, 'cpp')
+Check 'scan empty dir files=0' ($r.Code -eq 0 -and $r.Out -match 'scan_files=0') "$($r.Code) $($r.Out)"
+Remove-Item $emptyDir -Recurse -Force -ErrorAction SilentlyContinue
+
+$r = Run @('scan', (Join-Path $here 'samples\no_such_dir'), 'cpp')
+Check 'scan missing dir fails' ($r.Code -ne 0 -and $r.Out -match 'can not open the directory') "$($r.Code) $($r.Out)"
+
+$r = Run @('scan', $here, 'rust')
+Check 'scan unknown language fails' ($r.Code -ne 0 -and $r.Out -match 'unsupported language') "$($r.Code) $($r.Out)"
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
