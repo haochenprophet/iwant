@@ -1,0 +1,8 @@
+{
+ "book": "x86汇编语言：从实模式到保护模式（李忠/王晓波/余洁，2012）",
+ "pdf_pages": 257,
+ "chapters_detected": 17,
+ "sections": 187,
+ "asm_files": 23,
+ "note": "本 PDF 为选摘/节略版：ch1-13 正文，第 14-17 章标注'内容从略'；书后源码 c05-c17 仍在 booktool 下。"
+}

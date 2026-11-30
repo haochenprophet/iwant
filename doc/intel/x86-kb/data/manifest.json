@@ -1,0 +1,602 @@
+{
+ "source_pdf": "doc/intel/intel-x86-software-manual-325462-sdm-vol-1-2abcd-3abcd-4.pdf",
+ "order_number": "325462-080US",
+ "date": "June 2023",
+ "pdf_pages": 5066,
+ "volumes": {
+  "1": {
+   "pdf_start": 3,
+   "pdf_end": 486
+  },
+  "2": {
+   "pdf_start": 487,
+   "pdf_end": 2994
+  },
+  "3": {
+   "pdf_start": 2995,
+   "pdf_end": 4506
+  },
+  "4": {
+   "pdf_start": 4507,
+   "pdf_end": 5066
+  }
+ },
+ "chapters": [
+  {
+   "volume": "1",
+   "label": "Chapter 1",
+   "title": "About This Manual",
+   "pdf_start": 27,
+   "pdf_end": 36
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 2",
+   "title": "Intel® 64 and IA-32 Architectures",
+   "pdf_start": 37,
+   "pdf_end": 64
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 3",
+   "title": "Basic Execution Environment",
+   "pdf_start": 65,
+   "pdf_end": 88
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 4",
+   "title": "Data Types",
+   "pdf_start": 89,
+   "pdf_end": 112
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 5",
+   "title": "Instruction Set Summary",
+   "pdf_start": 113,
+   "pdf_end": 154
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 6",
+   "title": "Procedure Calls, Interrupts, and Exceptions",
+   "pdf_start": 155,
+   "pdf_end": 178
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 7",
+   "title": "Programming With General-Purpose Instructions",
+   "pdf_start": 179,
+   "pdf_end": 204
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 8",
+   "title": "Programming with the x87 FPU",
+   "pdf_start": 205,
+   "pdf_end": 238
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 9",
+   "title": "Programming with Intel® MMX™ Technology",
+   "pdf_start": 239,
+   "pdf_end": 250
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 10",
+   "title": "Programming with Intel® Streaming SIMD Extensions (Intel® SSE)",
+   "pdf_start": 251,
+   "pdf_end": 268
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 11",
+   "title": "Programming with Intel® Streaming SIMD Extensions 2 (Intel® SSE2)",
+   "pdf_start": 269,
+   "pdf_end": 294
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 12",
+   "title": "Programming with Intel® SSE3, SSSE3, Intel® SSE4, and Intel® AES-NI",
+   "pdf_start": 295,
+   "pdf_end": 318
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 13",
+   "title": "Managing State Using the XSAVE Feature Set",
+   "pdf_start": 319,
+   "pdf_end": 346
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 14",
+   "title": "Programming with Intel® AVX, FMA, and Intel® AVX2",
+   "pdf_start": 347,
+   "pdf_end": 382
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 15",
+   "title": "Programming with Intel® AVX-512",
+   "pdf_start": 383,
+   "pdf_end": 398
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 16",
+   "title": "Programming with Intel® Transactional Synchronization Extensions",
+   "pdf_start": 399,
+   "pdf_end": 406
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 17",
+   "title": "Control-flow Enforcement Technology (CET)",
+   "pdf_start": 407,
+   "pdf_end": 420
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 18",
+   "title": "Programming with Intel® Advanced Matrix Extensions",
+   "pdf_start": 421,
+   "pdf_end": 428
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 19",
+   "title": "Input/Output",
+   "pdf_start": 429,
+   "pdf_end": 434
+  },
+  {
+   "volume": "1",
+   "label": "Chapter 20",
+   "title": "Processor Identification and Feature Determination",
+   "pdf_start": 435,
+   "pdf_end": 436
+  },
+  {
+   "volume": "1",
+   "label": "Appendix A",
+   "title": "EFLAGS Cross-Reference",
+   "pdf_start": 437,
+   "pdf_end": 440
+  },
+  {
+   "volume": "1",
+   "label": "Appendix B",
+   "title": "EFLAGS Condition Codes",
+   "pdf_start": 441,
+   "pdf_end": 442
+  },
+  {
+   "volume": "1",
+   "label": "Appendix C",
+   "title": "Floating-Point Exceptions Summary",
+   "pdf_start": 443,
+   "pdf_end": 450
+  },
+  {
+   "volume": "1",
+   "label": "Appendix D",
+   "title": "Guidelines for Writing SIMD Floating-Point Exception Handlers",
+   "pdf_start": 451,
+   "pdf_end": 474
+  },
+  {
+   "volume": "1",
+   "label": "Appendix E",
+   "title": "Intel® Memory Protection Extensions",
+   "pdf_start": 475,
+   "pdf_end": 486
+  },
+  {
+   "volume": "2",
+   "label": "Chapter 1",
+   "title": "About This Manual",
+   "pdf_start": 515,
+   "pdf_end": 524
+  },
+  {
+   "volume": "2",
+   "label": "Chapter 2",
+   "title": "Instruction Format",
+   "pdf_start": 525,
+   "pdf_end": 596
+  },
+  {
+   "volume": "2",
+   "label": "Chapter 3",
+   "title": "Instruction Set Reference, A-L",
+   "pdf_start": 597,
+   "pdf_end": 1220
+  },
+  {
+   "volume": "2",
+   "label": "Chapter 4",
+   "title": "Instruction Set Reference, M-U",
+   "pdf_start": 1221,
+   "pdf_end": 1962
+  },
+  {
+   "volume": "2",
+   "label": "Chapter 5",
+   "title": "Instruction Set Reference, V",
+   "pdf_start": 1963,
+   "pdf_end": 2682
+  },
+  {
+   "volume": "2",
+   "label": "Chapter 6",
+   "title": "Instruction Set Reference, W-Z",
+   "pdf_start": 2683,
+   "pdf_end": 2752
+  },
+  {
+   "volume": "2",
+   "label": "Chapter 7",
+   "title": "Safer Mode Extensions Reference",
+   "pdf_start": 2753,
+   "pdf_end": 2794
+  },
+  {
+   "volume": "2",
+   "label": "Chapter 8",
+   "title": "Instruction Set Reference Unique to Intel® Xeon Phi™ Processors",
+   "pdf_start": 2795,
+   "pdf_end": 2834
+  },
+  {
+   "volume": "2",
+   "label": "Appendix A",
+   "title": "Opcode Map",
+   "pdf_start": 2835,
+   "pdf_end": 2864
+  },
+  {
+   "volume": "2",
+   "label": "Appendix B",
+   "title": "Instruction Formats and Encodings",
+   "pdf_start": 2865,
+   "pdf_end": 2978
+  },
+  {
+   "volume": "2",
+   "label": "Appendix C",
+   "title": "Intel® C/C++ Compiler Intrinsics and Functional Equivalents",
+   "pdf_start": 2979,
+   "pdf_end": 2994
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 1",
+   "title": "About This Manual",
+   "pdf_start": 3047,
+   "pdf_end": 3056
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 2",
+   "title": "System Architecture Overview",
+   "pdf_start": 3057,
+   "pdf_end": 3084
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 3",
+   "title": "Protected-Mode Memory Management",
+   "pdf_start": 3085,
+   "pdf_end": 3100
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 4",
+   "title": "Paging",
+   "pdf_start": 3101,
+   "pdf_end": 3156
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 5",
+   "title": "Protection",
+   "pdf_start": 3157,
+   "pdf_end": 3190
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 6",
+   "title": "Interrupt and Exception Handling",
+   "pdf_start": 3191,
+   "pdf_end": 3248
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 7",
+   "title": "User Interrupts",
+   "pdf_start": 3249,
+   "pdf_end": 3256
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 8",
+   "title": "Task Management",
+   "pdf_start": 3257,
+   "pdf_end": 3276
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 9",
+   "title": "Multiple-Processor Management",
+   "pdf_start": 3277,
+   "pdf_end": 3334
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 10",
+   "title": "Processor Management and Initialization",
+   "pdf_start": 3335,
+   "pdf_end": 3384
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 11",
+   "title": "Advanced Programmable Interrupt Controller (APIC)",
+   "pdf_start": 3385,
+   "pdf_end": 3436
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 12",
+   "title": "Memory Cache Control",
+   "pdf_start": 3437,
+   "pdf_end": 3472
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 13",
+   "title": "Intel® MMX™ Technology System Programming",
+   "pdf_start": 3473,
+   "pdf_end": 3478
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 14",
+   "title": "System Programming for Instruction Set Extensions and Processor Extended States",
+   "pdf_start": 3479,
+   "pdf_end": 3490
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 15",
+   "title": "Power and Thermal Management",
+   "pdf_start": 3491,
+   "pdf_end": 3546
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 16",
+   "title": "Machine-Check Architecture",
+   "pdf_start": 3547,
+   "pdf_end": 3582
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 17",
+   "title": "Interpreting Machine Check Error Codes",
+   "pdf_start": 3583,
+   "pdf_end": 3632
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 18",
+   "title": "Debug, Branch Profile, TSC, and Intel® Resource Director Technology (Intel® RDT) Features",
+   "pdf_start": 3633,
+   "pdf_end": 3700
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 19",
+   "title": "Last Branch Records",
+   "pdf_start": 3701,
+   "pdf_end": 3708
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 20",
+   "title": "Performance Monitoring",
+   "pdf_start": 3709,
+   "pdf_end": 3864
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 21",
+   "title": "8086 Emulation",
+   "pdf_start": 3865,
+   "pdf_end": 3884
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 22",
+   "title": "Mixing 16-Bit and 32-Bit Code",
+   "pdf_start": 3885,
+   "pdf_end": 3892
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 23",
+   "title": "Architecture Compatibility",
+   "pdf_start": 3893,
+   "pdf_end": 3932
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 24",
+   "title": "Introduction to Virtual Machine Extensions",
+   "pdf_start": 3933,
+   "pdf_end": 3936
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 25",
+   "title": "Virtual Machine Control Structures",
+   "pdf_start": 3937,
+   "pdf_end": 3970
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 26",
+   "title": "VMX Non-Root Operation",
+   "pdf_start": 3971,
+   "pdf_end": 3994
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 27",
+   "title": "VM Entries",
+   "pdf_start": 3995,
+   "pdf_end": 4022
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 28",
+   "title": "VM Exits",
+   "pdf_start": 4023,
+   "pdf_end": 4056
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 29",
+   "title": "VMX Support for Address Translation",
+   "pdf_start": 4057,
+   "pdf_end": 4082
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 30",
+   "title": "APIC Virtualization and Virtual Interrupts",
+   "pdf_start": 4083,
+   "pdf_end": 4100
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 31",
+   "title": "VMX Instruction Reference",
+   "pdf_start": 4101,
+   "pdf_end": 4132
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 32",
+   "title": "System Management Mode",
+   "pdf_start": 4133,
+   "pdf_end": 4162
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 33",
+   "title": "Intel® Processor Trace",
+   "pdf_start": 4163,
+   "pdf_end": 4246
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 34",
+   "title": "Introduction to Intel® Software Guard Extensions",
+   "pdf_start": 4247,
+   "pdf_end": 4254
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 35",
+   "title": "Enclave Access Control and Data Structures",
+   "pdf_start": 4255,
+   "pdf_end": 4274
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 36",
+   "title": "Enclave Operation",
+   "pdf_start": 4275,
+   "pdf_end": 4290
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 37",
+   "title": "Enclave Exiting Events",
+   "pdf_start": 4291,
+   "pdf_end": 4298
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 38",
+   "title": "Intel® SGX Instruction References",
+   "pdf_start": 4299,
+   "pdf_end": 4454
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 39",
+   "title": "Intel® SGX Interactions with IA32 and Intel® 64 Architecture",
+   "pdf_start": 4455,
+   "pdf_end": 4470
+  },
+  {
+   "volume": "3",
+   "label": "Chapter 40",
+   "title": "Enclave Code Debug and Profiling",
+   "pdf_start": 4471,
+   "pdf_end": 4480
+  },
+  {
+   "volume": "3",
+   "label": "Appendix A",
+   "title": "VMX Capability Reporting Facility",
+   "pdf_start": 4481,
+   "pdf_end": 4490
+  },
+  {
+   "volume": "3",
+   "label": "Appendix B",
+   "title": "Field Encoding in VMCS",
+   "pdf_start": 4491,
+   "pdf_end": 4502
+  },
+  {
+   "volume": "3",
+   "label": "Appendix C",
+   "title": "VMX Basic Exit Reasons",
+   "pdf_start": 4503,
+   "pdf_end": 4506
+  },
+  {
+   "volume": "4",
+   "label": "Chapter 1",
+   "title": "About This Manual",
+   "pdf_start": 4515,
+   "pdf_end": 4522
+  },
+  {
+   "volume": "4",
+   "label": "Chapter 2",
+   "title": "Model-Specific Registers (MSRs)",
+   "pdf_start": 4523,
+   "pdf_end": 5066
+  }
+ ],
+ "counts": {
+  "sections": 3869,
+  "instructions": 815,
+  "mnemonics": 1148,
+  "tables": 1610,
+  "figures": 609,
+  "msrs": 4090,
+  "pages_with_label": 4910
+ }
+}

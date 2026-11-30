@@ -1,0 +1,1611 @@
+kind,number,caption,pdf_page,vol,printed
+Table,2-1,Key Features of Most Recent IA-32 Processors,57,1,2-21
+Table,2-2,Key Features of Most Recent Intel® 64 Processors,57,1,2-21
+Table,2-2,Key Features of Most Recent Intel® 64 Processors (Contd.),58,1,2-22
+Table,2-2,Key Features of Most Recent Intel® 64 Processors (Contd.),59,1,2-23
+Table,2-2,Key Features of Most Recent Intel® 64 Processors (Contd.),60,1,2-24
+Table,2-2,Key Features of Most Recent Intel® 64 Processors (Contd.),61,1,2-25
+Table,2-2,Key Features of Most Recent Intel® 64 Processors (Contd.),62,1,2-26
+Table,2-3,Key Features of Previous Generations of IA-32 Processors,63,1,2-27
+Table,2-4,Planned Intel® ISA and Features Removal List,64,1,2-28
+Table,2-5,Intel® ISA and Features Removal List,64,1,2-28
+Table,2-3,Key Features of Previous Generations of IA-32 Processors (Contd.),64,1,2-28
+Table,3-1,Instruction Pointer Sizes,74,1,3-10
+Table,3-2,Addressable General Purpose Registers,77,1,3-13
+Table,3-4,shows effective operand size and address size (when executing in protected mode or compatibility mode),82,1,3-18
+Table,3-3,Effective Operand- and Address-Size Attributes,83,1,3-19
+Table,3-4,Effective Operand- and Address-Size Attributes in 64-Bit Mode,83,1,3-19
+Table,3-5,Default Segment Selection Rules,86,1,3-22
+Table,4-1,).,92,1,4-4
+Table,4-2,"gives the length, precision, and approximate normalized range that can be represented by each of these",93,1,4-5
+Table,4-3,"shows the floating-point encodings for zeros, denormalized finite numbers, normalized finite numbers,",93,1,4-5
+Table,4-3,Floating-Point Number and NaN Encodings (Contd.),94,1,4-6
+Table,4-4,gives the possible encodings of value in the decimal integer data type.,98,1,4-10
+Table,4-5,shows how the real number 178.125 (in ordinary decimal format) is stored in IEEE Standard 754 floating-,99,1,4-11
+Table,4-4,Packed Decimal Integer Encodings (Contd.),99,1,4-11
+Table,4-5,Real and Floating-Point Number Notation,100,1,4-12
+Table,4-6,Denormalization Process,103,1,4-15
+Table,4-7,Rules for Handling NaNs,104,1,4-16
+Table,4-8,Rounding Modes and Encoding of Rounding Control (RC) Field,106,1,4-18
+Table,4-9,Numeric Overflow Thresholds,109,1,4-21
+Table,4-10,Masked Responses to Numeric Overflow,109,1,4-21
+Table,4-11,Numeric Underflow (Normalized) Thresholds,110,1,4-22
+Table,5-1,lists the groups and IA-32 processors that support each group. More recent instruction set extensions are,113,1,5-1
+Table,5-1,Instruction Groups in Intel® 64 and IA-32 Processors,114,1,5-2
+Table,5-2,Instruction Set Extensions Introduction in Intel® 64 and IA-32 Processors,114,1,5-2
+Table,5-2,Instruction Set Extensions Introduction in Intel® 64 and IA-32 Processors (Contd.),115,1,5-3
+Table,5-2,Instruction Set Extensions Introduction in Intel® 64 and IA-32 Processors (Contd.),116,1,5-4
+Table,5-2,Instruction Set Extensions Introduction in Intel® 64 and IA-32 Processors (Contd.),117,1,5-5
+Table,5-3,Supervisor and User Mode Enclave Instruction Leaf Functions in Long-Form of SGX1,151,1,5-39
+Table,5-3,Supervisor and User Mode Enclave Instruction Leaf Functions in Long-Form of SGX1,152,1,5-40
+Table,6-1,Exceptions and Interrupts,167,1,6-13
+Table,6-1,Exceptions and Interrupts (Contd.),168,1,6-14
+Table,7-2,shows mnemonics for CMOVcc instructions and the conditions being tested for each instruction. The,181,1,7-3
+Table,7-1,Move Instruction Operations,181,1,7-3
+Table,7-2,Conditional Move Instructions,182,1,7-4
+Table,7-3,Bit Test and Modify Instructions,192,1,7-14
+Table,7-4,shows the mnemonics for the Jcc instructions and the conditions being tested for each instruction. The,194,1,7-16
+Table,8-1,Condition Code Interpretation,209,1,8-5
+Table,8-1,Condition Code Interpretation (Contd.),210,1,8-6
+Table,8-2,Precision Control Field (PC),212,1,8-8
+Table,8-3,Unsupported Double Extended Precision Floating-Point Encodings and Pseudo-Denormals,218,1,8-14
+Table,8-3,Unsupported Double Extended Precision Floating-Point Encodings and Pseudo-Denormals (Contd.),219,1,8-15
+Table,8-4,Data Transfer Instructions,220,1,8-16
+Table,8-5,Floating-Point Conditional Move Instructions,220,1,8-16
+Table,8-5,Floating-Point Conditional Move Instructions (Contd.),221,1,8-17
+Table,8-6,).,223,1,8-19
+Table,8-7,Setting of EFLAGS Status Flags for Floating-Point Number Comparisons,223,1,8-19
+Table,8-8,TEST Instruction Constants for Conditional Branching,224,1,8-20
+Table,8-9,Arithmetic and Non-arithmetic Instructions,229,1,8-25
+Table,8-9,Arithmetic and Non-arithmetic Instructions (Contd.),230,1,8-26
+Table,8-10,Invalid Arithmetic Operations and the Masked Responses to Them,231,1,8-27
+Table,8-11,Divide-By-Zero Conditions and the Masked Responses to Them,232,1,8-28
+Table,9-2,gives a summary of the instructions in the MMX instruction set. The following sections give a brief over-,243,1,9-5
+Table,9-1,Data Range Limits for Saturation,243,1,9-5
+Table,9-2,MMX Instruction Set Summary,244,1,9-6
+Table,9-3,describes the effect of instruction prefixes on MMX instructions. Unpredictable behavior can range from,249,1,9-11
+Table,10-1,PREFETCHh Instructions Caching Hints,263,1,10-13
+Table,10-1,PREFETCHh Instructions Caching Hints (Contd.),264,1,10-14
+Table,10-2,"illustrates how FXSAVE and FXRSTOR organize x87 state and SSE state; the x87 state is listed below,",265,1,10-15
+Table,10-2,"illustrates how FXSAVE and FXRSTOR organize x87 state and SSE state; the SSE state is listed below,",266,1,10-16
+Table,11-1,"Masked Responses of Intel® SSE, SSE2, and SSE3 Instructions to Invalid Arithmetic Operations",282,1,11-14
+Table,11-1,"Masked Responses of Intel® SSE, SSE2, and SSE3 Instructions to Invalid Arithmetic Operations (Contd.)",283,1,11-15
+Table,11-2,SSE and SSE2 State Following a Power-up/Reset or INIT,288,1,11-20
+Table,11-3,describes the effects of instruction prefixes on Intel SSE and SSE2 instructions. (Table 11-3 also applies,293,1,11-25
+Table,11-3,"Effect of Prefixes on the Intel® SSE, SSE2, and SSE3 Instructions",294,1,11-26
+Table,12-1,SIMD numeric exceptions signaled by SSE4.1,304,1,12-10
+Table,12-2,Enhanced 32-bit SIMD Multiply Supported by Intel® SSE4.1,305,1,12-11
+Table,12-3,Blend Field Size and Control Modes Supported by Intel® SSE4.1,308,1,12-14
+Table,12-4,Enhanced SIMD Integer MIN/MAX Instructions Supported by Intel® SSE4.1,308,1,12-14
+Table,12-5,New SIMD Integer conversions supported by Intel® SSE4.1,309,1,12-15
+Table,12-6,New SIMD Integer Conversions Supported by Intel® SSE4.1,310,1,12-16
+Table,12-7,Enhanced SIMD Pack support by Intel® SSE4.1,311,1,12-17
+Table,12-8,Byte and 32-bit Word Representation of a 128-bit State,314,1,12-20
+Table,12-9,Matrix Representation of a 128-bit State,314,1,12-20
+Table,12-10,Little Endian Representation of a 128-bit State,315,1,12-21
+Table,12-11,Little Endian Representation of a 4x4 Byte Matrix,315,1,12-21
+Table,12-12,The ShiftRows Transformation,316,1,12-22
+Table,12-13,Look-up Table Associated with S-Box Transformation,316,1,12-22
+Table,12-14,The InvShiftRows Transformation,317,1,12-23
+Table,12-15,Look-up Table Associated with InvS-Box Transformation,318,1,12-24
+Table,13-1,Format of the Legacy Region of an XSAVE Area,326,1,13-8
+Table,13-1,"; the x87 state is listed below, along with details of its interactions with the XSAVE feature set:",328,1,13-10
+Table,14-1,"Promoted SSSE3 and Intel® SSE, SSE2, SSE3, and SSE4 Instructions",349,1,14-3
+Table,14-2,Promoted 256-Bit and 128-bit Arithmetic Intel® AVX Instructions,355,1,14-9
+Table,14-3,Promoted 256-bit and 128-bit Data Movement Intel® AVX Instructions,355,1,14-9
+Table,14-4,256-bit Intel® AVX Instruction Enhancements,356,1,14-10
+Table,14-3,Promoted 256-bit and 128-bit Data Movement Intel® AVX Instructions (Contd.),356,1,14-10
+Table,14-5,Promotion of Legacy SIMD ISA to 128-bit Arithmetic Intel® AVX instruction,357,1,14-11
+Table,14-4,256-bit Intel® AVX Instruction Enhancements (Contd.),357,1,14-11
+Table,14-5,Promotion of Legacy SIMD ISA to 128-bit Arithmetic Intel® AVX instruction (Contd.),358,1,14-12
+Table,14-6,128-bit Intel® AVX Instruction Enhancement,359,1,14-13
+Table,14-5,Promotion of Legacy SIMD ISA to 128-bit Arithmetic Intel® AVX instruction (Contd.),359,1,14-13
+Table,14-7,Promotion of Legacy SIMD ISA to 128-bit Non-Arithmetic Intel® AVX instruction,360,1,14-14
+Table,14-6,128-bit Intel® AVX Instruction Enhancement (Contd.),360,1,14-14
+Table,14-7,Promotion of Legacy SIMD ISA to 128-bit Non-Arithmetic Intel® AVX instruction (Contd.),361,1,14-15
+Table,14-8,Immediate Byte Encoding for 16-bit Floating-Point Conversion Instructions,364,1,14-18
+Table,14-9,Non-Numerical Behavior for VCVTPH2PS and VCVTPS2PH,364,1,14-18
+Table,14-10,Invalid Operation for VCVTPH2PS and VCVTPS2PH,364,1,14-18
+Table,14-11,Denormal Condition Summary,365,1,14-19
+Table,14-12,Underflow Condition for VCVTPS2PH,365,1,14-19
+Table,14-13,Overflow Condition for VCVTPS2PH,365,1,14-19
+Table,14-14,Inexact Condition for VCVTPS2PH,365,1,14-19
+Table,14-15,FMA Instructions,367,1,14-21
+Table,14-15,FMA Instructions (Contd.),368,1,14-22
+Table,14-17,"describes the numerical behavior of the FMA operation, r=(x*y)+z, r=(x*y)-z, r=-(x*y)+z, r=-(x*y)-",369,1,14-23
+Table,14-16,Rounding Behavior of Zero Result in FMA Operation,369,1,14-23
+Table,14-18,Promoted Vector Integer SIMD Instructions in Intel® AVX2,372,1,14-26
+Table,14-18,Promoted Vector Integer SIMD Instructions in Intel® AVX2 (Contd.),373,1,14-27
+Table,14-18,Promoted Vector Integer SIMD Instructions in Intel® AVX2 (Contd.),374,1,14-28
+Table,14-19,compares complementary SIMD functionalities introduced in Intel AVX and AVX2. instructions.,375,1,14-29
+Table,14-18,Promoted Vector Integer SIMD Instructions in Intel® AVX2 (Contd.),375,1,14-29
+Table,14-20,New Primitive in Intel® AVX2 Instructions,376,1,14-30
+Table,14-19,VEX-Only SIMD Instructions in Intel® AVX and AVX2 (Contd.),376,1,14-30
+Table,14-21,Alignment Faulting Conditions when Memory Access is Not Aligned,379,1,14-33
+Table,14-22,Instructions Requiring Explicitly Aligned Memory,379,1,14-33
+Table,14-23,Instructions Not Requiring Explicit Memory Alignment,380,1,14-34
+Table,15-1,512-bit Instruction Groups in the Intel® AVX-512 Family,388,1,15-6
+Table,15-2,Feature flag Collection Required of 256/128 Bit Vector Lengths for Each Instruction Group,389,1,15-7
+Table,15-3,Instruction Mnemonics That Do Not Support EVEX.128 Encoding,390,1,15-8
+Table,15-4,Characteristics of Three Rounding Control Interfaces,394,1,15-12
+Table,15-5,Static Rounding Mode,394,1,15-12
+Table,15-6,SIMD Instructions Requiring Explicitly Aligned Memory,396,1,15-14
+Table,15-7,Instructions Not Requiring Explicit Memory Alignment,396,1,15-14
+Table,16-1,RTM Abort Status Definition,403,1,16-5
+Table,17-1,Indirect Branch Tracking State Machine,417,1,17-11
+Table,19-1,I/O Instruction Serialization,434,1,19-6
+Table,2-2,Table 2-3 shows 32-bit addressing forms specified by the SIB byte. In cases where the reg/opcode field,528,2A,2-4
+Table,2-1,16-Bit Addressing Forms with the ModR/M Byte,529,2A,2-5
+Table,2-3,is organized to give 256 possible values of the SIB byte (in hexadecimal). General purpose registers used,530,2A,2-6
+Table,2-2,32-Bit Addressing Forms with the ModR/M Byte,530,2A,2-6
+Table,2-3,32-Bit Addressing Forms with the SIB Byte,531,2A,2-7
+Table,2-4,REX Prefix Fields [BITS: 0100WRXB],533,2A,2-9
+Table,2-5,Special Cases of REX Encodings,535,2A,2-11
+Table,2-6,Direct Memory Offset Form of MOV,535,2A,2-11
+Table,2-7,RIP-Relative Addressing,536,2A,2-12
+Table,2-8,VEX.vvvv to register name mapping,541,2A,2-17
+Table,2-9,Instructions with a VEX.vvvv destination,541,2A,2-17
+Table,2-10,VEX.m-mmmm interpretation,542,2A,2-18
+Table,2-11,VEX.L interpretation,543,2A,2-19
+Table,2-12,VEX.pp interpretation,543,2A,2-19
+Table,2-3,shows the 32-bit VSIB addressing form. It is organized to give 256 possible values of the SIB byte (in,544,2A,2-20
+Table,2-13,32-Bit VSIB Addressing Forms of the SIB Byte,545,2A,2-21
+Table,2-14,Exception Class Description,547,2A,2-23
+Table,2-15,Instructions in each Exception Class,548,2A,2-24
+Table,2-15,classifies exception behaviors for AVX instructions. Within each class of exception conditions that are,549,2A,2-25
+Table,2-16,#UD Exception and VEX.W=1 Encoding,549,2A,2-25
+Table,2-17,#UD Exception and VEX.L Field Encoding,550,2A,2-26
+Table,2-18,Type 1 Class Exception Conditions,551,2A,2-27
+Table,2-19,Type 2 Class Exception Conditions,552,2A,2-28
+Table,2-20,Type 3 Class Exception Conditions,553,2A,2-29
+Table,2-21,Type 4 Class Exception Conditions,554,2A,2-30
+Table,2-22,Type 5 Class Exception Conditions,555,2A,2-31
+Table,2-23,Type 6 Class Exception Conditions,556,2A,2-32
+Table,2-24,Type 7 Class Exception Conditions,557,2A,2-33
+Table,2-25,Type 8 Class Exception Conditions,557,2A,2-33
+Table,2-26,Type 11 Class Exception Conditions,558,2A,2-34
+Table,2-27,Type 12 Class Exception Conditions,559,2A,2-35
+Table,2-28,lists VEX-encoded GPR instructions. The exception conditions for VEX-encoded GRP instructions are,560,2A,2-36
+Table,2-29,Type 13 Class Exception Conditions,560,2A,2-36
+Table,2-30,EVEX Prefix Bit Field Functional Grouping,562,2A,2-38
+Table,2-31,32-Register Support in 64-bit Mode Using EVEX with Embedded REX Bits,563,2A,2-39
+Table,2-32,EVEX Encoding Register Specifiers in 32-bit Mode,563,2A,2-39
+Table,2-33,Opmask Register Specifier Encoding,564,2A,2-40
+Table,2-34,covers EVEX-encoded instructions which has a load semantic in conjunction with additional computa-,565,2A,2-41
+Table,2-35,EVEX DISP8*N for Instructions Not Affected by Embedded Broadcast,565,2A,2-41
+Table,2-35,EVEX DISP8*N for Instructions Not Affected by Embedded Broadcast (Contd.),566,2A,2-42
+Table,2-36,EVEX Embedded Broadcast/Rounding/SAE and Vector Length on Vector Instructions,567,2A,2-43
+Table,2-37,OS XSAVE Enabling Requirements of Instruction Categories,567,2A,2-43
+Table,2-38,"Opcode Independent, State Dependent EVEX Bit Fields",567,2A,2-43
+Table,2-40,lists the #UD conditions of instruction encoding of opmask register using EVEX.aaa and EVEX.z,568,2A,2-44
+Table,2-39,#UD Conditions of Operand-Encoding EVEX Prefix Bit Fields,568,2A,2-44
+Table,2-41,lists the #UD conditions of EVEX bit fields that depends on the context of EVEX.b.,569,2A,2-45
+Table,2-42,EVEX-Encoded Instruction Exception Class Summary,569,2A,2-45
+Table,2-43,lists EVEX-encoded instruction mnemonic by exception classes.,570,2A,2-46
+Table,2-42,EVEX-Encoded Instruction Exception Class Summary (Contd.),570,2A,2-46
+Table,2-43,EVEX Instructions in Each Exception Class (Contd.),571,2A,2-47
+Table,2-43,EVEX Instructions in Each Exception Class (Contd.),572,2A,2-48
+Table,2-44,Type E1 Class Exception Conditions,573,2A,2-49
+Table,2-45,Type E1NF Class Exception Conditions,574,2A,2-50
+Table,2-46,Type E2 Class Exception Conditions,575,2A,2-51
+Table,2-47,Type E3 Class Exception Conditions,576,2A,2-52
+Table,2-48,Type E3NF Class Exception Conditions,577,2A,2-53
+Table,2-49,Type E4 Class Exception Conditions,578,2A,2-54
+Table,2-50,Type E4NF Class Exception Conditions,579,2A,2-55
+Table,2-51,Type E5 Class Exception Conditions,580,2A,2-56
+Table,2-52,Type E5NF Class Exception Conditions,581,2A,2-57
+Table,2-53,Type E6 Class Exception Conditions,582,2A,2-58
+Table,2-54,Type E6NF Class Exception Conditions,583,2A,2-59
+Table,2-55,Type E7NM Class Exception Conditions,584,2A,2-60
+Table,2-56,Type E9 Class Exception Conditions,585,2A,2-61
+Table,2-57,Type E9NF Class Exception Conditions,586,2A,2-62
+Table,2-58,Type E10 Class Exception Conditions,587,2A,2-63
+Table,2-59,Type E10NF Class Exception Conditions,588,2A,2-64
+Table,2-60,Type E11 Class Exception Conditions,589,2A,2-65
+Table,2-61,Type E12 Class Exception Conditions,590,2A,2-66
+Table,2-62,Type E12NP Class Exception Conditions,591,2A,2-67
+Table,2-63,TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg),592,2A,2-68
+Table,2-64,TYPE K21 Exception Definition (VEX-Encoded OpMask Instructions Addressing Memory),593,2A,2-69
+Table,2-65,Intel® AMX Exception Classes,594,2A,2-70
+Table,2-65,Intel® AMX Exception Classes (Contd.),595,2A,2-71
+Table,3-1,"Register Codes Associated With +rb, +rw, +rd, +ro",598,2A,3-2
+Table,3-1,"Register Codes Associated With +rb, +rw, +rd, +ro (Contd.)",599,2A,3-3
+Table,2-34,"and Table 2-35, according to tupletypes. The tupletype for an instruction is listed in the operand",604,2A,3-8
+Table,3-2,Range of Bit Positions Specified by Bit Offset Operands,608,2A,3-12
+Table,3-3,Standard and Non-Standard Data Types,610,2A,3-14
+Table,3-4,Intel 64 and IA-32 General Exceptions,611,2A,3-15
+Table,3-5,x87 FPU Floating-Point Exceptions,612,2A,3-16
+Table,3-6,SIMD Floating-Point Exceptions,612,2A,3-16
+Table,3-7,"indicates the action of the CLI instruction depending on the processor operating mode, IOPL, and CPL.",762,2A,3-166
+Table,3-1,Comparison Predicate for CMPPD and CMPPS Instructions,778,2A,3-182
+Table,3-2,Pseudo-Op and CMPPD Implementation,779,2A,3-183
+Table,3-1,Comparison Predicate for CMPPD and CMPPS Instructions (Contd.),779,2A,3-183
+Table,3-3,Pseudo-Op and VCMPPD Implementation,780,2A,3-184
+Table,3-4,Pseudo-Op and CMPPS Implementation,785,2A,3-189
+Table,3-5,Pseudo-Op and VCMPPS Implementation,786,2A,3-190
+Table,3-1,). Bits 5 through 7 of the immediate are reserved.,795,2A,3-199
+Table,3-6,Pseudo-Op and CMPSD Implementation,796,2A,3-200
+Table,3-7,Pseudo-Op and VCMPSD Implementation,796,2A,3-200
+Table,3-7,Pseudo-Op and VCMPSD Implementation,797,2A,3-201
+Table,3-1,). Bits 5 through 7 of the immediate are reserved.,799,2A,3-203
+Table,3-8,Pseudo-Op and CMPSS Implementation,800,2A,3-204
+Table,3-9,Pseudo-Op and VCMPSS Implementation,800,2A,3-204
+Table,3-9,Pseudo-Op and VCMPSS Implementation,801,2A,3-205
+Table,3-8,"shows information returned, depending on the initial value loaded into the EAX register.",813,2A,3-217
+Table,3-8,Information Returned by CPUID Instruction,814,2A,3-218
+Table,3-8,Information Returned by CPUID Instruction (Contd.),815,2A,3-219
+Table,3-8,Information Returned by CPUID Instruction (Contd.),816,2A,3-220
+Table,3-8,Information Returned by CPUID Instruction (Contd.),817,2A,3-221
+Table,3-8,Information Returned by CPUID Instruction (Contd.),818,2A,3-222
+Table,3-8,Information Returned by CPUID Instruction (Contd.),819,2A,3-223
+Table,3-8,Information Returned by CPUID Instruction (Contd.),820,2A,3-224
+Table,3-8,Information Returned by CPUID Instruction (Contd.),821,2A,3-225
+Table,3-8,Information Returned by CPUID Instruction (Contd.),822,2A,3-226
+Table,3-8,Information Returned by CPUID Instruction (Contd.),823,2A,3-227
+Table,3-8,Information Returned by CPUID Instruction (Contd.),824,2A,3-228
+Table,3-8,Information Returned by CPUID Instruction (Contd.),825,2A,3-229
+Table,3-8,Information Returned by CPUID Instruction (Contd.),826,2A,3-230
+Table,3-8,Information Returned by CPUID Instruction (Contd.),827,2A,3-231
+Table,3-8,Information Returned by CPUID Instruction (Contd.),828,2A,3-232
+Table,3-8,Information Returned by CPUID Instruction (Contd.),829,2A,3-233
+Table,3-8,Information Returned by CPUID Instruction (Contd.),830,2A,3-234
+Table,3-8,Information Returned by CPUID Instruction (Contd.),831,2A,3-235
+Table,3-8,Information Returned by CPUID Instruction (Contd.),832,2A,3-236
+Table,3-8,Information Returned by CPUID Instruction (Contd.),833,2A,3-237
+Table,3-8,Information Returned by CPUID Instruction (Contd.),834,2A,3-238
+Table,3-8,Information Returned by CPUID Instruction (Contd.),835,2A,3-239
+Table,3-9,Processor Type Field,836,2A,3-240
+Table,3-9,Processor Type Field (Contd.),837,2A,3-241
+Table,3-10,Feature Information Returned in the ECX Register,838,2A,3-242
+Table,3-10,Feature Information Returned in the ECX Register (Contd.),839,2A,3-243
+Table,3-11,More on Feature Information Returned in the EDX Register,841,2A,3-245
+Table,3-11,More on Feature Information Returned in the EDX Register (Contd.),842,2A,3-246
+Table,3-12,Encoding of CPUID Leaf 2 Descriptors,843,2A,3-247
+Table,3-12,Encoding of CPUID Leaf 2 Descriptors (Contd.),844,2A,3-248
+Table,3-12,Encoding of CPUID Leaf 2 Descriptors (Contd.),845,2A,3-249
+Table,3-8,) is greater than Pn 0. See Table 3-8.,847,2A,3-251
+Table,3-13,shows the brand string that is returned by the first processor in the Pentium 4 processor family.,850,2A,3-254
+Table,3-14,shows brand indices that have identification strings associated with them.,851,2A,3-255
+Table,3-13,Processor Brand String Returned with Pentium 4 Processor (Contd.),851,2A,3-255
+Table,3-14,Mapping of Brand Indices; and Intel 64 and IA-32 Processor Brand Strings,852,2A,3-256
+Table,3-15,DIV Action,918,2A,3-322
+Table,3-16,Results Obtained from F2XM1,954,2A,3-358
+Table,3-17,Results Obtained from FABS,956,2A,3-360
+Table,3-18,FADD/FADDP/FIADD Results,958,2A,3-362
+Table,3-19,FBSTP Results,962,2A,3-366
+Table,3-20,FCHS Results,964,2A,3-368
+Table,3-21,FCOM/FCOMP/FCOMPP Results,970,2A,3-374
+Table,3-22,FCOMI/FCOMIP/ FUCOMI/FUCOMIP Results,973,2A,3-377
+Table,3-23,FCOS Results,976,2A,3-380
+Table,3-24,FDIV/FDIVP/FIDIV Results,980,2A,3-384
+Table,3-25,FDIVR/FDIVRP/FIDIVR Results,983,2A,3-387
+Table,3-26,FICOM/FICOMP Results,986,2A,3-390
+Table,3-27,FIST/FISTP Results,993,2A,3-397
+Table,3-28,FISTTP Results,996,2A,3-400
+Table,3-29,FMUL/FMULP/FIMUL Results,1007,2A,3-411
+Table,3-30,FPATAN Results,1010,2A,3-414
+Table,3-31,FPREM Results,1012,2A,3-416
+Table,3-32,FPREM1 Results,1014,2A,3-418
+Table,3-33,FPTAN Results,1016,2A,3-420
+Table,3-34,FSCALE Results,1024,2A,3-428
+Table,3-35,FSIN Results,1026,2A,3-430
+Table,3-36,FSINCOS Results,1028,2A,3-432
+Table,3-37,FSQRT Results,1030,2A,3-434
+Table,3-38,"shows the results obtained when subtracting various classes of numbers from one another, assuming",1040,2A,3-444
+Table,3-38,FSUB/FSUBP/FISUB Results,1041,2A,3-445
+Table,3-39,FSUBR/FSUBRP/FISUBR Results,1044,2A,3-448
+Table,3-40,FTST Results,1046,2A,3-450
+Table,3-41,FUCOM/FUCOMP/FUCOMPP Results,1048,2A,3-452
+Table,3-42,FXAM Results,1050,2A,3-454
+Table,3-43,shows the layout of the state information in memory when the processor is operating in legacy modes.,1057,2A,3-461
+Table,3-44,Field Definitions,1058,2A,3-462
+Table,3-43,Non-64-Bit-Mode Layout of FXSAVE and FXRSTOR Memory Region (Contd.),1058,2A,3-462
+Table,3-44,Field Definitions (Contd.),1059,2A,3-463
+Table,3-45,Recreating FSAVE Format,1060,2A,3-464
+Table,3-46,Layout of the 64-Bit Mode FXSAVE64 Map (Requires REX.W = 1),1061,2A,3-465
+Table,3-47,Layout of the 64-Bit Mode FXSAVE Map (REX.W = 0),1062,2A,3-466
+Table,3-48,FYL2X Results,1067,2A,3-471
+Table,3-49,FYL2XP1 Results,1069,2A,3-473
+Table,3-50,Inverse Byte Listings,1072,2A,3-476
+Table,3-51,IDIV Results,1093,2A,3-497
+Table,3-52,Decision Table,1113,2A,3-517
+Table,3-53,Segment and Gate Types,1178,2A,3-582
+Table,3-10,Memory Area Layout,1187,2A,3-591
+Table,3-54,Non-64-bit Mode LEA Operation with Address and Operand Size Attributes,1190,2A,3-594
+Table,3-55,64-bit Mode LEA Operation with Address and Operand Size Attributes,1190,2A,3-594
+Table,3-56,Segment and Gate Descriptor Types,1214,2A,3-618
+Table,4-1,Source Data Format,1222,2B,4-2
+Table,4-2,Aggregation Operation,1222,2B,4-2
+Table,4-3,Aggregation Operation,1223,2B,4-3
+Table,4-4,Polarity,1223,2B,4-3
+Table,4-5,Output Selection,1224,2B,4-4
+Table,4-6,Output Selection,1224,2B,4-4
+Table,4-7,Comparison Result for Each Element Pair BoolRes[i.j],1224,2B,4-4
+Table,4-8,Summary of Imm8 Control Byte,1225,2B,4-5
+Table,4-9,MUL Results,1366,2B,4-146
+Table,4-10,describes the meaning of ECX and EAX registers for MWAIT extensions.,1381,2B,4-161
+Table,4-11,MWAIT Hints Register (EAX),1381,2B,4-161
+Table,4-12,Recommended Multi-Byte Sequence of NOP Instruction,1385,2B,4-165
+Table,4-13,PCLMULQDQ Quadword Selection of Immediate Byte,1463,2B,4-243
+Table,4-14,Pseudo-Op and PCLMULQDQ Implementation,1463,2B,4-243
+Table,4-15,MKTME_KEY_PROGRAM_STRUCT Format,1491,2B,4-271
+Table,4-16,Effect of POPF/POPFD on the EFLAGS Register,1622,2B,4-402
+Table,2-50,", “Type E4NF Class Exception Conditions.”",1668,2B,4-448
+Table,2-50,", “Type E4NF Class Exception Conditions.”",1678,2B,4-458
+Table,2-50,", “Type E4NF Class Exception Conditions.”",1692,2B,4-472
+Table,4-17,Repeat Prefixes,1775,2B,4-555
+Table,4-18,Rounding Modes and Encoding of Rounding Control (RC) Field,1793,2B,4-573
+Table,4-19,"indicates the action of the STI instruction depending on the processor operating mode, IOPL, CPL, and",1882,2B,4-662
+Table,4-20,TPAUSE Input Register Bit Definitions,1931,2B,4-711
+Table,4-21,UMWAIT Input Register Bit Definitions,1944,2B,4-724
+Table,5-12,shows the half of 256-entry map corresponding to column index values 8:15.,1964,2C,5-2
+Table,5-11,Lower 8 columns of the 16x16 Map of VPTERNLOG Boolean Logic Operations,1964,2C,5-2
+Table,5-11,and Table 5-12 translate each of the possible value of the imm8 byte to a Boolean expression. These,1965,2C,5-3
+Table,5-12,Upper 8 columns of the 16x16 Map of VPTERNLOG Boolean Logic Operations,1965,2C,5-3
+Table,5-13,Immediate Byte Encoding for 16-bit Floating-Point Conversion Instructions,2026,2C,5-64
+Table,5-1,NaN Propagation Priorities,2112,2C,5-150
+Table,5-2,"VF[,N]MADD[132,213,231]PH Notation for Operands",2164,2C,5-202
+Table,5-3,"VF[,N]MADD[132,213,231]SH Notation for Operands",2178,2C,5-216
+Table,5-4,"VFMADDSUB[132,213,231]PH Notation for Odd and Even Elements",2192,2C,5-230
+Table,5-5,"VF[,N]MSUB[132,213,231]PH Notation for Operands",2210,2C,5-248
+Table,5-6,"VF[,N]MSUB[132,213,231]SH Notation for Operands",2224,2C,5-262
+Table,5-7,"VFMSUBADD[132,213,231]PH Notation for Odd and Even Elements",2238,2C,5-276
+Table,5-14,Classifier Operations for VFPCLASSPD/SD/PS/SS,2287,2C,5-325
+Table,5-8,Classifier Operations for VFPCLASSPH/VFPCLASSSH,2290,2C,5-328
+Table,5-15,VGETEXPPD/SD Special Cases,2314,2C,5-352
+Table,5-16,VGETEXPPH/VGETEXPSH Special Cases,2317,2C,5-355
+Table,5-17,VGETEXPPS/SS Special Cases,2320,2C,5-358
+Table,5-18,GetMant() Special Float Values Behavior,2331,2C,5-369
+Table,5-19,imm8 Controls for VGETMANTPH/VGETMANTSH,2334,2C,5-372
+Table,5-20,GetMant() Special Float Values Behavior,2335,2C,5-373
+Table,5-21,Pseudo-Op and VPCMP* Implementation,2396,2C,5-434
+Table,5-22,"shows two examples of Boolean functions specified by immediate values 0xE2 and 0xE4, with the look",2575,2C,5-613
+Table,5-23,Signaling of Comparison Operation of One or More NaN Input Values and Effect of Imm8[3:2],2584,2C,5-622
+Table,5-24,"Comparison Result for Opposite-Signed Zero Cases for MIN, MIN_ABS, and MAX, MAX_ABS",2584,2C,5-622
+Table,5-25,"Comparison Result of Equal-Magnitude Input Cases for MIN_ABS and MAX_ABS, (|a| = |b|, a>0, b<0)",2584,2C,5-622
+Table,5-26,VRCP14PD/VRCP14SD Special Cases,2596,2C,5-634
+Table,5-27,VRCP14PS/VRCP14SS Special Cases,2600,2C,5-638
+Table,5-28,VRCPPH/VRCPSH Special Cases,2604,2C,5-642
+Table,5-29,VREDUCEPD/SD/PS/SS Special Cases,2608,2C,5-646
+Table,5-30,VREDUCEPH/VREDUCESH Special Cases,2611,2C,5-649
+Table,5-31,VRNDSCALEPD/SD/PS/SS Special Cases,2622,2C,5-660
+Table,5-32,Imm8 Controls for VRNDSCALEPH/VRNDSCALESH,2625,2C,5-663
+Table,5-33,VRNDSCALEPH/VRNDSCALESH Special Cases,2625,2C,5-663
+Table,5-34,VRSQRT14PD Special Cases,2637,2C,5-675
+Table,5-35,VRSQRT14SD Special Cases,2639,2C,5-677
+Table,5-36,VRSQRT14PS Special Cases,2641,2C,5-679
+Table,5-37,VRSQRT14SS Special Cases,2643,2C,5-681
+Table,5-38,VRSQRTPH/VRSQRTSH Special Cases,2644,2C,5-682
+Table,5-39,VSCALEFPD/SD/PS/SS Special Cases,2647,2C,5-685
+Table,5-40,Additional VSCALEFPD/SD Special Cases,2648,2C,5-686
+Table,5-41,VSCALEFPH/VSCALEFSH Special Cases,2650,2C,5-688
+Table,5-42,Additional VSCALEFPH/VSCALEFSH Special Cases,2650,2C,5-688
+Table,5-43,Additional VSCALEFPS/SS Special Cases,2652,2C,5-690
+Table,7-1,Layout of IA32_FEATURE_CONTROL,2754,2D,7-2
+Table,7-2,GETSEC Leaf Functions,2755,2D,7-3
+Table,7-3,GETSEC Capability Result Encoding (EBX = 0),2759,2D,7-7
+Table,7-4,Register State Initialization After GETSEC[ENTERACCS],2764,2D,7-12
+Table,7-5,IA32_MISC_ENABLE MSR Initialization1 by ENTERACCS and SENTER,2765,2D,7-13
+Table,7-6,provides a summary of processor state initialization for the ILP and RLP(s) after successful completion of,2775,2D,7-23
+Table,7-6,Register State Initialization After GETSEC[SENTER] and GETSEC[WAKEUP],2776,2D,7-24
+Table,7-7,defines the parameter types supported in current and future implementations.,2785,2D,7-33
+Table,7-8,TXT Feature Extensions Flags,2786,2D,7-34
+Table,7-9,External Memory Types Using Parameter 3,2787,2D,7-35
+Table,7-10,Default Parameter Values,2787,2D,7-35
+Table,7-11,defines the processor context in which GETSEC[SMCTRL(0)] can be used and which events will be,2789,2D,7-37
+Table,7-12,RLP MVMM JOIN Data Structure,2792,2D,7-40
+Table,6-44,Special Values Behavior,2803,2D,8-9
+Table,6-45,Special Values Behavior,2805,2D,8-11
+Table,6-46,VRCP28PD Special Cases,2815,2D,8-21
+Table,6-47,VRCP28SD Special Cases,2817,2D,8-23
+Table,6-48,VRCP28PS Special Cases,2819,2D,8-25
+Table,6-49,VRCP28SS Special Cases,2821,2D,8-27
+Table,6-50,VRSQRT28PD Special Cases,2823,2D,8-29
+Table,6-51,VRSQRT28SD Special Cases,2825,2D,8-31
+Table,6-52,VRSQRT28PS Special Cases,2827,2D,8-33
+Table,6-53,VRSQRT28SS Special Cases,2829,2D,8-35
+Table,2-1,IA32_EFER MSR Information,3065,3A,2-9
+Table,2-2,shows the actions taken when the processor encounters an x87 FPU instruction based on the,3072,3A,2-16
+Table,14-1,"). If an IA-32 or Intel 64 processor incorporates the SSE/SSE2/SSE3/SSSE3/SSE4 extensions,",3073,3A,2-17
+Table,10-3,"shows the recommended setting of this flag, depending on the IA-32 processor and x87 FPU or",3073,3A,2-17
+Table,2-3,lists the system instructions and indicates whether they are available and useful for application,3079,3A,2-23
+Table,2-3,Summary of System Instructions (Contd.),3080,3A,2-24
+Table,3-1,Code- and Data-Segment Types,3096,3A,3-12
+Table,3-2,shows the encoding of the type field for system-segment descriptors and gate descriptors. Note that,3098,3A,3-14
+Table,4-7,", and Table 4-12 for the use of CR3 in the different paging modes.",3101,3A,4-1
+Table,4-1,illustrates the principal differences between the four paging modes.,3102,3A,4-2
+Table,4-1,Properties of Different Paging Modes (Contd.),3103,3A,4-3
+Table,4-2,Paging Structures in the Different Paging Modes,3108,3A,4-8
+Table,4-3,). A page directory comprises 1024 32-bit entries (PDEs). A PDE is selected using the physical address,3109,3A,4-9
+Table,4-6,). The final physical address is computed as follows:,3109,3A,4-9
+Table,4-3,Use of CR3 with 32-Bit Paging,3112,3A,4-12
+Table,4-4,Format of a 32-Bit Page-Directory Entry that Maps a 4-MByte Page,3112,3A,4-12
+Table,4-5,Format of a 32-Bit Page-Directory Entry that References a Page Table,3113,3A,4-13
+Table,4-6,Format of a 32-Bit Page-Table Entry that Maps a 4-KByte Page,3113,3A,4-13
+Table,4-8,"gives the format of a PDPTE. If any of the PDPTEs sets both the P flag (bit 0) and any reserved bit, the",3114,3A,4-14
+Table,4-7,Use of CR3 with PAE Paging,3114,3A,4-14
+Table,4-8,Format of a PAE Page-Directory-Pointer-Table Entry (PDPTE),3115,3A,4-15
+Table,4-11,). The final physical address is computed as follows:,3116,3A,4-16
+Table,4-9,Format of a PAE Page-Directory Entry that Maps a 2-MByte Page,3117,3A,4-17
+Table,4-10,Format of a PAE Page-Directory Entry that References a Page Table,3118,3A,4-18
+Table,4-11,Format of a PAE Page-Table Entry that Maps a 4-KByte Page,3118,3A,4-18
+Table,4-11,Format of a PAE Page-Table Entry that Maps a 4-KByte Page (Contd.),3119,3A,4-19
+Table,4-12,Use of CR3 with 4-Level Paging and 5-level Paging and CR4.PCIDE = 0,3120,3A,4-20
+Table,4-13,Use of CR3 with 4-Level Paging and 5-Level Paging and CR4.PCIDE = 1,3121,3A,4-21
+Table,4-12,Use of CR3 with 4-Level Paging and 5-level Paging and CR4.PCIDE = 0 (Contd.),3121,3A,4-21
+Table,4-20,).,3125,3A,4-25
+Table,4-14,Format of a PML5 Entry (PML5E) that References a PML4 Table,3126,3A,4-26
+Table,4-15,Format of a PML4 Entry (PML4E) that References a Page-Directory-Pointer Table,3126,3A,4-26
+Table,4-16,Format of a Page-Directory-Pointer-Table Entry (PDPTE) that Maps a 1-GByte Page,3127,3A,4-27
+Table,4-15,Format of a PML4 Entry (PML4E) that References a Page-Directory-Pointer Table (Contd.),3127,3A,4-27
+Table,4-17,Format of a Page-Directory-Pointer-Table Entry (PDPTE) that References a Page Directory,3128,3A,4-28
+Table,4-16,Format of a Page-Directory-Pointer-Table Entry (PDPTE) that Maps a 1-GByte Page (Contd.),3128,3A,4-28
+Table,4-18,Format of a Page-Directory Entry that Maps a 2-MByte Page,3129,3A,4-29
+Table,4-19,Format of a Page-Directory Entry that References a Page Table,3130,3A,4-30
+Table,4-20,Format of a Page-Table Entry that Maps a 4-KByte Page,3131,3A,4-31
+Table,5-1,Privilege Check Rules for Call Gates,3172,3A,5-16
+Table,5-2,64-Bit-Mode Stack Layout After Far CALL with CPL Change,3175,3A,5-19
+Table,5-3,Combined Page-Directory and Page-Table Protection,3185,3A,5-29
+Table,5-4,Extended Feature Enable MSR (IA32_EFER),3186,3A,5-30
+Table,5-8,shows the reserved bits that are checked when the execute disable bit capability is enabled (CR4.PAE = 1,3187,3A,5-31
+Table,5-5,Page Level Protection Matrix with Execute-Disable Bit Capability with 4-Level Paging,3187,3A,5-31
+Table,5-6,4-KByte Page Level Protection Matrix with Execute-Disable Bit Capability with PAE Paging,3187,3A,5-31
+Table,5-7,2-MByte Page Level Protection with Execute-Disable Bit Capability with PAE Paging,3187,3A,5-31
+Table,5-8,Page Level Protection Matrix with Execute-Disable Bit Capability Enabled,3188,3A,5-32
+Table,5-9,Reserved Bit Checking with Execute-Disable Bit Capability Not Enabled,3188,3A,5-32
+Table,1-1,shows vector number assignments for architecturally defined exceptions and for the NMI interrupt. This,3192,3A,6-2
+Table,6-1,Protected-Mode Exceptions and Interrupts,3192,3A,6-2
+Table,6-1,Protected-Mode Exceptions and Interrupts (Contd.),3193,3A,6-3
+Table,6-2,Priority Among Concurrent Events,3198,3A,6-8
+Table,1-2,specifies the prioritization of events that may be pending at an instruction boundary. It does not specify,3199,3A,6-9
+Table,6-2,Priority Among Concurrent Events (Contd.),3199,3A,6-9
+Table,6-3,Debug Exception Conditions and Corresponding Exception Classes,3215,3A,6-25
+Table,6-5,shows the various combinations of exception classes that cause a double fault to be generated. A double-,3223,3A,6-33
+Table,6-4,Interrupt and Exception Classes,3223,3A,6-33
+Table,6-5,Conditions for Generating a Double Fault,3224,3A,6-34
+Table,6-6,Invalid TSS Conditions,3226,3A,6-36
+Table,6-6,Invalid TSS Conditions (Contd.),3227,3A,6-37
+Table,6-7,Alignment Requirements by Data Type,3240,3A,6-50
+Table,6-8,SIMD Floating-Point Exceptions Priority,3244,3A,6-54
+Table,7-1,gives the format of a UPID.,3253,3A,7-5
+Table,8-1,shows the exception conditions that the processor checks for when switching tasks. It also shows the,3269,3A,8-13
+Table,8-1,Exception Conditions Checked During a Task Switch (Contd.),3270,3A,8-14
+Table,8-2,"shows the busy flag (in the TSS segment descriptor), the NT flag, the previous task link field, and TS flag",3271,3A,8-15
+Table,9-1,Broadcast INIT-SIPI-SIPI Sequence and Choice of Timeouts,3299,3A,9-23
+Table,9-2,shows an example of the 8-bit APIC IDs that are initially reported for logical processors in a system with,3315,3A,9-39
+Table,9-3,shows the initial APIC IDs for a hypothetical situation with a dual processor system. Each physical,3315,3A,9-39
+Table,9-4,shows an example of possible x2APIC ID assignments for a dual processor system that support x2APIC.,3316,3A,9-40
+Table,9-3,Initial APIC IDs for the Logical Processors in a System that has Two Physical Processors Supporting Dual-,3316,3A,9-40
+Table,9-5,describes the various fields of the boot phase IPIs.,3332,3A,9-56
+Table,10-1,shows processor states of IA-32 and Intel 64 processors with CPUID DisplayFamily signature of 06H at,3336,3A,10-2
+Table,10-1,"IA-32 and Intel® 64 Processor States Following Power-up, Reset, or INIT (Contd.)",3337,3A,10-3
+Table,10-2,Variance of RESET Values in Selected Intel Architecture Processors,3338,3A,10-4
+Table,10-1,"IA-32 and Intel® 64 Processor States Following Power-up, Reset, or INIT (Contd.)",3338,3A,10-4
+Table,2-2,"shows the actions taken for floating-point and WAIT/FWAIT instructions based on the settings of the EM,",3340,3A,10-6
+Table,10-3,Recommended Settings of EM and MP Flags on IA-32 Processors,3340,3A,10-6
+Table,10-4,"Software Emulation Settings of EM, MP, and NE Flags",3341,3A,10-7
+Table,10-5,Main Initialization Steps in STARTUP.ASM Source Listing,3350,3A,10-16
+Table,10-6,shows the relationship of each build item with an ASM source file.,3361,3A,10-27
+Table,10-7,Microcode Update Field Definitions,3362,3A,10-28
+Table,10-7,Microcode Update Field Definitions (Contd.),3363,3A,10-29
+Table,10-8,Microcode Update Format,3364,3A,10-30
+Table,10-7,Microcode Update Field Definitions (Contd.),3364,3A,10-30
+Table,10-9,Extended Processor Signature Table Header Structure,3365,3A,10-31
+Table,10-10,Processor Signature Structure,3365,3A,10-31
+Table,10-8,Microcode Update Format (Contd.),3365,3A,10-31
+Table,10-11,Processor Flags,3367,3A,10-33
+Table,10-12,Microcode Update Signature,3371,3A,10-37
+Table,10-13,defines the processor microcode update functions that implementations of INT 15H 0D042H must,3376,3A,10-42
+Table,10-14,Parameters for the Presence Test,3376,3A,10-42
+Table,10-15,Parameters for the Write Update Data Function,3377,3A,10-43
+Table,10-14,Parameters for the Presence Test (Contd.),3377,3A,10-43
+Table,10-15,Parameters for the Write Update Data Function (Contd.),3378,3A,10-44
+Table,10-18,lists the parameters and return codes.,3381,3A,10-47
+Table,10-16,Parameters for the Control Update Sub-function,3381,3A,10-47
+Table,10-17,Mnemonic Values,3381,3A,10-47
+Table,10-18,Parameters for the Read Microcode Update Data Function (Contd.),3382,3A,10-48
+Table,10-19,Return Code Definitions,3383,3A,10-49
+Table,11-1,"shows how the APIC registers are mapped into the 4-KByte APIC register space. Registers are 32 bits,",3389,3A,11-5
+Table,11-1,Local APIC Register Address Map,3390,3A,11-6
+Table,11-1,Local APIC Register Address Map (Contd.),3391,3A,11-7
+Table,11-2,Local APIC Timer Modes,3401,3A,11-17
+Table,11-3,Valid Combinations for Pentium 4 and Intel Xeon Processors Local xAPIC Interrupt Command Register,3405,3A,11-21
+Table,11-4,Valid Combinations for the P6 Family Processor Local APIC Interrupt Command Register,3406,3A,11-22
+Table,11-3,Valid Combinations for Pentium 4 and Intel Xeon Processors Local xAPIC Interrupt Command Register,3406,3A,11-22
+Table,11-5,", “x2APIC operating mode configurations” describe the possible combinations of the enable bit (EN - bit",3421,3A,11-37
+Table,11-6,Local APIC Register Address Map Supported by x2APIC,3422,3A,11-38
+Table,11-6,Local APIC Register Address Map Supported by x2APIC (Contd.),3423,3A,11-39
+Table,11-7,MSR/MMIO Interface of a Local x2APIC in Different Modes of Operation,3424,3A,11-40
+Table,11-8,EOI Message (14 Cycles),3431,3A,11-47
+Table,11-9,Short Message (21 Cycles),3432,3A,11-48
+Table,11-8,EOI Message (14 Cycles) (Contd.),3432,3A,11-48
+Table,11-9,"). If the (A:A) flags are set to 00B, lowest priority arbitration is started and the 34-cycles of the non-",3433,3A,11-49
+Table,11-10,Non-Focused Lowest Priority Message (34 Cycles),3433,3A,11-49
+Table,11-10,Non-Focused Lowest Priority Message (34 Cycles) (Contd.),3434,3A,11-50
+Table,11-11,APIC Bus Status Cycles Interpretation,3435,3A,11-51
+Table,12-1,"Characteristics of the Caches, TLBs, Store Buffer, and",3438,3A,12-2
+Table,12-1,"Characteristics of the Caches, TLBs, Store Buffer, and",3439,3A,12-3
+Table,12-1,"Characteristics of the Caches, TLBs, Store Buffer, and",3440,3A,12-4
+Table,12-2,Memory Types and Their Properties,3442,3A,12-6
+Table,12-3,"shows which of these caching methods are available in the Pentium, P6 Family, Pentium 4, and Intel",3443,3A,12-7
+Table,12-4,MESI Cache Line States,3445,3A,12-9
+Table,12-5,Cache Operating Modes,3448,3A,12-12
+Table,12-6,Effective Page-Level Memory Type for Pentium Pro and Pentium II Processors,3450,3A,12-14
+Table,12-7,Effective Page-Level Memory Types for Pentium III and More Recent Processor Families,3451,3A,12-15
+Table,12-5,", but setting the CD flag alone may not be sufficient across all processor families to force",3452,3A,12-16
+Table,12-7,Effective Page-Level Memory Types for Pentium III and More Recent Processor Families (Contd.),3452,3A,12-16
+Table,12-8,Memory Types That Can Be Encoded in MTRRs,3457,3A,12-21
+Table,12-9,shows the relationship between the fixed physical-address ranges and the corresponding fields of the,3459,3A,12-23
+Table,12-9,Address Mapping for Fixed-Range MTRRs,3460,3A,12-24
+Table,12-10,Memory Types That Can Be Encoded With PAT,3470,3A,12-34
+Table,12-12,shows the default setting for each PAT entry following a power up or reset of the processor. The setting,3471,3A,12-35
+Table,12-11,"Selection of PAT Entries with PAT, PCD, and PWT Flags",3471,3A,12-35
+Table,13-1,"Action Taken By MMX Instructions for Different Combinations of EM, MP, and TS",3473,3A,13-1
+Table,13-2,summarizes the effects of the MMX instructions on the x87 FPU state.,3474,3A,13-2
+Table,13-3,summarizes the effect of MMX and x87 FPU instructions and the FXSAVE and FXRSTOR instructions on,3475,3A,13-3
+Table,13-2,Effects of MMX Instructions on x87 FPU State,3475,3A,13-3
+Table,14-1,"and Table 14-2 show the actions of the processor when an SSE instruction is executed, depending on",3481,3A,14-3
+Table,14-2,"Action Taken for Combinations of OSFXSR, SSSE3, SSE4, EM, and TS",3482,3A,14-4
+Table,14-3,"CPUID.(EAX=0DH, ECX=1) EAX Bit Assignment",3486,3A,14-8
+Table,15-1,Architectural and Non-Architectural MSRs Related to HWP,3496,3B,15-6
+Table,15-2,IA32_HWP_CTL MSR Bit 0 Behavior,3503,3B,15-13
+Table,15-3,Architectural and non-Architecture MSRs Related to HDC,3511,3B,15-21
+Table,15-4,Hardware Feedback Interface Structure,3515,3B,15-25
+Table,15-5,Hardware Feedback Interface Global Header Structure,3516,3B,15-26
+Table,15-6,Hardware Feedback Interface Logical Processor Entry Structure,3516,3B,15-26
+Table,15-7,Intel® Thread Director Table Structure,3517,3B,15-27
+Table,15-8,Intel® Thread Director Global Header Structure,3518,3B,15-28
+Table,15-9,Intel® Thread Director Logical Processor Entry Structure,3519,3B,15-29
+Table,15-8,Intel® Thread Director Global Header Structure (Contd.),3519,3B,15-29
+Table,15-9,Intel® Thread Director Logical Processor Entry Structure (Contd.),3520,3B,15-30
+Table,15-10,summarizes the control options described above.,3521,3B,15-31
+Table,15-10,IA32_HW_FEEDBACK_CONFIG Control Options,3522,3B,15-32
+Table,15-11,On-Demand Clock Modulation Duty Cycle Field Encoding,3530,3B,15-40
+Table,15-12,RAPL MSR Interfaces and RAPL Domains,3540,3B,15-50
+Table,16-1,Bits 54:53 in IA32_MCi_STATUS MSRs when IA32_MCG_CAP[11] = 1 and UC = 0,3553,3B,16-7
+Table,16-2,shows the overwrite rules for how to treat a second event if the cache has already posted an event to,3554,3B,16-8
+Table,16-3,Address Mode in IA32_MCi_MISC[8:6],3556,3B,16-10
+Table,16-4,Address Mode in IA32_MCi_MISC[8:6],3557,3B,16-11
+Table,16-5,Extended Machine Check State MSRs in Processors Without Support for Intel® 64 Architecture,3558,3B,16-12
+Table,16-6,Extended Machine Check State MSRs In Processors With Support for Intel® 64 Architecture,3558,3B,16-12
+Table,16-6,Extended Machine Check State MSRs In Processors With Support for Intel® 64 Architecture (Contd.),3559,3B,16-13
+Table,16-7,"summarizes UCR, corrected, and uncorrected errors.",3564,3B,16-18
+Table,16-8,"lists overwrite rules for uncorrected errors, corrected errors, and uncorrected recoverable errors.",3564,3B,16-18
+Table,16-8,"Overwrite Rules for UC, CE, and UCR Errors",3565,3B,16-19
+Table,16-9,shows the simple error codes. These unique codes indicate global error information.,3566,3B,16-20
+Table,16-9,IA32_MCi_Status [15:0] Simple Error Code Encoding,3567,3B,16-21
+Table,16-10,IA32_MCi_Status [15:0] Compound Error Code Encoding,3567,3B,16-21
+Table,16-11,Encoding for TT (Transaction Type) Sub-Field,3568,3B,16-22
+Table,16-12,Level Encoding for LL (Memory Hierarchy Level) Sub-Field,3568,3B,16-22
+Table,16-13,Encoding of Request (RRRR) Sub-Field,3569,3B,16-23
+Table,16-14,"Encodings of PP, T, and II Sub-Fields",3569,3B,16-23
+Table,16-15,Encodings of MMM and CCCC Sub-Fields,3570,3B,16-24
+Table,16-16,MCA Compound Error Code Encoding for SRAO Errors,3570,3B,16-24
+Table,16-17,lists values of relevant bit fields of IA32_MCi_STATUS for architecturally defined SRAO errors.,3571,3B,16-25
+Table,16-18,IA32_MCG_STATUS Flag Indication for SRAO Errors,3571,3B,16-25
+Table,16-19,MCA Compound Error Code Encoding for SRAR Errors,3571,3B,16-25
+Table,16-20,lists values of relevant bit fields of IA32_MCi_STATUS for architecturally defined SRAR errors.,3572,3B,16-26
+Table,16-21,shows the RIPV and EIPV flag indication in the IA32_MCG_STATUS register for the data load and,3572,3B,16-26
+Table,17-1,CPUID DisplayFamily_DisplayModel Signatures for Processor Family 06H,3583,3B,17-1
+Table,17-2,Incremental Decoding Information: Processor Family 06H Machine Error Codes for Machine Check,3583,3B,17-1
+Table,17-2,Incremental Decoding Information: Processor Family 06H Machine Error Codes for Machine Check,3584,3B,17-2
+Table,17-4,provides information for interpreting additional model-specific fields for external bus errors relating to,3585,3B,17-3
+Table,17-3,CPUID DisplayFamily_DisplayModel Signatures for Processors Based on Intel® Core™ Microarchitecture,3585,3B,17-3
+Table,17-2,Incremental Decoding Information: Processor Family 06H Machine Error Codes for Machine Check,3585,3B,17-3
+Table,17-4,Incremental Bus Error Codes of Machine Check for Processors,3586,3B,17-4
+Table,17-4,Incremental Bus Error Codes of Machine Check for Processors,3587,3B,17-5
+Table,17-5,Incremental MCA Error Code Types for Intel® Xeon® Processor 7400,3588,3B,17-6
+Table,17-6,Type B: Bus and Interconnect Error Codes,3588,3B,17-6
+Table,17-8,through Table 17-12 provide information for interpreting additional model-specific fields for memory,3589,3B,17-7
+Table,17-7,Type C: Cache Bus Controller Error Codes,3589,3B,17-7
+Table,17-8,Intel® QPI Machine Check Error Codes for IA32_MC0_STATUS and IA32_MC1_STATUS,3590,3B,17-8
+Table,17-9,Intel® QPI Machine Check Error Codes for IA32_MC0_MISC and IA32_MC1_MISC,3590,3B,17-8
+Table,17-10,Machine Check Error Codes for IA32_MC7_STATUS,3591,3B,17-9
+Table,17-11,Incremental Memory Controller Error Codes of Machine Check for IA32_MC8_STATUS,3591,3B,17-9
+Table,17-13,through Table 17-15 provide information for interpreting additional model-specific fields for memory,3592,3B,17-10
+Table,17-12,Incremental Memory Controller Error Codes of Machine Check for IA32_MC8_MISC,3592,3B,17-10
+Table,17-14,Intel® QPI MC Error Codes for IA32_MC6_STATUS and IA32_MC7_STATUS,3593,3B,17-11
+Table,17-13,Machine Check Error Codes for IA32_MC4_STATUS (Contd.),3593,3B,17-11
+Table,17-15,"Intel IMC MC Error Codes for IA32_MCi_STATUS (i= 8, 11)",3594,3B,17-12
+Table,17-16,"Intel IMC MC Error Codes for IA32_MCi_MISC (i= 8, 11)",3594,3B,17-12
+Table,17-17,Machine Check Error Codes for IA32_MC4_STATUS,3595,3B,17-13
+Table,17-18,Intel IMC MC Error Codes for IA32_MCi_STATUS (i= 9—16),3596,3B,17-14
+Table,17-17,Machine Check Error Codes for IA32_MC4_STATUS (Contd.),3596,3B,17-14
+Table,17-19,Intel IMC MC Error Codes for IA32_MCi_MISC (i= 9—16),3597,3B,17-15
+Table,17-20,Machine Check Error Codes for IA32_MC4_STATUS,3598,3B,17-16
+Table,17-21,"lists model-specific fields to interpret error codes applicable to IA32_MC5_STATUS,",3599,3B,17-17
+Table,17-22,Intel IMC MC Error Codes for IA32_MCi_STATUS (i= 9—16),3600,3B,17-18
+Table,17-23,Intel IMC MC Error Codes for IA32_MCi_MISC (i= 9—16),3600,3B,17-18
+Table,17-24,Machine Check Error Codes for IA32_MC4_STATUS,3601,3B,17-19
+Table,17-25,Intel IMC MC Error Codes for IA32_MCi_STATUS (i= 9—10),3602,3B,17-20
+Table,17-24,Machine Check Error Codes for IA32_MC4_STATUS (Contd.),3602,3B,17-20
+Table,17-26,"lists model-specific error codes that apply to IA32_MCi_STATUS, where i = 9—16.",3603,3B,17-21
+Table,17-28,in Section 17.9.1 lists model-specific fields to interpret error codes applicable to IA32_MC4_STATUS.,3604,3B,17-22
+Table,17-27,"Intel HA MC Error Codes for IA32_MCi_MISC (i= 7, 8)",3604,3B,17-22
+Table,17-28,Machine Check Error Codes for IA32_MC4_STATUS,3605,3B,17-23
+Table,17-29,"lists model-specific fields to interpret error codes applicable to IA32_MCi_STATUS, i= 5, 12, 19.",3606,3B,17-24
+Table,17-28,Machine Check Error Codes for IA32_MC4_STATUS,3606,3B,17-24
+Table,17-29,"Interconnect MC Error Codes for IA32_MCi_STATUS (i = 5, 12, 19)",3607,3B,17-25
+Table,17-30,Intel IMC MC Error Codes for IA32_MCi_STATUS (i= 13—18),3608,3B,17-26
+Table,17-31,"M2M MC Error Codes for IA32_MCi_STATUS (i= 7, 8)",3609,3B,17-27
+Table,17-32,"Intel HA MC Error Codes for IA32_MCi_MISC (i= 7, 8)",3609,3B,17-27
+Table,17-33,"Intel IMC MC Error Codes for IA32_MCi_STATUS (i= 6, 7)",3610,3B,17-28
+Table,17-34,Machine Check Error Codes for IA32_MC4_STATUS,3611,3B,17-29
+Table,17-34,Machine Check Error Codes for IA32_MC4_STATUS (Contd.),3612,3B,17-30
+Table,17-35,"lists model-specific fields to interpret error codes applicable to IA32_MCi_STATUS, where i= 5, 7, 8.",3613,3B,17-31
+Table,17-36,MSRs Reporting MC Error Codes by CPUID DisplayFamily_DisplaySignature,3614,3B,17-32
+Table,17-35,"Interconnect MC Error Codes for IA32_MCi_STATUS (i = 5, 7, 8) (Contd.)",3614,3B,17-32
+Table,17-37,"Intel IMC MC Error Codes for IA32_MCi_STATUS (i= 13—14, 17—18, 21—22, 25—26)",3615,3B,17-33
+Table,17-37,"Intel IMC MC Error Codes for IA32_MCi_STATUS (i= 13—14, 17—18, 21—22, 25—26) (Contd.)",3616,3B,17-34
+Table,17-38,"Additional Information Reported in IA32_MCi_MISC (i= 13—14, 17—18, 21—22, 25—26)",3617,3B,17-35
+Table,17-39,"M2M MC Error Codes for IA32_MCi_STATUS (i= 12, 16, 20, 24)",3618,3B,17-36
+Table,17-40,Machine Check Error Codes for IA32_MC4_STATUS,3619,3B,17-37
+Table,17-40,Machine Check Error Codes for IA32_MC4_STATUS (Contd.),3620,3B,17-38
+Table,17-41,lists model-specific fields to interpret error codes applicable to IA32_MC5_STATUS.,3621,3B,17-39
+Table,17-40,Machine Check Error Codes for IA32_MC4_STATUS (Contd.),3621,3B,17-39
+Table,17-41,Interconnect MC Error Codes for IA32_MC5_STATUS,3622,3B,17-40
+Table,17-42,Intel IMC MC Error Codes for IA32_MCi_STATUS (i= 13—20),3623,3B,17-41
+Table,17-42,Intel IMC MC Error Codes for IA32_MCi_STATUS (i= 13—20),3624,3B,17-42
+Table,17-43,Additional Information Reported in IA32_MCi_MISC (i= 13—20),3625,3B,17-43
+Table,17-45,provides information for interpreting additional family 0FH model-specific fields for external bus errors.,3626,3B,17-44
+Table,17-44,M2M MC Error Codes for IA32_MC12_STATUS,3626,3B,17-44
+Table,17-10,provides information on interpreting additional family 0FH model specific fields for cache hierarchy,3627,3B,17-45
+Table,17-45,"Incremental Decoding Information: Processor Family 0FH, Machine Error Codes for Machine Check",3627,3B,17-45
+Table,17-46,MCi_STATUS Register Bit Definition,3628,3B,17-46
+Table,17-47,Incremental MCA Error Code for Intel® Xeon® Processor MP 7100,3629,3B,17-47
+Table,17-48,Other Information Field Bit Definition,3629,3B,17-47
+Table,17-49,Type A: L3 Error Codes,3630,3B,17-48
+Table,17-50,Type B: Bus and Interconnect Error Codes,3630,3B,17-48
+Table,17-51,Type C: Cache Bus Controller Error Codes,3631,3B,17-49
+Table,17-52,Decoding Family 0FH Machine Check Codes for Cache Hierarchy Errors,3632,3B,17-50
+Table,18-1,Breakpoint Examples,3638,3B,18-6
+Table,18-1,Breakpoint Examples (Contd.),3639,3B,18-7
+Table,18-2,Debug Exception Conditions,3641,3B,18-9
+Table,18-3,compares the interaction of the processor with the PMI handler using the legacy versus streamlined,3648,3B,18-16
+Table,18-3,"Legacy and Streamlined Operation with Freeze_Perfmon_On_PMI = 1, Counter Overflowed",3649,3B,18-17
+Table,18-4,LBR Stack Size and TOS Pointer Range,3649,3B,18-17
+Table,18-5,IA32_DEBUGCTL Flag Encodings,3657,3B,18-25
+Table,18-6,CPL-Qualified Branch Trace Store Encodings,3658,3B,18-26
+Table,18-7,MSR_LASTBRANCH_x_TO_IP for the Goldmont Microarchitecture,3660,3B,18-28
+Table,18-8,MSR_LASTBRANCH_x_FROM_IP,3662,3B,18-30
+Table,18-10,LBR Stack Size and TOS Pointer Range,3663,3B,18-31
+Table,18-9,MSR_LASTBRANCH_x_TO_IP,3663,3B,18-31
+Table,18-11,MSR_LBR_SELECT for Nehalem Microarchitecture,3663,3B,18-31
+Table,18-12,MSR_LBR_SELECT for Sandy Bridge Microarchitecture,3664,3B,18-32
+Table,18-13,MSR_LBR_SELECT for Haswell Microarchitecture,3664,3B,18-32
+Table,18-14,MSR_LASTBRANCH_x_FROM_IP with TSX Information,3665,3B,18-33
+Table,18-15,LBR Stack Size and TOS Pointer Range,3666,3B,18-34
+Table,18-16,MSR_LBR_INFO_x,3666,3B,18-34
+Table,18-17,", Figure 18-12, and Section 18.13.2, “LBR Stack for Processors Based on Intel NetBurst® Microar-",3667,3B,18-35
+Table,18-17,LBR MSR Stack Size and TOS Pointer Range for the Pentium® 4 and the Intel® Xeon® Processor Family,3669,3B,18-37
+Table,18-18,) that software must program with IA32_QM_EVTSEL in order to retrieve event data. After software,3679,3B,18-47
+Table,18-18,Monitoring Supported Event IDs,3680,3B,18-48
+Table,18-19,Re-indexing of COS Numbers and Mapping to CAT/CDP Mask MSRs,3694,3B,18-62
+Table,18-20,MBA Delay Value MSRs,3700,3B,18-68
+Table,19-1,LBR IP Values for Various Operations,3702,3B,19-2
+Table,19-2,Branch Type Filtering Details,3703,3B,19-3
+Table,19-3,IA32_LBR_x_INFO and IA32_LER_INFO Branch Type Encodings,3704,3B,19-4
+Table,19-4,LBR VMCS Fields,3705,3B,19-5
+Table,20-1,lists architecturally defined events.,3713,3B,20-5
+Table,20-2,Association of Fixed-Function Performance Counters with Architectural Performance Events,3717,3B,20-9
+Table,20-3,PEBS Record Format for Intel Core i7 Processor Family,3728,3B,20-20
+Table,20-4,Data Source Encoding for Load Latency Record,3731,3B,20-23
+Table,20-5,Off-Core Response Event Encoding,3732,3B,20-24
+Table,20-6,MSR_OFFCORE_RSP_0 and MSR_OFFCORE_RSP_1 Bit Field Definition,3733,3B,20-25
+Table,20-6,MSR_OFFCORE_RSP_0 and MSR_OFFCORE_RSP_1 Bit Field Definition (Contd.),3734,3B,20-26
+Table,20-7,lists the encodings supported in the opcode field.,3738,3B,20-30
+Table,20-8,summarizes the number MSRs for uncore PMU for each box.,3739,3B,20-31
+Table,20-5,describes a non-architectural performance monitoring event (event code 0B7H) and associated,3740,3B,20-32
+Table,20-8,Uncore PMU MSR Summary,3740,3B,20-32
+Table,20-9,summarizes the number MSRs for uncore PMU for each box.,3741,3B,20-33
+Table,20-10,Core PMU Comparison,3742,3B,20-34
+Table,20-11,PEBS Facility Comparison,3745,3B,20-37
+Table,20-3,Enhanced fields at offsets,3745,3B,20-37
+Table,20-12,PEBS Performance Events for Sandy Bridge Microarchitecture,3746,3B,20-38
+Table,20-12,PEBS Performance Events for Sandy Bridge Microarchitecture (Contd.),3747,3B,20-39
+Table,20-13,Layout of Data Source Field of Load Latency Record,3748,3B,20-40
+Table,20-14,Layout of Precise Store Information In PEBS Record,3749,3B,20-41
+Table,20-15,Off-Core Response Event Encoding,3749,3B,20-41
+Table,20-16,MSR_OFFCORE_RSP_x Request_Type Field Definition,3750,3B,20-42
+Table,20-17,MSR_OFFCORE_RSP_x Response Supplier Info Field Definition,3751,3B,20-43
+Table,20-18,MSR_OFFCORE_RSP_x Snoop Info Field Definition,3752,3B,20-44
+Table,20-19,Uncore PMU MSR Summary,3753,3B,20-45
+Table,20-20,MSR_OFFCORE_RSP_x Supplier Info Field Definitions,3754,3B,20-46
+Table,20-19,Uncore PMU MSR Summary (Contd.),3754,3B,20-46
+Table,20-21,summarizes the uncore PMU facilities providing MSR interfaces.,3755,3B,20-47
+Table,20-22,Core PMU Comparison,3756,3B,20-48
+Table,20-23,PEBS Facility Comparison,3756,3B,20-48
+Table,20-3,; enhanced fields at,3756,3B,20-48
+Table,20-24,PEBS Record Format for 4th Generation Intel Core Processor Family,3757,3B,20-49
+Table,20-23,PEBS Facility Comparison,3757,3B,20-49
+Table,20-25,Precise Events That Supports Data Linear Address Profiling,3758,3B,20-50
+Table,20-26,Layout of Data Linear Address Information In PEBS Record,3759,3B,20-51
+Table,20-27,MSR_OFFCORE_RSP_x Request_Type Definition (Haswell Microarchitecture),3759,3B,20-51
+Table,20-28,lists the supplier information field that apply to Intel Xeon processor E5 v3 series (CPUID signature,3760,3B,20-52
+Table,20-29,MSR_OFFCORE_RSP_x Supplier Info Field Definition (CPUID Signature: 06_45H),3760,3B,20-52
+Table,20-27,MSR_OFFCORE_RSP_x Request_Type Definition (Haswell Microarchitecture) (Contd.),3760,3B,20-52
+Table,20-30,MSR_OFFCORE_RSP_x Supplier Info Field Definition,3761,3B,20-53
+Table,20-31,TX Abort Information Field Definition,3763,3B,20-55
+Table,20-32,Uncore PMU MSR Summary,3763,3B,20-55
+Table,20-33,Core PMU Comparison,3765,3B,20-57
+Table,20-34,PEBS Facility Comparison,3766,3B,20-58
+Table,20-24,; enhanced fields at,3766,3B,20-58
+Table,20-33,Core PMU Comparison (Contd.),3766,3B,20-58
+Table,20-35,"PEBS Record Format for the 6th Generation, 7th Generation, and 8th Generation Intel Core Processor",3767,3B,20-59
+Table,20-34,PEBS Facility Comparison (Contd.),3767,3B,20-59
+Table,20-36,"Precise Events for the Skylake, Kaby Lake, and Coffee Lake Microarchitectures",3768,3B,20-60
+Table,20-37,Layout of Data Linear Address Information In PEBS Record,3769,3B,20-61
+Table,20-36,"Precise Events for the Skylake, Kaby Lake, and Coffee Lake Microarchitectures (Contd.)",3769,3B,20-61
+Table,20-38,FrontEnd_Retired Sub-Event Encodings Supported by MSR_PEBS_FRONTEND.EVTSEL,3770,3B,20-62
+Table,20-39,MSR_PEBS_FRONTEND Layout,3770,3B,20-62
+Table,20-41,"lists the supplier information field that applies to 6th generation, 7th generation and 8th generation",3771,3B,20-63
+Table,20-40,MSR_OFFCORE_RSP_x Request_Type Definition,3771,3B,20-63
+Table,20-42,"lists the snoop information field that apply to processors with CPUID signatures 06_4EH, 06_5EH,",3772,3B,20-64
+Table,20-44,lists the supplier information field that applies to the Intel Xeon Scalable Processor Family (CPUID,3773,3B,20-65
+Table,20-45,lists the supplier information field that applies to the Intel Xeon Scalable Processor Family (CPUID,3773,3B,20-65
+Table,20-43,MSR_OFFCORE_RSP_x Request_Type Definition (Intel® Xeon® Scalable Processor Family),3773,3B,20-65
+Table,20-45,MSR_OFFCORE_RSP_x Supplier Info Field Definition,3774,3B,20-66
+Table,20-46,Core PMU Summary of the Ice Lake Microarchitecture,3775,3B,20-67
+Table,20-47,MSR_OFFCORE_RSP_x Request_Type Definition,3775,3B,20-67
+Table,20-48,lists the supplier information field that applies to processors based on Ice Lake microarchitecture.,3776,3B,20-68
+Table,20-49,lists the snoop information field that applies to processors based on Ice Lake microarchitecture.,3776,3B,20-68
+Table,20-47,MSR_OFFCORE_RSP_x Request_Type Definition,3776,3B,20-68
+Table,20-49,MSR_OFFCORE_RSP_x Snoop Info Field Definition,3777,3B,20-69
+Table,20-50,Core PMU Summary of the Golden Cove Microarchitecture,3779,3B,20-71
+Table,20-51,Special Performance Monitoring Events with Counter Restrictions,3780,3B,20-72
+Table,20-52,Core PMU Summary of the Gracemont Microarchitecture,3781,3B,20-73
+Table,20-53,E-core PEBS Memory Access Info Encoding,3781,3B,20-73
+Table,20-54,E-core PEBS Data Source Encodings,3782,3B,20-74
+Table,20-53,E-core PEBS Memory Access Info Encoding (Contd.),3782,3B,20-74
+Table,20-55,MSR_OFFCORE_RSPx Request Type Definition,3783,3B,20-75
+Table,20-57,", and each field in the PEBS record is 64 bits long.",3785,3B,20-77
+Table,20-56,PEBS Performance Events for Knights Landing Microarchitecture,3785,3B,20-77
+Table,20-58,OffCore Response Event Encoding,3786,3B,20-78
+Table,20-59,"Bit fields of the MSR_OFFCORE_RESP [0, 1] Registers",3786,3B,20-78
+Table,20-57,PEBS Record Format for Knights Landing Microarchitecture (Contd.),3786,3B,20-78
+Table,20-59,"Bit fields of the MSR_OFFCORE_RESP [0, 1] Registers (Contd.)",3787,3B,20-79
+Table,20-80,One or more of these sub-fields may apply to specific events on an event-by-event basis. Precise,3788,3B,20-80
+Table,20-60,PEBS Performance Events for the Silvermont Microarchitecture,3789,3B,20-81
+Table,20-61,PEBS Record Format for the Silvermont Microarchitecture,3790,3B,20-82
+Table,20-62,OffCore Response Event Encoding,3790,3B,20-82
+Table,20-63,MSR_OFFCORE_RSPx Request_Type Field Definition,3791,3B,20-83
+Table,20-64,MSR_OFFCORE_RSP_x Response Supplier Info Field Definition,3792,3B,20-84
+Table,20-65,MSR_OFFCORE_RSPx Snoop Info Field Definition,3792,3B,20-84
+Table,20-66,Core PMU Comparison Between the Goldmont and Silvermont Microarchitectures,3793,3B,20-85
+Table,20-65,MSR_OFFCORE_RSPx Snoop Info Field Definition (Contd.),3793,3B,20-85
+Table,20-60,).,3794,3B,20-86
+Table,20-66,Core PMU Comparison Between the Goldmont and Silvermont Microarchitectures,3794,3B,20-86
+Table,20-67,Precise Events Supported by the Goldmont Microarchitecture,3795,3B,20-87
+Table,20-68,", and each field in the PEBS record is 64 bits long.",3796,3B,20-88
+Table,20-67,Precise Events Supported by the Goldmont Microarchitecture (Contd.),3796,3B,20-88
+Table,20-69,MSR_OFFCORE_RSPx Request_Type Field Definition,3797,3B,20-89
+Table,20-70,MSR_OFFCORE_RSPx For L2 Miss and Outstanding Requests,3798,3B,20-90
+Table,20-69,MSR_OFFCORE_RSPx Request_Type Field Definition (Contd.),3798,3B,20-90
+Table,20-71,Core PMU Comparison Between the Goldmont Plus and Goldmont Microarchitectures,3799,3B,20-91
+Table,20-72,Core PMU Comparison Between the Tremont and Goldmont Plus Microarchitectures,3800,3B,20-92
+Table,20-68,; enhanced fields at,3800,3B,20-92
+Table,20-73,New Fields in IA32_PEBS_ENABLE,3801,3B,20-93
+Table,20-74,MSR_OFFCORE_RSPx Request Type Definition,3802,3B,20-94
+Table,20-75,MSR_OFFCORE_RSPx Response Type Definition,3803,3B,20-95
+Table,20-76,MSR_OFFCORE_RSPx Snoop Info Definition,3803,3B,20-95
+Table,20-74,MSR_OFFCORE_RSPx Request Type Definition (Contd.),3803,3B,20-95
+Table,20-77,Core Specificity Encoding within a Non-Architectural Umask,3804,3B,20-96
+Table,20-78,Agent Specificity Encoding within a Non-Architectural Umask,3805,3B,20-97
+Table,20-79,HW Prefetch Qualification Encoding within a Non-Architectural Umask,3805,3B,20-97
+Table,20-80,MESI Qualification Definitions within a Non-Architectural Umask,3805,3B,20-97
+Table,20-80,One or more of these sub-fields may apply to specific events on an event-by-event basis.,3806,3B,20-98
+Table,20-81,Bus Snoop Qualification Definitions within a Non-Architectural Umask,3806,3B,20-98
+Table,20-82,Snoop Type Qualification Definitions within a Non-Architectural Umask,3806,3B,20-98
+Table,20-84,The procedure for detecting availability of PEBS is the same as described in Section 20.6.3.8.1.,3809,3B,20-101
+Table,20-83,At-Retirement Performance Events for Intel Core Microarchitecture,3809,3B,20-101
+Table,20-84,PEBS Performance Events for Intel Core Microarchitecture,3810,3B,20-102
+Table,20-86,"lists the performance counters and their associated CCCRs, along with the ESCRs that select events to",3812,3B,20-104
+Table,20-86,Performance Counter MSRs and Associated CCCR and ESCR MSRs,3813,3B,20-105
+Table,20-86,Performance Counter MSRs and Associated CCCR and ESCR MSRs,3814,3B,20-106
+Table,20-87,Event Example,3819,3B,20-111
+Table,20-87,Event Example (Contd.),3820,3B,20-112
+Table,20-88,CCR Names and Bit Positions,3823,3B,20-115
+Table,15-6,"For events that are marked as TI, the effect of selectively specifying T0_USR, T0_OS, T1_USR, T1_OS",3831,3B,20-123
+Table,20-89,Effect of Logical Processor and CPL Qualification,3831,3B,20-123
+Table,20-90,Effect of Logical Processor and CPL Qualification,3832,3B,20-124
+Table,20-91,Nominal Core Crystal Clock Frequency,3848,3B,20-140
+Table,20-92,Basic Info Group,3854,3B,20-146
+Table,20-93,Memory Access Info Group,3855,3B,20-147
+Table,20-92,Basic Info Group (Contd.),3855,3B,20-147
+Table,20-94,Updated Memory Access Info Group,3856,3B,20-148
+Table,20-95,GPRs in Ice Lake Microarchitecture,3857,3B,20-149
+Table,20-96,XMMs,3857,3B,20-149
+Table,20-97,LBRs,3858,3B,20-150
+Table,20-98,MSR_PEBS_CFG Programming1,3859,3B,20-151
+Table,20-99,PEBS Record Example 1,3859,3B,20-151
+Table,20-100,PEBS Record Example 2,3860,3B,20-152
+Table,20-99,PEBS Record Example 1,3860,3B,20-152
+Table,20-100,PEBS Record Example 2,3861,3B,20-153
+Table,20-101,Data Source Encoding for Memory Accesses (Ice Lake and Later Microarchitectures),3863,3B,20-155
+Table,21-1,shows the interrupt and exception vectors that can be generated in real-address mode and virtual-8086,3869,3B,21-5
+Table,21-1,Real-Address Mode Exceptions and Interrupts,3870,3B,21-6
+Table,21-2,Software Interrupt Handling Methods While in Virtual-8086 Mode,3881,3B,21-17
+Table,22-1,Characteristics of 16-Bit and 32-Bit Program Modules,3885,3B,22-1
+Table,23-1,identifies the instructions introduced into the IA-32 in the Pentium processor and later IA-32 processors.,3896,3B,23-4
+Table,23-1,New Instruction in the Pentium Processor and Later IA-32 Processors (Contd.),3897,3B,23-5
+Table,10-1,"shows the states of the FPUs in the P6 family, Pentium, Intel486 processors and of the Intel 387 math",3908,3B,23-16
+Table,23-2,"Recommended Values of the EM, MP, and NE Flags for Intel486 SX Microprocessor/Intel 487 SX Math",3909,3B,23-17
+Table,23-3,EM and MP Flag Interpretation,3909,3B,23-17
+Table,23-4,Exception Conditions for Legacy SIMD/MMX Instructions with FP Exception and 16-Byte Alignment,3914,3B,23-22
+Table,23-5,Exception Conditions for Legacy SIMD/MMX Instructions with XMM and FP Exception,3915,3B,23-23
+Table,23-6,Exception Conditions for Legacy SIMD/MMX Instructions with XMM and without FP Exception,3916,3B,23-24
+Table,23-7,Exception Conditions for SIMD/MMX Instructions with Memory Reference,3917,3B,23-25
+Table,23-8,Exception Conditions for Legacy SIMD/MMX Instructions without FP Exception,3918,3B,23-26
+Table,23-9,Exception Conditions for Legacy SIMD/MMX Instructions without Memory Reference,3919,3B,23-27
+Table,23-10,"shows the state of the flags and other registers following power-up for the Pentium, Pentium Pro and",3929,3B,23-37
+Table,23-10,"Processor State Following Power-up/Reset/INIT for Pentium, Pentium Pro and Pentium 4 Processors",3930,3B,23-38
+Table,23-10,"Processor State Following Power-up/Reset/INIT for Pentium, Pentium Pro and Pentium 4 Processors",3931,3B,23-39
+Table,25-1,Format of the VMCS Region,3938,3C,25-2
+Table,25-2,Format of Access Rights,3940,3C,25-4
+Table,25-2,Format of Access Rights (Contd.),3941,3C,25-5
+Table,25-3,Format of Interruptibility State,3942,3C,25-6
+Table,25-4,Format of Pending-Debug-Exceptions,3943,3C,25-7
+Table,25-3,Format of Interruptibility State (Contd.),3943,3C,25-7
+Table,25-4,Format of Pending-Debug-Exceptions (Contd.),3944,3C,25-8
+Table,25-6,lists the primary processor-based VM-execution controls. See Chapter 26 for more details of how these,3946,3C,25-10
+Table,25-5,Definitions of Pin-Based VM-Execution Controls,3946,3C,25-10
+Table,25-6,Definitions of Primary Processor-Based VM-Execution Controls (Contd.),3947,3C,25-11
+Table,25-7,lists the secondary processor-based VM-execution controls. See Chapter 26 for more details of how,3948,3C,25-12
+Table,25-8,lists the tertiary processor-based VM-execution controls. See Chapter 26 for more details of how these,3949,3C,25-13
+Table,25-7,Definitions of Secondary Processor-Based VM-Execution Controls (Contd.),3949,3C,25-13
+Table,25-9,Format of Extended-Page-Table Pointer,3953,3C,25-17
+Table,25-10,lists the VM-function controls. See Section 26.5.6 for more details of how these controls affect,3954,3C,25-18
+Table,25-11,Format of Sub-Page-Permission-Table Pointer,3955,3C,25-19
+Table,25-12,Format of Hypervisor-Managed Linear-Address Translation Pointer,3956,3C,25-20
+Table,25-13,lists the primary VM-exit controls. See Chapter 28 for complete details of how these controls affect,3957,3C,25-21
+Table,25-14,lists the secondary VM-exit controls. See Chapter 28 for more details of how these controls affect,3958,3C,25-22
+Table,25-13,Definitions of Primary VM-Exit Controls (Contd.),3958,3C,25-22
+Table,25-15,Format of an MSR Entry,3959,3C,25-23
+Table,25-16,Definitions of VM-Entry Controls,3959,3C,25-23
+Table,25-16,Definitions of VM-Entry Controls (Contd.),3960,3C,25-24
+Table,25-17,describes the field.,3961,3C,25-25
+Table,25-18,Format of Exit Reason,3962,3C,25-26
+Table,25-19,Format of the VM-Exit Interruption-Information Field,3963,3C,25-27
+Table,25-20,Format of the IDT-Vectoring Information Field,3963,3C,25-27
+Table,25-20,Format of the IDT-Vectoring Information Field (Contd.),3964,3C,25-28
+Table,25-21,Structure of VMCS Component Encoding,3966,3C,25-30
+Table,26-1,enumerates the data saved and the format of the area.,3990,3C,26-20
+Table,26-1,Format of the Virtualization-Exception Information Area,3991,3C,26-21
+Table,25-12,"in Section 25.6.23) must be zero: bits 2:0, bits 11:5, and bits beyond the processor’s physical-",3999,3C,27-5
+Table,28-1,Exit Qualification for Debug Exceptions,4026,3C,28-4
+Table,28-2,Exit Qualification for Task Switches,4027,3C,28-5
+Table,28-1,Exit Qualification for Debug Exceptions (Contd.),4027,3C,28-5
+Table,28-2,Exit Qualification for Task Switches (Contd.),4028,3C,28-6
+Table,28-3,Exit Qualification for Control-Register Accesses,4029,3C,28-7
+Table,28-4,Exit Qualification for MOV DR,4030,3C,28-8
+Table,28-5,Exit Qualification for I/O Instructions,4030,3C,28-8
+Table,28-6,Exit Qualification for APIC-Access VM Exits from Linear Accesses and Guest-Physical Accesses,4031,3C,28-9
+Table,28-5,Exit Qualification for I/O Instructions (Contd.),4031,3C,28-9
+Table,28-7,Exit Qualification for EPT Violations,4032,3C,28-10
+Table,28-7,Exit Qualification for EPT Violations (Contd.),4033,3C,28-11
+Table,28-8,Format of the VM-Exit Instruction-Information Field as Used for INS and OUTS,4037,3C,28-15
+Table,28-8,Format of the VM-Exit Instruction-Information Field as Used for INS and OUTS (Contd.),4038,3C,28-16
+Table,28-9,"Format of the VM-Exit Instruction-Information Field as Used for INVEPT, INVPCID, and INVVPID",4039,3C,28-17
+Table,28-10,"Format of the VM-Exit Instruction-Information Field as Used for LIDT, LGDT, SIDT, or SGDT",4039,3C,28-17
+Table,28-10,"Format of the VM-Exit Instruction-Information Field as Used for LIDT, LGDT, SIDT, or SGDT (Contd.)",4040,3C,28-18
+Table,28-11,"Format of the VM-Exit Instruction-Information Field as Used for LLDT, LTR, SLDT, and STR",4041,3C,28-19
+Table,28-12,"Format of the VM-Exit Instruction-Information Field as Used for RDRAND, RDSEED, TPAUSE, and",4042,3C,28-20
+Table,28-13,"Format of the VM-Exit Instruction-Information Field as Used for VMCLEAR, VMPTRLD, VMPTRST,",4042,3C,28-20
+Table,28-11,"Format of the VM-Exit Instruction-Information Field as Used for LLDT, LTR, SLDT, and STR (Contd.)",4042,3C,28-20
+Table,28-14,Format of the VM-Exit Instruction-Information Field as Used for VMREAD and VMWRITE,4043,3C,28-21
+Table,28-13,"Format of the VM-Exit Instruction-Information Field as Used for VMCLEAR, VMPTRLD, VMPTRST,",4043,3C,28-21
+Table,28-15,Format of the VM-Exit Instruction-Information Field as Used for LOADIWKEY,4044,3C,28-22
+Table,28-14,Format of the VM-Exit Instruction-Information Field as Used for VMREAD and VMWRITE (Contd.),4044,3C,28-22
+Table,29-1,Format of an EPT PML4 Entry (PML4E) that References an EPT Page-Directory-Pointer Table,4060,3C,29-4
+Table,29-2,Format of an EPT Page-Directory-Pointer-Table Entry (PDPTE) that Maps a 1-GByte Page,4061,3C,29-5
+Table,29-3,Format of an EPT Page-Directory-Pointer-Table Entry (PDPTE) that References an EPT Page Directory,4062,3C,29-6
+Table,29-4,Format of an EPT Page-Directory Entry (PDE) that Maps a 2-MByte Page,4063,3C,29-7
+Table,29-5,Format of an EPT Page-Directory Entry (PDE) that References an EPT Page Table,4064,3C,29-8
+Table,29-6,Format of an EPT Page-Table Entry that Maps a 4-KByte Page,4066,3C,29-10
+Table,30-1,Format of Posted-Interrupt Descriptor,4097,3C,30-15
+Table,31-1,VM-Instruction Error Numbers,4131,3C,31-31
+Table,32-1,SMRAM State Save Map,4137,3C,32-5
+Table,32-2,Processor Signatures and 64-bit SMRAM State Save Map Format,4138,3C,32-6
+Table,32-3,SMRAM State Save Map for Intel 64 Architecture,4139,3C,32-7
+Table,32-3,SMRAM State Save Map for Intel 64 Architecture (Contd.),4140,3C,32-8
+Table,32-4,"Upon entering SMM, the PE and PG flags in control register CR0 are cleared, which places the processor",4141,3C,32-9
+Table,32-4,Processor Register Initialization in SMM,4142,3C,32-10
+Table,32-5,I/O Instruction Information in the SMM State Save Map,4144,3C,32-12
+Table,32-6,I/O Instruction Type Encodings,4144,3C,32-12
+Table,32-6,I/O Instruction Type Encodings (Contd.),4145,3C,32-13
+Table,32-7,Auto HALT Restart Flag Values,4146,3C,32-14
+Table,32-8,I/O Instruction Restart Field Values,4148,3C,32-16
+Table,25-3,in Section 25.4.2); (4) the state of virtual-NMI blocking (only if the processor is in VMX non-root oper-,4149,3C,32-17
+Table,32-9,Exit Qualification for SMIs That Arrive Immediately After the Retirement of an I/O Instruction,4153,3C,32-21
+Table,32-10,Format of MSEG Header,4157,3C,32-25
+Table,33-1,COFI Type for Branch Instructions,4165,3C,33-3
+Table,33-2,IP Filtering Packet Example,4169,3C,33-7
+Table,33-3,"describes the details of the ToPA table entry fields. If reserved bits are set to 1, an error is signaled.",4174,3C,33-12
+Table,33-3,ToPA Table Entry Fields (Contd.),4175,3C,33-13
+Table,33-4,depicts a recommended PMI handler algorithm for managing multi-region ToPA output and handling,4177,3C,33-15
+Table,33-5,Behavior on Restricted Memory Access,4178,3C,33-16
+Table,33-6,IA32_RTIT_CTL MSR,4179,3C,33-17
+Table,33-6,IA32_RTIT_CTL MSR (Contd.),4180,3C,33-18
+Table,33-6,IA32_RTIT_CTL MSR (Contd.),4181,3C,33-19
+Table,33-6,IA32_RTIT_CTL MSR (Contd.),4182,3C,33-20
+Table,33-7,IA32_RTIT_STATUS MSR,4183,3C,33-21
+Table,33-7,IA32_RTIT_STATUS MSR,4184,3C,33-22
+Table,33-8,IA32_RTIT_OUTPUT_BASE MSR,4185,3C,33-23
+Table,33-9,IA32_RTIT_OUTPUT_MASK_PTRS MSR,4186,3C,33-24
+Table,33-10,TSX Packet Scenarios with BranchEn=1,4186,3C,33-24
+Table,33-10,TSX Packet Scenarios with BranchEn=1,4187,3C,33-25
+Table,33-11,CPUID Leaf 14H Enumeration of Intel Processor Trace Capabilities,4189,3C,33-27
+Table,33-11,CPUID Leaf 14H Enumeration of Intel Processor Trace Capabilities (Contd.),4190,3C,33-28
+Table,33-12,"CPUID Leaf 14H, sub-leaf 1H Enumeration of Intel Processor Trace Capabilities",4191,3C,33-29
+Table,33-13,An Illustrative CYC Packet Example,4196,3C,33-34
+Table,33-14,Compound Packet Event Summary,4199,3C,33-37
+Table,33-15,Packets Forbidden Between BBP and BEP,4199,3C,33-37
+Table,33-16,TNT Packet Definition,4201,3C,33-39
+Table,33-17,IP Packet Definition,4202,3C,33-40
+Table,33-16,TNT Packet Definition (Contd.),4202,3C,33-40
+Table,33-18,FUP/TIP IP Reconstruction,4203,3C,33-41
+Table,33-19,TNT Examples with Deferred TIPs,4204,3C,33-42
+Table,33-20,TIP.PGE Packet Definition,4205,3C,33-43
+Table,33-21,TIP.PGD Packet Definition,4206,3C,33-44
+Table,33-22,FUP Packet Definition,4207,3C,33-45
+Table,33-23,FUP Cases and IP Payload,4208,3C,33-46
+Table,33-24,PIP Packet Definition,4209,3C,33-47
+Table,33-25,General Form of MODE Packets,4210,3C,33-48
+Table,33-26,MODE.Exec Packet Definition,4210,3C,33-48
+Table,33-27,MODE.TSX Packet Definition,4211,3C,33-49
+Table,33-28,TraceStop Packet Definition,4212,3C,33-50
+Table,33-29,CBR Packet Definition,4212,3C,33-50
+Table,33-30,TSC Packet Definition,4213,3C,33-51
+Table,33-31,MTC Packet Definition,4214,3C,33-52
+Table,33-32,TMA Packet Definition,4215,3C,33-53
+Table,33-33,Cycle Count Packet Definition,4216,3C,33-54
+Table,33-34,VMCS Packet Definition,4217,3C,33-55
+Table,33-35,OVF Packet Definition,4218,3C,33-56
+Table,33-36,PSB Packet Definition,4218,3C,33-56
+Table,33-37,PSBEND Packet Definition,4219,3C,33-57
+Table,33-36,PSB Packet Definition (Contd.),4219,3C,33-57
+Table,33-38,MNT Packet Definition,4220,3C,33-58
+Table,33-39,PAD Packet Definition,4220,3C,33-58
+Table,33-40,PTW Packet Definition,4221,3C,33-59
+Table,33-41,EXSTOP Packet Definition,4222,3C,33-60
+Table,33-42,MWAIT Packet Definition,4223,3C,33-61
+Table,33-43,PWRE Packet Definition,4224,3C,33-62
+Table,33-44,PWRX Packet Definition,4225,3C,33-63
+Table,33-45,Block Begin Packet Definition,4226,3C,33-64
+Table,33-46,Block Item Packet Definition,4227,3C,33-65
+Table,33-47,BIP Encodings,4227,3C,33-65
+Table,33-47,BIP Encodings (Contd.),4228,3C,33-66
+Table,33-47,BIP Encodings (Contd.),4229,3C,33-67
+Table,33-47,BIP Encodings (Contd.),4230,3C,33-68
+Table,33-47,BIP Encodings (Contd.),4231,3C,33-69
+Table,33-48,Block End Packet Definition,4232,3C,33-70
+Table,33-47,BIP Encodings (Contd.),4232,3C,33-70
+Table,33-49,Control Flow Event Packet Definition,4233,3C,33-71
+Table,33-50,CFE Packet Type and Vector Fields Details,4233,3C,33-71
+Table,33-50,CFE Packet Type and Vector Fields Details (Contd.),4234,3C,33-72
+Table,33-51,Event Data Packet Definition,4235,3C,33-73
+Table,33-52,VMX Controls For Intel Processor Trace,4236,3C,33-74
+Table,33-53,Packets on VMX Transitions (System-Wide Tracing),4237,3C,33-75
+Table,33-54,Packets on a Failed VM Entry,4238,3C,33-76
+Table,33-55,"illustrates the packets generated by a series of example operations, assuming that PacketEn",4239,3C,33-77
+Table,33-56,illustrates the packets generated in example scenarios where the operation alters the value of,4240,3C,33-78
+Table,33-55,Packet Generation under Different Example Operations,4240,3C,33-78
+Table,33-57,"illustrates examples of PTWRITE, assuming TriggerEn && PTWEn is true.",4241,3C,33-79
+Table,33-58,"illustrates examples of Power Event Trace, assuming TriggerEn && PwrEvtEn is true.",4241,3C,33-79
+Table,33-56,Packet Generation with Operations That Alter the Value of PacketEn (Contd.),4241,3C,33-79
+Table,33-59,"illustrates examples of Event Trace, assuming TriggerEn && ContextEn && EventEn is true. In all cases,",4242,3C,33-80
+Table,33-58,Examples of Power Event Trace when (Contd.)TriggerEn && PwrEvtEn is True,4242,3C,33-80
+Table,33-59,Event Trace Examples when TriggerEn && ContextEn && EventEn is True,4243,3C,33-81
+Table,34-1,Supervisor and User Mode Enclave Instruction Leaf Functions in Long-Form of SGX1,4249,3D,34-3
+Table,34-2,Supervisor and User Mode Enclave Instruction Leaf Functions in Long-Form of SGX2,4250,3D,34-4
+Table,34-3,VMX Operation and Supervisor Mode Enclave Instruction Leaf Functions in Long-Form of OVERSUB,4250,3D,34-4
+Table,34-1,Supervisor and User Mode Enclave Instruction Leaf Functions in Long-Form of SGX1,4250,3D,34-4
+Table,34-4,Intel® SGX Opt-in and Enabling Behavior,4251,3D,34-5
+Table,34-5,"CPUID Leaf 12H, Sub-Leaf 0 Enumeration of Intel® SGX Capabilities",4251,3D,34-5
+Table,34-6,"CPUID Leaf 12H, Sub-Leaf 1 Enumeration of Intel® SGX Capabilities",4252,3D,34-6
+Table,34-7,"CPUID Leaf 12H, Sub-Leaf Index 2 or Higher Enumeration of Intel® SGX Resources",4252,3D,34-6
+Table,34-5,"CPUID Leaf 12H, Sub-Leaf 0 Enumeration of Intel® SGX Capabilities",4252,3D,34-6
+Table,34-7,"CPUID Leaf 12H, Sub-Leaf Index 2 or Higher Enumeration of Intel® SGX Resources",4253,3D,34-7
+Table,35-1,List of Implicit and Explicit Memory Access by Intel® SGX Enclave Instructions,4257,3D,35-3
+Table,35-1,List of Implicit and Explicit Memory Access by Intel® SGX Enclave Instructions (Contd.),4258,3D,35-4
+Table,35-2,Layout of SGX Enclave Control Structure (SECS),4259,3D,35-5
+Table,35-3,Layout of ATTRIBUTES Structure,4260,3D,35-6
+Table,35-4,Bit Vector Layout of MISCSELECT Field of Extended Information,4260,3D,35-6
+Table,35-5,Bit Vector Layout of CET_ATTRIBUTES Field of Extended Information,4261,3D,35-7
+Table,35-6,Layout of Thread Control Structure (TCS),4261,3D,35-7
+Table,35-7,Layout of TCS.FLAGS Field,4262,3D,35-8
+Table,35-8,Top-to-Bottom Layout of an SSA Frame,4263,3D,35-9
+Table,35-9,Layout of GPRSGX Portion of the State Save Area,4263,3D,35-9
+Table,35-11,contains the VECTOR field. This field contains information about some exceptions which occur inside,4264,3D,35-10
+Table,35-10,Layout of EXITINFO Field,4264,3D,35-10
+Table,35-9,Layout of GPRSGX Portion of the State Save Area (Contd.),4264,3D,35-10
+Table,35-13,contains the layout of the EXINFO structure that provides additional information.,4265,3D,35-11
+Table,35-12,Layout of MISC region of the State Save Area,4265,3D,35-11
+Table,35-11,Exception Vectors (Contd.),4265,3D,35-11
+Table,35-14,contains page fault error code that may be reported in EXINFO.ERRCD.,4266,3D,35-12
+Table,35-15,Layout of CET State Save Area Frame,4266,3D,35-12
+Table,35-16,Layout of PAGEINFO Data Structure,4266,3D,35-12
+Table,35-17,Layout of SECINFO Data Structure,4267,3D,35-13
+Table,35-18,Layout of SECINFO.FLAGS Field,4267,3D,35-13
+Table,35-19,Supported PAGE_TYPE,4267,3D,35-13
+Table,35-20,Layout of PCMD Data Structure,4268,3D,35-14
+Table,35-21,Layout of Enclave Signature Structure (SIGSTRUCT),4268,3D,35-14
+Table,35-21,Layout of Enclave Signature Structure (SIGSTRUCT),4269,3D,35-15
+Table,35-22,Layout of EINIT Token (EINITTOKEN),4270,3D,35-16
+Table,35-23,Layout of REPORT,4270,3D,35-16
+Table,35-24,Layout of TARGETINFO Data Structure,4271,3D,35-17
+Table,35-23,Layout of REPORT,4271,3D,35-17
+Table,35-25,Layout of KEYREQUEST Data Structure,4272,3D,35-18
+Table,35-26,Supported KEYName Values,4272,3D,35-18
+Table,35-27,Layout of KEYPOLICY Field,4272,3D,35-18
+Table,35-28,Layout of Version Array Data Structure,4273,3D,35-19
+Table,35-29,Content of an Enclave Page Cache Map Entry,4273,3D,35-19
+Table,35-30,Layout of RDINFO Structure,4274,3D,35-20
+Table,35-31,Layout of RDINFO STATUS Structure,4274,3D,35-20
+Table,35-32,Layout of RDINFO FLAGS Structure,4274,3D,35-20
+Table,38-66,"Additionally,",4282,3D,36-8
+Table,36-1,Illegal Instructions Inside an Enclave,4289,3D,36-15
+Table,37-1,shows the synthetic state loaded on AEX. The values shown are the lower 32 bits when the processor is,4293,3D,37-3
+Table,37-1,"shows the values for GPRs, x87, SSE, FS, GS, Debug, and performance monitoring on AEX. The",4294,3D,37-4
+Table,38-1,summarizes the implicit register usage of supervisor mode enclave instructions.,4299,3D,38-1
+Table,38-2,summarizes the implicit register usage of user mode enclave instructions.,4300,3D,38-2
+Table,38-3,summarizes the implicit register usage of virtualization operation enclave instructions.,4300,3D,38-2
+Table,38-4,Error or Information Codes for Intel® SGX Instructions,4300,3D,38-2
+Table,38-5,List of Internal CREG,4301,3D,38-3
+Table,38-4,Error or Information Codes for Intel® SGX Instructions,4301,3D,38-3
+Table,38-5,List of Internal CREG,4302,3D,38-4
+Table,38-6,Base Concurrency Restrictions,4303,3D,38-5
+Table,38-7,Additional Concurrency Restrictions,4304,3D,38-6
+Table,38-6,Base Concurrency Restrictions,4304,3D,38-6
+Table,38-7,Additional Concurrency Restrictions,4305,3D,38-7
+Table,38-7,Additional Concurrency Restrictions,4306,3D,38-8
+Table,38-8,Base Concurrency Restrictions of EADD,4315,3D,38-17
+Table,38-9,Additional Concurrency Restrictions of EADD,4316,3D,38-18
+Table,38-10,Base Concurrency Restrictions of EAUG,4320,3D,38-22
+Table,38-11,Additional Concurrency Restrictions of EAUG,4321,3D,38-23
+Table,38-12,EBLOCK Return Value in RAX,4325,3D,38-27
+Table,38-13,Base Concurrency Restrictions of EBLOCK,4325,3D,38-27
+Table,38-14,Additional Concurrency Restrictions of EBLOCK,4326,3D,38-28
+Table,38-15,Base Concurrency Restrictions of ECREATE,4328,3D,38-30
+Table,38-16,Additional Concurrency Restrictions of ECREATE,4329,3D,38-31
+Table,38-17,EDBGRD Return Value in RAX,4334,3D,38-36
+Table,38-18,Base Concurrency Restrictions of EDBGRD,4335,3D,38-37
+Table,38-19,Additional Concurrency Restrictions of EDBGRD,4335,3D,38-37
+Table,38-20,EDBGWR Return Value in RAX,4338,3D,38-40
+Table,38-21,Base Concurrency Restrictions of EDBGWR,4339,3D,38-41
+Table,38-22,Additional Concurrency Restrictions of EDBGWR,4339,3D,38-41
+Table,38-23,Base Concurrency Restrictions of EEXTEND,4342,3D,38-44
+Table,38-24,Additional Concurrency Restrictions of EEXTEND,4343,3D,38-45
+Table,38-25,EINIT Return Value in RAX,4346,3D,38-48
+Table,38-26,Base Concurrency Restrictions of EINIT,4347,3D,38-49
+Table,38-27,Additional Concurrency Restrictions of ENIT,4347,3D,38-49
+Table,38-28,ELDB/ELDU/ELDBC/ELBUC Return Value in RAX,4353,3D,38-55
+Table,38-29,Base Concurrency Restrictions of ELDB/ELDU/ELDBC/ELBUC,4354,3D,38-56
+Table,38-30,Additional Concurrency Restrictions of ELDB/ELDU/ELDBC/ELBUC,4354,3D,38-56
+Table,38-31,EMODPR Return Value in RAX,4359,3D,38-61
+Table,38-32,Base Concurrency Restrictions of EMODPR,4359,3D,38-61
+Table,38-33,Additional Concurrency Restrictions of EMODPR,4360,3D,38-62
+Table,38-34,EMODT Return Value in RAX,4362,3D,38-64
+Table,38-35,Base Concurrency Restrictions of EMODT,4362,3D,38-64
+Table,38-36,Additional Concurrency Restrictions of EMODT,4363,3D,38-65
+Table,38-37,Base Concurrency Restrictions of EPA,4365,3D,38-67
+Table,38-38,Additional Concurrency Restrictions of EPA,4365,3D,38-67
+Table,38-39,ERDINFO Return Value in RAX,4367,3D,38-69
+Table,38-40,Base Concurrency Restrictions of ERDINFO,4368,3D,38-70
+Table,38-41,Additional Concurrency Restrictions of ERDINFO,4368,3D,38-70
+Table,38-42,EREMOVE Return Value in RAX,4371,3D,38-73
+Table,38-43,Base Concurrency Restrictions of EREMOVE,4372,3D,38-74
+Table,38-44,Additional Concurrency Restrictions of EREMOVE,4372,3D,38-74
+Table,38-45,ETRACK Return Value in RAX,4375,3D,38-77
+Table,38-46,Base Concurrency Restrictions of ETRACK,4375,3D,38-77
+Table,38-47,Additional Concurrency Restrictions of ETRACK,4375,3D,38-77
+Table,38-48,ETRACKC Return Value in RAX,4378,3D,38-80
+Table,38-49,Base Concurrency Restrictions of ETRACKC,4378,3D,38-80
+Table,38-50,Additional Concurrency Restrictions of ETRACKC,4379,3D,38-81
+Table,38-51,EWB Return Value in RAX,4382,3D,38-84
+Table,38-52,Base Concurrency Restrictions of EWB,4382,3D,38-84
+Table,38-53,Additional Concurrency Restrictions of EWB,4382,3D,38-84
+Table,38-54,EACCEPT Return Value in RAX,4388,3D,38-90
+Table,38-55,Base Concurrency Restrictions of EACCEPT,4389,3D,38-91
+Table,38-56,Additional Concurrency Restrictions of EACCEPT,4389,3D,38-91
+Table,38-57,EACCEPTCOPY Return Value in RAX,4393,3D,38-95
+Table,38-58,Base Concurrency Restrictions of EACCEPTCOPY,4394,3D,38-96
+Table,38-59,Additional Concurrency Restrictions of EACCEPTCOPY,4394,3D,38-96
+Table,38-60,Base Concurrency Restrictions of EDECCSSA,4397,3D,38-99
+Table,38-61,Additional Concurrency Restrictions of EDECCSSA,4397,3D,38-99
+Table,38-62,Base Concurrency Restrictions of EENTER,4402,3D,38-104
+Table,38-63,Additional Concurrency Restrictions of EENTER,4402,3D,38-104
+Table,38-64,Base Concurrency Restrictions of EEXIT,4410,3D,38-112
+Table,38-65,Additional Concurrency Restrictions of EEXIT,4410,3D,38-112
+Table,38-66,Key Derivation,4414,3D,38-116
+Table,38-67,EGETKEY Return Value in RAX,4414,3D,38-116
+Table,38-68,Base Concurrency Restrictions of EGETKEY,4414,3D,38-116
+Table,38-69,Additional Concurrency Restrictions of EGETKEY,4415,3D,38-117
+Table,38-70,Base Concurrency Restrictions of EMODPE,4423,3D,38-125
+Table,38-71,Additional Concurrency Restrictions of EMODPE,4423,3D,38-125
+Table,38-72,Base Concurrency Restrictions of EREPORT,4427,3D,38-129
+Table,38-73,Additional Concurrency Restrictions of EREPORT,4427,3D,38-129
+Table,38-74,Base Concurrency Restrictions of ERESUME,4432,3D,38-134
+Table,38-75,Additional Concurrency Restrictions of ERESUME,4432,3D,38-134
+Table,38-76,Base Concurrency Restrictions of EDECVIRTCHILD,4444,3D,38-146
+Table,38-77,Additional Concurrency Restrictions of EDECVIRTCHILD,4445,3D,38-147
+Table,38-78,Base Concurrency Restrictions of EINCVIRTCHILD,4448,3D,38-150
+Table,38-79,Additional Concurrency Restrictions of EINCVIRTCHILD,4449,3D,38-151
+Table,38-80,Base Concurrency Restrictions of ESETCONTEXT,4451,3D,38-153
+Table,38-81,Additional Concurrency Restrictions of ESETCONTEXT,4452,3D,38-154
+Table,39-1,SGX Conflict Exit Qualification,4458,3D,39-4
+Table,39-2,SMRAM Synthetic States on Asynchronous Enclave Exit,4465,3D,39-11
+Table,39-3,Layout of the IA32_SGX_SVN_STATUS MSR,4467,3D,39-13
+Table,2-1,CPUID Signature Values of DisplayFamily_DisplayModel,4523,4,2-1
+Table,2-1,CPUID Signature Values of DisplayFamily_DisplayModel (Contd.),4524,4,2-2
+Table,2-2,provides information on the introduction of each architectural MSR or its individual fields. This informa-,4525,4,2-3
+Table,2-1,CPUID Signature Values of DisplayFamily_DisplayModel (Contd.),4525,4,2-3
+Table,2-2,IA-32 Architectural MSRs (Contd.),4526,4,2-4
+Table,2-2,IA-32 Architectural MSRs (Contd.),4527,4,2-5
+Table,2-2,IA-32 Architectural MSRs (Contd.),4528,4,2-6
+Table,2-2,IA-32 Architectural MSRs (Contd.),4529,4,2-7
+Table,2-2,IA-32 Architectural MSRs (Contd.),4530,4,2-8
+Table,2-2,IA-32 Architectural MSRs (Contd.),4531,4,2-9
+Table,2-2,IA-32 Architectural MSRs (Contd.),4532,4,2-10
+Table,2-2,IA-32 Architectural MSRs (Contd.),4533,4,2-11
+Table,2-2,IA-32 Architectural MSRs (Contd.),4534,4,2-12
+Table,2-2,IA-32 Architectural MSRs (Contd.),4535,4,2-13
+Table,2-2,IA-32 Architectural MSRs (Contd.),4536,4,2-14
+Table,2-2,IA-32 Architectural MSRs (Contd.),4537,4,2-15
+Table,2-2,IA-32 Architectural MSRs (Contd.),4538,4,2-16
+Table,2-2,IA-32 Architectural MSRs (Contd.),4539,4,2-17
+Table,2-2,IA-32 Architectural MSRs (Contd.),4540,4,2-18
+Table,2-2,IA-32 Architectural MSRs (Contd.),4541,4,2-19
+Table,2-2,IA-32 Architectural MSRs (Contd.),4542,4,2-20
+Table,2-2,IA-32 Architectural MSRs (Contd.),4543,4,2-21
+Table,2-2,IA-32 Architectural MSRs (Contd.),4544,4,2-22
+Table,2-2,IA-32 Architectural MSRs (Contd.),4545,4,2-23
+Table,2-2,IA-32 Architectural MSRs (Contd.),4546,4,2-24
+Table,2-2,IA-32 Architectural MSRs (Contd.),4547,4,2-25
+Table,2-2,IA-32 Architectural MSRs (Contd.),4548,4,2-26
+Table,2-2,IA-32 Architectural MSRs (Contd.),4549,4,2-27
+Table,2-2,IA-32 Architectural MSRs (Contd.),4550,4,2-28
+Table,2-2,IA-32 Architectural MSRs (Contd.),4551,4,2-29
+Table,2-2,IA-32 Architectural MSRs (Contd.),4552,4,2-30
+Table,2-2,IA-32 Architectural MSRs (Contd.),4553,4,2-31
+Table,2-2,IA-32 Architectural MSRs (Contd.),4554,4,2-32
+Table,2-2,IA-32 Architectural MSRs (Contd.),4555,4,2-33
+Table,2-2,IA-32 Architectural MSRs (Contd.),4556,4,2-34
+Table,2-2,IA-32 Architectural MSRs (Contd.),4557,4,2-35
+Table,2-2,IA-32 Architectural MSRs (Contd.),4558,4,2-36
+Table,2-2,IA-32 Architectural MSRs (Contd.),4559,4,2-37
+Table,2-2,IA-32 Architectural MSRs (Contd.),4560,4,2-38
+Table,2-2,IA-32 Architectural MSRs (Contd.),4561,4,2-39
+Table,2-2,IA-32 Architectural MSRs (Contd.),4562,4,2-40
+Table,2-2,IA-32 Architectural MSRs (Contd.),4563,4,2-41
+Table,2-2,IA-32 Architectural MSRs (Contd.),4564,4,2-42
+Table,2-2,IA-32 Architectural MSRs (Contd.),4565,4,2-43
+Table,2-2,IA-32 Architectural MSRs (Contd.),4566,4,2-44
+Table,2-2,IA-32 Architectural MSRs (Contd.),4567,4,2-45
+Table,2-2,IA-32 Architectural MSRs (Contd.),4568,4,2-46
+Table,2-2,IA-32 Architectural MSRs (Contd.),4569,4,2-47
+Table,2-2,IA-32 Architectural MSRs (Contd.),4570,4,2-48
+Table,2-2,IA-32 Architectural MSRs (Contd.),4571,4,2-49
+Table,2-2,IA-32 Architectural MSRs (Contd.),4572,4,2-50
+Table,2-2,IA-32 Architectural MSRs (Contd.),4573,4,2-51
+Table,2-2,IA-32 Architectural MSRs (Contd.),4574,4,2-52
+Table,2-2,IA-32 Architectural MSRs (Contd.),4575,4,2-53
+Table,2-2,IA-32 Architectural MSRs (Contd.),4576,4,2-54
+Table,2-2,IA-32 Architectural MSRs (Contd.),4577,4,2-55
+Table,2-2,IA-32 Architectural MSRs (Contd.),4578,4,2-56
+Table,2-2,IA-32 Architectural MSRs (Contd.),4579,4,2-57
+Table,2-2,IA-32 Architectural MSRs (Contd.),4580,4,2-58
+Table,2-2,IA-32 Architectural MSRs (Contd.),4581,4,2-59
+Table,2-2,IA-32 Architectural MSRs (Contd.),4582,4,2-60
+Table,2-2,IA-32 Architectural MSRs (Contd.),4583,4,2-61
+Table,2-2,IA-32 Architectural MSRs (Contd.),4584,4,2-62
+Table,2-2,IA-32 Architectural MSRs (Contd.),4585,4,2-63
+Table,2-2,IA-32 Architectural MSRs (Contd.),4586,4,2-64
+Table,2-2,IA-32 Architectural MSRs (Contd.),4587,4,2-65
+Table,2-2,IA-32 Architectural MSRs (Contd.),4588,4,2-66
+Table,2-3,lists model-specific registers (MSRs) for the Intel Core 2 processor family and for Intel Xeon processors,4589,4,2-67
+Table,2-2,IA-32 Architectural MSRs (Contd.),4589,4,2-67
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture,4590,4,2-68
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4591,4,2-69
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4592,4,2-70
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4593,4,2-71
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4594,4,2-72
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4595,4,2-73
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4596,4,2-74
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4597,4,2-75
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4598,4,2-76
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4599,4,2-77
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4600,4,2-78
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4601,4,2-79
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4602,4,2-80
+Table,2-4,"lists model-specific registers (MSRs) for 45 nm and 32 nm Intel Atom processors, architectural MSR",4603,4,2-81
+Table,2-3,MSRs in Processors Based on Intel® Core™ Microarchitecture (Contd.),4603,4,2-81
+Table,2-4,MSRs in the 45 nm and 32 nm Intel Atom® Processor Family,4604,4,2-82
+Table,2-4,MSRs in the 45 nm and 32 nm Intel Atom® Processor Family (Contd.),4605,4,2-83
+Table,2-4,MSRs in the 45 nm and 32 nm Intel Atom® Processor Family (Contd.),4606,4,2-84
+Table,2-4,MSRs in the 45 nm and 32 nm Intel Atom® Processor Family (Contd.),4607,4,2-85
+Table,2-4,MSRs in the 45 nm and 32 nm Intel Atom® Processor Family (Contd.),4608,4,2-86
+Table,2-4,MSRs in the 45 nm and 32 nm Intel Atom® Processor Family (Contd.),4609,4,2-87
+Table,2-4,MSRs in the 45 nm and 32 nm Intel Atom® Processor Family (Contd.),4610,4,2-88
+Table,2-4,MSRs in the 45 nm and 32 nm Intel Atom® Processor Family (Contd.),4611,4,2-89
+Table,2-4,MSRs in the 45 nm and 32 nm Intel Atom® Processor Family (Contd.),4612,4,2-90
+Table,2-4,MSRs in the 45 nm and 32 nm Intel Atom® Processor Family (Contd.),4613,4,2-91
+Table,2-5,lists model-specific registers (MSRs) that are specific to Intel Atom® processor with a CPUID Signature,4614,4,2-92
+Table,2-4,MSRs in the 45 nm and 32 nm Intel Atom® Processor Family (Contd.),4614,4,2-92
+Table,2-6,lists model-specific registers (MSRs) common to Intel processors based on the Silvermont microarchitec-,4615,4,2-93
+Table,2-7,"lists MSRs common to processors based on the Silvermont and Airmont microarchitectures, but not",4615,4,2-93
+Table,2-8,", Table 2-9, and Table 2-10 lists MSRs that are model-specific across processors based on the Silvermont",4615,4,2-93
+Table,2-6,MSRs Common to the Silvermont Microarchitecture and Newer Microarchitectures for Intel Atom®,4616,4,2-94
+Table,2-6,MSRs Common to the Silvermont Microarchitecture and Newer Microarchitectures for Intel Atom®,4617,4,2-95
+Table,2-6,MSRs Common to the Silvermont Microarchitecture and Newer Microarchitectures for Intel Atom®,4618,4,2-96
+Table,2-6,MSRs Common to the Silvermont Microarchitecture and Newer Microarchitectures for Intel Atom®,4619,4,2-97
+Table,2-6,MSRs Common to the Silvermont Microarchitecture and Newer Microarchitectures for Intel Atom®,4620,4,2-98
+Table,2-6,MSRs Common to the Silvermont Microarchitecture and Newer Microarchitectures for Intel Atom®,4621,4,2-99
+Table,2-6,MSRs Common to the Silvermont Microarchitecture and Newer Microarchitectures for Intel Atom®,4622,4,2-100
+Table,2-7,lists model-specific registers (MSRs) that are common to Intel Atom® processors based on the Silver-,4623,4,2-101
+Table,2-6,MSRs Common to the Silvermont Microarchitecture and Newer Microarchitectures for Intel Atom®,4623,4,2-101
+Table,2-7,MSRs Common to the Silvermont and Airmont Microarchitectures,4624,4,2-102
+Table,2-7,MSRs Common to the Silvermont and Airmont Microarchitectures,4625,4,2-103
+Table,2-7,MSRs Common to the Silvermont and Airmont Microarchitectures,4626,4,2-104
+Table,2-7,MSRs Common to the Silvermont and Airmont Microarchitectures,4627,4,2-105
+Table,2-8,lists MSRs that are specific to the Intel Atom® processor E3000 Series (CPUID Signature,4628,4,2-106
+Table,2-7,MSRs Common to the Silvermont and Airmont Microarchitectures,4628,4,2-106
+Table,2-9,lists model-specific registers (MSRs) that are specific to the Intel Atom® processor E3000 Series (CPUID,4629,4,2-107
+Table,2-8,Specific MSRs Supported by Intel Atom® Processors with a CPUID Signature DisplayFamily_DisplayModel,4629,4,2-107
+Table,2-10,lists model-specific registers (MSRs) that are specific to Intel Atom® processor C2000 Series (CPUID,4630,4,2-108
+Table,2-9,Specific MSRs Supported by the Intel Atom® Processor E3000 Series (Contd.)with a CPUID Signature,4630,4,2-108
+Table,2-11,MSRs in Intel Atom® Processors Based on Airmont Microarchitecture,4631,4,2-109
+Table,2-10,Specific MSRs Supported by Intel Atom® Processor C2000 Series (Contd.)with a CPUID Signature,4631,4,2-109
+Table,2-11,MSRs in Intel Atom® Processors Based on Airmont Microarchitecture (Contd.),4632,4,2-110
+Table,2-11,MSRs in Intel Atom® Processors Based on Airmont Microarchitecture (Contd.),4633,4,2-111
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture,4634,4,2-112
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4635,4,2-113
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4636,4,2-114
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4637,4,2-115
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4638,4,2-116
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4639,4,2-117
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4640,4,2-118
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4641,4,2-119
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4642,4,2-120
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4643,4,2-121
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4644,4,2-122
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4645,4,2-123
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4646,4,2-124
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4647,4,2-125
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4648,4,2-126
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4649,4,2-127
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4650,4,2-128
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4651,4,2-129
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4652,4,2-130
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4653,4,2-131
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4654,4,2-132
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4655,4,2-133
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4656,4,2-134
+Table,2-13,MSRs in Intel Atom® Processors Based on Goldmont Plus Microarchitecture,4657,4,2-135
+Table,2-12,MSRs in Intel Atom® Processors Based on Goldmont Microarchitecture (Contd.),4657,4,2-135
+Table,2-13,MSRs in Intel Atom® Processors Based on Goldmont Plus Microarchitecture (Contd.),4658,4,2-136
+Table,2-13,MSRs in Intel Atom® Processors Based on Goldmont Plus Microarchitecture (Contd.),4659,4,2-137
+Table,2-13,MSRs in Intel Atom® Processors Based on Goldmont Plus Microarchitecture (Contd.),4660,4,2-138
+Table,2-14,"These processors have a CPUID Signature DisplayFamily_DisplayModel value of 06_86H, 06_96H, or",4661,4,2-139
+Table,2-13,MSRs in Intel Atom® Processors Based on Goldmont Plus Microarchitecture (Contd.),4661,4,2-139
+Table,2-14,MSRs in Intel Atom® Processors Based on Tremont Microarchitecture,4662,4,2-140
+Table,2-15,lists model-specific registers (MSRs) that are common for Nehalem microarchitecture. These include the,4663,4,2-141
+Table,2-14,MSRs in Intel Atom® Processors Based on Tremont Microarchitecture (Contd.),4663,4,2-141
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4664,4,2-142
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4665,4,2-143
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4666,4,2-144
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4667,4,2-145
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4668,4,2-146
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4669,4,2-147
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4670,4,2-148
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4671,4,2-149
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4672,4,2-150
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4673,4,2-151
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4674,4,2-152
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4675,4,2-153
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4676,4,2-154
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4677,4,2-155
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4678,4,2-156
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4679,4,2-157
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4680,4,2-158
+Table,2-16,Additional MSRs in the Intel® Xeon® Processor 5500 and 3400 Series,4681,4,2-159
+Table,2-15,MSRs in Processors Based on Nehalem Microarchitecture (Contd.),4681,4,2-159
+Table,2-16,Additional MSRs in the Intel® Xeon® Processor 5500 and 3400 Series (Contd.),4682,4,2-160
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series,4683,4,2-161
+Table,2-16,Additional MSRs in the Intel® Xeon® Processor 5500 and 3400 Series (Contd.),4683,4,2-161
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4684,4,2-162
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4685,4,2-163
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4686,4,2-164
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4687,4,2-165
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4688,4,2-166
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4689,4,2-167
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4690,4,2-168
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4691,4,2-169
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4692,4,2-170
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4693,4,2-171
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4694,4,2-172
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4695,4,2-173
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4696,4,2-174
+Table,2-18,Additional MSRs Supported by Intel® Processors Based on Westmere Microarchitecture,4697,4,2-175
+Table,2-17,Additional MSRs in the Intel® Xeon® Processor 7500 Series (Contd.),4697,4,2-175
+Table,2-19,Additional MSRs Supported by the Intel® Xeon® Processor E7 Family,4698,4,2-176
+Table,2-18,Additional MSRs Supported by Intel® Processors Based on Westmere Microarchitecture,4698,4,2-176
+Table,2-19,Additional MSRs Supported by the Intel® Xeon® Processor E7 Family (Contd.),4699,4,2-177
+Table,2-20,lists model-specific registers (MSRs) that are common to the Intel® processor family based on Sandy,4700,4,2-178
+Table,2-19,Additional MSRs Supported by the Intel® Xeon® Processor E7 Family (Contd.),4700,4,2-178
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4701,4,2-179
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4702,4,2-180
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4703,4,2-181
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4704,4,2-182
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4705,4,2-183
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4706,4,2-184
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4707,4,2-185
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4708,4,2-186
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4709,4,2-187
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4710,4,2-188
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4711,4,2-189
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4712,4,2-190
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4713,4,2-191
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4714,4,2-192
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4715,4,2-193
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4716,4,2-194
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4717,4,2-195
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4718,4,2-196
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4719,4,2-197
+Table,2-21,and Table 2-22 list model-specific registers (MSRs) that are specific to the 2nd generation Intel® Core™,4720,4,2-198
+Table,2-20,MSRs Supported by Intel® Processors Based on Sandy Bridge Microarchitecture (Contd.),4720,4,2-198
+Table,2-22,lists the MSRs of uncore PMU for Intel processors with a CPUID Signature DisplayFamily_DisplayModel,4721,4,2-199
+Table,2-21,MSRs Supported by the 2nd Generation Intel® Core™ Processors (Sandy Bridge Microarchitecture),4721,4,2-199
+Table,2-22,Uncore PMU MSRs Supported by 2nd Generation Intel® Core™ Processors,4722,4,2-200
+Table,2-22,Uncore PMU MSRs Supported by 2nd Generation Intel® Core™ Processors,4723,4,2-201
+Table,2-23,lists additional model-specific registers (MSRs) that are specific to the Intel® Xeon® Processor E5 Family,4724,4,2-202
+Table,2-22,Uncore PMU MSRs Supported by 2nd Generation Intel® Core™ Processors,4724,4,2-202
+Table,2-23,Selected MSRs Supported by Intel® Xeon® Processors E5 Family Based on Sandy Bridge,4725,4,2-203
+Table,2-23,Selected MSRs Supported by Intel® Xeon® Processors E5 Family Based on Sandy Bridge,4726,4,2-204
+Table,2-23,Selected MSRs Supported by Intel® Xeon® Processors E5 Family Based on Sandy Bridge,4727,4,2-205
+Table,2-24,Uncore PMU MSRs in Intel® Xeon® Processor E5 Family,4728,4,2-206
+Table,2-24,Uncore PMU MSRs in Intel® Xeon® Processor E5 Family (Contd.),4729,4,2-207
+Table,2-24,Uncore PMU MSRs in Intel® Xeon® Processor E5 Family (Contd.),4730,4,2-208
+Table,2-25,These processors have a CPUID Signature DisplayFamily_DisplayModel value of 06_3AH.,4731,4,2-209
+Table,2-24,Uncore PMU MSRs in Intel® Xeon® Processor E5 Family (Contd.),4731,4,2-209
+Table,2-25,Additional MSRs Supported by 3rd Generation Intel® Core™ Processors Based on Ivy Bridge,4732,4,2-210
+Table,2-25,Additional MSRs Supported by 3rd Generation Intel® Core™ Processors Based on Ivy Bridge,4733,4,2-211
+Table,2-25,Additional MSRs Supported by 3rd Generation Intel® Core™ Processors Based on Ivy Bridge,4734,4,2-212
+Table,2-26,lists model-specific registers (MSRs) that are specific to the Intel® Xeon® Processor E5 v2 Product,4735,4,2-213
+Table,2-26,MSRs Supported by the Intel® Xeon® Processor E5 v2 Product Family Based on Ivy Bridge-E,4736,4,2-214
+Table,2-26,MSRs Supported by the Intel® Xeon® Processor E5 v2 Product Family Based on Ivy Bridge-E,4737,4,2-215
+Table,2-26,MSRs Supported by the Intel® Xeon® Processor E5 v2 Product Family Based on Ivy Bridge-E,4738,4,2-216
+Table,2-26,MSRs Supported by the Intel® Xeon® Processor E5 v2 Product Family Based on Ivy Bridge-E,4739,4,2-217
+Table,2-26,MSRs Supported by the Intel® Xeon® Processor E5 v2 Product Family Based on Ivy Bridge-E,4740,4,2-218
+Table,2-26,MSRs Supported by the Intel® Xeon® Processor E5 v2 Product Family Based on Ivy Bridge-E,4741,4,2-219
+Table,2-27,Additional MSRs Supported by the Intel® Xeon® Processor E7 v2 Family with a CPUID Signature,4742,4,2-220
+Table,2-26,MSRs Supported by the Intel® Xeon® Processor E5 v2 Product Family Based on Ivy Bridge-E,4742,4,2-220
+Table,2-27,Additional MSRs Supported by the Intel® Xeon® Processor E7 v2 Family with a CPUID Signature,4743,4,2-221
+Table,2-28,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v2 and E7 v2 Families,4744,4,2-222
+Table,2-27,Additional MSRs Supported by the Intel® Xeon® Processor E7 v2 Family with a CPUID Signature,4744,4,2-222
+Table,2-28,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v2 and E7 v2 Families (Contd.),4745,4,2-223
+Table,2-28,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v2 and E7 v2 Families (Contd.),4746,4,2-224
+Table,2-28,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v2 and E7 v2 Families (Contd.),4747,4,2-225
+Table,2-29,Additional MSRs Supported by Processors Based on the Haswell and Haswell-E Microarchitectures,4748,4,2-226
+Table,2-29,Additional MSRs Supported by Processors Based on the Haswell and Haswell-E Microarchitectures,4749,4,2-227
+Table,2-29,Additional MSRs Supported by Processors Based on the Haswell and Haswell-E Microarchitectures,4750,4,2-228
+Table,2-29,Additional MSRs Supported by Processors Based on the Haswell and Haswell-E Microarchitectures,4751,4,2-229
+Table,2-29,Additional MSRs Supported by Processors Based on the Haswell and Haswell-E Microarchitectures,4752,4,2-230
+Table,2-30,lists model-specific registers (MSRs) that are specific to the 4th generation Intel® Core™ processor,4753,4,2-231
+Table,2-29,Additional MSRs Supported by Processors Based on the Haswell and Haswell-E Microarchitectures,4753,4,2-231
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4754,4,2-232
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4755,4,2-233
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4756,4,2-234
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4757,4,2-235
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4758,4,2-236
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4759,4,2-237
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4760,4,2-238
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4761,4,2-239
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4762,4,2-240
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4763,4,2-241
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4764,4,2-242
+Table,2-31,Additional Residency MSRs Supported by 4th Generation Intel® Core™ Processors with a,4765,4,2-243
+Table,2-30,MSRs Supported by 4th Generation Intel® Core™ Processors (Haswell Microarchitecture) (Contd.),4765,4,2-243
+Table,2-31,Additional Residency MSRs Supported by 4th Generation Intel® Core™ Processors with a,4766,4,2-244
+Table,2-32,Additional MSRs Supported by the Intel® Xeon® Processor E5 v3 Family,4767,4,2-245
+Table,2-32,Additional MSRs Supported by the Intel® Xeon® Processor E5 v3 Family,4768,4,2-246
+Table,2-32,Additional MSRs Supported by the Intel® Xeon® Processor E5 v3 Family,4769,4,2-247
+Table,2-32,Additional MSRs Supported by the Intel® Xeon® Processor E5 v3 Family,4770,4,2-248
+Table,2-32,Additional MSRs Supported by the Intel® Xeon® Processor E5 v3 Family,4771,4,2-249
+Table,2-32,Additional MSRs Supported by the Intel® Xeon® Processor E5 v3 Family,4772,4,2-250
+Table,2-32,Additional MSRs Supported by the Intel® Xeon® Processor E5 v3 Family,4773,4,2-251
+Table,2-32,Additional MSRs Supported by the Intel® Xeon® Processor E5 v3 Family,4774,4,2-252
+Table,2-32,Additional MSRs Supported by the Intel® Xeon® Processor E5 v3 Family,4775,4,2-253
+Table,2-32,Additional MSRs Supported by the Intel® Xeon® Processor E5 v3 Family,4776,4,2-254
+Table,2-33,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v3 Family,4777,4,2-255
+Table,2-33,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v3 Family (Contd.),4778,4,2-256
+Table,2-33,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v3 Family (Contd.),4779,4,2-257
+Table,2-33,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v3 Family (Contd.),4780,4,2-258
+Table,2-33,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v3 Family (Contd.),4781,4,2-259
+Table,2-33,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v3 Family (Contd.),4782,4,2-260
+Table,2-33,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v3 Family (Contd.),4783,4,2-261
+Table,2-33,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v3 Family (Contd.),4784,4,2-262
+Table,2-33,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v3 Family (Contd.),4785,4,2-263
+Table,2-29,", Table 2-30, Table 2-34, and Table 2-35. For an MSR listed in Table 2-35 that also appears in the model-",4786,4,2-264
+Table,2-34,lists MSRs that are common to processors based on the Broadwell microarchitectures (including CPUID,4786,4,2-264
+Table,2-33,Uncore PMU MSRs in the Intel® Xeon® Processor E5 v3 Family (Contd.),4786,4,2-264
+Table,2-34,Additional MSRs Common to Processors Based on Broadwell Microarchitectures,4787,4,2-265
+Table,2-35,lists MSRs that are specific to Intel Core M processors and 5th Generation Intel Core Processors.,4788,4,2-266
+Table,2-34,Additional MSRs Common to Processors Based on Broadwell Microarchitectures,4788,4,2-266
+Table,2-35,Additional MSRs Supported by Intel® Core™ M Processors and 5th Generation Intel® Core™ Processors,4789,4,2-267
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4790,4,2-268
+Table,2-35,Additional MSRs Supported by Intel® Core™ M Processors and 5th Generation Intel® Core™ Processors,4790,4,2-268
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4791,4,2-269
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4792,4,2-270
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4793,4,2-271
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4794,4,2-272
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4795,4,2-273
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4796,4,2-274
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4797,4,2-275
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4798,4,2-276
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4799,4,2-277
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4800,4,2-278
+Table,2-37,Additional MSRs Supported by Intel® Xeon® Processor D with a CPUID Signature,4801,4,2-279
+Table,2-36,Additional MSRs Common to the Intel® Xeon® Processor D and the Intel® Xeon® Processor E5 v4 Family,4801,4,2-279
+Table,2-37,Additional MSRs Supported by Intel® Xeon® Processor D with a CPUID Signature,4802,4,2-280
+Table,2-38,Additional MSRs Supported by Intel® Xeon® Processors with a CPUID Signature,4803,4,2-281
+Table,2-38,Additional MSRs Supported by Intel® Xeon® Processors with a CPUID Signature,4804,4,2-282
+Table,2-38,Additional MSRs Supported by Intel® Xeon® Processors with a CPUID Signature,4805,4,2-283
+Table,2-39,supersede prior generation tables.,4806,4,2-284
+Table,2-38,Additional MSRs Supported by Intel® Xeon® Processors with a CPUID Signature,4806,4,2-284
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4807,4,2-285
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4808,4,2-286
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4809,4,2-287
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4810,4,2-288
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4811,4,2-289
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4812,4,2-290
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4813,4,2-291
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4814,4,2-292
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4815,4,2-293
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4816,4,2-294
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4817,4,2-295
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4818,4,2-296
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4819,4,2-297
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4820,4,2-298
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4821,4,2-299
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4822,4,2-300
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4823,4,2-301
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4824,4,2-302
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4825,4,2-303
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4826,4,2-304
+Table,2-40,lists the MSRs of uncore PMU for Intel processors with a CPUID Signature DisplayFamily_DisplayModel,4827,4,2-305
+Table,2-39,"Additional MSRs Supported by 6th Generation, 7th Generation, 8th Generation, 9th Generation,",4827,4,2-305
+Table,2-40,"Uncore PMU MSRs Supported by 6th Generation, 7th Generation, and 8th Generation Intel® Core™",4828,4,2-306
+Table,2-41,lists additional MSRs for 7th generation and 8th generation Intel Core processors with a CPUID Signa-,4829,4,2-307
+Table,2-40,"Uncore PMU MSRs Supported by 6th Generation, 7th Generation, and 8th Generation Intel® Core™",4829,4,2-307
+Table,2-41,Additional MSRs Supported by the 7th Generation and 8th Generation Intel® Core™ Processors Based,4830,4,2-308
+Table,2-42,lists additional MSRs for 8th generation Intel Core i3 processors with a CPUID Signature,4831,4,2-309
+Table,2-41,Additional MSRs Supported by the 7th Generation and 8th Generation Intel® Core™ Processors Based,4831,4,2-309
+Table,2-42,Additional MSRs Supported by 8th Generation Intel® Core™ i3 Processors,4832,4,2-310
+Table,2-42,Additional MSRs Supported by 8th Generation Intel® Core™ i3 Processors,4833,4,2-311
+Table,2-42,Additional MSRs Supported by 8th Generation Intel® Core™ i3 Processors,4834,4,2-312
+Table,2-43,lists the MSRs of uncore PMU for Intel processors with a CPUID Signature DisplayFamily_DisplayModel,4835,4,2-313
+Table,2-42,Additional MSRs Supported by 8th Generation Intel® Core™ i3 Processors,4835,4,2-313
+Table,2-43,Uncore PMU MSRs Supported by Intel® Core™ Processors Based on Cannon Lake Microarchitecture,4836,4,2-314
+Table,2-44,lists additional MSRs for 10th generation Intel Core processors with a CPUID Signature,4837,4,2-315
+Table,2-43,Uncore PMU MSRs Supported by Intel® Core™ Processors Based on Cannon Lake Microarchitecture,4837,4,2-315
+Table,2-44,MSRs Supported by 10th Generation Intel® Core™ Processors Based on Ice Lake Microarchitecture,4838,4,2-316
+Table,2-44,MSRs Supported by 10th Generation Intel® Core™ Processors Based on Ice Lake Microarchitecture,4839,4,2-317
+Table,2-44,MSRs Supported by 10th Generation Intel® Core™ Processors Based on Ice Lake Microarchitecture,4840,4,2-318
+Table,2-45,lists additional MSRs for 11th generation Intel Core processors with a CPUID Signature,4841,4,2-319
+Table,2-44,MSRs Supported by 10th Generation Intel® Core™ Processors Based on Ice Lake Microarchitecture,4841,4,2-319
+Table,2-45,Additional MSRs Supported by the 11th Generation Intel® Core™ Processors Based on Tiger Lake,4842,4,2-320
+Table,2-45,Additional MSRs Supported by the 11th Generation Intel® Core™ Processors Based on Tiger Lake,4843,4,2-321
+Table,2-46,lists additional MSRs for 12th and 13th generation Intel Core processors with a CPUID Signature,4844,4,2-322
+Table,2-45,Additional MSRs Supported by the 11th Generation Intel® Core™ Processors Based on Tiger Lake,4844,4,2-322
+Table,2-46,Additional MSRs Supported by the 12th and 13th Generation Intel® Core™ Processors Supporting,4845,4,2-323
+Table,2-46,Additional MSRs Supported by the 12th and 13th Generation Intel® Core™ Processors Supporting,4846,4,2-324
+Table,2-46,Additional MSRs Supported by the 12th and 13th Generation Intel® Core™ Processors Supporting,4847,4,2-325
+Table,2-47,MSRs Supported by 12th and 13th Generation Intel® Core™ Processor P-core,4848,4,2-326
+Table,2-46,Additional MSRs Supported by the 12th and 13th Generation Intel® Core™ Processors Supporting,4848,4,2-326
+Table,2-47,MSRs Supported by 12th and 13th Generation Intel® Core™ Processor P-core,4849,4,2-327
+Table,2-49,lists the MSRs of uncore PMU for Intel processors with a CPUID Signature DisplayFamily_DisplayModel,4850,4,2-328
+Table,2-48,MSRs Supported by 12th and 13th Generation Intel® Core™ Processor E-core,4850,4,2-328
+Table,2-49,Uncore PMU MSRs Supported by 12th and 13th Generation Intel® Core™ Processors,4851,4,2-329
+Table,2-49,Uncore PMU MSRs Supported by 12th and 13th Generation Intel® Core™ Processors,4852,4,2-330
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4853,4,2-331
+Table,2-49,Uncore PMU MSRs Supported by 12th and 13th Generation Intel® Core™ Processors,4853,4,2-331
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4854,4,2-332
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4855,4,2-333
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4856,4,2-334
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4857,4,2-335
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4858,4,2-336
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4859,4,2-337
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4860,4,2-338
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4861,4,2-339
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4862,4,2-340
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4863,4,2-341
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4864,4,2-342
+Table,2-51,MSRs Supported by the 3rd Generation Intel® Xeon® Scalable Processor Family with a CPUID Signature,4865,4,2-343
+Table,2-50,MSRs Supported by the Intel® Xeon® Scalable Processor Family with a CPUID Signature,4865,4,2-343
+Table,2-51,MSRs Supported by the 3rd Generation Intel® Xeon® Scalable Processor Family with a CPUID Signature,4866,4,2-344
+Table,2-52,Additional MSRs Supported by the 4th Generation Intel® Xeon® Scalable Processor Family,4867,4,2-345
+Table,2-52,Additional MSRs Supported by the 4th Generation Intel® Xeon® Scalable Processor Family,4868,4,2-346
+Table,2-52,Additional MSRs Supported by the 4th Generation Intel® Xeon® Scalable Processor Family,4869,4,2-347
+Table,2-52,Additional MSRs Supported by the 4th Generation Intel® Xeon® Scalable Processor Family,4870,4,2-348
+Table,2-52,Additional MSRs Supported by the 4th Generation Intel® Xeon® Scalable Processor Family,4871,4,2-349
+Table,2-52,Additional MSRs Supported by the 4th Generation Intel® Xeon® Scalable Processor Family,4872,4,2-350
+Table,2-52,Additional MSRs Supported by the 4th Generation Intel® Xeon® Scalable Processor Family,4873,4,2-351
+Table,2-52,Additional MSRs Supported by the 4th Generation Intel® Xeon® Scalable Processor Family,4874,4,2-352
+Table,2-52,Additional MSRs Supported by the 4th Generation Intel® Xeon® Scalable Processor Family,4875,4,2-353
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4876,4,2-354
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4877,4,2-355
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4878,4,2-356
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4879,4,2-357
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4880,4,2-358
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4881,4,2-359
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4882,4,2-360
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4883,4,2-361
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4884,4,2-362
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4885,4,2-363
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4886,4,2-364
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4887,4,2-365
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4888,4,2-366
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4889,4,2-367
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4890,4,2-368
+Table,2-54,"lists model-specific registers that are supported by the Intel® Xeon Phi™ processor 7215, 7285, 7295",4891,4,2-369
+Table,2-53,Selected MSRs Supported by Intel® Xeon Phi™ Processors with a CPUID Signature,4891,4,2-369
+Table,2-55,lists MSRs (architectural and model-specific) that are defined across processor generations based on,4892,4,2-370
+Table,2-54,"Additional MSRs Supported by the Intel® Xeon Phi™ Processor 7215, 7285, 7295 Series",4892,4,2-370
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4893,4,2-371
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4894,4,2-372
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4895,4,2-373
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4896,4,2-374
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4897,4,2-375
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4898,4,2-376
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4899,4,2-377
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4900,4,2-378
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4901,4,2-379
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4902,4,2-380
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4903,4,2-381
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4904,4,2-382
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4905,4,2-383
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4906,4,2-384
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4907,4,2-385
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4908,4,2-386
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4909,4,2-387
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4910,4,2-388
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4911,4,2-389
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4912,4,2-390
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4913,4,2-391
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4914,4,2-392
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4915,4,2-393
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4916,4,2-394
+Table,2-55,MSRs in the Pentium® 4 and Intel® Xeon® Processors (Contd.),4917,4,2-395
+Table,2-56,MSRs Unique to 64-bit Intel® Xeon® Processor MP with,4918,4,2-396
+Table,2-57,MSRs Unique to Intel® Xeon® Processor 7100 Series,4918,4,2-396
+Table,2-58,"MSRs in Intel® Core™ Solo, Intel® Core™ Duo Processors, and Dual-Core Intel® Xeon® Processor LV",4919,4,2-397
+Table,2-57,MSRs Unique to Intel® Xeon® Processor 7100 Series (Contd.),4919,4,2-397
+Table,2-58,"MSRs in Intel® Core™ Solo, Intel® Core™ Duo Processors, and Dual-Core Intel® Xeon® Processor LV",4920,4,2-398
+Table,2-58,"MSRs in Intel® Core™ Solo, Intel® Core™ Duo Processors, and Dual-Core Intel® Xeon® Processor LV",4921,4,2-399
+Table,2-58,"MSRs in Intel® Core™ Solo, Intel® Core™ Duo Processors, and Dual-Core Intel® Xeon® Processor LV",4922,4,2-400
+Table,2-58,"MSRs in Intel® Core™ Solo, Intel® Core™ Duo Processors, and Dual-Core Intel® Xeon® Processor LV",4923,4,2-401
+Table,2-58,"MSRs in Intel® Core™ Solo, Intel® Core™ Duo Processors, and Dual-Core Intel® Xeon® Processor LV",4924,4,2-402
+Table,2-58,"MSRs in Intel® Core™ Solo, Intel® Core™ Duo Processors, and Dual-Core Intel® Xeon® Processor LV",4925,4,2-403
+Table,2-58,"MSRs in Intel® Core™ Solo, Intel® Core™ Duo Processors, and Dual-Core Intel® Xeon® Processor LV",4926,4,2-404
+Table,2-58,"MSRs in Intel® Core™ Solo, Intel® Core™ Duo Processors, and Dual-Core Intel® Xeon® Processor LV",4927,4,2-405
+Table,2-59,MSRs in Pentium M Processors,4928,4,2-406
+Table,2-58,"MSRs in Intel® Core™ Solo, Intel® Core™ Duo Processors, and Dual-Core Intel® Xeon® Processor LV",4928,4,2-406
+Table,2-59,MSRs in Pentium M Processors (Contd.),4929,4,2-407
+Table,2-59,MSRs in Pentium M Processors (Contd.),4930,4,2-408
+Table,2-59,MSRs in Pentium M Processors (Contd.),4931,4,2-409
+Table,2-59,MSRs in Pentium M Processors (Contd.),4932,4,2-410
+Table,2-59,MSRs in Pentium M Processors (Contd.),4933,4,2-411
+Table,2-59,MSRs in Pentium M Processors (Contd.),4934,4,2-412
+Table,2-60,MSRs in the P6 Family Processors,4935,4,2-413
+Table,2-59,MSRs in Pentium M Processors (Contd.),4935,4,2-413
+Table,2-60,MSRs in the P6 Family Processors (Contd.),4936,4,2-414
+Table,2-60,MSRs in the P6 Family Processors (Contd.),4937,4,2-415
+Table,2-60,MSRs in the P6 Family Processors (Contd.),4938,4,2-416
+Table,2-60,MSRs in the P6 Family Processors (Contd.),4939,4,2-417
+Table,2-60,MSRs in the P6 Family Processors (Contd.),4940,4,2-418
+Table,2-60,MSRs in the P6 Family Processors (Contd.),4941,4,2-419
+Table,2-60,MSRs in the P6 Family Processors (Contd.),4942,4,2-420
+Table,2-60,MSRs in the P6 Family Processors (Contd.),4943,4,2-421
+Table,2-60,MSRs in the P6 Family Processors (Contd.),4944,4,2-422
+Table,2-61,MSRs in the Pentium Processor,4945,4,2-423

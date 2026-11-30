@@ -1,0 +1,82 @@
+volume,chapter,title,pdf_start,pdf_end,pages,sections,tables,instructions,msrs
+1,Chapter 1,About This Manual,27,36,10,12,0,0,0
+1,Chapter 2,Intel® 64 and IA-32 Architectures,37,64,28,45,11,0,0
+1,Chapter 3,Basic Execution Environment,65,88,24,40,6,0,0
+1,Chapter 4,Data Types,89,112,24,43,14,0,0
+1,Chapter 5,Instruction Set Summary,113,154,42,109,8,0,0
+1,Chapter 6,"Procedure Calls, Interrupts, and Exceptions",155,178,24,32,2,0,0
+1,Chapter 7,Programming With General-Purpose Instructions,179,204,26,64,5,0,0
+1,Chapter 8,Programming with the x87 FPU,205,238,34,56,15,0,0
+1,Chapter 9,Programming with Intel® MMX™ Technology,239,250,12,30,4,0,0
+1,Chapter 10,Programming with Intel® Streaming SIMD Extensions (Intel® SSE),251,268,18,35,4,0,0
+1,Chapter 11,Programming with Intel® Streaming SIMD Extensions 2 (Intel® SSE2),269,294,26,56,5,0,0
+1,Chapter 12,"Programming with Intel® SSE3, SSSE3, Intel® SSE4, and Intel® AES-NI",295,318,24,64,15,0,0
+1,Chapter 13,Managing State Using the XSAVE Feature Set,319,346,28,35,2,0,0
+1,Chapter 14,"Programming with Intel® AVX, FMA, and Intel® AVX2",347,382,36,28,34,0,0
+1,Chapter 15,Programming with Intel® AVX-512,383,398,16,26,7,0,0
+1,Chapter 16,Programming with Intel® Transactional Synchronization Extensions,399,406,8,24,1,0,0
+1,Chapter 17,Control-flow Enforcement Technology (CET),407,420,14,28,1,0,0
+1,Chapter 18,Programming with Intel® Advanced Matrix Extensions,421,428,8,9,0,0,0
+1,Chapter 19,Input/Output,429,434,6,10,1,0,0
+1,Chapter 20,Processor Identification and Feature Determination,435,436,2,4,0,0,0
+1,Appendix A,EFLAGS Cross-Reference,437,440,4,2,0,0,0
+1,Appendix B,EFLAGS Condition Codes,441,442,2,2,0,0,0
+1,Appendix C,Floating-Point Exceptions Summary,443,450,8,8,0,0,0
+1,Appendix D,Guidelines for Writing SIMD Floating-Point Exception Handlers,451,474,24,11,0,0,0
+1,Appendix E,Intel® Memory Protection Extensions,475,486,12,23,0,0,0
+2,Chapter 1,About This Manual,515,524,10,12,0,0,0
+2,Chapter 2,Instruction Format,525,596,72,88,74,0,0
+2,Chapter 3,"Instruction Set Reference, A-L",597,1220,624,303,106,229,0
+2,Chapter 4,"Instruction Set Reference, M-U",1221,1962,742,256,24,238,0
+2,Chapter 5,"Instruction Set Reference, V",1963,2682,720,259,43,247,0
+2,Chapter 6,"Instruction Set Reference, W-Z",2683,2752,70,31,0,29,0
+2,Chapter 7,Safer Mode Extensions Reference,2753,2794,42,23,13,8,0
+2,Chapter 8,Instruction Set Reference Unique to Intel® Xeon Phi™ Processors,2795,2834,40,20,10,19,0
+2,Appendix A,Opcode Map,2835,2864,30,27,0,0,0
+2,Appendix B,Instruction Formats and Encodings,2865,2978,114,38,0,0,0
+2,Appendix C,Intel® C/C++ Compiler Intrinsics and Functional Equivalents,2979,2994,16,3,0,0,0
+3,Chapter 1,About This Manual,3047,3056,10,12,0,0,0
+3,Chapter 2,System Architecture Overview,3057,3084,28,39,6,0,0
+3,Chapter 3,Protected-Mode Memory Management,3085,3100,16,20,2,0,0
+3,Chapter 4,Paging,3101,3156,56,48,31,0,0
+3,Chapter 5,Protection,3157,3190,34,46,10,0,0
+3,Chapter 6,Interrupt and Exception Handling,3191,3248,58,58,14,0,0
+3,Chapter 7,User Interrupts,3249,3256,8,14,1,0,0
+3,Chapter 8,Task Management,3257,3276,20,20,3,0,0
+3,Chapter 9,Multiple-Processor Management,3277,3334,58,90,6,0,0
+3,Chapter 10,Processor Management and Initialization,3335,3384,50,59,28,0,0
+3,Chapter 11,Advanced Programmable Interrupt Controller (APIC),3385,3436,52,77,18,0,0
+3,Chapter 12,Memory Cache Control,3437,3472,36,49,17,0,0
+3,Chapter 13,Intel® MMX™ Technology System Programming,3473,3478,6,9,4,0,0
+3,Chapter 14,System Programming for Instruction Set Extensions and Processor Extended States,3479,3490,12,23,3,0,0
+3,Chapter 15,Power and Thermal Management,3491,3546,56,79,15,0,0
+3,Chapter 16,Machine-Check Architecture,3547,3582,36,53,24,0,0
+3,Chapter 17,Interpreting Machine Check Error Codes,3583,3632,50,61,72,0,0
+3,Chapter 18,"Debug, Branch Profile, TSC, and Intel® Resource Director Technology (Intel® RDT) Features",3633,3700,68,106,24,0,0
+3,Chapter 19,Last Branch Records,3701,3708,8,31,4,0,0
+3,Chapter 20,Performance Monitoring,3709,3864,156,142,136,0,0
+3,Chapter 21,8086 Emulation,3865,3884,20,31,3,0,0
+3,Chapter 22,Mixing 16-Bit and 32-Bit Code,3885,3892,8,12,1,0,0
+3,Chapter 23,Architecture Compatibility,3893,3932,40,130,14,0,0
+3,Chapter 24,Introduction to Virtual Machine Extensions,3933,3936,4,9,0,0,0
+3,Chapter 25,Virtual Machine Control Structures,3937,3970,34,55,29,0,0
+3,Chapter 26,VMX Non-Root Operation,3971,3994,24,29,2,0,0
+3,Chapter 27,VM Entries,3995,4022,28,46,1,0,0
+3,Chapter 28,VM Exits,4023,4056,34,25,24,0,0
+3,Chapter 29,VMX Support for Address Translation,4057,4082,26,26,6,0,0
+3,Chapter 30,APIC Virtualization and Virtual Interrupts,4083,4100,18,28,1,0,0
+3,Chapter 31,VMX Instruction Reference,4101,4132,32,18,1,13,0
+3,Chapter 32,System Management Mode,4133,4162,30,66,14,0,0
+3,Chapter 33,Intel® Processor Trace,4163,4246,84,138,78,0,0
+3,Chapter 34,Introduction to Intel® Software Guard Extensions,4247,4254,8,15,10,0,0
+3,Chapter 35,Enclave Access Control and Data Structures,4255,4274,20,47,37,0,0
+3,Chapter 36,Enclave Operation,4275,4290,16,48,2,0,0
+3,Chapter 37,Enclave Exiting Events,4291,4298,8,9,2,0,0
+3,Chapter 38,Intel® SGX Instruction References,4299,4454,156,45,86,32,0
+3,Chapter 39,Intel® SGX Interactions with IA32 and Intel® 64 Architecture,4455,4470,16,63,3,0,0
+3,Chapter 40,Enclave Code Debug and Profiling,4471,4480,10,37,0,0,0
+3,Appendix A,VMX Capability Reporting Facility,4481,4490,10,18,0,0,0
+3,Appendix B,Field Encoding in VMCS,4491,4502,12,20,0,0,0
+3,Appendix C,VMX Basic Exit Reasons,4503,4506,4,1,0,0,0
+4,Chapter 1,About This Manual,4515,4522,8,12,0,0,0
+4,Chapter 2,Model-Specific Registers (MSRs),4523,5066,544,49,473,0,4090

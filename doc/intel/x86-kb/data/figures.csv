@@ -1,0 +1,610 @@
+kind,number,caption,pdf_page,vol,printed
+Figure,1-1,Bit and Byte Order,32,1,1-6
+Figure,1-2,"Syntax for CPUID, CR, and MSR Data Presentation",34,1,1-8
+Figure,2-1,shows a conceptual view of the P6 processor microarchitecture pipeline with the Advanced Transfer,43,1,2-7
+Figure,2-2,is an overview of the Intel NetBurst microarchitecture. This microarchitecture pipeline is made up of,45,1,2-9
+Figure,2-3,The Intel® Core™ Microarchitecture Pipeline Functionality,47,1,2-11
+Figure,2-5,shows a comparison of a processor that supports Intel HT Technology (implemented with two logical,52,1,2-16
+Figure,2-4,"SIMD Extensions, Register Layouts, and Data Types",52,1,2-16
+Figure,2-5,Comparison of an IA-32 Processor Supporting Intel® Hyper-Threading Technology,53,1,2-17
+Figure,2-6,Intel 64 and IA-32 Processors that Support Dual-Core,54,1,2-18
+Figure,2-7,Intel® 64 Processors that Support Quad-Core,55,1,2-19
+Figure,2-8,Intel® Core™ i7 Processor,55,1,2-19
+Figure,3-1,IA-32 Basic Execution Environment for Non-64-bit Modes,67,1,3-3
+Figure,3-2,64-Bit Mode Execution Environment,70,1,3-6
+Figure,3-3,Three Memory Management Models,72,1,3-8
+Figure,3-4,General System and Application Programming Registers,75,1,3-11
+Figure,3-5,Alternate General-Purpose Register Names,76,1,3-12
+Figure,3-6,"). These overlapping segments then comprise the linear address space for the program. Typically, two",77,1,3-13
+Figure,3-7,"). At any time, a program can thus access up to six segments in the linear address space. To access a",77,1,3-13
+Figure,3-6,Use of Segment Registers for Flat Memory Model,78,1,3-14
+Figure,3-7,Use of Segment Registers in Segmented Memory Model,78,1,3-14
+Figure,3-8,EFLAGS Register,80,1,3-16
+Figure,3-9,). Segment selectors specify the segment containing the operand. Offsets specify the linear or effective,85,1,3-21
+Figure,3-10,Memory Operand Address in 64-Bit Mode,85,1,3-21
+Figure,3-11,Offset (or Effective Address) Computation,87,1,3-23
+Figure,4-2,shows the byte order of each of the fundamental data types when referenced as operands in memory.,89,1,4-1
+Figure,4-1,Fundamental Data Types,89,1,4-1
+Figure,4-2,"Bytes, Words, Doublewords, Quadwords, and Double Quadwords in Memory",90,1,4-2
+Figure,4-3,Numeric Data Types,91,1,4-3
+Figure,4-3,). The data formats for these data types correspond directly to formats specified in the IEEE Standard,92,1,4-4
+Figure,4-4,Pointer Data Types,94,1,4-6
+Figure,4-5,Pointers in 64-Bit Mode,95,1,4-7
+Figure,4-6,Bit Field Data Type,95,1,4-7
+Figure,4-7,64-Bit Packed SIMD Data Types,96,1,4-8
+Figure,4-8,128-Bit Packed SIMD Data Types,97,1,4-9
+Figure,4-9,BCD Data Types,98,1,4-10
+Figure,4-10,Binary Real Number System,100,1,4-12
+Figure,4-11,Binary Floating-Point Format,100,1,4-12
+Figure,4-12,shows how the encodings for these numbers and non-numbers fit into the real number continuum. The,101,1,4-13
+Figure,4-12,Real Numbers and NaNs,102,1,4-14
+Figure,6-1,Stack Structure,156,1,6-2
+Figure,6-2,Stack on Near and Far Calls,160,1,6-6
+Figure,6-3,Shadow Stack on Near and Far Calls,160,1,6-6
+Figure,6-4,Protection Rings,162,1,6-8
+Figure,6-5,Stack Switch on a Call to a Different Privilege Level,163,1,6-9
+Figure,6-6,Shadow Stack Switch on a Call to a Different Privilege Level,164,1,6-10
+Figure,6-7,):,168,1,6-14
+Figure,6-7,Stack Usage on Transfers to Interrupt and Exception Handling Routines,169,1,6-15
+Figure,6-8,Shadow Stack Usage on Transfers to Interrupt and Exception Handling Routines,170,1,6-16
+Figure,6-9,).,175,1,6-21
+Figure,6-10,Stack Frame After Entering the MAIN Procedure,176,1,6-22
+Figure,6-11,Stack Frame After Entering Procedure A,176,1,6-22
+Figure,6-13,). The first doubleword holds a copy of the last value in procedure B’s EBP register. This is used by the,177,1,6-23
+Figure,6-12,Stack Frame After Entering Procedure B,177,1,6-23
+Figure,6-13,Stack Frame After Entering Procedure C,178,1,6-24
+Figure,7-1,Operation of the PUSH Instruction,183,1,7-5
+Figure,7-2,Operation of the PUSHA Instruction,184,1,7-6
+Figure,7-3,Operation of the POP Instruction,184,1,7-6
+Figure,7-4,Operation of the POPA Instruction,185,1,7-7
+Figure,7-5,Sign Extension,185,1,7-7
+Figure,7-6,SHL/SAL Instruction Operation,189,1,7-11
+Figure,7-7,SHR Instruction Operation,189,1,7-11
+Figure,7-8,SAR Instruction Operation,190,1,7-12
+Figure,7-9,SHLD and SHRD Instruction Operations,190,1,7-12
+Figure,7-10,"). Unlike a shift, no bits are lost during a rotation. The rotate count can range from 0 to 31.",191,1,7-13
+Figure,7-11,"Flags Affected by the PUSHF, POPF, PUSHFD, and POPFD Instructions",199,1,7-21
+Figure,8-1,x87 FPU Execution Environment,206,1,8-2
+Figure,8-2,x87 FPU Data Register Stack,206,1,8-2
+Figure,8-3,shows an example of how the stack structure of the x87 FPU registers and instructions are typically used,207,1,8-3
+Figure,8-4,x87 FPU Status Word,208,1,8-4
+Figure,8-5,Moving the Condition Codes to the EFLAGS Register,210,1,8-6
+Figure,8-6,x87 FPU Control Word,211,1,8-7
+Figure,8-7,x87 FPU Tag Word,212,1,8-8
+Figure,8-8,shows the encoding of these two bytes. Since the upper 5 bits of the first opcode byte are the same for,214,1,8-10
+Figure,8-8,Contents of x87 FPU Opcode Registers,215,1,8-11
+Figure,8-9,"Protected Mode x87 FPU State Image in Memory, 32-Bit Format",215,1,8-11
+Figure,8-10,"Real Mode x87 FPU State Image in Memory, 32-Bit Format",216,1,8-12
+Figure,8-11,"Protected Mode x87 FPU State Image in Memory, 16-Bit Format",216,1,8-12
+Figure,8-12,"Real Mode x87 FPU State Image in Memory, 16-Bit Format",216,1,8-12
+Figure,8-13,x87 FPU Data Type Formats,217,1,8-13
+Figure,9-1,"shows the execution environment for MMX technology. All MMX instructions operate on MMX registers,",239,1,9-1
+Figure,9-1,MMX Technology Execution Environment,240,1,9-2
+Figure,9-2,MMX Register Set,241,1,9-3
+Figure,9-3,Data Types Introduced with the MMX Technology,241,1,9-3
+Figure,9-4,", one MMX instruction operates on 8 bytes simultaneously.",242,1,9-4
+Figure,10-1,shows the execution environment for Intel SSE. All Intel SSE instructions operate on the XMM regis-,252,1,10-2
+Figure,10-2,XMM Registers,253,1,10-3
+Figure,10-3,MXCSR Control/Status Register,254,1,10-4
+Figure,4-2,shows the byte order of 128-bit (double quadword) data types in memory.,256,1,10-6
+Figure,10-4,128-Bit Packed Single Precision Floating-Point Data Type,256,1,10-6
+Figure,10-5,Packed Single Precision Floating-Point Operation,257,1,10-7
+Figure,10-6,Scalar Single Precision Floating-Point Operation,257,1,10-7
+Figure,10-7,"SHUFPS Instruction, Packed Shuffle Operation",260,1,10-10
+Figure,10-8,"UNPCKHPS Instruction, High Unpack and Interleave Operation",260,1,10-10
+Figure,10-9,"UNPCKLPS Instruction, Low Unpack and Interleave Operation",260,1,10-10
+Figure,11-1,shows the programming environment for Intel SSE2. No new registers or other instruction execution,270,1,11-2
+Figure,4-2,shows the byte order of 128-bit (double quadword) and 64-bit (quadword) data types in memory.,272,1,11-4
+Figure,11-2,Data Types Introduced with Intel® SSE2,272,1,11-4
+Figure,11-3,Packed Double Precision Floating-Point Operations,273,1,11-5
+Figure,11-4,Scalar Double Precision Floating-Point Operations,273,1,11-5
+Figure,11-5,"SHUFPD Instruction, Packed Shuffle Operation",276,1,11-8
+Figure,11-6,"UNPCKHPD Instruction, High Unpack, and Interleave Operation",276,1,11-8
+Figure,11-7,"UNPCKLPD Instruction, Low Unpack, and Interleave Operation",276,1,11-8
+Figure,11-8,Intel® SSE and SSE2 Conversion Instructions,277,1,11-9
+Figure,11-9,Example Masked Response for Packed Operations,285,1,11-17
+Figure,3-1,and Figure 3-2. These extensions do not introduce new data types. XMM registers are used to operate,295,1,12-1
+Figure,12-1,illustrates the asymmetric processing of the Intel SSE3 instruction ADDSUBPD. Figure 12-2 illustrates,296,1,12-2
+Figure,12-2,Horizontal Data Movement in HADDPD,296,1,12-2
+Figure,12-3,Horizontal Data Movement in PHADDD,301,1,12-7
+Figure,12-4,MPSADBW Operation,310,1,12-16
+Figure,12-5,AES State Flow,313,1,12-19
+Figure,14-1,256-Bit Wide SIMD Register,348,1,14-2
+Figure,14-2,General Procedural Flow of Application Detection of Intel® AVX,361,1,14-15
+Figure,14-3,General Procedural Flow of Application Detection of Float-16,366,1,14-20
+Figure,15-1,512-Bit Wide Vectors and SIMD Register Set,384,1,15-2
+Figure,15-2,Procedural Flow for Application Detection of AVX-512 Foundation Instructions,386,1,15-4
+Figure,15-3,Procedural Flow for Application Detection of 512-bit Instructions,387,1,15-5
+Figure,15-4,Procedural Flow for Application Detection of 512-bit Instruction Groups,388,1,15-6
+Figure,15-5,Procedural Flow for Detection of Intel® AVX-512 Instructions Operating at Vector Lengths < 512,389,1,15-7
+Figure,17-1,Supervisor Shadow Stack with a Supervisor Shadow Stack Token,410,1,17-4
+Figure,17-2,RSTORSSP to Switch to New Shadow Stack,412,1,17-6
+Figure,17-3,SAVEPREVSSP to Save a Restore Point,412,1,17-6
+Figure,17-4,Priority of Control Protection Exception on Missing ENDBRANCH,414,1,17-8
+Figure,18-1,Intel® AMX Architecture,421,1,18-1
+Figure,18-1,shows a conceptual diagram of the Intel AMX architecture. An Intel architecture host drives the algo-,422,1,18-2
+Figure,18-2,The TMUL Unit,423,1,18-3
+Figure,18-3,shows an example of the inner loop of an algorithm of using the TMUL architecture to compute a matrix,424,1,18-4
+Figure,19-1,Memory-Mapped I/O,430,1,19-2
+Figure,19-2,) for the currently running task or program. The address of the first byte of the I/O permission bit map,432,1,19-4
+Figure,1-1,Bit and Byte Order,519,2A,1-5
+Figure,1-2,"Syntax for CPUID, CR, and MSR Data Presentation",522,2A,1-8
+Figure,2-1,Intel 64 and IA-32 Architectures Instruction Format,525,2A,2-1
+Figure,2-2,Table Interpretation of ModR/M Byte (C8H),528,2A,2-4
+Figure,2-3,Prefix Ordering in 64-bit Mode,532,2A,2-8
+Figure,2-4,Memory Addressing Without an SIB Byte; REX.X Not Used,533,2A,2-9
+Figure,2-5,Register-Register Addressing (No Memory Operand); REX.X Not Used,533,2A,2-9
+Figure,2-6,Memory Addressing With a SIB Byte,534,2A,2-10
+Figure,2-7,Register Operand Coded in Opcode Byte; REX.X & REX.R Not Used,534,2A,2-10
+Figure,2-8,shows the Intel 64 instruction encoding format with VEX prefix support. Legacy instruction without a,537,2A,2-13
+Figure,2-9,VEX bit fields,539,2A,2-15
+Figure,2-10,Intel® AVX-512 Instruction Format and the EVEX Prefix,561,2A,2-37
+Figure,2-11,Bit Field Layout of the EVEX Prefix1,561,2A,2-37
+Figure,3-1,"Bit Offset for BIT[RAX, 21]",607,2A,3-11
+Figure,3-2,).,608,2A,3-12
+Figure,3-3,ADDSUBPD—Packed Double Precision Floating-Point Add/Subtract,641,2A,3-45
+Figure,3-4,ADDSUBPS—Packed Single Precision Floating-Point Add/Subtract,643,2A,3-47
+Figure,3-5,Memory Layout of BNDMOV to/from Memory,713,2A,3-117
+Figure,3-6,Version Information Returned by CPUID in EAX,836,2A,3-240
+Figure,3-7,Feature Information Returned in the ECX Register,838,2A,3-242
+Figure,3-8,Feature Information Returned in the EDX Register,840,2A,3-244
+Figure,3-9,describes the algorithm used for detection of the brand string. Processor brand identification software,849,2A,3-253
+Figure,3-9,Determination of Support for the Processor Brand String,850,2A,3-254
+Figure,3-10,provides an algorithm which software can use to extract the Processor Base frequency from the,851,2A,3-255
+Figure,3-11,CVTDQ2PD (VEX.256 encoded version),862,2A,3-266
+Figure,3-12,VCVTPD2DQ (VEX.256 encoded version),869,2A,3-273
+Figure,3-13,VCVTPD2PS (VEX.256 encoded version),874,2A,3-278
+Figure,3-14,CVTPS2PD (VEX.256 encoded version),883,2A,3-287
+Figure,3-15,VCVTTPD2DQ (VEX.256 encoded version),899,2A,3-303
+Figure,3-16,64-Byte Data Written to Enqueue Registers,946,2A,3-350
+Figure,3-17,HADDPD—Packed Double Precision Floating-Point Horizontal Add,1078,2A,3-482
+Figure,3-18,VHADDPD Operation,1079,2A,3-483
+Figure,3-20,VHADDPS Operation,1082,2A,3-486
+Figure,3-19,HADDPS—Packed Single Precision Floating-Point Horizontal Add,1082,2A,3-486
+Figure,3-21,HSUBPD—Packed Double Precision Floating-Point Horizontal Subtract,1087,2A,3-491
+Figure,3-22,VHSUBPD operation,1088,2A,3-492
+Figure,3-24,VHSUBPS Operation,1091,2A,3-495
+Figure,3-23,HSUBPS—Packed Single Precision Floating-Point Horizontal Subtract,1091,2A,3-495
+Figure,3-25,INVPCID Descriptor,1131,2A,3-535
+Figure,4-1,Operation of PCMPSTRx and PCMPESTRx,1226,2B,4-6
+Figure,4-2,VMOVDDUP Operation,1279,2B,4-59
+Figure,4-3,MOVSHDUP Operation,1337,2B,4-117
+Figure,4-4,"The source operand is an XMM, YMM or ZMM register or 128, 256 or 512-bit memory location and the",1340,2B,4-120
+Figure,4-5,256-bit VMPSADBW Operation,1359,2B,4-139
+Figure,4-6,Operation of the PACKSSDW Instruction Using 64-Bit Operands,1409,2B,4-189
+Figure,4-7,256-bit VPALIGN Instruction Operation,1442,2B,4-222
+Figure,4-8,PDEP Example,1497,2B,4-277
+Figure,4-9,PEXT Example,1499,2B,4-279
+Figure,4-10,256-bit VPHADDD Instruction Operation,1508,2B,4-288
+Figure,4-11,PMADDWD Execution Model Using 64-bit Operands,1529,2B,4-309
+Figure,4-12,PMULHUW and PMULHW Instruction Operation Using 64-bit Operands,1594,2B,4-374
+Figure,4-13,PMULLU Instruction Operation Using 64-bit Operands,1606,2B,4-386
+Figure,4-14,PSADBW Instruction Operation Using 64-bit Operands,1633,2B,4-413
+Figure,4-15,PSHUFB with 64-Bit Operands,1638,2B,4-418
+Figure,4-16,256-bit VPSHUFD Instruction Operation,1641,2B,4-421
+Figure,4-17,"PSLLW, PSLLD, and PSLLQ Instruction Operation Using 64-bit Operand",1659,2B,4-439
+Figure,4-18,PSRAW and PSRAD Instruction Operation Using a 64-bit Operand,1671,2B,4-451
+Figure,4-19,"PSRLW, PSRLD, and PSRLQ Instruction Operation Using 64-bit Operand",1683,2B,4-463
+Figure,9-4,"in the Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1, for an illustration of a",1694,2B,4-474
+Figure,4-21,256-bit VPUNPCKHDQ Instruction Operation,1718,2B,4-498
+Figure,4-20,PUNPCKHBW Instruction Operation Using 64-bit Operands,1718,2B,4-498
+Figure,4-23,256-bit VPUNPCKLDQ Instruction Operation,1728,2B,4-508
+Figure,4-22,PUNPCKLBW Instruction Operation Using 64-bit Operands,1728,2B,4-508
+Figure,4-24,"Bit 3 of the immediate byte controls processor behavior for a precision exception, bit 2 selects the",1792,2B,4-572
+Figure,4-24,Bit Control Fields of Immediate Byte for ROUNDxx Instruction,1793,2B,4-573
+Figure,4-24,"Bit 3 of the immediate byte controls processor behavior for a precision exception, bit 2 selects the",1795,2B,4-575
+Figure,4-24,"Bit 3 of the immediate byte controls processor behavior for a precision exception, bit 2 selects the",1797,2B,4-577
+Figure,4-24,"Bit 3 of the immediate byte controls processor behavior for a precision exception, bit 2 selects the",1799,2B,4-579
+Figure,7-7,"in the Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1).",1813,2B,4-593
+Figure,4-25,256-bit VSHUFPD Operation of Four Pairs of Double Precision Floating-Point Values,1855,2B,4-635
+Figure,4-26,256-bit VSHUFPS Operation of Selection from Input Quadruplet and Pair-wise Interleaved Result,1860,2B,4-640
+Figure,4-27,VUNPCKHPS Operation,1951,2B,4-731
+Figure,4-28,VUNPCKLPS Operation,1959,2B,4-739
+Figure,5-1,VBROADCASTSS Operation (VEX.256 encoded version),1977,2C,5-15
+Figure,5-2,VBROADCASTSS Operation (VEX.128-bit version),1977,2C,5-15
+Figure,5-3,VBROADCASTSD Operation (VEX.256-bit version),1977,2C,5-15
+Figure,5-4,VBROADCASTF128 Operation (VEX.256-bit version),1977,2C,5-15
+Figure,5-5,VBROADCASTF64X4 Operation (512-bit version with writemask all 1s),1978,2C,5-16
+Figure,5-6,VCVTPH2PS (128-bit Version),2012,2C,5-50
+Figure,5-7,VCVTPS2PH (128-bit Version),2025,2C,5-63
+Figure,5-8,64-bit Super Block of SAD Operation in VDBPSADBW,2107,2C,5-145
+Figure,5-9,VFIXUPIMMPD Immediate Control Description,2144,2C,5-182
+Figure,5-10,VFIXUPIMMPS Immediate Control Description,2148,2C,5-186
+Figure,5-11,VFIXUPIMMSD Immediate Control Description,2152,2C,5-190
+Figure,5-12,VFIXUPIMMSS Immediate Control Description,2155,2C,5-193
+Figure,5-13,Imm8 Byte Specifier of Special Case Floating-Point Values for VFPCLASSPD/SD/PS/SS,2287,2C,5-325
+Figure,5-14,illustrates the VGETEXPPS functionality on input values with normalized representation.,2321,2C,5-359
+Figure,5-15,Imm8 Controls for VGETMANTPD/SD/PS/SS,2330,2C,5-368
+Figure,5-16,VPBROADCASTD Operation (VEX.256 encoded version),2386,2C,5-424
+Figure,5-17,VPBROADCASTD Operation (128-bit version),2386,2C,5-424
+Figure,5-18,VPBROADCASTQ Operation (256-bit version),2386,2C,5-424
+Figure,5-19,VBROADCASTI128 Operation (256-bit version),2387,2C,5-425
+Figure,5-20,VBROADCASTI256 Operation (512-bit version),2387,2C,5-425
+Figure,5-21,VPERM2F128 Operation,2425,2C,5-463
+Figure,5-22,VPERM2I128 Operation,2427,2C,5-465
+Figure,5-23,VPERMILPD Operation,2443,2C,5-481
+Figure,5-24,VPERMILPD Shuffle Control,2443,2C,5-481
+Figure,5-25,VPERMILPS Operation,2448,2C,5-486
+Figure,5-26,VPERMILPS Shuffle Control,2448,2C,5-486
+Figure,5-27,Imm8 Controls for VRANGEPD/SD/PS/SS,2583,2C,5-621
+Figure,5-28,Imm8 Controls for VREDUCEPD/SD/PS/SS,2607,2C,5-645
+Figure,5-29,Imm8 Controls for VRNDSCALEPD/SD/PS/SS,2622,2C,5-660
+Figure,8-1,Register Source-Block Dot Product of Two Signed Word Operands With Doubleword Accumulation1,2812,2D,8-18
+Figure,1-1,Bit and Byte Order,3053,3A,1-7
+Figure,1-2,"Syntax for CPUID, CR, and MSR Data Presentation",3055,3A,1-9
+Figure,2-1,provides a summary of system registers and data structures that applies to 32-bit modes. System regis-,3057,3A,2-1
+Figure,2-1,IA-32 System-Level Registers and Data Structures,3058,3A,2-2
+Figure,2-2,System-Level Registers and Data Structures in IA-32e Mode and 4-Level Paging,3059,3A,2-3
+Figure,2-3,shows how the processor moves between operating modes.,3064,3A,2-8
+Figure,2-4,IA32_EFER MSR Layout,3065,3A,2-9
+Figure,2-5,System Flags in the EFLAGS Register,3066,3A,2-10
+Figure,2-6,Memory Management Registers,3068,3A,2-12
+Figure,2-7,"See Section 4.5, “4-Level Paging and 5-Level Paging.”",3070,3A,2-14
+Figure,2-8,XCR0,3077,3A,2-21
+Figure,2-9,Format of Protection-Key Rights Registers,3078,3A,2-22
+Figure,2-10,WBINVD Invalidation of Shared and Non-Shared Cache Hierarchy,3082,3A,2-26
+Figure,3-1,Segmentation and Paging,3086,3A,3-2
+Figure,3-2,Flat Model,3087,3A,3-3
+Figure,3-3,Protected Flat Model,3088,3A,3-4
+Figure,3-1,). These linear-address-space pages are then mapped to pages in the physical address space. The,3089,3A,3-5
+Figure,3-4,Multi-Segment Model,3089,3A,3-5
+Figure,3-5,Logical Address to Linear Address Translation,3091,3A,3-7
+Figure,3-6,Segment Selector,3091,3A,3-7
+Figure,3-7,Segment Registers,3092,3A,3-8
+Figure,3-8,Segment Descriptor,3094,3A,3-10
+Figure,3-9,shows the format of a segment descriptor when the segment-present flag is clear. When,3095,3A,3-11
+Figure,3-10,Global and Local Descriptor Tables,3099,3A,3-15
+Figure,3-11,Pseudo-Descriptor Formats,3100,3A,3-16
+Figure,4-1,Enabling and Changing Paging Modes,3104,3A,4-4
+Figure,4-2,Linear-Address Translation to a 4-KByte Page using 32-Bit Paging,3110,3A,4-10
+Figure,4-4,gives a summary of the formats of CR3 and the paging-structure entries with 32-bit paging. For the,3111,3A,4-11
+Figure,4-3,Linear-Address Translation to a 4-MByte Page using 32-Bit Paging,3111,3A,4-11
+Figure,4-5,Linear-Address Translation to a 4-KByte Page using PAE Paging,3116,3A,4-16
+Figure,4-6,Linear-Address Translation to a 2-MByte Page using PAE Paging,3117,3A,4-17
+Figure,4-7,gives a summary of the formats of CR3 and the paging-structure entries with PAE paging. For the paging,3119,3A,4-19
+Figure,4-8,illustrates the translation process for 4-level paging when it produces a 4-KByte page; Figure 4-9 covers,3122,3A,4-22
+Figure,4-9,Linear-Address Translation to a 2-MByte Page using 4-Level Paging,3123,3A,4-23
+Figure,4-10,Linear-Address Translation to a 1-GByte Page using 4-Level Paging,3123,3A,4-23
+Figure,4-11,gives a summary of the formats of CR3 and the 4-level and 5-level paging-structure entries. For the,3126,3A,4-26
+Figure,4-11,Formats of CR3 and Paging-Structure Entries with 4-Level Paging and 5-Level Paging,3132,3A,4-32
+Figure,4-12,illustrates the error code that the processor provides on delivery of a page-fault exception. The,3137,3A,4-37
+Figure,4-13,Memory Management Convention That Assigns a Page Table to Each Segment,3155,3A,4-55
+Figure,5-1,"shows the location of the various fields and flags in the data-, code-, and system-segment descriptors;",3158,3A,5-2
+Figure,3-6,shows the location of the RPL (or CPL) field in a segment selector (or the CS register); and Chapter 4,3158,3A,5-2
+Figure,5-1,Descriptor Fields Used for Protection,3159,3A,5-3
+Figure,5-2,Descriptor Fields with Flags used in IA-32e Mode,3160,3A,5-4
+Figure,5-3,Protection Rings,3163,3A,5-7
+Figure,5-5,"shows four procedures (located in codes segments A, B, C, and D), each running at different privilege",3164,3A,5-8
+Figure,5-4,Privilege Check for Data Access,3164,3A,5-8
+Figure,5-5,Examples of Accessing Data Segments From Various Privilege Levels,3165,3A,5-9
+Figure,5-6,Privilege Check for Control Transfer Without Using a Gate,3167,3A,5-11
+Figure,5-7,Examples of Accessing Conforming and Nonconforming Code Segments From Various Privilege Levels,3168,3A,5-12
+Figure,5-8,"shows the format of a call-gate descriptor. A call-gate descriptor may reside in the GDT or in an LDT, but",3169,3A,5-13
+Figure,5-9,Call-Gate Descriptor in IA-32e Mode,3170,3A,5-14
+Figure,5-10,Call-Gate Mechanism,3171,3A,5-15
+Figure,5-11,Privilege Check for Control Transfer with Call Gate,3172,3A,5-16
+Figure,8-2,). Each of these pointers consists of a segment selector and a stack pointer (loaded into the ESP,3173,3A,5-17
+Figure,5-12,Example of Accessing Call Gates At Various Privilege Levels,3173,3A,5-17
+Figure,5-13,Stack Switching During an Interprivilege-Level Call,3175,3A,5-19
+Figure,5-14,MSRs Used by SYSCALL and SYSRET,3179,3A,5-23
+Figure,5-15,"shows an example of how the processor uses the RPL field. In this example, an application program",3182,3A,5-26
+Figure,1-2,"shows the formats for the task-gate, interrupt-gate, and trap-gate descriptors. The format of a task",3200,3A,6-10
+Figure,6-1,Relationship of the IDTR and IDT,3200,3A,6-10
+Figure,6-2,IDT Gate Descriptors,3201,3A,6-11
+Figure,6-3,Interrupt Procedure Call,3202,3A,6-12
+Figure,1-4,).,3203,3A,6-13
+Figure,6-4,Stack Usage on Transfers to Interrupt and Exception-Handling Routines,3203,3A,6-13
+Figure,6-5,Shadow Stack Usage on Transfers to Interrupt and Exception-Handling Routines,3205,3A,6-15
+Figure,6-6,Interrupt Task Switch,3208,3A,6-18
+Figure,6-7,Error Code,3209,3A,6-19
+Figure,6-8,64-Bit IDT Gate Descriptors,3210,3A,6-20
+Figure,6-9,IA-32e Mode Stack Usage After Privilege Level Change,3212,3A,6-22
+Figure,6-10,Interrupt Shadow Stack Table,3213,3A,6-23
+Figure,6-12,Exception Error Code Information,3246,3A,6-56
+Figure,8-1,Structure of a Task,3258,3A,8-2
+Figure,8-2,32-Bit Task-State Segment (TSS),3260,3A,8-4
+Figure,8-3,TSS Descriptor,3262,3A,8-6
+Figure,8-4,Format of TSS and LDT Descriptors in 64-bit Mode,3263,3A,8-7
+Figure,8-5,Task Register,3264,3A,8-8
+Figure,8-6,Task-Gate Descriptor,3264,3A,8-8
+Figure,8-7,"illustrates how a task gate in an LDT, a task gate in the GDT, and a task gate in the IDT can all point to",3265,3A,8-9
+Figure,8-8,Nested Tasks,3271,3A,8-15
+Figure,8-9,Overlapping Linear-to-Physical Mappings,3273,3A,8-17
+Figure,8-10,). This format is supported for compatibility with software written to run on earlier IA-32 processors.,3274,3A,8-18
+Figure,8-11,shows the format of a 64-bit TSS. The TSS holds information important to 64-bit mode and that is not,3275,3A,8-19
+Figure,8-10,16-Bit TSS Format,3275,3A,8-19
+Figure,8-11,64-Bit TSS Format,3276,3A,8-20
+Figure,9-1,Example of Write Ordering in Multiple-Processor Systems,3284,3A,9-8
+Figure,9-2,shows two examples of APIC ID bit fields in earlier single-core processors. In single-core Intel Xeon,3300,3A,9-24
+Figure,9-2,Interpretation of APIC ID in Early MP Systems,3301,3A,9-25
+Figure,9-4,"shows a generalized view of an Intel processor supporting Intel Hyper-Threading Technology, using the",3303,3A,9-27
+Figure,9-3,Local APICs and I/O APIC in MP System Supporting Intel HT Technology,3303,3A,9-27
+Figure,9-4,IA-32 Processor with Two Logical Processors Supporting Intel HT Technology,3304,3A,9-28
+Figure,9-5,).,3311,3A,9-35
+Figure,7-6,depicts the relationships of three of the hierarchical sub-fields in a hypothetical MP system. The value of,3311,3A,9-35
+Figure,9-6,This mechanism allows software to query the exact number of domains within a physical processor,3312,3A,9-36
+Figure,9-7,Topological Relationships Between Hierarchical IDs in a Hypothetical MP Platform,3315,3A,9-39
+Figure,9-8,MP System With Multiple Pentium III Processors,3333,3A,9-57
+Figure,10-1,Contents of CR0 Register after Reset,3336,3A,10-2
+Figure,10-2,"). For example, the model, family, and processor type returned for the first processor in the Intel",3339,3A,10-5
+Figure,10-3,shows the physical memory layout for the processor following a hardware reset and the starting point,3349,3A,10-15
+Figure,10-4,Constructing Temporary GDT and Switching to Protected Mode (Lines 162-172 of List File),3357,3A,10-23
+Figure,10-5,"Moving the GDT, IDT, and TSS from ROM to RAM (Lines 196-261 of List File)",3358,3A,10-24
+Figure,10-6,Task Switching (Lines 282-296 of List File),3359,3A,10-25
+Figure,10-7,Applying Microcode Updates,3362,3A,10-28
+Figure,10-8,and Figure 10-9 show the process the BIOS follows to choose an update block and ensure the integrity,3378,3A,10-44
+Figure,10-8,Microcode Update Write Operation Flow [1],3379,3A,10-45
+Figure,10-9,Microcode Update Write Operation Flow [2],3380,3A,10-46
+Figure,11-1,). The I/O APIC is responsible for receiving interrupts generated by system hardware and I/O devices,3386,3A,11-2
+Figure,11-2,Local APICs and I/O APIC When Intel Xeon Processors Are Used in Multiple-Processor Systems,3387,3A,11-3
+Figure,11-3,Local APICs and I/O APIC When P6 Family Processors Are Used in Multiple-Processor Systems,3387,3A,11-3
+Figure,11-4,gives a functional block diagram for the local APIC. Software interacts with the local APIC by reading,3388,3A,11-4
+Figure,11-4,Local APIC Structure,3389,3A,11-5
+Figure,11-5,IA32_APIC_BASE MSR (APIC_BASE_MSR in P6 Family),3393,3A,11-9
+Figure,11-6,Local APIC ID Register,3393,3A,11-9
+Figure,11-7,Local APIC Version Register,3395,3A,11-11
+Figure,11-8,Local Vector Table (LVT),3397,3A,11-13
+Figure,11-9,Error Status Register (ESR),3399,3A,11-15
+Figure,11-10,Divide Configuration Register,3401,3A,11-17
+Figure,11-11,Initial Count and Current Count Registers,3401,3A,11-17
+Figure,11-12,Interrupt Command Register (ICR),3403,3A,11-19
+Figure,11-13,shows the layout of the logical destination register (LDR). The 8-bit logical APIC ID field in this,3407,3A,11-23
+Figure,11-14,shows the layout of the destination format register (DFR). The 4-bit model field in this register selects,3408,3A,11-24
+Figure,11-13,Logical Destination Register (LDR),3408,3A,11-24
+Figure,11-15,Arbitration Priority Register (APR),3409,3A,11-25
+Figure,11-16,Interrupt Acceptance Flow Chart for the Local APIC (Pentium 4 and Intel Xeon Processors),3411,3A,11-27
+Figure,11-17,Interrupt Acceptance Flow Chart for the Local APIC (P6 Family and Pentium Processors),3412,3A,11-28
+Figure,11-18,Task-Priority Register (TPR),3413,3A,11-29
+Figure,11-19,Processor-Priority Register (PPR),3413,3A,11-29
+Figure,11-20,The 256 bits in these registers represent the 256 possible vectors; vectors 0 through 15 are reserved,3414,3A,11-30
+Figure,11-21,EOI Register,3415,3A,11-31
+Figure,11-22,shows the layout of CR8; only the low four bits are used. The remaining 60 bits are reserved and must,3416,3A,11-32
+Figure,11-23,). The functions of the fields in this register are as follows:,3416,3A,11-32
+Figure,11-23,Spurious-Interrupt Vector Register (SVR),3417,3A,11-33
+Figure,11-24,Layout of the MSI Message Address Register,3418,3A,11-34
+Figure,11-25,Layout of the MSI Message Data Register,3420,3A,11-36
+Figure,11-26,IA32_APIC_BASE MSR Supporting x2APIC,3421,3A,11-37
+Figure,11-27,"Local x2APIC State Transitions with IA32_APIC_BASE, INIT, and Reset",3426,3A,11-42
+Figure,11-28,Interrupt Command Register (ICR) in x2APIC Mode,3429,3A,11-45
+Figure,11-29,Logical Destination Register in x2APIC Mode,3430,3A,11-46
+Figure,11-30,provides the layout of the SELF IPI register. System software only specifies the vector associated with,3431,3A,11-47
+Figure,12-1,Cache Structure of the Pentium 4 and Intel Xeon Processors,3437,3A,12-1
+Figure,12-2,shows the cache arrangement of Intel Core i7 processor.,3438,3A,12-2
+Figure,12-3,depicts cache-control mechanisms in IA-32 processors. Other than for the matter of memory address,3446,3A,12-10
+Figure,12-3,Cache-Control Registers and Bits Available in Intel 64 and IA-32 Processors,3447,3A,12-11
+Figure,12-4,Mapping Physical Memory With MTRRs,3457,3A,12-21
+Figure,12-5,IA32_MTRRCAP Register,3458,3A,12-22
+Figure,12-6,IA32_MTRR_DEF_TYPE MSR,3459,3A,12-23
+Figure,12-7,shows flags and fields in these registers. The functions of these flags and fields are:,3460,3A,12-24
+Figure,12-8,shows flags and fields in these registers. The functions of these flags and fields are the following:,3461,3A,12-25
+Figure,12-7,IA32_MTRR_PHYSBASEn and IA32_MTRR_PHYSMASKn Variable-Range Register Pair,3461,3A,12-25
+Figure,12-8,IA32_SMRR_PHYSBASE and IA32_SMRR_PHYSMASK SMRR Pair,3462,3A,12-26
+Figure,12-9,IA32_PAT MSR,3470,3A,12-34
+Figure,13-1,Mapping of MMX Registers to Floating-Point Registers,3474,3A,13-2
+Figure,13-2,Mapping of MMX Registers to x87 FPU Data Register Stack,3477,3A,13-5
+Figure,15-1,IA32_MPERF MSR and IA32_APERF MSR for P-state Coordination,3492,3B,15-2
+Figure,15-2,IA32_PERF_CTL Register,3494,3B,15-4
+Figure,15-3,IA32_ENERGY_PERF_BIAS Register,3495,3B,15-5
+Figure,15-4,IA32_PM_ENABLE MSR,3497,3B,15-7
+Figure,15-5,IA32_HWP_CAPABILITIES Register,3498,3B,15-8
+Figure,15-6,IA32_HWP_REQUEST Register,3499,3B,15-9
+Figure,15-7,IA32_HWP_REQUEST_PKG Register,3501,3B,15-11
+Figure,15-8,IA32_HWP_PECI_REQUEST_INFO MSR,3501,3B,15-11
+Figure,15-9,IA32_HWP_STATUS MSR,3504,3B,15-14
+Figure,15-10,IA32_THERM_STATUS Register With HWP Feedback,3505,3B,15-15
+Figure,15-11,MSR_PPERF MSR,3505,3B,15-15
+Figure,15-12,The bit fields are described below:,3506,3B,15-16
+Figure,15-13,FAST_UNCORE_MSRS_CAPABILITY MSR,3507,3B,15-17
+Figure,15-14,FAST_UNCORE_MSRS_CTL MSR,3508,3B,15-18
+Figure,15-15,FAST_UNCORE_MSRS_STATUS MSR,3508,3B,15-18
+Figure,15-16,IA32_PKG_HDC_CTL MSR,3511,3B,15-21
+Figure,15-17,IA32_PM_CTL1 MSR,3512,3B,15-22
+Figure,15-18,IA32_THREAD_STALL MSR,3512,3B,15-22
+Figure,15-20,There is one MSR_PKG_HDC_SHALLOW_RESIDENCY per package. The bit fields are described,3513,3B,15-23
+Figure,15-19,MSR_CORE_HDC_RESIDENCY MSR,3513,3B,15-23
+Figure,15-21,MSR_PKG_HDC_DEEP_RESIDENCY MSR,3514,3B,15-24
+Figure,15-22,MSR_PKG_HDC_CONFIG MSR,3514,3B,15-24
+Figure,15-23,Example of Effective Frequency Reduction and Forced Idle Period of HDC,3515,3B,15-25
+Figure,15-24,Processor Modulation Through Stop-Clock Mechanism,3526,3B,15-36
+Figure,15-25,MSR_THERM2_CTL Register On Processors with CPUID Family/Model/Stepping Signature Encoded,3528,3B,15-38
+Figure,15-26,MSR_THERM2_CTL Register for Supporting TM2,3528,3B,15-38
+Figure,15-27,IA32_THERM_STATUS MSR,3529,3B,15-39
+Figure,15-28,IA32_THERM_INTERRUPT MSR,3529,3B,15-39
+Figure,15-29,IA32_CLOCK_MODULATION MSR,3530,3B,15-40
+Figure,15-30,IA32_CLOCK_MODULATION MSR with Clock Modulation Extension,3531,3B,15-41
+Figure,15-31,IA32_THERM_STATUS Register,3532,3B,15-42
+Figure,15-32,IA32_THERM_INTERRUPT Register,3534,3B,15-44
+Figure,15-33,IA32_PACKAGE_THERM_STATUS Register,3535,3B,15-45
+Figure,15-34,IA32_PACKAGE_THERM_INTERRUPT Register,3537,3B,15-47
+Figure,15-35,MSR_RAPL_POWER_UNIT Register,3539,3B,15-49
+Figure,15-36,MSR_PKG_POWER_LIMIT Register,3540,3B,15-50
+Figure,15-37,MSR_PKG_ENERGY_STATUS MSR,3541,3B,15-51
+Figure,15-38,MSR_PKG_POWER_INFO Register,3541,3B,15-51
+Figure,15-39,MSR_PKG_PERF_STATUS MSR,3542,3B,15-52
+Figure,15-40,MSR_PP0_POWER_LIMIT/MSR_PP1_POWER_LIMIT Register,3542,3B,15-52
+Figure,15-41,MSR_PP0_ENERGY_STATUS/MSR_PP1_ENERGY_STATUS MSR,3543,3B,15-53
+Figure,15-42,MSR_PP0_POLICY/MSR_PP1_POLICY Register,3543,3B,15-53
+Figure,15-43,MSR_PP0_PERF_STATUS MSR,3544,3B,15-54
+Figure,15-44,MSR_DRAM_POWER_LIMIT Register,3544,3B,15-54
+Figure,15-45,MSR_DRAM_ENERGY_STATUS MSR,3545,3B,15-55
+Figure,15-46,MSR_DRAM_POWER_INFO Register,3545,3B,15-55
+Figure,15-47,MSR_DRAM_PERF_STATUS MSR,3545,3B,15-55
+Figure,16-1,Machine-Check MSRs,3548,3B,16-2
+Figure,16-2,IA32_MCG_CAP Register,3549,3B,16-3
+Figure,16-3,IA32_MCG_STATUS Register,3550,3B,16-4
+Figure,16-4,shows the layout of the IA32_MCG_EXT_CTL register,3551,3B,16-5
+Figure,16-6,). Software is responsible for clearing IA32_MCi_STATUS MSRs by explicitly writing 0s to them; writing,3552,3B,16-6
+Figure,16-5,IA32_MCi_CTL Register,3552,3B,16-6
+Figure,16-6,IA32_MCi_STATUS Register,3553,3B,16-7
+Figure,16-7,IA32_MCi_ADDR MSR,3555,3B,16-9
+Figure,16-8,UCR Support in IA32_MCi_MISC Register,3556,3B,16-10
+Figure,16-9,IA32_MCi_CTL2 Register,3557,3B,16-11
+Figure,16-10,CMCI Behavior,3560,3B,16-14
+Figure,18-1,Debug Registers,3635,3B,18-3
+Figure,18-1,). Breakpoint comparisons are made before physical address translation occurs. The contents of debug,3636,3B,18-4
+Figure,18-2,DR6/DR7 Layout on Processors Supporting Intel® 64 Architecture,3640,3B,18-8
+Figure,18-3,IA32_DEBUGCTL MSR for Processors Based on Intel® Core™ Microarchitecture,3645,3B,18-13
+Figure,18-4,64-bit Address Layout of LBR MSR,3650,3B,18-18
+Figure,18-6,shows the structure of a 12-byte branch record in the BTS buffer. The fields in each record are as,3653,3B,18-21
+Figure,18-5,DS Save Area Example1,3653,3B,18-21
+Figure,18-7,shows the structure of the 40-byte PEBS records. Nominally the register values are those at the begin-,3654,3B,18-22
+Figure,18-8,If IA-32e mode is not active the structure of the DS save area is as shown in Figure 18-5.,3654,3B,18-22
+Figure,18-6,32-bit Branch Trace Record Format,3654,3B,18-22
+Figure,18-7,", but each field is 8 bytes in length and architectural states include register R8 through R15. This makes",3655,3B,18-23
+Figure,18-8,IA-32e Mode DS Save Area Example1,3655,3B,18-23
+Figure,18-9,64-bit Branch Trace Record Format,3655,3B,18-23
+Figure,18-10,64-bit PEBS Record Format,3656,3B,18-24
+Figure,18-11,IA32_DEBUGCTL MSR for Processors Based on Nehalem Microarchitecture,3662,3B,18-30
+Figure,18-12,The BTS_OFF_USR and BTS_OFF_OS fields may be implemented on other model-,3668,3B,18-36
+Figure,18-13,shows the layout of a branch record in an LBR MSR (or MSR pair). Each branch record consists of two,3669,3B,18-37
+Figure,18-14,IA32_DEBUGCTL MSR for Intel® Core™ Solo and Intel® Core™ Duo Processors,3670,3B,18-38
+Figure,18-15,LBR Branch Record Layout for the Intel® Core™ Solo and Intel® Core™ Duo Processor,3671,3B,18-39
+Figure,18-16,MSR_DEBUGCTLB MSR for Pentium M Processors,3672,3B,18-40
+Figure,18-17,LBR Branch Record Layout for the Pentium M Processor,3672,3B,18-40
+Figure,18-18,DEBUGCTLMSR Register (P6 Family Processors),3673,3B,18-41
+Figure,18-19,illustrates the key steps for OS/VMM to detect support of shared resource monitoring features such,3677,3B,18-45
+Figure,18-19,Platform Shared Resource Monitoring Usage Flow,3678,3B,18-46
+Figure,18-20,"CPUID.(EAX=0FH, ECX=0H) Monitoring Resource Type Enumeration",3679,3B,18-47
+Figure,18-21,"L3 Cache Monitoring Capability Enumeration Data (CPUID.(EAX=0FH, ECX=1H) )",3679,3B,18-47
+Figure,18-22,"L3 Cache Monitoring Capability Enumeration Event Type Bit Vector (CPUID.(EAX=0FH, ECX=1H) )",3680,3B,18-48
+Figure,18-23,Software specifies the active RMID to monitor in the IA32_PQR_ASSOC.RMID field. The width of the,3681,3B,18-49
+Figure,18-23,illustrates how system software can program IA32_QOSEVTSEL and IA32_QM_CTR to perform,3682,3B,18-50
+Figure,18-24,IA32_QM_EVTSEL and IA32_QM_CTR MSRs,3682,3B,18-50
+Figure,18-25,Software Usage of Cache Monitoring Resources,3682,3B,18-50
+Figure,18-26,Cache Allocation Technology Enables Allocation of More Resources to High Priority Applications,3684,3B,18-52
+Figure,18-27,Examples of Cache Capacity Bitmasks,3685,3B,18-53
+Figure,18-27,also shows three examples of sets of Cache Capacity Bitmasks. For simplicity these are represented,3686,3B,18-54
+Figure,18-28,shows how the Cache Capacity Bitmasks and the per-logical-processor Class of Service are logically,3686,3B,18-54
+Figure,18-29,"),",3687,3B,18-55
+Figure,18-30,illustrates the key steps for OS/VMM to detect support of Cache Allocation Technology and enable,3688,3B,18-56
+Figure,18-29,Code and Data Capacity Bitmasks of CDP,3688,3B,18-56
+Figure,18-30,Cache Allocation Technology Usage Flow,3689,3B,18-57
+Figure,18-31,).,3690,3B,18-58
+Figure,18-32,L3 Cache Allocation Technology and CDP Enumeration,3690,3B,18-58
+Figure,18-33,L2 Cache Allocation Technology,3691,3B,18-59
+Figure,18-34,and Figure 18-35 provide an overview of the relevant registers.,3692,3B,18-60
+Figure,18-35,IA32_L2_MASK_n MSRs,3692,3B,18-60
+Figure,18-34,shows the bit field layout for this register. Bits[63:32] contain the COS field for each logical processor.,3693,3B,18-61
+Figure,18-36,Layout of IA32_L3_QOS_CFG,3693,3B,18-61
+Figure,18-37,Layout of IA32_L2_QOS_CFG,3694,3B,18-62
+Figure,18-38,A High-Level Overview of the MBA Feature,3697,3B,18-65
+Figure,18-39,"CPUID.(EAX=10H, ECX=3H) MBA Feature Details Identification",3699,3B,18-67
+Figure,18-40,IA32_L2_QoS_Ext_BW_Thrtl_n MSR Definition,3700,3B,18-68
+Figure,20-1,Layout of IA32_PERFEVTSELx MSRs,3712,3B,20-4
+Figure,20-3,shows the layout of IA32_PERF_GLOBAL_CTRL. Each enable bit in IA32_PERF_GLOBAL_CTRL is,3716,3B,20-8
+Figure,20-2,Layout of IA32_FIXED_CTR_CTRL MSR,3716,3B,20-8
+Figure,20-4,Layout of IA32_PERF_GLOBAL_STATUS MSR,3718,3B,20-10
+Figure,20-5,Layout of IA32_PERF_GLOBAL_OVF_CTRL MSR,3718,3B,20-10
+Figure,20-9,show the layout of these MSRs for N general-purpose performance counters (where N is reported,3719,3B,20-11
+Figure,20-6,Layout of IA32_PERFEVTSELx MSRs Supporting Architectural Performance Monitoring Version 3,3719,3B,20-11
+Figure,20-7,IA32_FIXED_CTR_CTRL MSR Supporting Architectural Performance Monitoring Version 3,3719,3B,20-11
+Figure,20-8,Layout of Global Performance Monitoring Control MSR,3720,3B,20-12
+Figure,20-9,Global Performance Monitoring Overflow Status and Control MSRs,3720,3B,20-12
+Figure,20-10,IA32_PERF_GLOBAL_STATUS MSR and Architectural Perfmon Version 4,3722,3B,20-14
+Figure,20-11,IA32_PERF_GLOBAL_STATUS_RESET MSR and Architectural Perfmon Version 4,3723,3B,20-15
+Figure,20-12,IA32_PERF_GLOBAL_STATUS_SET MSR and Architectural Perfmon Version 4,3723,3B,20-15
+Figure,20-13,IA32_PERF_GLOBAL_INUSE MSR and Architectural Perfmon Version 4,3724,3B,20-16
+Figure,20-14,IA32_PERF_GLOBAL_STATUS MSR,3726,3B,20-18
+Figure,20-65,).,3727,3B,20-19
+Figure,20-15,Layout of IA32_PEBS_ENABLE MSR,3727,3B,20-19
+Figure,20-16,PEBS Programming Environment,3729,3B,20-21
+Figure,20-17,Layout of MSR_PEBS_LD_LAT MSR,3732,3B,20-24
+Figure,20-18,Layout of MSR_OFFCORE_RSP_0 and MSR_OFFCORE_RSP_1 to Configure Off-core Response Events,3733,3B,20-25
+Figure,20-19,Layout of MSR_UNCORE_PERF_GLOBAL_CTRL MSR,3735,3B,20-27
+Figure,20-21,shows the layout of MSR_UNCORE_PERF_GLOBAL_OVF_CTRL.,3736,3B,20-28
+Figure,20-20,Layout of MSR_UNCORE_PERF_GLOBAL_STATUS MSR,3736,3B,20-28
+Figure,20-23,shows the layout of MSR_UNCORE_FIXED_CTR_CTRL.,3737,3B,20-29
+Figure,20-22,Layout of MSR_UNCORE_PERFEVTSELx MSRs,3737,3B,20-29
+Figure,20-24,Layout of MSR_UNCORE_ADDR_OPCODE_MATCH MSR,3738,3B,20-30
+Figure,20-25,Distributed Units of the Uncore of Intel® Xeon® Processor 7500 Series,3739,3B,20-31
+Figure,20-26,IA32_PERF_GLOBAL_CTRL MSR in Sandy Bridge Microarchitecture,3742,3B,20-34
+Figure,20-44,"depicts the layout of IA32_PERF_GLOBAL_CTRL MSR. The enable bits (PMC4_EN, PMC5_EN,",3743,3B,20-35
+Figure,20-27,IA32_PERF_GLOBAL_STATUS MSR in Sandy Bridge Microarchitecture,3743,3B,20-35
+Figure,20-28,IA32_PERF_GLOBAL_OVF_CTRL MSR in Sandy Bridge Microarchitecture,3744,3B,20-36
+Figure,20-29,Layout of IA32_PEBS_ENABLE MSR,3746,3B,20-38
+Figure,20-30,Request_Type Fields for MSR_OFFCORE_RSP_x,3750,3B,20-42
+Figure,20-31,Response_Supplier and Snoop Info Fields for MSR_OFFCORE_RSP_x,3751,3B,20-43
+Figure,20-32,Layout of Uncore PERFEVTSEL MSR for a C-Box Unit or the ARB Unit,3752,3B,20-44
+Figure,20-33,Layout of MSR_UNC_PERF_GLOBAL_CTRL MSR for Uncore,3753,3B,20-45
+Figure,20-34,Layout of IA32_PERFEVTSELx MSRs Supporting Intel TSX,3762,3B,20-54
+Figure,20-35,IA32_PERF_GLOBAL_STATUS MSR in Broadwell Microarchitecture,3764,3B,20-56
+Figure,20-36,IA32_PERF_GLOBAL_OVF_CTRL MSR in Broadwell microarchitecture,3764,3B,20-56
+Figure,20-37,MSR_PERF_METRICS Definition,3777,3B,20-69
+Figure,20-38,PERF_METRICS MSR Definition for 12th Generation Intel® Core™ Processor P-core,3779,3B,20-71
+Figure,20-39,Deducing Implied Level 2 Metrics in the Core PMU for12th Generation Intel® Core™ Processor P-core,3780,3B,20-72
+Figure,20-40,Request_Type Fields for MSR_OFFCORE_RSPx,3791,3B,20-83
+Figure,20-41,Response_Supplier and Snoop Info Fields for MSR_OFFCORE_RSPx,3792,3B,20-84
+Figure,20-42,IA32_PEBS_ENABLE MSR with PEBS Output to Intel® Processor Trace,3801,3B,20-93
+Figure,20-44,). Each enable bit in MSR_PERF_GLOBAL_CTRL is AND’ed with the enable bits for all privilege levels in,3807,3B,20-99
+Figure,20-43,Layout of IA32_FIXED_CTR_CTRL MSR,3807,3B,20-99
+Figure,20-44,Layout of MSR_PERF_GLOBAL_CTRL MSR,3808,3B,20-100
+Figure,20-45,Layout of MSR_PERF_GLOBAL_STATUS MSR,3808,3B,20-100
+Figure,20-46,Layout of MSR_PERF_GLOBAL_OVF_CTRL MSR,3809,3B,20-101
+Figure,20-47,shows the layout of an ESCR MSR. The functions of the flags and fields are:,3815,3B,20-107
+Figure,20-48,Performance Counter (Pentium 4 and Intel® Xeon® Processors),3817,3B,20-109
+Figure,20-49,Counter Configuration Control Register (CCCR),3818,3B,20-110
+Figure,20-50,Effects of Edge Filtering,3821,3B,20-113
+Figure,20-51,shows the layout of an ESCR MSR in processors supporting Intel Hyper-Threading Technology.,3828,3B,20-120
+Figure,20-52,shows the layout of a CCCR MSR in processors supporting Intel Hyper-Threading Technology. The,3829,3B,20-121
+Figure,20-51,"Event Selection Control Register (ESCR) for the Pentium 4 Processor, Intel® Xeon® Processor, and",3829,3B,20-121
+Figure,20-52,Counter Configuration Control Register (CCCR),3830,3B,20-122
+Figure,20-53,Block Diagram of 64-bit Intel® Xeon® Processor MP with 8-MByte L3,3833,3B,20-125
+Figure,20-54,"MSR_IFSB_IBUSQx, Addresses: 107CCH and 107CDH",3834,3B,20-126
+Figure,20-55,"MSR_IFSB_ISNPQx, Addresses: 107CEH and 107CFH",3834,3B,20-126
+Figure,20-56,"MSR_EFSB_DRDYx, Addresses: 107D0H and 107D1H",3835,3B,20-127
+Figure,20-57,"MSR_IFSB_CTL6, Address: 107D2H; MSR_IFSB_CNTR7, Address: 107D3H",3835,3B,20-127
+Figure,20-58,Block Diagram of the Intel® Xeon® Processor 7400 Series,3836,3B,20-128
+Figure,20-59,Block Diagram of the Intel® Xeon® Processor 7100 Series,3837,3B,20-129
+Figure,20-60,"MSR_EMON_L3_CTR_CTL0/1, Addresses: 107CCH/107CDH",3838,3B,20-130
+Figure,20-61,"MSR_EMON_L3_CTR_CTL2/3, Addresses: 107CEH/107CFH",3840,3B,20-132
+Figure,20-62,"MSR_EMON_L3_CTR_CTL4/5/6/7, Addresses: 107D0H-107D3H",3840,3B,20-132
+Figure,20-63,PerfEvtSel0 and PerfEvtSel1 MSRs,3842,3B,20-134
+Figure,20-64,CESR MSR (Pentium Processor Only),3845,3B,20-137
+Figure,20-65,Layout of IA32_PERF_CAPABILITIES MSR,3850,3B,20-142
+Figure,20-66,Layout of IA32_PEBS_ENABLE MSR,3851,3B,20-143
+Figure,20-67,PEBS Programming Environment,3852,3B,20-144
+Figure,20-68,Layout of IA32_PerfEvtSelX MSR Supporting Adaptive PEBS,3853,3B,20-145
+Figure,20-69,Layout of IA32_FIXED_CTR_CTRL MSR Supporting Adaptive PEBS,3854,3B,20-146
+Figure,20-70,MSR_PEBS_DATA_CFG,3858,3B,20-150
+Figure,2-3,shows the relationship of these operating modes to protected mode and system management mode,3865,3B,21-1
+Figure,21-1,Real-Address Mode Address Translation,3867,3B,21-3
+Figure,21-2,Interrupt Vector Table in Real-Address Mode,3869,3B,21-5
+Figure,21-3,summarizes the methods of entering and leaving virtual-8086 mode. The processor switches to,3872,3B,21-8
+Figure,21-3,Entering and Leaving Virtual-8086 Mode,3873,3B,21-9
+Figure,21-4,Privilege Level 0 Stack After Interrupt or Exception in Virtual-8086 Mode,3877,3B,21-13
+Figure,21-5,Software Interrupt Redirection Bit Map in TSS,3882,3B,21-18
+Figure,22-1,Stack after Far 16- and 32-Bit Calls,3889,3B,22-5
+Figure,23-1,I/O Map Base Address Differences,3922,3B,23-30
+Figure,24-1,illustrates the life cycle of a VMM and its guest software as well as the interactions between them. The,3934,3C,24-2
+Figure,25-1,illustrates the different states of a VMCS. It uses “X” to refer to the VMCS and “Y” to refer to any other,3938,3C,25-2
+Figure,29-1,gives a summary of the formats of the EPTP and the EPT paging-structure entries. For the EPT paging,4065,3C,29-9
+Figure,29-1,Formats of EPTP and EPT Paging-Structure Entries,4068,3C,29-12
+Figure,31-1,INVEPT Descriptor,4103,3C,31-3
+Figure,31-2,INVVPID Descriptor,4106,3C,31-6
+Figure,2-3,"shows how the processor moves between SMM and the other processor operating modes (protected,",4134,3C,32-2
+Figure,32-1,SMRAM Usage,4136,3C,32-4
+Figure,32-2,SMM Revision Identifier,4145,3C,32-13
+Figure,32-3,Auto HALT Restart Field,4146,3C,32-14
+Figure,32-4,SMBASE Relocation Field,4147,3C,32-15
+Figure,32-5,I/O Instruction Restart Field,4147,3C,32-15
+Figure,33-1,provides an illustration (not to scale) of the table and associated pointers.,4173,3C,33-11
+Figure,33-2,Layout of ToPA Table Entry,4174,3C,33-12
+Figure,33-3,Interpreting Tabular Definition of Packet Format,4200,3C,33-38
+Figure,34-1,An Enclave Within the Application’s Virtual Address Space,4247,3D,34-1
+Figure,36-1,illustrates a typical Enclave memory layout.,4275,3D,36-1
+Figure,36-2,illustrates a simplified flow of changes to the MRENCLAVE register when building an enclave:,4280,3D,36-6
+Figure,36-2,Measurement Flow of Enclave Build Process,4281,3D,36-7
+Figure,36-3,SGX Local Attestation,4283,3D,36-9
+Figure,37-1,Exit Stack Just After Interrupt with Stack Switch,4291,3D,37-1
+Figure,37-1,shows the Application and Exiting Stacks after an exit with a stack switch. An exit without a stack,4292,3D,37-2
+Figure,37-2,The SSA Stack,4292,3D,37-2
+Figure,38-1,"Relationships Between SECS, SIGSTRUCT, and EINITTOKEN",4345,3D,38-47
+Figure,40-1,shows the most common case for single-stepping after an opt-out entry.,4472,3D,40-2
+Figure,40-2,shows the interaction of single stepping with AEX due to a non-SMI event after an opt-out entry.,4472,3D,40-2
+Figure,40-2,Single Stepping with Opt-out Entry -AEX Due to Non-SMI Event Before Single-Step Boundary,4473,3D,40-3
+Figure,40-3,shows an example of LBR stack manipulation after an opt-in entry. Every arrow in this picture indicates,4475,3D,40-5
+Figure,40-4,shows an example of LBR stack manipulation after an opt-out entry. Every arrow in this picture indi-,4476,3D,40-6
+Figure,40-3,LBR Stack Interaction with Opt-in Entry,4476,3D,40-6
+Figure,40-4,LBR Stack Interaction with Opt-out Entry,4477,3D,40-7
+Figure,1-1,Bit and Byte Order,4519,4,1-5
+Figure,1-2,"Syntax for CPUID, CR, and MSR Data Presentation",4521,4,1-7

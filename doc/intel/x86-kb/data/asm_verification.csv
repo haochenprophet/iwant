@@ -1,0 +1,39 @@
+kind,item,expected,actual,ok,note
+MBR,c05/c05_mbr.bin,512B + 55AA,512B sig=55AA,OK,
+MBR,c06/c06_mbr.bin,512B + 55AA,512B sig=55AA,OK,
+MBR,c07/c07_mbr.bin,512B + 55AA,512B sig=55AA,OK,
+MBR,c08/c08_mbr.bin,512B + 55AA,512B sig=55AA,OK,
+GDT,c11 code,base=0x7c00;limit=0x1ff;G=0x0;D_B=0x1;P=0x1;DPL=0x0;type=0x8,base=0x7c00;limit=0x1ff;G=0x0;D_B=0x1;P=0x1;DPL=0x0;type=0x8,OK,lo=0x7C0001FF hi=0x00409800
+GDT,c11 video,base=0xb8000;limit=0xffff;G=0x0;D_B=0x1;P=0x1;DPL=0x0;type=0x2,base=0xb8000;limit=0xffff;G=0x0;D_B=0x1;P=0x1;DPL=0x0;type=0x2,OK,lo=0x8000FFFF hi=0x0040920B
+GDT,c11 stack,base=0x0;limit=0x7a00;G=0x0;D_B=0x1;P=0x1;DPL=0x0;type=0x6,base=0x0;limit=0x7a00;G=0x0;D_B=0x1;P=0x1;DPL=0x0;type=0x6,OK,lo=0x00007A00 hi=0x00409600
+GDT,c12 flat data,base=0x0;limit=0xfffff;G=0x1;D_B=0x1;P=0x1;DPL=0x0;type=0x2,base=0x0;limit=0xfffff;G=0x1;D_B=0x1;P=0x1;DPL=0x0;type=0x2,OK,lo=0x0000FFFF hi=0x00CF9200
+GDT,c12 code,base=0x7c00;limit=0x1ff;G=0x0;D_B=0x1;P=0x1;DPL=0x0;type=0x8,base=0x7c00;limit=0x1ff;G=0x0;D_B=0x1;P=0x1;DPL=0x0;type=0x8,OK,lo=0x7C0001FF hi=0x00409800
+GDT,c12 alias data,base=0x7c00;limit=0x1ff;G=0x0;D_B=0x1;P=0x1;DPL=0x0;type=0x2,base=0x7c00;limit=0x1ff;G=0x0;D_B=0x1;P=0x1;DPL=0x0;type=0x2,OK,lo=0x7C0001FF hi=0x00409200
+GDT,c12 stack,base=0x7c00;limit=0xffffe;G=0x1;D_B=0x1;P=0x1;DPL=0x0;type=0x6,base=0x7c00;limit=0xffffe;G=0x1;D_B=0x1;P=0x1;DPL=0x0;type=0x6,OK,lo=0x7C00FFFE hi=0x00CF9600
+GDT,c13 0-4G data,base=0x0;limit=0xfffff;G=0x1;D_B=0x1;P=0x1;DPL=0x0;type=0x2,base=0x0;limit=0xfffff;G=0x1;D_B=0x1;P=0x1;DPL=0x0;type=0x2,OK,lo=0x0000FFFF hi=0x00CF9200
+GDT,TSS descriptor type,type=0x9,type=0x9,OK,attr=0x00408900 (S=0)
+GDT,LDT descriptor type,type=0x2,type=0x2,OK,attr=0x00408200 (S=0)
+ASM,c05/c05_mbr.asm,listing,present,OK,103 lines
+ASM,c06/c06_mbr.asm,listing,present,OK,56 lines
+ASM,c07/c07_mbr.asm,listing,present,OK,68 lines
+ASM,c08/c08.asm,listing,present,OK,209 lines
+ASM,c08/c08_mbr.asm,listing,present,OK,154 lines
+ASM,c09/c09_1.asm,listing,present,OK,304 lines
+ASM,c09/c09_2.asm,listing,present,OK,71 lines
+ASM,c11/c11_mbr.asm,listing,absent,OK,99 lines
+ASM,c12/c12_mbr.asm,listing,absent,OK,111 lines
+ASM,c13/c13.asm,listing,absent,OK,87 lines
+ASM,c13/c13_core.asm,listing,absent,OK,601 lines
+ASM,c13/c13_mbr.asm,listing,absent,OK,221 lines
+ASM,c14/c14_core.asm,listing,absent,OK,880 lines
+ASM,c15/c15.asm,listing,absent,OK,81 lines
+ASM,c15/c15_core.asm,listing,absent,OK,976 lines
+ASM,c16/c16.asm,listing,absent,OK,64 lines
+ASM,c16/c16_core.asm,listing,absent,OK,1084 lines
+ASM,c17/c17-1.asm,listing,absent,OK,46 lines
+ASM,c17/c17-2.asm,listing,absent,OK,46 lines
+ASM,c17/c17_core.asm,listing,absent,OK,1081 lines
+ASM,c17/c17_mbr.asm,listing,absent,OK,203 lines
+ASM,相关文档/SB-16声卡播放程序/c10.asm,listing,present,OK,283 lines
+ASM,相关文档/原稿第10章/c10.asm,listing,present,OK,283 lines
+PTE,c16/c17 page-table flags,P|R/W = 0x3,"0x3 (P=1,R/W=1,U/S=0)",OK,"c16_core L966/L380: or eax,0x00000007 for page-table/PDE (P|R/W|U/S); PTE loop uses 0x00000003; directory self-map uses 0x00020003"

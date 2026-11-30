@@ -1,0 +1,15 @@
+bit,name,meaning
+0,P,Present: entry is usable; if 0 the walk stops with a page fault
+1,R/W,0 = read-only for supervisor (writes from CPL3 are always denied when 0)
+2,U/S,0 = supervisor-mode page; 1 = user-mode permitted
+3,PWT,Page-level write-through (memory type / PAT interaction)
+4,PCD,Page-level cache disable; PCD=1 forces UC
+5,A,Accessed; set by hardware when the entry is used
+6,D,Dirty; set by hardware on write (page-table entries and large-page entries)
+7,PS/PAT,"PS in PDE/PDPTE: 0=next level, 1=large page; PAT in PTE / large-page entries"
+8,G,Global translation (CR4.PGE=1); not flushed by MOV CR3 without PCID flush
+11,R,HLAT restart bit (ordinary paging: ignored)
+12,PAT,PAT selector in large-page entries
+52,Ignored,bits 62:52 ignored in 4/5-level entries except protection key bits 62:59
+59,PK,Protection key (bits 62:59) used when CR4.PKE or CR4.PKS = 1
+63,XD,Execute-disable (needs IA32_EFER.NXE=1)

@@ -1,0 +1,23 @@
+vector,mnemonic,description,class,error_code,source,pdf_page
+0,#DE,Divide Error,Fault,No,DIV/IDIV,3192
+1,#DB,Debug Exception,Fault/Trap,No,"instruction/data/I-O breakpoints, single-step",3192
+2,NMI,Nonmaskable Interrupt,Interrupt,No,external NMI pin / APIC NMI message,3192
+3,#BP,Breakpoint,Trap,No,INT3,3192
+4,#OF,Overflow,Trap,No,INTO,3192
+5,#BR,BOUND Range Exceeded,Fault,No,BOUND,3192
+6,#UD,Invalid Opcode,Fault,No,UD / reserved opcode,3192
+7,#NM,Device Not Available,Fault,No,x87 or WAIT/FWAIT with CR0.TS/EM,3192
+8,#DF,Double Fault,Abort,Yes (0),exception while delivering an exception,3192
+9,—,Coprocessor Segment Overrun (reserved),Fault,No,not generated after Intel386,3192
+10,#TS,Invalid TSS,Fault,Yes,task switch or TSS access,3192
+11,#NP,Segment Not Present,Fault,Yes,segment register load / system segment,3192
+12,#SS,Stack-Segment Fault,Fault,Yes,stack operations / SS load,3192
+13,#GP,General Protection,Fault,Yes,protection checks,3192
+14,#PF,Page Fault,Fault,Yes,any memory reference,3192
+15,—,Intel reserved,—,No,do not use,3193
+16,#MF,x87 FPU Floating-Point Error,Fault,No,x87 / WAIT/FWAIT,3193
+17,#AC,Alignment Check,Fault,Yes (0),unaligned data reference at CPL3 with AM/AC,3193
+18,#MC,Machine Check,Abort,No,model-dependent machine-check,3193
+19,#XM,SIMD Floating-Point Exception,Fault,No,SSE/SSE2/SSE3 FP instruction,3193
+20,#VE,Virtualization Exception,Fault,No,EPT violation with EPT-violation #VE control,3193
+21,#CP,Control Protection Exception,Fault,Yes,CET RET/IRET/RSTORSSP/SETSSBSY/ENDBR,3193

@@ -1,0 +1,22 @@
+bit,name,class,meaning
+0,CF,Status,Carry: unsigned carry/borrow out of MSB; also bit-test result
+1,1,Reserved,always 1
+2,PF,Status,Parity: even parity in least-significant byte
+3,0,Reserved,always 0
+4,AF,Status,Auxiliary Carry out of bit 3 (BCD)
+5,0,Reserved,always 0
+6,ZF,Status,Zero result
+7,SF,Status,Sign (copy of result MSB)
+8,TF,System,Trap: single-step
+9,IF,System,Interrupt enable for maskable interrupts
+10,DF,Control,Direction for string instructions
+11,OF,Status,Signed overflow
+12,IOPL,System,I/O privilege level (bits 13:12)
+14,NT,System,Nested task
+15,0,Reserved,always 0
+16,RF,System,Resume flag (debug restart)
+17,VM,System,Virtual-8086 mode
+18,AC,System,Alignment check / SMAP access control
+19,VIF,System,Virtual interrupt flag
+20,VIP,System,Virtual interrupt pending
+21,ID,System,CPUID identification support

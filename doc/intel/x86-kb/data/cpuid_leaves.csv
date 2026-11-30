@@ -1,0 +1,32 @@
+leaf,title,description,pdf_page,printed
+0H,,EAX Maximum Input Value for Basic CPUID Information.,814,3-218
+01H,,"EAX Version Information: Type, Family, Model, and Stepping ID (see Figure 3-6).",814,3-218
+02H,,EAX Cache and TLB Information (see Table 3-12).,814,3-218
+03H,,EAX Reserved.,814,3-218
+04H,Deterministic Cache Parameters Leaf,,814,3-218
+05H,MONITOR/MWAIT Leaf,,815,3-219
+06H,Thermal and Power Management Leaf,,816,3-220
+07H,Structured Extended Feature Flags Enumeration Leaf,,817,3-221
+09H,Direct Cache Access Information Leaf,,820,3-224
+0AH,Architectural Performance Monitoring Leaf,,821,3-225
+0BH,Extended Topology Enumeration Leaf,,821,3-225
+0DH,Processor Extended State Enumeration Main Leaf,,822,3-226
+0FH,Intel® Resource Director Technology (Intel® RDT) Monitoring Enumeration Sub-leaf,,824,3-228
+10H,Intel® Resource Director Technology (Intel® RDT) Allocation Enumeration Sub-leaf,,824,3-228
+12H,"Intel® SGX Capability Enumeration Leaf, Sub-leaf 0",,825,3-229
+14H,Intel® Processor Trace Enumeration Main Leaf,,826,3-230
+15H,Time Stamp Counter and Nominal Core Crystal Clock Information Leaf,,827,3-231
+16H,Processor Frequency Information Leaf,,828,3-232
+17H,System-On-Chip Vendor Attribute Enumeration Main Leaf,,828,3-232
+18H,Deterministic Address Translation Parameters Main Leaf,,829,3-233
+19H,Key Locker Leaf,,830,3-234
+1AH,Native Model ID Enumeration Leaf,,831,3-235
+1BH,,"For details on this sub-leaf, see “INPUT EAX = 1BH: Returns PCONFIG Information” on page 3-252.",831,3-235
+1CH,Last Branch Records Information Leaf,,831,3-235
+1DH,Tile Information Main Leaf,,832,3-236
+1EH,TMUL Information Main Leaf,,832,3-236
+1FH,V2 Extended Topology Enumeration Leaf,,832,3-236
+20H,Processor History Reset Sub-leaf,,833,3-237
+80000000H,,EAX Maximum Input Value for Extended Function CPUID Information.,834,3-238
+80000001H,,EAX Extended Processor Signature and Feature Bits.,834,3-238
+80000008H,,EAX Linear/Physical Address size.,835,3-239

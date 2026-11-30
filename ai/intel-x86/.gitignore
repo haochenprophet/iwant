@@ -1,0 +1,3 @@
+# Generated extraction/index work files (large JSONL, probe logs, samples).
+# The knowledge base itself lives in doc/intel/x86-kb/.
+work/
