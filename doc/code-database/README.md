@@ -21,6 +21,7 @@
 | [10-p5-ir-and-codegen.md](10-p5-ir-and-codegen.md) | **P5 实现**：`CcodeIR`（AST→IR）、`CcodeGen`（cpp/py 生成 + 编译验证）；66/66 断言 | 看生成层 |
 | [11-p6-verify.md](11-p6-verify.md) | **P6 实现**：`CcodeProc`（无 shell 进程/超时）+ `CcodeVerify`（语义门禁+外部编译）；75/75 断言 | 看验证层 |
 | [12-p7-debug-trace.md](12-p7-debug-trace.md) | **P7 实现**：`CcodeDebug` 六阶段 trace（lex/parse/semantic/ir/gen/verify），fail-fast + 可选 trace 文件；90/90 断言 | 看可观测性 |
+| [13-p8-selfhost.md](13-p8-selfhost.md) | **P8 实现（自举 B1）**：`CcodeSelfGen` 从词表生成 `Ccode_<word>` 类并逐个编译；103/103 断言 | 看自举能力 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

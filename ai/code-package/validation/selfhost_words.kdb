@@ -1,0 +1,11 @@
+# word list for code self-host B1 (iwant style Ccode_<word> classes)
+word class
+word function
+word namespace
+word statement
+word expression
+word token
+word parser
+word template
+word package
+word module

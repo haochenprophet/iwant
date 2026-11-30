@@ -7,6 +7,7 @@ $deps = Join-Path $repoRoot 'ai\file-class\tools\deps'
 $env:PYTHONPATH = $deps
 $env:CODE_CC = 'python -m ziglang c++'
 $env:CODE_PY = 'python'
+$env:CODE_INC = "-I$here\stub -I$repoRoot\src"
 $script:pass = 0
 $script:fail = 0
 
@@ -196,6 +197,39 @@ $r = Run @('debug', $src, $kdb, 'cpp')
 Check 'debug verify fail exit' ($r.Code -ne 0) "$($r.Code)"
 Check 'debug verify fail stage' ($r.Out -match 'stage=verify status=fail') $r.Out
 $env:CODE_CC = $savedCC2
+
+$selfDir = Join-Path $env:TEMP ('selfhost_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+$wordsFile = Join-Path $here 'selfhost_words.kdb'
+$r = Run @('selfhost', $wordsFile, $selfDir)
+Check 'selfhost exit 0' ($r.Code -eq 0) "$($r.Code) $($r.Out)"
+Check 'selfhost 10 words' ($r.Out -match 'selfhost_words=10') $r.Out
+Check 'selfhost generated=10' ($r.Out -match 'generated=10') $r.Out
+Check 'selfhost compiled=10' ($r.Out -match 'compiled=10') $r.Out
+$hFile = Join-Path $selfDir 'code_class.h'
+$cFile = Join-Path $selfDir 'code_class.cpp'
+Check 'selfhost writes header' (Test-Path $hFile) $hFile
+Check 'selfhost writes source' (Test-Path $cFile) $cFile
+if (Test-Path $hFile) {
+    $hText = Get-Content $hFile -Raw
+    Check 'selfhost header guard' ($hText -match '#ifndef CODE_CLASS_H') $hText
+    Check 'selfhost namespace' ($hText -match 'namespace n_code_class') $hText
+    Check 'selfhost class base' ($hText -match 'class Ccode_class : public Object') $hText
+}
+if (Test-Path $cFile) {
+    $cText = Get-Content $cFile -Raw
+    Check 'selfhost my_init name' ($cText -match 'this->name = "Ccode_class"') $cText
+    Check 'selfhost my_init alias' ($cText -match 'this->alias = "code_class"') $cText
+}
+
+$emptyWords = Join-Path $env:TEMP ('selfhost_empty_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.kdb')
+Set-Content -Path $emptyWords -Value '# empty' -Encoding utf8
+$r = Run @('selfhost', $emptyWords, $selfDir)
+Check 'selfhost empty fails' ($r.Code -ne 0 -and $r.Out -match 'word list is empty') "$($r.Code) $($r.Out)"
+Remove-Item $emptyWords -Force -ErrorAction SilentlyContinue
+
+$r = Run @('selfhost', (Join-Path $here 'selfhost_missing.kdb'), $selfDir)
+Check 'selfhost missing list fails' ($r.Code -ne 0 -and $r.Out -match 'can not open the word list') "$($r.Code) $($r.Out)"
+Remove-Item $selfDir -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)

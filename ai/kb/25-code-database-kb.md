@@ -4,10 +4,10 @@
 > 方案层：33 表设计、可执行 DDL、code 包引擎化、16 语言流水线。
 > 最终产品：`doc/code-database/`（README + 01–04 + `code_v2.sql` + `code_v2_migrate.sql`）。
 > 技能卡：`ai/skills/iwant-code-database/SKILL.md`。
-> **实现进展（2026-11-30）**：P0–P2 已落地（`lang/tokenize/parse`，22/22）；**P3**：`CcodeStore`（BIT7）→ 35/35；
-> **P4**：`CcodeSemantic`（BIT8）→ 45/45；**P5**：`CcodeIR`/`CcodeGen`（BIT9–10）→ 66/66；
-> **P6**：`CcodeProc`/`CcodeVerify`（BIT11）→ 75/75；**P7**：`CcodeDebug`（BIT12，六阶段 trace）→ **90/90**。
-> 详见 `doc/code-database/07`–`12` 与 `ai/code-package/validation/`。
+> **实现进展（2026-11-30）**：P0–P2（22/22）→ **P3** `CcodeStore` 35/35 → **P4** `CcodeSemantic` 45/45 →
+> **P5** `CcodeIR`/`CcodeGen` 66/66 → **P6** `CcodeProc`/`CcodeVerify` 75/75 → **P7** `CcodeDebug` 90/90 →
+> **P8** `CcodeSelfGen`（自举 B1：词表→类→编译）**103/103**。
+> 详见 `doc/code-database/07`–`13` 与 `ai/code-package/validation/`。
 
 ## 0. 一句话结论
 

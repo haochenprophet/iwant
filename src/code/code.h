@@ -13,6 +13,7 @@
 #include "code_gen.h"
 #include "code_verify.h"
 #include "code_debug.h"
+#include "code_selfgen.h"
 
 #define GLOBAL_CLASS "global_class"
 #define GLOBAL_CODE "g_code" //global_code
@@ -79,6 +80,7 @@ namespace n_code {
 		int gen_cmd();
 		int verify_cmd();
 		int debug_cmd();
+		int selfhost_cmd();
 		int help(void *p = nullptr);
 	};
 }
