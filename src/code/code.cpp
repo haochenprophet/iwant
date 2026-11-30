@@ -259,12 +259,19 @@ static bool code_is_data_help_topic(const char *topic)
 //One data driven help record: "help <topic> <priority> <body...>"
 struct CodeHelpEntry
 {
+	std::string topic;
 	int priority;
 	std::string body;
 };
 
 static bool code_help_priority_less(const CodeHelpEntry &a, const CodeHelpEntry &b)
 {
+	return a.priority < b.priority;
+}
+
+static bool code_help_topic_priority_less(const CodeHelpEntry &a, const CodeHelpEntry &b)
+{
+	if (a.topic != b.topic) return a.topic < b.topic;
 	return a.priority < b.priority;
 }
 
@@ -289,6 +296,65 @@ static bool code_parse_help_line(const std::string &line, std::string &topic, in
 	while (pos < line.size() && (' ' == line[pos] || '\t' == line[pos])) ++pos;
 	body = line.substr(pos);
 	return !body.empty();
+}
+
+//Resolve the data driven help file path: CODE_HELP_FILE or the package default.
+static const char *code_help_file_path()
+{
+	const char *path = getenv(CODE_HELP_FILE_ENV);
+
+	if (nullptr == path || '\0' == path[0]) path = CODE_HELP_FILE_DEFAULT;
+	return path;
+}
+
+//Load every "help <topic> <priority> <body>" record from CODE_HELP_FILE.
+//Return false when the data file can not be opened; an opened file may yield 0 records.
+static bool code_load_help_entries(std::vector<CodeHelpEntry> &entries)
+{
+	std::ifstream in;
+	std::string line;
+
+	entries.clear();
+	in.open(code_help_file_path(), std::ios::binary);
+	if (!in.is_open()) return false;//no help database: caller falls back
+	while (std::getline(in, line))
+	{
+		CodeHelpEntry entry;
+
+		if (!line.empty() && '\r' == line[line.size() - 1]) line.resize(line.size() - 1);
+		if (0 != line.compare(0, 5, "help ")) continue;
+		if (!code_parse_help_line(line, entry.topic, entry.priority, entry.body)) continue;
+		entries.push_back(entry);
+	}
+	in.close();
+	return true;
+}
+
+//True when the data driven help file can be opened for reading.
+static bool code_help_file_readable()
+{
+	std::ifstream in;
+
+	in.open(code_help_file_path(), std::ios::binary);
+	if (!in.is_open()) return false;
+	in.close();
+	return true;
+}
+
+//Append in to out as a JSON string body: escape quote, backslash, CR, LF and tab.
+static void code_help_json_escape(std::string &out, const std::string &in)
+{
+	size_t i;
+
+	for (i = 0; i < in.size(); ++i)
+	{
+		char c = in[i];
+		if ('"' == c || '\\' == c) { out += '\\'; out += c; }
+		else if ('\n' == c) out += "\\n";
+		else if ('\r' == c) out += "\\r";
+		else if ('\t' == c) out += "\\t";
+		else out += c;
+	}
 }
 
 int Ccode::knowledge_cmd()
@@ -594,7 +660,12 @@ int Ccode::deal_cmd(int argc, char *argv[])
 	if (argc < 2)	return this->help();
 	if (code_is_help_word(argv[1]))
 	{
-		if (argc > 2) this->s_source = argv[2];//help topic
+		if (argc > 2 && 0 == strcmp(argv[2], "--json"))
+		{
+			this->s_mode = "--json";//help --json [topic]
+			if (argc > 3) this->s_source = argv[3];//optional json topic
+		}
+		else if (argc > 2) this->s_source = argv[2];//help topic|all
 		this->set_main_ret(this->help());
 		return 0;
 	}
@@ -696,32 +767,18 @@ int Ccode::deal_cmd(int argc, char *argv[])
 //Return the printed body count; an unreadable file or 0 matches returns 0.
 int Ccode::intel_help(const char *topic)
 {
-	const char *path = getenv(CODE_HELP_FILE_ENV);
-	std::ifstream in;
+	std::vector<CodeHelpEntry> entries;
 	std::vector<CodeHelpEntry> hits;
-	std::string line;
-	std::string name;
-	std::string body;
 	size_t i;
-	int priority;
 	int count = 0;
 
 	if (nullptr == topic || '\0' == topic[0]) return 0;
-	if (nullptr == path || '\0' == path[0]) path = CODE_HELP_FILE_DEFAULT;
-	in.open(path, std::ios::binary);
-	if (!in.is_open()) return 0;//no help database: caller falls back
-	while (std::getline(in, line))
+	if (!code_load_help_entries(entries)) return 0;//no help database: caller falls back
+	for (i = 0; i < entries.size(); ++i)
 	{
-		if (!line.empty() && '\r' == line[line.size() - 1]) line.resize(line.size() - 1);
-		if (0 != line.compare(0, 5, "help ")) continue;
-		if (!code_parse_help_line(line, name, priority, body)) continue;
-		if (0 != name.compare(topic)) continue;
-		CodeHelpEntry entry;
-		entry.priority = priority;
-		entry.body = body;
-		hits.push_back(entry);
+		if (0 != entries[i].topic.compare(topic)) continue;
+		hits.push_back(entries[i]);
 	}
-	in.close();
 	if (hits.empty()) return 0;
 	std::stable_sort(hits.begin(), hits.end(), code_help_priority_less);
 	for (i = 0; i < hits.size(); ++i)
@@ -729,6 +786,48 @@ int Ccode::intel_help(const char *topic)
 		printf("%s\n", hits[i].body.c_str());
 		++count;
 	}
+	return count;
+}
+
+//Print every "help <topic> <priority> <body>" record from CODE_HELP_FILE as one
+//line of JSON: {"schema":"help_text/1","topics":[{"topic":"..","priority":N,"body":".."}]}
+//An empty topic selects all records ordered by topic then priority, a non-empty
+//topic selects only its records. Return the printed record count; an unreadable
+//data file returns 0 without output (an opened file still prints a valid array).
+int Ccode::intel_help_json(const char *topic)
+{
+	std::vector<CodeHelpEntry> entries;
+	std::string text = "{\"schema\":\"help_text/1\",\"topics\":[";
+	size_t i;
+	int count = 0;
+
+	if (!code_load_help_entries(entries)) return 0;//no help database: caller falls back
+	if (nullptr != topic && '\0' != topic[0])
+	{
+		std::vector<CodeHelpEntry> hits;
+
+		for (i = 0; i < entries.size(); ++i)
+		{
+			if (0 != entries[i].topic.compare(topic)) continue;
+			hits.push_back(entries[i]);
+		}
+		entries.swap(hits);
+	}
+	std::stable_sort(entries.begin(), entries.end(), code_help_topic_priority_less);
+	for (i = 0; i < entries.size(); ++i)
+	{
+		if (count > 0) text += ',';
+		text += "{\"topic\":\"";
+		code_help_json_escape(text, entries[i].topic);
+		text += "\",\"priority\":";
+		text += std::to_string((long long)entries[i].priority);
+		text += ",\"body\":\"";
+		code_help_json_escape(text, entries[i].body);
+		text += "\"}";
+		++count;
+	}
+	text += "]}";
+	printf("%s\n", text.c_str());
 	return count;
 }
 
@@ -743,8 +842,42 @@ int Ccode::tree_help()
 
 int Ccode::help(void *p)
 {
-	bool data_topic = code_is_data_help_topic(this->s_source.c_str());
+	bool help_json = (0 == this->s_mode.compare("--json"));
+	bool data_topic;
 
+	if (help_json)
+	{
+		const char *topic = this->s_source.empty() ? nullptr : this->s_source.c_str();
+
+		if (!code_help_file_readable())
+		{
+			printf("Error:help data file missing, set CODE_HELP_FILE to knowledge\\help_text.kdb\n");
+			return 1;
+		}
+		this->intel_help_json(topic);//machine readable help is the only output
+		return 0;
+	}
+	if (0 == this->s_source.compare("all"))
+	{
+		std::vector<CodeHelpEntry> entries;
+		std::vector<std::string> topics;
+		size_t i;
+
+		if (code_load_help_entries(entries) && !entries.empty())
+		{
+			for (i = 0; i < entries.size(); ++i)
+			{
+				if (std::find(topics.begin(), topics.end(), entries[i].topic) == topics.end())
+					topics.push_back(entries[i].topic);
+			}
+			std::sort(topics.begin(), topics.end());
+			for (i = 0; i < topics.size(); ++i) printf("topic: %s\n", topics[i].c_str());
+			return 0;
+		}
+		this->s_source.clear();
+		return this->help();//no data help file: fall back to the built in total help
+	}
+	data_topic = code_is_data_help_topic(this->s_source.c_str());
 	if (0 == this->s_source.compare("tree") || 0 == this->s_source.compare("tree_find"))
 		return this->tree_help();
 	if (data_topic)

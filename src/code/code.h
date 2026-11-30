@@ -97,6 +97,7 @@ namespace n_code {
 		int tree_cmd();
 		int tree_find_cmd();
 		int intel_help(const char *topic);//print data driven help bodies for topic, return printed count
+		int intel_help_json(const char *topic);//print data driven help as one line JSON, return printed count
 		int tree_help();
 		int help(void *p = nullptr);
 	};

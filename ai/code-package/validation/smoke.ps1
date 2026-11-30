@@ -1005,6 +1005,19 @@ Check 'debug help' ($r.Code -eq 0 -and $r.Out -match 'semantic/verify trace') "$
 Remove-Item Env:CODE_HELP_FILE -ErrorAction SilentlyContinue
 & python (Join-Path $repoRoot 'ai\code-package\tools\help_text_check.py') 2>&1 | Out-Null
 Check 'help text check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+$env:CODE_HELP_FILE = (Join-Path $here 'knowledge\help_text.kdb')
+$helpJson = Join-Path $env:TEMP ('help_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$r = Run @('help', '--json')
+Check 'help json ok' ($r.Code -eq 0 -and $r.Out -match 'help_text/1') "$($r.Code) $($r.Out)"
+$r.Out | Set-Content -Path $helpJson -Encoding utf8
+& python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8-sig')); assert d.get('schema')=='help_text/1'; assert len(d['topics'])>=8" $helpJson 2>&1 | Out-Null
+Check 'help json valid' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+Remove-Item $helpJson -Force -ErrorAction SilentlyContinue
+$r = Run @('help', 'all')
+Check 'help all topics' ($r.Code -eq 0 -and $r.Out -match 'topic: opt' -and $r.Out -match 'topic: tree') "$($r.Code) $($r.Out)"
+Remove-Item Env:CODE_HELP_FILE -ErrorAction SilentlyContinue
+& python (Join-Path $repoRoot 'ai\code-package\tools\tree_languages_check.py') 2>&1 | Out-Null
+Check 'tree languages check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
