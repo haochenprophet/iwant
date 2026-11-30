@@ -23,6 +23,7 @@ int Ccode::my_init(void *p)
 	this->init_file();
 	this->se = EXTERN_KEYWOED;
 	this->s_term= ".cpp";
+	this->s_extra = "";
 	this->code_buf = nullptr;
 	this->s_kdb = getenv("CODE_KDB") ? getenv("CODE_KDB") : "code.kdb";
 	return 0;
@@ -529,6 +530,9 @@ int Ccode::opt_cmd()
 	CcodeOptimize o;
 
 	o.s_term = this->s_kdb;
+	//P85: --rules/--range on the command line win over CODE_OPT_RULES/CODE_OPT_RANGE
+	if (!this->s_style.empty() && 0 != o.apply_cli_options(this->s_style.c_str())) return -1;
+	if (!this->s_extra.empty() && 0 != o.apply_cli_options(this->s_extra.c_str())) return -1;
 	return o.run((char *)this->s_source.c_str(),
 		this->s_mode.empty() ? nullptr : (char *)this->s_mode.c_str(),
 		this->s_out.empty() ? nullptr : (char *)this->s_out.c_str());
@@ -716,6 +720,23 @@ int Ccode::deal_cmd(int argc, char *argv[])
 			if (argc > 4) this->s_mode = argv[4];
 			if (argc > 5) this->s_out = argv[5];
 			if (this->action == (ACTION_T)CodeAtcion::gen && argc > 6) this->s_style = argv[6];
+			if (this->action == (ACTION_T)CodeAtcion::opt)
+			{
+				//P85: opt CLI options follow the out slot: argv[6] and argv[7].
+				//Windows PowerShell drops an empty "" argument, so an option can
+				//also land in the out slot: a leading -- there is an option too.
+				const char *first_opt = (argc > 6) ? argv[6] : nullptr;
+				const char *second_opt = (argc > 7) ? argv[7] : nullptr;
+
+				if (argc > 5 && 0 == strncmp(argv[5], "--", 2))
+				{
+					second_opt = first_opt;
+					first_opt = argv[5];
+					this->s_out.clear();
+				}
+				if (nullptr != first_opt) this->s_style = first_opt;
+				if (nullptr != second_opt) this->s_extra = second_opt;
+			}
 		}
 		else
 		{

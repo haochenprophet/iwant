@@ -29,6 +29,10 @@ int CcodeOptimize::my_init(void *p)
 	this->rule_counts.clear();
 	this->enabled_rules.clear();
 	this->rules_explicit = 0;
+	this->cli_rules = 0;
+	this->cli_range_first = 0;
+	this->cli_range_last = 0;
+	this->cli_rules_text.clear();
 	this->range_first = 0;
 	this->range_last = 0;
 	this->range_skipped = 0;
@@ -40,26 +44,29 @@ static const char *g_opt_rule_names[] = {
 	"if_const", "while_zero", "dead_after_term", nullptr
 };
 
-int CcodeOptimize::load_rules()
+//P84/P85: true when name is one of the optimization rule codes.
+static bool opt_rule_known(const std::string &name)
 {
-	const char *env = getenv("CODE_OPT_RULES");
-	const char *file = getenv("CODE_OPT_RULE_FILE");
-	std::string text;
-	size_t start = 0;
 	int k;
 
-	this->enabled_rules.clear();
-	this->rules_explicit = 0;
-	if (file && '\0' != file[0] && (nullptr == env || '\0' == env[0]))
-		return this->load_rules_file(file);
-	if (nullptr == env || '\0' == env[0]) return 0;
-	this->rules_explicit = 1;
-	text = env;
+	for (k = 0; g_opt_rule_names[k]; ++k)
+		if (0 == name.compare(g_opt_rule_names[k])) return true;
+	return false;
+}
+
+//P84/P85: parse a comma separated rule name list into enabled. Leading spaces/tabs
+//are skipped and empty names are ignored (P84 semantics); an unknown rule prints
+//"Error:unknown opt rule:<name>" and returns -1. Return 0 on success.
+static int parse_opt_rule_list(const std::string &text, std::set<std::string> &enabled)
+{
+	size_t start = 0;
+
 	for (;;)
 	{
 		size_t comma = text.find(',', start);
 		std::string name = (comma == std::string::npos) ? text.substr(start) : text.substr(start, comma - start);
 		size_t i;
+
 		for (i = 0; i < name.size(); ++i)
 		{
 			if (name[i] == ' ' || name[i] == '\t') continue;
@@ -68,20 +75,31 @@ int CcodeOptimize::load_rules()
 		if (i > 0) name.erase(0, i);
 		if (!name.empty())
 		{
-			bool known = false;
-			for (k = 0; g_opt_rule_names[k]; ++k)
-				if (0 == name.compare(g_opt_rule_names[k])) { known = true; break; }
-			if (!known)
+			if (!opt_rule_known(name))
 			{
 				printf("Error:unknown opt rule:%s\n", name.c_str());
 				return -1;
 			}
-			this->enabled_rules.insert(name);
+			enabled.insert(name);
 		}
 		if (comma == std::string::npos) break;
 		start = comma + 1;
 	}
 	return 0;
+}
+
+int CcodeOptimize::load_rules()
+{
+	const char *env = getenv("CODE_OPT_RULES");
+	const char *file = getenv("CODE_OPT_RULE_FILE");
+
+	this->enabled_rules.clear();
+	this->rules_explicit = 0;
+	if (file && '\0' != file[0] && (nullptr == env || '\0' == env[0]))
+		return this->load_rules_file(file);
+	if (nullptr == env || '\0' == env[0]) return 0;
+	this->rules_explicit = 1;
+	return parse_opt_rule_list(env, this->enabled_rules);
 }
 
 int CcodeOptimize::load_rules_file(const char *path)
@@ -328,6 +346,47 @@ static int parse_opt_range(const char *text, int *first, int *last)
 	return 1;
 }
 
+//P85: apply one opt CLI option. "--rules=a,b" replaces the enabled rule set
+//(wins over CODE_OPT_RULES / CODE_OPT_RULE_FILE); "--range=first:last" replaces
+//the source line window (wins over CODE_OPT_RANGE). Unknown option, unknown rule
+//name or invalid range prints an Error line and returns -1.
+int CcodeOptimize::apply_cli_options(const char *option)
+{
+	std::string opt;
+	std::string value;
+
+	if (nullptr == option || '\0' == option[0]) return 0;
+	opt = option;
+	if (0 == opt.compare(0, 8, "--rules="))
+	{
+		value = opt.substr(8);
+		this->enabled_rules.clear();
+		if (0 != parse_opt_rule_list(value, this->enabled_rules)) return -1;
+		this->rules_explicit = 1;
+		this->cli_rules = 1;
+		this->cli_rules_text = value;
+		return 0;
+	}
+	if (0 == opt.compare(0, 8, "--range="))
+	{
+		int first = 0;
+		int last = 0;
+
+		value = opt.substr(8);
+		if (1 != parse_opt_range(value.c_str(), &first, &last))
+		{
+			//one range syntax for both sources: keep the P77 wording
+			printf("Error:invalid CODE_OPT_RANGE:%s\n", value.c_str());
+			return -1;
+		}
+		this->cli_range_first = first;
+		this->cli_range_last = last;
+		return 0;
+	}
+	printf("Error:unknown opt option:%s\n", opt.c_str());
+	return -1;
+}
+
 int CcodeOptimize::optimize_file(char *path)
 {
 	std::vector<CodeToken> toks;
@@ -339,18 +398,28 @@ int CcodeOptimize::optimize_file(char *path)
 	this->range_first = 0;
 	this->range_last = 0;
 	this->range_skipped = 0;
-	range = getenv("CODE_OPT_RANGE");
-	if (nullptr != range && '\0' != range[0])
+	if (this->cli_range_first > 0)
 	{
-		if (parse_opt_range(range, &first, &last) < 0)
-		{
-			printf("Error:invalid CODE_OPT_RANGE:%s\n", range);
-			return -1;
-		}
-		this->range_first = first;
-		this->range_last = last;
+		//P85: --range wins, CODE_OPT_RANGE is not read
+		this->range_first = this->cli_range_first;
+		this->range_last = this->cli_range_last;
 	}
-	if (this->load_rules() < 0) return -1;
+	else
+	{
+		range = getenv("CODE_OPT_RANGE");
+		if (nullptr != range && '\0' != range[0])
+		{
+			if (parse_opt_range(range, &first, &last) < 0)
+			{
+				printf("Error:invalid CODE_OPT_RANGE:%s\n", range);
+				return -1;
+			}
+			this->range_first = first;
+			this->range_last = last;
+		}
+	}
+	//P85: --rules wins, CODE_OPT_RULES / CODE_OPT_RULE_FILE are not read
+	if (0 == this->cli_rules && this->load_rules() < 0) return -1;
 	if (0 != this->lexer.knowledge.load((char *)this->s_term.c_str())) return -1;
 	n = this->lexer.scan(path, toks);
 	if (n < 0) return -1;

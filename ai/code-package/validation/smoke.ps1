@@ -1084,6 +1084,14 @@ Set-Content -Path $optBad -Value 'no rows' -Encoding utf8
 $out = & python $optTrendTool --sql $optBad 2>&1 | Out-String
 Check 'opt trend no data' ($LASTEXITCODE -ne 0 -and $out -match 'opt_trend_error') $out
 Remove-Item $optRunA, $optRunB, $optBad -Force -ErrorAction SilentlyContinue
+$optCliOut = Join-Path $env:TEMP ('optcli_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.cpp')
+$r = Run @('opt', $optRangeSrc, $kdb, 'cpp', $optCliOut, '--range=4:6')
+Check 'opt cli range' ($r.Code -eq 0 -and $r.Out -match 'opt_stats folded=1' -and $r.Out -match 'opt_range first=4 last=6') "$($r.Code) $($r.Out)"
+$r = Run @('opt', (Join-Path $here 'samples\optimize.cpp'), $kdb, 'cpp', $optCliOut, '--rules=const_fold')
+Check 'opt cli rules' ($r.Code -eq 0 -and $r.Out -match 'opt_rules const_fold=[1-9]' -and $r.Out -match 'opt_rules .*mul_one=0') "$($r.Code) $($r.Out)"
+$r = Run @('opt', $optRangeSrc, $kdb, 'cpp', $optCliOut, '--range=abc')
+Remove-Item $optCliOut -Force -ErrorAction SilentlyContinue
+Check 'opt cli invalid range' ($r.Code -ne 0 -and $r.Out -match 'invalid CODE_OPT_RANGE') "$($r.Code) $($r.Out)"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

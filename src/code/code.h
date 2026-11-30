@@ -66,6 +66,7 @@ namespace n_code {
 		string s_mode;//store sub command: export
 		string s_out;//gen output file
 		string s_style;//gen style: 0=parenthesize all, 1=minimal
+		string s_extra;//opt second CLI option: --rules=.. / --range=..
 	public:
 		Ccode();
 		~Ccode();
