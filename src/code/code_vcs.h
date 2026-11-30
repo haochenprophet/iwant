@@ -9,6 +9,7 @@
 #include "code_vcs_commit.h"
 #include "code_vcs_merge.h"
 #include "code_vcs_remote.h"
+#include "code_vcs_gc.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -108,13 +109,27 @@ namespace n_code_vcs {
 	//commit/tree/blob objects reachable from one local branch (fast-forward only) and clone
 	//creates a new work tree from a local repository. Objects are transported as the raw
 	//native object files and their content address is re-verified, so oids never change.
+	//P119: reflog read side + reset + gc. "reflog [show] [--limit N]" prints the reflog lines
+	//of .code/logs/HEAD (falling back to / supplemented by the current branch reflog in
+	//.code/logs/refs/heads/<b>) as "vcs_reflog_line <old> <new> <ident> <msg>"; --limit keeps
+	//the newest N entries and "entries" counts the printed lines. "reset [--soft|--mixed|
+	//--hard] [<rev>]" moves the current branch ref (or a detached HEAD) to <rev> (default
+	//HEAD) through the atomic ref update + reflog line "reset: moving to <rev>"; --soft only
+	//moves the ref, --mixed also rewrites .code/index from the target tree (stage 0, L1 text
+	//index), --hard also materializes the target tree into the work tree, overwriting
+	//uncommitted changes and deleting the old tracked files that left the tree (untracked
+	//files stay, exactly like git reset --hard). reset is refused while MERGE_HEAD,
+	//CHERRY_PICK_HEAD or REBASE_HEAD exists. "gc [--dry-run]" walks refs/heads, refs/tags,
+	//refs/remotes, HEAD and every old/new reflog object name, then deletes the loose objects
+	//under .code/objects that the walk did not reach (Ccode_vcs_gc worker); git packfiles and
+	//the age/grace period of git prune are not modelled, and the index is not a gc root.
 	//Not implemented: packfiles, index v2/stat cache, executable-bit modes (always
 	//100644), zlib object storage, .git interoperability, index-side deletions written by a
 	//CLI command (rm), branch delete/rename, tag delete, packed-refs, fsck,
 	//rename detection, CRLF conflict markers, MERGE_MODE and interactive rebase
 	//(rebase --onto/--autosquash/--autostash are not supported; rebase replays one linear
 	//first-parent chain and skips no empty commit). Remote network transport, packfile
-	//negotiation, fetch refspec config, prune and remote tag refs are not implemented.
+	//negotiation, fetch refspec config, fetch prune and remote tag refs are not implemented.
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -128,12 +143,13 @@ namespace n_code_vcs {
 		Ccode_vcs_commit commit;//commit identity/payload/parent chain worker (P115)
 		Ccode_vcs_merge merge;//three-way merge engine and merge state worker (P116)
 		Ccode_vcs_remote remote;//local path remote protocol worker (P118)
+		Ccode_vcs_gc gc;//reachability walk + loose object prune worker (P119)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();
 		int my_init(void *p = nullptr);
 		int run(std::vector<std::string> &args);//sub command dispatcher: 0 ok / 1 fail
-		void sync_repo();//publish repo_dir/cwd to the odb/refs/index/tree/commit components
+		void sync_repo();//publish repo_dir/cwd to the odb/refs/index/tree/commit/merge/remote/gc components
 		size_t my_size() { return sizeof(Ccode_vcs); }
 	public://sub commands
 		int cmd_init(std::vector<std::string> &args);
@@ -159,6 +175,9 @@ namespace n_code_vcs {
 		int cmd_fetch(std::vector<std::string> &args);
 		int cmd_push(std::vector<std::string> &args);
 		int cmd_clone(std::vector<std::string> &args);
+		int cmd_reflog(std::vector<std::string> &args);
+		int cmd_reset(std::vector<std::string> &args);
+		int cmd_gc(std::vector<std::string> &args);
 		int cmd_help();
 	public://repository helpers
 		bool find_repo();//search cwd and its parents for a .code directory

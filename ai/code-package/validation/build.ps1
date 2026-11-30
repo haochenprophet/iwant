@@ -45,6 +45,7 @@ $sources = @(
     (Join-Path $root 'src\code\code_vcs_commit.cpp'),
     (Join-Path $root 'src\code\code_vcs_merge.cpp'),
     (Join-Path $root 'src\code\code_vcs_remote.cpp'),
+    (Join-Path $root 'src\code\code_vcs_gc.cpp'),
     (Join-Path $root 'src\code\code_vcs.cpp')
 )
 

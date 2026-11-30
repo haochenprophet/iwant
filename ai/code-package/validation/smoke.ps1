@@ -1573,6 +1573,36 @@ Pop-Location
 Remove-Item $vcsRepo10 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo11 = Join-Path $env:TEMP ('vcsrepo11_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo11 | Out-Null
+Push-Location $vcsRepo11
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'c1')
+$r = Run @('vcs', 'rev-parse', 'HEAD'); $vcsC1 = [regex]::Match($r.Out, 'vcs_rev=([0-9a-f]{64})').Groups[1].Value
+Set-Content -Path 'b.txt' -Value 'two' -NoNewline
+$r = Run @('vcs', 'add', 'b.txt'); $r = Run @('vcs', 'commit', '-m', 'c2')
+$r = Run @('vcs', 'rev-parse', 'HEAD'); $vcsC2 = [regex]::Match($r.Out, 'vcs_rev=([0-9a-f]{64})').Groups[1].Value
+$r = Run @('vcs', 'reflog')
+Check 'vcs reflog entries' ($r.Code -eq 0 -and $r.Out -match 'vcs_reflog=ok entries=2') $r.Out
+$r = Run @('vcs', 'reset', '--soft', $vcsC1)
+Check 'vcs reset soft' ($r.Code -eq 0 -and $r.Out -match 'vcs_reset=ok mode=soft target=') $r.Out
+$r = Run @('vcs', 'reset', $vcsC2)
+Check 'vcs reset mixed' ($r.Code -eq 0 -and $r.Out -match 'vcs_reset=ok mode=mixed target=') $r.Out
+$r = Run @('vcs', 'reset', '--hard', $vcsC2)
+Check 'vcs reset hard' ($r.Code -eq 0 -and $r.Out -match 'vcs_reset=ok mode=hard target=' -and (Test-Path 'b.txt')) $r.Out
+Set-Content -Path 'orphan.txt' -Value 'orphan' -NoNewline
+$r = Run @('vcs', 'hash-object', '-w', 'orphan.txt')
+$r = Run @('vcs', 'gc', '--dry-run')
+Check 'vcs gc dry-run' ($r.Code -eq 0 -and $r.Out -match 'vcs_gc=ok reachable=[0-9]+ pruned=0 dry_run=1') $r.Out
+$r = Run @('vcs', 'gc')
+Check 'vcs gc prune' ($r.Code -eq 0 -and $r.Out -match 'vcs_gc=ok reachable=[0-9]+ pruned=[1-9]') $r.Out
+Pop-Location
+Remove-Item $vcsRepo11 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

@@ -215,6 +215,104 @@ int Ccode_vcs_refs::append_reflog(const std::string &path, const std::string &ol
 	return 0;
 }
 
+//reflog identity text is "<name> <email> <unix> <tz>", so it may contain '<'/'>' (the
+//name/email validator rejects those); only printable ASCII and a bounded length are checked
+static bool code_vcs_is_valid_reflog_ident(const std::string &text)
+{
+	size_t i;
+
+	if (text.empty() || text.size() > 512) return false;
+	for (i = 0; i < text.size(); ++i)
+	{
+		unsigned char c = (unsigned char)text[i];
+		if (c < 0x20 || c == 0x7f) return false;
+	}
+	return true;
+}
+
+//read side of append_reflog: one entry per line "<old> <new> <ident>[\t<subject>]";
+//a missing file is an empty reflog (0, not an error); a malformed line is skipped with a
+//warning, a file that can not be read is an error so callers (reflog/gc) never act on a
+//partially known reflog
+int Ccode_vcs_refs::read_reflog(const std::string &path, std::vector<code_vcs_reflog_entry> &entries)
+{
+	std::string text;
+	size_t pos = 0;
+	int ret;
+
+	entries.clear();
+	if (!code_vcs_file_exists(path)) return 0;
+	ret = this->odb->read_text(path, text, CODE_VCS_MAX_FILE);
+	if (ret == 1)
+	{
+		code_vcs_error("reflog too large (max 64 MiB): " + path);
+		return 1;
+	}
+	if (ret != 0)
+	{
+		code_vcs_error("can not read reflog: " + path);
+		return 1;
+	}
+	while (pos < text.size())
+	{
+		size_t end = text.find('\n', pos);
+		std::string line;
+		code_vcs_reflog_entry entry;
+		size_t sp1;
+		size_t sp2;
+		std::string rest;
+		size_t tab;
+
+		if (end == std::string::npos)
+		{
+			line = text.substr(pos);
+			pos = text.size();
+		}
+		else
+		{
+			line = text.substr(pos, end - pos);
+			pos = end + 1;
+		}
+		if (!line.empty() && line[line.size() - 1] == '\r') line.erase(line.size() - 1);
+		if (line.empty()) continue;
+		sp1 = line.find(' ');
+		sp2 = (sp1 == std::string::npos) ? std::string::npos : line.find(' ', sp1 + 1);
+		if (sp1 == std::string::npos || sp2 == std::string::npos)
+		{
+			code_vcs_warn("invalid reflog line, skipped: " + path);
+			continue;
+		}
+		entry.old_sha = line.substr(0, sp1);
+		entry.new_sha = line.substr(sp1 + 1, sp2 - sp1 - 1);
+		if (!code_vcs_is_sha(entry.old_sha) || !code_vcs_is_sha(entry.new_sha))
+		{
+			code_vcs_warn("invalid reflog object name, skipped: " + path);
+			continue;
+		}
+		entry.old_sha = code_vcs_lower(entry.old_sha);
+		entry.new_sha = code_vcs_lower(entry.new_sha);
+		rest = line.substr(sp2 + 1);
+		tab = rest.find('\t');
+		if (tab == std::string::npos)
+		{
+			entry.ident = rest;
+		}
+		else
+		{
+			entry.ident = rest.substr(0, tab);
+			entry.message = rest.substr(tab + 1);
+		}
+		code_vcs_trim(entry.ident);
+		if (!code_vcs_is_valid_reflog_ident(entry.ident))
+		{
+			code_vcs_warn("invalid reflog identity, skipped: " + path);
+			continue;
+		}
+		entries.push_back(entry);
+	}
+	return 0;
+}
+
 int Ccode_vcs_refs::update_ref_atomic(const std::string &ref_name, const std::string &new_sha,
 	const std::string &old_sha, const std::string &ident_line, const std::string &message)
 {
