@@ -22,10 +22,12 @@
 #include <unistd.h>
 #endif
 
-//Ccode_vcs_pack (P121/P123): self-developed pack container of the vcs engine.
+//Ccode_vcs_pack (P121/P123/P124): self-developed pack container of the vcs engine.
 //The byte layout is documented in code_vcs_pack.h; every multi byte integer is written and
-//read as explicit little endian, the version 2 payload is one zlib stored-block frame (no
-//real deflate compression yet) and the object identity stays the repository SHA-256 oid.
+//read as explicit little endian, a version 3 payload is one real zlib stream (RFC1950 wrapper
+//around an RFC1951 deflate stream with stored, fixed Huffman or dynamic Huffman blocks; the
+//writer compresses with fixed Huffman plus LZ77 and falls back to stored blocks when that is
+//smaller) and the object identity stays the repository SHA-256 oid.
 //loose objects remain the primary store: Ccode_vcs_odb::read_object/has_object try the loose
 //file first and only then call the read side declared in this header
 //(code_vcs_pack_read_object/code_vcs_pack_has_object).
@@ -89,14 +91,23 @@ namespace n_code_vcs {
 	}
 
 	//------------------------------------------------------------------------------
-	//version 2 zlib stored-block frames (P123)
+	//zlib frames (P123/P124)
 	//
-	//A version 2 record payload is one complete zlib stream that uses stored (uncompressed)
-	//deflate blocks only. The frame length is therefore a pure function of the original
+	//version 2 (P123): every record payload is one complete zlib stream that uses stored
+	//(uncompressed) deflate blocks only. The frame length is a pure function of the original
 	//payload length P, which keeps the record area walk-able and lets verify derive and check
 	//the stored size: 78 01 + blocks * 5 + P + 4, blocks = P == 0 ? 1 : ceil(P / 65535).
-	//The writer always emits the canonical split (a full 65535 byte block until the last one),
-	//so the reader can reject a non canonical or truncated stream instead of trusting LEN/NLEN.
+	//The writer emitted the canonical split (a full 65535 byte block until the last one), so
+	//the v2 reader still rejects a non canonical or truncated stream instead of trusting
+	//LEN/NLEN; v2 packs are read only now (writers emit v3).
+	//version 3 (P124): a record payload is one real zlib stream. The writer compresses with
+	//RFC1951 fixed Huffman codes and a greedy LZ77 matcher (3..258 byte matches, 32 KiB
+	//window) and keeps the canonical stored-block frame when that is smaller (random data
+	//does not grow). The reader (inflate) accepts stored (BTYPE=00), fixed (BTYPE=01) and
+	//dynamic (BTYPE=10) Huffman blocks, so a payload compressed by zlib/git decompresses
+	//unchanged. Both decoding paths validate the zlib header, the adler32 trailer, the exact
+	//decoded length P and the exact frame length (a truncated, padded or corrupt stream is
+	//reported, never silently accepted).
 	//------------------------------------------------------------------------------
 
 	static unsigned int code_vcs_pack_adler32(const unsigned char *data, size_t size)
@@ -128,7 +139,7 @@ namespace n_code_vcs {
 		return 0;
 	}
 
-	static int code_vcs_pack_zlib_encode(const std::vector<unsigned char> &payload,
+	static int code_vcs_pack_zlib_stored_encode(const std::vector<unsigned char> &payload,
 		std::vector<unsigned char> &frame)
 	{
 		unsigned long long stored = 0;
@@ -179,7 +190,7 @@ namespace n_code_vcs {
 	//decode/validate one version 2 stored-block frame against the original payload length;
 	//canonical block split, LEN/NLEN complement, exact frame size, decoded length and adler32
 	//are all checked, so a corrupted compressed stream is reported instead of a wrong payload
-	static int code_vcs_pack_zlib_decode(const std::vector<unsigned char> &frame,
+	static int code_vcs_pack_zlib_stored_decode(const std::vector<unsigned char> &frame,
 		unsigned long long payload_size, std::vector<unsigned char> &payload,
 		std::string &err)
 	{
@@ -268,6 +279,756 @@ namespace n_code_vcs {
 			err = "zlib payload length mismatch";
 			return 1;
 		}
+		return 0;
+	}
+
+	//------------------------------------------------------------------------------
+	//P124 RFC1950/RFC1951 codec: fixed Huffman deflate (writer) and full inflate (reader)
+	//
+	//deflate writer: greedy LZ77 over a 32 KiB window (3 byte hash chains, matches of 3..258
+	//bytes) encoded with the RFC1951 fixed Huffman literal/length and distance codes as one
+	//final BTYPE=01 block; the zlib wrapper is 78 9C and the adler32 trailer closes the stream.
+	//The v3 encoder compares this frame with the canonical stored-block frame and keeps the
+	//smaller one, so incompressible data never grows and a v3 payload may legitimately be a
+	//stored (BTYPE=00) stream.
+	//inflate reader: BTYPE=00 (stored), 01 (fixed) and 10 (dynamic) blocks; the 32 KiB window
+	//is the already decoded output (a backwards distance may never exceed the produced bytes),
+	//the canonical Huffman construction rejects over-subscribed and (except for the single
+	//length one code) incomplete tables, the decoded size may never exceed the declared payload
+	//length P (zlib bomb guard) and the stream must end exactly at the last frame byte followed
+	//by adler32(P).
+	//------------------------------------------------------------------------------
+
+	static const int code_vcs_pack_deflate_max_bits = 15;//RFC1951 code length limit
+	static const int code_vcs_pack_deflate_max_lit = 286;//literal/length symbols 0..285
+	static const int code_vcs_pack_deflate_max_dist = 30;//distance symbols 0..29
+	static const int code_vcs_pack_deflate_fix_lit = 288;//fixed literal/length alphabet
+	static const int code_vcs_pack_deflate_fix_dist = 32;//fixed distance alphabet (30/31 unused)
+	static const int code_vcs_pack_deflate_length_codes = 29;//length symbols 257..285
+	static const int code_vcs_pack_deflate_max_lens = //code lengths of one dynamic block
+		code_vcs_pack_deflate_max_lit + code_vcs_pack_deflate_max_dist + 4;
+
+	//RFC1951 3.2.5 length symbols 257..285: base length and extra bit count
+	static const unsigned short code_vcs_pack_length_base[29] = {
+		3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59,
+		67, 83, 99, 115, 131, 163, 195, 227, 258
+	};
+	static const unsigned char code_vcs_pack_length_extra[29] = {
+		0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0
+	};
+	//RFC1951 3.2.5 distance symbols 0..29: base distance and extra bit count
+	static const unsigned short code_vcs_pack_dist_base[30] = {
+		1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193,
+		257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577
+	};
+	static const unsigned char code_vcs_pack_dist_extra[30] = {
+		0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
+		7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13
+	};
+	//RFC1951 3.2.7 order in which the code length code lengths are stored
+	static const unsigned char code_vcs_pack_code_length_order[19] = {
+		16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15
+	};
+
+	//canonical Huffman decoding table: count[len] codes of each length, symbol[] sorted by
+	//(length, symbol); symbol[] is sized for the fixed literal/length alphabet, the largest
+	//tree the codec builds
+	struct code_vcs_pack_huffman
+	{
+		short count[code_vcs_pack_deflate_max_bits + 1];
+		short symbol[code_vcs_pack_deflate_fix_lit];
+	};
+
+	//LSB first deflate bit reader over one in-memory frame body
+	struct code_vcs_pack_bit_reader
+	{
+		const unsigned char *data;
+		size_t size;
+		size_t pos;
+		unsigned int buf;
+		int have;
+		int error;
+	};
+
+	//LSB first deflate bit writer (writer side only)
+	struct code_vcs_pack_bit_writer
+	{
+		std::vector<unsigned char> *out;
+		unsigned int buf;
+		int have;
+	};
+
+	static unsigned int code_vcs_pack_bits_get(code_vcs_pack_bit_reader &reader, int need)
+	{
+		unsigned int value = reader.buf;
+
+		while (reader.have < need)
+		{
+			if (reader.pos >= reader.size)
+			{
+				reader.error = 1;
+				return 0;
+			}
+			value |= ((unsigned int)reader.data[reader.pos++]) << reader.have;
+			reader.have += 8;
+		}
+		reader.buf = value >> need;
+		reader.have -= need;
+		return value & ((1u << need) - 1u);
+	}
+
+	//discard the padding bits of the last byte (a stored block header and adler32 are aligned)
+	static void code_vcs_pack_bits_align(code_vcs_pack_bit_reader &reader)
+	{
+		reader.buf = 0;
+		reader.have = 0;
+	}
+
+	static void code_vcs_pack_bits_put(code_vcs_pack_bit_writer &writer, unsigned int value,
+		int bits)
+	{
+		writer.buf |= (value & ((1u << bits) - 1u)) << writer.have;
+		writer.have += bits;
+		while (writer.have >= 8)
+		{
+			writer.out->push_back((unsigned char)(writer.buf & 0xffu));
+			writer.buf >>= 8;
+			writer.have -= 8;
+		}
+	}
+
+	static void code_vcs_pack_bits_flush(code_vcs_pack_bit_writer &writer)
+	{
+		if (writer.have > 0)
+		{
+			writer.out->push_back((unsigned char)(writer.buf & 0xffu));
+			writer.buf = 0;
+			writer.have = 0;
+		}
+	}
+
+	//build one canonical decoding table; 0 ok / -1 over-subscribed / -2 incomplete (an
+	//incomplete set is only legal for a single one bit code, `allow_single`)
+	static int code_vcs_pack_huff_build(code_vcs_pack_huffman &huffman, const short *lengths,
+		int count, int allow_single)
+	{
+		short offsets[code_vcs_pack_deflate_max_bits + 1];
+		int left;
+		int max_len = 0;
+		int len;
+		int symbol;
+
+		for (len = 0; len <= code_vcs_pack_deflate_max_bits; ++len) huffman.count[len] = 0;
+		for (symbol = 0; symbol < count; ++symbol) huffman.count[lengths[symbol]]++;
+		if (huffman.count[0] == count) return 0;//no codes: decode fails on first use
+		left = 1;
+		for (len = 1; len <= code_vcs_pack_deflate_max_bits; ++len)
+		{
+			left <<= 1;
+			left -= huffman.count[len];
+			if (left < 0) return -1;
+			if (huffman.count[len] > 0) max_len = len;
+		}
+		if (left > 0 && !(allow_single && max_len == 1)) return -2;
+		offsets[1] = 0;
+		for (len = 1; len < code_vcs_pack_deflate_max_bits; ++len)
+		{
+			offsets[len + 1] = (short)(offsets[len] + huffman.count[len]);
+		}
+		for (symbol = 0; symbol < count; ++symbol)
+		{
+			if (lengths[symbol] != 0)
+			{
+				huffman.symbol[offsets[lengths[symbol]]++] = (short)symbol;
+			}
+		}
+		return 0;
+	}
+
+	//decode one symbol with the canonical (bit by bit) walk; -1 when no table entry matches
+	static int code_vcs_pack_huff_decode(code_vcs_pack_bit_reader &reader,
+		const code_vcs_pack_huffman &huffman)
+	{
+		int code = 0;
+		int first = 0;
+		int index = 0;
+		int len;
+
+		for (len = 1; len <= code_vcs_pack_deflate_max_bits; ++len)
+		{
+			int count;
+
+			code |= (int)code_vcs_pack_bits_get(reader, 1);
+			if (reader.error) return -1;
+			count = huffman.count[len];
+			if (code - count < first) return huffman.symbol[index + (code - first)];
+			index += count;
+			first += count;
+			first <<= 1;
+			code <<= 1;
+		}
+		return -1;
+	}
+
+	static unsigned int code_vcs_pack_bit_reverse(unsigned int code, int bits)
+	{
+		unsigned int result = 0;
+		int i;
+
+		for (i = 0; i < bits; ++i)
+		{
+			result = (result << 1) | (code & 1u);
+			code >>= 1;
+		}
+		return result;
+	}
+
+	//RFC1951 3.2.6 fixed literal/length and distance code lengths
+	static void code_vcs_pack_fixed_lengths(short *lit_lengths, short *dist_lengths)
+	{
+		int symbol;
+
+		for (symbol = 0; symbol < 144; ++symbol) lit_lengths[symbol] = 8;
+		for (; symbol < 256; ++symbol) lit_lengths[symbol] = 9;
+		for (; symbol < 280; ++symbol) lit_lengths[symbol] = 7;
+		for (; symbol < code_vcs_pack_deflate_fix_lit; ++symbol) lit_lengths[symbol] = 8;
+		for (symbol = 0; symbol < code_vcs_pack_deflate_fix_dist; ++symbol)
+		{
+			dist_lengths[symbol] = 5;
+		}
+	}
+
+	//RFC1951 fixed code values (bit reversed: deflate packs codes MSB first, the bit stream is
+	//LSB first)
+	static void code_vcs_pack_fixed_codes(unsigned int *lit_codes, unsigned int *dist_codes)
+	{
+		short lengths[code_vcs_pack_deflate_fix_lit];
+		short dist_lengths[code_vcs_pack_deflate_fix_dist];
+		short counts[code_vcs_pack_deflate_max_bits + 1];
+		unsigned int next_code[code_vcs_pack_deflate_max_bits + 1];
+		unsigned int code;
+		int len;
+		int symbol;
+
+		code_vcs_pack_fixed_lengths(lengths, dist_lengths);
+		for (len = 0; len <= code_vcs_pack_deflate_max_bits; ++len) counts[len] = 0;
+		for (symbol = 0; symbol < code_vcs_pack_deflate_fix_lit; ++symbol)
+		{
+			counts[lengths[symbol]]++;
+		}
+		code = 0;
+		for (len = 1; len <= code_vcs_pack_deflate_max_bits; ++len)
+		{
+			code = (code + (unsigned int)counts[len - 1]) << 1;
+			next_code[len] = code;
+		}
+		for (symbol = 0; symbol < code_vcs_pack_deflate_fix_lit; ++symbol)
+		{
+			lit_codes[symbol] = code_vcs_pack_bit_reverse(next_code[lengths[symbol]]++,
+				(lengths[symbol] > 0 ? lengths[symbol] : 0));
+		}
+		for (symbol = 0; symbol < code_vcs_pack_deflate_fix_dist; ++symbol)
+		{
+			dist_codes[symbol] = code_vcs_pack_bit_reverse((unsigned int)symbol, 5);
+		}
+	}
+
+	//3 byte LZ77 hash (the low 15 bits index the 32 KiB chain head table)
+	static unsigned int code_vcs_pack_lz_hash(const unsigned char *data)
+	{
+		return (((((unsigned int)data[0] * 31u) + (unsigned int)data[1]) * 31u) +
+			(unsigned int)data[2]) & (CODE_VCS_PACK_DEFLATE_WINDOW - 1u);
+	}
+
+	//greedy LZ77 + fixed Huffman frame (zlib header 78 9C, one final BTYPE=01 block, adler32)
+	static int code_vcs_pack_zlib_deflate_encode(const std::vector<unsigned char> &payload,
+		std::vector<unsigned char> &frame)
+	{
+		short lit_lengths[code_vcs_pack_deflate_fix_lit];
+		short dist_lengths[code_vcs_pack_deflate_fix_dist];
+		unsigned int lit_codes[code_vcs_pack_deflate_fix_lit];
+		unsigned int dist_codes[code_vcs_pack_deflate_fix_dist];
+		std::vector<int> head((size_t)CODE_VCS_PACK_DEFLATE_WINDOW, -1);
+		std::vector<int> prev((size_t)CODE_VCS_PACK_DEFLATE_WINDOW, -1);
+		size_t window_mask = (size_t)(CODE_VCS_PACK_DEFLATE_WINDOW - 1u);
+		code_vcs_pack_bit_writer writer;
+		size_t size = payload.size();
+		size_t pos = 0;
+		unsigned int adler;
+
+		frame.clear();
+		frame.reserve(size + size / 8 + 64);
+		code_vcs_pack_fixed_lengths(lit_lengths, dist_lengths);
+		code_vcs_pack_fixed_codes(lit_codes, dist_codes);
+		frame.push_back((unsigned char)CODE_VCS_PACK_ZLIB_CMF);
+		frame.push_back((unsigned char)CODE_VCS_PACK_ZLIB_FLG_DEFLATE);
+		writer.out = &frame;
+		writer.buf = 0;
+		writer.have = 0;
+		code_vcs_pack_bits_put(writer, 1u, 1);//BFINAL
+		code_vcs_pack_bits_put(writer, 1u, 2);//BTYPE=01: fixed Huffman
+		while (pos < size)
+		{
+			int best_len = 0;
+			size_t best_dist = 0;
+			int candidate = -1;
+			size_t max_len = size - pos;
+
+			if (max_len > (size_t)CODE_VCS_PACK_DEFLATE_MAX_MATCH)
+			{
+				max_len = (size_t)CODE_VCS_PACK_DEFLATE_MAX_MATCH;
+			}
+			if (pos + (size_t)CODE_VCS_PACK_DEFLATE_MIN_MATCH <= size)
+			{
+				unsigned int hash = code_vcs_pack_lz_hash(&payload[pos]);
+				int chain = 0;
+
+				candidate = head[hash];
+				prev[pos & window_mask] = candidate;
+				head[hash] = (int)pos;
+				while (candidate >= 0 && chain < 64 &&
+					pos - (size_t)candidate <= (size_t)CODE_VCS_PACK_DEFLATE_WINDOW)
+				{
+					size_t len = 0;
+
+					while (len < max_len &&
+						payload[(size_t)candidate + len] == payload[pos + len])
+					{
+						++len;
+					}
+					if ((int)len > best_len &&
+						len >= (size_t)CODE_VCS_PACK_DEFLATE_MIN_MATCH)
+					{
+						best_len = (int)len;
+						best_dist = pos - (size_t)candidate;
+						if (len >= max_len) break;
+					}
+					candidate = prev[(size_t)candidate & window_mask];
+					++chain;
+				}
+			}
+			if (best_len >= (int)CODE_VCS_PACK_DEFLATE_MIN_MATCH)
+			{
+				size_t i;
+				int code = code_vcs_pack_deflate_length_codes - 1;
+
+				while (code > 0 &&
+					(size_t)code_vcs_pack_length_base[code] > (size_t)best_len)
+				{
+					--code;
+				}
+				for (i = 1; i < (size_t)best_len; ++i)
+				{
+					size_t at = pos + i;
+
+					if (at + (size_t)CODE_VCS_PACK_DEFLATE_MIN_MATCH <= size)
+					{
+						unsigned int hash = code_vcs_pack_lz_hash(&payload[at]);
+
+						prev[at & window_mask] = head[hash];
+						head[hash] = (int)at;
+					}
+				}
+				code_vcs_pack_bits_put(writer, lit_codes[257 + code],
+					(int)lit_lengths[257 + code]);
+				code_vcs_pack_bits_put(writer,
+					(unsigned int)(best_len - (int)code_vcs_pack_length_base[code]),
+					(int)code_vcs_pack_length_extra[code]);
+				code = code_vcs_pack_deflate_max_dist - 1;
+				while (code > 0 && (size_t)code_vcs_pack_dist_base[code] > best_dist)
+				{
+					--code;
+				}
+				code_vcs_pack_bits_put(writer, dist_codes[code], 5);
+				code_vcs_pack_bits_put(writer,
+					(unsigned int)(best_dist - (size_t)code_vcs_pack_dist_base[code]),
+					(int)code_vcs_pack_dist_extra[code]);
+				pos += (size_t)best_len;
+			}
+			else
+			{
+				code_vcs_pack_bits_put(writer, lit_codes[payload[pos]],
+					(int)lit_lengths[payload[pos]]);
+				++pos;
+			}
+		}
+		code_vcs_pack_bits_put(writer, lit_codes[256], (int)lit_lengths[256]);
+		code_vcs_pack_bits_flush(writer);
+		adler = code_vcs_pack_adler32(payload.empty() ? nullptr : &payload[0], payload.size());
+		frame.insert(frame.end(), (size_t)CODE_VCS_PACK_ZLIB_ADLER, 0);
+		code_vcs_pack_put_u32_be(&frame[frame.size() - CODE_VCS_PACK_ZLIB_ADLER], adler);
+		return 0;
+	}
+
+	static int code_vcs_pack_inflate_stored(code_vcs_pack_bit_reader &reader,
+		std::vector<unsigned char> &out, size_t out_limit, std::string &err)
+	{
+		unsigned int len;
+		unsigned int nlen;
+
+		code_vcs_pack_bits_align(reader);
+		if (reader.pos + 4 > reader.size)
+		{
+			err = "truncated deflate stored block";
+			return 1;
+		}
+		len = (unsigned int)reader.data[reader.pos] |
+			((unsigned int)reader.data[reader.pos + 1] << 8);
+		nlen = (unsigned int)reader.data[reader.pos + 2] |
+			((unsigned int)reader.data[reader.pos + 3] << 8);
+		reader.pos += 4;
+		if (nlen != ((~len) & 0xffffu))
+		{
+			err = "invalid deflate stored block length";
+			return 1;
+		}
+		if ((size_t)len > reader.size - reader.pos)
+		{
+			err = "truncated deflate stored block data";
+			return 1;
+		}
+		if ((size_t)len > out_limit - out.size())
+		{
+			err = "deflate output too large";
+			return 1;
+		}
+		if (len > 0)
+		{
+			out.insert(out.end(), reader.data + reader.pos,
+				reader.data + (reader.pos + (size_t)len));
+		}
+		reader.pos += (size_t)len;
+		return 0;
+	}
+
+	static int code_vcs_pack_inflate_codes(code_vcs_pack_bit_reader &reader,
+		const code_vcs_pack_huffman &lit, const code_vcs_pack_huffman &dist,
+		std::vector<unsigned char> &out, size_t out_limit, std::string &err)
+	{
+		for (;;)
+		{
+			int symbol = code_vcs_pack_huff_decode(reader, lit);
+
+			if (symbol < 0)
+			{
+				err = "invalid deflate huffman code";
+				return 1;
+			}
+			if (symbol < 256)
+			{
+				if (out.size() >= out_limit)
+				{
+					err = "deflate output too large";
+					return 1;
+				}
+				out.push_back((unsigned char)symbol);
+			}
+			else if (symbol == 256)
+			{
+				return 0;
+			}
+			else
+			{
+				int length;
+				int distance;
+				int code = symbol - 257;
+				size_t copied = 0;
+
+				if (code >= code_vcs_pack_deflate_length_codes)
+				{
+					err = "invalid deflate length code";
+					return 1;
+				}
+				length = (int)code_vcs_pack_length_base[code] +
+					(int)code_vcs_pack_bits_get(reader,
+						(int)code_vcs_pack_length_extra[code]);
+				if (reader.error)
+				{
+					err = "truncated deflate stream";
+					return 1;
+				}
+				code = code_vcs_pack_huff_decode(reader, dist);
+				if (code < 0 || code >= code_vcs_pack_deflate_max_dist)
+				{
+					err = "invalid deflate distance code";
+					return 1;
+				}
+				distance = (int)code_vcs_pack_dist_base[code] +
+					(int)code_vcs_pack_bits_get(reader,
+						(int)code_vcs_pack_dist_extra[code]);
+				if (reader.error)
+				{
+					err = "truncated deflate stream";
+					return 1;
+				}
+				if (distance <= 0 || (size_t)distance > out.size())
+				{
+					err = "deflate distance too far back";
+					return 1;
+				}
+				if ((size_t)length > out_limit - out.size())
+				{
+					err = "deflate output too large";
+					return 1;
+				}
+				while (copied < (size_t)length)
+				{
+					out.push_back(out[out.size() - (size_t)distance]);
+					++copied;
+				}
+			}
+		}
+	}
+
+	static int code_vcs_pack_inflate_fixed(code_vcs_pack_bit_reader &reader,
+		std::vector<unsigned char> &out, size_t out_limit, std::string &err)
+	{
+		code_vcs_pack_huffman lit;
+		code_vcs_pack_huffman dist;
+		short lit_lengths[code_vcs_pack_deflate_fix_lit];
+		short dist_lengths[code_vcs_pack_deflate_fix_dist];
+
+		code_vcs_pack_fixed_lengths(lit_lengths, dist_lengths);
+		if (code_vcs_pack_huff_build(lit, lit_lengths, code_vcs_pack_deflate_fix_lit, 0) != 0 ||
+			code_vcs_pack_huff_build(dist, dist_lengths, code_vcs_pack_deflate_fix_dist, 0) != 0)
+		{
+			err = "invalid deflate fixed code";
+			return 1;
+		}
+		return code_vcs_pack_inflate_codes(reader, lit, dist, out, out_limit, err);
+	}
+
+	static int code_vcs_pack_inflate_dynamic(code_vcs_pack_bit_reader &reader,
+		std::vector<unsigned char> &out, size_t out_limit, std::string &err)
+	{
+		code_vcs_pack_huffman len_code;
+		code_vcs_pack_huffman lit;
+		code_vcs_pack_huffman dist;
+		short lengths[code_vcs_pack_deflate_max_lens];
+		int nlen;
+		int ndist;
+		int ncode;
+		int index;
+		int i;
+
+		nlen = (int)code_vcs_pack_bits_get(reader, 5) + 257;
+		ndist = (int)code_vcs_pack_bits_get(reader, 5) + 1;
+		ncode = (int)code_vcs_pack_bits_get(reader, 4) + 4;
+		if (reader.error || nlen > code_vcs_pack_deflate_max_lit ||
+			ndist > code_vcs_pack_deflate_max_dist)
+		{
+			err = "invalid deflate block header";
+			return 1;
+		}
+		for (i = 0; i < code_vcs_pack_deflate_max_lens; ++i) lengths[i] = 0;
+		for (i = 0; i < ncode; ++i)
+		{
+			lengths[code_vcs_pack_code_length_order[i]] =
+				(short)code_vcs_pack_bits_get(reader, 3);
+		}
+		if (reader.error)
+		{
+			err = "truncated deflate stream";
+			return 1;
+		}
+		if (code_vcs_pack_huff_build(len_code, lengths, 19, 0) != 0)
+		{
+			err = "invalid deflate code length code";
+			return 1;
+		}
+		index = 0;
+		while (index < nlen + ndist)
+		{
+			int symbol = code_vcs_pack_huff_decode(reader, len_code);
+			int repeat;
+			short value = 0;
+
+			if (symbol < 0)
+			{
+				err = "invalid deflate code lengths";
+				return 1;
+			}
+			if (symbol < 16)
+			{
+				lengths[index++] = (short)symbol;
+				continue;
+			}
+			if (symbol == 16)
+			{
+				if (index == 0)
+				{
+					err = "invalid deflate code lengths";
+					return 1;
+				}
+				value = lengths[index - 1];
+				repeat = 3 + (int)code_vcs_pack_bits_get(reader, 2);
+			}
+			else if (symbol == 17)
+			{
+				repeat = 3 + (int)code_vcs_pack_bits_get(reader, 3);
+			}
+			else
+			{
+				repeat = 11 + (int)code_vcs_pack_bits_get(reader, 7);
+			}
+			if (reader.error)
+			{
+				err = "truncated deflate stream";
+				return 1;
+			}
+			if (index + repeat > nlen + ndist)
+			{
+				err = "invalid deflate code lengths";
+				return 1;
+			}
+			while (repeat-- > 0) lengths[index++] = value;
+		}
+		if (lengths[256] == 0)
+		{
+			err = "invalid deflate code lengths";
+			return 1;
+		}
+		if (code_vcs_pack_huff_build(lit, lengths, nlen, 1) != 0)
+		{
+			err = "invalid deflate literal code";
+			return 1;
+		}
+		if (code_vcs_pack_huff_build(dist, lengths + nlen, ndist, 1) != 0)
+		{
+			err = "invalid deflate distance code";
+			return 1;
+		}
+		return code_vcs_pack_inflate_codes(reader, lit, dist, out, out_limit, err);
+	}
+
+	//inflate one complete zlib (RFC1950) stream and check it against the declared payload
+	//length P; the header, the block structure, the decoded size (never beyond P), the exact
+	//consumed frame size and the adler32 trailer are all validated
+	static int code_vcs_pack_zlib_inflate(const std::vector<unsigned char> &frame,
+		unsigned long long payload_size, std::vector<unsigned char> &payload,
+		std::string &err)
+	{
+		code_vcs_pack_bit_reader reader;
+		unsigned int cmf;
+		unsigned int flg;
+		unsigned int want_adler;
+		unsigned int got_adler;
+		int final = 0;
+
+		payload.clear();
+		err.clear();
+		if (frame.size() < 2)
+		{
+			err = "invalid zlib header";
+			return 1;
+		}
+		cmf = (unsigned int)frame[0];
+		flg = (unsigned int)frame[1];
+		if ((cmf & 0x0fu) != 8)
+		{
+			err = "invalid zlib compression method";
+			return 1;
+		}
+		if (((cmf >> 4) & 0x0fu) > 7)
+		{
+			err = "invalid zlib window size";
+			return 1;
+		}
+		if (((cmf << 8) | flg) % 31u != 0)
+		{
+			err = "invalid zlib header check";
+			return 1;
+		}
+		if ((flg & 0x20u) != 0)
+		{
+			err = "invalid zlib preset dictionary";
+			return 1;
+		}
+		reader.data = &frame[0] + 2;
+		reader.size = frame.size() - 2;
+		reader.pos = 0;
+		reader.buf = 0;
+		reader.have = 0;
+		reader.error = 0;
+		payload.reserve((size_t)payload_size);
+		while (!final)
+		{
+			unsigned int block_type;
+
+			final = (int)code_vcs_pack_bits_get(reader, 1);
+			block_type = code_vcs_pack_bits_get(reader, 2);
+			if (reader.error)
+			{
+				err = "truncated deflate stream";
+				return 1;
+			}
+			if (block_type == 0)
+			{
+				if (code_vcs_pack_inflate_stored(reader, payload, (size_t)payload_size, err) != 0)
+				{
+					return 1;
+				}
+			}
+			else if (block_type == 1)
+			{
+				if (code_vcs_pack_inflate_fixed(reader, payload, (size_t)payload_size, err) != 0)
+				{
+					return 1;
+				}
+			}
+			else if (block_type == 2)
+			{
+				if (code_vcs_pack_inflate_dynamic(reader, payload, (size_t)payload_size,
+					err) != 0)
+				{
+					return 1;
+				}
+			}
+			else
+			{
+				err = "invalid deflate block type";
+				return 1;
+			}
+		}
+		code_vcs_pack_bits_align(reader);
+		if (reader.pos + (size_t)CODE_VCS_PACK_ZLIB_ADLER > reader.size)
+		{
+			err = "truncated zlib adler32";
+			return 1;
+		}
+		want_adler = code_vcs_pack_get_u32_be(reader.data + reader.pos);
+		reader.pos += (size_t)CODE_VCS_PACK_ZLIB_ADLER;
+		if (reader.pos != reader.size)
+		{
+			err = "zlib stream size mismatch";
+			return 1;
+		}
+		if ((unsigned long long)payload.size() != payload_size)
+		{
+			err = "zlib payload length mismatch";
+			return 1;
+		}
+		got_adler = code_vcs_pack_adler32(payload.empty() ? nullptr : &payload[0],
+			payload.size());
+		if (want_adler != got_adler)
+		{
+			err = "zlib adler32 mismatch";
+			return 1;
+		}
+		return 0;
+	}
+
+	//v3 encoder: real deflate when it is smaller, otherwise the canonical stored frame
+	static int code_vcs_pack_zlib_encode(const std::vector<unsigned char> &payload,
+		std::vector<unsigned char> &frame)
+	{
+		std::vector<unsigned char> stored;
+		std::vector<unsigned char> deflated;
+
+		if (code_vcs_pack_zlib_stored_encode(payload, stored) != 0) return 1;
+		if (code_vcs_pack_zlib_deflate_encode(payload, deflated) != 0) return 1;
+		if (deflated.size() < stored.size()) frame.swap(deflated);
+		else frame.swap(stored);
 		return 0;
 	}
 
@@ -373,7 +1134,8 @@ namespace n_code_vcs {
 	//------------------------------------------------------------------------------
 
 	//read magic/version/count of objects.pack or objects.pack.idx; the version itself is
-	//validated by the caller because a pack may be version 2 (written) or version 1 (legacy)
+	//validated by the caller because a pack may be version 3 (written), version 2 (P123
+	//stored-block frames) or version 1 (P121/P122 verbatim payload)
 	static int code_vcs_pack_read_container_header(FILE *fp, unsigned long long size,
 		const char *magic, const char *kind, unsigned int &version, unsigned int &count,
 		std::string &err)
@@ -420,7 +1182,9 @@ namespace n_code_vcs {
 		{
 			return 1;
 		}
-		if (version != CODE_VCS_PACK_VERSION && version != CODE_VCS_PACK_VERSION_LEGACY)
+		if (version != CODE_VCS_PACK_VERSION &&
+			version != CODE_VCS_PACK_VERSION_STORED &&
+			version != CODE_VCS_PACK_VERSION_LEGACY)
 		{
 			err = "unsupported pack version: " +
 				code_vcs_pack_num_text((unsigned long long)version);
@@ -508,6 +1272,8 @@ namespace n_code_vcs {
 		}
 		for (i = 0; i < count; ++i)
 		{
+			//the smallest record header (41 bytes) is the lower bound here; the version aware
+			//header size is re-checked by code_vcs_pack_read_record
 			if (entries[i].offset < (unsigned long long)CODE_VCS_PACK_HEADER ||
 				entries[i].offset + (unsigned long long)CODE_VCS_PACK_RECORD_HEADER >
 				pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER)
@@ -628,33 +1394,69 @@ namespace n_code_vcs {
 	//record, envelope and hash helpers
 	//------------------------------------------------------------------------------
 
-	//read one record at `offset`: type byte, raw 32 byte oid and payload. A version 1 record
-	//stores the payload verbatim (stored_size = payload length); a version 2 record stores one
-	//zlib stored-block frame whose length is derived from the original payload length, so the
-	//frame structure, LEN/NLEN, adler32 and decoded length are checked while reading. The
-	//caller checks the oid against the index and advances the record area by stored_size.
+	//record header size by pack version (the payload length P is always at +33; v3 appends the
+	//compressed frame length C at +41 because a real deflate stream is not derivable from P)
+	static size_t code_vcs_pack_record_header_size(unsigned int version)
+	{
+		if (version == CODE_VCS_PACK_VERSION) return (size_t)CODE_VCS_PACK_RECORD_HEADER_V3;
+		if (version == CODE_VCS_PACK_VERSION_STORED ||
+			version == CODE_VCS_PACK_VERSION_LEGACY)
+		{
+			return (size_t)CODE_VCS_PACK_RECORD_HEADER;
+		}
+		return 0;
+	}
+
+	//sanity bound of one v3 compressed frame: twice the payload plus slack covers every stream
+	//the local encoder or zlib/git emits (stored: P + 5 * blocks + 6, literal Huffman below
+	//15/8 * P), so an absurd C is rejected before a frame buffer is allocated
+	static int code_vcs_pack_deflate_max_size(unsigned long long payload_size,
+		unsigned long long &max_size)
+	{
+		max_size = 0;
+		if (payload_size > (unsigned long long)CODE_VCS_MAX_FILE) return 1;
+		max_size = payload_size * 2ull + 4096ull;
+		return 0;
+	}
+
+	//read one record at `offset`: type byte, raw 32 byte oid, payload length and payload.
+	//version 1 stores the payload verbatim (stored_size = P); version 2 stores one canonical
+	//zlib stored-block frame whose size is a pure function of P; version 3 stores the explicit
+	//compressed length C followed by a zlib stream that is inflated and checked against P.
+	//The caller checks the oid against the index and advances the record area by stored_size.
 	static int code_vcs_pack_read_record(FILE *fp, unsigned long long pack_size,
 		unsigned int pack_version, unsigned long long offset,
 		std::vector<unsigned char> &raw_oid, unsigned int &type,
 		std::vector<unsigned char> &payload, unsigned long long &stored_size,
 		std::string &err)
 	{
-		unsigned char head[CODE_VCS_PACK_RECORD_HEADER];
+		unsigned char head[CODE_VCS_PACK_RECORD_HEADER_V3];
 		unsigned long long payload_size;
+		unsigned long long compressed_size = 0;
+		unsigned long long frame_offset;
+		size_t header_size;
 		std::string name;
 
 		raw_oid.clear();
 		payload.clear();
 		stored_size = 0;
 		type = 0;
+		header_size = code_vcs_pack_record_header_size(pack_version);
+		if (header_size == 0)
+		{
+			err = "unsupported pack version: " +
+				code_vcs_pack_num_text((unsigned long long)pack_version);
+			return 1;
+		}
 		if (offset < (unsigned long long)CODE_VCS_PACK_HEADER ||
-			offset + (unsigned long long)CODE_VCS_PACK_RECORD_HEADER >
-			pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER)
+			offset > pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER ||
+			header_size > (size_t)(pack_size -
+				(unsigned long long)CODE_VCS_PACK_TRAILER - offset))
 		{
 			err = "record offset out of range";
 			return 1;
 		}
-		if (code_vcs_pack_read_at(fp, offset, head, sizeof(head)) != 0)
+		if (code_vcs_pack_read_at(fp, offset, head, header_size) != 0)
 		{
 			err = "can not read record header";
 			return 1;
@@ -676,7 +1478,7 @@ namespace n_code_vcs {
 		{
 			stored_size = payload_size;
 		}
-		else if (pack_version == CODE_VCS_PACK_VERSION)
+		else if (pack_version == CODE_VCS_PACK_VERSION_STORED)
 		{
 			if (code_vcs_pack_zlib_stored_size(payload_size, stored_size) != 0)
 			{
@@ -686,23 +1488,31 @@ namespace n_code_vcs {
 		}
 		else
 		{
-			err = "unsupported pack version: " +
-				code_vcs_pack_num_text((unsigned long long)pack_version);
-			return 1;
+			unsigned long long max_size = 0;
+
+			compressed_size = code_vcs_pack_get_u64(head + 41);
+			if (code_vcs_pack_deflate_max_size(payload_size, max_size) != 0 ||
+				compressed_size > max_size)
+			{
+				err = "compressed payload too large";
+				return 1;
+			}
+			stored_size = compressed_size;
 		}
-		if (offset + (unsigned long long)CODE_VCS_PACK_RECORD_HEADER + stored_size >
-			pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER)
+		if (stored_size > pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER - offset -
+			(unsigned long long)header_size)
 		{
 			err = "object payload out of range";
 			return 1;
 		}
+		frame_offset = offset + (unsigned long long)header_size;
 		if (pack_version == CODE_VCS_PACK_VERSION_LEGACY)
 		{
 			if (payload_size > 0)
 			{
 				payload.assign((size_t)payload_size, 0);
-				if (code_vcs_pack_read_at(fp, offset + CODE_VCS_PACK_RECORD_HEADER,
-					&payload[0], (size_t)payload_size) != 0)
+				if (code_vcs_pack_read_at(fp, frame_offset, &payload[0],
+					(size_t)payload_size) != 0)
 				{
 					err = "can not read object payload";
 					return 1;
@@ -715,13 +1525,22 @@ namespace n_code_vcs {
 			std::string decode_err;
 
 			if (stored_size > 0 &&
-				code_vcs_pack_read_at(fp, offset + CODE_VCS_PACK_RECORD_HEADER,
-				&frame[0], (size_t)stored_size) != 0)
+				code_vcs_pack_read_at(fp, frame_offset, &frame[0], (size_t)stored_size) != 0)
 			{
 				err = "can not read compressed payload";
 				return 1;
 			}
-			if (code_vcs_pack_zlib_decode(frame, payload_size, payload, decode_err) != 0)
+			if (pack_version == CODE_VCS_PACK_VERSION_STORED)
+			{
+				if (code_vcs_pack_zlib_stored_decode(frame, payload_size, payload,
+					decode_err) != 0)
+				{
+					err = decode_err;
+					return 1;
+				}
+			}
+			else if (code_vcs_pack_zlib_inflate(frame, payload_size, payload,
+				decode_err) != 0)
 			{
 				err = decode_err;
 				return 1;
@@ -1012,8 +1831,8 @@ namespace n_code_vcs {
 	}
 
 	//------------------------------------------------------------------------------
-	//pack writer (version 2 records, same directory temporary file + rename; the index is
-	//written next to it)
+	//pack writer (version 3 records with real deflate payloads, same directory temporary file
+	//+ rename; the index is written next to it)
 	//------------------------------------------------------------------------------
 
 	static bool code_vcs_pack_object_less(const code_vcs_pack_new_object &a,
@@ -1022,7 +1841,7 @@ namespace n_code_vcs {
 		return a.oid < b.oid;
 	}
 
-	//write all objects (sorted by oid, one version 2 record each) into a temporary pack under
+	//write all objects (sorted by oid, one version 3 record each) into a temporary pack under
 	//<repo>/.code and append the SHA-256 trailer; the caller renames it over objects.pack
 	static int code_vcs_pack_write_pack_temp(const std::string &repo_dir,
 		std::vector<code_vcs_pack_new_object> &objects, std::string &tmp_pack,
@@ -1030,7 +1849,7 @@ namespace n_code_vcs {
 		std::string &err)
 	{
 		unsigned char header[CODE_VCS_PACK_HEADER];
-		unsigned char record[CODE_VCS_PACK_RECORD_HEADER];
+		unsigned char record[CODE_VCS_PACK_RECORD_HEADER_V3];
 		unsigned char trailer[CODE_VCS_PACK_TRAILER];
 		std::vector<unsigned char> raw_oid;
 		std::vector<unsigned char> trailer_bytes;
@@ -1090,6 +1909,7 @@ namespace n_code_vcs {
 			memcpy(record + 1, &raw_oid[0], 32);
 			code_vcs_pack_put_u64(record + 33,
 				(unsigned long long)objects[i].payload.size());
+			code_vcs_pack_put_u64(record + 41, (unsigned long long)frame.size());
 			if (code_vcs_write_stream(fp, record, sizeof(record)) != 0 ||
 				code_vcs_write_stream(fp, frame.empty() ? nullptr : &frame[0],
 					frame.size()) != 0)
@@ -1100,7 +1920,7 @@ namespace n_code_vcs {
 			entry.oid = objects[i].oid;
 			entry.offset = offset;
 			entries.push_back(entry);
-			offset += (unsigned long long)CODE_VCS_PACK_RECORD_HEADER +
+			offset += (unsigned long long)CODE_VCS_PACK_RECORD_HEADER_V3 +
 				(unsigned long long)frame.size();
 		}
 		if (code_vcs_sync_stream(fp) != 0)
@@ -1213,8 +2033,9 @@ namespace n_code_vcs {
 	}
 
 	//------------------------------------------------------------------------------
-	//full pack verification (header, index, records, v2 frame structure/adler32, envelope
-	//hashes, trailer checksum); the accepted pack version is reported to the caller
+	//full pack verification (header, index, records, v1 verbatim payload, v2 canonical
+	//stored-block frame, v3 inflate of the zlib stream against P, envelope hashes, trailer
+	//checksum); the accepted pack version is reported to the caller
 	//------------------------------------------------------------------------------
 
 	static int code_vcs_pack_verify_file(const std::string &repo_dir,
@@ -1228,6 +2049,7 @@ namespace n_code_vcs {
 		unsigned long long pack_size = 0;
 		unsigned long long expected;
 		unsigned int pack_count = 0;
+		size_t header_size;
 		FILE *fp = nullptr;
 		size_t i;
 
@@ -1247,6 +2069,14 @@ namespace n_code_vcs {
 		if (code_vcs_pack_read_pack_header(fp, pack_size, version, pack_count, err) != 0)
 		{
 			fclose(fp);
+			return 1;
+		}
+		header_size = code_vcs_pack_record_header_size(version);
+		if (header_size == 0)
+		{
+			fclose(fp);
+			err = "unsupported pack version: " +
+				code_vcs_pack_num_text((unsigned long long)version);
 			return 1;
 		}
 		if (code_vcs_pack_load_index(idx_path, pack_size, entries, err) != 0)
@@ -1309,8 +2139,7 @@ namespace n_code_vcs {
 				err = "object checksum mismatch: " + by_offset[i].oid;
 				return 1;
 			}
-			expected = by_offset[i].offset + (unsigned long long)CODE_VCS_PACK_RECORD_HEADER +
-				stored_size;
+			expected = by_offset[i].offset + (unsigned long long)header_size + stored_size;
 		}
 		if (expected != pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER)
 		{
@@ -1426,7 +2255,8 @@ namespace n_code_vcs {
 
 	//------------------------------------------------------------------------------
 	//object sourcing helpers shared by pack and repack: read one loose object file and
-	//decode the verified records of an existing pack (v1 verbatim / v2 stored-block frame)
+	//decode the verified records of an existing pack (v1 verbatim / v2 stored-block frame /
+	//v3 real deflate stream)
 	//------------------------------------------------------------------------------
 
 	//read one loose object file (raw "<type> <size>\0<payload>" bytes) into a writer object;
@@ -1547,9 +2377,10 @@ namespace n_code_vcs {
 	}
 
 	//vcs pack [--prune]: every loose object plus the objects of the existing single pack is
-	//written into objects.pack + objects.pack.idx as version 2 records in one atomic-ish pass
-	//(older version 1 records are decoded and re-encoded, so the container never mixes
-	//versions); --prune deletes the packed loose files and the now empty fan directories
+	//written into objects.pack + objects.pack.idx as version 3 records (real deflate payloads)
+	//in one atomic-ish pass (older v1/v2 records are decoded and re-encoded, so the container
+	//never mixes versions); --prune deletes the packed loose files and the now empty fan
+	//directories
 	int Ccode_vcs_pack::cmd_pack(std::vector<std::string> &args, Ccode_vcs &vcs)
 	{
 		std::string pack_path;
@@ -1918,7 +2749,7 @@ namespace n_code_vcs {
 		return 0;
 	}
 
-	//vcs repack [--dry-run]: rebuild objects.pack (version 2) + objects.pack.idx with only the
+	//vcs repack [--dry-run]: rebuild objects.pack (version 3) + objects.pack.idx with only the
 	//objects reachable from refs/HEAD/reflogs (Ccode_vcs_gc::collect_reachable is the same walk
 	//gc uses). Reachable loose objects are packed and their loose copies removed, the
 	//unreachable records of the old pack disappear, and unreachable loose files stay for gc.

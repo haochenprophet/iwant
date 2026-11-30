@@ -7,32 +7,35 @@
 #include <vector>
 
 //P121 self-developed pack container of the vcs engine (git-style idea, not git bytes).
-//P123 version 2 stores every object payload as one zlib stored-block frame (real deflate
-//compression is still reserved for a later round, so the frame is a valid zlib stream that
-//consists of uncompressed stored blocks only):
+//P124 version 3 stores every object payload as one real zlib stream (RFC1950 wrapper: 78 01
+//stored blocks or 78 9C fixed Huffman, adler32). The writer compresses with fixed Huffman
+//codes and greedy LZ77 (3..258 byte matches, 32 KiB distance window) and falls back to stored
+//blocks when compression does not pay; the reader inflates stored, fixed and dynamic Huffman
+//streams, so a payload compressed by zlib (fixed or dynamic) keeps working:
 //<repo>/.code/objects.pack (fixed name, one per repository; NOT objects/pack/pack-<sha>.pack):
 //  offset 0   4B  magic "VSPK"
-//  offset 4   u32 version = 2                       (little endian; 1 = legacy verbatim)
+//  offset 4   u32 version = 3                       (little endian; 1/2 = legacy, read only)
 //  offset 8   u32 count = number of records        (little endian)
 //  offset 12  record #0 .. #count-1, contiguous, no padding/alignment:
 //             +0   1B  type: 1=blob, 2=tree, 3=commit, 4=tag
 //             +1   32B raw SHA-256 object name (the oid bytes, not hex)
 //             +33  u64 payload length P            (little endian, ORIGINAL payload size)
-//             +41  one zlib stored-block stream that inflates to exactly P bytes:
-//                    78 01 (zlib CMF/FLG, FLEVEL=0, no preset dictionary)
-//                    ceil(P/65535) stored blocks, or one LEN=0 block when P is 0:
-//                      BFINAL/BTYPE byte: 0x00 non-final / 0x01 final (BFINAL=1, BTYPE=00,
-//                      all other bits zero)
-//                      LEN u16 little endian, NLEN u16 little endian (= bitwise NOT of LEN)
-//                      LEN payload bytes
-//                    adler32(P) 4 bytes big endian
-//                  stored size = 2 + blocks * 5 + P + 4
-//             record size = 41 + stored size
+//             +41  u64 compressed length C         (little endian, compressed frame bytes)
+//             +49  C bytes: zlib stream that inflates to exactly P bytes:
+//                    zlib header 78 01 (stored blocks) or 78 9C (fixed Huffman), CM=8,
+//                    CINFO=7 (32 KiB window), FDICT=0, FCHECK valid mod 31
+//                    one or more RFC1951 deflate blocks (BFINAL marks the last one)
+//                    adler32(P) 4 bytes big endian after the stream is byte aligned
+//                  C is not derivable from P (real compression), so v3 stores it explicitly
+//             record size = 49 + C
 //  trailer    32B SHA-256 over every preceding byte of the file
-//  file size = 12 + sum(41 + stored size) + 32
-//version 1 (legacy, P121/P122) keeps the same header/record layout but stores the P payload
-//bytes verbatim; readers accept 1 and 2, writers only emit 2, and a "pack" over a legacy v1
-//container rewrites every record as v2 (the container stays cumulative).
+//  file size = 12 + sum(49 + C) + 32
+//version 2 (P123, read only) keeps the 12 byte header/trailer but every record is 41 bytes
+//(type 1 + raw oid 32 + u64 P) followed by one canonical zlib stored-block frame whose length
+//is a pure function of P: stored(P) = 6 + P + 5 * blocks, blocks = P == 0 ? 1 : ceil(P/65535).
+//version 1 (P121/P122, read only) keeps the same 41 byte record header but stores the P payload
+//bytes verbatim. Readers accept 1, 2 and 3; writers only emit 3, and a "pack" over a legacy
+//v1/v2 container decodes every record and rewrites it as v3 (the container stays cumulative).
 //<repo>/.code/objects.pack.idx:
 //  offset 0   4B  magic "VSPI"
 //  offset 4   u32 version = 1                       (little endian, independent of the pack version)
@@ -42,21 +45,23 @@
 //             absolute offset of the record type byte inside objects.pack; no trailer/checksum,
 //             file size must be exactly 12 + 40 * count
 //differences from a git pack: no "PACK" magic and no big endian version, fixed single pack name
-//instead of a multi-pack directory, fixed 41 byte object header instead of git's variable
-//type/size encoding, zlib stored blocks instead of real deflate and no delta objects/base
-//chains, no per-object CRC32, no 256 way fan-out table, no bitmap or multi-pack index, object
-//identity is SHA-256 (the engine oid) instead of git SHA-1, and the pack checksum lives in a
-//SHA-256 trailer instead of git's trailing pack checksum/SHA-1.
+//instead of a multi-pack directory, fixed 49 byte record header instead of git's variable
+//type/size encoding, one zlib stream per object with no delta objects/base chains, no
+//per-object CRC32, no 256 way fan-out table, no bitmap or multi-pack index, object identity is
+//SHA-256 (the engine oid) instead of git SHA-1, and the pack checksum lives in a SHA-256
+//trailer instead of git's trailing pack checksum/SHA-1.
 //loose objects stay the primary store: every reader tries the loose file first and only then
 //consults the pack (Ccode_vcs_odb::read_object/has_object fall back here).
 #define CODE_VCS_PACK_MAGIC "VSPK"
 #define CODE_VCS_PACK_INDEX_MAGIC "VSPI"
-#define CODE_VCS_PACK_VERSION 2u//pack version written by "pack"/"repack"/"gc --pack"
+#define CODE_VCS_PACK_VERSION 3u//pack version written by "pack"/"repack"/"gc --pack"
+#define CODE_VCS_PACK_VERSION_STORED 2u//P123 stored-block zlib frames, read only
 #define CODE_VCS_PACK_VERSION_LEGACY 1u//P121/P122 verbatim payload, read only
-#define CODE_VCS_PACK_INDEX_VERSION 1u//objects.pack.idx layout is the same for v1 and v2 packs
+#define CODE_VCS_PACK_INDEX_VERSION 1u//objects.pack.idx layout is the same for v1/v2/v3 packs
 #define CODE_VCS_PACK_HEADER 12u//magic 4 + version u32 + count u32
 #define CODE_VCS_PACK_INDEX_HEADER 12u//magic 4 + version u32 + count u32
-#define CODE_VCS_PACK_RECORD_HEADER 41u//type 1 + raw oid 32 + payload length u64
+#define CODE_VCS_PACK_RECORD_HEADER 41u//v1/v2: type 1 + raw oid 32 + payload length u64
+#define CODE_VCS_PACK_RECORD_HEADER_V3 49u//v3: v1/v2 header + compressed frame length u64
 #define CODE_VCS_PACK_TRAILER 32u//SHA-256 of all preceding pack bytes
 #define CODE_VCS_PACK_INDEX_ENTRY 40u//raw oid 32 + record offset u64
 #define CODE_VCS_PACK_MAX_OBJECTS 1048576u//one pack can hold at most this many objects
@@ -65,9 +70,13 @@
 #define CODE_VCS_PACK_TYPE_COMMIT 3u
 #define CODE_VCS_PACK_TYPE_TAG 4u
 #define CODE_VCS_PACK_ZLIB_CMF 0x78u//zlib CMF: CM=8 (deflate), CINFO=7 (32 KiB window)
-#define CODE_VCS_PACK_ZLIB_FLG 0x01u//zlib FLG: FLEVEL=0, FDICT=0, FCHECK makes 0x7801 % 31 == 0
+#define CODE_VCS_PACK_ZLIB_FLG 0x01u//stored: FLEVEL=0, FDICT=0, FCHECK makes 0x7801 % 31 == 0
+#define CODE_VCS_PACK_ZLIB_FLG_DEFLATE 0x9Cu//fixed Huffman: FLEVEL=2, FDICT=0, 0x789C % 31 == 0
 #define CODE_VCS_PACK_ZLIB_BLOCK_MAX 65535u//one stored block carries at most this many bytes
 #define CODE_VCS_PACK_ZLIB_ADLER 4u//adler32(P) stored big endian after the last deflate block
+#define CODE_VCS_PACK_DEFLATE_WINDOW 32768u//RFC1951 LZ77 maximum backwards distance
+#define CODE_VCS_PACK_DEFLATE_MIN_MATCH 3u//RFC1951 minimum match length
+#define CODE_VCS_PACK_DEFLATE_MAX_MATCH 258u//RFC1951 maximum match length
 
 namespace n_code_vcs {
 
@@ -94,27 +103,29 @@ namespace n_code_vcs {
 	//repository whose loose copies were pruned still resolves refs/checkout/log/gc walks)
 	bool code_vcs_pack_has_object(const std::string &repo_dir, const std::string &oid);
 
-	//Ccode_vcs_pack: pack/unpack/verify/repack worker of the vcs engine (P121/P123). Ccode_vcs
-	//owns one instance and only delegates (cmd_pack/cmd_unpack/cmd_verify/cmd_repack); the
-	//worker reads/writes files under <repo>/.code through the helpers published by sync_repo:
+	//Ccode_vcs_pack: pack/unpack/verify/repack worker of the vcs engine (P121/P123/P124).
+	//Ccode_vcs owns one instance and only delegates (cmd_pack/cmd_unpack/cmd_verify/cmd_repack);
+	//the worker reads/writes files under <repo>/.code through the helpers published by sync_repo:
 	//  - pack [--prune]: every loose object of .code/objects/<2 hex>/<62 hex> is written into
-	//    the fixed name objects.pack + objects.pack.idx (sorted by oid, version 2 records);
-	//    objects already present in a valid pack are kept (the single pack is cumulative and
-	//    older v1 records are re-encoded as v2), --prune deletes the packed loose files and the
-	//    empty fan directories afterwards; no packable object => "no objects to pack" (exit 1);
-	//  - unpack [--prune]: every indexed object is re-validated (record layout, v1/v2 payload,
+	//    the fixed name objects.pack + objects.pack.idx (sorted by oid, version 3 records with
+	//    real deflate payloads); objects already present in a valid pack are kept (the single
+	//    pack is cumulative and older v1/v2 records are decoded and re-encoded as v3); --prune
+	//    deletes the packed loose files and the empty fan directories afterwards; no packable
+	//    object => "no objects to pack" (exit 1);
+	//  - unpack [--prune]: every indexed object is re-validated (record layout, v1/v2/v3 payload,
 	//    oid, envelope SHA-256) and written back as .code/objects/<oid[0:2]>/<oid[2:]>; an
 	//    existing loose file with different bytes is replaced, an identical one skipped;
 	//    --prune deletes the pack and the index after every object was written;
 	//  - verify [--pack]: without --pack every loose object's name is recomputed (SHA-256 of
 	//    the raw object bytes); with --pack the pack header, the index count/order/offsets,
-	//    every record (type, oid, payload length, v2 stored-block frame structure, LEN/NLEN,
-	//    adler32 and decoded length, envelope SHA-256) and the trailer checksum are checked.
-	//    Both the version 1 verbatim payload and the version 2 stored-block payload are
-	//    accepted. A corrupt container is reported as "corrupt pack: <detail>" (exit 1).
+	//    every record (type, oid, payload length, frame structure, inflate result, adler32,
+	//    envelope SHA-256) and the trailer checksum are checked. Version 1 (verbatim payload),
+	//    version 2 (canonical stored-block zlib frame) and version 3 (real deflate: stored,
+	//    fixed Huffman or dynamic Huffman block) are accepted. A corrupt container is reported
+	//    as "corrupt pack: <detail>" (exit 1);
 	//  - repack [--dry-run]: the reachable object set of every ref/HEAD/reflog is computed
 	//    through Ccode_vcs_gc::collect_reachable (same walk as gc) and the fixed name
-	//    objects.pack + objects.pack.idx are rebuilt with only those objects (version 2
+	//    objects.pack + objects.pack.idx are rebuilt with only those objects (version 3
 	//    records): unreachable records of the old pack disappear, reachable loose objects are
 	//    packed and their loose copies are removed, unreachable loose files stay for gc.
 	//    "objects=N dropped=M [bytes=B]" counts the written records, the pre-existing object
@@ -125,12 +136,11 @@ namespace n_code_vcs {
 	//two files are renamed one after the other (pack first), so a failure between the two
 	//renames is reported but not rolled back (a pack/index pair is only consistent after both
 	//renames).
-	//missing behavior: no real deflate compression (version 2 frames use stored blocks only, so
-	//they validate as zlib but do not shrink the payload), no delta encoding, no multi pack or
-	//incremental pack files, no pack age/grace period, no fsck of referenced-but-missing
-	//objects, no fsck of packed refs, and the local remote transport still copies loose object
-	//files only (run unpack before fetch/push/clone if the source repository was packed and
-	//pruned).
+	//missing behavior: no delta encoding, no multi pack or incremental pack files, no pack
+	//age/grace period, no fsck of referenced-but-missing objects, no fsck of packed refs, no
+	//gzip/RFC1952 wrapper (a packed payload is always a zlib/RFC1950 stream), and the local
+	//remote transport still copies loose object files only (run unpack before fetch/push/clone
+	//if the source repository was packed and pruned).
 	class Ccode_vcs_pack : public Object
 	{
 	public:

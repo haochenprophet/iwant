@@ -24,15 +24,15 @@ namespace n_code_vcs {
 	//reachable is deleted (the empty fan directory is removed afterwards); files that do
 	//not have an object name (leftover temporary files) are never touched. --dry-run walks
 	//and reports but writes nothing.
-	//P122/P123 --pack: after the same reachable prune the pack is rebuilt with the repack
+	//P122/P123/P124 --pack: after the same reachable prune the pack is rebuilt with the repack
 	//semantics (Ccode_vcs_pack::cmd_repack): only the reachable objects stay in
-	//objects.pack/objects.pack.idx (version 2 records), the unreachable records of the old
-	//pack disappear, the reachable loose objects are packed and their loose copies and empty
-	//fan directories are removed. The worker runs with stdout redirected to the null device
-	//so the command keeps exactly one summary line: "vcs_gc=ok reachable=N pruned=M packed=K"
-	//where K counts the reachable loose objects written into the pack; "--pack --dry-run"
-	//writes nothing and reports the would-be pruned and packed counts instead. Plain
-	//gc/--dry-run output is unchanged.
+	//objects.pack/objects.pack.idx (version 3 records with real deflate payloads), the
+	//unreachable records of the old pack disappear, the reachable loose objects are packed and
+	//their loose copies and empty fan directories are removed. The worker runs with stdout
+	//redirected to the null device so the command keeps exactly one summary line:
+	//"vcs_gc=ok reachable=N pruned=M packed=K" where K counts the reachable loose objects
+	//written into the pack; "--pack --dry-run" writes nothing and reports the would-be pruned
+	//and packed counts instead. Plain gc/--dry-run output is unchanged.
 	//missing behavior: no index roots (a blob staged but never committed is unreachable and
 	//pruned), no age/grace period (git prune keeps recent unreachable objects), no fsck of
 	//reachable objects, no gc lock, no fsck/packed refs, and the

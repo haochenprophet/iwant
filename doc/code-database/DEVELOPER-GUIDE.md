@@ -190,7 +190,7 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | `46`–`64` | P45–P67 | 第七–十一轮回归、优化器/死代码/规则文件/Pass 流水线、冻结审计、package profile |
 | `65`–`90` | P68–P93 | tree/tree_find/lang profile、opt/opt_flow/opt_trend、help 数据驱动、tree_flow、批量 profile、SQL lint/schema/sqlite、第十二轮回归（478） |
 | `91`–`95` | P94–P98 | tree SQL 查询、help tools/flow query、tools_check/mysql_smoke、指针解析、收尾归档（489） |
-| `120` | P124 | Python 解释器钩子：`break/continue` + 词形运算符 `and/or/not/in/is`（584）；供 `src/interpret` 复用 |
+| `120` | P124 | Python 解释器钩子：`break/continue` + 词形运算符 `and/or/not/in/is`（584）；供 `src/keywords` 解释器复用 |
 
 ---
 

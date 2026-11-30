@@ -19,7 +19,8 @@
 //P122 "--pack" then hands the remaining loose objects to the pack worker so the reachable set
 //is kept as one objects.pack container and the loose copies disappear. P123 turns that into
 //the repack semantics: the container is rebuilt with only the reachable objects (unreachable
-//old pack records disappear too) and collect_reachable() is shared with "vcs repack".
+//old pack records disappear too) and collect_reachable() is shared with "vcs repack". P124
+//stores the rebuilt records as v3 real-deflate frames; the walk/read path is unchanged.
 
 namespace n_code_vcs {
 
