@@ -831,6 +831,13 @@ $r = Run @('opt', (Join-Path $here 'samples\deadcode.cpp'), $kdb)
 Check 'opt rule dead_after_term' ($r.Out -match 'opt_rules .*dead_after_term=[1-9]') $r.Out
 & python (Join-Path $repoRoot 'ai\code-package\tools\opt_rules_check.py') 2>&1 | Out-Null
 Check 'opt rules check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+$env:CODE_OPT_RULES = 'const_fold'
+$r = Run @('opt', $optSrc, $kdb)
+Check 'opt filter const only' ($r.Out -match 'opt_rules const_fold=[1-9]' -and $r.Out -match 'opt_rules .*mul_one=0' -and $r.Out -match 'opt_rules .*if_const=0') $r.Out
+$env:CODE_OPT_RULES = 'bogus_rule'
+$r = Run @('opt', $optSrc, $kdb)
+Check 'opt unknown rule fails' ($r.Code -ne 0 -and $r.Out -match 'unknown opt rule') "$($r.Code) $($r.Out)"
+Remove-Item Env:CODE_OPT_RULES -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

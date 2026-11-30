@@ -3,11 +3,12 @@
 
 #include "code_gen.h"
 #include <map>
+#include <set>
 #include <string>
 
 namespace n_code_optimize {
 
-	//CcodeOptimize: AST-level optimizations (constant folding, if/while simplification, identity ops).
+	//CcodeOptimize: rule-gated AST optimization pipeline (algebraic -> control -> dead code).
 	class CcodeOptimize : public Object
 	{
 	public:
@@ -22,10 +23,16 @@ namespace n_code_optimize {
 		int nodes_before;
 		int nodes_after;
 		std::map<std::string, int> rule_counts;
+		std::set<std::string> enabled_rules;
 	public:
 		CcodeOptimize();
 		~CcodeOptimize();
 		int my_init(void *p = nullptr);
+		int load_rules();
+		int rule_on(const char *code);
+		CodeNode pass_algebraic(CodeNode n);
+		CodeNode pass_control(CodeNode n);
+		CodeNode pass_dead(CodeNode n);
 		CodeNode optimize(CodeNode n);
 		int optimize_file(char *path);
 		int run(char *path, char *target, char *out_path);

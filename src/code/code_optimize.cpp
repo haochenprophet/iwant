@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <string>
 
 CcodeOptimize::CcodeOptimize()
 {
@@ -21,32 +22,68 @@ int CcodeOptimize::my_init(void *p)
 	this->if_removed = 0;
 	this->identities = 0;
 	this->dead_removed = 0;
-	this->rule_counts.clear();
 	this->nodes_before = 0;
 	this->nodes_after = 0;
+	this->rule_counts.clear();
+	this->enabled_rules.clear();
 	return 0;
 }
 
-CodeNode CcodeOptimize::optimize(CodeNode n)
+static const char *g_opt_rule_names[] = {
+	"const_fold", "unary_fold", "mul_one", "add_zero", "mul_zero",
+	"if_const", "while_zero", "dead_after_term", nullptr
+};
+
+int CcodeOptimize::load_rules()
+{
+	const char *env = getenv("CODE_OPT_RULES");
+	std::string text;
+	size_t start = 0;
+	int k;
+
+	this->enabled_rules.clear();
+	if (nullptr == env || '\0' == env[0]) return 0;
+	text = env;
+	for (;;)
+	{
+		size_t comma = text.find(',', start);
+		std::string name = (comma == std::string::npos) ? text.substr(start) : text.substr(start, comma - start);
+		size_t i;
+		for (i = 0; i < name.size(); ++i)
+		{
+			if (name[i] == ' ' || name[i] == '\t') continue;
+			break;
+		}
+		if (i > 0) name.erase(0, i);
+		if (!name.empty())
+		{
+			bool known = false;
+			for (k = 0; g_opt_rule_names[k]; ++k)
+				if (0 == name.compare(g_opt_rule_names[k])) { known = true; break; }
+			if (!known)
+			{
+				printf("Error:unknown opt rule:%s\n", name.c_str());
+				return -1;
+			}
+			this->enabled_rules.insert(name);
+		}
+		if (comma == std::string::npos) break;
+		start = comma + 1;
+	}
+	return 0;
+}
+
+int CcodeOptimize::rule_on(const char *code)
+{
+	if (this->enabled_rules.empty()) return 1;
+	return this->enabled_rules.find(code) != this->enabled_rules.end();
+}
+
+CodeNode CcodeOptimize::pass_algebraic(CodeNode n)
 {
 	size_t i;
-	CodeNode out;
 
-	for (i = 0; i < n.kids.size(); ++i) n.kids[i] = this->optimize(n.kids[i]);
-	if (n.kind == "Block")
-	{
-		std::vector<CodeNode> kept;
-		bool terminated = false;
-		for (i = 0; i < n.kids.size(); ++i)
-		{
-			if (terminated) { ++this->dead_removed; ++this->rule_counts["dead_after_term"]; continue; }
-			kept.push_back(n.kids[i]);
-			if (n.kids[i].kind == "Return" || n.kids[i].kind == "Break" || n.kids[i].kind == "Continue")
-				terminated = true;
-		}
-		if (kept.size() != n.kids.size()) n.kids = kept;
-		if (n.kids.empty()) { out.kind = "Empty"; return out; }
-	}
+	for (i = 0; i < n.kids.size(); ++i) n.kids[i] = this->pass_algebraic(n.kids[i]);
 
 	if (n.kind == "Binary" && n.kids.size() >= 2)
 	{
@@ -54,12 +91,11 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 		bool right_num = (n.kids[1].kind == "Number");
 		long long a = left_num ? strtoll(n.kids[0].value.c_str(), nullptr, 10) : 0;
 		long long b = right_num ? strtoll(n.kids[1].value.c_str(), nullptr, 10) : 0;
-		if (left_num && right_num)
+		if (left_num && right_num && this->rule_on("const_fold"))
 		{
 			long long r = 0;
 			bool ok = true;
-			int cmp = 0;
-			cmp = (a < b) ? -1 : ((a > b) ? 1 : 0);
+			int cmp = (a < b) ? -1 : ((a > b) ? 1 : 0);
 			if (0 == n.value.compare("+")) r = a + b;
 			else if (0 == n.value.compare("-")) r = a - b;
 			else if (0 == n.value.compare("*")) r = a * b;
@@ -84,11 +120,13 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 				return num;
 			}
 		}
-		//identity simplifications
-		if (0 == n.value.compare("*"))
+		if (0 == n.value.compare("*") && this->rule_on("mul_one"))
 		{
 			if (right_num && 1 == b) { ++this->identities; ++this->rule_counts["mul_one"]; return n.kids[0]; }
 			if (left_num && 1 == a) { ++this->identities; ++this->rule_counts["mul_one"]; return n.kids[1]; }
+		}
+		if (0 == n.value.compare("*") && this->rule_on("mul_zero"))
+		{
 			if ((left_num && 0 == a) || (right_num && 0 == b))
 			{
 				CodeNode zero;
@@ -99,14 +137,14 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 				return zero;
 			}
 		}
-		if (0 == n.value.compare("+"))
+		if ((0 == n.value.compare("+") || 0 == n.value.compare("-")) && this->rule_on("add_zero"))
 		{
 			if (right_num && 0 == b) { ++this->identities; ++this->rule_counts["add_zero"]; return n.kids[0]; }
-			if (left_num && 0 == a) { ++this->identities; ++this->rule_counts["add_zero"]; return n.kids[1]; }
+			if (0 == n.value.compare("+") && left_num && 0 == a) { ++this->identities; ++this->rule_counts["add_zero"]; return n.kids[1]; }
 		}
-		if (0 == n.value.compare("-") && right_num && 0 == b) { ++this->identities; ++this->rule_counts["add_zero"]; return n.kids[0]; }
 	}
-	if (n.kind == "Unary" && 0 == n.value.compare("-") && n.kids.size() == 1 && n.kids[0].kind == "Number")
+	if (n.kind == "Unary" && 0 == n.value.compare("-") && n.kids.size() == 1 &&
+		n.kids[0].kind == "Number" && this->rule_on("unary_fold"))
 	{
 		char buf[64];
 		CodeNode num;
@@ -117,7 +155,16 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 		++this->rule_counts["unary_fold"];
 		return num;
 	}
-	if (n.kind == "If" && !n.kids.empty() && n.kids[0].kind == "Number")
+	return n;
+}
+
+CodeNode CcodeOptimize::pass_control(CodeNode n)
+{
+	size_t i;
+	CodeNode out;
+
+	for (i = 0; i < n.kids.size(); ++i) n.kids[i] = this->pass_control(n.kids[i]);
+	if (n.kind == "If" && !n.kids.empty() && n.kids[0].kind == "Number" && this->rule_on("if_const"))
 	{
 		int cond = atoi(n.kids[0].value.c_str());
 		++this->if_removed;
@@ -128,7 +175,7 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 		return out;
 	}
 	if (n.kind == "While" && !n.kids.empty() && n.kids[0].kind == "Number" &&
-		0 == atoi(n.kids[0].value.c_str()))
+		0 == atoi(n.kids[0].value.c_str()) && this->rule_on("while_zero"))
 	{
 		++this->if_removed;
 		++this->rule_counts["while_zero"];
@@ -138,11 +185,43 @@ CodeNode CcodeOptimize::optimize(CodeNode n)
 	return n;
 }
 
+CodeNode CcodeOptimize::pass_dead(CodeNode n)
+{
+	size_t i;
+	CodeNode out;
+
+	for (i = 0; i < n.kids.size(); ++i) n.kids[i] = this->pass_dead(n.kids[i]);
+	if (n.kind == "Block" && this->rule_on("dead_after_term"))
+	{
+		std::vector<CodeNode> kept;
+		bool terminated = false;
+		for (i = 0; i < n.kids.size(); ++i)
+		{
+			if (terminated) { ++this->dead_removed; ++this->rule_counts["dead_after_term"]; continue; }
+			kept.push_back(n.kids[i]);
+			if (n.kids[i].kind == "Return" || n.kids[i].kind == "Break" || n.kids[i].kind == "Continue")
+				terminated = true;
+		}
+		if (kept.size() != n.kids.size()) n.kids = kept;
+		if (n.kids.empty()) { out.kind = "Empty"; return out; }
+	}
+	return n;
+}
+
+CodeNode CcodeOptimize::optimize(CodeNode n)
+{
+	n = this->pass_algebraic(n);
+	n = this->pass_control(n);
+	n = this->pass_dead(n);
+	return n;
+}
+
 int CcodeOptimize::optimize_file(char *path)
 {
 	std::vector<CodeToken> toks;
 	int n;
 
+	if (this->load_rules() < 0) return -1;
 	if (0 != this->lexer.knowledge.load((char *)this->s_term.c_str())) return -1;
 	n = this->lexer.scan(path, toks);
 	if (n < 0) return -1;
@@ -161,6 +240,7 @@ int CcodeOptimize::run(char *path, char *target, char *out_path)
 	std::string text;
 
 	errors = this->optimize_file(path);
+	if (errors < 0) return -1;
 	this->dump_stats();
 	if (errors > 0) return errors;
 	if (target && '\0' != target[0])
