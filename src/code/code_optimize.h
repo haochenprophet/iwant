@@ -24,11 +24,13 @@ namespace n_code_optimize {
 		int nodes_after;
 		std::map<std::string, int> rule_counts;
 		std::set<std::string> enabled_rules;
+		int rules_explicit;
 	public:
 		CcodeOptimize();
 		~CcodeOptimize();
 		int my_init(void *p = nullptr);
 		int load_rules();
+		int load_rules_file(const char *path);
 		int rule_on(const char *code);
 		CodeNode pass_algebraic(CodeNode n);
 		CodeNode pass_control(CodeNode n);

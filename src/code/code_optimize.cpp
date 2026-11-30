@@ -26,6 +26,7 @@ int CcodeOptimize::my_init(void *p)
 	this->nodes_after = 0;
 	this->rule_counts.clear();
 	this->enabled_rules.clear();
+	this->rules_explicit = 0;
 	return 0;
 }
 
@@ -37,12 +38,17 @@ static const char *g_opt_rule_names[] = {
 int CcodeOptimize::load_rules()
 {
 	const char *env = getenv("CODE_OPT_RULES");
+	const char *file = getenv("CODE_OPT_RULE_FILE");
 	std::string text;
 	size_t start = 0;
 	int k;
 
 	this->enabled_rules.clear();
+	this->rules_explicit = 0;
+	if (file && '\0' != file[0] && (nullptr == env || '\0' == env[0]))
+		return this->load_rules_file(file);
 	if (nullptr == env || '\0' == env[0]) return 0;
+	this->rules_explicit = 1;
 	text = env;
 	for (;;)
 	{
@@ -73,9 +79,68 @@ int CcodeOptimize::load_rules()
 	return 0;
 }
 
+int CcodeOptimize::load_rules_file(const char *path)
+{
+	std::ifstream in(path, std::ios::binary);
+	std::string text;
+	char buf[4096];
+	size_t cursor = 0;
+	int k;
+
+	if (!in.is_open())
+	{
+		printf("Error:can not open opt rule file:%s\n", path);
+		return -1;
+	}
+	while (in.read(buf, sizeof(buf)) || in.gcount() > 0) text.append(buf, (size_t)in.gcount());
+	in.close();
+	if (std::string::npos == text.find("\"rules\""))
+	{
+		printf("Error:bad opt rule file:%s\n", path);
+		return -1;
+	}
+	this->rules_explicit = 1;
+	for (;;)
+	{
+		size_t key = text.find("\"code\"", cursor);
+		size_t colon;
+		size_t q1;
+		size_t q2;
+		size_t ekey;
+		size_t ecolon;
+		std::string code;
+		int enabled;
+		bool known = false;
+
+		if (key == std::string::npos) break;
+		colon = text.find(':', key);
+		if (colon == std::string::npos) { printf("Error:bad opt rule file:%s\n", path); return -1; }
+		q1 = text.find('"', colon + 1);
+		if (q1 == std::string::npos) { printf("Error:bad opt rule file:%s\n", path); return -1; }
+		q2 = text.find('"', q1 + 1);
+		if (q2 == std::string::npos) { printf("Error:bad opt rule file:%s\n", path); return -1; }
+		code = text.substr(q1 + 1, q2 - q1 - 1);
+		ekey = text.find("\"enabled\"", q2);
+		if (ekey == std::string::npos) { printf("Error:bad opt rule file:%s\n", path); return -1; }
+		ecolon = text.find(':', ekey);
+		if (ecolon == std::string::npos) { printf("Error:bad opt rule file:%s\n", path); return -1; }
+		enabled = (int)strtol(text.c_str() + ecolon + 1, nullptr, 10);
+		for (k = 0; g_opt_rule_names[k]; ++k)
+			if (0 == code.compare(g_opt_rule_names[k])) { known = true; break; }
+		if (!known)
+		{
+			printf("Error:unknown opt rule:%s\n", code.c_str());
+			return -1;
+		}
+		if (enabled) this->enabled_rules.insert(code);
+		cursor = q2 + 1;
+	}
+	return 0;
+}
+
 int CcodeOptimize::rule_on(const char *code)
 {
-	if (this->enabled_rules.empty()) return 1;
+	if (!this->rules_explicit) return 1;
 	return this->enabled_rules.find(code) != this->enabled_rules.end();
 }
 

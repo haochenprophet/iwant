@@ -841,6 +841,25 @@ Remove-Item Env:CODE_OPT_RULES -ErrorAction SilentlyContinue
 $auditOut = & python (Join-Path $repoRoot 'ai\code-package\tools\package_class_audit.py') 2>&1 | Out-String
 Check 'package class audit ok' ($LASTEXITCODE -eq 0 -and $auditOut -match 'package_class_audit=ok') $auditOut
 Check 'package class audit classes' ($auditOut -match 'classes=[1-9]') $auditOut
+$ruleJson = Join-Path $env:TEMP ('opt_rules_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$ruleKdb = Join-Path $env:TEMP ('opt_rules_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.kdb')
+& python (Join-Path $repoRoot 'ai\code-package\tools\opt_rules_export.py') --json $ruleJson --kdb $ruleKdb 2>&1 | Out-Null
+Check 'opt rules export ok' ($LASTEXITCODE -eq 0 -and (Test-Path $ruleJson) -and (Test-Path $ruleKdb)) "$LASTEXITCODE"
+$ruleText = Get-Content $ruleJson -Raw
+Check 'opt rules export content' ($ruleText -match 'const_fold' -and $ruleText -match '"rules"') $ruleText
+$env:CODE_OPT_RULE_FILE = $ruleJson
+$r = Run @('opt', $optSrc, $kdb)
+Check 'opt rule file all enabled' ($r.Out -match 'opt_rules const_fold=[1-9]' -and $r.Out -match 'opt_rules .*mul_one=[1-9]') $r.Out
+$filterJson = Join-Path $env:TEMP ('opt_filter_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+Set-Content -Path $filterJson -Value '{"rules":[{"code":"const_fold","enabled":1},{"code":"mul_one","enabled":0}]}' -Encoding utf8
+$env:CODE_OPT_RULE_FILE = $filterJson
+$r = Run @('opt', $optSrc, $kdb)
+Check 'opt rule file filter' ($r.Out -match 'opt_rules const_fold=[1-9]' -and $r.Out -match 'opt_rules .*mul_one=0') $r.Out
+$env:CODE_OPT_RULE_FILE = (Join-Path $env:TEMP 'missing_opt_rules.json')
+$r = Run @('opt', $optSrc, $kdb)
+Check 'opt rule file missing fails' ($r.Code -ne 0 -and $r.Out -match 'can not open opt rule file') "$($r.Code) $($r.Out)"
+Remove-Item Env:CODE_OPT_RULE_FILE -ErrorAction SilentlyContinue
+Remove-Item $ruleJson, $ruleKdb, $filterJson -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
