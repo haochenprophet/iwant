@@ -1234,6 +1234,15 @@ $out = & python $optRuleProtoTool --cli $exe --kdb $kdb 2>&1 | Out-String
 Check 'opt rule proto' ($LASTEXITCODE -eq 0 -and $out -match 'opt_rule_proto=ok rules=8 cli_ok=8') $out
 $toolsListOut = & python (Join-Path $repoRoot 'ai\code-package\tools\tools_check.py') --list 2>&1 | Out-String
 Check 'tools check list' ($LASTEXITCODE -eq 0 -and $toolsListOut -match 'tools_check_list=ok checkers=16' -and $toolsListOut -notmatch 'tools_check_list_item name=tools_check ') $toolsListOut
+$enumSrc = Join-Path $here 'samples\enum_decl.cpp'
+$r = Run @('parse', $enumSrc, $kdb)
+Check 'parse enum decl' ($r.Code -eq 0 -and $r.Out -match 'errors=0' -and $r.Out -match 'EnumDecl Color' -and $r.Out -match 'EnumDecl Mode') "$($r.Code) $($r.Out)"
+$enumJson = Join-Path $env:TEMP ('enum_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.json')
+$r = Run @('tree', $enumSrc, $kdb, 'cpp', $enumJson)
+Check 'tree enum decl' ($r.Code -eq 0 -and $r.Out -match 'tree_items=') "$($r.Code) $($r.Out)"
+& python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); assert d['schema']=='code_tree/1'; assert any(n['kind']=='Enum' for n in d['nodes'])" $enumJson 2>&1 | Out-Null
+Check 'tree enum kind' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
+Remove-Item $enumJson -Force -ErrorAction SilentlyContinue
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

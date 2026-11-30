@@ -558,6 +558,14 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 			{
 				size_t cj = j + 1;
 				while (cj < toks.size() && toks[cj].kind == code_comment) ++cj;
+				//P102: scoped enum "enum class Name" / "enum struct Name": the tree name is
+				//the enum name after the class/struct marker, not the marker itself.
+				if (this->is_word(toks[j], "enum") && cj < toks.size() &&
+					(this->is_word(toks[cj], "class") || this->is_word(toks[cj], "struct")))
+				{
+					++cj;
+					while (cj < toks.size() && toks[cj].kind == code_comment) ++cj;
+				}
 				if (cj < toks.size() && toks[cj].kind == code_identifier)
 				{
 					std::string kind = "Class";
@@ -574,6 +582,22 @@ void Ccode_tree::build_braces(std::vector<CodeToken> &toks, CodeLangProfile &p)
 					continue;
 				}
 				continue;
+			}
+			//P102: enum body values: an identifier right after '{' or ',' inside an Enum
+			//scope is an enum item; it becomes a Variable owned by the enum node.
+			if (scope.back() >= 0 && this->items[(size_t)scope.back()].kind == "Enum" &&
+				j < toks.size() && toks[j].kind == code_identifier &&
+				!this->in_list(toks[j].text, p.class_words) && 0 != toks[j].text.compare("package"))
+			{
+				size_t prev = j;
+				while (prev > 0 && toks[prev - 1].kind == code_comment) --prev;
+				if (prev > 0 && toks[prev - 1].kind == code_punct &&
+					(0 == toks[prev - 1].text.compare("{") || 0 == toks[prev - 1].text.compare(",")))
+				{
+					this->add_item(scope.back(), "Variable", toks[j].text,
+						this->items[(size_t)scope.back()].name, "", toks[j].line, toks[j].col);
+					continue;
+				}
 			}
 			//function keyword: function/def/func/fn
 			if (j < toks.size() && (this->is_word(toks[j], "function") || this->is_word(toks[j], "func") ||

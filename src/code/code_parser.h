@@ -60,6 +60,7 @@ namespace n_code_parser {
 		CodeNode parse_declaration();
 		CodeNode parse_statement();
 		CodeNode parse_class();
+		CodeNode parse_enum();
 		CodeNode parse_ctor_dtor();
 		CodeNode parse_block();
 		CodeNode parse_expression(int min_prec);

@@ -229,6 +229,9 @@ CodeNode CcodeParser::parse_statement()
 	if ((t->kind == code_keyword || t->kind == code_identifier) &&
 		(0 == t->text.compare("class") || 0 == t->text.compare("struct") || 0 == t->text.compare("union")))
 		return this->parse_class();
+	//P102: enum declaration "enum [class|struct] Name [: type] { ... };" (see parse_enum)
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("enum"))
+		return this->parse_enum();
 	if (t->kind == code_keyword && 0 == t->text.compare("if"))
 	{
 		n.kind = "If";
@@ -493,6 +496,98 @@ CodeNode CcodeParser::parse_class()
 	}
 	this->accept_punct(";");
 	this->cur_class = outer_class;
+	return n;
+}
+
+//P102: C-like enum declaration "enum [class|struct] Name [: underlying] { items };" or
+//the opaque C++11 form "enum Name : int;". The node is EnumDecl (value = enum name) and
+//every body item becomes an EnumItem child (value = item name); an "= value" initializer
+//is skipped. Reserved declaration words (class/struct/union/package/enum/namespace)
+//inside the body are reported, never emitted as enum items.
+CodeNode CcodeParser::parse_enum()
+{
+	CodeNode n;
+	const CodeToken *t = this->peek();
+	const CodeToken *name;
+
+	if (!t) { n.kind = "Empty"; return n; }
+	n.kind = "EnumDecl";
+	this->mark(n);
+	++this->pos;//enum
+	//scoped enum marker: "enum class Name" / "enum struct Name"
+	if (!this->accept_word("class")) this->accept_word("struct");
+	name = this->peek();
+	if (name && name->kind == code_identifier)
+	{
+		n.value = name->text;
+		this->seen_classes.insert(name->text);//P102: an enum name is a custom type name
+		++this->pos;
+	}
+	else if (!(name && name->kind == code_punct && 0 == name->text.compare("{")))
+	{
+		this->error("expected enum name");
+		n.kind = "Error";
+		return n;
+	}
+	//optional underlying type: skip ':' and the type tokens up to the body or ';'
+	if (this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare(":"))
+	{
+		++this->pos;
+		while (this->peek())
+		{
+			const CodeToken *p = this->peek();
+			if (p->kind == code_punct && (0 == p->text.compare("{") || 0 == p->text.compare(";"))) break;
+			++this->pos;
+		}
+	}
+	//opaque enum declaration: "enum Name : int;"
+	if (this->accept_punct(";")) return n;
+	if (!this->accept_punct("{"))
+	{
+		this->error("expected '{' after enum declaration");
+		n.kind = "Error";
+		return n;
+	}
+	while (this->peek())
+	{
+		const CodeToken *p = this->peek();
+		CodeNode item;
+
+		if (p->kind == code_punct && 0 == p->text.compare("}")) break;
+		if (p->kind == code_punct && (0 == p->text.compare(",") || 0 == p->text.compare(";")))
+		{
+			++this->pos;
+			continue;
+		}
+		if (p->kind == code_identifier && 0 != p->text.compare("class") &&
+			0 != p->text.compare("struct") && 0 != p->text.compare("union") &&
+			0 != p->text.compare("package") && 0 != p->text.compare("enum") &&
+			0 != p->text.compare("namespace"))
+		{
+			item.kind = "EnumItem";
+			item.value = p->text;
+			this->mark(item);
+			++this->pos;
+			//skip an optional "= <expr>" initializer up to the next ',' or '}'
+			while (this->peek())
+			{
+				const CodeToken *q = this->peek();
+				if (q->kind == code_punct && (0 == q->text.compare(",") || 0 == q->text.compare("}"))) break;
+				++this->pos;
+			}
+			n.kids.push_back(item);
+			continue;
+		}
+		this->error("unexpected token in enum body");
+		++this->pos;
+	}
+	if (!this->accept_punct("}"))
+	{
+		this->error("expected '}' after enum body");
+		n.kind = "Error";
+		return n;
+	}
+	this->accept_punct(";");
 	return n;
 }
 
