@@ -1,11 +1,11 @@
 ---
 name: iwant-code-database
-description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 v2/v3 表设计、可执行 DDL、code 包引擎化方案、16 语言流水线，以及 P0–P44 已落地实现（17 条命令、双语言 C-like+Python、314/314 断言）。
+description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 v2/v3 表设计、可执行 DDL、code 包引擎化方案、16 语言流水线，以及 P0–P48 已落地实现（17 条命令、双语言 C-like+Python、321/321 断言）。
 ---
 
 # iwant code-database：`code` 库 + `src/code` 包的事实卡与行动规程
 
-> 状态：**P0–P44 已实现并验证**（2026-11-30）；code 包 **314/314** 断言、编译 0 warning；
+> 状态：**P0–P48 已实现并验证**（2026-11-30）；code 包 **321/321** 断言、编译 0 warning；
 > file 包 60/12/39 无回归；双语言：C-like（cpp）+ Python 缩进语法。
 > 一页入门见 `doc/code-database/DEVELOPER-GUIDE.md`。
 
@@ -43,8 +43,8 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
    SQL 由 `kdb_sql_sync.py` 生成/解析并在任意 MySQL 8 执行。
 6. **跑流水线**：`code lang/tokenize/parse/store/check/ir/gen/verify/debug/selfhost/repair/actiongen/scan`；
    另有旧 `code <src_path> <pack> <action>` 生成行为保持兼容。
-   Python 源支持 `parse/check/gen py/verify py`；`gen cpp` 对 Python 源明确报错（不做伪跨语言翻译）。\n   `gen` 支持可选 `[style 0|1]`（全括号/最小括号）；`tokenize` 输出末尾附 `token_stats` 分类统计。
-7. **验收**：编译 0 warning；`smoke.ps1` 314/314；`build_gen.ps1` 生成表变体；旧 `code` 生成行为不回归。
+   Python 源支持 `parse/check/gen py/verify py`；`gen cpp` 对 Python 源明确报错（不做伪跨语言翻译）。\n   `gen` 支持可选 `[style 0|1]`；`tokenize` 附 `token_stats`；`scan` 附分类汇总；`check` 附 `sem_stats` 诊断计数。
+7. **验收**：编译 0 warning；`smoke.ps1` 321/321；`build_gen.ps1` 生成表变体；旧 `code` 生成行为不回归。
 
 ## 硬规则（源自 AGENTS.md 与本次审计）
 
@@ -62,7 +62,7 @@ description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 
 # C++ 侧（无需 MSVC，Zig clang；0 warning）
 powershell -File ai/code-package/validation/build.ps1
 powershell -File ai/code-package/validation/build_gen.ps1   # 生成动作表变体
-powershell -File ai/code-package/validation/smoke.ps1       # code-cli: pass=314 fail=0
+powershell -File ai/code-package/validation/smoke.ps1       # code-cli: pass=321 fail=0
 
 # 知识/工具/质量门禁
 python ai/code-package/tools/test_kdb_sql_sync.py           # 7/7 OK
