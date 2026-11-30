@@ -1,0 +1,9 @@
+{
+  "package": "file",
+  "command": "upper_demo",
+  "class": "CfileUpperDemo",
+  "method": "upper",
+  "arg": { "name": "file", "type": "char*" },
+  "help": "upper_demo <FileName>",
+  "worker_header": "file_upper_demo.h"
+}

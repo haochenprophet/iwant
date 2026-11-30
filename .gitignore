@@ -47,3 +47,6 @@ doc/file/file-class/refsrc/*.o
 
 # treatise page crops (regenerable analysis artifacts)
 ai/treatise-crops/
+
+# self-generation prototype outputs (regenerate)
+doc/code-database/prototype/out/

@@ -84,3 +84,33 @@ g++ -std=c++11 -Wall -Wextra ...  # 0 warning
 | KB 条目 | `ai/kb/25-code-database-kb.md` |
 | 思维体系（为什么这样设计） | `ai/kb/22-iwant-thought-system.md` |
 | 项目永久约束 | `AGENTS.md` |
+
+## 自代码生成（G1 已跑通）
+
+目标：数据库存语言/范式/模式/API/需求/配方 → code 包读库生成代码 → 验证 → 回流知识 → 自举。
+完整设计见 `doc/code-database/05-selfgen-closed-loop.md`，10 小时计划见 `06-selfgen-landing-plan.md`。
+
+```powershell
+# 知识 JSON -> iwant 命令代码 -> 结构校验 -> C++11 编译
+python doc\code-database\prototype\selfgen.py `
+  --spec doc\code-database\prototype\specs\file_upper_demo.json `
+  --out $env:TEMP\selfgen\upper --check --compile
+# 期望：STRUCT PASS ... / COMPILE PASS ...
+```
+
+- 知识文件：`prototype/knowledge.json`（包的 namespace/command class/动作枚举/动作数/动作表）。
+- 需求文件：`prototype/specs/*.json`（command/class/method/arg/help/worker_header）。
+- 产物：`worker.h/.cpp` + `patch_enum/table/help/dispatch/params.txt` + `manifest.json`（sha256/校验结果）。
+- 合入规则：先写临时目录；结构校验 + 编译通过后，人工把 `patch_*.txt` 合入真实包。
+- 边界：G1 只生成骨架与接线，方法体是 `TODO(gen)`；G2（语义/多语言）需 IR、模板、API 知识。
+- 学习回路：`recipe_stat` 记成功/失败；`knowledge_delta` 默认 `candidate`，审批后才进检索。
+
+## 文件坐标（补充）
+
+| 内容 | 路径 |
+| --- | --- |
+| 自生成闭环设计 | `doc/code-database/05-selfgen-closed-loop.md` |
+| 10 小时落地方案 | `doc/code-database/06-selfgen-landing-plan.md` |
+| v3 DDL（28 表，总 61） | `doc/code-database/code_v3_selfgen.sql` |
+| G1 原型 | `doc/code-database/prototype/selfgen.py`、`knowledge.json`、`specs/` |
+| KB 条目 | `ai/kb/26-selfgen-knowledge-base.md` |

@@ -13,8 +13,12 @@
 | [code_v2.sql](code_v2.sql) | **可执行 DDL**：MySQL 8.0，建库建表 + 16 语言种子 + 词法/IR 种子 | 直接执行 |
 | [03-code-package-optimization.md](03-code-package-optimization.md) | **code 包全面优化**：从“脚手架”升级为“代码智能引擎”，类/worker/动作表/参数槽/DB 访问/分阶段 | C++ 开发 |
 | [04-multilang-pipeline.md](04-multilang-pipeline.md) | **多语言流水线**：16 语言能力矩阵、8 阶段契约、转换/生成/验证/调试协议、能力分级 L0–L5 | 架构/算法 |
+| [05-selfgen-closed-loop.md](05-selfgen-closed-loop.md) | **自我代码生成闭环**：G0–G4 分级、v3 新增 28 表（范式/模式/API/需求/配方/轨迹）、九步状态机、自举 B0–B4、闭环指标与安全规则 | 架构/评审 |
+| [06-selfgen-landing-plan.md](06-selfgen-landing-plan.md) | **10 小时落地方案**：H1–H10、20 任务验收集、指标、风险、回滚、两周扩展 | 执行 |
+| [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
+| [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
-| `ai/skills/iwant-code-database/SKILL.md` | 技能卡：何时用、怎么连库、动作与门禁 | DSH 技能 |
+| `ai/kb/26-selfgen-knowledge-base.md` | 知识库条目：自生成分级/闭环/10 小时计划/G1 证据 | 会话上下文 |
 
 ## 一句话架构
 

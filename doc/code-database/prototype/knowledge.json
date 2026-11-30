@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "description": "G1 self-generation knowledge base: iwant package command recipes (JSON mirror of code_v2/code_v3 tables).",
+  "packages": {
+    "file": {
+      "namespace": "n_file",
+      "command_class": "Cfile",
+      "action_enum": "FileAtcion",
+      "action_class": "FileAtcionClass",
+      "action_count": 72,
+      "action_table": "file_action.i"
+    },
+    "text": {
+      "namespace": "n_text",
+      "command_class": "Ctext",
+      "action_enum": "TextAtcion",
+      "action_class": "TextAtcionClass",
+      "action_count": 20,
+      "action_table": "text_action.i"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "package": "file",
+  "command": "lower_demo",
+  "class": "CfileLowerDemo",
+  "method": "lower",
+  "arg": { "name": "file", "type": "char*" },
+  "help": "lower_demo <FileName>",
+  "worker_header": "file_lower_demo.h"
+}

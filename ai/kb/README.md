@@ -49,7 +49,8 @@
 | [22-iwant-thought-system.md](22-iwant-thought-system.md) | **作者思维体系还原**：手稿 30 条理论 + 五层骨架（存在/关系/时序/群/决策/自举）+ 公式→代码映射 + 作者九大思维特征 + 理论↔代码断层 | 想"彻底理解这份代码为什么这样写" |
 | [23-thinking-code-blueprint.md](23-thinking-code-blueprint.md) | **让 C++ 代码具有思维**：九要素模型、八步思维闭环、`src/think/` 类与动作表骨架、阻碍/群效/反馈/收敛算法、P0–P4 路线、10 条验收测试 | 要实现"会思考的代码" |
 | [24-package-worldview-map.md](24-package-worldview-map.md) | **101 包世界观地图**：造物/语词/语法/器官/名册五界、词→类→世界三条生成链、未闭合处、新增域包六步 | 找包、建包、理解分类法 |
-| [25-code-database-kb.md](25-code-database-kb.md) | **code 数据库 + code 包**：`code.sql` 7 表现状、31 表 v2、16 语言/8 阶段流水线、code 包引擎化、P0–P8、DDL 与迁移；最终产品在 `doc/code-database/` | 做多语言识别/转换/生成/验证/调试 |
+| [25-code-database-kb.md](25-code-database-kb.md) | **code 数据库 + code 包**：`code.sql` 7 表现状、33 表 v2、16 语言/8 阶段流水线、code 包引擎化、P0–P8、DDL 与迁移；最终产品在 `doc/code-database/` | 做多语言识别/转换/生成/验证/调试 |
+| [26-selfgen-knowledge-base.md](26-selfgen-knowledge-base.md) | **自我代码生成**：G0–G4 分级、9 步生成闭环、v3 28 表（范式/模式/API/需求/配方/轨迹）、自举 B0–B4、10 小时计划、G1 原型证据 | 实现"知识库→代码"闭环 |
 | [codegen-catalog.json](codegen-catalog.json) | 生成机制机器可读目录（方言/命令/模板/脚本统计/实测结果） | 工具化/比对 |
 | [13-defects.md](13-defects.md) | **C++ 缺陷审计**：35 个问题（10 严重/12 逻辑/6 资源并发/7 设计），带行号与修复建议 | 要修 bug、做代码评审 |
 | [14-cli-roadmap.md](14-cli-roadmap.md) | **CLI 化路线图**：现状体检、5 项能力目标、10 个维度差距、分阶段计划与验收 | 要把它做成命令行工具 |
