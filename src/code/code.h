@@ -44,6 +44,9 @@
 
 
 #define CODE_BUF_LEN (4*1024)//4k 1 memory page
+//data driven CLI help: every line is "help <topic> <priority> <body...>"
+#define CODE_HELP_FILE_ENV "CODE_HELP_FILE"
+#define CODE_HELP_FILE_DEFAULT "knowledge/help_text.kdb"
 namespace n_code {
 
 	class Ccode :public Object
@@ -93,6 +96,7 @@ namespace n_code {
 		int opt_cmd();
 		int tree_cmd();
 		int tree_find_cmd();
+		int intel_help(const char *topic);//print data driven help bodies for topic, return printed count
 		int tree_help();
 		int help(void *p = nullptr);
 	};

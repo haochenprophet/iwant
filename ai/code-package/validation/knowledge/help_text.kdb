@@ -1,0 +1,11 @@
+# help_text.kdb - data-driven CLI help for the code package (P74)
+# format: help <topic> <priority> <body...>
+# topic: general|tree|tree_find|opt|scan|gen|verify|debug (shown by ascending priority)
+help general 10 Usage:code_cli.exe <command> [args]; help | help <topic>; -h/--help accepted
+help tree 20 tree <source_file> <knowledge.kdb> [language] [json_out]; data-driven help
+help tree_find 21 tree_find <source> <kdb> <kind> [name]; exact then contains
+help opt 30 opt <source> <kdb> [target] [out]; rule pipeline
+help scan 40 scan <dir> [cpp|py] [list_out]; token totals
+help gen 50 gen <source> <kdb> [target] [out] [style]; generate code
+help verify 60 verify <source> <kdb> [target]; process-isolated verify
+help debug 70 debug <source> <kdb> [target]; semantic/verify trace

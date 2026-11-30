@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P73，已解冻）**：code 包 **411/411** 断言（最终阶段总结见 [64-p67-regression-11.md](64-p67-regression-11.md)）、编译 0 warning；双语言（C-like + Python 缩进）闭环；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P74，已解冻）**：code 包 **420/420** 断言（最终阶段总结见 [64-p67-regression-11.md](64-p67-regression-11.md)）、编译 0 warning；双语言（C-like + Python 缩进）闭环；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，

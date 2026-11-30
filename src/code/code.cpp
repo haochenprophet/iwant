@@ -6,6 +6,9 @@
 #endif
 #include "template/temp_def.h"
 #include <fstream>
+#include <algorithm>
+#include <string>
+#include <vector>
 #include <stdlib.h>
 
 int Ccode::my_init(void *p)
@@ -244,6 +247,48 @@ static bool code_is_help_word(const char *word)
 	if (0 == strcmp(word, "-help")) return true;
 	if (0 == strcmp(word, "/?")) return true;
 	return false;
+}
+
+//Topics served by the data driven help file (tree/tree_find use Ccode::tree_help).
+static bool code_is_data_help_topic(const char *topic)
+{
+	if (nullptr == topic) return false;
+	return 0 == strcmp(topic, "general") || 0 == strcmp(topic, "opt") || 0 == strcmp(topic, "scan") || 0 == strcmp(topic, "gen") || 0 == strcmp(topic, "verify") || 0 == strcmp(topic, "debug");
+}
+
+//One data driven help record: "help <topic> <priority> <body...>"
+struct CodeHelpEntry
+{
+	int priority;
+	std::string body;
+};
+
+static bool code_help_priority_less(const CodeHelpEntry &a, const CodeHelpEntry &b)
+{
+	return a.priority < b.priority;
+}
+
+//Parse "help <topic> <priority> <body>"; body is the rest of the line.
+static bool code_parse_help_line(const std::string &line, std::string &topic, int &priority, std::string &body)
+{
+	size_t pos = 5;//skip the "help " prefix
+	size_t start;
+
+	while (pos < line.size() && (' ' == line[pos] || '\t' == line[pos])) ++pos;
+	start = pos;
+	while (pos < line.size() && ' ' != line[pos] && '\t' != line[pos]) ++pos;
+	if (pos == start) return false;
+	topic = line.substr(start, pos - start);
+
+	while (pos < line.size() && (' ' == line[pos] || '\t' == line[pos])) ++pos;
+	start = pos;
+	while (pos < line.size() && ' ' != line[pos] && '\t' != line[pos]) ++pos;
+	if (pos == start) return false;
+	priority = atoi(line.substr(start, pos - start).c_str());
+
+	while (pos < line.size() && (' ' == line[pos] || '\t' == line[pos])) ++pos;
+	body = line.substr(pos);
+	return !body.empty();
 }
 
 int Ccode::knowledge_cmd()
@@ -606,16 +651,22 @@ int Ccode::deal_cmd(int argc, char *argv[])
 			if (argc > 2) this->s_source = argv[2];
 			if (argc > 3) this->s_kdb = argv[3];
 		}
-		if (this->action == (ACTION_T)CodeAtcion::tree || this->action == (ACTION_T)CodeAtcion::tree_find)
 		{
 			int i;//help word can follow the command or any argument
 			for (i = 2; i < argc; ++i)
 			{
-				if (code_is_help_word(argv[i]))
+				if (!code_is_help_word(argv[i])) continue;
+				if (this->action == (ACTION_T)CodeAtcion::tree || this->action == (ACTION_T)CodeAtcion::tree_find)
 				{
 					this->set_main_ret(this->tree_help());
-					return 0;
 				}
+				else
+				{
+					//data driven help: opt|scan|gen|verify|debug ... --help
+					if (this->intel_help(argv[1]) < 1) printf("Hint:code_cli.exe help\n");
+					this->set_main_ret(0);
+				}
+				return 0;
 			}
 		}
 		if (this->s_kdb.empty()) this->s_kdb = "code.kdb";
@@ -640,8 +691,51 @@ int Ccode::deal_cmd(int argc, char *argv[])
 	return 0;
 }
 
+//Load "help <topic> <priority> <body>" records from CODE_HELP_FILE (default
+//knowledge/help_text.kdb) and print the bodies matching topic, ordered by priority.
+//Return the printed body count; an unreadable file or 0 matches returns 0.
+int Ccode::intel_help(const char *topic)
+{
+	const char *path = getenv(CODE_HELP_FILE_ENV);
+	std::ifstream in;
+	std::vector<CodeHelpEntry> hits;
+	std::string line;
+	std::string name;
+	std::string body;
+	size_t i;
+	int priority;
+	int count = 0;
+
+	if (nullptr == topic || '\0' == topic[0]) return 0;
+	if (nullptr == path || '\0' == path[0]) path = CODE_HELP_FILE_DEFAULT;
+	in.open(path, std::ios::binary);
+	if (!in.is_open()) return 0;//no help database: caller falls back
+	while (std::getline(in, line))
+	{
+		if (!line.empty() && '\r' == line[line.size() - 1]) line.resize(line.size() - 1);
+		if (0 != line.compare(0, 5, "help ")) continue;
+		if (!code_parse_help_line(line, name, priority, body)) continue;
+		if (0 != name.compare(topic)) continue;
+		CodeHelpEntry entry;
+		entry.priority = priority;
+		entry.body = body;
+		hits.push_back(entry);
+	}
+	in.close();
+	if (hits.empty()) return 0;
+	std::stable_sort(hits.begin(), hits.end(), code_help_priority_less);
+	for (i = 0; i < hits.size(); ++i)
+	{
+		printf("%s\n", hits[i].body.c_str());
+		++count;
+	}
+	return count;
+}
+
 int Ccode::tree_help()
 {
+	if (this->intel_help("tree") > 0) return 0;//data driven help wins
+
 	Ccode_tree tree;
 
 	return tree.help();//help text lives in Ccode_tree (code_tree.cpp)
@@ -649,14 +743,25 @@ int Ccode::tree_help()
 
 int Ccode::help(void *p)
 {
+	bool data_topic = code_is_data_help_topic(this->s_source.c_str());
+
 	if (0 == this->s_source.compare("tree") || 0 == this->s_source.compare("tree_find"))
 		return this->tree_help();
+	if (data_topic)
+	{
+		if (this->intel_help(this->s_source.c_str()) > 0) return 0;
+		printf("Error:unknown help topic:%s\n", this->s_source.c_str());
+		printf("Hint:data help file missing, set CODE_HELP_FILE to knowledge\\help_text.kdb\n");
+		printf("Help topics:help | help tree | help tree_find\n");
+		return 1;
+	}
 	if (!this->s_source.empty())
 	{
 		printf("Error:unknown help topic:%s\n", this->s_source.c_str());
 		printf("Help topics:help | help tree | help tree_find\n");
 		return 1;
 	}
+	this->intel_help("general");//data driven general help first, then the built in help
 	printf("Usage:code_cli.exe <command> [args]\n");
 	printf("Example:code_cli.exe tree samples\\tree_sample.cpp knowledge\\cpp.kdb\n");
 	printf("Help topics:help | help tree | help tree_find\n");

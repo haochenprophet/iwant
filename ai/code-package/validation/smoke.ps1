@@ -984,6 +984,27 @@ $r = Run @('tree_find', $treeCpp, $kdb)
 Check 'tree_find no kind shows help' ($r.Code -ne 0 -and $r.Out -match 'Error:tree_find needs a <kind>' -and $r.Out -match 'Usage:code_cli.exe tree') "$($r.Code) $($r.Out)"
 $r = Run @('tree', (Join-Path $here 'samples\no_such_tree.cpp'), $kdb)
 Check 'tree failure hint help' ($r.Code -ne 0 -and $r.Out -match 'Hint:code_cli.exe help tree') "$($r.Code) $($r.Out)"
+$helpFile = Join-Path $here 'knowledge\help_text.kdb'
+$env:CODE_HELP_FILE = $helpFile
+$r = Run @('help')
+Check 'help data general' ($r.Code -eq 0 -and $r.Out -match 'help <topic>') "$($r.Code) $($r.Out)"
+$r = Run @('help', 'tree')
+Check 'help data tree' ($r.Code -eq 0 -and $r.Out -match 'data-driven help') "$($r.Code) $($r.Out)"
+$r = Run @('help', 'opt')
+Check 'help data opt' ($r.Code -eq 0 -and $r.Out -match 'rule pipeline') "$($r.Code) $($r.Out)"
+$r = Run @('opt', '--help')
+Check 'opt help' ($r.Code -eq 0 -and $r.Out -match 'rule pipeline') "$($r.Code) $($r.Out)"
+$r = Run @('scan', '--help')
+Check 'scan help' ($r.Code -eq 0 -and $r.Out -match 'token totals') "$($r.Code) $($r.Out)"
+$r = Run @('gen', '--help')
+Check 'gen help' ($r.Code -eq 0 -and $r.Out -match 'generate code') "$($r.Code) $($r.Out)"
+$r = Run @('verify', '--help')
+Check 'verify help' ($r.Code -eq 0 -and $r.Out -match 'process-isolated verify') "$($r.Code) $($r.Out)"
+$r = Run @('debug', '--help')
+Check 'debug help' ($r.Code -eq 0 -and $r.Out -match 'semantic/verify trace') "$($r.Code) $($r.Out)"
+Remove-Item Env:CODE_HELP_FILE -ErrorAction SilentlyContinue
+& python (Join-Path $repoRoot 'ai\code-package\tools\help_text_check.py') 2>&1 | Out-Null
+Check 'help text check ok' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
