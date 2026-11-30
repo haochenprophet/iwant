@@ -838,6 +838,9 @@ $env:CODE_OPT_RULES = 'bogus_rule'
 $r = Run @('opt', $optSrc, $kdb)
 Check 'opt unknown rule fails' ($r.Code -ne 0 -and $r.Out -match 'unknown opt rule') "$($r.Code) $($r.Out)"
 Remove-Item Env:CODE_OPT_RULES -ErrorAction SilentlyContinue
+$auditOut = & python (Join-Path $repoRoot 'ai\code-package\tools\package_class_audit.py') 2>&1 | Out-String
+Check 'package class audit ok' ($LASTEXITCODE -eq 0 -and $auditOut -match 'package_class_audit=ok') $auditOut
+Check 'package class audit classes' ($auditOut -match 'classes=[1-9]') $auditOut
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
