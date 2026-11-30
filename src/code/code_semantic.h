@@ -19,6 +19,7 @@ namespace n_code_semantic {
 		std::vector<CodeToken> tokens;
 		std::map<std::string, std::string> symbols;//name -> type
 		std::map<std::string, int> fn_arity;//function name -> param count
+		std::map<std::string, int> error_counts;//diagnostic code -> count
 		int errors;
 	public:
 		CcodeSemantic();

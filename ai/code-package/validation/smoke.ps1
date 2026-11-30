@@ -322,6 +322,8 @@ Check 'functions symbols>=5' ($r.Out -match 'symbols=([5-9]|\d\d+)') $r.Out
 
 $r = Run @('check', $fnBad, $kdb)
 Check 'functions arity/undeclared fail' ($r.Code -eq 1 -and $r.Out -match 'arity' -and $r.Out -match 'undeclared g') "$($r.Code) $($r.Out)"
+Check 'sem stats arity count' ($r.Out -match 'sem_stats .*arity=1') $r.Out
+Check 'sem stats undeclared count' ($r.Out -match 'sem_stats .*undeclared=1') $r.Out
 
 $r = Run @('ir', $fnSrc, $kdb)
 Check 'functions ir func' ($r.Out -match 'ir:\s*func int add') $r.Out
@@ -533,6 +535,7 @@ Check 'lvalue verify pass' ($r.Code -eq 0 -and $r.Out -match 'verify_result=pass
 
 $r = Run @('check', $lvBad, $kdb)
 Check 'lvalue bad assign_function' ($r.Code -eq 1 -and $r.Out -match 'assign_function') "$($r.Code) $($r.Out)"
+Check 'sem stats assign_function count' ($r.Out -match 'sem_stats .*assign_function=1') $r.Out
 Check 'lvalue bad undeclared' ($r.Out -match 'undeclared y') $r.Out
 
 $forSrc = Join-Path $here 'samples\forloop.cpp'
@@ -675,6 +678,7 @@ Check 'python check sem_errors=0' ($r.Out -match 'sem_errors=0') $r.Out
 
 $r = Run @('check', (Join-Path $here 'samples\py_undeclared.py'), $pyKdb)
 Check 'python undeclared detected' ($r.Code -eq 1 -and $r.Out -match 'undeclared y') "$($r.Code) $($r.Out)"
+Check 'python sem stats undeclared' ($r.Out -match 'sem_stats .*undeclared=1') $r.Out
 
 $pyGen = Join-Path $env:TEMP ('pygen_' + [guid]::NewGuid().ToString('N').Substring(0,6) + '.py')
 $r = Run @('gen', $pyGood, $pyKdb, 'py', $pyGen)

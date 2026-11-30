@@ -29,6 +29,7 @@ int CcodeSemantic::is_type_word(const char *text)
 int CcodeSemantic::error_at(const CodeToken *t, const char *code, const char *message)
 {
 	++this->errors;
+	++this->error_counts[code];
 	if (t) printf("sem-error:%d:%d %s %s\n", t->line, t->col, code, message);
 	else printf("sem-error:eof %s %s\n", code, message);
 	return this->errors;
@@ -55,6 +56,7 @@ int CcodeSemantic::check_python(std::vector<CodeToken> &toks)
 	this->tokens = toks;
 	this->symbols.clear();
 	this->fn_arity.clear();
+	this->error_counts.clear();
 	this->errors = 0;
 	this->lexer.knowledge = this->knowledge;
 	//pass1: def names/params, for variables, assignment targets
@@ -163,6 +165,7 @@ int CcodeSemantic::check_tokens(std::vector<CodeToken> &toks)
 	this->tokens = toks;
 	this->symbols.clear();
 	this->fn_arity.clear();
+	this->error_counts.clear();
 	this->errors = 0;
 	this->lexer.knowledge = this->knowledge;
 	if (0 == this->knowledge.language.compare("py") || 0 == this->knowledge.language.compare("python"))
@@ -287,6 +290,9 @@ int CcodeSemantic::check_file(char *path)
 	this->knowledge = lex.knowledge;
 	this->check_tokens(toks);
 	printf("symbols=%u sem_errors=%d\n", (unsigned int)this->symbols.size(), this->errors);
+	printf("sem_stats duplicate=%d undeclared=%d arity=%d type_mismatch=%d assign_function=%d decl=%d\n",
+		this->error_counts["duplicate"], this->error_counts["undeclared"], this->error_counts["arity"],
+		this->error_counts["type_mismatch"], this->error_counts["assign_function"], this->error_counts["decl"]);
 	return 0;
 }
 
