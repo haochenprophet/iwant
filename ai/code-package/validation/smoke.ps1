@@ -2205,6 +2205,23 @@ Remove-Item $vcsRepo29 -Recurse -Force -ErrorAction SilentlyContinue
 Check 'vcs add skips gitlink' $vcsAddGitlinkOk $vcsAddGitlinkDetail
 Check 'vcs ls-files placeholder stage' $vcsPlaceholderStageOk $vcsPlaceholderStageDetail
 
+$vcsRepo30 = Join-Path $env:TEMP ('vcsrepo30_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo30 | Out-Null
+Push-Location $vcsRepo30
+$null = Run @('vcs', 'init', '.')
+[IO.File]::WriteAllText((Join-Path (Get-Location).Path '.code\index'), ($vcsAddGitlinkPlaceholder + ' sub' + "`n"))
+New-Item -ItemType Directory -Path 'sub' -Force | Out-Null
+Set-Content -Path 'sub\inner.txt' -Value 'gitlink-inner' -NoNewline
+$r = Run @('vcs', 'add', 'sub\inner.txt')
+$vcsPrefixOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_add=ok added=0')
+$vcsPrefixIdx = Get-Content (Join-Path (Get-Location).Path '.code\index') -Raw
+$vcsPrefixOk = $vcsPrefixOk -and ($vcsPrefixIdx -notmatch 'inner')
+$vcsPrefixDetail = "exit=$($r.Code) out=$($r.Out) index=$vcsPrefixIdx"
+Pop-Location
+Remove-Item $vcsRepo30 -Recurse -Force -ErrorAction SilentlyContinue
+Check 'vcs add skips gitlink prefix' $vcsPrefixOk $vcsPrefixDetail
+
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
