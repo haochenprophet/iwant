@@ -1,6 +1,6 @@
 # smoke.ps1 — src/code 智能动作（lang/tokenize/parse）行为回归
 $ErrorActionPreference = 'Continue'
-$exe = (Resolve-Path (Join-Path $PSScriptRoot 'code_cli.exe')).Path
+$exe = if ($env:CODE_CLI_EXE) { (Resolve-Path $env:CODE_CLI_EXE).Path } else { (Resolve-Path (Join-Path $PSScriptRoot 'code_cli.exe')).Path }
 $here = $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $deps = Join-Path $repoRoot 'ai\file-class\tools\deps'
@@ -2061,6 +2061,87 @@ if ($null -ne $vcsGitCmd) {
 }
 Check 'vcs ls-files gitlink stage' $vcsGitlinkStageOk $(if ($vcsGitlinkDetail -eq 'git not found (skipped)') { $vcsGitlinkDetail } else { $vcsStageOut })
 Check 'vcs export-git gitlink preserve' $vcsGitlinkExportOk $vcsGitlinkDetail
+
+# P147: read-only .gitmodules listing + gitlink status/checkout semantics
+# fixture A: a plain .code repository with a handwritten .gitmodules (no git needed):
+# count=0 without the file, one "vcs_submodule_line <name> <path> <url>" per section sorted
+# by path, a summary count, and exit 1 for a malformed file (missing url). If git is
+# available the same file is parsed by "git config -f" as the name/path/url oracle.
+$vcsSubmoduleOk = $false
+$vcsSubmoduleDetail = 'not run'
+$vcsCheckoutGitlinkOk = $false
+$vcsCheckoutGitlinkDetail = 'not run'
+$vcsRepo26 = Join-Path $env:TEMP ('vcsrepo26_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo26 | Out-Null
+Push-Location $vcsRepo26
+$null = Run @('vcs', 'init', '.')
+$r = Run @('vcs', 'submodule')
+$vcsSubNone = ($r.Code -eq 0 -and $r.Out -match 'vcs_submodule=ok count=0' -and $r.Out -notmatch 'vcs_submodule_line')
+# the beta section is written first on purpose: the output is sorted by path (alpha first)
+$vcsGm = "[submodule `"beta`"]`n`tpath = tools/beta`n`turl = ../beta.git`n[submodule `"alpha`"]`n`tpath = libs/alpha`n`turl = https://example.com/alpha.git`n"
+[IO.File]::WriteAllText((Join-Path (Get-Location).Path '.gitmodules'), $vcsGm)
+$r = Run @('vcs', 'submodule')
+$vcsSubList = ($r.Code -eq 0 -and $r.Out -match 'vcs_submodule_line alpha libs/alpha https://example\.com/alpha\.git' -and $r.Out -match 'vcs_submodule_line beta tools/beta \.\./beta\.git' -and $r.Out -match 'vcs_submodule=ok count=2')
+$vcsSubOrder = ($r.Out.IndexOf('vcs_submodule_line alpha') -ge 0 -and $r.Out.IndexOf('vcs_submodule_line alpha') -lt $r.Out.IndexOf('vcs_submodule_line beta'))
+[IO.File]::WriteAllText((Join-Path (Get-Location).Path '.gitmodules'), "[submodule `"alpha`"]`n`tpath = libs/alpha`n")
+$r = Run @('vcs', 'submodule')
+$vcsSubBad = ($r.Code -eq 1 -and $r.Out -match 'vcs_error: invalid \.gitmodules: .*has no url')
+[IO.File]::WriteAllText((Join-Path (Get-Location).Path '.gitmodules'), $vcsGm)
+$vcsSubOracle = $true
+if ($null -ne $vcsGitCmd) {
+    $vcsCfg = ((& $vcsGitCmd.Path config -f (Join-Path (Get-Location).Path '.gitmodules') --get-regexp '^submodule\..*\.(path|url)$') | Out-String)
+    $vcsSubOracle = ($vcsCfg -match 'submodule\.alpha\.path libs/alpha' -and $vcsCfg -match 'submodule\.alpha\.url https://example\.com/alpha\.git' -and $vcsCfg -match 'submodule\.beta\.path tools/beta' -and $vcsCfg -match 'submodule\.beta\.url \.\./beta\.git')
+}
+Pop-Location
+Remove-Item $vcsRepo26 -Recurse -Force -ErrorAction SilentlyContinue
+$vcsSubmoduleOk = ($vcsSubNone -and $vcsSubList -and $vcsSubOrder -and $vcsSubBad -and $vcsSubOracle)
+$vcsSubmoduleDetail = "none=$vcsSubNone list=$vcsSubList order=$vcsSubOrder bad=$vcsSubBad oracle=$vcsSubOracle"
+
+# fixture B (needs git): a real git work tree with a mode 160000 gitlink plus .gitmodules is
+# imported with import-git; "vcs submodule" lists the same path as "git submodule status",
+# then checkout imported/master must succeed without creating the submodule directory and
+# "vcs status --porcelain" must report the gitlink as "_M sub" (work tree column M, no "??"
+# line for the absent submodule); the two commands share the P146 zero padded placeholder.
+if ($null -ne $vcsGitCmd) {
+    $vcsGit = $vcsGitCmd.Path
+    $vcsGitlinkOidB = '1111111111111111111111111111111111111111'
+    $vcsRepo27 = Join-Path $env:TEMP ('vcsrepo27_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+    New-Item -ItemType Directory -Path $vcsRepo27 | Out-Null
+    Push-Location $vcsRepo27
+    $null = & $vcsGit init -q .
+    $null = & $vcsGit config user.name smoke
+    $null = & $vcsGit config user.email smoke@example.com
+    Set-Content -Path 'a.txt' -Value 'gitlink-one' -NoNewline
+    [IO.File]::WriteAllText((Join-Path (Get-Location).Path '.gitmodules'), "[submodule `"sub`"]`n`tpath = sub`n`turl = https://example.com/sub.git`n")
+    $null = & $vcsGit add a.txt .gitmodules
+    $null = & $vcsGit update-index --add --cacheinfo "160000,$vcsGitlinkOidB,sub"
+    $null = & $vcsGit commit -qm 'gitlink fixture'
+    $vcsGitCommitOk = ($LASTEXITCODE -eq 0)
+    $null = & $vcsGit repack -adq
+    $null = Run @('vcs', 'init', '.')
+    $r = Run @('vcs', 'import-git', '.')
+    $vcsImportOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_import_git=ok')
+    $r = Run @('vcs', 'submodule')
+    $vcsSubFixtureOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_submodule_line sub sub https://example\.com/sub\.git' -and $r.Out -match 'vcs_submodule=ok count=1')
+    $vcsSubStatus = ((& $vcsGit submodule status) | Out-String)
+    $vcsSubStatusOk = ($vcsSubStatus -match ($vcsGitlinkOidB + ' sub'))
+    Remove-Item -Force -Recurse a.txt, .gitmodules, .git -ErrorAction SilentlyContinue
+    $r = Run @('vcs', 'checkout', 'imported/master')
+    $vcsCheckoutCodeOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_checkout=ok target=imported/master mode=branch files=3')
+    $vcsNoSubDir = -not (Test-Path 'sub')
+    $vcsFilesOk = ((Test-Path 'a.txt') -and (Test-Path '.gitmodules'))
+    $r = Run @('vcs', 'status', '--porcelain')
+    $vcsStatusOk = ($r.Code -eq 0 -and $r.Out -match '_M sub' -and $r.Out -match 'vcs_status=ok staged=0 unstaged=1 untracked=0')
+    $vcsCheckoutGitlinkOk = ($vcsGitCommitOk -and $vcsImportOk -and $vcsSubFixtureOk -and $vcsSubStatusOk -and $vcsCheckoutCodeOk -and $vcsNoSubDir -and $vcsFilesOk -and $vcsStatusOk)
+    $vcsCheckoutGitlinkDetail = "commit=$vcsGitCommitOk import=$vcsImportOk sub=$vcsSubFixtureOk oracle=$vcsSubStatusOk checkout=$vcsCheckoutCodeOk nosub=$vcsNoSubDir files=$vcsFilesOk status=$vcsStatusOk"
+    Pop-Location
+    Remove-Item $vcsRepo27 -Recurse -Force -ErrorAction SilentlyContinue
+} else {
+    $vcsCheckoutGitlinkOk = $true
+    $vcsCheckoutGitlinkDetail = 'git not found (skipped)'
+}
+Check 'vcs submodule list' $vcsSubmoduleOk $vcsSubmoduleDetail
+Check 'vcs checkout skips gitlink' $vcsCheckoutGitlinkOk $vcsCheckoutGitlinkDetail
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)

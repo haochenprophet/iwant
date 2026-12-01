@@ -1,6 +1,7 @@
 #include "code_vcs_status.h"
 #include "code_vcs.h"
 #include "code_vcs_merge.h"//code_vcs_conflict_code: git code of an unmerged path
+#include "code_vcs_submodule.h"//code_vcs_is_gitlink_oid: P146 gitlink placeholder test (P147)
 
 #include <algorithm>
 #include <stdio.h>
@@ -13,6 +14,63 @@
 //helpers stay in their P115 workers; this class only combines them into status output.
 
 namespace n_code_vcs {
+
+namespace {
+
+	//P147: stage 0 mode map of <repo>/.code/index. A binary DIRC index keeps the real file
+	//mode word (0160000 marks a gitlink); the native text L1 index has no mode word, so every
+	//line reads as 0100644 there and a gitlink is recognized by its placeholder object name
+	//(code_vcs_is_gitlink_oid) instead.
+	int code_vcs_status_load_index_modes(Ccode_vcs_index &index, const std::string &repo_dir,
+		std::map<std::string, unsigned int> &modes)
+	{
+		std::string path = code_vcs_join(repo_dir, "index");
+		std::vector<code_vcs_index_entry> entries;
+		std::string source;
+		size_t i;
+
+		modes.clear();
+		if (!code_vcs_file_exists(path)) return 0;
+		if (index.read_index(path, entries, source) != 0) return 1;
+		for (i = 0; i < entries.size(); ++i)
+		{
+			if (entries[i].stage != 0) continue;
+			modes[entries[i].path] = entries[i].mode;
+		}
+		return 0;
+	}
+
+	//P147: drop the work tree files recorded below a gitlink path. A submodule directory is
+	//one entry of the superproject, not a directory to recurse into: without this filter every
+	//file of an initialized submodule would be reported as "?? <sub>/<file>".
+	void code_vcs_status_drop_submodule_files(std::map<std::string, std::string> &worktree,
+		const std::map<std::string, std::string> &gitlinks)
+	{
+		std::map<std::string, std::string>::iterator it = worktree.begin();
+
+		while (it != worktree.end())
+		{
+			std::map<std::string, std::string>::const_iterator git;
+			bool inside = false;
+
+			for (git = gitlinks.begin(); git != gitlinks.end(); ++git)
+			{
+				const std::string &prefix = git->first;
+
+				if (it->first.size() > prefix.size() &&
+					it->first.compare(0, prefix.size(), prefix) == 0 &&
+					it->first[prefix.size()] == '/')
+				{
+					inside = true;
+					break;
+				}
+			}
+			if (inside) worktree.erase(it++);
+			else ++it;
+		}
+	}
+
+}
 
 Ccode_vcs_status::Ccode_vcs_status()
 {
@@ -125,11 +183,21 @@ int Ccode_vcs_status::save_add_index(std::map<std::string, std::string> &index,
 //modified), AA (both added), DU (deleted by us) or UD (deleted by them) instead of
 //the two columns and is counted only in the summary's conflicts=<n> field, which is
 //appended only when n > 0 so a conflict-free summary stays byte-identical
+//P147 gitlink rule: a path whose index entry is a 0160000 gitlink (the DIRC mode or the
+//P146 placeholder object name) is never compared with a work tree file. When the submodule
+//path was not materialized (no directory, exactly what checkout leaves behind) the work
+//tree column is 'M' ("_M <path>", the git porcelain " M" simplified code; real git prints
+//" D" for a missing gitlink directory), a directory at the path counts as present and clean
+//(its contents are not recursed into nor reported as untracked), and a regular work tree
+//file at the path is a type conflict reported as 'M'. A staged gitlink change keeps the
+//normal X column ('A'/'M'). Ordinary untracked paths keep the "??" line.
 int Ccode_vcs_status::status_porcelain()
 {
 	std::map<std::string, std::string> index;
 	std::map<std::string, std::string> head;
 	std::map<std::string, std::string> worktree;
+	std::map<std::string, unsigned int> index_modes;
+	std::map<std::string, std::string> gitlinks;
 	std::map<std::string, unsigned int> stages;
 	std::map<std::string, std::string> conflict_codes;
 	std::map<std::string, std::string>::const_iterator it;
@@ -143,9 +211,24 @@ int Ccode_vcs_status::status_porcelain()
 	size_t i;
 
 	if (this->tree->load_index(index) != 0) return 1;
+	if (code_vcs_status_load_index_modes(*this->index, this->repo_dir, index_modes) != 0) return 1;
 	if (this->merge_index_stages(stages) != 0) return 1;
 	if (this->refs->head_tree_files(head) != 0) return 1;
 	if (this->tree->walk_worktree(this->repo_root, "", 0, worktree) != 0) return 1;
+	//P147: collect the gitlink paths (real DIRC mode 0160000, or the placeholder object name
+	//of a text L1 index rewritten after checkout) and never treat a submodule's own files as
+	//work tree files of the superproject
+	for (it = index.begin(); it != index.end(); ++it)
+	{
+		std::map<std::string, unsigned int>::const_iterator mi = index_modes.find(it->first);
+
+		if ((mi != index_modes.end() && mi->second == 0160000u) ||
+			code_vcs_is_gitlink_oid(it->second))
+		{
+			gitlinks[it->first] = it->second;
+		}
+	}
+	code_vcs_status_drop_submodule_files(worktree, gitlinks);
 	for (sit = stages.begin(); sit != stages.end(); ++sit)
 	{
 		conflict_codes[sit->first] = code_vcs_conflict_code(sit->second);
@@ -188,6 +271,23 @@ int Ccode_vcs_status::status_porcelain()
 		{
 			printf("vcs_status_line ?? %s\n", path.c_str());
 			++untracked;
+			continue;
+		}
+		if (gitlinks.find(path) != gitlinks.end())
+		{
+			//P147 gitlink: X is still the HEAD tree vs index object name comparison, the
+			//work tree column never hashes a blob - a present submodule directory is clean,
+			//a not materialized path is the simplified "modified" state
+			std::string full = code_vcs_native_path(this->repo_root, path);
+
+			if (!in_head) x = 'A';
+			else if (!in_index) x = 'D';
+			else if (code_vcs_lower(hi->second) != code_vcs_lower(ii->second)) x = 'M';
+			if (in_index && !code_vcs_dir_exists(full)) y = 'M';
+			if (x == 'A' || x == 'M' || x == 'D') ++staged;
+			if (y == 'M' || y == 'D') ++unstaged;
+			if (x == '_' && y == '_') continue;
+			printf("vcs_status_line %c%c %s\n", x, y, path.c_str());
 			continue;
 		}
 		if (!in_head && in_index) x = 'A';

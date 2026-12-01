@@ -1,6 +1,6 @@
-# sources.ps1 — P146: single source manifest of the code-package validation build
+# sources.ps1 — P147: single source manifest of the code-package validation build
 # build.ps1 (real action table) and build_gen.ps1 (generated action table) both dot-source
-# this file, so the 46 translation units, the common compiler flags and the include
+# this file, so the 47 translation units, the common compiler flags and the include
 # directories are maintained once. Each caller keeps its own output name, and build_gen
 # keeps the generated header directory + -DCODE_ACTION_USE_GEN=1.
 # usage: . (Join-Path $PSScriptRoot 'sources.ps1')
@@ -11,8 +11,8 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $here = $PSScriptRoot
 
-# the validation shell links the local stubs, the real memory/file package and the 37
-# real src/code translation units: 46 translation units in total
+# the validation shell links the local stubs, the real memory/file package and the 38
+# real src/code translation units: 47 translation units in total
 $sources = @(
     (Join-Path $here 'stub_impl.cpp'),
     (Join-Path $here 'harness_main.cpp'),
@@ -58,14 +58,15 @@ $sources = @(
     (Join-Path $root 'src\code\code_vcs_branch.cpp'),
     (Join-Path $root 'src\code\code_vcs_history.cpp'),
     (Join-Path $root 'src\code\code_vcs_work.cpp'),
+    (Join-Path $root 'src\code\code_vcs_submodule.cpp'),
     (Join-Path $root 'src\code\code_vcs_help.cpp'),
     (Join-Path $root 'src\code\code_vcs.cpp')
 )
 
 # a source added to or removed from src/code must update the count here as well; the
 # manifest fails fast instead of silently building an inconsistent binary
-if ($sources.Count -ne 46) {
-    throw ('sources.ps1: expected 46 translation units, found ' + $sources.Count)
+if ($sources.Count -ne 47) {
+    throw ('sources.ps1: expected 47 translation units, found ' + $sources.Count)
 }
 
 # common compiler arguments of both builds (-Wall -Wextra must stay warning free;

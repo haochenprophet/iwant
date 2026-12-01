@@ -1,6 +1,7 @@
 #include "code_vcs_tree.h"
 #include "code_vcs.h"
 #include "code_vcs_commit.h"//code_vcs_merge_in_progress: checkout refuses during a merge
+#include "code_vcs_submodule.h"//code_vcs_is_gitlink_oid: P146 gitlink placeholder test (P147)
 
 #include <algorithm>
 #include <stdio.h>
@@ -11,6 +12,32 @@
 //Ccode_vcs_odb; this worker only builds payloads, walks the work tree and rewrites the index.
 
 namespace n_code_vcs {
+
+namespace {
+
+	//P147: stage 0 mode map of <repo>/.code/index (the DIRC 0160000 mode word marks a gitlink;
+	//the text L1 index has no mode and its gitlinks are recognized by the P146 placeholder
+	//object name instead). Same reader as the status worker; a missing index is empty.
+	int code_vcs_tree_load_index_modes(Ccode_vcs_index &index, const std::string &repo_dir,
+		std::map<std::string, unsigned int> &modes)
+	{
+		std::string path = code_vcs_join(repo_dir, "index");
+		std::vector<code_vcs_index_entry> entries;
+		std::string source;
+		size_t i;
+
+		modes.clear();
+		if (!code_vcs_file_exists(path)) return 0;
+		if (index.read_index(path, entries, source) != 0) return 1;
+		for (i = 0; i < entries.size(); ++i)
+		{
+			if (entries[i].stage != 0) continue;
+			modes[entries[i].path] = entries[i].mode;
+		}
+		return 0;
+	}
+
+}
 
 Ccode_vcs_tree::Ccode_vcs_tree()
 {
@@ -544,29 +571,51 @@ int Ccode_vcs_tree::walk_worktree(const std::string &dir, const std::string &rel
 }
 
 //a checkout must never lose local work: staged changes (HEAD tree vs index), unstaged changes
-//(index vs work tree) and untracked files that the target tree would overwrite are all dirty
+//(index vs work tree) and untracked files that the target tree would overwrite are all dirty.
+//P147: a gitlink path (index mode 0160000 or the P146 placeholder object name) is never
+//compared on the work tree side and an uninitialized submodule directory is not dirty, so a
+//checkout that skips the gitlink materialization is not refused by the submodule itself.
 int Ccode_vcs_tree::checkout_dirty(const std::map<std::string, std::string> &target_files, bool &dirty)
 {
 	std::map<std::string, std::string> index;
 	std::map<std::string, std::string> head;
 	std::map<std::string, std::string> worktree;
+	std::map<std::string, unsigned int> index_modes;
+	std::map<std::string, std::string> gitlinks;
 	std::map<std::string, std::string>::const_iterator it;
 
 	dirty = false;
 	if (this->load_index(index) != 0) return 1;
+	if (code_vcs_tree_load_index_modes(*this->index, this->repo_dir, index_modes) != 0) return 1;
 	if (this->refs->head_tree_files(head) != 0) return 1;
 	if (this->walk_worktree(this->repo_root, "", 0, worktree) != 0) return 1;
+	for (it = index.begin(); it != index.end(); ++it)
+	{
+		std::map<std::string, unsigned int>::const_iterator mi = index_modes.find(it->first);
+
+		if ((mi != index_modes.end() && mi->second == 0160000u) ||
+			code_vcs_is_gitlink_oid(it->second))
+		{
+			gitlinks[it->first] = it->second;
+		}
+	}
+	for (it = head.begin(); it != head.end(); ++it)
+	{
+		if (code_vcs_is_gitlink_oid(it->second)) gitlinks[it->first] = it->second;
+	}
 	for (it = index.begin(); it != index.end(); ++it)
 	{
 		std::map<std::string, std::string>::const_iterator hi;
 
 		if (code_vcs_is_checkout_skipped_path(it->first)) continue;
+		if (gitlinks.find(it->first) != gitlinks.end()) continue;
 		hi = head.find(it->first);
 		if (hi == head.end() || code_vcs_lower(hi->second) != code_vcs_lower(it->second)) dirty = true;
 	}
 	for (it = head.begin(); it != head.end(); ++it)
 	{
 		if (code_vcs_is_checkout_skipped_path(it->first)) continue;
+		if (gitlinks.find(it->first) != gitlinks.end()) continue;
 		if (index.find(it->first) == index.end()) dirty = true;
 	}
 	for (it = index.begin(); it != index.end(); ++it)
@@ -574,15 +623,21 @@ int Ccode_vcs_tree::checkout_dirty(const std::map<std::string, std::string> &tar
 		std::map<std::string, std::string>::const_iterator wi;
 
 		if (code_vcs_is_checkout_skipped_path(it->first)) continue;
+		if (gitlinks.find(it->first) != gitlinks.end()) continue;
 		wi = worktree.find(it->first);
 		if (wi == worktree.end()) dirty = true;
 		else if (wi->second.empty() || code_vcs_lower(wi->second) != code_vcs_lower(it->second)) dirty = true;
 	}
 	for (it = worktree.begin(); it != worktree.end(); ++it)
 	{
+		std::map<std::string, std::string>::const_iterator ti;
+
 		if (index.find(it->first) != index.end()) continue;
 		if (head.find(it->first) != head.end()) continue;
-		if (target_files.find(it->first) != target_files.end()) dirty = true;
+		ti = target_files.find(it->first);
+		if (ti == target_files.end()) continue;
+		if (code_vcs_is_gitlink_oid(ti->second)) continue;//a gitlink target is never materialized
+		dirty = true;
 	}
 	return 0;
 }
@@ -636,7 +691,12 @@ int Ccode_vcs_tree::write_worktree_file(const std::string &full, const std::vect
 
 //materialize one flattened tree into the work tree (.code is never written), delete the
 //tracked files that left the tree and rewrite .code/index; the caller updates HEAD/ref
-//afterwards so a failed materialization leaves the old ref in place
+//afterwards so a failed materialization leaves the old ref in place.
+//P147: a gitlink target (P146 placeholder object name) has no blob in this repository and is
+//not materialized - no directory or file is created, no error is raised, and only its
+//placeholder line is written to .code/index; a gitlink entry that leaves the tree is never
+//deleted from the work tree either, so a user file at that path is safe. checkout, reset
+//--hard and clone all reach this function, so they share the skip.
 int Ccode_vcs_tree::materialize_files(const std::map<std::string, std::string> &old_files,
 	const std::map<std::string, std::string> &target_files)
 {
@@ -645,8 +705,10 @@ int Ccode_vcs_tree::materialize_files(const std::map<std::string, std::string> &
 	for (it = target_files.begin(); it != target_files.end(); ++it)
 	{
 		std::vector<unsigned char> blob;
-		std::string full = code_vcs_native_path(this->repo_root, it->first);
+		std::string full;
 
+		if (code_vcs_is_gitlink_oid(it->second)) continue;//submodule: skip, keep the index entry
+		full = code_vcs_native_path(this->repo_root, it->first);
 		if (this->odb->read_blob_payload(it->second, blob) != 0) return 1;
 		if (this->write_worktree_file(full, blob) != 0) return 1;
 	}
@@ -656,6 +718,7 @@ int Ccode_vcs_tree::materialize_files(const std::map<std::string, std::string> &
 
 		if (target_files.find(it->first) != target_files.end()) continue;
 		if (code_vcs_is_checkout_skipped_path(it->first)) continue;
+		if (code_vcs_is_gitlink_oid(it->second)) continue;//never remove a submodule path
 		full = code_vcs_native_path(this->repo_root, it->first);
 		if (!code_vcs_file_exists(full)) continue;
 		if (remove(full.c_str()) != 0)
@@ -668,7 +731,10 @@ int Ccode_vcs_tree::materialize_files(const std::map<std::string, std::string> &
 }
 
 //vcs checkout <branch|commit>: expand the target commit tree into the work tree (never .code),
-//rewrite .code/index from that tree and switch HEAD atomically; local changes are refused
+//rewrite .code/index from that tree and switch HEAD atomically; local changes are refused.
+//P147: a gitlink (submodule) target entry is skipped by checkout_dirty and materialize_files,
+//so the checkout succeeds, creates no submodule directory and keeps the placeholder in the
+//index; files= counts the flattened tree entries including the skipped gitlink entry.
 int Ccode_vcs_tree::cmd_checkout(std::vector<std::string> &args, Ccode_vcs &vcs)
 {
 	std::string target;

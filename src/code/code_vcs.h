@@ -20,6 +20,7 @@
 #include "code_vcs_diff.h"
 #include "code_vcs_pack.h"
 #include "code_vcs_gitpack.h"
+#include "code_vcs_submodule.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -357,6 +358,23 @@ namespace n_code_vcs {
 	//delegates, so every output line, stderr line and exit code stays unchanged. The
 	//MERGE_HEAD guard of commit and the dirty work tree/MERGE_HEAD guards of checkout stay
 	//in the P115 Ccode_vcs_commit/Ccode_vcs_tree workers.
+	//P147: the read-only .gitmodules listing worker Ccode_vcs_submodule adds the "submodule"
+	//command (one "vcs_submodule_line <name> <path> <url>" per [submodule "<name>"] section
+	//sorted by path, then "vcs_submodule=ok count=N"; no .gitmodules is count=0 and a
+	//malformed file is "vcs_error: invalid .gitmodules: ..." exit 1). The same worker exports
+	//code_vcs_is_gitlink_oid, the P146 zero padded SHA-1 placeholder test, and the status
+	//worker uses it for the gitlink porcelain rule: an index 160000 entry (DIRC mode or the
+	//placeholder name) prints the "_M <path>" work tree column when the submodule path is
+	//not materialized, is treated as present once a directory exists (its contents are not
+	//recursed or reported), is "_M" for a regular work tree file, and keeps the normal X
+	//column; ordinary untracked paths stay "??". checkout/materialize_files skip a gitlink
+	//target (no blob read, no directory/file created, no error, the placeholder entry stays
+	//in .code/index) and checkout_dirty ignores gitlink paths, so an uninitialized
+	//submodule neither fails the checkout nor looks deleted; reset --hard and clone inherit
+	//the skip through materialize_files. The tree writer still has no mode model, so the
+	//placeholder line a checkout leaves in the text L1 index is written back by write-tree
+	//as a 100644 entry with the placeholder object name (ls-files on that text index shows
+	//100644 too); only a DIRC index keeps the real 0160000 mode word.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
@@ -395,6 +413,7 @@ namespace n_code_vcs {
 		Ccode_vcs_diff diff;//line diff writer worker (P120)
 		Ccode_vcs_pack pack;//pack/unpack/verify worker (P121)
 		Ccode_vcs_gitpack gitpack;//read-only git pack import worker (P126)
+		Ccode_vcs_submodule submodule;//read-only .gitmodules listing worker (P147)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();
@@ -436,6 +455,7 @@ namespace n_code_vcs {
 		int cmd_pack_refs(std::vector<std::string> &args);//pack-refs [--prune] (thin: Ccode_vcs_branch)
 		int cmd_import_git(std::vector<std::string> &args);
 		int cmd_export_git(std::vector<std::string> &args);
+		int cmd_submodule(std::vector<std::string> &args);//submodule (thin: Ccode_vcs_submodule)
 		int cmd_help();
 	public://repository helpers (P135: Ccode_vcs_repo)
 		bool find_repo();//search cwd and its parents for a .code directory (thin: Ccode_vcs_repo::find_repo)

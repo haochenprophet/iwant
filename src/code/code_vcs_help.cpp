@@ -89,6 +89,7 @@ namespace n_code_vcs {
 		"                          objects, loose or packed refs, HEAD/config and a DIRC v2 .git/index;",
 		"                          --worktree also materializes the HEAD commit tree into <dir> and records",
 		"                          the real index stat; --no-stat keeps the all zero (legacy) stat cache",
+		"  submodule               list .gitmodules entries: vcs_submodule_line <name> <path> <url>",
 		"  help                    print this help",
 	};
 
