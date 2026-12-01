@@ -248,64 +248,20 @@ int Ccode_vcs::cmd_rev_parse(std::vector<std::string> &args)
 	return this->rev.cmd_rev_parse(args, *this);
 }
 
-//P135: the repository rooted/relative path guard of add moved into Ccode_vcs_repo; the
-//staging walk/hash/status bookkeeping itself stays in Ccode_vcs_tree (walk_add/add_file)
-int Ccode_vcs::add_path(const std::string &arg, std::map<std::string, std::string> &changes)
-{
-	return this->repo.add_path(arg, changes, *this);
-}
-
+//P141: add/commit/checkout moved into the Ccode_vcs_work worker (see the class comment there)
 int Ccode_vcs::cmd_add(std::vector<std::string> &args)
 {
-	std::map<std::string, std::string> index;
-	std::map<std::string, std::string> changes;
-	std::map<std::string, std::string>::const_iterator it;
-	std::vector<std::string> targets;
-	size_t i;
+	return this->work.cmd_add(args, *this);
+}
 
-	if (args.size() < 2)
-	{
-		code_vcs_error("usage: add <path>...");
-		return 1;
-	}
-	if (!this->find_repo())
-	{
-		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
-		return 1;
-	}
-	for (i = 1; i < args.size(); ++i)
-	{
-		std::string full;
+int Ccode_vcs::cmd_commit(std::vector<std::string> &args)
+{
+	return this->work.cmd_commit(args, *this);
+}
 
-		if (args[i].empty())
-		{
-			code_vcs_error("path not found: " + args[i]);
-			return 1;
-		}
-		full = code_vcs_is_abs(args[i]) ? code_vcs_normalize(args[i]) :
-			code_vcs_normalize(code_vcs_join(this->cwd, args[i]));
-		if (!code_vcs_file_exists(full) && !code_vcs_dir_exists(full))
-		{
-			code_vcs_error("path not found: " + args[i]);
-			return 1;
-		}
-		targets.push_back(args[i]);
-	}
-	if (this->tree.load_index(index) != 0) return 1;
-	for (i = 0; i < targets.size(); ++i)
-	{
-		if (this->add_path(targets[i], changes) != 0) return 1;
-	}
-	if (!changes.empty())
-	{
-		if (this->status.save_add_index(index, changes) != 0) return 1;
-	}
-	for (it = changes.begin(); it != changes.end(); ++it)
-	{
-		printf("vcs_add_line %s %s\n", it->second.c_str(), it->first.c_str());
-	}
-	printf("vcs_add=ok added=%u\n", (unsigned int)changes.size());
-	return 0;
+int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
+{
+	return this->work.cmd_checkout(args, *this);
 }
 
 int Ccode_vcs::cmd_write_tree(std::vector<std::string> &args)
@@ -343,29 +299,6 @@ int Ccode_vcs::cmd_tag(std::vector<std::string> &args)
 	return this->branch.cmd_tag(args, *this);
 }
 
-//P115: the commit/history commands and checkout now live in the Ccode_vcs_commit and
-//Ccode_vcs_tree workers; the command object keeps the dispatch entry point only.
-//P137: log/rev-list dispatch through Ccode_vcs_rev, which forwards to Ccode_vcs_commit.
-//P117: the commit/checkout guards for a stopped cherry-pick or rebase are checked here,
-//so the merge/commit/tree workers stay unchanged (merge in progress keeps its own guard).
-int Ccode_vcs::cmd_commit(std::vector<std::string> &args)
-{
-	if (this->find_repo())
-	{
-		if (code_vcs_cherry_pick_in_progress(this->repo_dir))
-		{
-			code_vcs_error("cherry-pick in progress (use cherry-pick --continue or --abort)");
-			return 1;
-		}
-		if (code_vcs_rebase_in_progress(this->repo_dir))
-		{
-			code_vcs_error("rebase in progress (use rebase --continue or --abort)");
-			return 1;
-		}
-	}
-	return this->commit.cmd_commit(args, *this);
-}
-
 int Ccode_vcs::cmd_log(std::vector<std::string> &args)
 {
 	return this->rev.cmd_log(args, *this);
@@ -374,26 +307,6 @@ int Ccode_vcs::cmd_log(std::vector<std::string> &args)
 int Ccode_vcs::cmd_rev_list(std::vector<std::string> &args)
 {
 	return this->rev.cmd_rev_list(args, *this);
-}
-
-//vcs checkout <branch|commit>: materialize the target commit tree (tree worker, P115);
-//P117 refuses the switch while a cherry-pick or rebase is stopped
-int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
-{
-	if (this->find_repo())
-	{
-		if (code_vcs_cherry_pick_in_progress(this->repo_dir))
-		{
-			code_vcs_error("cherry-pick in progress (use cherry-pick --continue or --abort)");
-			return 1;
-		}
-		if (code_vcs_rebase_in_progress(this->repo_dir))
-		{
-			code_vcs_error("rebase in progress (use rebase --continue or --abort)");
-			return 1;
-		}
-	}
-	return this->tree.cmd_checkout(args, *this);
 }
 
 //vcs merge <branch|oid> ...: the three-way merge engine, the conflict marker writer

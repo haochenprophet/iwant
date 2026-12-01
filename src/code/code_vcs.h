@@ -12,6 +12,7 @@
 #include "code_vcs_object.h"
 #include "code_vcs_branch.h"
 #include "code_vcs_history.h"
+#include "code_vcs_work.h"
 #include "code_vcs_merge.h"
 #include "code_vcs_remote.h"
 #include "code_vcs_gc.h"
@@ -289,9 +290,11 @@ namespace n_code_vcs {
 	//ls-files (index path resolution; the index bytes stay in Ccode_vcs_index) and the
 	//repository rooted path half of add. This class keeps one line delegates find_repo/
 	//find_index_repo/sync_repo (the other workers call them through the command object)
-	//and cmd_init/add_path/cmd_read_tree/cmd_ls_files, so no command line, output byte or
-	//exit code changes; Ccode_vcs_repo holds no state of its own, it reads and writes the
-	//Ccode_vcs cwd/repo_root/repo_dir fields exactly like the pre-split code did.
+	//and cmd_init/cmd_read_tree/cmd_ls_files (P141 moves the add side of that list into
+	//Ccode_vcs_work, which calls Ccode_vcs_repo::add_path directly), so no command line,
+	//output byte or exit code changes; Ccode_vcs_repo holds no state of its own, it reads
+	//and writes the Ccode_vcs cwd/repo_root/repo_dir fields exactly like the pre-split
+	//code did.
 	//P136: the push write side maintains a packed remote. After a fully successful push the
 	//transport folds the remote loose object store into <remote>/.code/objects.pack when the
 	//remote already owns a pack pair (Ccode_vcs_remote::cmd_push calls
@@ -345,6 +348,15 @@ namespace n_code_vcs {
 	//file-local reflog entry key helper moved verbatim with the member accesses rewritten
 	//to the Ccode_vcs argument; this class keeps cmd_reflog/cmd_reset as one line
 	//delegates, so every output line, stderr line and exit code stays unchanged.
+	//P141: the add command body (argument count/path existence guard, repository
+	//rooted/relative staging through Ccode_vcs_repo::add_path + Ccode_vcs_tree, the
+	//P113/P114 conflict stage rewrite through Ccode_vcs_status::save_add_index and the
+	//frozen "vcs_add_line <oid> <path>"/"vcs_add=ok added=N" output) and the command layer
+	//commit/checkout wrappers with their P117 cherry-pick/rebase stop guards moved into
+	//Ccode_vcs_work; this class keeps cmd_add/cmd_commit/cmd_checkout as one line
+	//delegates, so every output line, stderr line and exit code stays unchanged. The
+	//MERGE_HEAD guard of commit and the dirty work tree/MERGE_HEAD guards of checkout stay
+	//in the P115 Ccode_vcs_commit/Ccode_vcs_tree workers.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
@@ -375,6 +387,7 @@ namespace n_code_vcs {
 		Ccode_vcs_object object;//object read/write command entry worker (P138)
 		Ccode_vcs_branch branch;//branch/tag/pack-refs command entry worker (P139)
 		Ccode_vcs_history history;//reflog/reset command entry worker (P140)
+		Ccode_vcs_work work;//add/commit/checkout command entry worker (P141)
 		Ccode_vcs_merge merge;//three-way merge engine and merge state worker (P116)
 		Ccode_vcs_remote remote;//local path remote protocol worker (P118)
 		Ccode_vcs_gc gc;//reachability walk + loose object prune worker (P119)
@@ -396,14 +409,14 @@ namespace n_code_vcs {
 		int cmd_rev_parse(std::vector<std::string> &args);//rev-parse <rev> (thin: Ccode_vcs_rev)
 		int cmd_status(std::vector<std::string> &args);
 		int cmd_write_tree(std::vector<std::string> &args);//write-tree (thin: Ccode_vcs_object)
-		int cmd_add(std::vector<std::string> &args);
-		int cmd_commit(std::vector<std::string> &args);
+		int cmd_add(std::vector<std::string> &args);//add <path>... (thin: Ccode_vcs_work)
+		int cmd_commit(std::vector<std::string> &args);//commit -m <msg> [-a] (thin: Ccode_vcs_work -> Ccode_vcs_commit)
 		int cmd_log(std::vector<std::string> &args);//log (thin: Ccode_vcs_rev -> Ccode_vcs_commit)
 		int cmd_diff(std::vector<std::string> &args);
 		int cmd_rev_list(std::vector<std::string> &args);//rev-list [--max-count N] (thin: Ccode_vcs_rev -> Ccode_vcs_commit)
 		int cmd_branch(std::vector<std::string> &args);//branch [<name> [<rev>]] | -d|-D <name> (thin: Ccode_vcs_branch)
 		int cmd_tag(std::vector<std::string> &args);//tag [<name> [<rev>]] [-m <message>] | -d <name> (thin: Ccode_vcs_branch)
-		int cmd_checkout(std::vector<std::string> &args);
+		int cmd_checkout(std::vector<std::string> &args);//checkout <branch|commit> (thin: Ccode_vcs_work -> Ccode_vcs_tree)
 		int cmd_merge(std::vector<std::string> &args);
 		int cmd_cherry_pick(std::vector<std::string> &args);
 		int cmd_rebase(std::vector<std::string> &args);
@@ -427,8 +440,6 @@ namespace n_code_vcs {
 	public://repository helpers (P135: Ccode_vcs_repo)
 		bool find_repo();//search cwd and its parents for a .code directory (thin: Ccode_vcs_repo::find_repo)
 		bool find_index_repo();//search cwd and its parents for a .git or .code directory (thin: Ccode_vcs_repo)
-	public://index and work tree helpers
-		int add_path(const std::string &arg, std::map<std::string, std::string> &changes);//repo relative path guard, staging via Ccode_vcs_tree (thin: Ccode_vcs_repo)
 	public://merge state helpers (P113/P114, shared by add/status/merge --continue)
 		int merge_index_stages(std::map<std::string, unsigned int> &stages);//thin: Ccode_vcs_status
 	};
