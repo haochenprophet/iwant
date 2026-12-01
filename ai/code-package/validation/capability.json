@@ -282,7 +282,13 @@
         "import-git",
         "export-git"
       ],
-      "vcs_command_count": 34
+      "vcs_command_count": 34,
+      "doc_refs": [
+        "doc/code-database/131-p134-vcs-git-matrix.md",
+        "doc/code-database/153-p156-capability-commands.md",
+        "doc/code-database/154-p157-capability-commands-check.md",
+        "doc/code-database/157-p160-gate-flow.md"
+      ]
     }
   ]
 }
