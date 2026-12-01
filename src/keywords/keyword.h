@@ -79,7 +79,8 @@ namespace n_keyword {
 		int my_init(void *p = nullptr);
 		int set_word(const char *word);
 		KeywordKind resolve_kind();
-		using Object::execute;//Round 056: keep base overloads visible (fixes B7)
+		//Round 056: keep base overloads visible (fixes B7)
+		using Object::execute;
 		virtual int execute(n_keyword::Ccontext *ctx);
 		int reset_result();
 		size_t my_size() { return sizeof(Ckeyword); }

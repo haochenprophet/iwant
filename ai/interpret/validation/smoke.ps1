@@ -79,6 +79,11 @@ Assert-Match 'cpp-method-state' '(?ms)^0\s+3\s+7\s+7\s*$' $r.Out
 Assert-Match 'cpp-method-result' 'result=pass' $r.Out
 Assert-Exit 'cpp-method-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\inherit.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-inherit' '(?m)^7\s*$' $r.Out
+Assert-Match 'cpp-inherit-result' 'result=pass' $r.Out
+Assert-Exit 'cpp-inherit-exit' 0 $r.Code
+
 # 5-7: Python subset
 $r = Run-Cli @('run', (Join-Path $samples 'py\fib.py'), '--lang', 'py')
 Assert-Match 'py-fib' '(?m)^55\s*$' $r.Out

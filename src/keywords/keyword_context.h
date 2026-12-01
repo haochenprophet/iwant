@@ -99,6 +99,7 @@ namespace n_keyword {
 		//classes/structs (field metadata; methods and inheritance are gaps)
 		int define_class(const std::string &name);
 		int add_class_field(const std::string &name, const std::string &field, const std::string &type);
+		int inherit_class(const std::string &name, const std::string &base);
 		bool has_class(const std::string &name);
 		Cvalue make_object(const std::string &name);
 		int add_class_method(const std::string &name, const std::string &method,

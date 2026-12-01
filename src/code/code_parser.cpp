@@ -583,13 +583,27 @@ CodeNode CcodeParser::parse_class()
 		this->seen_classes.insert(this->cur_class);//P97: custom type declarations
 		++this->pos;
 	}
-	//optional base list ": public Base, ...": skip it up to the class body
+	//optional base list ": public Base, ...": record the first base class, skip the rest
 	if (this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare(":"))
 	{
+		std::string base_name;
 		while (this->peek())
 		{
-			if (this->peek()->kind == code_punct && 0 == this->peek()->text.compare("{")) break;
+			const CodeToken *p = this->peek();
+			if (p->kind == code_punct && 0 == p->text.compare("{")) break;
+			if (p->kind == code_identifier && base_name.empty() &&
+				0 != p->text.compare("public") && 0 != p->text.compare("private") &&
+				0 != p->text.compare("protected") && 0 != p->text.compare("virtual"))
+				base_name = p->text;
 			++this->pos;
+		}
+		if (!base_name.empty())
+		{
+			CodeNode base;
+			base.kind = "Base";
+			base.value = base_name;
+			this->mark(base);
+			n.kids.push_back(base);
 		}
 	}
 	if (!this->accept_punct("{"))

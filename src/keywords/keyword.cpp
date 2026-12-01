@@ -338,7 +338,11 @@ namespace n_keyword {
 		count = ctx->node_child_count();
 		for (i = 0; i < count; ++i)
 		{
-			if (0 == strcmp(ctx->node_child_kind(i), "VarDecl"))
+			if (0 == strcmp(ctx->node_child_kind(i), "Base"))
+			{
+				ctx->inherit_class(name, ctx->node_child_value(i));
+			}
+			else if (0 == strcmp(ctx->node_child_kind(i), "VarDecl"))
 			{
 				std::vector<std::string> fw = split_words(ctx->node_child_value(i));
 				if (fw.size() < 2) continue;

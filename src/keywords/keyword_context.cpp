@@ -123,6 +123,33 @@ namespace n_keyword {
 		return 0;
 	}
 
+	int Ccontext::inherit_class(const std::string &name, const std::string &base)
+	{
+		std::map<std::string, std::vector<Cclass_field> >::iterator bi;
+		std::map<std::string, std::vector<Cclass_method> >::iterator mi;
+		std::vector<Cclass_field> *dst;
+		size_t i;
+
+		if (name.empty() || base.empty() || name == base || !this->classes || !this->methods) return 1;
+		bi = this->classes->find(base);
+		if (bi == this->classes->end()) return 1;
+		dst = &(*this->classes)[name];
+		for (i = 0; i < bi->second.size(); ++i)
+		{
+			bool exists = false;
+			size_t j;
+			for (j = 0; j < dst->size(); ++j) if ((*dst)[j].name == bi->second[i].name) { exists = true; break; }
+			if (!exists) dst->push_back(bi->second[i]);
+		}
+		mi = this->methods->find(base);
+		if (mi != this->methods->end())
+		{
+			std::vector<Cclass_method> &dm = (*this->methods)[name];
+			for (i = 0; i < mi->second.size(); ++i) dm.push_back(mi->second[i]);
+		}
+		return 0;
+	}
+
 	bool Ccontext::has_class(const std::string &name)
 	{
 		if (!this->classes) return false;
@@ -174,11 +201,11 @@ namespace n_keyword {
 		if (!this->methods) return false;
 		it = this->methods->find(name);
 		if (it == this->methods->end()) return false;
-		for (i = 0; i < it->second.size(); ++i)
+		for (i = it->second.size(); i > 0; --i)
 		{
-			if (it->second[i].name == method)
+			if (it->second[i - 1].name == method)
 			{
-				out = it->second[i];
+				out = it->second[i - 1];
 				return true;
 			}
 		}
