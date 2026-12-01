@@ -271,7 +271,7 @@ namespace n_keyword {
 		else if (n->kind == "If" || n->kind == "While" || n->kind == "For" || n->kind == "ForIn" ||
 			n->kind == "DoWhile" || n->kind == "Switch" || n->kind == "Try" ||
 			n->kind == "Return" || n->kind == "Throw" || n->kind == "Assert" ||
-			n->kind == "Goto" ||
+			n->kind == "With" || n->kind == "Goto" ||
 			n->kind == "Break" || n->kind == "Continue" || n->kind == "Pass")
 		{
 			if (n->keyword) rc = n->keyword->execute(this);

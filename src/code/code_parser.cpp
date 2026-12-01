@@ -1372,6 +1372,34 @@ CodeNode CcodeParser::parse_python_assert()
 	return n;
 }
 
+CodeNode CcodeParser::parse_python_with()
+{
+	CodeNode n;
+
+	n.kind = "With";
+	this->mark(n);
+	++this->pos;//with
+	n.kids.push_back(this->parse_expression(0));
+	if (this->accept_python_word("as"))
+	{
+		const CodeToken *id = this->peek();
+		if (id && id->kind == code_identifier)
+		{
+			n.value = id->text;
+			++this->pos;
+		}
+		else
+		{
+			this->error("expected name after with as");
+			n.kind = "Error";
+			return n;
+		}
+	}
+	if (this->expect_punct(":", "expected ':' after with clause") < 0) { n.kind = "Error"; return n; }
+	n.kids.push_back(this->parse_python_suite());
+	return n;
+}
+
 CodeNode CcodeParser::parse_python_simple()
 {
 	CodeNode n;
@@ -1417,6 +1445,7 @@ CodeNode CcodeParser::parse_python_statement()
 		if (0 == t->text.compare("try")) return this->parse_python_try();
 		if (0 == t->text.compare("raise")) return this->parse_python_raise();
 		if (0 == t->text.compare("assert")) return this->parse_python_assert();
+		if (0 == t->text.compare("with")) return this->parse_python_with();
 		if (0 == t->text.compare("elif") || 0 == t->text.compare("else"))
 		{
 			this->error("unexpected elif/else");
