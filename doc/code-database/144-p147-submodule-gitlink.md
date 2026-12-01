@@ -52,7 +52,7 @@ P147 补的是「**登记信息可读**」，不改变「对象缺席」本质�
 ### 1.2 P146 后的实际缺口（逐条可复现）
 
 **夹具**（git 2.45.2，2026-12-01 实测）：`git init` 的仓库含 `a.txt`、`unrelated.txt`、`.gitmodules`
-（`sub → https://example.com/sub.git`、`branch = main`）以及 `git update-index --add --cacheinfo 160000
+（`sub → https://example.com/sub.git`、`branch = main`）与 `git update-index --add --cacheinfo 160000
 1111111111111111111111111111111111111111 sub` 造出的 gitlink；提交后 `git repack -adq`（import-git 只读 pack）。
 
 | # | 缺口 | 实测（P146 共享 `code_cli.exe`） | 影响 |
@@ -71,11 +71,10 @@ P147 补的是「**登记信息可读**」，不改变「对象缺席」本质�
 
 | 做（P147 实现域） | 不做（P148+） |
 | --- | --- |
-| 新增 `vcs submodule`：只读解析工作区 `.gitmodules`（`[submodule]` 的 `path`/`url`）并输出三元组 | `.gitmodules` 写侧/归属校验 |
+| 新增 `vcs submodule`：只读解析工作区 `.gitmodules`（`[submodule]` 的 `path`/`url`）并输出三元组 | `.gitmodules` 写侧/归属校验；递归 submodule、嵌套 `.code`/`.git` 发现 |
 | `vcs status --porcelain` 对 index `160000` 条目显示 `_M <path>`（未物化/类型冲突） | git 完整子模块状态（dirty、`-`/`+`/`U` 前缀、oid 列） |
 | `vcs checkout` 对 gitlink 跳过（不物化/不报错；`files=` 含该条目） | `git submodule init/update/sync/add/absorb`、网络、子模块工作区 `.git` |
-| 新源 `code_vcs_submodule.cpp`（sources 46→47）、help 82→83（34→35 命令）、smoke +2（623→625） | 递归 submodule、嵌套 `.code`/`.git` 发现 |
-| `.gitmodules` 仍作为普通 blob 参与 import/export（不改 P146 契约） | 原生 SHA-1 `.code` 仓储/双哈希索引 |
+| 新源 `code_vcs_submodule.cpp`（sources 46→47）、help 82→83（34→35 命令）、smoke +2（623→625）；`.gitmodules` 仍按普通 blob 参与 import/export | 原生 SHA-1 `.code` 仓储/双哈希索引 |
 
 ## 2. 设计
 
@@ -137,7 +136,7 @@ P147 在 `Ccode_vcs_status::status_porcelain()`（[code_vcs_status.cpp:194](../.
    （类型冲突）。普通文件 XY 与 P108/P114 完全一致。
 
 已知简化：git 对「缺 gitlink 目录」打 ` D`、对初始化子模块会比较子仓库 HEAD；P147 一律「未物化 → `_M`」，
-刻意不同（否则每次 checkout 跳过 gitlink 后都显得脏，§5 #4）。
+刻意不同（否则每次 checkout 跳过 gitlink 后都显得脏，§5 #3）。
 
 ### 2.4 `checkout` 的 gitlink 跳过语义
 
@@ -174,9 +173,8 @@ smoke 另有辅助改动：第 3 行支持 `$env:CODE_CLI_EXE` 覆盖被测 exe�
 | --- | --- | --- |
 | [code_vcs_submodule.cpp](../../src/code/code_vcs_submodule.cpp)（**新增 419 行**） | ini 解析 [:30-312](../../src/code/code_vcs_submodule.cpp)、占位判定 [:316-328](../../src/code/code_vcs_submodule.cpp)、`cmd_submodule` [:351-402](../../src/code/code_vcs_submodule.cpp) | submodule worker |
 | [code_vcs_submodule.h](../../src/code/code_vcs_submodule.h)（**新增 62 行**） | 4 MiB 上限 [:9](../../src/code/code_vcs_submodule.h)、helper 声明 [:22](../../src/code/code_vcs_submodule.h)、类契约 [:24-57](../../src/code/code_vcs_submodule.h) | 契约 |
-| [code_vcs.cpp](../../src/code/code_vcs.cpp)（375→**385 行**） | `submodule.odb` 接线 [:37](../../src/code/code_vcs.cpp)、分派 [:115](../../src/code/code_vcs.cpp)、转调 [:364-369](../../src/code/code_vcs.cpp) | 命令分派 |
+| [code_vcs.cpp](../../src/code/code_vcs.cpp)（375→**385 行**） | `submodule.odb` 接线 [:37](../../src/code/code_vcs.cpp)、分派 [:115](../../src/code/code_vcs.cpp)、转调 [:364-369](../../src/code/code_vcs.cpp)；[code_vcs_help.cpp](../../src/code/code_vcs_help.cpp) +1 行 [:92](../../src/code/code_vcs_help.cpp) | 命令分派/帮助 |
 | [code_vcs.h](../../src/code/code_vcs.h) | include [:23](../../src/code/code_vcs.h)、成员 [:416](../../src/code/code_vcs.h)、声明 [:458](../../src/code/code_vcs.h)、契约注释 [:361-377](../../src/code/code_vcs.h)（含文本 index 100644/write-tree 限制） | 接线 |
-| [code_vcs_help.cpp](../../src/code/code_vcs_help.cpp) | +1 行（82→83）[:92](../../src/code/code_vcs_help.cpp) | 帮助 |
 | [code_vcs_status.cpp](../../src/code/code_vcs_status.cpp)（347→**447 行**） | 模式表 [:24-41](../../src/code/code_vcs_status.cpp)、子模块文件剥离 [:43-75](../../src/code/code_vcs_status.cpp)、规则注释 [:186-193](../../src/code/code_vcs_status.cpp)、显示 [:276-292](../../src/code/code_vcs_status.cpp) | status 语义 |
 | [code_vcs_tree.cpp](../../src/code/code_vcs_tree.cpp)（747→**813 行**） | 模式表 [:21-38](../../src/code/code_vcs_tree.cpp)、dirty 豁免 [:575-641](../../src/code/code_vcs_tree.cpp)、物化/删除豁免 [:695-731](../../src/code/code_vcs_tree.cpp)、checkout 注释 [:733-737](../../src/code/code_vcs_tree.cpp) | checkout 语义 |
 | [sources.ps1](../../ai/code-package/validation/sources.ps1)（46→47） | 清单 +1 [:61](../../ai/code-package/validation/sources.ps1)、守卫 [:68](../../ai/code-package/validation/sources.ps1)、注释 38 个 code 源/47 TU [:14-15](../../ai/code-package/validation/sources.ps1) | 构建清单 |
@@ -189,13 +187,11 @@ smoke 另有辅助改动：第 3 行支持 `$env:CODE_CLI_EXE` 覆盖被测 exe�
 
 | 场景 | 输出 | 退出码 |
 | --- | --- | --- |
-| `vcs submodule` 成功 | 每段 `vcs_submodule_line <name> <path> <url>`（path 升序），末行 `vcs_submodule=ok count=N` | 0 |
-| `.gitmodules` 不存在 | `vcs_submodule=ok count=0` | 0 |
+| `vcs submodule` 成功（含无文件） | 每段 `vcs_submodule_line <name> <path> <url>`（path 升序）+ `vcs_submodule=ok count=N`；无文件时只有 `count=0` | 0 |
 | 格式坏 / 读失败 | `vcs_error: invalid .gitmodules: <detail>` / `vcs_error: can not read .gitmodules: <path>`（无 `vcs_submodule_line`） | 1 |
 | 带参数 / 非工作区 | `vcs_error: usage: submodule` / `vcs_error: not a repository (no .git or .code directory from <cwd>)` | 1 |
 | status 未物化 gitlink | `vcs_status_line _M <path>`（`unstaged` +1，不再 `_D`）；已存在目录则不输出该路径（内容不递归） | 0 |
-| checkout 含 gitlink 的树 | `vcs_checkout=ok target=... mode=... files=N`（N 含 gitlink 条目） | 0 |
-| 既有命令（P0–P146） | 逐字节不变 | 不变 |
+| checkout 含 gitlink 的树 / 既有命令 | `vcs_checkout=ok target=... mode=... files=N`（N 含 gitlink）；P0–P146 输出逐字节不变 | 0 / 不变 |
 
 gitlink 相关错误文本都是**新增 fail-closed 路径**，只在 `.gitmodules` 坏格式/读失败时触发；既有错误文本与退出码
 不变。status 的 gitlink 行是**新增行为**，只影响 index 为 `160000` 的路径；普通路径的 XY、`??`、`conflicts`
@@ -243,14 +239,12 @@ cd E:\p147scratch\p147empty # 无 .git/.code 的目录
 cd $repo
 & $CLI vcs import-git .          # vcs_import_git=ok objects=5 trees=1 commits=1 ...（gitlink 不计入）
 & $CLI vcs reset --mixed HEAD     # index 写入含占位 oid 的 gitlink
-& $CLI vcs status --porcelain     # 实测：vcs_status_line _M sub；staged=0 unstaged=1
-                                  # 对比 P146：vcs_status_line _D sub（假删除）
+& $CLI vcs status --porcelain     # 实测：vcs_status_line _M sub；staged=0 unstaged=1（P146 为 _D sub 假删除）
 New-Item -ItemType Directory sub | Out-Null; "x" > sub\inner.txt
 & $CLI vcs status --porcelain     # 目录已存在：干净（不输出 sub 行、不递归 sub\inner.txt）
+# 注：walk_worktree 会把工作区 .git 当普通目录扫入，故 untracked 含 .git 内文件（P146 既有行为）；
+#     smoke 在断言前删除 .git，因此那里是 untracked=0。
 ```
-
-注：`walk_worktree` 会把工作区 `.git` 当作普通目录扫入，所以 `untracked` 含 `.git` 内文件（P146 既有行为）；
-smoke 在断言前删除 `.git`，因此那里是 `untracked=0`。
 
 ### 3.3 `vcs checkout`：gitlink 跳过、普通文件照常物化
 
@@ -270,40 +264,34 @@ git -C out.git fsck --strict        # exit 0；git status --porcelain 为 " D su
 ### 4.1 官方门禁（实现轮自测 + Lead 共享位置回填）
 
 <!-- LEAD: P147 共享位置最终复跑（2026-12-01，Lead 回填）：
-- build/build_gen：47 源 0/0；smoke：pass=625 fail=0；tools_check=ok checkers=17；help_consistency=ok commands=35
-- capability_check：capability=ok total=35 supported=35 partial=0 planned=0；gate=ok tests=625
-- diff.ps1 new-vs-new diff=ok steps=...；doc_links=ok；commit/tag 见 §7
+- build/build_gen：47 源 0/0；smoke：pass=625 fail=0；tools_check=ok checkers=17；help_consistency=ok commands=35；capability 35/35/0/0；gate=ok tests=625；diff.ps1 new-vs-new diff=ok steps=...；doc_links=ok；commit/tag 见 §7
 -->
 
 实现轮自测口径（worker 用 `build.ps1 -Out code_cli_p147.exe` 构建，**未覆盖**共享 `code_cli.exe`，后者时间戳
-仍 19:31:31）：`build.ps1`/`build_gen.ps1` **47 源 0 error / 0 warning**（`[build] ok`/`[build_gen] ok`）；
-smoke（`$env:CODE_CLI_EXE=code_cli_p147.exe`）`code-cli: pass=625 fail=0`；`gate=ok tests=625`；
+仍 19:31:31）：build/build_gen **47 源 0/0**（`[build] ok`/`[build_gen] ok`）；
+smoke（`$env:CODE_CLI_EXE=code_cli_p147.exe`）`pass=625 fail=0`；`gate=ok tests=625`；
 `help_consistency=ok commands=35`；`tools_check=ok checkers=17`；git 对拍见 §4.3。
 
 ### 4.2 2 条新增 smoke 断言（623→625）
 
-两条 `Check` 在 [smoke.ps1:2143-2144](../../ai/code-package/validation/smoke.ps1)，P147 段
-[:2065-2144](../../ai/code-package/validation/smoke.ps1)：① **`vcs submodule list`**（无 git 也真跑）：无
+两条 `Check` 在 [smoke.ps1:2143-2144](../../ai/code-package/validation/smoke.ps1)（P147 段
+[:2065-2144](../../ai/code-package/validation/smoke.ps1)）：① `vcs submodule list`（无 git 也真跑）：无
 `.gitmodules` → `count=0`；手写两条（beta 在前、alpha 在后）→ 两行 + `count=2` 且按 path 排序；坏格式（缺 url）→
-exit 1 + `...has no url`；git 可用时用 `git config -f .gitmodules --get-regexp` 对拍 name/path/url。
-② **`vcs checkout skips gitlink`**（需 git）：真实 git 仓库 + `update-index --add --cacheinfo 160000,...,sub` +
-手写 `.gitmodules` → `vcs init .` → `vcs import-git .` → 删除工作区 `a.txt/.gitmodules/.git` →
-`vcs checkout imported/master`：exit 0、`files=3`、`sub` 不存在、`a.txt`/`.gitmodules` 已物化；
-`vcs status --porcelain` → `_M sub` 且 `staged=0 unstaged=1 untracked=0`；无 git 时 skip-as-pass
-（detail=`git not found (skipped)`），任何环境都稳定 625。
+exit 1 + `...has no url`；git 可用时用 `git config -f .gitmodules --get-regexp` 对拍。② `vcs checkout skips gitlink`
+（需 git）：真 git 仓库 + `cacheinfo 160000` + `.gitmodules` → `vcs init .` → `import-git .` → 删工作区
+`a.txt/.gitmodules/.git` → `checkout imported/master`：exit 0、`files=3`、`sub` 不存在、`a.txt`/`.gitmodules` 已物化；
+`status --porcelain` → `_M sub` 且 `staged=0 unstaged=1 untracked=0`；无 git 时 skip-as-pass，任何环境都稳定 625。
 
 ### 4.3 `git` 对拍（本机 git 2.45.2）
 
 ```powershell
-git -C out.git ls-files -s         # 160000 1111... 0\tsub 与夹具逐字节相同
-git -C out.git fsck --strict       # exit 0
-git -C out.git config -f .gitmodules --list   # submodule.sub.path/url/branch
-git -C out.git submodule status    # -1111... sub（未初始化；与 P147 清单同源）
+git -C out.git ls-files -s; git -C out.git fsck --strict          # 160000 1111... 0\tsub；exit 0
+git -C out.git config -f .gitmodules --list; git -C out.git submodule status   # submodule.sub.*；-1111... sub
 ```
 
 对拍口径：**tree/index 的 mode+oid、`.gitmodules` 的 name/path/url 逐字节一致 + `git fsck` 接受 +
 `git submodule status` 的 `<oid> <path>` 一致**是硬判据；`vcs status` 的 XY、`git status` 干净**不是** P147
-验收项（简化语义，§5 #4）。
+验收项（简化语义，§5 #3）。
 
 ### 4.4 文档轮只读实测（2026-12-01，本文写域内）
 
@@ -311,38 +299,29 @@ git -C out.git submodule status    # -1111... sub（未初始化；与 P147 清�
 | --- | --- | --- |
 | 命令/解析 | 普通 git 工作区输出按 path 排序的 `vcs_submodule_line`（count=2/1/0 与坏格式错误面）；空目录报 `not a repository (...no .git or .code...)` | `code_cli_p147.exe` 实测（§3） |
 | status/checkout | import + `reset --mixed` → `_M sub`；`checkout` → `files=4`、`sub` 不存在、普通文件物化；`mkdir sub` 后干净；`sub` 为普通文件 → `_M` | 同上 |
-| 计数 | `vcs help` **83 行**、`help_consistency=ok commands=35`、smoke **625** `Check '`、sources **47** | 文本计数 |
-| smoke（独立 exe） | `CODE_CLI_EXE=code_cli_p147.exe` → `code-cli: pass=625 fail=0` | 本文档轮独立复跑 |
-| capability/README | note 追加 `; P147 submodule metadata` 后 `json.load` 通过、`capability=ok total=35 supported=35 partial=0 planned=0`；README 计数 `01`–`144`、索引加本文 | 本文档轮实测 |
-| 静态门禁 | `tools_check=ok checkers=17 failed=0 skipped=0`；`doc_links=ok files=149 links=3788` | 本文档轮实测 |
+| 计数 | `vcs help` **83 行**、`help_consistency=ok commands=35`、smoke **625** `Check '`、sources **47**；独立 exe（`CODE_CLI_EXE=code_cli_p147.exe`）`pass=625 fail=0` | 文本计数 + 独立复跑 |
+| capability/README/静态门禁 | `json.load` 通过、`capability=ok total=35 supported=35 partial=0 planned=0`；README 计数 `01`–`144` 且索引加本文；`tools_check=ok checkers=17 failed=0 skipped=0`；`doc_links=ok files=149 links=3788` | 本文档轮实测 |
 
 <!-- LEAD: 文档轮最终复跑（doc_links/tools_check/help_consistency）回填 -->
 
 ## 5. 限制（如实）
 
-1. **不递归、无生命周期**：只读工作区 `.gitmodules` 的登记项，不进入子仓库、不发现嵌套 `.code`/`.git`、不递归
-   import/export（gitlink 指向的 commit/文件内容仍不可得，P146 本质不变）；不实现 `git submodule` 的
-   `init`/`update`/`sync`/`add`/`absorb`/`foreach`/`deinit`，不联网、不写 `.git/config` 的
-   `submodule.<name>.url`、不创建子模块工作区与 `.git`——只是**只读列表**。
-2. **`.gitmodules` 只读、语法子集**：只解析 `[submodule "<name>"]` 的 `path`/`url`；`branch`/`ignore`/`update`
-   等键不输出；不解析 `include.path`、不报告 oid 与 `-`/`+`/`U` 前缀；name/path/url 含空格时空格分隔有歧义；
-   非常规写法（其它段、段外键、缺 `=`/空值等）fail-fast 判坏格式。
-3. **status 是简化显示**：未物化的 gitlink 一律 `_M`（git 打 ` D`）；目录存在即视为干净、不比较子模块 HEAD、
-   不识别 dirty/未初始化；与 git status / `git submodule status` 的完整语义不同（§4.3 已注明不作判据）。
-4. **checkout 的「跳过」不是完整子模块语义**：不物化 gitlink（不建目录/空文件/`.git`），工作区没有子模块路径；
-   导出仓库 `git status` 仍显示 ` D sub`；`files=` 仍把 gitlink 算一条；checkout 写回的 **L1 文本 index 没有
-   mode 字**，`vcs ls-files --stage` 显示 `100644 <64hex 占位>`，随后 `write-tree` 也会把该占位行写成 `100644`
-   树条目（树写入层没有 mode 模型；只有 DIRC 索引保留真正的 `0160000`）。
-5. **`.gitmodules` 与 gitlink 不做归属/映射校验**：不核对 index/HEAD 是否真有对应 `160000` 条目、不核对
-   name/path 是否与 gitlink 一致；清单可以列出没有对应 gitlink 的登记项。
-6. **占位与 `gc`**：gitlink 的 32 字节占位不是内容地址，`vcs gc` 仍打印
-   `vcs_warn: missing object referenced by the repository: <64 hex>`（exit 0、不丢数据）；`vcs cat-file` 无对象可读。
-7. **`add`/未跟踪嵌套仓库未收口**：`vcs add` 遇到含 `.git` 的子模块目录仍按普通目录递归（会采集子模块工作区
-   文件）；未跟踪的嵌套仓库目录仍展开成 `?? <sub>/<file>`（没有「未跟踪子模块目录 → `?? <dir>`」聚合）。
-8. **数据源是工作区文件**：纯 `.code` 仓储/未物化 `.gitmodules` 的工作区只能 `count=0`；P147 不从 HEAD tree 的
-   blob 解析（那需要先按 tree 路径读 `.gitmodules` blob）。
-9. **SHA-1 全链路仍缺**：`.code` 原生 SHA-256，gitlink 往返仍靠 P146 的 40→64 hex 占位翻译，不具备原生存放
-   SHA-1 oid 的能力（§6 #3）。工具链仍 Windows/PowerShell（`sources.ps1` 47 源守卫），POSIX 分支只编译不运行。
+1. **不递归、无生命周期**：只读工作区 `.gitmodules` 登记项，不进入子仓库/嵌套 `.code`/`.git`、不递归 import/export
+   （gitlink 指向的 commit/文件内容仍不可得，P146 本质不变）；不实现 `git submodule` 的 `init`/`update`/`sync`/
+   `add`/`absorb`/`foreach`/`deinit`，不联网、不写 `.git/config`、不建子模块工作区与 `.git`——只是**只读列表**。
+2. **`.gitmodules` 子集**：只解析 `[submodule "<name>"]` 的 `path`/`url`；`branch`/`ignore`/`update` 等键不输出；
+   不解析 `include.path`、不报告 oid 与 `-`/`+`/`U` 前缀；含空格字段有歧义；非常规写法 fail-fast 判坏格式。
+3. **status 简化**：未物化 gitlink 一律 `_M`（git 打 ` D`）；目录存在即干净、不比较子模块 HEAD、不识别 dirty；
+   与 git status 的完整语义不同（§4.3 已列为不作判据）。
+4. **checkout 跳过非完整语义**：不建目录/空文件/`.git`；导出仓库 `git status` 仍 ` D sub`；`files=` 仍含 gitlink；
+   L1 文本 index 无 mode 字，`ls-files`/`write-tree` 把占位行当 `100644`（只有 DIRC 保留 `0160000`）。
+5. **不做归属/映射校验**：不核对 index/HEAD 是否真有 `160000`、不核对 name/path 与 gitlink 一致；清单可列出没有对应 gitlink 的登记项。
+6. **占位与 `gc`**：32 字节占位不是内容地址，`vcs gc` 仍打印 `vcs_warn: missing object ... <64 hex>`（exit 0、
+   不丢数据）；`vcs cat-file` 无对象可读。
+7. **`add`/未跟踪嵌套仓库未收口**：`add` 遇含 `.git` 的子模块目录仍按普通目录递归；未跟踪嵌套仓库目录仍展开成
+   `?? <sub>/<file>`（没有 `?? <dir>` 聚合）。
+8. **数据源是工作区文件**：纯 `.code`/未物化 `.gitmodules` 的工作区只能 `count=0`；不从 HEAD tree blob 解析。
+9. **SHA-1 全链路仍缺**：`.code` 原生 SHA-256，gitlink 往返靠 P146 占位翻译（§6 #3）；工具链仍 Windows/PowerShell（47 源守卫），POSIX 分支只编译不运行。
 
 ## 6. P148 建议
 
@@ -351,13 +330,12 @@ git -C out.git submodule status    # -1111... sub（未初始化；与 P147 清�
 2. **`gate.ps1` 的 `-Old` 基线与跨版本差分**：把「上一轮 exe 归档 + 基线路径约定」固化进 gate/diff（如 `-Old`
    默认取 `code_cli_p<轮次>.exe`），否则跨版本差分仍只能人工挑白名单。
 3. **SHA-1 全链路**：评估 `.code` 原生 SHA-1 loose/pack 读写或双哈希索引，让 gitlink oid 原生存放、占位编码退役。
-4. **`.gitmodules` 读侧增强**：从 HEAD tree/blob 读取（不依赖工作区物化）、输出 `branch`、做重复 name/path 与
-   gitlink 归属校验，并与 gitlink join 出 `name/path/url/oid` 四元组（`-`/` ` 前缀语义）。
-5. **gitlink 写侧**：`update-index --cacheinfo` 等价入口、`add` 识别子目录为 gitlink、status/diff 的 dirty 子模块
-   判定、merge 冲突对 gitlink 的处理；以及 `.gitmodules` 的写侧生成/校验。
-6. **gc/checkout 的占位感知收尾**：`gc` 树遍历跳过 160000 占位（消除 `missing object` 告警）；checkout 可选
-   「建空目录」策略（P146 §5 #4 实测建同名空目录后 git status 干净）；文本 index 保留 mode 字。
-7. **smoke 的 git 依赖策略**：继续把真实 git 对拍放进 `vcs_oracle.ps1` 式独立 oracle，避免 smoke 过度依赖 git CLI。
+4. **submodule 读写两侧增强**：读侧从 HEAD tree/blob 读 `.gitmodules`、输出 `branch`、与 gitlink join 出
+   `name/path/url/oid` 四元组；写侧 `update-index --cacheinfo` 等价入口、`add` 识别子目录为 gitlink、
+   status/diff 的 dirty 判定、merge 冲突处理，以及 `.gitmodules` 写侧生成/校验。
+5. **gc/checkout 占位收尾 + smoke oracle**：`gc` 树遍历跳过 160000 占位（消除 `missing object` 告警）；
+   checkout 可选「建空目录」策略（P146 §5 #4 实测建同名空目录后 git status 干净）；文本 index 保留 mode 字；
+   真实 git 对拍放进 `vcs_oracle.ps1` 式独立 oracle，避免 smoke 过度依赖 git CLI。
 
 ## 7. 版本
 

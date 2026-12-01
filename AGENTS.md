@@ -90,7 +90,7 @@ powershell -File ai/code-package/validation/build_gen.ps1  # generated action-ta
 powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=625 fail=0
 python ai/code-package/tools/test_kdb_sql_sync.py       # 7/7 OK
 python ai/code-package/tools/tools_check.py             # tools_check=ok checkers=17
-python ai/code-package/tools/help_consistency_check.py  # help_consistency=ok commands=34
+python ai/code-package/tools/help_consistency_check.py  # help_consistency=ok commands=35
 powershell -File ai/code-package/validation/diff.ps1 -Old <previous code_cli.exe>  # diff=ok steps=224
 ```
 
