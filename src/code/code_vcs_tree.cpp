@@ -465,6 +465,17 @@ int Ccode_vcs_tree::write_files_tree(const std::map<std::string, std::string> &f
 int Ccode_vcs_tree::add_file(const std::string &full, const std::string &rel,
 	std::map<std::string, std::string> &changes)
 {
+	std::map<std::string, std::string> gitlinks;
+	std::map<std::string, std::string>::const_iterator gi;
+
+	/*P152: an explicit file below a registered gitlink path is skipped, so add
+	  never stages submodule contents; check runs before any read/hash work.*/
+	if (code_vcs_tree_load_add_gitlinks(*this->index, this->repo_dir, gitlinks) != 0) return 1;
+	for (gi = gitlinks.begin(); gi != gitlinks.end(); ++gi)
+	{
+		if (rel == gi->first) return 0;
+		if (rel.size() > gi->first.size() && rel.compare(0, gi->first.size() + 1, gi->first + "/") == 0) return 0;
+	}
 	std::vector<std::string> parts;
 	std::vector<unsigned char> payload;
 	std::vector<unsigned char> blob;

@@ -41,6 +41,10 @@ if ($Old) {
 Write-Host ('gate=ok tests=' + $pass + ' ms=' + [int]$sw.ElapsedMilliseconds)
 $report = Join-Path $here 'gate_last.txt'
 $stamp = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss')
-Set-Content -Path $report -Value ('gate=ok tests=' + $pass + ' stages=build,build_gen,smoke,tools_check,help_consistency at=' + $stamp) -Encoding UTF8 -ErrorAction SilentlyContinue
+$head = ''
+$gitOut = & git -C (Split-Path (Split-Path $here -Parent) -Parent) rev-parse --short HEAD 2>$null
+if ($LASTEXITCODE -eq 0 -and $gitOut) { $head = ($gitOut | Select-Object -First 1) }
+$elapsed = [int]$sw.ElapsedMilliseconds
+Set-Content -Path $report -Value ('gate=ok tests=' + $pass + ' stages=build,build_gen,smoke,tools_check,help_consistency at=' + $stamp + ' commit=' + $head + ' ms=' + $elapsed) -Encoding UTF8 -ErrorAction SilentlyContinue
 Write-Host ('gate_report=' + $report)
 exit 0
