@@ -1,0 +1,40 @@
+# gate.ps1 — one-shot code package gate: build -> smoke -> tools -> help consistency [-> diff]
+# Usage: powershell -File ai/code-package/validation/gate.ps1 [-Old <old code_cli.exe>] [-SkipBuild]
+param(
+    [string]$Old = '',
+    [switch]$SkipBuild
+)
+$ErrorActionPreference = 'Continue'
+$here = $PSScriptRoot
+$tools = Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'code-package\tools'
+if ($Old -and -not (Test-Path $Old)) { Write-Host ('gate_error: old exe not found: ' + $Old); Write-Host 'gate=fail stage=diff'; exit 1 }
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
+function Stage([string]$name, [scriptblock]$block) {
+    $t0 = $sw.ElapsedMilliseconds
+    $out = & $block 2>&1
+    $code = $LASTEXITCODE
+    if ($code -ne 0) {
+        if ($out) { Write-Host (($out | Out-String).Trim()) }
+        Write-Host ('gate_fail stage=' + $name + ' exit=' + $code)
+        Write-Host ('gate=fail stage=' + $name); exit 1
+    }
+    Write-Host ('gate_stage=ok stage=' + $name + ' ms=' + ([int]($sw.ElapsedMilliseconds - $t0)))
+}
+if (-not $SkipBuild) {
+    Stage 'build' { powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'build.ps1') }
+    Stage 'build_gen' { powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'build_gen.ps1') }
+}
+$smoke = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'smoke.ps1') 2>&1
+$smokeText = ($smoke | Out-String)
+$m = [regex]::Match($smokeText, 'code-cli: pass=(\d+) fail=(\d+)')
+if (-not $m.Success) { Write-Host 'gate=fail stage=smoke'; Write-Host $smokeText; exit 1 }
+$pass = [int]$m.Groups[1].Value; $fail = [int]$m.Groups[2].Value
+if ($fail -ne 0) { Write-Host ('gate=fail stage=smoke fail=' + $fail); Write-Host $smokeText; exit 1 }
+Write-Host ('gate_stage=ok stage=smoke tests=' + $pass)
+Stage 'tools_check' { python (Join-Path $tools 'tools_check.py') }
+Stage 'help_consistency' { python (Join-Path $tools 'help_consistency_check.py') }
+if ($Old) {
+    Stage 'diff' { powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'diff.ps1') -Old $Old }
+}
+Write-Host ('gate=ok tests=' + $pass + ' ms=' + [int]$sw.ElapsedMilliseconds)
+exit 0
