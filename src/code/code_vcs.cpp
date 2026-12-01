@@ -232,7 +232,10 @@ int Ccode_vcs::cmd_help()
 	printf("  repack [--dry-run]      rebuild .code/objects.pack with only the reachable objects (v3) and remove\n");
 	printf("                          the unreachable pack records and the packed loose copies; --dry-run only reports\n");
 	printf("  import-git <git-dir> [--dry-run]  read-only translate a git pack (sha1) into .code sha256 objects\n");
-	printf("  export-git <dir> [--ref <ref>]  write a standard git repository (sha1) from the .code objects\n");
+	printf("  export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]\n");
+	printf("                          write a standard git repository (sha1) from the .code objects: loose\n");
+	printf("                          objects, loose or packed refs, HEAD/config and a DIRC v2 .git/index;\n");
+	printf("                          --worktree also materializes the HEAD commit tree into <dir>\n");
 	printf("  help                    print this help\n");
 	return 0;
 }

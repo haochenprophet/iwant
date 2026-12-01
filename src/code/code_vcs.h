@@ -201,16 +201,28 @@ namespace n_code_vcs {
 	//zlib stream (Ccode_vcs_pack::deflate_zlib) into .git/objects/<2>/<38>, plus
 	//.git/refs/heads/*, .git/refs/tags/*, .git/HEAD and a minimal .git/config. The target
 	//directory must not exist or be empty; --ref selects the branch .git/HEAD points at
-	//(default: the .code HEAD branch, else master, else the first branch). The line
-	//"vcs_export_git=ok objects=N refs=R head=<oid40>" reports the written object/ref counts
-	//and the exported HEAD commit; failures print "vcs_error: export git: <detail>" (exit 1)
-	//and leave the target untouched because all translation/validation runs before the first
-	//write (a mid-write I/O failure may leave a partial .git). The export writes loose
-	//objects only (no git pack/delta), no reflog/index/work tree/remote refs, and SHA-256 git
-	//repositories are not a target (git SHA-1 only).
-	//Not implemented: index v2/stat cache, executable-bit modes
-	//(always 100644), .git interoperability, index-side deletions written by a CLI command (rm),
-	//branch delete/rename, tag delete, packed-refs, fsck, rename detection, CRLF conflict
+	//(default: the .code HEAD branch, else master, else the first branch; P128 adds the
+	//options below). Failures print "vcs_error: export git: <detail>" (exit 1) and leave the
+	//target untouched because all translation/validation runs before the first write (a
+	//mid-write I/O failure may leave a partial .git).
+	//P128: the export always writes <dir>/.git/index too (DIRC version 2, 20 byte SHA-1
+	//object names, modes 0100644/0100755 - plus 0120000/0160000 for an imported
+	//symlink/gitlink tree -, stage 0, zeroed stat cache except the mode word, the HEAD tree
+	//flattened into byte-order sorted paths and the trailing SHA-1); --packed-refs writes
+	//every head/tag to .git/packed-refs (annotated tag "^<peeled sha1>" lines, sorted
+	//header, only the HEAD branch stays loose) instead of loose refs, and --worktree
+	//materializes the exported HEAD commit tree into <dir> as regular files (100644/100755
+	//only; a symlink/gitlink tree is refused before the first write). The line
+	//"vcs_export_git=ok objects=N refs=R head=<oid40> index=<E> worktree=<W> packed_refs=<P>"
+	//reports the written object/ref counts, the exported HEAD commit and the
+	//index/work tree/packed-refs flags (E is always 1). The export writes loose objects only
+	//(no git pack/delta), no reflog, no remote refs, and SHA-256 git repositories are not a
+	//target (git SHA-1 only).
+	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
+	//executable-bit modes in the .code index (always 100644), .git interoperability of the
+	//.code commands, index-side deletions written by a CLI command (rm),
+	//branch delete/rename, tag delete, packed-refs of the .code repository (only export-git
+	//writes git packed-refs), fsck, rename detection, CRLF conflict
 	//markers, MERGE_MODE and interactive rebase (rebase --onto/--autosquash/--autostash are
 	//not supported; rebase replays one linear first-parent chain and skips no empty commit).
 	//Remote network transport, packfile negotiation/transport (a packed remote must be

@@ -9,6 +9,9 @@
 #include <string.h>
 #include <string>
 #include <vector>
+#if LINUX_OS
+#include <sys/stat.h>//chmod of an exported 100755 work tree file
+#endif
 
 //git pack/index constants (a git repository is the SHA-1 world; .code objects are SHA-256)
 #define CODE_VCS_GITPACK_IDX_MAGIC "\377tOc"//bytes FF 74 4F 63
@@ -30,6 +33,7 @@
 #define CODE_VCS_GITPACK_MAX_OBJECT ((size_t)CODE_VCS_MAX_FILE)//one translated payload (64 MiB)
 #define CODE_VCS_GITPACK_MAX_TOTAL ((size_t)(1024 * 1024 * 1024))//decoded bytes of one import
 #define CODE_VCS_GITPACK_MAX_DELTA_DEPTH 1024
+#define CODE_VCS_GITPACK_MAX_TAG_PEEL 16//annotated tag chain depth a packed-refs peel walks
 #define CODE_VCS_GITPACK_TYPE_COMMIT 1u
 #define CODE_VCS_GITPACK_TYPE_TREE 2u
 #define CODE_VCS_GITPACK_TYPE_BLOB 3u
@@ -226,6 +230,17 @@ namespace n_code_vcs {
 		std::map<std::string, code_vcs_gitpack_export_entry> objects;//sha256 -> entry
 		unsigned long long total_payload_bytes;//translated payload bytes (1 GiB guard)
 		unsigned long long written;//git object files actually created
+	};
+
+	//P128: one file of the exported HEAD commit tree: a DIRC index entry and, with
+	//--worktree, one materialized regular file (directories never enter this list)
+	struct code_vcs_gitpack_export_file
+	{
+		std::string path;//'/'-separated full path relative to the work tree root
+		std::string mode;//tree mode text as stored by .code ("100644", "100755", "120000", ...)
+		unsigned int index_mode;//git index mode: 0100644 / 0100755 / 0120000 / 0160000
+		std::string sha1;//40 lowercase hex git object name (the index entry object name)
+		std::string sha256;//64 lowercase hex .code object name (work tree blob payload source)
 	};
 
 	//------------------------------------------------------------------------------
@@ -2647,6 +2662,377 @@ namespace n_code_vcs {
 		return 0;
 	}
 
+	//P128: git index/work tree order is the raw bytes of the '/'-separated path (memcmp
+	//semantics, like every git path list), not the host locale or a signed char compare
+	static bool code_vcs_gitpack_export_file_less(
+		const code_vcs_gitpack_export_file &a, const code_vcs_gitpack_export_file &b)
+	{
+		size_t size = a.path.size() < b.path.size() ? a.path.size() : b.path.size();
+		size_t i;
+
+		for (i = 0; i < size; ++i)
+		{
+			unsigned char ca = (unsigned char)a.path[i];
+			unsigned char cb = (unsigned char)b.path[i];
+
+			if (ca != cb) return ca < cb;
+		}
+		return a.path.size() < b.path.size();
+	}
+
+	//tree entry mode text -> DIRC index mode value; 0 when the mode is not indexable
+	//(the directory mode "40000" is recursed instead and never enters the index)
+	static unsigned int code_vcs_gitpack_export_index_mode(const std::string &mode)
+	{
+		if (mode == "100644") return 0100644u;
+		if (mode == "100755") return 0100755u;
+		if (mode == "120000") return 0120000u;
+		if (mode == "160000") return 0160000u;
+		return 0;
+	}
+
+	//P128: flatten one translated HEAD commit tree into the file list of the DIRC index and
+	//of the optional work tree. Directories are recursed (depth capped), a symlink/gitlink
+	//entry is kept as an index entry (only its work tree materialization is refused), the
+	//native tree payload is re-read because the translated context keeps no mode text.
+	static int code_vcs_gitpack_export_collect_tree(code_vcs_gitpack_export_context &ctx,
+		const std::string &sha256, const std::string &prefix,
+		std::vector<code_vcs_gitpack_export_file> &files, int depth, std::string &err)
+	{
+		std::map<std::string, code_vcs_gitpack_export_entry>::const_iterator it;
+		std::vector<unsigned char> payload;
+		std::vector<code_vcs_gitpack_native_tree_item> items;
+		int type = 0;
+		size_t i;
+
+		err.clear();
+		if (depth > CODE_VCS_MAX_DEPTH)
+		{
+			return code_vcs_gitpack_fail(err, "tree too deep: " + sha256);
+		}
+		if (code_vcs_gitpack_export_read(*ctx.odb, sha256, type, payload, err) != 0)
+		{
+			return 1;
+		}
+		if (type != (int)CODE_VCS_GITPACK_TYPE_TREE)
+		{
+			return code_vcs_gitpack_fail(err, "not a tree object: " + sha256);
+		}
+		if (code_vcs_gitpack_parse_native_tree(payload, items, err) != 0)
+		{
+			err = "corrupt tree object " + sha256 + ": " + err;
+			return 1;
+		}
+		for (i = 0; i < items.size(); ++i)
+		{
+			std::string path = prefix.empty() ? items[i].name :
+				prefix + "/" + items[i].name;
+			int mode_type = code_vcs_gitpack_export_mode_type(items[i].mode);
+
+			if (items[i].name == "." || items[i].name == "..")
+			{
+				return code_vcs_gitpack_fail(err,
+					"tree entry name is not a safe path: " + items[i].name);
+			}
+			if (mode_type == (int)CODE_VCS_GITPACK_TYPE_TREE)
+			{
+				if (code_vcs_gitpack_export_collect_tree(ctx, items[i].sha256, path,
+					files, depth + 1, err) != 0)
+				{
+					return 1;
+				}
+				continue;
+			}
+			{
+				code_vcs_gitpack_export_file file;
+
+				it = ctx.objects.find(items[i].sha256);
+				if (it == ctx.objects.end() || it->second.state != 2)
+				{
+					return code_vcs_gitpack_fail(err,
+						"untranslated tree entry: " + path);
+				}
+				file.path = path;
+				file.mode = items[i].mode;
+				file.index_mode = code_vcs_gitpack_export_index_mode(items[i].mode);
+				if (file.index_mode == 0)
+				{
+					return code_vcs_gitpack_fail(err,
+						"unsupported tree entry mode " + items[i].mode + " in " + path);
+				}
+				file.sha1 = it->second.sha1;
+				file.sha256 = items[i].sha256;
+				files.push_back(file);
+			}
+		}
+		return 0;
+	}
+
+	//P128: sort the flattened HEAD tree into git index order and reject a duplicate path
+	//(two tree entries that flatten to one path would make the index ambiguous) or a path
+	//the DIRC layer can not store
+	static int code_vcs_gitpack_export_sort_files(
+		std::vector<code_vcs_gitpack_export_file> &files, std::string &err)
+	{
+		size_t i;
+
+		err.clear();
+		std::sort(files.begin(), files.end(), code_vcs_gitpack_export_file_less);
+		for (i = 0; i < files.size(); ++i)
+		{
+			if (files[i].path.size() > CODE_VCS_MAX_PATH)
+			{
+				return code_vcs_gitpack_fail(err, "tree path too long: " +
+					files[i].path.substr(0, 64) + "...");
+			}
+			if (i > 0 && files[i].path == files[i - 1].path)
+			{
+				return code_vcs_gitpack_fail(err,
+					"duplicate tree path: " + files[i].path);
+			}
+		}
+		return 0;
+	}
+
+	//P128: read the tree of the exported HEAD commit (the branch .git/HEAD was pointed at,
+	//or the tag target for a tags-only detached HEAD)
+	static int code_vcs_gitpack_export_head_tree(code_vcs_gitpack_export_context &ctx,
+		const std::string &commit_sha256, std::string &tree_sha256, std::string &err)
+	{
+		std::vector<unsigned char> payload;
+		std::vector<code_vcs_gitpack_native_oid_span> spans;
+		std::vector<std::string> parents;
+		std::string tree;
+		int type = 0;
+
+		err.clear();
+		tree_sha256.clear();
+		if (code_vcs_gitpack_export_read(*ctx.odb, commit_sha256, type, payload, err) != 0)
+		{
+			return 1;
+		}
+		if (type != (int)CODE_VCS_GITPACK_TYPE_COMMIT)
+		{
+			return code_vcs_gitpack_fail(err,
+				"exported HEAD is not a commit: " + commit_sha256);
+		}
+		if (code_vcs_gitpack_parse_native_commit(payload, tree, parents, spans, err) != 0)
+		{
+			return code_vcs_gitpack_fail(err, "corrupt commit object " + commit_sha256 +
+				": " + err);
+		}
+		tree_sha256 = tree;
+		return 0;
+	}
+
+	//P128: --worktree can only materialize regular files: refuse an imported symlink or
+	//gitlink tree (and the repository metadata paths / a smuggled host separator) before
+	//the first .git byte is written, so a failed export leaves the target untouched
+	static int code_vcs_gitpack_export_check_worktree(
+		const std::vector<code_vcs_gitpack_export_file> &files, std::string &err)
+	{
+		size_t i;
+
+		err.clear();
+		for (i = 0; i < files.size(); ++i)
+		{
+			std::string first = files[i].path;
+			size_t slash = first.find('/');
+
+			if (slash != std::string::npos) first.erase(slash);
+			if (code_vcs_lower(first) == ".git")
+			{
+				return code_vcs_gitpack_fail(err,
+					"HEAD tree contains a .git path: " + files[i].path);
+			}
+			if (files[i].mode != "100644" && files[i].mode != "100755")
+			{
+				return code_vcs_gitpack_fail(err,
+					"work tree export supports regular files only: " + files[i].path +
+					" (" + files[i].mode + ")");
+			}
+			if (code_vcs_is_repo_internal_path(files[i].path))
+			{
+				return code_vcs_gitpack_fail(err,
+					"work tree path is reserved: " + files[i].path);
+			}
+			if (!code_vcs_is_safe_worktree_path(files[i].path))
+			{
+				return code_vcs_gitpack_fail(err,
+					"invalid work tree path: " + files[i].path);
+			}
+		}
+		return 0;
+	}
+
+	//P128: write <git-dir>/index as a standard DIRC version 2 index of the flattened HEAD
+	//tree: 20 byte SHA-1 object names (the export target is always a SHA-1 repository), the
+	//mode word is the only nonzero stat field (a zeroed stat cache only costs git one
+	//refresh), stage 0, paths in raw byte order and the trailing SHA-1 checksum
+	static int code_vcs_gitpack_export_write_index(Ccode_vcs &vcs,
+		const std::string &git_dir,
+		const std::vector<code_vcs_gitpack_export_file> &files, std::string &err)
+	{
+		std::vector<code_vcs_index_entry> entries;
+		size_t i;
+
+		err.clear();
+		entries.reserve(files.size());
+		for (i = 0; i < files.size(); ++i)
+		{
+			code_vcs_index_entry entry;
+
+			entry.path = files[i].path;
+			entry.oid = files[i].sha1;//40 hex => the DIRC writer uses the 20 byte oid width
+			entry.mode = files[i].index_mode;
+			entry.stage = 0;
+			entries.push_back(entry);
+		}
+		if (code_vcs_make_dirs(git_dir) != 0)
+		{
+			return code_vcs_gitpack_fail(err,
+				"can not create git directory: " + git_dir);
+		}
+		if (vcs.index.save_binary_index(code_vcs_join(git_dir, "index"), entries) != 0)
+		{
+			return code_vcs_gitpack_fail(err, "can not write .git/index");
+		}
+		return 0;
+	}
+
+	//P128: materialize the flattened HEAD tree into the work tree (never into .git): every
+	//file payload is the translated blob already held by the context, written through the
+	//same temporary file + atomic rename helper as checkout
+	static int code_vcs_gitpack_export_write_worktree(code_vcs_gitpack_export_context &ctx,
+		Ccode_vcs &vcs, const std::string &target,
+		const std::vector<code_vcs_gitpack_export_file> &files, std::string &err)
+	{
+		std::map<std::string, code_vcs_gitpack_export_entry>::const_iterator it;
+		size_t i;
+
+		err.clear();
+		for (i = 0; i < files.size(); ++i)
+		{
+			std::string full = code_vcs_native_path(target, files[i].path);
+
+			it = ctx.objects.find(files[i].sha256);
+			if (it == ctx.objects.end() || it->second.state != 2)
+			{
+				return code_vcs_gitpack_fail(err,
+					"untranslated work tree blob: " + files[i].path);
+			}
+			if (vcs.tree.write_worktree_file(full, it->second.payload) != 0)
+			{
+				return code_vcs_gitpack_fail(err,
+					"can not materialize work tree file: " + files[i].path);
+			}
+#if LINUX_OS
+			if (files[i].mode == "100755" && chmod(full.c_str(), 0755) != 0)
+			{
+				return code_vcs_gitpack_fail(err,
+					"can not set the executable bit: " + files[i].path);
+			}
+#endif
+		}
+		return 0;
+	}
+
+	//P128: peel an annotated tag chain (tag -> maybe tag -> object) down to the first
+	//non-tag object, following the SHA-256 object names of the .code store; the returned
+	//40 hex value is the "^<peeled>" value git packed-refs records after the tag line
+	static int code_vcs_gitpack_export_peel(code_vcs_gitpack_export_context &ctx,
+		const std::string &sha256, std::string &sha1, std::string &err)
+	{
+		std::string cur = sha256;
+		int depth;
+
+		err.clear();
+		sha1.clear();
+		for (depth = 0; depth <= CODE_VCS_GITPACK_MAX_TAG_PEEL; ++depth)
+		{
+			std::map<std::string, code_vcs_gitpack_export_entry>::const_iterator it =
+				ctx.objects.find(cur);
+
+			if (it == ctx.objects.end() || it->second.state != 2)
+			{
+				return code_vcs_gitpack_fail(err,
+					"untranslated tag target: " + cur);
+			}
+			if (it->second.type != (int)CODE_VCS_GITPACK_TYPE_TAG)
+			{
+				sha1 = it->second.sha1;
+				return 0;
+			}
+			{
+				std::vector<unsigned char> payload;
+				std::vector<code_vcs_gitpack_native_oid_span> spans;
+				std::string target;
+				std::string type_name;
+				int type = 0;
+
+				if (code_vcs_gitpack_export_read(*ctx.odb, cur, type, payload,
+					err) != 0)
+				{
+					return 1;
+				}
+				if (code_vcs_gitpack_parse_native_tag(payload, target, type_name,
+					spans, err) != 0)
+				{
+					return code_vcs_gitpack_fail(err, "corrupt tag object " + cur +
+						": " + err);
+				}
+				cur = target;
+			}
+		}
+		return code_vcs_gitpack_fail(err, "tag chain too deep: " + sha256);
+	}
+
+	//P128: "<git-dir>/packed-refs": the standard sorted header, one "<sha1> <ref>" line per
+	//refs/heads/* and refs/tags/* and one "^<peeled sha1>" line after every annotated tag
+	static int code_vcs_gitpack_export_write_packed_refs(
+		code_vcs_gitpack_export_context &ctx, const std::string &git_dir,
+		const std::map<std::string, std::string> &heads,
+		const std::map<std::string, std::string> &tags, std::string &err)
+	{
+		std::string text = "# pack-refs with: peeled fully-peeled sorted\n";
+		std::map<std::string, std::string>::const_iterator it;
+
+		err.clear();
+		for (it = heads.begin(); it != heads.end(); ++it)
+		{
+			std::map<std::string, code_vcs_gitpack_export_entry>::const_iterator entry =
+				ctx.objects.find(it->second);
+
+			if (entry == ctx.objects.end() || entry->second.state != 2)
+			{
+				return code_vcs_gitpack_fail(err,
+					"untranslated branch target: " + it->first);
+			}
+			text += entry->second.sha1 + " refs/heads/" + it->first + "\n";
+		}
+		for (it = tags.begin(); it != tags.end(); ++it)
+		{
+			std::map<std::string, code_vcs_gitpack_export_entry>::const_iterator entry =
+				ctx.objects.find(it->second);
+			std::string peeled;
+
+			if (entry == ctx.objects.end() || entry->second.state != 2)
+			{
+				return code_vcs_gitpack_fail(err,
+					"untranslated tag target: " + it->first);
+			}
+			text += entry->second.sha1 + " refs/tags/" + it->first + "\n";
+			if (entry->second.type != (int)CODE_VCS_GITPACK_TYPE_TAG) continue;
+			if (code_vcs_gitpack_export_peel(ctx, it->second, peeled, err) != 0)
+			{
+				return 1;
+			}
+			text += "^" + peeled + "\n";
+		}
+		return code_vcs_gitpack_export_write_text(
+			code_vcs_join(git_dir, "packed-refs"), text, err);
+	}
+
 	//------------------------------------------------------------------------------
 	//Ccode_vcs_gitpack: command methods
 	//------------------------------------------------------------------------------
@@ -3109,8 +3495,14 @@ namespace n_code_vcs {
 	//refs/tags/*, .git/HEAD and a minimal .git/config are written too. The target directory
 	//must not exist or be empty. --ref selects the branch .git/HEAD points at (default: the
 	//.code HEAD branch, else master, else the first branch; a tags-only history detaches HEAD
-	//at the first tag commit). Output: "vcs_export_git=ok objects=N refs=R head=<oid40>";
-	//every failure is "vcs_error: export git: <detail>" and exit 1.
+	//at the first tag commit).
+	//P128: the command always writes <dir>/.git/index (a DIRC version 2 index of the exported
+	//HEAD commit tree; see Ccode_vcs_index::save_binary_index), --packed-refs writes the
+	//refs to .git/packed-refs (annotated tags get a "^<peeled>" line) and --worktree
+	//materializes the HEAD commit tree into <dir> as regular files. Output:
+	//"vcs_export_git=ok objects=N refs=R head=<oid40> index=<E> worktree=<W>
+	//packed_refs=<P>" with E=1 and W/P 0/1; every failure is
+	//"vcs_error: export git: <detail>" and exit 1.
 	int Ccode_vcs_gitpack::cmd_export_git(std::vector<std::string> &args,
 		Ccode_vcs &vcs)
 	{
@@ -3124,6 +3516,10 @@ namespace n_code_vcs {
 		std::string head_sha;
 		std::string default_branch;
 		std::string head_sha1;
+		std::string head_commit_sha256;
+		std::string head_tree_sha256;
+		bool packed_refs = false;
+		bool worktree = false;
 		std::map<std::string, std::string> heads;
 		std::map<std::string, std::string> tags;
 		std::map<std::string, std::string>::const_iterator lit;
@@ -3132,6 +3528,7 @@ namespace n_code_vcs {
 		Ccode_vcs_pack deflater;
 		std::vector<std::string> names;
 		std::vector<int> is_dir;
+		std::vector<code_vcs_gitpack_export_file> head_files;
 		size_t i;
 
 		err.clear();
@@ -3144,7 +3541,7 @@ namespace n_code_vcs {
 				if (!ref_arg.empty() || i + 1 >= args.size() || args[i + 1].empty())
 				{
 					return code_vcs_gitpack_export_fail(
-						"usage: export-git <dir> [--ref <ref>]");
+						"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]");
 				}
 				ref_arg = args[++i];
 			}
@@ -3153,9 +3550,17 @@ namespace n_code_vcs {
 				if (!ref_arg.empty())
 				{
 					return code_vcs_gitpack_export_fail(
-						"usage: export-git <dir> [--ref <ref>]");
+						"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]");
 				}
 				ref_arg = a.substr(6);
+			}
+			else if (a == "--packed-refs")
+			{
+				packed_refs = true;
+			}
+			else if (a == "--worktree")
+			{
+				worktree = true;
 			}
 			else if (!a.empty() && a[0] == '-')
 			{
@@ -3168,13 +3573,13 @@ namespace n_code_vcs {
 			else
 			{
 				return code_vcs_gitpack_export_fail(
-					"usage: export-git <dir> [--ref <ref>]");
+					"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]");
 			}
 		}
 		if (target_arg.empty())
 		{
 			return code_vcs_gitpack_export_fail(
-				"usage: export-git <dir> [--ref <ref>]");
+				"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]");
 		}
 		cwd = vcs.cwd.empty() ? this->cwd : vcs.cwd;
 		if (cwd.empty())
@@ -3295,7 +3700,8 @@ namespace n_code_vcs {
 		}
 		if (!default_branch.empty())
 		{
-			head_sha1 = ctx.objects[heads[default_branch]].sha1;
+			head_commit_sha256 = heads[default_branch];
+			head_sha1 = ctx.objects[head_commit_sha256].sha1;
 		}
 		else
 		{
@@ -3310,7 +3716,8 @@ namespace n_code_vcs {
 				{
 					continue;
 				}
-				head_sha1 = ctx.objects[peeled].sha1;
+				head_commit_sha256 = peeled;
+				head_sha1 = ctx.objects[head_commit_sha256].sha1;
 				break;
 			}
 			if (head_sha1.empty())
@@ -3318,6 +3725,26 @@ namespace n_code_vcs {
 				return code_vcs_gitpack_export_fail(
 					"no commit to export (refs/tags does not reach a commit)");
 			}
+		}
+		//P128: flatten the exported HEAD tree once, before the first .git byte, so the DIRC
+		//index and the optional work tree always describe the same validated file list
+		if (code_vcs_gitpack_export_head_tree(ctx, head_commit_sha256, head_tree_sha256,
+			err) != 0)
+		{
+			return code_vcs_gitpack_export_fail(err);
+		}
+		if (code_vcs_gitpack_export_collect_tree(ctx, head_tree_sha256, "", head_files, 0,
+			err) != 0)
+		{
+			return code_vcs_gitpack_export_fail(err);
+		}
+		if (code_vcs_gitpack_export_sort_files(head_files, err) != 0)
+		{
+			return code_vcs_gitpack_export_fail(err);
+		}
+		if (worktree && code_vcs_gitpack_export_check_worktree(head_files, err) != 0)
+		{
+			return code_vcs_gitpack_export_fail(err);
 		}
 		//phase 2: write the standard git repository (<dir>/.git)
 		git_dir = code_vcs_join(target, ".git");
@@ -3333,24 +3760,58 @@ namespace n_code_vcs {
 				return code_vcs_gitpack_export_fail(err);
 			}
 		}
-		for (lit = heads.begin(); lit != heads.end(); ++lit)
+		//P128: a git repository is only recognized while <git-dir>/refs exists; a tags-only
+		//--packed-refs export keeps no loose ref at all, so create the directory explicitly
+		if (code_vcs_make_dirs(code_vcs_join(git_dir, "refs")) != 0)
 		{
-			std::string path = code_vcs_native_path(git_dir, "refs/heads/" + lit->first);
-			std::string sha1 = ctx.objects[lit->second].sha1;
-
-			if (code_vcs_gitpack_export_write_text(path, sha1 + "\n", err) != 0)
+			return code_vcs_gitpack_export_fail(
+				"can not create git refs directory: " + git_dir);
+		}
+		//P128: refs are either all loose (the P127 default) or packed: --packed-refs writes
+		//the sorted packed-refs file and keeps only the HEAD branch loose, so the symbolic
+		//.git/HEAD resolves through a real ref file under every git version
+		if (packed_refs)
+		{
+			if (code_vcs_gitpack_export_write_packed_refs(ctx, git_dir, heads, tags,
+				err) != 0)
 			{
 				return code_vcs_gitpack_export_fail(err);
 			}
-		}
-		for (lit = tags.begin(); lit != tags.end(); ++lit)
-		{
-			std::string path = code_vcs_native_path(git_dir, "refs/tags/" + lit->first);
-			std::string sha1 = ctx.objects[lit->second].sha1;
-
-			if (code_vcs_gitpack_export_write_text(path, sha1 + "\n", err) != 0)
+			if (!default_branch.empty())
 			{
-				return code_vcs_gitpack_export_fail(err);
+				std::string path = code_vcs_native_path(git_dir,
+					"refs/heads/" + default_branch);
+				std::string sha1 = ctx.objects[heads[default_branch]].sha1;
+
+				if (code_vcs_gitpack_export_write_text(path, sha1 + "\n", err) != 0)
+				{
+					return code_vcs_gitpack_export_fail(err);
+				}
+			}
+		}
+		else
+		{
+			for (lit = heads.begin(); lit != heads.end(); ++lit)
+			{
+				std::string path = code_vcs_native_path(git_dir,
+					"refs/heads/" + lit->first);
+				std::string sha1 = ctx.objects[lit->second].sha1;
+
+				if (code_vcs_gitpack_export_write_text(path, sha1 + "\n", err) != 0)
+				{
+					return code_vcs_gitpack_export_fail(err);
+				}
+			}
+			for (lit = tags.begin(); lit != tags.end(); ++lit)
+			{
+				std::string path = code_vcs_native_path(git_dir,
+					"refs/tags/" + lit->first);
+				std::string sha1 = ctx.objects[lit->second].sha1;
+
+				if (code_vcs_gitpack_export_write_text(path, sha1 + "\n", err) != 0)
+				{
+					return code_vcs_gitpack_export_fail(err);
+				}
 			}
 		}
 		{
@@ -3376,9 +3837,22 @@ namespace n_code_vcs {
 		{
 			return code_vcs_gitpack_export_fail(err);
 		}
-		printf("vcs_export_git=ok objects=%llu refs=%llu head=%s\n",
-			ctx.written, (unsigned long long)(heads.size() + tags.size()),
-			head_sha1.c_str());
+		//P128: --worktree materializes the exported HEAD commit tree as regular files and
+		//the DIRC index is written last, so an existing index always describes the files
+		//that are actually present
+		if (worktree && code_vcs_gitpack_export_write_worktree(ctx, vcs, target,
+			head_files, err) != 0)
+		{
+			return code_vcs_gitpack_export_fail(err);
+		}
+		if (code_vcs_gitpack_export_write_index(vcs, git_dir, head_files, err) != 0)
+		{
+			return code_vcs_gitpack_export_fail(err);
+		}
+		printf("vcs_export_git=ok objects=%llu refs=%llu head=%s index=1 worktree=%d "
+			"packed_refs=%d\n", ctx.written,
+			(unsigned long long)(heads.size() + tags.size()), head_sha1.c_str(),
+			worktree ? 1 : 0, packed_refs ? 1 : 0);
 		return 0;
 	}
 

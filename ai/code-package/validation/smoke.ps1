@@ -1722,6 +1722,29 @@ Check 'vcs export-git bad option' ($r.Code -ne 0) "$($r.Code) $($r.Out)"
 Pop-Location
 Remove-Item $vcsRepo16 -Recurse -Force -ErrorAction SilentlyContinue
 
+
+$vcsRepo17 = Join-Path $env:TEMP ('vcsrepo17_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo17 | Out-Null
+Push-Location $vcsRepo17
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'export-two' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'export index work')
+$r = Run @('vcs', 'export-git', 'out1.git')
+Check 'vcs export-git index' ($r.Code -eq 0 -and $r.Out -match 'vcs_export_git=ok .*index=1') $r.Out
+$vcsIdxFile = Join-Path $vcsRepo17 'out1.git\.git\index'
+$vcsIdxMagic = ''
+if(Test-Path $vcsIdxFile){ $vcsIdxMagic = (Get-Content $vcsIdxFile -Encoding Byte -TotalCount 4 | ForEach-Object { [char]$_ }) -join '' }
+Check 'vcs export-git index dirc' ($vcsIdxMagic -eq 'DIRC') $vcsIdxMagic
+$r = Run @('vcs', 'export-git', 'out2.git', '--worktree')
+Check 'vcs export-git worktree' ($r.Code -eq 0 -and $r.Out -match 'worktree=1' -and (Test-Path (Join-Path $vcsRepo17 'out2.git\a.txt'))) $r.Out
+$r = Run @('vcs', 'export-git', 'out3.git', '--packed-refs')
+$vcsPacked = Join-Path $vcsRepo17 'out3.git\.git\packed-refs'
+Check 'vcs export-git packed refs' ($r.Code -eq 0 -and $r.Out -match 'packed_refs=1' -and (Test-Path $vcsPacked) -and ((Get-Content $vcsPacked -Raw) -match 'refs/heads/master')) $r.Out
+Pop-Location
+Remove-Item $vcsRepo17 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

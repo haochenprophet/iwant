@@ -11,7 +11,7 @@ namespace n_code_vcs {
 
 	//P126: read-only git pack (SHA-1 world) -> .code object (SHA-256) translation layer.
 	//"import-git" never writes .git; it only reads a real git repository and writes .code.
-	//"export-git" (P127) is the reverse direction and writes a fresh standard git repository.
+	//"export-git" (P127/P128) is the reverse direction and writes a fresh standard git repository.
 	//read side (<git-dir>/objects/pack/*.idx v2 + the matching *.pack):
 	//  - idx v2: magic FF 74 4F 63, u32 BE version 2, 256 x u32 BE fan-out, 20 byte SHA-1 oid
 	//    table (strictly ascending), u32 BE CRC32 table, u32 BE 32 bit offset table (bit 31
@@ -90,14 +90,40 @@ namespace n_code_vcs {
 	//tags-only history) and a minimal .git/config with repositoryformatversion=0,
 	//filemode=true, bare=false. The target directory must not exist or be empty; --ref picks
 	//the branch HEAD points at (default: the .code HEAD branch, else master, else the first
-	//branch). Success prints "vcs_export_git=ok objects=N refs=R head=<oid40>"; every failure
-	//prints "vcs_error: export git: <detail>" and exits 1. All objects are translated (and the
-	//whole history validated: type line of trees/commits/tags, per-object SHA-256 identity)
-	//before the first .git byte is written; a mid-write I/O failure can leave a partial .git
-	//but the translation phase never does. Not implemented on the export side: a packed git
-	//pack (objects are written loose only), delta encoding, reflogs/index/work tree/config
-	//beyond the three core keys, refs/remotes and other ref namespaces, signed tag
-	//verification, and SHA-256 git repositories (the export target is always SHA-1).
+	//branch). All objects are translated (and the whole history validated: type line of
+	//trees/commits/tags, per-object SHA-256 identity) before the first .git byte is written;
+	//a mid-write I/O failure can leave a partial .git but the translation phase never does.
+	//P128: the export also writes the git index and gains the work tree / packed-refs
+	//options: "export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]".
+	//  - <dir>/.git/index is always written (not opt-in) as a standard DIRC version 2 index
+	//    (Ccode_vcs_index::save_binary_index): one entry per file of the exported HEAD
+	//    commit tree (the tree is recursed; directory entries never enter the index), 20
+	//    byte SHA-1 object names (the export target is always a SHA-1 repository), git index
+	//    modes 0100644/0100755 - and 0120000/0160000 for a symlink/gitlink carried by an
+	//    imported tree -, stage 0, a zeroed stat block except the mode word, the path with
+	//    its 12 bit length, NUL padding to a multiple of 8 bytes and the trailing 20 byte
+	//    SHA-1 checksum; paths are the raw '/' path bytes sorted like git (byte order), not
+	//    the tree base-name order, so "a.txt" sorts before "a/x";
+	//  - --packed-refs writes <dir>/.git/packed-refs (sorted, standard "# pack-refs with:
+	//    peeled fully-peeled sorted" header) with one "<sha1> <ref>" line per refs/heads/*
+	//    and refs/tags/* and one "^<peeled sha1>" line after every annotated tag (the tag
+	//    chain is peeled to its first non-tag object); only the HEAD branch keeps a loose
+	//    ref then, so the symbolic .git/HEAD resolves without relying on a newer packed-ref
+	//    backend, and a tags-only detached HEAD needs no loose ref at all;
+	//  - --worktree materializes the exported HEAD commit tree into <dir> as regular files
+	//    (temporary file + atomic rename, the executable bit on POSIX). A tree that carries
+	//    a symlink or a gitlink is refused before the first write (only 100644/100755 files
+	//    can be materialized), and a ".git"/".code" path or a host separator smuggled into a
+	//    name is refused too; the index is written after the materialization so it always
+	//    describes the files that are present.
+	//Output: "vcs_export_git=ok objects=N refs=R head=<oid40> index=<E> worktree=<W>
+	//packed_refs=<P>" (E=1, W/P 0/1; the P127 prefix and field order are preserved); every
+	//failure prints "vcs_error: export git: <detail>" and exits 1.
+	//Not implemented on the export side: a packed git pack (objects are written loose only),
+	//delta encoding, reflogs and work tree config beyond the three core keys, refs/remotes
+	//and other ref namespaces, signed tag verification, SHA-256 git repositories (the export
+	//target is always SHA-1), a nonzero index stat cache, symlink/gitlink work tree
+	//materialization and a packed-refs writer for the .code side.
 	class Ccode_vcs_gitpack : public Object
 	{
 	public:
@@ -111,7 +137,7 @@ namespace n_code_vcs {
 		size_t my_size() { return sizeof(Ccode_vcs_gitpack); }
 	public:
 		int cmd_import_git(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs import-git <git-dir> [--dry-run]
-		int cmd_export_git(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs export-git <dir> [--ref <ref>]
+		int cmd_export_git(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]
 	};
 }
 

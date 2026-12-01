@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P124，Python 解释器钩子）**：code 包 **587/587** 断言（P124 VSPK v3 真实 deflate/inflate）、编译 0 warning；双语言（C-like + Python 缩进）闭环；P124 新增 `break/continue` 与词形运算符（`and/or/not/in/is`）供 `src/keywords` 解释器使用；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`124`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P124，Python 解释器钩子）**：code 包 **587/587** 断言（P124 VSPK v3 真实 deflate/inflate）、编译 0 warning；双语言（C-like + Python 缩进）闭环；P124 新增 `break/continue` 与词形运算符（`and/or/not/in/is`）供 `src/keywords` 解释器使用；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`125`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -89,6 +89,7 @@
 | [122-p125-gate-recovery.md](122-p125-gate-recovery.md) | **P125 修复**：验证 harness 补 `REGISTER_OBJECT_CLASS` no-op 宏，恢复 build 0/0 与 smoke 587/587 | 看门禁恢复 |
 | [123-p126-gitpack-import.md](123-p126-gitpack-import.md) | **P126 实现**：git SHA-1 pack/idx v2 只读导入 + OFS/REF_DELTA + 引用 20B→32B 翻译映射；587/587 断言 | 看 git 导入 |
 | [124-p127-export-git.md](124-p127-export-git.md) | **P127 实现**：export-git 反向导出（SHA-256→SHA-1、标准 .git 仓库）+ packed-refs 读取；590/590 断言 | 看反向导出 |
+| [125-p128-git-index-export.md](125-p128-git-index-export.md) | **P128 实现**：export-git 写 `.git/index`（DIRC v2/SHA-1）+ `--worktree` 物化 + `--packed-refs`；594/594 断言 | 看 index 导出 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
