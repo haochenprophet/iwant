@@ -1,4 +1,5 @@
 #include "code_vcs.h"
+#include "code_vcs_help.h"
 
 #include <stdio.h>
 
@@ -121,89 +122,13 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 	return ret;
 }
 
+//P142: the 81 line usage text moved into the code_vcs_help data table; this entry point
+//only streams the rows, so every byte of `vcs help` stays identical
 int Ccode_vcs::cmd_help()
 {
-	printf("usage:code_vcs <subcommand> [args]\n");
-	printf("subcommands:\n");
-	printf("  init [dir]              create the .code repository skeleton\n");
-	printf("  init --bare [dir]       create the .code skeleton without a work tree (remote side)\n");
-	printf("  hash-object [-w] <file> hash a blob, -w stores it in .code/objects\n");
-	printf("  cat-file -t <sha>       print object type\n");
-	printf("  cat-file -p <sha>       print object payload to stdout (meta goes to stderr)\n");
-	printf("  rev-parse <rev>         resolve HEAD | refs/heads/<name> | <name>\n");
-	printf("  status [--short]        compare work tree files with .code/index\n");
-	printf("  status --porcelain      three-way HEAD/index/work tree status as XY lines\n");
-	printf("                          conflict codes: UU both modified, AA both added, DU deleted by us, UD deleted by them\n");
-	printf("  diff [--cached]         simplified line diff: work tree vs index, or index vs HEAD\n");
-	printf("  rev-list [--max-count N] walk first-parent commit history from HEAD\n");
-	printf("  add <path>...           hash blobs and stage them in .code/index\n");
-	printf("  write-tree              build and write tree objects from the index\n");
-	printf("  commit -m <msg> [-a]    write-tree + commit object + update refs/heads/master\n");
-	printf("                          refused while .code/MERGE_HEAD exists (use merge --continue or --abort)\n");
-	printf("                          refused while a cherry-pick or rebase is in progress (continue/abort it first)\n");
-	printf("  log                     walk the commit history from HEAD\n");
-	printf("  branch [<name> [<rev>]] list branches, or create refs/heads/<name> at <rev> (default HEAD)\n");
-	printf("  branch -d|-D <name>     delete a branch: -d refuses unmerged and both refuse the checked out branch\n");
-	printf("  tag [<name> [<rev>]] [-m <msg>]  list tags, or create a lightweight/annotated tag\n");
-	printf("  tag -d <name>           delete a lightweight or annotated tag (loose + packed-refs)\n");
-	printf("  checkout <branch|commit> switch branch or detach HEAD, overwrite the work tree\n");
-	printf("                          refused while a merge, cherry-pick or rebase is in progress\n");
-	printf("  merge <branch|oid> [--ff-only] [--no-ff] [-m <msg>] [--no-markers]  fast-forward or three-way merge\n");
-	printf("  merge --abort           restore the HEAD tree into work tree/index and drop the merge state\n");
-	printf("  merge --continue        commit a resolved merge: stage-0 index, parents HEAD+MERGE_HEAD, reflog\n");
-	printf("                          conflict marker style: VCS_MERGE_CONFLICT_STYLE=diff3 adds a \"||||||| base\" section\n");
-	printf("  cherry-pick <commit> [--no-commit]  three-way pick of one commit onto HEAD\n");
-	printf("                          base = first parent of <commit>, ours = HEAD tree, theirs = <commit> tree\n");
-	printf("                          clean: new commit (source author, local committer, parent HEAD) + ref/reflog\n");
-	printf("                          --no-commit: stage the merged result only, no commit and no ref move\n");
-	printf("  cherry-pick --continue  commit the resolved stage-0 index (author/message from CHERRY_PICK_HEAD)\n");
-	printf("  cherry-pick --abort     restore the HEAD tree into work tree/index and drop CHERRY_PICK_* state\n");
-	printf("                          a conflict writes markers, index stages 1/2/3 and CHERRY_PICK_HEAD/CHERRY_PICK_MSG\n");
-	printf("  rebase <upstream>       up-to-date | fast-forward | replay first-parent commits onto <upstream>\n");
-	printf("                          each replayed commit keeps its author; the current ref moves per pick (reflog)\n");
-	printf("  rebase --continue       commit the resolved index, then replay the remaining REBASE_TODO commits\n");
-	printf("  rebase --abort          restore ORIG_HEAD into work tree/index and drop the rebase state\n");
-	printf("                          a conflict writes markers, index stages 1/2/3 and REBASE_HEAD/REBASE_UPSTREAM/\n");
-	printf("                          REBASE_TODO/ORIG_HEAD state (VCS_MERGE_CONFLICT_STYLE selects the markers)\n");
-	printf("  read-tree [--index <path>]  read a git index (v2/v3) or the text .code/index, print the entry count\n");
-	printf("  ls-files [--stage]      list index entries as mode oid [stage] path\n");
-	printf("  remote                  list remotes: vcs_remote_line <name> <path>, then vcs_remote=ok remotes=N\n");
-	printf("  remote add <name> <path>    record remote.<name>.url=<path> in .code/config (atomic write)\n");
-	printf("  remote remove <name>    drop a configured remote\n");
-	printf("  fetch <remote> [--tags] [--prune]  copy a local .code remote and update refs/remotes/<name>/<branch>\n");
-	printf("                          --tags also syncs refs/tags/* (a conflicting local tag fails the command)\n");
-	printf("                          remote objects.pack objects are decoded to loose ones (no unpack needed)\n");
-	printf("                          --prune deletes the stale tracking refs (loose + packed-refs) the remote lost\n");
-	printf("                          --tags --prune also deletes the local tags the remote no longer has\n");
-	printf("  push <remote> <branch>  copy reachable objects, fast-forward only, update the remote branch+HEAD\n");
-	printf("                          a missing remote path is initialized with init --bare first\n");
-	printf("                          after the ref update a remote that already has objects.pack folds every\n");
-	printf("                          loose object into it and prints packed=P (a remote without a pack stays loose)\n");
-	printf("  push <remote> <branch> --force-with-lease  force update only when the remote old value\n");
-	printf("                          equals refs/remotes/<remote>/<branch> (no tracking ref = none);\n");
-	printf("                          otherwise \"vcs_error: failed to push some refs (stale info)\" exit 1\n");
-	printf("  push <remote> --all     push every local branch; a non-fast-forward ref is refused and the run fails\n");
-	printf("  push <remote> --tags    push every refs/tags/* ref (lightweight and annotated tags)\n");
-	printf("  clone <path> <dir>      clone a local .code repository and materialize its HEAD tree\n");
-	printf("  reflog [show] [--limit N]  print reflog lines vcs_reflog_line <old> <new> <ident> <msg>\n");
-	printf("  reset [--soft|--mixed|--hard] [<rev>]  move the current ref to <rev> (default --mixed HEAD)\n");
-	printf("                          --soft: ref only; --mixed: ref+index; --hard: ref+index+work tree (overwrites local changes)\n");
-	printf("  gc [--dry-run]          prune loose objects unreachable from refs/HEAD/reflogs; --dry-run only reports\n");
-	printf("  gc --pack [--dry-run]   prune unreachable loose objects, then rebuild .code/objects.pack with the\n");
-	printf("                          reachable objects only (v3 deflate records) and remove the packed loose copies\n");
-	printf("  pack [--prune]          write every loose object into .code/objects.pack + objects.pack.idx (v3)\n");
-	printf("                          --prune deletes the packed loose files and the empty fan directories\n");
-	printf("  unpack [--prune]        restore every packed object as a loose object; --prune deletes pack+index\n");
-	printf("  verify [--pack]         verify loose object ids (default) or the pack header/index/records/inflate/adler32/trailer\n");
-	printf("  repack [--dry-run]      rebuild .code/objects.pack with only the reachable objects (v3) and remove\n");
-	printf("                          the unreachable pack records and the packed loose copies; --dry-run only reports\n");
-	printf("  pack-refs [--prune]     write .code/packed-refs from refs/heads + refs/tags; --prune drops the packed loose refs\n");
-	printf("  import-git <git-dir> [--dry-run]  read-only translate a git pack (sha1) into .code sha256 objects\n");
-	printf("  export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]\n");
-	printf("                          write a standard git repository (sha1) from the .code objects: loose\n");
-	printf("                          objects, loose or packed refs, HEAD/config and a DIRC v2 .git/index;\n");
-	printf("                          --worktree also materializes the HEAD commit tree into <dir>\n");
-	printf("  help                    print this help\n");
+	size_t i;
+
+	for (i = 0; i < code_vcs_help_count; i++) printf("%s\n", code_vcs_help_lines[i]);
 	return 0;
 }
 
