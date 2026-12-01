@@ -2,7 +2,7 @@
 #define URL_DEF_H
 
 //https://www.w3.org/Addressing/URL/url-spec.txt
-#define URL_SCHEME "http,https,ftp,lda,news,gopher,telnet,wais"
+#define URL_SCHEME "http,https,ftp,ftps,smtp,smtps,file,mailto,urn"
 #define URL_ADDRESS " httpaddress | ftpaddress | newsaddress |nntpaddress | prosperoaddress \
 					| telnetaddress| gopheraddress | waisaddress |mailtoaddress  | midaddress | cidaddress"
 

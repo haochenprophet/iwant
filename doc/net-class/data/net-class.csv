@@ -1,0 +1,13 @@
+kind,id,package,file,class,role,actions,lines,status,evidence
+package,P-URI,uri,src/uri/uri.cpp,Curi,command,"parse|build|resolve|normalize|encode|decode|query|valid|help",1633,done,doc/net-class/01-uri-rfc3986.md
+package,P-SOCKET,socket,src/socket/socket_stream.cpp,CnetStream,worker,"connect|listen|accept|send|recv|line|exact|tls",1875,done,doc/net-class/02-socket-platform.md
+package,P-HTTP,http,src/http/http.cpp,Chttp,command,"get|head|post|put|delete|request|serve|parse|help",2125,done,doc/net-class/03-http.md
+package,P-FTP,ftp,src/ftp/ftp.cpp,Cftp,command,"list|get|put|delete|mkdir|rmdir|pwd|cd|quote|help",1066,done,doc/net-class/04-ftp.md
+package,P-SMTP,smtp,src/smtp/smtp.cpp,Csmtp,command,"send|verify|help",1150,done,doc/net-class/05-smtp.md
+test,T-URI-VECTORS,uri,ai/net-class/validation/smoke.py,-,test,12 checks + 40 vectors,1633,pass,rfc3986 section 5.4 40 vectors
+test,T-HTTP-BASIC,http,ai/net-class/validation/smoke.py,-,test,10 assertions,2125,pass,get/post/head/chunked/redirect/static
+test,T-HTTPS,http,ai/net-class/validation/smoke.py,-,test,2 assertions,2125,pass,SChannel + self-signed
+test,T-FTP,ftp,ai/net-class/validation/smoke.py,-,test,6 assertions,1060,pass,list/get/put/pwd/mkdir/tls
+test,T-SMTP,smtp,ai/net-class/validation/smoke.py,-,test,6 assertions,1150,pass,send/auth/starttls/smtps/verify
+build,B-WIN,-,ai/net-class/validation/build.ps1,-,gate,0 warning,,-,zig clang + MinGW + SChannel
+build,B-LINUX,-,ai/net-class/validation/linux.ps1,-,gate,19 objects,,-,compile only; OpenSSL syntax

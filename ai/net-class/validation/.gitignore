@@ -1,0 +1,6 @@
+*.exe
+*.pdb
+*.o
+*.obj
+linux-obj/
+real-obj/

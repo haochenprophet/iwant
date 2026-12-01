@@ -1,35 +1,54 @@
 #ifndef SOCKET_H
 #define SOCKET_H
 
-#include "object/object.h"
-#include "os/os.h"
-
-#if LINUX_OS
-typedef int  SOCKET;
-#endif
+#include <string>
 
 #if WINDOWS_OS
-typedef int socklen_t;
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
 #endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#if defined(_MSC_VER)
+#ifndef _SOCKLEN_T_DEFINED
+typedef int socklen_t;
+#define _SOCKLEN_T_DEFINED
+#endif
+#pragma comment(lib, "ws2_32.lib")
+#endif
+#endif
+
+#if LINUX_OS
+#include <sys/socket.h>
+#include <sys/types.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <arpa/inet.h>
+#include <netdb.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <errno.h>
+typedef int SOCKET;
+#endif
+
+#include "object/object.h"
 
 #ifndef INVALID_SOCKET
-#define INVALID_SOCKET  -1
-#endif //INVALID_SOCKET
+#define INVALID_SOCKET (-1)
+#endif
 
 #ifndef SOCKET_ERROR
-#define SOCKET_ERROR    -1
-#endif // !SOCKET_ERROR
+#define SOCKET_ERROR (-1)
+#endif
 
 #ifndef SD_RECEIVE
-#define SD_RECEIVE	0	//Shutdown receive operations.
+#define SD_RECEIVE 0
 #endif
-
 #ifndef SD_SEND
-#define SD_SEND 1	//Shutdown send operations.
+#define SD_SEND 1
 #endif
-
 #ifndef SD_BOTH
-#define SD_BOTH 2	//Shutdown both send and receive operations.
+#define SD_BOTH 2
 #endif
 
 #ifndef BUF_SIZE
@@ -37,39 +56,42 @@ typedef int socklen_t;
 #endif
 
 #define DEFAULT_PORT "66666"
-namespace n_socket{
 
-	class Csocket:public Cos
+namespace n_socket {
+
+	// Low-level, cross-platform socket wrapper.  High-level TCP behavior lives
+	// in CnetStream (socket_stream.h); TLS lives in CtlsStream (socket_tls.h).
+	class Csocket : public Object
 	{
-	private:
-		int s_buf_size;//sendbuf size
-		int r_buf_size;//recvbuf size
-	public:
-		char *hostname;
-		char *service;
-		char *sendbuf;
-		char *recvbuf;
-		int io_s_size;//input /output send size
-		int io_r_size;//input /output recv size
 	public:
 		Csocket();
 		~Csocket();
-		SOCKET s_socket( int af,int type,int protocol=0);
-		int s_connect(SOCKET s, sockaddr *sockaddr, int size= sizeof(struct sockaddr));
-		int s_bind(SOCKET s, sockaddr *sockaddr, int size= sizeof(struct sockaddr));
-		int s_send(SOCKET s,const char *buf,  int size, int flags= 0);
-		int s_recv(SOCKET s,char *buf,int  len,int  flags);
-		int s_listen(SOCKET s,int backlog= SOMAXCONN);
-		SOCKET s_accept(SOCKET s, sockaddr *o_addr= nullptr, socklen_t * io_size= nullptr);
-		int s_shutdown(SOCKET s, int how=2);
-		int s_close(SOCKET s, int how = 2, int run_sd = 1);
-		int client(char *hostname,char *service, char *sendbuf, int* io_s_size,char *recvbuf,int * io_r_size);
-		int client();
-		int server(char *service, char *sendbuf, int* io_s_size,char *recvbuf,int * io_r_size);
-		int server();
-		void display();
+		int my_init(void *p = nullptr) override;
+		size_t my_size() override;
+
+		// Idempotent WSAStartup on Windows; no-op on Linux.  Returns 0 on
+		// success, -1 when Winsock cannot initialize.
+		static int wsa_startup();
+		static void wsa_cleanup();
+		static string error_text(int code);
+
+		SOCKET s_socket(int af, int type, int protocol = 0);
+		int s_connect(SOCKET s, struct sockaddr *addr, int size);
+		int s_bind(SOCKET s, struct sockaddr *addr, int size);
+		int s_send(SOCKET s, const char *buf, int size, int flags = 0);
+		int s_recv(SOCKET s, char *buf, int len, int flags = 0);
+		int s_listen(SOCKET s, int backlog = SOMAXCONN);
+		SOCKET s_accept(SOCKET s, struct sockaddr *addr = nullptr, int *io_size = nullptr);
+		int s_shutdown(SOCKET s, int how = SD_BOTH);
+		int s_close(SOCKET s);
+
+		int set_nonblocking(SOCKET s, bool on);
+		int set_timeout(SOCKET s, int timeout_ms);
+		int set_nodelay(SOCKET s);
+		int set_reuseaddr(SOCKET s);
 	};
-}
+
+} // namespace n_socket
 using namespace n_socket;
 
-#endif
+#endif // SOCKET_H

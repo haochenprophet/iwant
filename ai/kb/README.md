@@ -52,6 +52,8 @@
 | [25-code-database-kb.md](25-code-database-kb.md) | **code 数据库 + code 包**：`code.sql` 7 表现状、33 表 v2、16 语言/8 阶段流水线、code 包引擎化、P0–P8、DDL 与迁移；最终产品在 `doc/code-database/` | 做多语言识别/转换/生成/验证/调试 |
 | [26-selfgen-knowledge-base.md](26-selfgen-knowledge-base.md) | **自我代码生成**：G0–G4 分级、9 步生成闭环、v3 28 表（范式/模式/API/需求/配方/轨迹）、自举 B0–B4、10 小时计划、G1 原型证据 | 实现"知识库→代码"闭环 |
 | [27-coding-mastery.md](27-coding-mastery.md) | **编程语言能力底座**：编译全链路、数据结构/树/图/线代/离散、C++11–26 与 STL、语言思维、能力自评、red-arrows 18 资源；可执行 demo（18 项 PASS） | 写/审 C++、算法选型、代码生成设计 |
+| [32-uri-rfc3986.md](32-uri-rfc3986.md) | **URI / RFC 3986 知识库**：`Curi` 模型、parse/normalize/resolve、百分号编码、query、9 动作、40 条 §5.4 向量、安全偏差 | 改 URL / 做 URL 安全评审 |
+| [33-socket-net-stack.md](33-socket-net-stack.md) | **socket + HTTP/FTP/SMTP 技术栈**：`CnetStream` 契约、SChannel/OpenSSL、协议 framing、CLI、36 项 smoke、已知限制 | 改网络包 / 排 TLS/协议故障 |
 | [codegen-catalog.json](codegen-catalog.json) | 生成机制机器可读目录（方言/命令/模板/脚本统计/实测结果） | 工具化/比对 |
 | [13-defects.md](13-defects.md) | **C++ 缺陷审计**：35 个问题（10 严重/12 逻辑/6 资源并发/7 设计），带行号与修复建议 | 要修 bug、做代码评审 |
 | [14-cli-roadmap.md](14-cli-roadmap.md) | **CLI 化路线图**：现状体检、5 项能力目标、10 个维度差距、分阶段计划与验收 | 要把它做成命令行工具 |
@@ -76,5 +78,11 @@
 | `ai/modules/*.md`（110 个） | 逐包机械统计 + 声明列表 | 查"某个类在哪个文件"很快；不含设计解读 |
 | `ai/callgraph/`、`ai/shards/` | 调用图/functions.json/分片原始 JSON | 需要跨文件调用关系时查 `ai/callgraph/functions.json` |
 | `ai/scripts/*.py` | 分析脚本（`cpp_analyzer.py` 等） | 可复跑；本 KB 未依赖它们 |
+
+## 活文档（持续增长）
+
+| 文件 | 内容 | 说明 |
+| --- | --- | --- |
+| [30-object-cosmos.md](30-object-cosmos.md) | **万物皆 Object 推演**：七条公理、L0-L4 成熟度、逐轮证伪、游戏引擎映射 | 定时任务每轮追加；协议见 `ai/loop/object-cosmos/` |
 
 **差异说明**：豆包版口径为"6201 文件 / 155,983 行 / 3,125 类"，本 KB 实测为"6201 文件 / 122,667 行 / 3,117 类"。行数差异来自统计口径（是否计入空行/注释、是否把 `include/` 镜像计入）。以本 KB 为准。

@@ -112,4 +112,18 @@
 "
 
 #define ENTITY_BODY "Content-Encoding( Content-Type( data ) )"
+
+// Implementation limits.  They are deliberately constants, not silently
+// unlimited allocations: a hostile peer must not be able to exhaust memory.
+#define HTTP_USER_AGENT        "iwant-http/1.0"
+#define HTTP_SERVER_NAME       "iwant-httpd/1.0"
+#define HTTP_MAX_LINE          8192
+#define HTTP_MAX_HEADER_BYTES  65536
+#define HTTP_MAX_HEADERS       200
+#define HTTP_MAX_BODY_BYTES    (64 * 1024 * 1024)
+#define HTTP_MAX_REDIRECTS     10
+#define HTTP_DEFAULT_TIMEOUT   30000
+
+#define HTTP_METHODS "GET, HEAD, POST, PUT, DELETE, OPTIONS, PATCH, TRACE, CONNECT"
+
 #endif
