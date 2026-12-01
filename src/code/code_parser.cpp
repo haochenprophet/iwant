@@ -433,6 +433,20 @@ CodeNode CcodeParser::parse_statement()
 		}
 		return n;
 	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("assert"))//Round 083: C-like assert
+	{
+		n.kind = "Assert";
+		this->mark(n);
+		++this->pos;
+		if (this->accept_punct("("))
+		{
+			n.kids.push_back(this->parse_expression(0));
+			this->expect_punct(")", "expected ')' after assert");
+		}
+		else n.kids.push_back(this->parse_expression(0));
+		this->accept_punct(";");
+		return n;
+	}
 	if ((t->kind == code_keyword || t->kind == code_identifier) &&
 		(0 == t->text.compare("throw") || 0 == t->text.compare("raise")))//Round 076: raise shares the Throw node
 	{
@@ -598,25 +612,31 @@ CodeNode CcodeParser::parse_class()
 		this->seen_classes.insert(this->cur_class);//P97: custom type declarations
 		++this->pos;
 	}
-	//optional base list ": public Base, ...": record the first base class, skip the rest
+	//optional base list ": public Base, ...": record every base class, skip the rest
 	if (this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare(":"))
 	{
-		std::string base_name;
+		std::vector<std::string> bases;
+		size_t i;
 		while (this->peek())
 		{
 			const CodeToken *p = this->peek();
 			if (p->kind == code_punct && 0 == p->text.compare("{")) break;
-			if (p->kind == code_identifier && base_name.empty() &&
+			if (p->kind == code_identifier &&
 				0 != p->text.compare("public") && 0 != p->text.compare("private") &&
-				0 != p->text.compare("protected") && 0 != p->text.compare("virtual"))
-				base_name = p->text;
+				0 != p->text.compare("protected") && 0 != p->text.compare("virtual") &&
+				0 != p->text.compare("final"))
+			{
+				bool duplicate = false;
+				for (i = 0; i < bases.size(); ++i) if (bases[i] == p->text) { duplicate = true; break; }
+				if (!duplicate) bases.push_back(p->text);
+			}
 			++this->pos;
 		}
-		if (!base_name.empty())
+		for (i = 0; i < bases.size(); ++i)
 		{
 			CodeNode base;
 			base.kind = "Base";
-			base.value = base_name;
+			base.value = bases[i];
 			this->mark(base);
 			n.kids.push_back(base);
 		}

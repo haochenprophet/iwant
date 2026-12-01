@@ -89,6 +89,11 @@ Assert-Match 'cpp-new-delete' '(?m)^3\s*$' $r.Out
 Assert-Match 'cpp-new-delete-result' 'result=pass' $r.Out
 Assert-Exit 'cpp-new-delete-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\multi_inherit.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-multi-inherit' '(?m)^6\s*$' $r.Out
+Assert-Match 'cpp-multi-inherit-result' 'result=pass' $r.Out
+Assert-Exit 'cpp-multi-inherit-exit' 0 $r.Code
+
 # 5-7: Python subset
 $r = Run-Cli @('run', (Join-Path $samples 'py\fib.py'), '--lang', 'py')
 Assert-Match 'py-fib' '(?m)^55\s*$' $r.Out

@@ -2,7 +2,7 @@
 
 > 背景：`src/keywords` 解释器复用 `src/code` 的 C-like/Python 前端。C++ 子集已可运行，但 Python 子集缺两件事：
 > `break/continue` 被当表达式解析；`and/or/not/in/is` 只是 keyword，不进表达式优先级表。
-> 本改动只补这些钩子，不改既有 C-like 行为；code 包 587/587 回归通过。
+> 本改动只补这些钩子，不改既有 C-like 行为；code 包 635/635 回归通过。
 
 ## 1. 改动
 
@@ -28,9 +28,9 @@
 
 ```powershell
 powershell -File ai/code-package/validation/build.ps1   # ok
-powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=587 fail=0
+powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=635 fail=0
 powershell -File ai/interpret/validation/build.ps1      # ok
-powershell -File ai/interpret/validation/smoke.ps1      # smoke: pass=102 fail=0
+powershell -File ai/interpret/validation/smoke.ps1      # smoke: pass=105 fail=0
 ```
 
 ## 3. 边界
