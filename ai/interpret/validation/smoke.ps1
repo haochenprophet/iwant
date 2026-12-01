@@ -145,6 +145,12 @@ Assert-Match 'java-hello' '(?m)^6\s*$' $r.Out
 Assert-Match 'java-hello-result' 'result=pass' $r.Out
 Assert-Exit 'java-hello-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'java\InstanceOf.java'), '--lang', 'java')
+Assert-Match 'java-instanceof' '(?m)^point\s*$' $r.Out
+Assert-Match 'java-instanceof-field' '(?m)^3\s*$' $r.Out
+Assert-Match 'java-instanceof-result' 'result=pass' $r.Out
+Assert-Exit 'java-instanceof-exit' 0 $r.Code
+
 $r = Run-Cli @('run', (Join-Path $samples 'php\hello.php'), '--lang', 'php')
 Assert-Match 'php-hello' '(?m)^7\s*$' $r.Out
 Assert-Match 'php-hello-result' 'result=pass' $r.Out
@@ -194,7 +200,7 @@ Assert-Match 'eval-py-result' 'result=pass' $r.Out
 $r = Run-Cli @('status')
 Assert-Match 'status-keywords' 'keywords=261' $r.Out
 Assert-Match 'status-partial' 'status=partial' $r.Out
-Assert-Match 'status-gap' 'gap=11' $r.Out
+Assert-Match 'status-gap' 'gap=10' $r.Out
 Assert-Match 'status-languages' 'languages=c,cpp,java,php,py,sql' $r.Out
 Assert-Exit 'status-exit' 0 $r.Code
 

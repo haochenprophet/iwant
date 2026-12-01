@@ -385,6 +385,21 @@ namespace n_keyword {
 	int Ckeyword_exec::apply_binary(const std::string &op, const n_keyword::Cvalue &a,
 		const n_keyword::Cvalue &b, n_keyword::Cvalue &out)
 	{
+		if (op == "instanceof")
+		{
+			bool match = false;
+			if (a.kind == n_keyword::ValueKind::object)
+			{
+				std::map<std::string, n_keyword::Cvalue>::const_iterator it = a.fields.find("__class");
+				if (it != a.fields.end()) match = (it->second.as_string() == b.as_string());
+			}
+			else
+			{
+				match = (std::string(a.type_name()) == b.as_string());
+			}
+			out = n_keyword::Cvalue::make_bool(match);
+			return 0;
+		}
 		if (op == "+")
 		{
 			if (a.kind == n_keyword::ValueKind::string || b.kind == n_keyword::ValueKind::string)

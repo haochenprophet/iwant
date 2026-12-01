@@ -143,6 +143,7 @@ namespace n_keyword {
 		if (0 == strcmp(word, "is")) return KeywordKind::is_;
 		if (0 == strcmp(word, "sizeof")) return KeywordKind::sizeof_;
 		if (0 == strcmp(word, "goto")) return KeywordKind::goto_;
+		if (0 == strcmp(word, "instanceof")) return KeywordKind::is_;
 		if (0 == strcmp(word, "new")) return KeywordKind::new_;
 		if (0 == strcmp(word, "delete")) return KeywordKind::delete_;
 		if (in_words(word, python_words)) return KeywordKind::gap_;

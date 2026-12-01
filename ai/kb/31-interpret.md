@@ -1,6 +1,6 @@
 # 31 interpret —— src/keywords 多语言解释器
 
-> 2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行；109/109 冒烟；code 包 635/635 无回归。
+> 2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行；113/113 冒烟；code 包 635/635 无回归。
 > 设计细节见 [doc/interpret/01-design.md](../../doc/interpret/01-design.md)，验证资产在 [ai/interpret](../../ai/interpret/)。
 
 ## 1. 一句话
@@ -26,12 +26,12 @@
 `keywords_cli.exe status` 实测：
 
 ```
-keywords=261 recognized=250 executable=61 specifier=163 other=26 gap=11 status=partial
+keywords=261 recognized=251 executable=61 specifier=163 other=27 gap=10 status=partial
 ```
 
 - 261 个类全部有 `execute()` 入口；`if/while/do/for/switch/return/break/continue/pass` 在各自 `.cpp` 直接操作 `Ccontext`。
 - 163 个说明符（`const/static/public/__declspec/...`）被接受为无运行时效果的修饰符。
-- 11 个显式缺口：`#if/#ifndef/#endif`、PHP `end*`、`instanceof`；输出 `[gap]`，不伪装成功。
+- 10 个显式缺口：`#if/#ifndef/#endif`、PHP `end*`；输出 `[gap]`，不伪装成功。
 
 ## 4. 语言 profile
 
@@ -39,7 +39,7 @@ keywords=261 recognized=250 executable=61 specifier=163 other=26 gap=11 status=p
 | --- | --- | --- |
 | C | `--lang c` | C-like 子集 |
 | C++ | `--lang cpp` | C-like 子集 |
-| Java | `--lang java` | `java.kdb` 语句/表达式子集 |
+| Java | `--lang java` | class 字段/new 对象/instanceof；语句/表达式子集 |
 | PHP | `--lang php` | `$` 变量、`echo`、`function`、算术/赋值/循环 |
 | Python | `--lang py` | 缩进子集（break/continue、try/except/finally、with、class/__init__、raise/assert、word operators） |
 | SQL | `--lang sql` | CREATE/INSERT/SELECT/UPDATE/DELETE/JOIN/LEFT JOIN（WHERE/ORDER BY/LIMIT） |
@@ -48,7 +48,7 @@ keywords=261 recognized=250 executable=61 specifier=163 other=26 gap=11 status=p
 
 ```powershell
 powershell -File ai/interpret/validation/build.ps1   # 0 warning
-powershell -File ai/interpret/validation/smoke.ps1   # pass=109 fail=0
+powershell -File ai/interpret/validation/smoke.ps1   # pass=113 fail=0
 powershell -File ai/code-package/validation/smoke.ps1 # code-cli: pass=635 fail=0
 ```
 

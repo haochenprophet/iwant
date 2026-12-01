@@ -1217,6 +1217,34 @@ CodeNode CcodeParser::parse_expression(int min_prec)
 		int right;
 		CodeNode n;
 		if (!t) break;
+		if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("instanceof"))
+		{
+			CodeNode type;
+			int prec = 6;
+			if (prec < min_prec) break;
+			n.kind = "Binary";
+			n.value = "instanceof";
+			this->mark(n);
+			++this->pos;
+			if (this->peek() && (this->peek()->kind == code_identifier || this->peek()->kind == code_keyword))
+			{
+				type.kind = "String";
+				type.value = "\"";
+				type.value += this->peek()->text;
+				type.value += "\"";
+				this->mark(type);
+				++this->pos;
+			}
+			else
+			{
+				this->error("expected type after instanceof");
+				type.kind = "Error";
+			}
+			n.kids.push_back(lhs);
+			n.kids.push_back(type);
+			lhs = n;
+			continue;
+		}
 		if (t->kind != code_operator && t->kind != code_punct) break;
 		prec = this->precedence_of(t->text);
 		if (prec < min_prec || prec == 0) break;
