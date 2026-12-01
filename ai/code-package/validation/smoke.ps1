@@ -1243,6 +1243,7 @@ if (Test-Path $diffGate) {
     $null = [System.Management.Automation.Language.Parser]::ParseInput((Get-Content $diffGate -Raw), [ref]$diffGateTokens, [ref]$diffGateErrors)
 }
 Check 'diff gate script exists' ((Test-Path $diffGate) -and ($null -ne $diffGateErrors) -and ($diffGateErrors.Count -eq 0)) $diffGate
+Check 'gate script exists' ((Test-Path (Join-Path $PSScriptRoot 'gate.ps1'))) 'gate.ps1 missing'
 $enumSrc = Join-Path $here 'samples\enum_decl.cpp'
 $r = Run @('parse', $enumSrc, $kdb)
 Check 'parse enum decl' ($r.Code -eq 0 -and $r.Out -match 'errors=0' -and $r.Out -match 'EnumDecl Color' -and $r.Out -match 'EnumDecl Mode') "$($r.Code) $($r.Out)"
