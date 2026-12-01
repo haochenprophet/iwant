@@ -135,7 +135,7 @@ ftp help
 | `src/ftp/ftp_client.cpp:290` | RETR |
 | `src/ftp/ftp_client.cpp:332` | STOR |
 | `src/ftp/ftp.cpp:51` | URL → session |
-| `src/ftp/ftp.cpp:423` | 六步 `deal_cmd` |
+| `src/ftp/ftp.cpp:428` | 六步 `deal_cmd` |
 
 ## 7. 文献
 

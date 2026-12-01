@@ -137,7 +137,7 @@ S/MIME/PGP、退信解析。AUTH 仅 PLAIN/LOGIN，不支持 CRAM-MD5/OAUTH/XOAU
 | `src/smtp/smtp_client.cpp:267` | 会话 |
 | `src/smtp/smtp_client.cpp:232` | DATA/点填充 |
 | `src/smtp/smtp.cpp:78` | URL → session |
-| `src/smtp/smtp.cpp:380` | 六步 `deal_cmd` |
+| `src/smtp/smtp.cpp:385` | 六步 `deal_cmd` |
 
 ## 9. 文献
 

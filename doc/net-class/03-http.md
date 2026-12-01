@@ -152,7 +152,7 @@ http help
 | `src/http/http_server.cpp:159` | 请求处理 |
 | `src/http/http_server.cpp:307` | accept 循环 |
 | `src/http/http.cpp:105` | CLI → client |
-| `src/http/http.cpp:469` | 六步 `deal_cmd` |
+| `src/http/http.cpp:474` | 六步 `deal_cmd` |
 
 ## 9. 文献
 
