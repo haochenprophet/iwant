@@ -66,6 +66,12 @@ Assert-Match 'cpp-goto' '(?m)^0\s*$' $r.Out
 Assert-Match 'cpp-goto-result' 'result=pass' $r.Out
 Assert-Exit 'cpp-goto-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\struct.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-struct-default' '(?m)^0\s*$' $r.Out
+Assert-Match 'cpp-struct-fields' '(?m)^7\s*$' $r.Out
+Assert-Match 'cpp-struct-result' 'result=pass' $r.Out
+Assert-Exit 'cpp-struct-exit' 0 $r.Code
+
 # 5-7: Python subset
 $r = Run-Cli @('run', (Join-Path $samples 'py\fib.py'), '--lang', 'py')
 Assert-Match 'py-fib' '(?m)^55\s*$' $r.Out

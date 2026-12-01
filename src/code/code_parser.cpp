@@ -967,6 +967,30 @@ CodeNode CcodeParser::parse_postfix(CodeNode base)
 			n = CodeNode();
 			continue;
 		}
+		{
+			const CodeToken *p = this->peek();
+			if (p && (p->kind == code_punct || p->kind == code_operator) &&
+				(0 == p->text.compare(".") || 0 == p->text.compare("->")))
+			{
+				CodeNode member;
+				++this->pos;
+				member.kind = "Member";
+				this->mark(member);
+				member.kids.push_back(base);
+				if (this->peek() && (this->peek()->kind == code_identifier || this->peek()->kind == code_keyword))
+				{
+					member.value = this->peek()->text;
+					++this->pos;
+				}
+				else
+				{
+					this->error("expected member name after . or ->");
+					member.kind = "Error";
+				}
+				base = member;
+				continue;
+			}
+		}
 		break;
 	}
 	return base;

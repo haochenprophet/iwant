@@ -202,6 +202,10 @@ namespace n_keyword {
 		{
 			rc = this->eval_index(n, out);
 		}
+		else if (n->kind == "Member")
+		{
+			rc = this->eval_member(n, out);
+		}
 		else if (n->kind == "ArraySize")
 		{
 			if (n->child_count() > 0) rc = this->eval(n->child(0), out);
@@ -484,6 +488,15 @@ namespace n_keyword {
 			lhs->result = v;
 			return 0;
 		}
+		if (lhs->kind == "Member")
+		{
+			n_keyword::Cvalue base;
+			if (lhs->child_count() < 1) return this->error("member target needs object");
+			if (0 != this->eval(lhs->child(0), base)) return 1;
+			if (base.kind != n_keyword::ValueKind::object) return this->error("member assign expects object");
+			base.fields[lhs->value] = v;
+			return this->assign(lhs->child(0), base);
+		}
 		if (lhs->kind == "Index")
 		{
 			n_keyword::Cvalue base, index;
@@ -500,6 +513,21 @@ namespace n_keyword {
 			return this->error("index assign expects array");
 		}
 		return this->error("unsupported assign target: " + lhs->kind);
+	}
+
+	int Ckeyword_exec::eval_member(Ckeyword_node *n, n_keyword::Cvalue &out)
+	{
+		n_keyword::Cvalue base;
+		std::map<std::string, n_keyword::Cvalue>::iterator it;
+
+		if (!n || n->child_count() < 1) return this->error("member access needs object");
+		if (0 != this->eval(n->child(0), base)) return 1;
+		if (base.kind != n_keyword::ValueKind::object)
+			return this->error("member access expects object: " + n->value);
+		it = base.fields.find(n->value);
+		if (it == base.fields.end()) return this->error("unknown field: " + n->value);
+		out = it->second;
+		return 0;
 	}
 
 	int Ckeyword_exec::eval_index(Ckeyword_node *n, n_keyword::Cvalue &out)

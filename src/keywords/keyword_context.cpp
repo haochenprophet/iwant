@@ -17,13 +17,17 @@ namespace n_keyword {
 		{
 			this->scope = new Cscope(parent->scope);
 			this->functions = parent->functions;
+			this->classes = parent->classes;
 			this->owns_functions = false;
+			this->owns_classes = false;
 		}
 		else
 		{
 			this->scope = new Cscope(nullptr);
 			this->functions = &this->owned_functions;
+			this->classes = &this->owned_classes;
 			this->owns_functions = true;
+			this->owns_classes = true;
 		}
 	}
 
@@ -97,6 +101,53 @@ namespace n_keyword {
 		f->body = body;
 		(*this->functions)[name] = f;
 		return 0;
+	}
+
+	int Ccontext::define_class(const std::string &name)
+	{
+		if (name.empty() || !this->classes) return 1;
+		(*this->classes)[name].clear();
+		return 0;
+	}
+
+	int Ccontext::add_class_field(const std::string &name, const std::string &field, const std::string &type)
+	{
+		Cclass_field f;
+		if (name.empty() || field.empty() || !this->classes) return 1;
+		f.name = field;
+		f.type = type;
+		(*this->classes)[name].push_back(f);
+		return 0;
+	}
+
+	bool Ccontext::has_class(const std::string &name)
+	{
+		if (!this->classes) return false;
+		return this->classes->find(name) != this->classes->end();
+	}
+
+	Cvalue Ccontext::make_object(const std::string &name)
+	{
+		Cvalue obj = Cvalue::make_object();
+		std::map<std::string, std::vector<Cclass_field> >::iterator it;
+		size_t i;
+		std::string type;
+
+		if (!this->classes) return obj;
+		it = this->classes->find(name);
+		if (it == this->classes->end()) return obj;
+		for (i = 0; i < it->second.size(); ++i)
+		{
+			type = it->second[i].type;
+			if (type == "int" || type == "long" || type == "short" || type == "char" ||
+				type == "unsigned" || type == "size_t") obj.fields[it->second[i].name] = Cvalue::make_int(0);
+			else if (type == "float" || type == "double" || type == "real") obj.fields[it->second[i].name] = Cvalue::make_real(0.0);
+			else if (type == "bool" || type == "boolean") obj.fields[it->second[i].name] = Cvalue::make_bool(false);
+			else if (type == "string" || type == "std::string") obj.fields[it->second[i].name] = Cvalue::make_string("");
+			else if (this->has_class(type)) obj.fields[it->second[i].name] = this->make_object(type);
+			else obj.fields[it->second[i].name] = Cvalue::make_none();
+		}
+		return obj;
 	}
 
 	int Ccontext::set_control(ControlFlow c)

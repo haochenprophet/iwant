@@ -280,7 +280,8 @@ namespace n_keyword {
 		}
 		else
 		{
-			value = default_value(type);
+			if (ctx->has_class(type)) value = ctx->make_object(type);
+			else value = default_value(type);
 		}
 		if (0 != ctx->declare(name, value)) return ctx->error("declare failed: " + name);
 		kw->result = value;
@@ -329,8 +330,20 @@ namespace n_keyword {
 	{
 		std::vector<std::string> w = split_words(ctx->node_value());
 		std::string name;
+		int i;
+		int count;
 
 		if (!w.empty()) name = w[w.size() - 1];
+		if (!name.empty()) ctx->define_class(name);
+		count = ctx->node_child_count();
+		for (i = 0; i < count; ++i)
+		{
+			if (0 != strcmp(ctx->node_child_kind(i), "VarDecl")) continue;
+			std::vector<std::string> fw = split_words(ctx->node_child_value(i));
+			if (fw.size() < 2) continue;
+			ctx->add_class_field(name, strip_name_markers(fw[fw.size() - 1]),
+				type_text(fw, fw.size() - 1));
+		}
 		kw->result = Cvalue::make_string("class " + name);
 		ctx->result = kw->result;
 		return 0;

@@ -25,6 +25,12 @@ namespace n_keyword {
 	//call eval/exec recursively. Every keyword stores its own result; Ccontext stores
 	//the running result, return value, scope chain, output and budget.
 	//AST hooks are pure virtual so src/keywords does not depend on a separate interpreter package.
+	struct Cclass_field
+	{
+		std::string name;
+		std::string type;
+	};
+
 	class Ccontext
 	{
 	public:
@@ -43,9 +49,12 @@ namespace n_keyword {
 		int gaps;
 		void *current;//current AST node
 		std::map<std::string, Cfunction*> *functions;
+		std::map<std::string, std::vector<Cclass_field> > *classes;
 	private:
 		std::map<std::string, Cfunction*> owned_functions;
+		std::map<std::string, std::vector<Cclass_field> > owned_classes;
 		bool owns_functions;
+		bool owns_classes;
 	public:
 		Ccontext(Ccontext *parent = nullptr);
 		virtual ~Ccontext();
@@ -76,6 +85,12 @@ namespace n_keyword {
 
 		//functions (global table; closures are a documented gap)
 		int define_function(const std::string &name, const std::vector<std::string> &params, void *body);
+
+		//classes/structs (field metadata; methods and inheritance are gaps)
+		int define_class(const std::string &name);
+		int add_class_field(const std::string &name, const std::string &field, const std::string &type);
+		bool has_class(const std::string &name);
+		Cvalue make_object(const std::string &name);
 
 		//flow control
 		int set_control(ControlFlow c);
