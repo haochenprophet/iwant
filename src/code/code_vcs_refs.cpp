@@ -1044,6 +1044,8 @@ int Ccode_vcs_refs::delete_ref(const std::string &ref_name, bool &found)
 		code_vcs_error("invalid ref name: " + ref_name);
 		return 1;
 	}
+	//no repository wired: never touch a path relative to the process cwd, both stores are empty
+	if (this->repo_dir.empty()) return 0;
 	packed_path = code_vcs_join(this->repo_dir, "packed-refs");
 	if (code_vcs_file_exists(packed_path))
 	{
@@ -1071,7 +1073,7 @@ int Ccode_vcs_refs::delete_ref(const std::string &ref_name, bool &found)
 	{
 		if (remove(path.c_str()) != 0)
 		{
-			code_vcs_error("can not remove ref file: " + ref_name);
+			code_vcs_error("can not remove ref: " + path);
 			return 1;
 		}
 		found = true;
