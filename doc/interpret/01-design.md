@@ -1,6 +1,6 @@
 # interpret 包设计：用关键字对象解释代码树
 
-> 版本：2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行，105/105 冒烟通过；code 包 635/635 回归通过。
+> 版本：2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行，109/109 冒烟通过；code 包 635/635 回归通过。
 > 目标：让 `src/keywords` 的 261 个词条类不再是空壳，而是**解释器可调用的执行节点**；扫描器把源码变成代码树，解释器递归传递作用域/上下文，每个关键字/函数保存自己的结果。**主要功能全部位于 `src/keywords`**（不再有独立 `src/interpret` 包）。
 
 ---
@@ -71,7 +71,7 @@ source
 | 语言 | 支持 | 边界 |
 | --- | --- | --- |
 | C（C-like） | 变量、算术/比较/逻辑、if/while/for、函数、数组、`print` | 与 C++ 共用 C-like 子集；无预处理器/指针解引用 |
-| C++（C-like） | 变量声明/初始化、算术/比较/逻辑/位运算、赋值、if/else、while、for、do-while、switch/case/default、break/continue、return、try/catch/finally/throw、goto/label、函数定义/递归调用、数组声明/下标读写、struct/class 字段声明与 `.` 字段读写、对象方法定义/调用、单继承/多继承字段与方法继承、`new`/`delete` 值语义、块作用域、enum、内建 `print/len/str/int/float/bool/type/abs/min/max/range/assert/sizeof` | 无预处理器、模板、虚函数、完整指针所有权/引用语义、指针解引用 |
+| C++（C-like） | 变量声明/初始化、算术/比较/逻辑/位运算、赋值、if/else、while、for、do-while、switch/case/default、break/continue、return、try/catch/finally/throw、goto/label、函数定义/递归调用、数组声明/下标读写、struct/class 字段声明与 `.` 字段读写、对象方法定义/调用、单继承/多继承字段与方法继承、virtual 方法覆盖、`new`/`delete` 值语义、块作用域、enum、内建 `print/len/str/int/float/bool/type/abs/min/max/range/assert/sizeof` | 无预处理器、模板、纯虚/多态指针、完整指针所有权/引用语义、指针解引用 |
 | Java（C-like） | 用 `java.kdb` 词表跑语句/表达式子集 | 无 class/对象/注解/泛型 |
 | PHP（C-like） | `$` 变量、`echo`、`function`、算术/赋值/循环 | 无 class/foreach/替代语法 |
 | Python（缩进） | 赋值、if/elif/else、while、for-in、break/continue、def/return、pass、class/`__init__`/self 方法、try/except/else/finally/raise/assert、with/as、算术/比较/逻辑（and/or/not/in/is）、函数递归、内建同上 | 无 lambda/import/yield、无列表/字典字面量、无切片 |
@@ -83,9 +83,9 @@ source
 # 编译（0 warning）
 powershell -File ai/interpret/validation/build.ps1
 
-# 105 项行为断言
+# 109 项行为断言
 powershell -File ai/interpret/validation/smoke.ps1
-# smoke: pass=105 fail=0
+# smoke: pass=109 fail=0
 
 # code 包回归（Python 钩子与 try/throw parser 改动均已回归）
 powershell -File ai/code-package/validation/build.ps1

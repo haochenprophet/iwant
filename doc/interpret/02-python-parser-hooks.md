@@ -30,7 +30,7 @@
 powershell -File ai/code-package/validation/build.ps1   # ok
 powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=635 fail=0
 powershell -File ai/interpret/validation/build.ps1      # ok
-powershell -File ai/interpret/validation/smoke.ps1      # smoke: pass=105 fail=0
+powershell -File ai/interpret/validation/smoke.ps1      # smoke: pass=109 fail=0
 ```
 
 ## 3. 边界

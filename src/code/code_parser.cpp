@@ -157,6 +157,11 @@ CodeNode CcodeParser::parse_declaration()
 	const CodeToken *next;
 
 	this->mark(n);
+	while (this->peek() && (this->peek()->kind == code_keyword || this->peek()->kind == code_identifier) &&
+		(0 == this->peek()->text.compare("virtual") || 0 == this->peek()->text.compare("static") ||
+		 0 == this->peek()->text.compare("inline") || 0 == this->peek()->text.compare("explicit") ||
+		 0 == this->peek()->text.compare("friend") || 0 == this->peek()->text.compare("extern")))
+		++this->pos;
 	if (0 == this->parse_decl_type(type)) { this->error("expected type"); n.kind = "Error"; return n; }
 	name = this->peek();
 	if (!name || name->kind != code_identifier)
@@ -561,6 +566,13 @@ CodeNode CcodeParser::parse_statement()
 		this->pos++;
 		if (this->expect_punct(";", "expected ';' after break/continue") < 0) n.kind = "Error";
 		return n;
+	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) &&
+		(0 == t->text.compare("virtual") || 0 == t->text.compare("static") ||
+		 0 == t->text.compare("inline") || 0 == t->text.compare("explicit") ||
+		 0 == t->text.compare("extern")))
+	{
+		return this->parse_declaration();
 	}
 	if ((t->kind == code_keyword || t->kind == code_identifier) && this->is_decl_start())
 	{

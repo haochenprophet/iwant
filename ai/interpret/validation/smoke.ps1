@@ -94,6 +94,12 @@ Assert-Match 'cpp-multi-inherit' '(?m)^6\s*$' $r.Out
 Assert-Match 'cpp-multi-inherit-result' 'result=pass' $r.Out
 Assert-Exit 'cpp-multi-inherit-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\virtual.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-virtual-base' '(?m)^1\s*$' $r.Out
+Assert-Match 'cpp-virtual-override' '(?m)^2\s*$' $r.Out
+Assert-Match 'cpp-virtual-result' 'result=pass' $r.Out
+Assert-Exit 'cpp-virtual-exit' 0 $r.Code
+
 # 5-7: Python subset
 $r = Run-Cli @('run', (Join-Path $samples 'py\fib.py'), '--lang', 'py')
 Assert-Match 'py-fib' '(?m)^55\s*$' $r.Out
