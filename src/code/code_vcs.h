@@ -11,6 +11,7 @@
 #include "code_vcs_rev.h"
 #include "code_vcs_object.h"
 #include "code_vcs_branch.h"
+#include "code_vcs_history.h"
 #include "code_vcs_merge.h"
 #include "code_vcs_remote.h"
 #include "code_vcs_gc.h"
@@ -333,6 +334,17 @@ namespace n_code_vcs {
 	//the two static delete helpers moved verbatim with the member accesses rewritten to the
 	//Ccode_vcs argument; this class keeps cmd_branch/cmd_tag/cmd_pack_refs as one line
 	//delegates, so every output line, stderr line and exit code stays unchanged.
+	//P140: the reflog/reset command entry points moved into Ccode_vcs_history: reflog
+	//[show] [--limit N] (HEAD reflog primary, current branch reflog fallback/supplement
+	//deduplicated by the old/new/ident/subject key, newest N --limit lines, the frozen
+	//"vcs_reflog_line ..." / "vcs_reflog=ok entries=N" lines) and reset
+	//[--soft|--mixed|--hard] [<rev>] (update_ref_atomic last with the "reset: moving to
+	//<rev>" reflog message, --mixed Ccode_vcs_tree::save_index, --hard
+	//Ccode_vcs_tree::materialize_files plus old tracked file deletion, refused while
+	//MERGE_HEAD/CHERRY_PICK_HEAD/REBASE_HEAD exists). The two command bodies and their
+	//file-local reflog entry key helper moved verbatim with the member accesses rewritten
+	//to the Ccode_vcs argument; this class keeps cmd_reflog/cmd_reset as one line
+	//delegates, so every output line, stderr line and exit code stays unchanged.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
@@ -362,6 +374,7 @@ namespace n_code_vcs {
 		Ccode_vcs_rev rev;//revision resolution + history command entry worker (P137)
 		Ccode_vcs_object object;//object read/write command entry worker (P138)
 		Ccode_vcs_branch branch;//branch/tag/pack-refs command entry worker (P139)
+		Ccode_vcs_history history;//reflog/reset command entry worker (P140)
 		Ccode_vcs_merge merge;//three-way merge engine and merge state worker (P116)
 		Ccode_vcs_remote remote;//local path remote protocol worker (P118)
 		Ccode_vcs_gc gc;//reachability walk + loose object prune worker (P119)
@@ -400,8 +413,8 @@ namespace n_code_vcs {
 		int cmd_fetch(std::vector<std::string> &args);
 		int cmd_push(std::vector<std::string> &args);
 		int cmd_clone(std::vector<std::string> &args);
-		int cmd_reflog(std::vector<std::string> &args);
-		int cmd_reset(std::vector<std::string> &args);
+		int cmd_reflog(std::vector<std::string> &args);//reflog [show] [--limit N] (thin: Ccode_vcs_history)
+		int cmd_reset(std::vector<std::string> &args);//reset [--soft|--mixed|--hard] [<rev>] (thin: Ccode_vcs_history)
 		int cmd_gc(std::vector<std::string> &args);
 		int cmd_pack(std::vector<std::string> &args);
 		int cmd_unpack(std::vector<std::string> &args);
