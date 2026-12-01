@@ -208,6 +208,14 @@ namespace n_keyword {
 		return Cvalue::make_int(0);
 	}
 
+	static std::string bare_type(const std::string &type)
+	{
+		std::string t = type;
+		while (!t.empty() && (t[t.size() - 1] == '*' || t[t.size() - 1] == '&' || t[t.size() - 1] == ' '))
+			t.erase(t.size() - 1);
+		return t;
+	}
+
 	static Cvalue convert_value(const Cvalue &v, const std::string &type)
 	{
 		if (type.find("bool") != std::string::npos) return Cvalue::make_bool(v.as_bool());
@@ -276,7 +284,7 @@ namespace n_keyword {
 		else if (kid_count > 0)
 		{
 			if (0 != eval_child(ctx, 0, value)) return 1;
-			value = convert_value(value, type);
+			if (!ctx->has_class(bare_type(type))) value = convert_value(value, type);
 		}
 		else
 		{

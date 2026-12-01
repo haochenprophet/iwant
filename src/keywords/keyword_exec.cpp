@@ -206,6 +206,15 @@ namespace n_keyword {
 		{
 			rc = this->eval_member(n, out);
 		}
+		else if (n->kind == "New")
+		{
+			if (n->keyword)
+			{
+				rc = n->keyword->execute(this);
+				out = this->result;
+			}
+			else rc = this->error("new keyword is not bound");
+		}
 		else if (n->kind == "ArraySize")
 		{
 			if (n->child_count() > 0) rc = this->eval(n->child(0), out);
@@ -275,7 +284,7 @@ namespace n_keyword {
 		else if (n->kind == "If" || n->kind == "While" || n->kind == "For" || n->kind == "ForIn" ||
 			n->kind == "DoWhile" || n->kind == "Switch" || n->kind == "Try" ||
 			n->kind == "Return" || n->kind == "Throw" || n->kind == "Assert" ||
-			n->kind == "With" || n->kind == "Goto" ||
+			n->kind == "With" || n->kind == "Goto" || n->kind == "Delete" ||
 			n->kind == "Break" || n->kind == "Continue" || n->kind == "Pass")
 		{
 			if (n->keyword) rc = n->keyword->execute(this);

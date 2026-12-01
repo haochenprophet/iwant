@@ -117,6 +117,8 @@ namespace n_keyword {
 		if (k == "Assert") return "assert";
 		if (k == "With") return "with";
 		if (k == "Goto") return "goto";
+		if (k == "New") return "new";
+		if (k == "Delete") return "delete";
 		if (k == "ClassDecl") return "class";
 		if (k == "EnumDecl") return "enum";
 		if (k == "TypedefDecl") return "typedef";

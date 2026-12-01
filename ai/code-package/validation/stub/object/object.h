@@ -76,6 +76,9 @@ namespace n_object {
 		Object();
 		virtual ~Object();
 		virtual int my_init(void *p=nullptr);
+		int execute() { return 0; }//base overload used by Ckeyword::using Object::execute
+		int copy(Object *o) { (void)o; return 0; }//base overloads used by file workers
+		int different(Object *o) { (void)o; return 0; }
 		virtual int set_action_parameter(int argc, char* argv[]);
 		virtual int do_action(void *a=nullptr);
 		virtual int deal_cmd(int argc, char *argv[]);

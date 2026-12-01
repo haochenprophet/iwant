@@ -441,6 +441,19 @@ CodeNode CcodeParser::parse_statement()
 		this->accept_punct(";");
 		return n;
 	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("delete"))
+	{
+		n.kind = "Delete";
+		this->mark(n);
+		++this->pos;
+		if (this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare("["))
+		{
+			if (this->accept_punct("[")) this->accept_punct("]");
+		}
+		if (!this->accept_punct(";")) n.kids.push_back(this->parse_expression(0));
+		this->accept_punct(";");
+		return n;
+	}
 	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("function"))
 	{
 		//PHP function: name($a, $b) { ... } -> FunctionDecl/def so Cdef can register it.
@@ -1084,6 +1097,30 @@ CodeNode CcodeParser::parse_primary()
 		n.value = "$";
 		n.value += id->text;
 		++this->pos;
+		return n;
+	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("new"))
+	{
+		n.kind = "New";
+		this->mark(n);
+		++this->pos;
+		if (this->peek() && (this->peek()->kind == code_identifier || this->peek()->kind == code_keyword))
+		{
+			n.value = this->peek()->text;
+			++this->pos;
+		}
+		if (this->accept_punct("("))
+		{
+			if (!this->accept_punct(")"))
+			{
+				for (;;)
+				{
+					n.kids.push_back(this->parse_expression(0));
+					if (!this->accept_punct(",")) break;
+				}
+				if (this->expect_punct(")", "expected ')' after new arguments") < 0) n.kind = "Error";
+			}
+		}
 		return n;
 	}
 	if (t->kind == code_operator && 0 == t->text.compare("not"))
