@@ -9,6 +9,7 @@
 #include "code_vcs_tree.h"
 #include "code_vcs_commit.h"
 #include "code_vcs_rev.h"
+#include "code_vcs_object.h"
 #include "code_vcs_merge.h"
 #include "code_vcs_remote.h"
 #include "code_vcs_gc.h"
@@ -311,6 +312,15 @@ namespace n_code_vcs {
 	//through it to the P115 Ccode_vcs_commit worker, which keeps the only first-parent
 	//walk and --max-count parse. The command object keeps three thin delegates, so every
 	//frozen output line and exit code is unchanged.
+	//P138: the object read/write command entry points moved into Ccode_vcs_object:
+	//hash-object [-w] <file> (whole-file blob build/hash and the optional raw object store),
+	//cat-file -t|-p <sha> (full 64 hex name or Ccode_vcs_refs::resolve_rev revision, raw
+	//object read through Ccode_vcs_odb::read_object with its loose-first/pack fallback, type
+	//print or binary payload stream with the frozen stderr line) and write-tree (the
+	//Ccode_vcs_tree::write_index_tree tree object build with nested directories). The three
+	//command bodies moved verbatim with the member accesses rewritten to the Ccode_vcs
+	//argument; this class keeps cmd_hash_object/cmd_cat_file/cmd_write_tree as one line
+	//delegates, so every output byte, stderr line and exit code stays unchanged.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
@@ -338,6 +348,7 @@ namespace n_code_vcs {
 		Ccode_vcs_tree tree;//tree object + index/work tree materialization worker (P115)
 		Ccode_vcs_commit commit;//commit identity/payload/parent chain worker (P115)
 		Ccode_vcs_rev rev;//revision resolution + history command entry worker (P137)
+		Ccode_vcs_object object;//object read/write command entry worker (P138)
 		Ccode_vcs_merge merge;//three-way merge engine and merge state worker (P116)
 		Ccode_vcs_remote remote;//local path remote protocol worker (P118)
 		Ccode_vcs_gc gc;//reachability walk + loose object prune worker (P119)
@@ -354,11 +365,11 @@ namespace n_code_vcs {
 		size_t my_size() { return sizeof(Ccode_vcs); }
 	public://sub commands
 		int cmd_init(std::vector<std::string> &args);//init [--bare] [dir] (thin: Ccode_vcs_repo::cmd_init)
-		int cmd_hash_object(std::vector<std::string> &args);
-		int cmd_cat_file(std::vector<std::string> &args);
+		int cmd_hash_object(std::vector<std::string> &args);//hash-object [-w] <file> (thin: Ccode_vcs_object)
+		int cmd_cat_file(std::vector<std::string> &args);//cat-file -t|-p <sha> (thin: Ccode_vcs_object)
 		int cmd_rev_parse(std::vector<std::string> &args);//rev-parse <rev> (thin: Ccode_vcs_rev)
 		int cmd_status(std::vector<std::string> &args);
-		int cmd_write_tree(std::vector<std::string> &args);
+		int cmd_write_tree(std::vector<std::string> &args);//write-tree (thin: Ccode_vcs_object)
 		int cmd_add(std::vector<std::string> &args);
 		int cmd_commit(std::vector<std::string> &args);
 		int cmd_log(std::vector<std::string> &args);//log (thin: Ccode_vcs_rev -> Ccode_vcs_commit)

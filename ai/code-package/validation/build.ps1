@@ -56,6 +56,7 @@ $sources = @(
     (Join-Path $root 'src\code\code_vcs_gitpack.cpp'),
     (Join-Path $root 'src\code\code_vcs_repo.cpp'),
     (Join-Path $root 'src\code\code_vcs_rev.cpp'),
+    (Join-Path $root 'src\code\code_vcs_object.cpp'),
     (Join-Path $root 'src\code\code_vcs.cpp')
 )
 

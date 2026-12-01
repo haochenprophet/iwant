@@ -4,18 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if WINDOWS_OS
-#include <windows.h>
-#include <fcntl.h>
-#include <io.h>
-#else
-#include <dirent.h>
-#include <errno.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
-#endif
-
 int Ccode_vcs::my_init(void *p)
 {
 	(void)p;
@@ -242,146 +230,17 @@ int Ccode_vcs::cmd_init(std::vector<std::string> &args)
 	return this->repo.cmd_init(args, *this);
 }
 
+//P138: the three object read/write commands moved into Ccode_vcs_object (object command
+//entry worker); the command object keeps one line delegates, so every output line, stderr
+//line and exit code stays byte identical
 int Ccode_vcs::cmd_hash_object(std::vector<std::string> &args)
 {
-	int write_object = 0;
-	std::string file;
-	std::vector<unsigned char> payload;
-	std::vector<unsigned char> blob;
-	std::string sha;
-	size_t i;
-	int ret;
-
-	for (i = 1; i < args.size(); ++i)
-	{
-		const std::string &a = args[i];
-		if (a == "-w" || a == "--write") write_object = 1;
-		else if (!a.empty() && a[0] == '-')
-		{
-			code_vcs_error("unknown option: " + a);
-			return 1;
-		}
-		else if (file.empty()) file = a;
-		else
-		{
-			code_vcs_error("usage: hash-object [-w] <file>");
-			return 1;
-		}
-	}
-	if (file.empty())
-	{
-		code_vcs_error("usage: hash-object [-w] <file>");
-		return 1;
-	}
-	ret = this->odb.read_file(file, payload, CODE_VCS_MAX_FILE);
-	if (ret == 1)
-	{
-		code_vcs_error("file too large (max 64 MiB): " + file);
-		return 1;
-	}
-	if (ret != 0)
-	{
-		code_vcs_error("can not read file: " + file);
-		return 1;
-	}
-	if (this->odb.build_blob(payload, blob) != 0 || this->odb.hash_blob(blob, sha) != 0) return 1;
-	if (write_object)
-	{
-		if (!this->find_repo())
-		{
-			code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
-			return 1;
-		}
-		if (this->odb.store_object(sha, blob) != 0) return 1;
-		printf("vcs_hash=ok sha256=%s stored=1\n", sha.c_str());
-	}
-	else
-	{
-		printf("vcs_hash=ok sha256=%s stored=0\n", sha.c_str());
-	}
-	return 0;
+	return this->object.cmd_hash_object(args, *this);
 }
 
 int Ccode_vcs::cmd_cat_file(std::vector<std::string> &args)
 {
-	const char *mode = nullptr;
-	std::string rev;
-	std::string sha;
-	std::vector<unsigned char> blob;
-	std::string type;
-	unsigned long long payload_size = 0;
-	size_t offset = 0;
-	size_t i;
-
-	for (i = 1; i < args.size(); ++i)
-	{
-		if (args[i] == "-t") mode = "t";
-		else if (args[i] == "-p") mode = "p";
-		else if (!args[i].empty() && args[i][0] == '-')
-		{
-			code_vcs_error("unknown option: " + args[i]);
-			return 1;
-		}
-		else if (rev.empty()) rev = args[i];
-		else
-		{
-			code_vcs_error("usage: cat-file -t|-p <sha>");
-			return 1;
-		}
-	}
-	if (!mode || rev.empty())
-	{
-		code_vcs_error("usage: cat-file -t|-p <sha>");
-		return 1;
-	}
-	if (!this->find_repo())
-	{
-		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
-		return 1;
-	}
-	if (code_vcs_is_sha(rev))
-	{
-		sha = code_vcs_lower(rev);
-	}
-	else if (this->refs.resolve_rev(rev, sha) != 0)
-	{
-		code_vcs_error("unknown revision: " + rev);
-		return 1;
-	}
-	if (this->odb.read_object(sha, blob) != 0) return 1;
-	if (code_vcs_parse_header(blob, type, payload_size, offset) != 0)
-	{
-		code_vcs_error("corrupt object: " + sha);
-		return 1;
-	}
-	if (0 == strcmp(mode, "t"))
-	{
-		printf("vcs_type=%s\n", type.c_str());
-		return 0;
-	}
-#if WINDOWS_OS
-	//payload is raw bytes: switch stdout to binary so '\n' is not translated to CRLF
-	if (_setmode(_fileno(stdout), _O_BINARY) == -1)
-	{
-		code_vcs_error("can not set stdout to binary mode");
-		return 1;
-	}
-#endif
-	if (payload_size > 0)
-	{
-		if (fwrite(&blob[offset], 1, (size_t)payload_size, stdout) != (size_t)payload_size)
-		{
-			code_vcs_error("can not write object payload to stdout");
-			return 1;
-		}
-	}
-	if (fflush(stdout) != 0)
-	{
-		code_vcs_error("can not flush stdout");
-		return 1;
-	}
-	fprintf(stderr, "vcs_cat=ok type=%s size=%llu\n", type.c_str(), payload_size);
-	return 0;
+	return this->object.cmd_cat_file(args, *this);
 }
 
 //P137: the rev-parse command moved into Ccode_vcs_rev; the revision grammar itself stays
@@ -453,22 +312,7 @@ int Ccode_vcs::cmd_add(std::vector<std::string> &args)
 
 int Ccode_vcs::cmd_write_tree(std::vector<std::string> &args)
 {
-	std::string oid;
-	size_t files = 0;
-
-	if (args.size() != 1)
-	{
-		code_vcs_error("usage: write-tree");		return 1;
-	}
-	if (!this->find_repo())
-	{
-		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
-		return 1;
-	}
-	if (this->tree.write_index_tree(oid, files) != 0) return 1;
-	printf("vcs_write_tree=ok tree=%s entries=%llu\n", oid.c_str(),
-		(unsigned long long)files);
-	return 0;
+	return this->object.cmd_write_tree(args, *this);
 }
 
 //P120: the merge stage bitmask reader moved into Ccode_vcs_status; keep its entry point here
