@@ -301,6 +301,7 @@ namespace n_keyword {
 	{
 		std::vector<std::string> w = split_words(ctx->node_value());
 		std::vector<std::string> params;
+		std::vector<void*> defaults;//Round 082: default AST per parameter
 		std::string name;
 		void *body = nullptr;
 		int i;
@@ -314,7 +315,12 @@ namespace n_keyword {
 			if (0 == strcmp(ctx->node_child_kind(i), "Param"))
 			{
 				std::vector<std::string> p = split_words(ctx->node_child_value(i));
-				if (!p.empty()) params.push_back(strip_name_markers(p[p.size() - 1]));
+				void *param = ctx->node_child(i);
+				if (!p.empty())
+				{
+					params.push_back(strip_name_markers(p[p.size() - 1]));
+					defaults.push_back((ctx->node_child_count(param) > 0) ? ctx->node_child(param, 0) : nullptr);
+				}
 			}
 			else
 			{
@@ -328,39 +334,39 @@ namespace n_keyword {
 			kw->result = Cvalue::make_string("prototype " + name);
 			return 0;
 		}
-		if (0 != ctx->define_function(name, params, body)) return ctx->error("define failed: " + name);
+		if (0 != ctx->define_function(name, params, defaults, body)) return ctx->error("define failed: " + name);
 		kw->result = Cvalue::make_string("function " + name);
 		ctx->result = kw->result;
 		return 0;
 	}
 
-	static int exec_class_decl(n_keyword::Ccontext *ctx, Ckeyword *kw)
+	static void register_class_members(n_keyword::Ccontext *ctx, const std::string &name, void *node)
 	{
-		std::vector<std::string> w = split_words(ctx->node_value());
-		std::string name;
+		int count = ctx->node_child_count(node);
 		int i;
-		int count;
 
-		if (!w.empty()) name = w[w.size() - 1];
-		if (!name.empty()) ctx->define_class(name);
-		count = ctx->node_child_count();
 		for (i = 0; i < count; ++i)
 		{
-			if (0 == strcmp(ctx->node_child_kind(i), "Base"))
+			const char *kind = ctx->node_child_kind(node, i);
+			if (0 == strcmp(kind, "Block"))
 			{
-				ctx->inherit_class(name, ctx->node_child_value(i));
+				register_class_members(ctx, name, ctx->node_child(node, i));
 			}
-			else if (0 == strcmp(ctx->node_child_kind(i), "VarDecl"))
+			else if (0 == strcmp(kind, "Base"))
 			{
-				std::vector<std::string> fw = split_words(ctx->node_child_value(i));
+				ctx->inherit_class(name, ctx->node_child_value(node, i));
+			}
+			else if (0 == strcmp(kind, "VarDecl"))
+			{
+				std::vector<std::string> fw = split_words(ctx->node_child_value(node, i));
 				if (fw.size() < 2) continue;
 				ctx->add_class_field(name, strip_name_markers(fw[fw.size() - 1]),
 					type_text(fw, fw.size() - 1));
 			}
-			else if (0 == strcmp(ctx->node_child_kind(i), "FunctionDecl"))
+			else if (0 == strcmp(kind, "FunctionDecl"))
 			{
-				void *method_node = ctx->node_child(i);
-				std::vector<std::string> mw = split_words(ctx->node_child_value(i));
+				void *method_node = ctx->node_child(node, i);
+				std::vector<std::string> mw = split_words(ctx->node_child_value(node, i));
 				std::vector<std::string> params;
 				int j;
 				void *body = nullptr;
@@ -378,6 +384,16 @@ namespace n_keyword {
 				if (body) ctx->add_class_method(name, mw[mw.size() - 1], params, body);
 			}
 		}
+	}
+
+	static int exec_class_decl(n_keyword::Ccontext *ctx, Ckeyword *kw)
+	{
+		std::vector<std::string> w = split_words(ctx->node_value());
+		std::string name;
+
+		if (!w.empty()) name = w[w.size() - 1];
+		if (!name.empty()) ctx->define_class(name);
+		if (!name.empty()) register_class_members(ctx, name, ctx->current);
 		kw->result = Cvalue::make_string("class " + name);
 		ctx->result = kw->result;
 		return 0;
@@ -652,7 +668,11 @@ namespace n_keyword {
 		Cvalue v;
 		int rc = 0;
 
-		if (ctx->node_child_count() > 0) rc = eval_child(ctx, 0, v);
+		if (ctx->node_child_count() > 0)
+		{
+			rc = eval_child(ctx, 0, v);
+			if (0 != rc) return rc;//Round 074: do not mask an evaluation error as a normal return
+		}
 		else v = Cvalue::make_none();
 		ctx->return_value = v;
 		ctx->set_control(ControlFlow::return_);

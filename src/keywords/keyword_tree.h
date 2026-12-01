@@ -19,10 +19,12 @@ namespace n_keyword {
 		int nodes;
 		int keywords;
 		int errors;
+		std::string language;//Round 073: carried from the knowledge file for the executor
 	public:
 		Ckeyword_tree();
 		~Ckeyword_tree();
 		int build(CodeNode &src);
+		int build(CodeNode &src, const char *language);//Round 073: build and record language
 		Ckeyword_node *build_node(CodeNode &src);
 		std::string keyword_word(CodeNode &src);
 		n_keyword::Ckeyword *make_keyword(const char *word);

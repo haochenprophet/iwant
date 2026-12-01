@@ -9,6 +9,8 @@
 
 namespace n_keyword {
 
+	class Ckeyword_tree;
+
 	//Ckeyword_exec: concrete execution context. It implements the AST hooks that
 	//keywords use (child access, eval, exec) and the expression evaluator.
 	class Ckeyword_exec : public n_keyword::Ccontext
@@ -34,6 +36,7 @@ namespace n_keyword {
 
 		int eval(void *node, n_keyword::Cvalue &out);
 		int exec(void *node);
+		int exec_tree(Ckeyword_tree &tree);//Round 073: run a built tree, inheriting its language
 		int call_function(const std::string &name, std::vector<n_keyword::Cvalue> &args,
 			n_keyword::Cvalue &out);
 		int call_method(n_keyword::Cvalue &object, const std::string &name,

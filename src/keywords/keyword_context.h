@@ -95,6 +95,8 @@ namespace n_keyword {
 
 		//functions (global table; closures are a documented gap)
 		int define_function(const std::string &name, const std::vector<std::string> &params, void *body);
+		int define_function(const std::string &name, const std::vector<std::string> &params,
+			const std::vector<void*> &defaults, void *body);//Round 082: parameter defaults
 
 		//classes/structs (field metadata; methods and inheritance are gaps)
 		int define_class(const std::string &name);

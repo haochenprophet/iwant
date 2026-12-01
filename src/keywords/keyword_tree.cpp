@@ -57,6 +57,12 @@ namespace n_keyword {
 		return 0;
 	}
 
+	int Ckeyword_tree::build(CodeNode &src, const char *language)
+	{
+		if (language) this->language = language;
+		return this->build(src);
+	}
+
 	int Ckeyword_tree::build(CodeNode &src)
 	{
 		if (this->root)

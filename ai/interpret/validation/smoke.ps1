@@ -118,6 +118,11 @@ Assert-Match 'py-with-body' '(?m)^ok\s*$' $r.Out
 Assert-Match 'py-with-result' 'result=pass' $r.Out
 Assert-Exit 'py-with-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'py\class.py'), '--lang', 'py')
+Assert-Match 'py-class-state' '(?ms)^3\s+5\s+5\s*$' $r.Out
+Assert-Match 'py-class-result' 'result=pass' $r.Out
+Assert-Exit 'py-class-exit' 0 $r.Code
+
 # 7b-7c: C and Java profiles (C-like parser, per-language kdb)
 $r = Run-Cli @('run', (Join-Path $samples 'c\hello.c'), '--lang', 'c')
 Assert-Match 'c-hello' '(?m)^7\s*$' $r.Out

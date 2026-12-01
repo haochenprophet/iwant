@@ -18,7 +18,11 @@ int Creturn::execute(n_keyword::Ccontext *ctx)
 	int rc = 0;
 
 	if (!ctx) return -1;
-	if (ctx->node_child_count() > 0) rc = keyword_eval_child(ctx, 0, v);
+	if (ctx->node_child_count() > 0)
+	{
+		rc = keyword_eval_child(ctx, 0, v);
+		if (0 != rc) return rc;//Round 074: do not mask an evaluation error as a normal return
+	}
 	else v = Cvalue::make_none();
 	ctx->return_value = v;
 	ctx->set_control(ControlFlow::return_);

@@ -15,6 +15,7 @@ namespace n_keyword {
 	public:
 		std::string name;
 		std::vector<std::string> params;
+		std::vector<void*> defaults;//Round 082: default-value AST per parameter (nullptr if none)
 		void *body;
 		Cvalue result;//last return value, independent per function
 		int call_count;

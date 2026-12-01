@@ -1,4 +1,5 @@
 #include "keyword_exec.h"
+#include "keyword_tree.h"
 
 #include "code/code_lexer.h"
 #include "keyword.h"
@@ -242,6 +243,12 @@ namespace n_keyword {
 		this->result = out;
 		this->current = save;
 		return rc;
+	}
+
+	int Ckeyword_exec::exec_tree(Ckeyword_tree &tree)
+	{
+		if (!tree.language.empty()) this->language = tree.language;
+		return this->exec(tree.root);
 	}
 
 	int Ckeyword_exec::exec(void *p)
@@ -607,13 +614,16 @@ namespace n_keyword {
 		Ckeyword_exec *child;
 		std::map<std::string, n_keyword::Cvalue>::iterator it;
 		size_t i;
+		size_t offset = 0;
+		bool python_method = (this->language == "py" || this->language == "python");
 
 		if (object.kind != n_keyword::ValueKind::object) return this->error("method call expects object");
 		it = object.fields.find("__class");
 		if (it == object.fields.end()) return this->error("object has no class");
 		cls = it->second.as_string();
 		if (!this->find_class_method(cls, name, method)) return this->error("undefined method: " + cls + "." + name);
-		if (args.size() != method.params.size()) return this->error("method argument count mismatch: " + name);
+		if (python_method && !method.params.empty() && method.params[0] == "self") offset = 1;
+		if (args.size() + offset != method.params.size()) return this->error("method argument count mismatch: " + name);
 		if (this->depth >= this->max_depth) return this->error("call depth exceeded");
 		child = new Ckeyword_exec(this);
 		child->language = this->language;
@@ -622,7 +632,8 @@ namespace n_keyword {
 			if (it->first == "__class") continue;
 			child->declare(it->first, it->second);
 		}
-		for (i = 0; i < method.params.size(); ++i) child->declare(method.params[i], args[i]);
+		if (offset) child->declare("self", object);
+		for (i = offset; i < method.params.size(); ++i) child->declare(method.params[i], args[i - offset]);
 		child->exec(method.body);
 		if (child->control == ControlFlow::return_) out = child->return_value;
 		else if (child->control == ControlFlow::error)
@@ -639,6 +650,11 @@ namespace n_keyword {
 			n_keyword::Cvalue v;
 			if (it->first == "__class") continue;
 			if (0 == child->get(it->first, v)) object.fields[it->first] = v;
+		}
+		if (offset)
+		{
+			n_keyword::Cvalue self;
+			if (0 == child->get("self", self) && self.kind == n_keyword::ValueKind::object) object = self;
 		}
 		this->output += child->output;
 		this->steps += child->steps;
@@ -737,11 +753,35 @@ namespace n_keyword {
 
 		if (0 == builtin) return 0;
 		if (this->control == n_keyword::ControlFlow::error) return 1;
+		if (this->has_class(name))
+		{
+			n_keyword::Cvalue object = this->make_object(name);
+			Cclass_method init;
+			if (this->find_class_method(name, "__init__", init))
+			{
+				n_keyword::Cvalue dummy;
+				if (0 != this->call_method(object, "__init__", args, dummy)) return 1;
+			}
+			out = object;
+			return 0;
+		}
 		if (!this->functions) return this->error("no function table");
 		it = this->functions->find(name);
 		if (it == this->functions->end()) return this->error("undefined function: " + name);
 		f = it->second;
 		if (!f || !f->body) return this->error("function has no body: " + name);
+		if (args.size() < f->params.size())//Round 082: fill parameter defaults
+		{
+			size_t i;
+			for (i = args.size(); i < f->params.size(); ++i)
+			{
+				n_keyword::Cvalue dv;
+				if (i >= f->defaults.size() || !f->defaults[i])
+					return this->error("argument count mismatch: " + name);
+				if (0 != this->eval((Ckeyword_node *)f->defaults[i], dv)) return 1;
+				args.push_back(dv);
+			}
+		}
 		if (args.size() != f->params.size())
 			return this->error("argument count mismatch: " + name);
 		if (this->depth >= this->max_depth) return this->error("call depth exceeded");

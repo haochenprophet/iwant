@@ -142,6 +142,7 @@ int CcodeParser::parse_param(CodeNode &p)
 	if (!name || name->kind != code_identifier) { this->pos = save; return 0; }
 	p.value = type + " " + name->text;
 	++this->pos;
+	if (this->accept_punct("=")) p.kids.push_back(this->parse_expression(0));//Round 082: default parameter value
 	return 1;
 }
 
@@ -432,7 +433,8 @@ CodeNode CcodeParser::parse_statement()
 		}
 		return n;
 	}
-	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("throw"))
+	if ((t->kind == code_keyword || t->kind == code_identifier) &&
+		(0 == t->text.compare("throw") || 0 == t->text.compare("raise")))//Round 076: raise shares the Throw node
 	{
 		n.kind = "Throw";
 		this->mark(n);
@@ -1536,6 +1538,40 @@ CodeNode CcodeParser::parse_python_with()
 	return n;
 }
 
+CodeNode CcodeParser::parse_python_class()
+{
+	CodeNode n;
+	std::string name;
+
+	n.kind = "ClassDecl";
+	this->mark(n);
+	++this->pos;//class
+	this->skip_python_noise();
+	if (!this->peek() || this->peek()->kind != code_identifier)
+	{
+		this->error("expected class name");
+		n.kind = "Error";
+		return n;
+	}
+	name = this->peek()->text;
+	n.value = "class " + name;
+	++this->pos;
+	this->skip_python_noise();
+	if (this->accept_punct("("))
+	{
+		int depth = 1;
+		while (this->peek() && depth > 0)
+		{
+			if (this->peek()->kind == code_punct && 0 == this->peek()->text.compare("(")) ++depth;
+			if (this->peek()->kind == code_punct && 0 == this->peek()->text.compare(")")) --depth;
+			++this->pos;
+		}
+	}
+	if (this->expect_punct(":", "expected ':' after class name") < 0) { n.kind = "Error"; return n; }
+	n.kids.push_back(this->parse_python_suite());
+	return n;
+}
+
 CodeNode CcodeParser::parse_python_simple()
 {
 	CodeNode n;
@@ -1582,6 +1618,7 @@ CodeNode CcodeParser::parse_python_statement()
 		if (0 == t->text.compare("raise")) return this->parse_python_raise();
 		if (0 == t->text.compare("assert")) return this->parse_python_assert();
 		if (0 == t->text.compare("with")) return this->parse_python_with();
+		if (0 == t->text.compare("class")) return this->parse_python_class();
 		if (0 == t->text.compare("elif") || 0 == t->text.compare("else"))
 		{
 			this->error("unexpected elif/else");

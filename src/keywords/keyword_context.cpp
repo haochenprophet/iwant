@@ -87,6 +87,12 @@ namespace n_keyword {
 
 	int Ccontext::define_function(const std::string &name, const std::vector<std::string> &params, void *body)
 	{
+		return this->define_function(name, params, std::vector<void*>(), body);
+	}
+
+	int Ccontext::define_function(const std::string &name, const std::vector<std::string> &params,
+		const std::vector<void*> &defaults, void *body)
+	{
 		Cfunction *f;
 		std::map<std::string, Cfunction*>::iterator it;
 
@@ -100,6 +106,7 @@ namespace n_keyword {
 		f = new Cfunction();
 		f->name = name;
 		f->params = params;
+		f->defaults = defaults;//Round 082
 		f->body = body;
 		(*this->functions)[name] = f;
 		return 0;
