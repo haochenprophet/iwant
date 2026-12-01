@@ -84,7 +84,7 @@ python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DL
 python -m ziglang c++ -std=c++17 -O1 -o %TEMP%\trees_demo.exe doc\coding-mastery\demo\trees_demo.cpp
 %TEMP%\trees_demo.exe    # ALL PASS checks=18
 
-# code package full gates (P0-P133, frozen)
+# code package full gates (P0-P134, frozen)
 powershell -File ai/code-package/validation/build.ps1   # 0 warning
 powershell -File ai/code-package/validation/build_gen.ps1  # generated action-table variant
 powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=613 fail=0
