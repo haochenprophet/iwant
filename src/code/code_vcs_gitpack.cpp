@@ -1428,6 +1428,42 @@ namespace n_code_vcs {
 	}
 
 	//------------------------------------------------------------------------------
+	//P146: gitlink (submodule) object names. A tree entry with mode "160000" is a gitlink:
+	//its object name is a commit of another repository, so the target object is normally
+	//absent from the superproject pack and from the .code object store. .code keeps the 20
+	//byte git object name in a 32 byte slot by left aligning it and zero filling the
+	//remaining 12 bytes (64 hex = 40 hex + 24 '0'); the placeholder is not a content
+	//address - it is only ever attached to a 160000 entry, and export-git recovers the
+	//original 20 byte name from it.
+	//------------------------------------------------------------------------------
+
+	static bool code_vcs_gitpack_gitlink_placeholder(const std::string &sha1,
+		std::string &sha256)
+	{
+		sha256.clear();
+		if (!code_vcs_gitpack_hex_ok(sha1, CODE_VCS_GITPACK_SHA1_HEX)) return false;
+		sha256 = code_vcs_lower(sha1);
+		sha256.append(CODE_VCS_GITPACK_SHA256_HEX - CODE_VCS_GITPACK_SHA1_HEX, '0');
+		return true;
+	}
+
+	//reverse of the gitlink placeholder: the first 40 hex chars are the git object name and
+	//the 24 tail hex chars must be zero (a non zero tail means a corrupted .code entry)
+	static bool code_vcs_gitpack_gitlink_sha1(const std::string &sha256, std::string &sha1)
+	{
+		size_t i;
+
+		sha1.clear();
+		if (sha256.size() != CODE_VCS_GITPACK_SHA256_HEX) return false;
+		for (i = CODE_VCS_GITPACK_SHA1_HEX; i < sha256.size(); ++i)
+		{
+			if (sha256[i] != '0') return false;
+		}
+		sha1 = code_vcs_lower(sha256.substr(0, CODE_VCS_GITPACK_SHA1_HEX));
+		return code_vcs_gitpack_hex_ok(sha1, CODE_VCS_GITPACK_SHA1_HEX);
+	}
+
+	//------------------------------------------------------------------------------
 	//pre-write validation: every object dependency must be inside the imported packs and
 	//every tree/commit/tag payload must be structurally sound before the first write
 	//------------------------------------------------------------------------------
@@ -1460,6 +1496,9 @@ namespace n_code_vcs {
 			}
 			for (i = 0; i < items.size(); ++i)
 			{
+				//P146: a gitlink points at a commit of another repository, so its object is
+				//not expected inside this pack; only its object name text is kept
+				if (items[i].mode == "160000") continue;
 				if (ctx.objects.find(items[i].sha1) == ctx.objects.end())
 				{
 					err = "tree " + sha1 + " references missing object " + items[i].sha1;
@@ -1902,6 +1941,30 @@ namespace n_code_vcs {
 			translated.reserve(entry->payload.size() + items.size() * 12);
 			for (i = 0; i < items.size(); ++i)
 			{
+				if (items[i].mode == "160000")
+				{
+					//P146: gitlink: the target commit is not part of this history, so map the
+					//20 byte git object name into the 32 byte placeholder instead of walking
+					//an object that is not in the pack
+					std::string placeholder;
+
+					raw.clear();
+					if (!code_vcs_gitpack_gitlink_placeholder(items[i].sha1,
+						placeholder) || !code_vcs_hex_to_bytes(placeholder, raw) ||
+						raw.size() != (size_t)CODE_VCS_GITPACK_SHA256_SIZE)
+					{
+						return code_vcs_gitpack_fail(err, "invalid gitlink object name " +
+							items[i].sha1 + " in tree " + sha1);
+					}
+					translated.insert(translated.end(), items[i].mode.begin(),
+						items[i].mode.end());
+					translated.push_back(' ');
+					translated.insert(translated.end(), items[i].name.begin(),
+						items[i].name.end());
+					translated.push_back(0);
+					translated.insert(translated.end(), raw.begin(), raw.end());
+					continue;
+				}
 				if (code_vcs_gitpack_translate_object(ctx, odb, items[i].sha1,
 					translations, err) != 0)
 				{
@@ -2478,6 +2541,31 @@ namespace n_code_vcs {
 				std::vector<unsigned char> raw;
 				int expected;
 
+				if (items[i].mode == "160000")
+				{
+					//P146: gitlink: the target commit is another repository, so there is no
+					//.code object to translate; write the recovered 20 byte git object name
+					//straight back into the translated git tree
+					std::string git_sha1;
+
+					raw.clear();
+					if (!code_vcs_gitpack_gitlink_sha1(items[i].sha256, git_sha1) ||
+						!code_vcs_hex_to_bytes(git_sha1, raw) ||
+						raw.size() != (size_t)CODE_VCS_GITPACK_SHA1_SIZE)
+					{
+						return code_vcs_gitpack_fail(err,
+							"invalid gitlink object name " + items[i].sha256 +
+							" in tree " + sha256);
+					}
+					translated.insert(translated.end(), items[i].mode.begin(),
+						items[i].mode.end());
+					translated.push_back(' ');
+					translated.insert(translated.end(), items[i].name.begin(),
+						items[i].name.end());
+					translated.push_back(0);
+					translated.insert(translated.end(), raw.begin(), raw.end());
+					continue;
+				}
 				if (code_vcs_gitpack_export_object(ctx, items[i].sha256, err) != 0)
 				{
 					return 1;
@@ -2697,9 +2785,11 @@ namespace n_code_vcs {
 	}
 
 	//P128: flatten one translated HEAD commit tree into the file list of the DIRC index and
-	//of the optional work tree. Directories are recursed (depth capped), a symlink/gitlink
-	//entry is kept as an index entry (only its work tree materialization is refused), the
-	//native tree payload is re-read because the translated context keeps no mode text.
+	//of the optional work tree. Directories are recursed (depth capped), a symlink is kept
+	//as an index entry but its work tree materialization is refused, and a P146 gitlink is
+	//kept as a 0160000 index entry with the recovered 20 byte name while its work tree
+	//materialization is skipped; the native tree payload is re-read because the translated
+	//context keeps no mode text.
 	static int code_vcs_gitpack_export_collect_tree(code_vcs_gitpack_export_context &ctx,
 		const std::string &sha256, const std::string &prefix,
 		std::vector<code_vcs_gitpack_export_file> &files, int depth, std::string &err)
@@ -2751,12 +2841,6 @@ namespace n_code_vcs {
 			{
 				code_vcs_gitpack_export_file file;
 
-				it = ctx.objects.find(items[i].sha256);
-				if (it == ctx.objects.end() || it->second.state != 2)
-				{
-					return code_vcs_gitpack_fail(err,
-						"untranslated tree entry: " + path);
-				}
 				file.path = path;
 				file.mode = items[i].mode;
 				file.index_mode = code_vcs_gitpack_export_index_mode(items[i].mode);
@@ -2764,6 +2848,25 @@ namespace n_code_vcs {
 				{
 					return code_vcs_gitpack_fail(err,
 						"unsupported tree entry mode " + items[i].mode + " in " + path);
+				}
+				if (items[i].mode == "160000")
+				{
+					//P146: gitlink: no .code object exists for the target commit; the index
+					//entry carries the recovered git object name and the work tree skips it
+					if (!code_vcs_gitpack_gitlink_sha1(items[i].sha256, file.sha1))
+					{
+						return code_vcs_gitpack_fail(err,
+							"invalid gitlink object name for " + path);
+					}
+					file.sha256 = items[i].sha256;
+					files.push_back(file);
+					continue;
+				}
+				it = ctx.objects.find(items[i].sha256);
+				if (it == ctx.objects.end() || it->second.state != 2)
+				{
+					return code_vcs_gitpack_fail(err,
+						"untranslated tree entry: " + path);
 				}
 				file.sha1 = it->second.sha1;
 				file.sha256 = items[i].sha256;
@@ -2830,9 +2933,10 @@ namespace n_code_vcs {
 		return 0;
 	}
 
-	//P128: --worktree can only materialize regular files: refuse an imported symlink or
-	//gitlink tree (and the repository metadata paths / a smuggled host separator) before
-	//the first .git byte is written, so a failed export leaves the target untouched
+	//P128/P146: --worktree materializes regular files only: an imported symlink is refused
+	//(and so are the repository metadata paths / a smuggled host separator) before the
+	//first .git byte is written, so a failed export leaves the target untouched; a gitlink
+	//is not an error - the target commit is another repository, so the path is skipped
 	static int code_vcs_gitpack_export_check_worktree(
 		const std::vector<code_vcs_gitpack_export_file> &files, std::string &err)
 	{
@@ -2850,7 +2954,8 @@ namespace n_code_vcs {
 				return code_vcs_gitpack_fail(err,
 					"HEAD tree contains a .git path: " + files[i].path);
 			}
-			if (files[i].mode != "100644" && files[i].mode != "100755")
+			if (files[i].mode != "100644" && files[i].mode != "100755" &&
+				files[i].mode != "160000")
 			{
 				return code_vcs_gitpack_fail(err,
 					"work tree export supports regular files only: " + files[i].path +
@@ -2989,7 +3094,8 @@ namespace n_code_vcs {
 
 	//P128: materialize the flattened HEAD tree into the work tree (never into .git): every
 	//file payload is the translated blob already held by the context, written through the
-	//same temporary file + atomic rename helper as checkout
+	//same temporary file + atomic rename helper as checkout; a P146 gitlink is skipped
+	//because there is no blob to write (the DIRC entry still records its stat as zero)
 	//P144: after a file is materialized (and its executable bit is set) its real stat is
 	//recorded, so the DIRC index written afterwards lets git skip the full content rehash
 	static int code_vcs_gitpack_export_write_worktree(code_vcs_gitpack_export_context &ctx,
@@ -3003,8 +3109,12 @@ namespace n_code_vcs {
 		err.clear();
 		for (i = 0; i < files.size(); ++i)
 		{
-			std::string full = code_vcs_native_path(target, files[i].path);
+			std::string full;
 
+			//P146: a gitlink has no blob to materialize: the path is skipped, only the
+			//DIRC 0160000 entry is written
+			if (files[i].mode == "160000") continue;
+			full = code_vcs_native_path(target, files[i].path);
 			it = ctx.objects.find(files[i].sha256);
 			if (it == ctx.objects.end() || it->second.state != 2)
 			{

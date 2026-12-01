@@ -45,6 +45,13 @@ namespace n_code_vcs {
 	//    recursive walk, so a tree/commit/tag never refers to an unmapped object; a missing
 	//    dependency, a delta cycle, an unknown mode/type or a malformed payload fail with
 	//    "invalid git pack: <detail>" (exit 1);
+	//  - P146: a tree entry with mode "160000" is a gitlink (submodule): its object name is
+	//    a commit of another repository, so the target object is normally absent from the
+	//    imported pack and is NOT translated. .code keeps the 20 byte git object name as the
+	//    first 40 hex chars of a 32 byte placeholder and appends 12 zero bytes (64 hex = 40
+	//    hex + 24 '0'); the dependency check of that entry is skipped, no placeholder object
+	//    is stored in the object database, and the object count stays the number of pack
+	//    objects that were really translated;
 	//  - the SHA-1 -> SHA-256 mapping persists in .code/import.map as one
 	//    "<40 hex sha1> <64 hex sha256>" line per object (sha1 order, atomic rewrite); on a
 	//    repeated import a mapped object whose loose file exists is trusted and not
@@ -72,8 +79,9 @@ namespace n_code_vcs {
 	//no multi-pack-index/bitmap/alternates/commit-graph, no .git write ever, no SHA-1
 	//collision guard, one in-memory decode of the whole pack (pack <= 512 MiB, one decoded
 	//object <= 64 MiB, total decoded payload bytes <= 1 GiB), no tag peeling beyond the
-	//direct tag object, no reflog/config import, no remote refs, and no automatic work tree
-	//checkout of the imported branch.
+	//direct tag object, no reflog/config import, no remote refs, no automatic work tree
+	//checkout of the imported branch, and no .gitmodules/recursive submodule import (a
+	//gitlink is kept as the zero padded placeholder only, see P146 above).
 	//P127: "export-git <dir> [--ref <ref>]" is the reverse direction: it writes a standard git
 	//repository (<dir>/.git) out of the current .code repository. Every object reachable from
 	//refs/heads/* and refs/tags/* is translated back into the git SHA-1 world - a blob payload
@@ -81,6 +89,10 @@ namespace n_code_vcs {
 	//"<mode> <name>\0<20 byte sha1>" (the mode text is kept, the directory mode stays
 	//"40000"), commit "tree "/"parent " and annotated tag "object" fields go 64 hex -> 40 hex
 	//and every other byte (author/committer, extra headers, tagger, message) is untouched.
+	//P146: a .code tree entry with mode "160000" is translated without reading a target
+	//object: the placeholder's first 40 hex chars are the git object name and the remaining
+	//24 hex chars must be zero, so the translated tree keeps "160000 <name>\0<20 byte sha1>";
+	//the gitlink target commit is not part of the exported object set.
 	//Dependencies are translated bottom up and the git object id is recomputed as the SHA-1 of
 	//"<type> <size>\0<payload>", so a tree/commit/tag never embeds an untranslated name. The
 	//repository is written with standard git layout: every object as the zlib (RFC1950)
@@ -114,10 +126,11 @@ namespace n_code_vcs {
 	//    backend, and a tags-only detached HEAD needs no loose ref at all;
 	//  - --worktree materializes the exported HEAD commit tree into <dir> as regular files
 	//    (temporary file + atomic rename, the executable bit on POSIX). A tree that carries
-	//    a symlink or a gitlink is refused before the first write (only 100644/100755 files
-	//    can be materialized), and a ".git"/".code" path or a host separator smuggled into a
-	//    name is refused too; the index is written after the materialization so it always
-	//    describes the files that are present.
+	//    a symlink is refused before the first write (only 100644/100755 files can be
+	//    materialized), and a ".git"/".code" path or a host separator smuggled into a name
+	//    is refused too; P146: a gitlink (160000) is not refused - the path is skipped and
+	//    only its DIRC 0160000 entry (zeroed stat cache) is written; the index is written
+	//    after the materialization so it always describes the files that are present.
 	//P144: the index stat cache has a policy option. "export-git <dir> [--ref <ref>]
 	//[--packed-refs] [--worktree] [--no-stat]" defaults to the real stat of every
 	//materialized work tree file when --worktree is given: ctime/mtime (seconds +
@@ -136,10 +149,17 @@ namespace n_code_vcs {
 	//Not implemented on the export side: a packed git pack (objects are written loose only),
 	//delta encoding, reflogs and work tree config beyond the three core keys, refs/remotes
 	//and other ref namespaces, signed tag verification, SHA-256 git repositories (the export
-	//target is always SHA-1), symlink/gitlink work tree materialization and a packed-refs
-	//writer for the .code side. The index stat cache is a one shot snapshot (no racy-git
-	//timestamp guard, no assume-unchanged/fsmonitor and no index refresh), and the index
-	//reader drops the stat words again; only export-git writes them.
+	//target is always SHA-1), symlink work tree materialization, a packed-refs writer for
+	//the .code side and .gitmodules/submodule metadata. The index stat cache is a one shot
+	//snapshot (no racy-git timestamp guard, no assume-unchanged/fsmonitor and no index
+	//refresh), and the index reader drops the stat words again; only export-git writes them.
+	//P146: gitlink support is a first step only. import keeps the 160000 tree entry as the
+	//zero padded placeholder, export writes the recovered tree entry and the DIRC 0160000
+	//index entry, and --worktree skips the path. Not implemented: .gitmodules content,
+	//recursive submodule import/export, gitlink work tree materialization, submodule
+	//semantics in checkout/status/merge/diff, and a placeholder that is a real content
+	//address (the 24 zero hex tail only collides with a true SHA-256 with probability
+	//2^-96, and it is never interpreted for a mode other than 160000).
 	class Ccode_vcs_gitpack : public Object
 	{
 	public:

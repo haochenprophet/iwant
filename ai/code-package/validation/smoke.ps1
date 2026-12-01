@@ -1968,6 +1968,100 @@ Pop-Location
 Remove-Item $vcsRepo23 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+# P146: gitlink (160000) 起步 —— 真实 git 仓库夹具 + 手工构造的 32 字节 DIRC 索引
+# 无 git 时两条断言按 oracle 惯例 skip-as-pass（detail 记 git not found (skipped)），
+# 保证默认门禁在无 git 环境仍是 623/623；git 对拍在 vcs_oracle/门禁层另做。
+$vcsGitCmd = Get-Command -Name 'git.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($null -eq $vcsGitCmd) {
+    $vcsGitCmd = Get-Command -Name 'git' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+}
+$vcsGitlinkStageOk = $true
+$vcsGitlinkExportOk = $true
+$vcsGitlinkDetail = 'git not found (skipped)'
+if ($null -ne $vcsGitCmd) {
+    $vcsGit = $vcsGitCmd.Path
+    $vcsGitlinkOid = '1111111111111111111111111111111111111111'
+    $vcsRepo24 = Join-Path $env:TEMP ('vcsrepo24_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+    New-Item -ItemType Directory -Path $vcsRepo24 | Out-Null
+    Push-Location $vcsRepo24
+    $null = & $vcsGit init -q .
+    $null = & $vcsGit config user.name smoke
+    $null = & $vcsGit config user.email smoke@example.com
+    Set-Content -Path 'a.txt' -Value 'gitlink-one' -NoNewline
+    $null = & $vcsGit add a.txt
+    # real git index with a gitlink entry: git update-index --add --cacheinfo 160000,<oid>,sub
+    $null = & $vcsGit update-index --add --cacheinfo "160000,$vcsGitlinkOid,sub"
+    $vcsGitTree = ([string](& $vcsGit write-tree)).Trim()
+    $vcsGitCommit = ([string](& $vcsGit commit-tree $vcsGitTree -m 'gitlink fixture')).Trim()
+    $null = & $vcsGit update-ref refs/heads/master $vcsGitCommit
+    $null = & $vcsGit symbolic-ref HEAD refs/heads/master
+    # import-git only reads <git-dir>/objects/pack, so the fixture must be repacked
+    $null = & $vcsGit repack -adq
+    $r = Run @('vcs', 'ls-files', '--stage')
+    $vcsGitIndexOk = ($r.Code -eq 0 -and $r.Out -match ('vcs_ls_files_line 160000 ' + $vcsGitlinkOid + ' 0 sub'))
+    # native .code DIRC v2 index with the 32 byte placeholder (40 hex sha1 + 24 zero hex):
+    # the same gitlink must display as a 64 hex object name
+    $vcsRepo25 = Join-Path $env:TEMP ('vcsrepo25_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+    New-Item -ItemType Directory -Path $vcsRepo25 | Out-Null
+    Push-Location $vcsRepo25
+    $null = Run @('vcs', 'init', '.')
+    $vcsIdxBytes = New-Object 'System.Collections.Generic.List[byte]'
+    $vcsIdxBytes.AddRange([byte[]]@(0x44, 0x49, 0x52, 0x43, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01))
+    $vcsIdxStat = New-Object byte[] 40
+    $vcsIdxStat[26] = 0xe0   # mode 0160000 in stat word 6 (big endian 00 00 e0 00)
+    $vcsIdxBytes.AddRange($vcsIdxStat)
+    $vcsIdxOid = New-Object byte[] 32
+    for ($vcsI = 0; $vcsI -lt 20; $vcsI++) { $vcsIdxOid[$vcsI] = [Convert]::ToByte($vcsGitlinkOid.Substring($vcsI * 2, 2), 16) }
+    $vcsIdxBytes.AddRange($vcsIdxOid)
+    $vcsIdxBytes.AddRange([byte[]]@(0x00, 0x03))             # flags: name length 3, stage 0
+    $vcsIdxBytes.AddRange([byte[]]@(0x73, 0x75, 0x62, 0x00, 0x00, 0x00))  # "sub" + NUL + padding
+    $vcsIdxBytes.AddRange([Security.Cryptography.SHA256]::Create().ComputeHash($vcsIdxBytes.ToArray()))
+    [IO.File]::WriteAllBytes((Join-Path $vcsRepo25 '.code\index'), $vcsIdxBytes.ToArray())
+    $r = Run @('vcs', 'ls-files', '--stage')
+    $vcsStageOut = $r.Out
+    $vcsNativeIndexOk = ($r.Code -eq 0 -and $r.Out -match ('vcs_ls_files_line 160000 ' + $vcsGitlinkOid + '0{24} 0 sub'))
+    $vcsGitlinkStageOk = ($vcsGitIndexOk -and $vcsNativeIndexOk)
+    Pop-Location
+    Remove-Item $vcsRepo25 -Recurse -Force -ErrorAction SilentlyContinue
+    # import writes the 160000 tree entry as the zero padded placeholder; export-git keeps the
+    # tree entry and the DIRC 0160000 index entry, and --worktree skips the gitlink path
+    $r = Run @('vcs', 'import-git', '.')
+    $vcsImportOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_import_git=ok objects=3 trees=1 commits=1')
+    $r = Run @('vcs', 'export-git', 'out1.git')
+    $vcsExportDefault = ($r.Code -eq 0 -and $r.Out -match 'vcs_export_git=ok .*index=1 worktree=0')
+    $r = Run @('vcs', 'export-git', 'out2.git', '--worktree')
+    $vcsExportWorktree = ($r.Code -eq 0 -and $r.Out -match 'vcs_export_git=ok .*worktree=1')
+    $vcsOut1Git = Join-Path $vcsRepo24 'out1.git'
+    $vcsOut2Git = Join-Path $vcsRepo24 'out2.git'
+    $vcsOut1Tree = $false
+    $vcsOut1Index = $false
+    $vcsOut1Fsck = $false
+    if ($vcsExportDefault -and (Test-Path (Join-Path $vcsOut1Git '.git\index'))) {
+        $vcsOut1Tree = ((& $vcsGit -C $vcsOut1Git ls-tree -r HEAD 2>&1 | Out-String) -match ('160000 commit ' + $vcsGitlinkOid + '\ssub'))
+        $vcsOut1Index = ((& $vcsGit -C $vcsOut1Git ls-files --stage 2>&1 | Out-String) -match ('160000 ' + $vcsGitlinkOid + ' 0\ssub'))
+        & $vcsGit -C $vcsOut1Git fsck --strict 2>&1 | Out-Null
+        $vcsOut1Fsck = ($LASTEXITCODE -eq 0)
+    }
+    $vcsOut2Worktree = $false
+    $vcsOut2Index = $false
+    $vcsOut2VcsIndex = $false
+    if ($vcsExportWorktree -and (Test-Path (Join-Path $vcsOut2Git '.git\index'))) {
+        $vcsOut2Worktree = ((Test-Path (Join-Path $vcsOut2Git 'a.txt')) -and -not (Test-Path (Join-Path $vcsOut2Git 'sub')))
+        $vcsOut2Index = ((& $vcsGit -C $vcsOut2Git ls-files --stage 2>&1 | Out-String) -match ('160000 ' + $vcsGitlinkOid + ' 0\ssub'))
+        Push-Location $vcsOut2Git
+        $r = Run @('vcs', 'ls-files', '--stage')
+        $vcsOut2VcsIndex = ($r.Code -eq 0 -and $r.Out -match ('vcs_ls_files_line 160000 ' + $vcsGitlinkOid + ' 0 sub'))
+        Pop-Location
+    }
+    $vcsGitlinkExportOk = ($vcsImportOk -and $vcsExportDefault -and $vcsExportWorktree -and $vcsOut1Tree -and $vcsOut1Index -and $vcsOut1Fsck -and $vcsOut2Worktree -and $vcsOut2Index -and $vcsOut2VcsIndex)
+    $vcsGitlinkDetail = "import=$vcsImportOk default=$vcsExportDefault worktree=$vcsExportWorktree tree=$vcsOut1Tree index=$vcsOut1Index fsck=$vcsOut1Fsck out2=$vcsOut2Worktree/$vcsOut2Index/$vcsOut2VcsIndex"
+    Pop-Location
+    Remove-Item $vcsRepo24 -Recurse -Force -ErrorAction SilentlyContinue
+}
+Check 'vcs ls-files gitlink stage' $vcsGitlinkStageOk $(if ($vcsGitlinkDetail -eq 'git not found (skipped)') { $vcsGitlinkDetail } else { $vcsStageOut })
+Check 'vcs export-git gitlink preserve' $vcsGitlinkExportOk $vcsGitlinkDetail
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

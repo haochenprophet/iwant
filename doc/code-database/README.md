@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P124，Python 解释器钩子）**：code 包 **587/587** 断言（P124 VSPK v3 真实 deflate/inflate）、编译 0 warning；双语言（C-like + Python 缩进）闭环；P124 新增 `break/continue` 与词形运算符（`and/or/not/in/is`）供 `src/keywords` 解释器使用；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`142`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P124，Python 解释器钩子）**：code 包 **587/587** 断言（P124 VSPK v3 真实 deflate/inflate）、编译 0 warning；双语言（C-like + Python 缩进）闭环；P124 新增 `break/continue` 与词形运算符（`and/or/not/in/is`）供 `src/keywords` 解释器使用；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`143`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -107,6 +107,7 @@
 | [140-p143-diff-gate-help-check.md](140-p143-diff-gate-help-check.md) | **P143 门禁**：diff.ps1 固化（7 个沙箱仓库 224 步旧/新差分 + 状态哈希）+ help↔分派一致性检查器入库；smoke 617→619、tools_check 16→17 | 看差分/help 门禁 |
 | [141-p144-export-stat.md](141-p144-export-stat.md) | **P144 实现**：export-git `--worktree` 写真实 DIRC v2 index stat、新增 `--no-stat` 保留零 stat（字节兼容），成功行追加 `stat=real|zero`；help 81→82、smoke 619→621 | 看 index stat 策略 |
 | [142-p145-gate-gitlink.md](142-p145-gate-gitlink.md) | **P145 工程化**：一键门禁 `gate.ps1`（build→smoke→tools→help→diff 可选），实测 `gate=ok tests=621`；gitlink 顺延 P146 | 看一键门禁 |
+| [143-p146-gitlink-sources.md](143-p146-gitlink-sources.md) | **P146 实现**：gitlink 160000 识别/导出保留（`--worktree` 跳过不物化）+ `sources.ps1` 源清单单份化；smoke 621→623 | 看 gitlink/源清单 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
