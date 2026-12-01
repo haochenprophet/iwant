@@ -1213,7 +1213,8 @@ CodeNode CcodeParser::parse_primary()
 		n.kids.push_back(this->parse_expression(6));
 		return n;
 	}
-	if (t->kind == code_operator && (0 == t->text.compare("-") || 0 == t->text.compare("!") || 0 == t->text.compare("~") || 0 == t->text.compare("+")))
+	if (t->kind == code_operator && (0 == t->text.compare("-") || 0 == t->text.compare("!") || 0 == t->text.compare("~") || 0 == t->text.compare("+") ||
+		0 == t->text.compare("*") || 0 == t->text.compare("&")))
 	{
 		n.kind = "Unary";
 		n.value = t->text;

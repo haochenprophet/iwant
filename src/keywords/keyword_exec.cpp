@@ -545,9 +545,22 @@ namespace n_keyword {
 		n_keyword::Cvalue a;
 		int rc;
 
-		if (n->child_count() < 1) return this->error("unary needs one operand");
+		if (!n->child_count()) return this->error("unary needs one operand");
+		if (n->value == "&")
+		{
+			Ckeyword_node *child = n->child(0);
+			if (!child || child->kind != "Ident") return this->error("address-of expects a variable");
+			out = n_keyword::Cvalue::make_pointer(child->value);
+			return 0;
+		}
 		rc = this->eval(n->child(0), a);
 		if (0 != rc) return rc;
+		if (n->value == "*")
+		{
+			if (a.kind != n_keyword::ValueKind::pointer) return this->error("dereference expects pointer");
+			if (0 != this->get(a.s, out)) return this->error("pointer target not found: " + a.s);
+			return 0;
+		}
 		if (n->value == "-")
 		{
 			if (a.kind == n_keyword::ValueKind::integer) out = n_keyword::Cvalue::make_int(-a.i);
@@ -566,6 +579,16 @@ namespace n_keyword {
 		if (lhs->kind == "Ident")
 		{
 			this->set(lhs->value, v);
+			lhs->result = v;
+			return 0;
+		}
+		if (lhs->kind == "Unary" && lhs->value == "*")
+		{
+			n_keyword::Cvalue pointer;
+			if (lhs->child_count() < 1) return this->error("dereference target missing");
+			if (0 != this->eval(lhs->child(0), pointer)) return 1;
+			if (pointer.kind != n_keyword::ValueKind::pointer) return this->error("dereference assign expects pointer");
+			this->set(pointer.s, v);
 			lhs->result = v;
 			return 0;
 		}

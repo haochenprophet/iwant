@@ -285,7 +285,9 @@ namespace n_keyword {
 		else if (kid_count > 0)
 		{
 			if (0 != eval_child(ctx, 0, value)) return 1;
-			if (!ctx->has_class(bare_type(type))) value = convert_value(value, type);
+			if (!ctx->has_class(bare_type(type)) && value.kind != ValueKind::pointer &&
+				value.kind != ValueKind::function && type.find('*') == std::string::npos)
+				value = convert_value(value, type);
 		}
 		else
 		{

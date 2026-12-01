@@ -100,6 +100,11 @@ Assert-Match 'cpp-virtual-override' '(?m)^2\s*$' $r.Out
 Assert-Match 'cpp-virtual-result' 'result=pass' $r.Out
 Assert-Exit 'cpp-virtual-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\pointer.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-pointer' '(?ms)^3\s+7\s*$' $r.Out
+Assert-Match 'cpp-pointer-result' 'result=pass' $r.Out
+Assert-Exit 'cpp-pointer-exit' 0 $r.Code
+
 # 5-7: Python subset
 $r = Run-Cli @('run', (Join-Path $samples 'py\fib.py'), '--lang', 'py')
 Assert-Match 'py-fib' '(?m)^55\s*$' $r.Out
