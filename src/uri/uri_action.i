@@ -22,7 +22,8 @@ Action uri_action[] = {
 	{ (int)UriAtcionClass::query,     (ACTION_T)UriAtcion::valid,     EatcionRelation::equal, nullptr, (char *)"valid",     (char *)URI_VALID_HELP },
 	{ (int)UriAtcionClass::query,     (ACTION_T)UriAtcion::help,      EatcionRelation::equal, nullptr, (char *)"help",      (char *)URI_HELP_HELP },
 	{ (int)UriAtcionClass::query,     (ACTION_T)UriAtcion::help,      EatcionRelation::equal, nullptr, (char *)"--help",    (char *)URI_HELP_HELP },
-	{ 0, 0, EatcionRelation::none, nullptr, nullptr, nullptr }, // anchor
+	//end:0 is the table end anchor
+	{ 0, 0, EatcionRelation::none, nullptr, nullptr, nullptr },
 };
 
 #define URI_ACTION_COUNT (sizeof(uri_action) / sizeof(Action))

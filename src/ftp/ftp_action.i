@@ -17,7 +17,8 @@ Action ftp_action[] = {
 	{ (int)FtpAtcionClass::manage,   (ACTION_T)FtpAtcion::quote,   EatcionRelation::equal, nullptr, (char *)"quote",  (char *)FTP_QUOTE_HELP },
 	{ (int)FtpAtcionClass::manage,   (ACTION_T)FtpAtcion::help,    EatcionRelation::equal, nullptr, (char *)"help",   (char *)FTP_HELP_HELP },
 	{ (int)FtpAtcionClass::manage,   (ACTION_T)FtpAtcion::help,    EatcionRelation::equal, nullptr, (char *)"--help", (char *)FTP_HELP_HELP },
-	{ 0, 0, EatcionRelation::none, nullptr, nullptr, nullptr }, // anchor
+	//end:0 is the table end anchor
+	{ 0, 0, EatcionRelation::none, nullptr, nullptr, nullptr },
 };
 
 #define FTP_ACTION_COUNT (sizeof(ftp_action) / sizeof(Action))

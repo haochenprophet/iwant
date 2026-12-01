@@ -74,3 +74,8 @@ ai/code-package/validation/code_gen.cpp
 ai/code-package/validation/code_gen.py
 ai/code-package/validation/gate_last.txt
 ai/code-package/validation/baseline/
+
+# test artifacts written to the repository root (actiongen / vcs probes)
+/.code/
+/*g_code.*
+/b.txt

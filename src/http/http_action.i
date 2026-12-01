@@ -16,7 +16,8 @@ Action http_action[] = {
 	{ (int)HttpAtcionClass::parse,   (ACTION_T)HttpAtcion::parse,   EatcionRelation::equal, nullptr, (char *)"parse",   (char *)HTTP_PARSE_HELP },
 	{ (int)HttpAtcionClass::parse,   (ACTION_T)HttpAtcion::help,    EatcionRelation::equal, nullptr, (char *)"help",    (char *)HTTP_HELP_HELP },
 	{ (int)HttpAtcionClass::parse,   (ACTION_T)HttpAtcion::help,    EatcionRelation::equal, nullptr, (char *)"--help",  (char *)HTTP_HELP_HELP },
-	{ 0, 0, EatcionRelation::none, nullptr, nullptr, nullptr }, // anchor
+	//end:0 is the table end anchor
+	{ 0, 0, EatcionRelation::none, nullptr, nullptr, nullptr },
 };
 
 #define HTTP_ACTION_COUNT (sizeof(http_action) / sizeof(Action))
