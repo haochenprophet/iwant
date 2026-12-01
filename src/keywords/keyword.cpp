@@ -144,6 +144,8 @@ namespace n_keyword {
 		if (0 == strcmp(word, "sizeof")) return KeywordKind::sizeof_;
 		if (0 == strcmp(word, "goto")) return KeywordKind::goto_;
 		if (0 == strcmp(word, "instanceof")) return KeywordKind::is_;
+		if (0 == strcmp(word, "#if") || 0 == strcmp(word, "#ifndef") ||
+			0 == strcmp(word, "#endif")) return KeywordKind::modifier_;
 		if (0 == strcmp(word, "end") || 0 == strcmp(word, "enddeclare") ||
 			0 == strcmp(word, "endfor") || 0 == strcmp(word, "endforeach") ||
 			0 == strcmp(word, "endif") || 0 == strcmp(word, "endswitch") ||

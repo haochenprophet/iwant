@@ -1,6 +1,6 @@
 # interpret 包设计：用关键字对象解释代码树
 
-> 版本：2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行，138/138 冒烟通过；code 包 635/635 回归通过。
+> 版本：2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行，144/144 冒烟通过；code 包 635/635 回归通过。
 > 目标：让 `src/keywords` 的 261 个词条类不再是空壳，而是**解释器可调用的执行节点**；扫描器把源码变成代码树，解释器递归传递作用域/上下文，每个关键字/函数保存自己的结果。**主要功能全部位于 `src/keywords`**（不再有独立 `src/interpret` 包）。
 
 ---
@@ -50,27 +50,26 @@ source
 | 指标 | 数量 | 说明 |
 | --- | ---: | --- |
 | 关键字类 | 261 | `src/keywords/*.h`（不含基类） |
-| 已识别 | 258 | 能解析到 `KeywordKind` 并执行/接受 |
+| 已识别 | 261 | 能解析到 `KeywordKind` 并执行/接受 |
 | 可执行语义 | 61 | type/control/literal/function/class 等真实分支 |
-| 说明符/修饰符 | 170 | `const/static/public/__declspec/...` 与 PHP `end*` 标记 |
+| 说明符/修饰符 | 173 | `const/static/public/__declspec/...`、PHP `end*`、`#if/#ifndef/#endif` 标记 |
 | 其他 | 27 | `namespace/except/...` 已识别；`try/catch/finally/throw/goto/instanceof` 已执行 |
-| 显式缺口 | 3 | 见下，执行时输出 `[gap]`，不伪装成功 |
+| 显式缺口 | 0 | `keywords status` = `ready` |
 
-3 个显式缺口（`keywords status` 的 `gap_words`）：
+无显式缺口。C/C++/Java 条件编译已支持：
 
-```
-#endif,#if,#ifndef
-```
+- `#define` / `#undef`
+- `#if` / `#ifdef` / `#ifndef` / `#elif` / `#else` / `#endif`
+- `#include` 暂不加载文件（只跳过该行）
 
-- `#if/#ifndef/#endif`：预处理器未实现（当前 lexer 不展开宏）。
-- PHP 替代语法已支持：`if/endif`、`foreach/endforeach`、`for/endfor`、`while/endwhile`、`switch/endswitch`、`declare/enddeclare`。
+PHP 替代语法已支持：`if/endif`、`foreach/endforeach`、`for/endfor`、`while/endwhile`、`switch/endswitch`、`declare/enddeclare`。
 
 ## 4. 已支持的语法子集
 
 | 语言 | 支持 | 边界 |
 | --- | --- | --- |
-| C（C-like） | 变量、算术/比较/逻辑、if/while/for、函数、数组、`&`/`*` 简单指针、`print` | 与 C++ 共用 C-like 子集；无预处理器/完整指针所有权 |
-| C++（C-like） | 变量声明/初始化、算术/比较/逻辑/位运算、赋值、if/else、while、for、do-while、switch/case/default、break/continue、return、try/catch/finally/throw、goto/label、函数定义/递归调用、数组声明/下标读写、struct/class 字段声明与 `.` 字段读写、对象方法定义/调用、单继承/多继承字段与方法继承、virtual 方法覆盖、`new`/`delete` 值语义、`&`/`*` 简单指针、`int&` 引用别名、块作用域、enum、内建 `print/len/str/int/float/bool/type/abs/min/max/range/assert/sizeof` | 无预处理器、模板、纯虚/多态指针、完整指针所有权/引用参数与返回值 |
+| C（C-like） | 变量、算术/比较/逻辑、if/while/for、函数、数组、`&`/`*` 简单指针、条件编译 `#if/#define`、`print` | 与 C++ 共用 C-like 子集；无 `#include` 加载/完整指针所有权 |
+| C++（C-like） | 变量声明/初始化、算术/比较/逻辑/位运算、赋值、if/else、while、for、do-while、switch/case/default、break/continue、return、try/catch/finally/throw、goto/label、函数定义/递归调用、数组声明/下标读写、struct/class 字段声明与 `.` 字段读写、对象方法定义/调用、单继承/多继承字段与方法继承、virtual 方法覆盖、`new`/`delete` 值语义、`&`/`*` 简单指针、`int&` 引用别名、条件编译 `#if/#define`、块作用域、enum、内建 `print/len/str/int/float/bool/type/abs/min/max/range/assert/sizeof` | 无模板、纯虚/多态指针、完整指针所有权/引用参数与返回值 |
 | Java（C-like） | `java.kdb` 语句/表达式子集；class 字段、`new` 对象、`instanceof` 类型判断 | 无接口/注解/泛型/多线程 |
 | PHP（C-like） | `$` 变量、`echo`、`function`、class/`$this`/`__construct`、`array(...)`、`foreach`、替代语法 `if: endif;` 等 | 无 interface/trait/命名空间 |
 | Python（缩进） | 赋值、if/elif/else、while、for-in、break/continue、def/return、pass、class/`__init__`/self 方法、lambda、try/except/else/finally/raise/assert、with/as、算术/比较/逻辑（and/or/not/in/is）、函数递归、内建同上 | 无 import/yield、无列表/字典字面量、无切片 |
@@ -82,9 +81,9 @@ source
 # 编译（0 warning）
 powershell -File ai/interpret/validation/build.ps1
 
-# 138 项行为断言
+# 144 项行为断言
 powershell -File ai/interpret/validation/smoke.ps1
-# smoke: pass=138 fail=0
+# smoke: pass=144 fail=0
 
 # code 包回归（Python 钩子与 try/throw parser 改动均已回归）
 powershell -File ai/code-package/validation/build.ps1
@@ -109,7 +108,7 @@ keywords_cli.exe run ai/interpret/validation/samples/sql/demo.sql --lang sql
 # sql_columns=id|name / sql_row=3|c / sql_row=2|b / sql_rows=2 / result=pass
 
 keywords_cli.exe status
-# keywords version=0.2 keywords=261 recognized=258 executable=61 specifier=170 other=27 gap=3 status=partial
+# keywords version=0.2 keywords=261 recognized=261 executable=61 specifier=173 other=27 gap=0 status=ready
 ```
 
 ## 6. 对 `src/code` 的两处钩子
@@ -129,7 +128,7 @@ keywords_cli.exe status
 | P0 | SQL 扩展 | 已支持 `CREATE/INSERT/SELECT/JOIN/LEFT JOIN/UPDATE/DELETE/BEGIN/COMMIT/ROLLBACK`；补索引/子查询与 `src/sql` 词条元数据 |
 | P1 | PHP 语言 profile | `$` 变量/`echo`/`function`/class/foreach/替代语法已支持；补 interface/trait |
 | P1 | Python import | 需要 parser/模块系统扩展 |
-| P2 | Python yield/预处理器 | Python 生成器、宏展开；C-like/Python try/except/finally 与 C-like goto 已支持 |
+| P2 | Python yield/宏展开 | Python 生成器、`#include` 文件加载与完整宏替换；C-like/Python try/except/finally 与 C-like goto 已支持 |
 | P2 | 关键字元数据入库 | 按 AGENTS §10：词表/模板进 code 数据库，C++ 只执行；当前 261 类工厂是过渡形态 |
 | P3 | 性能 | 目前 Cvalue 深拷贝 + 递归；大脚本需对象池/标记清除或引用计数 |
 

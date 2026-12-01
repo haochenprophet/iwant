@@ -1,6 +1,6 @@
 # 31 interpret —— src/keywords 多语言解释器
 
-> 2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行；138/138 冒烟；code 包 635/635 无回归。
+> 2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行；144/144 冒烟；code 包 635/635 无回归；关键字 status=ready。
 > 设计细节见 [doc/interpret/01-design.md](../../doc/interpret/01-design.md)，验证资产在 [ai/interpret](../../ai/interpret/)。
 
 ## 1. 一句话
@@ -26,12 +26,12 @@
 `keywords_cli.exe status` 实测：
 
 ```
-keywords=261 recognized=258 executable=61 specifier=170 other=27 gap=3 status=partial
+keywords=261 recognized=261 executable=61 specifier=173 other=27 gap=0 status=ready
 ```
 
 - 261 个类全部有 `execute()` 入口；`if/while/do/for/switch/return/break/continue/pass` 在各自 `.cpp` 直接操作 `Ccontext`。
 - 163 个说明符（`const/static/public/__declspec/...`）被接受为无运行时效果的修饰符。
-- 3 个显式缺口：`#if/#ifndef/#endif`；输出 `[gap]`，不伪装成功。
+- 0 个显式缺口：C/C++/Java 条件编译 `#define/#if/#ifdef/#ifndef/#elif/#else/#endif` 已支持；`#include` 只跳过不加载。
 
 ## 4. 语言 profile
 
@@ -48,7 +48,7 @@ keywords=261 recognized=258 executable=61 specifier=170 other=27 gap=3 status=pa
 
 ```powershell
 powershell -File ai/interpret/validation/build.ps1   # 0 warning
-powershell -File ai/interpret/validation/smoke.ps1   # pass=138 fail=0
+powershell -File ai/interpret/validation/smoke.ps1   # pass=144 fail=0
 powershell -File ai/code-package/validation/smoke.ps1 # code-cli: pass=635 fail=0
 ```
 

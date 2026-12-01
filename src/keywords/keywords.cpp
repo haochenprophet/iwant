@@ -6,6 +6,7 @@
 #include "code/code_parser.h"
 #include "keyword_exec.h"
 #include "keyword_php.h"
+#include "keyword_preprocess.h"
 #include "keyword_sql.h"
 #include "keyword_tree.h"
 #include "keyword.h"
@@ -117,6 +118,7 @@ namespace n_keyword {
 			return 1;
 		}
 		parser.knowledge = knowledge;
+		if (language == "c" || language == "cpp" || language == "java") preprocess_conditions(tokens);
 		if (language == "php") php_expand_alt(tokens);
 		parser.parse_tokens(tokens);
 		this->parse_errors = parser.errors;

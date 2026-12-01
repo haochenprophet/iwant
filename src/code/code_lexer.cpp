@@ -51,7 +51,7 @@ int CcodeLexer::scan_c_like(char *path, std::vector<CodeToken> &out)
 {
 	static const char *ops3[] = { "<<=", ">>=", nullptr };
 	static const char *ops2[] = { "==", "!=", "<=", ">=", "&&", "||", "<<", ">>", "++", "--", "+=", "-=", "*=", "/=", "->", "::", nullptr };
-	static const char punct[] = "(){}[];,.:?$";
+	static const char punct[] = "(){}[];,.:?$#";
 	std::string src;
 	std::ifstream in(path, std::ios::binary);
 	char buf[4096];

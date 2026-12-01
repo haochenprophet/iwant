@@ -155,6 +155,13 @@ Assert-Match 'c-hello' '(?m)^7\s*$' $r.Out
 Assert-Match 'c-hello-result' 'result=pass' $r.Out
 Assert-Exit 'c-hello-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'c\preprocess.c'), '--lang', 'c')
+Assert-Match 'c-preprocess-ok' '(?m)^ok\s*$' $r.Out
+Assert-Match 'c-preprocess-value' '(?m)^value\s*$' $r.Out
+Assert-Match 'c-preprocess-defined' '(?m)^defined\s*$' $r.Out
+Assert-Match 'c-preprocess-result' 'result=pass' $r.Out
+Assert-Exit 'c-preprocess-exit' 0 $r.Code
+
 $r = Run-Cli @('run', (Join-Path $samples 'java\Hello.java'), '--lang', 'java')
 Assert-Match 'java-hello' '(?m)^6\s*$' $r.Out
 Assert-Match 'java-hello-result' 'result=pass' $r.Out
@@ -238,8 +245,9 @@ Assert-Match 'eval-py-result' 'result=pass' $r.Out
 
 $r = Run-Cli @('status')
 Assert-Match 'status-keywords' 'keywords=261' $r.Out
-Assert-Match 'status-partial' 'status=partial' $r.Out
-Assert-Match 'status-gap' 'gap=3' $r.Out
+Assert-Match 'status-final' 'status=ready' $r.Out
+Assert-Match 'status-gap' 'gap=0' $r.Out
+Assert-Match 'status-ready' 'status=ready' $r.Out
 Assert-Match 'status-languages' 'languages=c,cpp,java,php,py,sql' $r.Out
 Assert-Exit 'status-exit' 0 $r.Code
 
