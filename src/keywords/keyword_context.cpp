@@ -18,6 +18,7 @@ namespace n_keyword {
 			this->scope = new Cscope(parent->scope);
 			this->functions = parent->functions;
 			this->classes = parent->classes;
+			this->methods = parent->methods;
 			this->owns_functions = false;
 			this->owns_classes = false;
 		}
@@ -26,6 +27,7 @@ namespace n_keyword {
 			this->scope = new Cscope(nullptr);
 			this->functions = &this->owned_functions;
 			this->classes = &this->owned_classes;
+			this->methods = &this->owned_methods;
 			this->owns_functions = true;
 			this->owns_classes = true;
 		}
@@ -107,6 +109,7 @@ namespace n_keyword {
 	{
 		if (name.empty() || !this->classes) return 1;
 		(*this->classes)[name].clear();
+		if (this->methods) (*this->methods)[name].clear();
 		return 0;
 	}
 
@@ -134,6 +137,7 @@ namespace n_keyword {
 		std::string type;
 
 		if (!this->classes) return obj;
+		obj.fields["__class"] = Cvalue::make_string(name);
 		it = this->classes->find(name);
 		if (it == this->classes->end()) return obj;
 		for (i = 0; i < it->second.size(); ++i)
@@ -148,6 +152,37 @@ namespace n_keyword {
 			else obj.fields[it->second[i].name] = Cvalue::make_none();
 		}
 		return obj;
+	}
+
+	int Ccontext::add_class_method(const std::string &name, const std::string &method,
+		const std::vector<std::string> &params, void *body)
+	{
+		Cclass_method m;
+		if (name.empty() || method.empty() || !this->methods) return 1;
+		m.name = method;
+		m.params = params;
+		m.body = body;
+		(*this->methods)[name].push_back(m);
+		return 0;
+	}
+
+	bool Ccontext::find_class_method(const std::string &name, const std::string &method, Cclass_method &out)
+	{
+		std::map<std::string, std::vector<Cclass_method> >::iterator it;
+		size_t i;
+
+		if (!this->methods) return false;
+		it = this->methods->find(name);
+		if (it == this->methods->end()) return false;
+		for (i = 0; i < it->second.size(); ++i)
+		{
+			if (it->second[i].name == method)
+			{
+				out = it->second[i];
+				return true;
+			}
+		}
+		return false;
 	}
 
 	int Ccontext::set_control(ControlFlow c)

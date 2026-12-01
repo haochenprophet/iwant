@@ -31,6 +31,14 @@ namespace n_keyword {
 		std::string type;
 	};
 
+	struct Cclass_method
+	{
+		std::string name;
+		std::vector<std::string> params;
+		void *body;
+		Cclass_method() : body(nullptr) {}
+	};
+
 	class Ccontext
 	{
 	public:
@@ -50,9 +58,11 @@ namespace n_keyword {
 		void *current;//current AST node
 		std::map<std::string, Cfunction*> *functions;
 		std::map<std::string, std::vector<Cclass_field> > *classes;
+		std::map<std::string, std::vector<Cclass_method> > *methods;
 	private:
 		std::map<std::string, Cfunction*> owned_functions;
 		std::map<std::string, std::vector<Cclass_field> > owned_classes;
+		std::map<std::string, std::vector<Cclass_method> > owned_methods;
 		bool owns_functions;
 		bool owns_classes;
 	public:
@@ -91,6 +101,9 @@ namespace n_keyword {
 		int add_class_field(const std::string &name, const std::string &field, const std::string &type);
 		bool has_class(const std::string &name);
 		Cvalue make_object(const std::string &name);
+		int add_class_method(const std::string &name, const std::string &method,
+			const std::vector<std::string> &params, void *body);
+		bool find_class_method(const std::string &name, const std::string &method, Cclass_method &out);
 
 		//flow control
 		int set_control(ControlFlow c);

@@ -941,6 +941,7 @@ CodeNode CcodeParser::parse_postfix(CodeNode base)
 			n.kind = "Call";
 			n.value = base.value;
 			this->mark(n);
+			if (base.kind == "Member") n.kids.push_back(base);//method call keeps its object
 			if (!this->accept_punct(")"))
 			{
 				for (;;)

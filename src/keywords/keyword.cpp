@@ -338,11 +338,33 @@ namespace n_keyword {
 		count = ctx->node_child_count();
 		for (i = 0; i < count; ++i)
 		{
-			if (0 != strcmp(ctx->node_child_kind(i), "VarDecl")) continue;
-			std::vector<std::string> fw = split_words(ctx->node_child_value(i));
-			if (fw.size() < 2) continue;
-			ctx->add_class_field(name, strip_name_markers(fw[fw.size() - 1]),
-				type_text(fw, fw.size() - 1));
+			if (0 == strcmp(ctx->node_child_kind(i), "VarDecl"))
+			{
+				std::vector<std::string> fw = split_words(ctx->node_child_value(i));
+				if (fw.size() < 2) continue;
+				ctx->add_class_field(name, strip_name_markers(fw[fw.size() - 1]),
+					type_text(fw, fw.size() - 1));
+			}
+			else if (0 == strcmp(ctx->node_child_kind(i), "FunctionDecl"))
+			{
+				void *method_node = ctx->node_child(i);
+				std::vector<std::string> mw = split_words(ctx->node_child_value(i));
+				std::vector<std::string> params;
+				int j;
+				void *body = nullptr;
+				if (mw.size() < 2) continue;
+				for (j = 0; j < ctx->node_child_count(method_node); ++j)
+				{
+					if (0 == strcmp(ctx->node_child_kind(method_node, j), "Param"))
+					{
+						std::vector<std::string> pw = split_words(ctx->node_child_value(method_node, j));
+						if (!pw.empty()) params.push_back(strip_name_markers(pw[pw.size() - 1]));
+					}
+					else if (0 == strcmp(ctx->node_child_kind(method_node, j), "Block"))
+						body = ctx->node_child(method_node, j);
+				}
+				if (body) ctx->add_class_method(name, mw[mw.size() - 1], params, body);
+			}
 		}
 		kw->result = Cvalue::make_string("class " + name);
 		ctx->result = kw->result;

@@ -36,6 +36,8 @@ namespace n_keyword {
 		int exec(void *node);
 		int call_function(const std::string &name, std::vector<n_keyword::Cvalue> &args,
 			n_keyword::Cvalue &out);
+		int call_method(n_keyword::Cvalue &object, const std::string &name,
+			std::vector<n_keyword::Cvalue> &args, n_keyword::Cvalue &out);
 		int call_builtin(const std::string &name, std::vector<n_keyword::Cvalue> &args,
 			n_keyword::Cvalue &out);
 	private:

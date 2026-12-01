@@ -72,6 +72,13 @@ Assert-Match 'cpp-struct-fields' '(?m)^7\s*$' $r.Out
 Assert-Match 'cpp-struct-result' 'result=pass' $r.Out
 Assert-Exit 'cpp-struct-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\method.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-method-call' '(?m)^3\s*$' $r.Out
+Assert-Match 'cpp-method-second' '(?m)^7\s*$' $r.Out
+Assert-Match 'cpp-method-state' '(?ms)^0\s+3\s+7\s+7\s*$' $r.Out
+Assert-Match 'cpp-method-result' 'result=pass' $r.Out
+Assert-Exit 'cpp-method-exit' 0 $r.Code
+
 # 5-7: Python subset
 $r = Run-Cli @('run', (Join-Path $samples 'py\fib.py'), '--lang', 'py')
 Assert-Match 'py-fib' '(?m)^55\s*$' $r.Out

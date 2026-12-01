@@ -561,14 +561,81 @@ namespace n_keyword {
 	{
 		std::vector<n_keyword::Cvalue> args;
 		int i;
+		int start = 0;
 
-		for (i = 0; i < n->child_count(); ++i)
+		if (n->child_count() > 0 && n->child(0) && n->child(0)->kind == "Member" &&
+			n->value == n->child(0)->value)
+		{
+			Ckeyword_node *member = n->child(0);
+			n_keyword::Cvalue object;
+			int rc;
+			if (member->child_count() < 1) return this->error("method call needs object");
+			if (0 != this->eval(member->child(0), object)) return 1;
+			for (i = 1; i < n->child_count(); ++i)
+			{
+				n_keyword::Cvalue v;
+				if (0 != this->eval(n->child(i), v)) return 1;
+				args.push_back(v);
+			}
+			rc = this->call_method(object, member->value, args, out);
+			if (0 == rc) rc = this->assign(member->child(0), object);
+			return rc;
+		}
+		for (i = start; i < n->child_count(); ++i)
 		{
 			n_keyword::Cvalue v;
 			if (0 != this->eval(n->child(i), v)) return 1;
 			args.push_back(v);
 		}
 		return this->call_function(n->value, args, out);
+	}
+
+	int Ckeyword_exec::call_method(n_keyword::Cvalue &object, const std::string &name,
+		std::vector<n_keyword::Cvalue> &args, n_keyword::Cvalue &out)
+	{
+		std::string cls;
+		Cclass_method method;
+		Ckeyword_exec *child;
+		std::map<std::string, n_keyword::Cvalue>::iterator it;
+		size_t i;
+
+		if (object.kind != n_keyword::ValueKind::object) return this->error("method call expects object");
+		it = object.fields.find("__class");
+		if (it == object.fields.end()) return this->error("object has no class");
+		cls = it->second.as_string();
+		if (!this->find_class_method(cls, name, method)) return this->error("undefined method: " + cls + "." + name);
+		if (args.size() != method.params.size()) return this->error("method argument count mismatch: " + name);
+		if (this->depth >= this->max_depth) return this->error("call depth exceeded");
+		child = new Ckeyword_exec(this);
+		child->language = this->language;
+		for (it = object.fields.begin(); it != object.fields.end(); ++it)
+		{
+			if (it->first == "__class") continue;
+			child->declare(it->first, it->second);
+		}
+		for (i = 0; i < method.params.size(); ++i) child->declare(method.params[i], args[i]);
+		child->exec(method.body);
+		if (child->control == ControlFlow::return_) out = child->return_value;
+		else if (child->control == ControlFlow::error)
+		{
+			this->output += child->output;
+			this->steps += child->steps;
+			child->output.clear();
+			delete child;
+			return this->error("method failed: " + name);
+		}
+		else out = n_keyword::Cvalue::make_none();
+		for (it = object.fields.begin(); it != object.fields.end(); ++it)
+		{
+			n_keyword::Cvalue v;
+			if (it->first == "__class") continue;
+			if (0 == child->get(it->first, v)) object.fields[it->first] = v;
+		}
+		this->output += child->output;
+		this->steps += child->steps;
+		child->output.clear();
+		delete child;
+		return 0;
 	}
 
 	int Ckeyword_exec::call_builtin(const std::string &name, std::vector<n_keyword::Cvalue> &args,
