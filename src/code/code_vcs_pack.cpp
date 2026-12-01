@@ -903,10 +903,12 @@ namespace n_code_vcs {
 
 	//inflate one complete zlib (RFC1950) stream and check it against the declared payload
 	//length P; the header, the block structure, the decoded size (never beyond P), the exact
-	//consumed frame size and the adler32 trailer are all validated
+	//consumed frame size and the adler32 trailer are all validated. `size_known` is set for
+	//the container reader (P is exact) and clear for Ccode_vcs_pack::inflate_zlib (P is only
+	//the output limit of the translation layer)
 	static int code_vcs_pack_zlib_inflate(const std::vector<unsigned char> &frame,
-		unsigned long long payload_size, std::vector<unsigned char> &payload,
-		std::string &err)
+		unsigned long long payload_size, int size_known,
+		std::vector<unsigned char> &payload, std::string &err)
 	{
 		code_vcs_pack_bit_reader reader;
 		unsigned int cmf;
@@ -950,7 +952,8 @@ namespace n_code_vcs {
 		reader.buf = 0;
 		reader.have = 0;
 		reader.error = 0;
-		payload.reserve((size_t)payload_size);
+		if (size_known) payload.reserve((size_t)payload_size);
+		else payload.reserve(frame.size() < 4096 ? frame.size() : 4096);
 		while (!final)
 		{
 			unsigned int block_type;
@@ -1003,7 +1006,7 @@ namespace n_code_vcs {
 			err = "zlib stream size mismatch";
 			return 1;
 		}
-		if ((unsigned long long)payload.size() != payload_size)
+		if (size_known && (unsigned long long)payload.size() != payload_size)
 		{
 			err = "zlib payload length mismatch";
 			return 1;
@@ -1029,6 +1032,25 @@ namespace n_code_vcs {
 		if (code_vcs_pack_zlib_deflate_encode(payload, deflated) != 0) return 1;
 		if (deflated.size() < stored.size()) frame.swap(deflated);
 		else frame.swap(stored);
+		return 0;
+	}
+
+	//P126: inflate one complete zlib stream when the decoded size is not known in advance (a
+	//git pack object carries its size in the pack header, the translation layer checks it);
+	//the whole input must be consumed, so a caller can cut the compressed range exactly
+	int Ccode_vcs_pack::inflate_zlib(const std::string &in, std::string &out,
+		std::string &err)
+	{
+		std::vector<unsigned char> frame(in.begin(), in.end());
+		std::vector<unsigned char> payload;
+		unsigned long long limit;
+
+		out.clear();
+		err.clear();
+		limit = (unsigned long long)frame.size() * CODE_VCS_PACK_INFLATE_MAX_RATIO + 64;
+		if (limit > CODE_VCS_PACK_INFLATE_MAX_OUTPUT) limit = CODE_VCS_PACK_INFLATE_MAX_OUTPUT;
+		if (code_vcs_pack_zlib_inflate(frame, limit, 0, payload, err) != 0) return 1;
+		if (!payload.empty()) out.assign((const char *)&payload[0], payload.size());
 		return 0;
 	}
 
@@ -1539,7 +1561,7 @@ namespace n_code_vcs {
 					return 1;
 				}
 			}
-			else if (code_vcs_pack_zlib_inflate(frame, payload_size, payload,
+			else if (code_vcs_pack_zlib_inflate(frame, payload_size, 1, payload,
 				decode_err) != 0)
 			{
 				err = decode_err;

@@ -62,7 +62,7 @@ Ccode_vcs::~Ccode_vcs()
 }
 
 //publish the repository location to the odb/refs/index/tree/commit/merge/remote/gc
-//components, to the P120 status/diff workers and to the P121 pack worker
+//components, to the P120 status/diff workers, the P121 pack worker and the P126 gitpack worker
 void Ccode_vcs::sync_repo()
 {
 	this->odb.repo_dir = this->repo_dir;
@@ -94,6 +94,9 @@ void Ccode_vcs::sync_repo()
 	this->pack.cwd = this->cwd;
 	this->pack.repo_root = this->repo_root;
 	this->pack.repo_dir = this->repo_dir;
+	this->gitpack.cwd = this->cwd;
+	this->gitpack.repo_root = this->repo_root;
+	this->gitpack.repo_dir = this->repo_dir;
 }
 
 int Ccode_vcs::run(std::vector<std::string> &args)
@@ -148,6 +151,7 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "unpack") ret = this->cmd_unpack(args);
 		else if (cmd == "verify") ret = this->cmd_verify(args);
 		else if (cmd == "repack") ret = this->cmd_repack(args);
+		else if (cmd == "import-git") ret = this->cmd_import_git(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
 		else
 		{
@@ -226,6 +230,7 @@ int Ccode_vcs::cmd_help()
 	printf("  verify [--pack]         verify loose object ids (default) or the pack header/index/records/inflate/adler32/trailer\n");
 	printf("  repack [--dry-run]      rebuild .code/objects.pack with only the reachable objects (v3) and remove\n");
 	printf("                          the unreachable pack records and the packed loose copies; --dry-run only reports\n");
+	printf("  import-git <git-dir> [--dry-run]  read-only translate a git pack (sha1) into .code sha256 objects\n");
 	printf("  help                    print this help\n");
 	return 0;
 }
@@ -1321,6 +1326,14 @@ int Ccode_vcs::cmd_verify(std::vector<std::string> &args)
 int Ccode_vcs::cmd_repack(std::vector<std::string> &args)
 {
 	return this->pack.cmd_repack(args, *this);
+}
+
+//P126: "import-git <git-dir> [--dry-run]" is the read-only git pack -> SHA-256 .code
+//translation layer implemented by Ccode_vcs_gitpack (the .git side is never written);
+//the command object only delegates
+int Ccode_vcs::cmd_import_git(std::vector<std::string> &args)
+{
+	return this->gitpack.cmd_import_git(args, *this);
 }
 
 #ifndef CODE_VCS_TEST

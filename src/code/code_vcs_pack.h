@@ -77,6 +77,8 @@
 #define CODE_VCS_PACK_DEFLATE_WINDOW 32768u//RFC1951 LZ77 maximum backwards distance
 #define CODE_VCS_PACK_DEFLATE_MIN_MATCH 3u//RFC1951 minimum match length
 #define CODE_VCS_PACK_DEFLATE_MAX_MATCH 258u//RFC1951 maximum match length
+#define CODE_VCS_PACK_INFLATE_MAX_OUTPUT ((unsigned long long)(1024 * 1024 * 1024))//P126: one stream cap
+#define CODE_VCS_PACK_INFLATE_MAX_RATIO 13108ull//RFC1951 stored block worst case: 65535 bytes / 5 header bytes
 
 namespace n_code_vcs {
 
@@ -155,6 +157,16 @@ namespace n_code_vcs {
 	public:
 		std::string pack_path() const;//<repo>/.code/objects.pack
 		std::string index_path() const;//<repo>/.code/objects.pack.idx
+	public://P126: reusable RFC1950 decoder of the translation layer (Ccode_vcs_gitpack)
+		//inflate exactly one complete zlib stream held in `in`: the whole input has to be
+		//consumed (a git pack entry is cut at the next object offset), the header, the block
+		//structure (stored/fixed/dynamic Huffman) and the adler32 trailer are validated and
+		//the decoded bytes are stored in `out`; `err` carries the human readable detail and
+		//the return value is 0 ok / 1 error. Unlike the container reader the decoded size is
+		//not known in advance, so the output is bounded by the RFC1951 worst case expansion of
+		//the input capped at CODE_VCS_PACK_INFLATE_MAX_OUTPUT bytes; the caller checks the
+		//size it expects from its own framing (the git pack object header).
+		int inflate_zlib(const std::string &in, std::string &out, std::string &err);
 	public://sub commands (wrapped by Ccode_vcs::cmd_pack/cmd_unpack/cmd_verify/cmd_repack)
 		int cmd_pack(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs pack [--prune]
 		int cmd_unpack(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs unpack [--prune]

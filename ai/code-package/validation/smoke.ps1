@@ -1689,6 +1689,21 @@ Pop-Location
 Remove-Item $vcsRepo14 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo15 = Join-Path $env:TEMP ('vcsrepo15_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo15 | Out-Null
+Push-Location $vcsRepo15
+$r = Run @('vcs', 'import-git', '.')
+Check 'vcs import-git non-repo' ($r.Code -ne 0 -and $r.Out -match 'vcs_error:') "$($r.Code) $($r.Out)"
+New-Item -ItemType Directory -Path '.git\objects\pack' -Force | Out-Null
+[IO.File]::WriteAllText((Join-Path $vcsRepo15 '.git\objects\pack\pack-bad.idx'), 'garbage')
+$r = Run @('vcs', 'import-git', '.')
+Check 'vcs import-git bad pack' ($r.Code -ne 0 -and $r.Out -match 'invalid git pack') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'import-git', '.', '--bogus')
+Check 'vcs import-git bad option' ($r.Code -ne 0) "$($r.Code) $($r.Out)"
+Pop-Location
+Remove-Item $vcsRepo15 -Recurse -Force -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

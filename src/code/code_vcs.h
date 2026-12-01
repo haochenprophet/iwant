@@ -13,6 +13,7 @@
 #include "code_vcs_status.h"
 #include "code_vcs_diff.h"
 #include "code_vcs_pack.h"
+#include "code_vcs_gitpack.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -180,8 +181,18 @@ namespace n_code_vcs {
 	//unchanged. "gc --pack" keeps the repack semantics (prune the unreachable loose objects,
 	//then rewrite the pack with only the reachable objects); its summary line
 	//"vcs_gc=ok reachable=N pruned=P packed=K[ dry_run=1]" keeps its frozen P122 fields.
-	//Not implemented: git packfile interoperability (pack-<sha>.pack/idx, delta objects),
-	//index v2/stat cache, executable-bit modes
+	//P126: "import-git <git-dir> [--dry-run]" is the read-only git pack translation layer
+	//of Ccode_vcs_gitpack: it parses real git pack/idx v2 files (SHA-1, zlib, OFS/REF
+	//deltas), translates every object into a SHA-256 .code object (blob payload unchanged,
+	//tree entry oids and commit tree/parent oids mapped to the 64 hex names, tag object
+	//field mapped, tree/commit/tag oid recomputed), persists the mapping in
+	//<repo>/.code/import.map, writes refs/imported/<branch> + refs/imported/tags/<tag> and
+	//.code/imported/HEAD, and never writes .git nor an existing HEAD/refs/heads branch.
+	//Not implemented: loose git objects (run git gc first), git pack writing/transport,
+	//multi-pack-index/bitmap/alternates, reflog/config import, and the SHA-1 checksum
+	//collision guard of a real git object store. The git read side also keeps the old
+	//limitations below.
+	//Not implemented: index v2/stat cache, executable-bit modes
 	//(always 100644), .git interoperability, index-side deletions written by a CLI command (rm),
 	//branch delete/rename, tag delete, packed-refs, fsck, rename detection, CRLF conflict
 	//markers, MERGE_MODE and interactive rebase (rebase --onto/--autosquash/--autostash are
@@ -207,6 +218,7 @@ namespace n_code_vcs {
 		Ccode_vcs_status status;//status + merge-stage conflict state worker (P120)
 		Ccode_vcs_diff diff;//line diff writer worker (P120)
 		Ccode_vcs_pack pack;//pack/unpack/verify worker (P121)
+		Ccode_vcs_gitpack gitpack;//read-only git pack import worker (P126)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();
@@ -245,6 +257,7 @@ namespace n_code_vcs {
 		int cmd_unpack(std::vector<std::string> &args);
 		int cmd_verify(std::vector<std::string> &args);
 		int cmd_repack(std::vector<std::string> &args);
+		int cmd_import_git(std::vector<std::string> &args);
 		int cmd_help();
 	public://repository helpers
 		bool find_repo();//search cwd and its parents for a .code directory
