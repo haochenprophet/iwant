@@ -257,10 +257,11 @@ namespace n_code_vcs {
 	//"vcs_error: ..." + exit 1) and decode the payloads through the loose-first/pack-fallback
 	//object store reader (P121/P123/P124), so a remote folded by "gc --pack"/"pack --prune"
 	//is fetchable and clonable without a manual "unpack"; the received objects become loose
-	//objects (no pack container is transported). push keeps writing loose files and never
-	//rewrites the remote pack: an object that only the remote pack already holds still gets
-	//a loose copy (the read side prefers loose), so a packed-only remote accepts a
-	//fast-forward push. fetch --prune deletes the stale tracking refs through
+	//objects (no pack container is transported). The P132 push keeps writing loose files and
+	//never rewrites the remote pack: an object that only the remote pack already holds still
+	//gets a loose copy (the read side prefers loose), so a packed-only remote accepted a
+	//fast-forward push (P136 changes that write side; see below). fetch --prune deletes the
+	//stale tracking refs through
 	//Ccode_vcs_refs::delete_ref (loose + packed-refs, reflog and empty directories; each
 	//deleted ref prints "vcs_fetch_prune_line <full ref name>"), and --tags --prune also
 	//deletes the local refs/tags/* refs the remote no longer has (git --prune-tags
@@ -287,6 +288,22 @@ namespace n_code_vcs {
 	//and cmd_init/add_path/cmd_read_tree/cmd_ls_files, so no command line, output byte or
 	//exit code changes; Ccode_vcs_repo holds no state of its own, it reads and writes the
 	//Ccode_vcs cwd/repo_root/repo_dir fields exactly like the pre-split code did.
+	//P136: the push write side maintains a packed remote. After a fully successful push the
+	//transport folds the remote loose object store into <remote>/.code/objects.pack when the
+	//remote already owns a pack pair (Ccode_vcs_remote::cmd_push calls
+	//code_vcs_pack_merge_repo of code_vcs_pack.h on the remote .code, so no local repository
+	//state is touched): the P121/P123/P124 readers verify and decode the old pack, the
+	//version 3 writer rebuilds the cumulative pack + index with the union of the old records
+	//and every loose object, the pair is replaced through same directory temporary files +
+	//rename (pack first, then index) and only then the folded loose files and empty fan
+	//directories are deleted. A remote without a pack file is left untouched (push never
+	//creates a pack). The push summary lines keep their frozen P118/P122 fields and append
+	//"packed=P" (P = remote loose object files folded by this push, 0 without a remote pack);
+	//a corrupt/incomplete pair or a failed write is "vcs_error: remote pack update failed:
+	//<detail>" + exit 1 with the pushed objects/refs kept but no "vcs_push=ok" line.
+	//--all/--tags fold once after the last ref and only when no ref was refused. The remote
+	//pack is rewritten in full (no incremental append), and a failure between the pack and
+	//the index rename leaves the documented two-rename window of the pack writer open.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
@@ -294,8 +311,9 @@ namespace n_code_vcs {
 	//markers, MERGE_MODE and interactive rebase (rebase --onto/--autosquash/--autostash are
 	//not supported; rebase replays one linear first-parent chain and skips no empty commit).
 	//Remote network transport, packfile transport/negotiation (P132 decodes a remote
-	//objects.pack into loose objects instead of transporting the container; push never
-	//appends to the remote pack), refspec configuration/wildcards, plain --force push
+	//objects.pack into loose objects instead of transporting the container; P136 folds the
+	//pushed loose objects into an existing remote pack by rewriting it in full, there is no
+	//incremental append or negotiation), refspec configuration/wildcards, plain --force push
 	//(P133 --force-with-lease covers one branch), remote ref deletion on the push side
 	//(push --delete) are not implemented. Branch/tag deletion does not append a HEAD reflog
 	//entry (the branch's own reflog file is deleted with the ref), and a packed-refs delete is

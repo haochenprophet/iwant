@@ -63,6 +63,25 @@
 //their combination with --force-with-lease is a usage error. Without the option the branch
 //push keeps its fast-forward-only behavior. Like the non-ff guard this is a read-compare-write,
 //not a compare-and-swap under the remote ref lock (the lock only serializes the rename).
+//P136 closes the write side of the packed remote: after a successful push (objects copied and
+//every ref/HEAD written) the remote loose object store is folded into the remote
+//objects.pack when the remote already owns one - code_vcs_pack_merge_repo (code_vcs_pack.h)
+//verifies/decodes the old pair, rewrites the cumulative v3 pack + index with the union of the
+//old records and every remote loose object, renames the temporary files over the pair (pack
+//first, then index, same convention as "pack"/"repack") and only then deletes the folded loose
+//files and the empty fan directories. A remote without any pack file is left untouched: push
+//never creates a pack. The frozen push summary lines keep their fields and append
+//"packed=P" (P = remote loose object files folded by this push, 0 when the remote has no
+//pack); the new remote pack record count and the deleted loose count are not printed. A
+//corrupt/incomplete remote pair or a failed pack write prints
+//"vcs_error: remote pack update failed: <detail>" and exits 1: the already copied loose
+//objects and the already moved ref/HEAD stay (push has no rollback), but no
+//"vcs_push=ok" line is printed. --all/--tags fold once after every ref was processed and
+//only when no ref was refused. If the failure happens between the pack and the index
+//rename the remote pair is left inconsistent (the documented two-rename window of the pack
+//writer) and needs a manual repair; a failure before the first rename leaves the old pair
+//and the loose files in place, so the next push repeats the fold (old == new, the loose
+//copies already exist) and converges.
 
 namespace n_code_vcs {
 
@@ -671,6 +690,33 @@ static int code_vcs_remote_copy_into(Ccode_vcs_odb &from_odb, Ccode_vcs_odb &to_
 	return 0;
 }
 
+//P136: after a successful push the remote loose object store is folded into the remote
+//objects.pack when that remote already has one (code_vcs_pack_merge_repo of code_vcs_pack.h
+//verifies and decodes the old pair, rewrites the cumulative v3 pack with the union of the
+//old records and every remote loose object, replaces the pair through temporary files +
+//rename and removes the folded loose files and the empty fan directories). A remote without
+//a pack is left untouched: push never creates a pack, and `packed` stays 0. A corrupt pair
+//or a failed write is reported as "vcs_error: remote pack update failed: <detail>" (exit 1)
+//with the already copied loose objects and refs in place, so the push is never reported as
+//successful. Every remote loose object counts into `packed` (the objects push just copied
+//plus the loose copies of objects the pack already held, which are dropped from the loose
+//tree). `objects`/`removed` are the merged pack record count and the deleted loose count.
+static int code_vcs_remote_update_pack(const std::string &remote_code,
+	unsigned long long &packed)
+{
+	std::string err;
+	unsigned long long objects = 0;
+	unsigned long long removed = 0;
+
+	packed = 0;
+	if (code_vcs_pack_merge_repo(remote_code, packed, objects, removed, err) != 0)
+	{
+		code_vcs_error("remote pack update failed: " + err);
+		return 1;
+	}
+	return 0;
+}
+
 //tag payload starts with "object <64 hex>\n<type> ..."; returns the target object name
 static int code_vcs_remote_tag_target(const std::vector<unsigned char> &payload,
 	std::string &target)
@@ -1208,6 +1254,14 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 //an object or a ref is written with "vcs_error: failed to push some refs (stale info)" and
 //exit 1. "--all"/"--tags" take no option: their combination with --force-with-lease is a usage
 //error. Without the option the branch push stays fast-forward only.
+//P136: the successful paths end by folding the remote loose object store into an existing
+//remote objects.pack (code_vcs_remote_update_pack -> code_vcs_pack_merge_repo): the pushed
+//objects written loose above, plus the loose copies of already packed objects, go into the
+//cumulative v3 pack, the folded loose files and empty fan directories are removed and the
+//summary line appends "packed=<folded loose objects>". A remote without a pack stays loose
+//only and reports packed=0; a corrupt/incomplete remote pair is "remote pack update failed"
+//+ exit 1 with the pushed state kept (no vcs_push=ok line). --all/--tags call it once, after
+//the per ref loop and only when failed == 0.
 int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 {
 	std::string name;
@@ -1230,6 +1284,7 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 	Ccode_vcs_refs remote_refs;
 	unsigned int copied = 0;
 	unsigned long long objects = 0;
+	unsigned long long packed = 0;
 	unsigned int accepted = 0;
 	unsigned int failed = 0;
 	bool push_all = false;
@@ -1421,7 +1476,11 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 			printf("vcs_push=fail remote=%s refs=%u failed=%u\n", name.c_str(), accepted, failed);
 			return 1;
 		}
-		printf("vcs_push=ok remote=%s refs=%u objects=%llu\n", name.c_str(), accepted, objects);
+		//P136: only a fully accepted push folds the remote loose store into its pack; a run
+		//with a refused ref keeps the copied objects loose and reports the ref failure first
+		if (code_vcs_remote_update_pack(remote_code, packed) != 0) return 1;
+		printf("vcs_push=ok remote=%s refs=%u objects=%llu packed=%llu\n", name.c_str(), accepted,
+			objects, packed);
 		return 0;
 	}
 	ref_name = "refs/heads/" + branch;
@@ -1480,9 +1539,12 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 	{
 		if (remote_refs.write_head_atomic("ref: " + ref_name + "\n") != 0) return 1;
 	}
-	printf("vcs_push=ok remote=%s branch=%s from=%s to=%s objects=%u\n",
+	//P136: the remote ref/HEAD is already moved; folding the remote loose store into an
+	//existing pack is the last step, so a pack failure leaves that state in place and exits 1
+	if (code_vcs_remote_update_pack(remote_code, packed) != 0) return 1;
+	printf("vcs_push=ok remote=%s branch=%s from=%s to=%s objects=%u packed=%llu\n",
 		name.c_str(), branch.c_str(), old_oid.empty() ? "none" : old_oid.c_str(),
-		new_oid.c_str(), copied);
+		new_oid.c_str(), copied, packed);
 	return 0;
 }
 

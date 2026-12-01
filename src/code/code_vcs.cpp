@@ -191,6 +191,8 @@ int Ccode_vcs::cmd_help()
 	printf("                          --tags --prune also deletes the local tags the remote no longer has\n");
 	printf("  push <remote> <branch>  copy reachable objects, fast-forward only, update the remote branch+HEAD\n");
 	printf("                          a missing remote path is initialized with init --bare first\n");
+	printf("                          after the ref update a remote that already has objects.pack folds every\n");
+	printf("                          loose object into it and prints packed=P (a remote without a pack stays loose)\n");
 	printf("  push <remote> <branch> --force-with-lease  force update only when the remote old value\n");
 	printf("                          equals refs/remotes/<remote>/<branch> (no tracking ref = none);\n");
 	printf("                          otherwise \"vcs_error: failed to push some refs (stale info)\" exit 1\n");

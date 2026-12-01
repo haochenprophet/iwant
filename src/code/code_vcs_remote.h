@@ -65,17 +65,19 @@ namespace n_code_vcs {
 	//    Every deleted ref prints "vcs_fetch_prune_line <full ref name>"; the summary line
 	//    keeps "tags=T pruned=P" (pruned counts stale tracking refs and pruned tags);
 	//  - push <remote> <branch>: copies the commit/tree/blob objects reachable from the local
-	//    branch (objects already present in the remote are skipped; P132: an object that only
-	//    the remote objects.pack holds still gets a loose copy because the transport never
-	//    rewrites the remote pack), refuses a non-fast-forward
+	//    branch (objects already present in the remote are skipped; an object that only the
+	//    remote objects.pack holds gets a loose copy first), refuses a non-fast-forward
 	//    (remote branch oid not an ancestor of the pushed commit) and atomically updates the
-	//    remote refs/heads/<branch>, pointing the remote HEAD at the first branch;
+	//    remote refs/heads/<branch>, pointing the remote HEAD at the first branch; P136 then
+	//    folds the remote loose store into the remote objects.pack when that remote already
+	//    has one (see the P136 paragraph below);
 	//  - push <remote> --all | --tags: one pass over every local refs/heads/* branch or every
 	//    refs/tags/* ref. An annotated tag pushes its tag object and follows the target object
 	//    chain. Every accepted ref prints "vcs_push_ref=ok branch=<b|tag t> from=... to=..." and
-	//    the run ends with "vcs_push=ok remote=<name> refs=N objects=M"; a non-fast-forward
-	//    branch (or an existing remote tag with a different object) is refused per ref, the other
-	//    refs are still pushed and the command exits 1 with "vcs_push=fail ... failed=F";
+	//    the run ends with "vcs_push=ok remote=<name> refs=N objects=M packed=P"; a
+	//    non-fast-forward branch (or an existing remote tag with a different object) is refused
+	//    per ref, the other refs are still pushed and the command exits 1 with
+	//    "vcs_push=fail ... failed=F".
 	//  - clone <path> <dir>: creates the target repository skeleton, copies objects and
 	//    refs/heads, copies HEAD (fallback: master or the only branch) and materializes the
 	//    HEAD tree into the new work tree (.code/index rewritten).
@@ -90,8 +92,9 @@ namespace n_code_vcs {
 	//<remote>/.code/objects.pack.idx entries (VSPK v1/v2/v3, decoded through the P121/P123/
 	//P124 readers) and materialize them locally as loose objects, so a remote folded by
 	//"gc --pack" is fetchable/clonable without "unpack"; a missing/incomplete pair or a
-	//malformed container is a "vcs_error: ..." failure (exit 1). Push writes loose and never
-	//touches the remote pack, so a packed remote keeps working for both directions.
+	//malformed container is a "vcs_error: ..." failure (exit 1). The P132 push writes its
+	//objects loose and leaves the remote pack alone, so a packed remote keeps working for
+	//both directions (P136 changes that write side, see below).
 	//P133: "push <remote> <branch> --force-with-lease" adds the git force-with-lease guard.
 	//The remote old value stays the P130 loose+packed read and the expected value is the local
 	//tracking ref refs/remotes/<remote>/<branch> (read through the same merge reader; a missing
@@ -103,13 +106,31 @@ namespace n_code_vcs {
 	//or ref. --all/--tags accept no option, so their combination with --force-with-lease is a
 	//usage error; without the option the single branch push stays fast-forward only. The check
 	//is a read-compare-write (the remote ref lock only serializes the rename), not a CAS.
+	//P136: the push write side maintains the remote pack. After a fully successful push
+	//(every object copied, every ref/HEAD written) the remote loose object store is folded
+	//into <remote>/.code/objects.pack when the remote already has one:
+	//code_vcs_pack_merge_repo (code_vcs_pack.h) verifies/decodes the old pair, rewrites the
+	//cumulative v3 pack + index with the union of the old records and every remote loose
+	//object, renames the two temporary files over the pair (pack first, as pack/repack do)
+	//and only then deletes the folded loose files and the empty fan directories. A remote
+	//with no pack file at all is left untouched - push never creates a remote pack. The push
+	//summary lines keep all their old fields and append "packed=P" at the end, where P is the
+	//number of remote loose object files folded by this push (the new objects plus the loose
+	//copies of objects the pack already held; 0 when the remote has no pack). A corrupt or
+	//incomplete remote pair, or any read/write/rename/remove failure, prints
+	//"vcs_error: remote pack update failed: <detail>" and exits 1: the objects and refs the
+	//push already wrote stay (push has no rollback), but the run never prints
+	//"vcs_push=ok". --all/--tags fold once after the last ref and only when no ref failed.
+	//A failure between the pack and the index rename leaves the remote pair inconsistent
+	//(the two-rename window of the pack writer) and needs manual repair; a failure before
+	//the first rename keeps the old pair and the loose files, so a retried push converges.
 	//missing behavior: no network transport/auth, no packfile transport (fetch/clone decode
-	//packed objects into loose files instead of copying the container; push never appends to
-	//the remote pack), no refspec config/wildcards, no plain --force, no lease variant with an
-	//explicit expected oid and no remote ref deletion on the push side (push --delete);
-	//fetch --tags --prune only deletes the local tags and there is no cross-process
-	//compare-and-swap (the ref lock file serializes the rename but the old oid is not
-	//re-checked after it was read).
+	//packed objects into loose files instead of copying the container; push rewrites the
+	//remote pack in full instead of appending to it), no refspec config/wildcards, no plain
+	//--force, no lease variant with an explicit expected oid and no remote ref deletion on
+	//the push side (push --delete); fetch --tags --prune only deletes the local tags and
+	//there is no cross-process compare-and-swap (the ref lock file serializes the rename but
+	//the old oid is not re-checked after it was read).
 	class Ccode_vcs_remote : public Object
 	{
 	public:

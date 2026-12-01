@@ -1901,6 +1901,34 @@ Pop-Location
 Remove-Item $vcsRepo22 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo23 = Join-Path $env:TEMP ('vcsrepo23_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo23 | Out-Null
+$vcsBare6 = Join-Path $vcsRepo23 'remote6.git'
+Push-Location $vcsRepo23
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'packwrite-one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'pw c1')
+$r = Run @('vcs', 'init', '--bare', $vcsBare6); $r = Run @('vcs', 'remote', 'add', 'origin', $vcsBare6)
+$r = Run @('vcs', 'push', 'origin', 'master')
+Check 'vcs push no pack' ($r.Code -eq 0 -and $r.Out -match 'vcs_push=ok .*packed=0') $r.Out
+Push-Location $vcsBare6; $r = Run @('vcs', 'gc', '--pack'); Pop-Location
+Set-Content -Path 'b.txt' -Value 'packwrite-two' -NoNewline
+$r = Run @('vcs', 'add', 'b.txt'); $r = Run @('vcs', 'commit', '-m', 'pw c2')
+$r = Run @('vcs', 'push', 'origin', 'master')
+Check 'vcs push folds remote pack' ($r.Code -eq 0 -and $r.Out -match 'vcs_push=ok .*packed=[1-9]') $r.Out
+$vcsRemoteLoose = @(Get-ChildItem (Join-Path $vcsBare6 '.code\objects') -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^[0-9a-f]{62}$' })
+Check 'vcs push remote loose cleared' ($vcsRemoteLoose.Count -eq 0) ("loose=" + $vcsRemoteLoose.Count)
+[IO.File]::AppendAllText((Join-Path $vcsBare6 '.code\objects.pack'), 'x')
+Set-Content -Path 'c.txt' -Value 'packwrite-three' -NoNewline
+$r = Run @('vcs', 'add', 'c.txt'); $r = Run @('vcs', 'commit', '-m', 'pw c3')
+$r = Run @('vcs', 'push', 'origin', 'master')
+Check 'vcs push corrupt remote pack' ($r.Code -ne 0 -and $r.Out -match 'remote pack update failed') "$($r.Code) $($r.Out)"
+Pop-Location
+Remove-Item $vcsRepo23 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

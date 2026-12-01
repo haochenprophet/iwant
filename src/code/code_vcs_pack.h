@@ -107,6 +107,29 @@ namespace n_code_vcs {
 	//repository whose loose copies were pruned still resolves refs/checkout/log/gc walks)
 	bool code_vcs_pack_has_object(const std::string &repo_dir, const std::string &oid);
 
+	//P136: fold the loose object store of an explicit repository directory into its existing
+	//objects.pack + objects.pack.idx (the push transport calls this on the remote .code after
+	//it has written the pushed objects and refs; the local repository is never touched):
+	//  - a directory with neither pack file is not an error and is left untouched, so a push
+	//    never creates a remote pack (returns 0 with packed/objects/removed = 0);
+	//  - a half pair (only one of pack/idx), an unreadable or corrupt pair is an error with
+	//    the human readable detail in `err`; the old pair is fully verified first, so it is
+	//    never overwritten by a partially read container;
+	//  - the rewritten v3 pack is the union of the verified old records and every loose
+	//    object, written through same directory temporary files and renamed over the pair
+	//    (pack first, index second - the same order as pack/repack); a merge that adds no
+	//    record only drops the loose duplicates and leaves the pack byte identical;
+	//  - after both renames every folded loose object file is removed and the empty fan
+	//    directories are deleted (a non empty directory is kept);
+	//  - packed = number of loose object files folded by this call (the remote loose files
+	//    before the merge, including the loose copies of objects the old pack already held),
+	//    objects = record count of the rewritten pack, removed = loose files actually deleted.
+	//A failure after the first rename leaves a new pack with the old index (the documented
+	//two-rename window of the pack writer); anything else leaves the old pair + loose files
+	//in place. The function carries no cross-process lock, like the pack/repack commands.
+	int code_vcs_pack_merge_repo(const std::string &repo_dir, unsigned long long &packed,
+		unsigned long long &objects, unsigned long long &removed, std::string &err);
+
 	//Ccode_vcs_pack: pack/unpack/verify/repack worker of the vcs engine (P121/P123/P124).
 	//Ccode_vcs owns one instance and only delegates (cmd_pack/cmd_unpack/cmd_verify/cmd_repack);
 	//the worker reads/writes files under <repo>/.code through the helpers published by sync_repo:
@@ -142,9 +165,10 @@ namespace n_code_vcs {
 	//renames).
 	//missing behavior: no delta encoding, no multi pack or incremental pack files, no pack
 	//age/grace period, no fsck of referenced-but-missing objects, no fsck of packed refs, no
-	//gzip/RFC1952 wrapper (a packed payload is always a zlib/RFC1950 stream), and the local
-	//remote transport still copies loose object files only (run unpack before fetch/push/clone
-	//if the source repository was packed and pruned).
+	//gzip/RFC1952 wrapper (a packed payload is always a zlib/RFC1950 stream), and no
+	//incremental append to an existing pack: the remote push transport folds loose objects
+	//into the remote pack by rewriting the whole cumulative container (P136), while fetch/
+	//clone decode a remote pack into loose objects instead of transporting the container.
 	class Ccode_vcs_pack : public Object
 	{
 	public:

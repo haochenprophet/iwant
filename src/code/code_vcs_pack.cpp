@@ -31,6 +31,13 @@
 //loose objects remain the primary store: Ccode_vcs_odb::read_object/has_object try the loose
 //file first and only then call the read side declared in this header
 //(code_vcs_pack_read_object/code_vcs_pack_has_object).
+//P136 exposes code_vcs_pack_merge_repo: the same verified decode + version 3 writer as
+//"pack"/"repack", but over an explicit repository directory instead of the command object's
+//published repo state. The remote push transport calls it on the remote .code after writing
+//the pushed objects and refs, so a remote that already owns objects.pack keeps one cumulative
+//pack and does not regrow a loose object tree; a directory without a pack pair is left
+//untouched (push never creates a remote pack) and a corrupt pair fails before anything is
+//written.
 
 namespace n_code_vcs {
 
@@ -2386,6 +2393,140 @@ namespace n_code_vcs {
 			object.type = type;
 			object.payload.swap(payload);
 			objects.push_back(object);
+		}
+		return 0;
+	}
+
+	//------------------------------------------------------------------------------
+	//P136: fold the loose objects of an explicit repository directory into its existing
+	//objects.pack (the remote push transport calls this on the remote .code, so a packed
+	//remote stays one cumulative pack instead of regrowing a loose tree)
+	//------------------------------------------------------------------------------
+
+	int code_vcs_pack_merge_repo(const std::string &repo_dir, unsigned long long &packed,
+		unsigned long long &objects, unsigned long long &removed, std::string &err)
+	{
+		std::string pack_path;
+		std::string idx_path;
+		std::string objects_dir;
+		std::vector<std::string> oids;
+		std::vector<std::string> paths;
+		std::vector<std::string> fan_dirs;
+		std::vector<code_vcs_pack_entry> old_entries;
+		std::vector<code_vcs_pack_entry> entries;
+		std::vector<code_vcs_pack_new_object> pack_objects;
+		std::vector<code_vcs_pack_new_object> merged;
+		std::map<std::string, char> kept;
+		std::string tmp_pack;
+		std::string tmp_idx;
+		unsigned long long old_objects = 0;
+		unsigned long long old_size = 0;
+		unsigned long long pack_bytes = 0;
+		unsigned int old_version = 0;
+		size_t added = 0;
+		size_t i;
+		FILE *old_fp = nullptr;
+		Ccode_vcs_odb odb;
+		bool has_pack;
+		bool has_index;
+
+		packed = 0;
+		objects = 0;
+		removed = 0;
+		err.clear();
+		if (repo_dir.empty())
+		{
+			err = "empty repository path";
+			return 1;
+		}
+		pack_path = code_vcs_pack_path_of(repo_dir);
+		idx_path = code_vcs_pack_index_path_of(repo_dir);
+		has_pack = code_vcs_file_exists(pack_path);
+		has_index = code_vcs_file_exists(idx_path);
+		if (!has_pack && !has_index) return 0;//no pack: a push must never create one
+		if (!has_pack || !has_index)
+		{
+			err = "incomplete packed object store: " + repo_dir;
+			return 1;
+		}
+		//the old pair is verified completely before anything is written: a corrupt container
+		//fails the merge with the old pack, index and loose files untouched
+		if (code_vcs_pack_verify_file(repo_dir, &old_entries, old_objects, old_version,
+			err) != 0) return 1;
+		objects = old_objects;
+		objects_dir = code_vcs_join(repo_dir, "objects");
+		if (code_vcs_dir_exists(objects_dir))
+		{
+			if (code_vcs_pack_list_loose(repo_dir, oids, paths, fan_dirs, err) != 0) return 1;
+		}
+		if (oids.empty()) return 0;//nothing to fold: the pack pair stays byte identical
+		if (code_vcs_pack_open_read(pack_path, old_fp, old_size, err) != 0) return 1;
+		if (code_vcs_pack_read_pack_objects(old_fp, old_size, old_version, old_entries,
+			nullptr, pack_objects, err) != 0)
+		{
+			fclose(old_fp);
+			return 1;
+		}
+		if (fclose(old_fp) != 0)
+		{
+			err = "can not close pack: " + pack_path;
+			return 1;
+		}
+		old_fp = nullptr;
+		for (i = 0; i < pack_objects.size(); ++i) kept[pack_objects[i].oid] = 1;
+		merged.swap(pack_objects);
+		for (i = 0; i < oids.size(); ++i)
+		{
+			code_vcs_pack_new_object object;
+
+			if (kept.find(oids[i]) != kept.end()) continue;//already packed: only the loose copy goes
+			if (code_vcs_pack_read_loose_object(odb, oids[i], paths[i], object, err) != 0)
+			{
+				return 1;
+			}
+			merged.push_back(object);
+			kept[oids[i]] = 1;
+			++added;
+		}
+		packed = (unsigned long long)oids.size();
+		objects = (unsigned long long)merged.size();
+		if (added > 0)
+		{
+			if (code_vcs_pack_write_pack_temp(repo_dir, merged, tmp_pack, pack_bytes,
+				entries, err) != 0) return 1;
+			if (code_vcs_pack_write_index_temp(repo_dir, entries, tmp_idx, err) != 0)
+			{
+				remove(tmp_pack.c_str());
+				return 1;
+			}
+			if (code_vcs_rename_replace(tmp_pack, pack_path) != 0)
+			{
+				err = "can not rename temporary pack to: " + pack_path;
+				remove(tmp_pack.c_str());
+				remove(tmp_idx.c_str());
+				return 1;
+			}
+			if (code_vcs_rename_replace(tmp_idx, idx_path) != 0)
+			{
+				err = "can not rename temporary pack index to: " + idx_path;
+				remove(tmp_idx.c_str());
+				return 1;
+			}
+		}
+		//the objects are covered by the verified/rewritten pack now: drop the loose copies and
+		//then the empty fan directories (a directory that still holds an object stays)
+		for (i = 0; i < paths.size(); ++i)
+		{
+			if (remove(paths[i].c_str()) != 0)
+			{
+				err = "can not remove loose object: " + paths[i];
+				return 1;
+			}
+			++removed;
+		}
+		for (i = 0; i < fan_dirs.size(); ++i)
+		{
+			(void)code_vcs_pack_remove_dir(fan_dirs[i]);//fails while objects remain (ignored)
 		}
 		return 0;
 	}
