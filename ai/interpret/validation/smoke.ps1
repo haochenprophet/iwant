@@ -105,6 +105,11 @@ Assert-Match 'cpp-pointer' '(?ms)^3\s+7\s*$' $r.Out
 Assert-Match 'cpp-pointer-result' 'result=pass' $r.Out
 Assert-Exit 'cpp-pointer-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\reference.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-reference' '(?ms)^5\s+5\s*$' $r.Out
+Assert-Match 'cpp-reference-result' 'result=pass' $r.Out
+Assert-Exit 'cpp-reference-exit' 0 $r.Code
+
 # 5-7: Python subset
 $r = Run-Cli @('run', (Join-Path $samples 'py\fib.py'), '--lang', 'py')
 Assert-Match 'py-fib' '(?m)^55\s*$' $r.Out

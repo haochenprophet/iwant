@@ -22,6 +22,7 @@ namespace n_keyword {
 		object,
 		function,
 		pointer,
+		reference,
 	};
 
 	class Cvalue
@@ -48,6 +49,7 @@ namespace n_keyword {
 		static Cvalue make_object();
 		static Cvalue make_function(void *fn);
 		static Cvalue make_pointer(const std::string &name);
+		static Cvalue make_reference(const std::string &name);
 
 		bool is_none() const;
 		bool is_number() const;

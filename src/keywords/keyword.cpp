@@ -272,6 +272,16 @@ namespace n_keyword {
 		type = type_text(w, w.size() - 1);
 		if (name.empty()) return ctx->gap(ctx->node_value());
 
+		if (type.find('&') != std::string::npos && kid_count > 0 &&
+			0 == strcmp(ctx->node_child_kind(0), "Ident"))
+		{
+			value = Cvalue::make_reference(ctx->node_child_value(0));
+			if (0 != ctx->declare(name, value)) return ctx->error("declare failed: " + name);
+			kw->result = value;
+			ctx->result = value;
+			return 0;
+		}
+
 		if (kid_count > 0 && 0 == strcmp(ctx->node_child_kind(0), "ArraySize"))
 		{
 			Cvalue size_v;

@@ -87,6 +87,14 @@ namespace n_keyword {
 		return r;
 	}
 
+	Cvalue Cvalue::make_reference(const std::string &name)
+	{
+		Cvalue r;
+		r.kind = ValueKind::reference;
+		r.s = name;
+		return r;
+	}
+
 	bool Cvalue::is_none() const
 	{
 		return this->kind == ValueKind::none;
@@ -110,6 +118,7 @@ namespace n_keyword {
 		case ValueKind::object: return !this->fields.empty();
 		case ValueKind::function: return this->fn != nullptr;
 		case ValueKind::pointer: return !this->s.empty();
+		case ValueKind::reference: return !this->s.empty();
 		}
 		return false;
 	}
@@ -164,6 +173,7 @@ namespace n_keyword {
 		case ValueKind::object: return "object";
 		case ValueKind::function: return "function";
 		case ValueKind::pointer: return "pointer";
+		case ValueKind::reference: return "reference";
 		}
 		return "none";
 	}
@@ -213,6 +223,7 @@ namespace n_keyword {
 			}
 		case ValueKind::function: return "<function>";
 		case ValueKind::pointer: return "*" + this->s;
+		case ValueKind::reference: return "&" + this->s;
 		}
 		return "none";
 	}

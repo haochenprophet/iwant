@@ -421,7 +421,16 @@ namespace n_keyword {
 
 	int Ckeyword_exec::eval_ident(Ckeyword_node *n, n_keyword::Cvalue &out)
 	{
-		if (0 == this->get(n->value, out)) return 0;
+		if (0 == this->get(n->value, out))
+		{
+			if (out.kind == n_keyword::ValueKind::reference)
+			{
+				n_keyword::Cvalue target;
+				if (0 != this->get(out.s, target)) return this->error("reference target not found: " + out.s);
+				out = target;
+			}
+			return 0;
+		}
 		if (n->value == "true" || n->value == "True") { out = n_keyword::Cvalue::make_bool(true); return 0; }
 		if (n->value == "false" || n->value == "False") { out = n_keyword::Cvalue::make_bool(false); return 0; }
 		if (n->value == "nullptr" || n->value == "none" || n->value == "None" || n->value == "null")
@@ -578,6 +587,13 @@ namespace n_keyword {
 		if (!lhs) return this->error("assign target missing");
 		if (lhs->kind == "Ident")
 		{
+			n_keyword::Cvalue old;
+			if (0 == this->get(lhs->value, old) && old.kind == n_keyword::ValueKind::reference)
+			{
+				this->set(old.s, v);
+				lhs->result = v;
+				return 0;
+			}
 			this->set(lhs->value, v);
 			lhs->result = v;
 			return 0;
