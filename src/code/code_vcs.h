@@ -242,18 +242,28 @@ namespace n_code_vcs {
 	//and a remote HEAD whose target ref is packed-only counts as born, so push does not
 	//re-point it. The frozen output lines are unchanged; only the ref store is merged, the
 	//object store transport is still loose-object only.
+	//P131: "branch -d|-D <name>" and "tag -d <name>" delete refs through
+	//Ccode_vcs_refs::delete_ref, which removes the loose ref file and rewrites
+	//.code/packed-refs atomically without the target entry (the "^<peeled>" line of an
+	//annotated tag goes with it, every other byte/line stays), removes the empty ref
+	//directories and the ref's own reflog file, and reports a missing ref instead of
+	//silently succeeding. "branch -d" refuses the checked out branch and a tip that is not
+	//an ancestor of HEAD ("branch not fully merged", exit 1, with a -D hint on stderr);
+	//"branch -D" skips the merge test but still refuses the checked out branch. Delete
+	//prints "vcs_branch_delete=ok name=<b>" / "vcs_tag_delete=ok name=<tag>".
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
-	//branch delete/rename, tag delete, fsck, rename detection, CRLF conflict
+	//branch rename, fsck, rename detection, CRLF conflict
 	//markers, MERGE_MODE and interactive rebase (rebase --onto/--autosquash/--autostash are
 	//not supported; rebase replays one linear first-parent chain and skips no empty commit).
 	//Remote network transport, packfile negotiation/transport (a remote whose objects live
 	//only in objects.pack must be unpacked before fetch/push/clone; P130 merged the ref store
 	//only), refspec configuration/wildcards, force or
 	//force-with-lease push, remote tag deletion, fetch prune of packed-only objects are
-	//not implemented. Packed-refs has no ref delete/rename support yet (branch/tag deletion
-	//is not implemented at all, so a packed ref is only ever replaced by a new value).
+	//not implemented. Branch/tag deletion does not append a HEAD reflog entry (the branch's
+	//own reflog file is deleted with the ref), and a packed-refs delete is not protected by a
+	//cross-process lock against a concurrent pack-refs.
 	class Ccode_vcs : public Object
 	{
 	public:

@@ -63,7 +63,15 @@ namespace n_code_vcs {
 	//(repository path based, no Ccode_vcs_refs instance needed) and makes read_ref_value,
 	//ref_exists, list_refs and walk_refs delegate to them, so the remote protocol and the
 	//local layer can never drift apart on the loose-first/packed-fallback order.
-	//missing behavior: ref delete/rename and remote refs are not here.
+	//P131 adds delete_ref: one ref is removed from both stores (the packed file is validated,
+	//the target "<oid> <ref>" line plus the "^<peeled>" line after it are filtered out with
+	//every other byte kept, and the result is written through the same exclusive temporary
+	//file + atomic rename), the loose ref file is removed after the packed rewrite (so a
+	//concurrent reader can not see the ref resurrect from packed-refs), and the empty parent
+	//directories below refs/<category> plus the ref's own reflog file under logs/<ref_name>
+	//are removed; a missing packed-refs only deletes the loose side, and a missing ref is
+	//"not found" (found=false, return 0), not an error.
+	//missing behavior: ref rename and remote refs are not here.
 	class Ccode_vcs_refs : public Object
 	{
 	public:
@@ -90,6 +98,7 @@ namespace n_code_vcs {
 		int read_packed_refs(std::map<std::string, std::string> &refs);//P129 .code/packed-refs parser
 		int read_ref_value(const std::string &ref_name, std::string &sha, bool &found);//P129 loose then packed
 		int pack_refs(bool prune, int &packed_count, int &pruned_count);//P129 "vcs pack-refs [--prune]"
+		int delete_ref(const std::string &ref_name, bool &found);//P131 loose+packed delete
 		int list_refs(const std::string &prefix, std::map<std::string, std::string> &refs);
 		int walk_refs(const std::string &dir, const std::string &prefix,
 			std::map<std::string, std::string> &refs, int depth);

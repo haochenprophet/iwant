@@ -1805,6 +1805,35 @@ Pop-Location
 Remove-Item $vcsRepo19 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo20 = Join-Path $env:TEMP ('vcsrepo20_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo20 | Out-Null
+Push-Location $vcsRepo20
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'del-one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'del c1')
+$r = Run @('vcs', 'branch', 'merged'); $r = Run @('vcs', 'branch', 'unmerged')
+$r = Run @('vcs', 'checkout', 'unmerged')
+Set-Content -Path 'u.txt' -Value 'unmerged' -NoNewline
+$r = Run @('vcs', 'add', 'u.txt'); $r = Run @('vcs', 'commit', '-m', 'unmerged work')
+$r = Run @('vcs', 'checkout', 'master')
+$r = Run @('vcs', 'tag', 'vdel')
+$r = Run @('vcs', 'branch', '-d', 'merged')
+Check 'vcs branch delete' ($r.Code -eq 0 -and $r.Out -match 'vcs_branch_delete=ok name=merged') $r.Out
+$r = Run @('vcs', 'branch', '-d', 'master')
+Check 'vcs branch delete current' ($r.Code -ne 0) "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'branch', '-d', 'unmerged')
+$vcsUnmergedRefused = ($r.Code -ne 0)
+$r = Run @('vcs', 'branch', '-D', 'unmerged')
+Check 'vcs branch force delete' ($vcsUnmergedRefused -and $r.Code -eq 0 -and $r.Out -match 'vcs_branch_delete=ok name=unmerged') $r.Out
+$r = Run @('vcs', 'tag', '-d', 'vdel')
+$r2 = Run @('vcs', 'tag')
+Check 'vcs tag delete' ($r.Code -eq 0 -and $r.Out -match 'vcs_tag_delete=ok name=vdel' -and $r2.Out -notmatch 'vdel') $r.Out
+Pop-Location
+Remove-Item $vcsRepo20 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

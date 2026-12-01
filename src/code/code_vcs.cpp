@@ -187,7 +187,9 @@ int Ccode_vcs::cmd_help()
 	printf("                          refused while a cherry-pick or rebase is in progress (continue/abort it first)\n");
 	printf("  log                     walk the commit history from HEAD\n");
 	printf("  branch [<name> [<rev>]] list branches, or create refs/heads/<name> at <rev> (default HEAD)\n");
+	printf("  branch -d|-D <name>     delete a branch: -d refuses unmerged and both refuse the checked out branch\n");
 	printf("  tag [<name> [<rev>]] [-m <msg>]  list tags, or create a lightweight/annotated tag\n");
+	printf("  tag -d <name>           delete a lightweight or annotated tag (loose + packed-refs)\n");
 	printf("  checkout <branch|commit> switch branch or detach HEAD, overwrite the work tree\n");
 	printf("                          refused while a merge, cherry-pick or rebase is in progress\n");
 	printf("  merge <branch|oid> [--ff-only] [--no-ff] [-m <msg>] [--no-markers]  fast-forward or three-way merge\n");
@@ -658,8 +660,93 @@ int Ccode_vcs::cmd_diff(std::vector<std::string> &args)
 	return this->diff.cmd_diff(args, *this);
 }
 
+//P131: "branch -d|-D <name>" - delete refs/heads/<name>. The checked out branch is always
+//refused; -d additionally refuses a tip that is not an ancestor of HEAD (git "not fully
+//merged"), -D skips that check and still refuses the checked out branch. The merge test
+//uses the same collect_ancestors walk as merge/rev-list, so a tip equal to HEAD or reachable
+//from it counts as merged; a detached HEAD has no checked out branch, so any branch may be
+//deleted. The ref store change is Ccode_vcs_refs::delete_ref (loose + packed-refs).
+static int code_vcs_branch_delete(Ccode_vcs &vcs, const std::string &name, bool force)
+{
+	std::string ref_name = "refs/heads/" + name;
+	std::string head_ref;
+	std::string head_sha;
+	std::string oid;
+	bool found = false;
+	bool deleted = false;
+
+	if (!code_vcs_is_valid_short_ref_name("refs/heads/", name))
+	{
+		code_vcs_error("invalid branch name: " + name);
+		return 1;
+	}
+	if (vcs.refs.read_head(head_ref, head_sha) < 0) return 1;
+	if (vcs.refs.read_ref_value(ref_name, oid, found) != 0) return 1;
+	if (!found)
+	{
+		code_vcs_error("branch not found: " + name);
+		return 1;
+	}
+	if (!head_ref.empty() && head_ref == ref_name)
+	{
+		code_vcs_error("can not delete the checked out branch");
+		return 1;
+	}
+	if (!force)
+	{
+		bool merged = false;
+
+		if (!head_sha.empty())
+		{
+			std::map<std::string, char> ancestors;
+
+			if (vcs.commit.collect_ancestors(head_sha, ancestors) != 0) return 1;
+			merged = ancestors.find(oid) != ancestors.end();
+		}
+		if (!merged)
+		{
+			code_vcs_error("branch not fully merged: " + name);
+			code_vcs_warn("use -D to force delete: " + name);
+			return 1;
+		}
+	}
+	if (vcs.refs.delete_ref(ref_name, deleted) != 0) return 1;
+	if (!deleted)
+	{
+		code_vcs_error("branch not found: " + name);
+		return 1;
+	}
+	printf("vcs_branch_delete=ok name=%s\n", name.c_str());
+	return 0;
+}
+
+//P131: "tag -d <name>" - delete refs/tags/<name>, lightweight or annotated. The ref store
+//change goes through Ccode_vcs_refs::delete_ref (loose + packed-refs entry and its
+//"^<peeled>" line). The tag object stays in the object store, exactly like git only removes
+//the ref; a missing tag is a "tag not found" error, not a silent success.
+static int code_vcs_tag_delete(Ccode_vcs &vcs, const std::string &name)
+{
+	std::string ref_name = "refs/tags/" + name;
+	bool found = false;
+
+	if (!code_vcs_is_valid_short_ref_name("refs/tags/", name))
+	{
+		code_vcs_error("invalid tag name: " + name);
+		return 1;
+	}
+	if (vcs.refs.delete_ref(ref_name, found) != 0) return 1;
+	if (!found)
+	{
+		code_vcs_error("tag not found: " + name);
+		return 1;
+	}
+	printf("vcs_tag_delete=ok name=%s\n", name.c_str());
+	return 0;
+}
+
 //vcs branch [<name> [<rev>]]: no name lists refs/heads (current branch gets a " *" suffix);
-//a name creates refs/heads/<name> at <rev> (default HEAD) through ref lock file + rename
+//a name creates refs/heads/<name> at <rev> (default HEAD) through ref lock file + rename.
+//P131: "branch -d|-D <name>" deletes one branch instead (see code_vcs_branch_delete).
 int Ccode_vcs::cmd_branch(std::vector<std::string> &args)
 {
 	std::string name;
@@ -668,30 +755,50 @@ int Ccode_vcs::cmd_branch(std::vector<std::string> &args)
 	std::string oid;
 	std::string head_ref;
 	std::string head_sha;
+	bool delete_mode = false;
+	bool force = false;
 	size_t i;
 
 	for (i = 1; i < args.size(); ++i)
 	{
 		const std::string &a = args[i];
 
+		if (a == "-d" || a == "-D")
+		{
+			if (delete_mode)
+			{
+				code_vcs_error("usage: branch -d|-D <name>");
+				return 1;
+			}
+			delete_mode = true;
+			force = (a == "-D");
+			continue;
+		}
 		if (!a.empty() && a[0] == '-')
 		{
 			code_vcs_error("unknown option: " + a);
 			return 1;
 		}
 		if (name.empty()) name = a;
-		else if (rev.empty()) rev = a;
+		else if (!delete_mode && rev.empty()) rev = a;
 		else
 		{
-			code_vcs_error("usage: branch [<name> [<rev>]]");
+			if (delete_mode) code_vcs_error("usage: branch -d|-D <name>");
+			else code_vcs_error("usage: branch [<name> [<rev>]]");
 			return 1;
 		}
+	}
+	if (delete_mode && (name.empty() || !rev.empty()))
+	{
+		code_vcs_error("usage: branch -d|-D <name>");
+		return 1;
 	}
 	if (!this->find_repo())
 	{
 		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
 		return 1;
 	}
+	if (delete_mode) return code_vcs_branch_delete(*this, name, force);
 	if (name.empty())
 	{
 		std::map<std::string, std::string> refs;
@@ -729,7 +836,8 @@ int Ccode_vcs::cmd_branch(std::vector<std::string> &args)
 }
 
 //vcs tag [<name> [<rev>]] [-m <msg>]: no name lists refs/tags (annotated tags are peeled);
-//-m writes a git-format "tag" object, otherwise the ref points at the commit directly
+//-m writes a git-format "tag" object, otherwise the ref points at the commit directly.
+//P131: "tag -d <name>" deletes one tag instead (see code_vcs_tag_delete).
 int Ccode_vcs::cmd_tag(std::vector<std::string> &args)
 {
 	std::string name;
@@ -738,14 +846,29 @@ int Ccode_vcs::cmd_tag(std::vector<std::string> &args)
 	std::string ref_name;
 	std::string oid;
 	bool have_message = false;
+	bool delete_mode = false;
 	size_t i;
 
 	for (i = 1; i < args.size(); ++i)
 	{
 		const std::string &a = args[i];
 
-		if (a == "-m" || a == "--message")
+		if (a == "-d")
 		{
+			if (delete_mode || have_message)
+			{
+				code_vcs_error("usage: tag -d <name>");
+				return 1;
+			}
+			delete_mode = true;
+		}
+		else if (a == "-m" || a == "--message")
+		{
+			if (delete_mode)
+			{
+				code_vcs_error("usage: tag -d <name>");
+				return 1;
+			}
 			if (i + 1 >= args.size())
 			{
 				code_vcs_error("usage: tag [<name> [<rev>]] [-m <message>]");
@@ -760,18 +883,25 @@ int Ccode_vcs::cmd_tag(std::vector<std::string> &args)
 			return 1;
 		}
 		else if (name.empty()) name = a;
-		else if (rev.empty()) rev = a;
+		else if (!delete_mode && rev.empty()) rev = a;
 		else
 		{
-			code_vcs_error("usage: tag [<name> [<rev>]] [-m <message>]");
+			if (delete_mode) code_vcs_error("usage: tag -d <name>");
+			else code_vcs_error("usage: tag [<name> [<rev>]] [-m <message>]");
 			return 1;
 		}
+	}
+	if (delete_mode && (name.empty() || !rev.empty() || have_message))
+	{
+		code_vcs_error("usage: tag -d <name>");
+		return 1;
 	}
 	if (!this->find_repo())
 	{
 		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
 		return 1;
 	}
+	if (delete_mode) return code_vcs_tag_delete(*this, name);
 	if (name.empty())
 	{
 		std::map<std::string, std::string> refs;

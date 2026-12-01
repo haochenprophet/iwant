@@ -177,34 +177,19 @@ static int code_vcs_refs_read_file(const std::string &path, std::string &text, s
 	return 0;
 }
 
-//P130: the loose+packed merge read side, shared by the local refs layer and the remote
-//protocol so the two can never disagree about the lookup order. Parse one packed-refs file
-//by path (P129 format): missing file = empty packed store (0, not an error); an unreadable
-//or malformed file is an error, because silently dropping a packed ref would change every
-//revision lookup. Parsed: blank lines and '#' comment/header lines, the "<64 hex oid> <ref>"
-//entries and the "^<peeled oid>" line git writes after an annotated tag (peel values are
-//validated and dropped, only ref -> oid is needed here).
-static int code_vcs_refs_read_packed_file(const std::string &path,
+//P130/P131: parse one packed-refs text (P129 format): blank lines and '#' comment/header
+//lines, the "<64 hex oid> <ref>" entries and the "^<peeled oid>" line git writes after an
+//annotated tag (peel values are validated and dropped, only ref -> oid is needed here); a
+//malformed text is an error, because silently dropping a packed ref would change every
+//revision lookup. The text based form lets the P131 delete reader validate and filter the
+//same bytes once (read_packed_file reads the file and delegates here).
+static int code_vcs_refs_parse_packed(const std::string &text, const std::string &path,
 	std::map<std::string, std::string> &refs)
 {
-	std::string text;
 	std::string previous;
 	size_t pos = 0;
-	int ret;
 
 	refs.clear();
-	if (!code_vcs_file_exists(path)) return 0;
-	ret = code_vcs_refs_read_file(path, text, CODE_VCS_MAX_FILE);
-	if (ret == 2)
-	{
-		code_vcs_error("packed-refs too large (max 64 MiB): " + path);
-		return 1;
-	}
-	if (ret != 0)
-	{
-		code_vcs_error("can not read packed-refs: " + path);
-		return 1;
-	}
 	while (pos < text.size())
 	{
 		size_t end = text.find('\n', pos);
@@ -262,6 +247,107 @@ static int code_vcs_refs_read_packed_file(const std::string &path,
 		}
 	}
 	return 0;
+}
+
+//P130: read one packed-refs file by path through the P129 parser: a missing file is an
+//empty packed store (0, not an error), an unreadable or malformed one is an error.
+static int code_vcs_refs_read_packed_file(const std::string &path,
+	std::map<std::string, std::string> &refs)
+{
+	std::string text;
+	int ret;
+
+	refs.clear();
+	if (!code_vcs_file_exists(path)) return 0;
+	ret = code_vcs_refs_read_file(path, text, CODE_VCS_MAX_FILE);
+	if (ret == 2)
+	{
+		code_vcs_error("packed-refs too large (max 64 MiB): " + path);
+		return 1;
+	}
+	if (ret != 0)
+	{
+		code_vcs_error("can not read packed-refs: " + path);
+		return 1;
+	}
+	return code_vcs_refs_parse_packed(text, path, refs);
+}
+
+//P131: true when one raw packed-refs line (trailing CR/LF already stripped) is the entry of
+//`ref_name`; the line format "<64 hex oid> <ref>" was validated by the parser before.
+static bool code_vcs_refs_packed_entry_is(const std::string &line, const std::string &ref_name)
+{
+	size_t sp = line.find(' ');
+
+	if (sp == std::string::npos || sp == 0) return false;
+	return line.size() > sp + 1 && line.compare(sp + 1, std::string::npos, ref_name) == 0;
+}
+
+//P131: filter one ref out of a packed-refs text that code_vcs_refs_parse_packed accepted:
+//drop its "<oid> <ref>" line and the "^<peeled>" line that follows it, keep every other
+//byte (the sorted header, comment lines, the entries and peel lines of the other tags, the
+//original line endings and a missing trailing newline). A '#' line between the entry and its
+//peel line does not drop the entry's peel skip: the parser binds a peel line to the previous
+//ref entry, not to the previous line. `removed` reports whether the ref was packed.
+static void code_vcs_refs_filter_packed(const std::string &text, const std::string &ref_name,
+	std::string &out, bool &removed)
+{
+	size_t pos = 0;
+	bool skip_peel = false;
+
+	removed = false;
+	out.clear();
+	out.reserve(text.size());
+	while (pos < text.size())
+	{
+		size_t eol = text.find('\n', pos);
+		size_t line_end = (eol == std::string::npos) ? text.size() : eol + 1;
+		std::string line = text.substr(pos, line_end - pos);
+		std::string core = line;
+
+		while (!core.empty() && (core[core.size() - 1] == '\n' || core[core.size() - 1] == '\r'))
+		{
+			core.erase(core.size() - 1);
+		}
+		pos = line_end;
+		if (core.empty() || core[0] == '#')
+		{
+			out += line;//header/comment/blank line: kept, the pending peel skip stays
+			continue;
+		}
+		if (core[0] == '^')
+		{
+			if (skip_peel)
+			{
+				removed = true;
+				skip_peel = false;
+			}
+			else
+			{
+				out += line;
+			}
+			continue;
+		}
+		if (code_vcs_refs_packed_entry_is(core, ref_name))
+		{
+			removed = true;
+			skip_peel = true;
+			continue;
+		}
+		skip_peel = false;
+		out += line;
+	}
+}
+
+//P131: the ref namespace directory of a ref ("refs/heads/<name>" -> "refs/heads"); the
+//empty-directory cleanup stops there, so deleting a branch never removes .code/refs/heads
+static std::string code_vcs_refs_category(const std::string &ref_name)
+{
+	size_t first = ref_name.find('/');
+	size_t second = (first == std::string::npos) ? std::string::npos : ref_name.find('/', first + 1);
+
+	if (second == std::string::npos) return "refs";
+	return ref_name.substr(0, second);
 }
 
 //P130: recursive walk of the loose ref files below `dir` (same rules as the former
@@ -930,6 +1016,80 @@ int Ccode_vcs_refs::pack_refs(bool prune, int &packed_count, int &pruned_count)
 		}
 		++pruned_count;
 		code_vcs_refs_remove_empty_parents(ref_path, code_vcs_join(this->repo_dir, category));
+	}
+	return 0;
+}
+
+//P131: delete one ref from both stores. The packed store is rewritten first (its validated
+//text filtered of the target entry plus its peel line, then the P129 same-directory
+//temporary file + atomic rename) and the loose file is removed after it, so a concurrent
+//reader never sees the deleted ref resurrect from packed-refs once the loose file is gone.
+//A missing packed-refs only removes the loose file; a packed-refs that exists but can not be
+//read or parsed fails the delete instead of being silently rewritten. The now empty parent
+//directories below refs/<category> are removed (the category directory itself stays), and
+//the ref's own reflog file under logs/<ref_name> is deleted with it, like git deletes a
+//branch reflog with the branch. `found` reports whether the ref existed; a missing ref is
+//not an error (return 0, found=false). No HEAD reflog entry is appended for the deletion.
+int Ccode_vcs_refs::delete_ref(const std::string &ref_name, bool &found)
+{
+	std::string packed_path;
+	std::string path;
+	std::string log_path;
+	std::string category;
+	bool removed = false;
+
+	found = false;
+	if (!code_vcs_is_valid_ref_name(ref_name))
+	{
+		code_vcs_error("invalid ref name: " + ref_name);
+		return 1;
+	}
+	packed_path = code_vcs_join(this->repo_dir, "packed-refs");
+	if (code_vcs_file_exists(packed_path))
+	{
+		std::map<std::string, std::string> packed;
+		std::string text;
+		std::string out;
+		int ret = code_vcs_refs_read_file(packed_path, text, CODE_VCS_MAX_FILE);
+
+		if (ret == 2)
+		{
+			code_vcs_error("packed-refs too large (max 64 MiB): " + packed_path);
+			return 1;
+		}
+		if (ret != 0)
+		{
+			code_vcs_error("can not read packed-refs: " + packed_path);
+			return 1;
+		}
+		if (code_vcs_refs_parse_packed(text, packed_path, packed) != 0) return 1;
+		code_vcs_refs_filter_packed(text, ref_name, out, removed);
+		if (removed && code_vcs_refs_write_packed(packed_path, out) != 0) return 1;
+	}
+	path = this->ref_path(ref_name);
+	if (code_vcs_file_exists(path))
+	{
+		if (remove(path.c_str()) != 0)
+		{
+			code_vcs_error("can not remove ref file: " + ref_name);
+			return 1;
+		}
+		found = true;
+	}
+	if (removed) found = true;
+	if (!found) return 0;
+	category = code_vcs_refs_category(ref_name);
+	code_vcs_refs_remove_empty_parents(path, code_vcs_join(this->repo_dir, category));
+	log_path = code_vcs_join(this->repo_dir, code_vcs_join("logs", ref_name));
+	if (code_vcs_file_exists(log_path))
+	{
+		if (remove(log_path.c_str()) != 0)
+		{
+			code_vcs_error("can not remove ref log: " + log_path);
+			return 1;
+		}
+		code_vcs_refs_remove_empty_parents(log_path,
+			code_vcs_join(this->repo_dir, code_vcs_join("logs", category)));
 	}
 	return 0;
 }
