@@ -254,6 +254,17 @@ namespace n_keyword {
 				out = n_keyword::Cvalue::make_function(f);
 			}
 		}
+		else if (n->kind == "Array")
+		{
+			int i;
+			out = n_keyword::Cvalue::make_array();
+			for (i = 0; i < n->child_count(); ++i)
+			{
+				n_keyword::Cvalue item;
+				if (0 != this->eval(n->child(i), item)) { rc = 1; break; }
+				out.items.push_back(item);
+			}
+		}
 		else if (n->kind == "ArraySize")
 		{
 			if (n->child_count() > 0) rc = this->eval(n->child(0), out);
@@ -328,6 +339,7 @@ namespace n_keyword {
 		}
 		else if (n->kind == "If" || n->kind == "While" || n->kind == "For" || n->kind == "ForIn" ||
 			n->kind == "DoWhile" || n->kind == "Switch" || n->kind == "Try" ||
+			n->kind == "ForEach" ||
 			n->kind == "Return" || n->kind == "Throw" || n->kind == "Assert" ||
 			n->kind == "With" || n->kind == "Goto" || n->kind == "Delete" ||
 			n->kind == "Break" || n->kind == "Continue" || n->kind == "Pass")

@@ -475,6 +475,32 @@ CodeNode CcodeParser::parse_statement()
 		this->accept_punct(";");
 		return n;
 	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("foreach"))
+	{
+		n.kind = "ForEach";
+		this->mark(n);
+		++this->pos;
+		if (this->expect_punct("(", "expected '(' after foreach") < 0) { n.kind = "Error"; return n; }
+		n.kids.push_back(this->parse_expression(0));
+		if (this->peek() && 0 == this->peek()->text.compare("as")) ++this->pos;
+		if (this->accept_punct("$"))
+		{
+			if (this->peek() && (this->peek()->kind == code_identifier || this->peek()->kind == code_keyword))
+			{
+				n.value = "$";
+				n.value += this->peek()->text;
+				++this->pos;
+			}
+		}
+		else if (this->peek() && this->peek()->kind == code_identifier)
+		{
+			n.value = this->peek()->text;
+			++this->pos;
+		}
+		if (this->expect_punct(")", "expected ')' after foreach clause") < 0) { n.kind = "Error"; return n; }
+		n.kids.push_back(this->parse_block());
+		return n;
+	}
 	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("function"))
 	{
 		//PHP function: name($a, $b) { ... } -> FunctionDecl/def so Cdef can register it.
@@ -1112,6 +1138,26 @@ CodeNode CcodeParser::parse_primary()
 	{
 		this->error("unexpected end of file in expression");
 		n.kind = "Error";
+		return n;
+	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("array"))
+	{
+		n.kind = "Array";
+		this->mark(n);
+		++this->pos;
+		if (this->accept_punct("("))
+		{
+			if (!this->accept_punct(")"))
+			{
+				for (;;)
+				{
+					n.kids.push_back(this->parse_expression(0));
+					if (!this->accept_punct(",")) break;
+					if (this->peek() && this->peek()->kind == code_punct && 0 == this->peek()->text.compare(")")) break;
+				}
+				if (this->expect_punct(")", "expected ')' after array") < 0) n.kind = "Error";
+			}
+		}
 		return n;
 	}
 	if (t->kind == code_punct && 0 == t->text.compare("$"))

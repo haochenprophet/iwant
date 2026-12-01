@@ -171,6 +171,11 @@ Assert-Match 'php-class-state' '(?ms)^3\s+5\s+5\s*$' $r.Out
 Assert-Match 'php-class-result' 'result=pass' $r.Out
 Assert-Exit 'php-class-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'php\foreach.php'), '--lang', 'php')
+Assert-Match 'php-foreach' '(?m)^6\s*$' $r.Out
+Assert-Match 'php-foreach-result' 'result=pass' $r.Out
+Assert-Exit 'php-foreach-exit' 0 $r.Code
+
 # 7d: SQL profile (CREATE/INSERT/SELECT/WHERE/ORDER BY)
 $r = Run-Cli @('run', (Join-Path $samples 'sql\demo.sql'), '--lang', 'sql')
 Assert-Match 'sql-created' 'sql_created=t' $r.Out

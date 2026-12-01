@@ -122,6 +122,7 @@ namespace n_keyword {
 		if (k == "Throw") return "throw";
 		if (k == "Assert") return "assert";
 		if (k == "With") return "with";
+		if (k == "ForEach") return "foreach";
 		if (k == "Goto") return "goto";
 		if (k == "New") return "new";
 		if (k == "Delete") return "delete";
