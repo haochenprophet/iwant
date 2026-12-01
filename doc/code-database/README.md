@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P124，Python 解释器钩子）**：code 包 **587/587** 断言（P124 VSPK v3 真实 deflate/inflate）、编译 0 warning；双语言（C-like + Python 缩进）闭环；P124 新增 `break/continue` 与词形运算符（`and/or/not/in/is`）供 `src/keywords` 解释器使用；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`145`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P124，Python 解释器钩子）**：code 包 **587/587** 断言（P124 VSPK v3 真实 deflate/inflate）、编译 0 warning；双语言（C-like + Python 缩进）闭环；P124 新增 `break/continue` 与词形运算符（`and/or/not/in/is`）供 `src/keywords` 解释器使用；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`146`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -110,6 +110,7 @@
 | [143-p146-gitlink-sources.md](143-p146-gitlink-sources.md) | **P146 实现**：gitlink 160000 识别/导出保留（`--worktree` 跳过不物化）+ `sources.ps1` 源清单单份化；smoke 621→623 | 看 gitlink/源清单 |
 | [144-p147-submodule-gitlink.md](144-p147-submodule-gitlink.md) | **P147 实现**：`.gitmodules` 只读解析（`vcs submodule` 列 name/path/url）+ gitlink 的 status 显示与 checkout 跳过语义；help 34→35、sources 46→47、smoke 623→625 | 看子模块元数据/gitlink 语义 |
 | [145-p148-gitlink-polish.md](145-p148-gitlink-polish.md) | **P148 收口**：`add` 按 index 登记静默剪枝 gitlink 目录 + 文本 index 解析层合成 `160000`（`ls-files` 显示）+ build/源码注释同步；help 83 行/35 命令、sources 47 不变、smoke 625→627 | 看 gitlink 收口 |
+| [146-p149-gate-baseline.md](146-p149-gate-baseline.md) | **P149 工程化**：`gate.ps1 -WithDiff` 自动基线 + status 注释收口 + smoke 627 | 看门禁基线 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
