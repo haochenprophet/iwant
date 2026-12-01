@@ -39,9 +39,14 @@ namespace n_code_vcs {
 	//written outside the index paths of save_add_index.
 	//missing behavior: the legacy mode reports untracked/modified only (a tracked file
 	//deleted from the work tree is not reported there), there is no stat cache shortcut
-	//(every work tree file is read and hashed), no rename detection and no submodule
-	//status; the conflict code text itself stays code_vcs_conflict_code in Ccode_vcs_merge,
-	//only the stage reader and the porcelain conflict bookkeeping live here.
+	//(every work tree file is read and hashed) and no rename detection; the three-way
+	//porcelain mode does report a mode 0160000 gitlink (P147: the submodule path itself is
+	//never hashed, a materialized directory is clean and an uninitialized one is "_M"), but
+	//the recursive submodule state (dirty target, "-"/"+"/"U" prefix, oid column) and the
+	//legacy --short walk's gitlink handling (it still recurses into a materialized
+	//submodule directory) stay unimplemented; the conflict code text itself stays
+	//code_vcs_conflict_code in Ccode_vcs_merge, only the stage reader and the porcelain
+	//conflict bookkeeping live here.
 	class Ccode_vcs_status : public Object
 	{
 	public:

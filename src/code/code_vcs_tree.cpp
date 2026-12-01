@@ -37,6 +37,32 @@ namespace {
 		return 0;
 	}
 
+	//P148: stage 0 gitlink paths of <repo>/.code/index, the set add must never enter: the
+	//DIRC 0160000 mode word or the P146 placeholder object name marks a submodule (the same
+	//two tests the status and checkout workers use). A missing index is an empty set; the
+	//caller reads it once per add so a recursive walk never re-reads the index per directory.
+	int code_vcs_tree_load_add_gitlinks(Ccode_vcs_index &index, const std::string &repo_dir,
+		std::map<std::string, std::string> &gitlinks)
+	{
+		std::string path = code_vcs_join(repo_dir, "index");
+		std::vector<code_vcs_index_entry> entries;
+		std::string source;
+		size_t i;
+
+		gitlinks.clear();
+		if (!code_vcs_file_exists(path)) return 0;
+		if (index.read_index(path, entries, source) != 0) return 1;
+		for (i = 0; i < entries.size(); ++i)
+		{
+			if (entries[i].stage != 0) continue;
+			if (entries[i].mode == 0160000u || code_vcs_is_gitlink_oid(entries[i].oid))
+			{
+				gitlinks[entries[i].path] = entries[i].oid;
+			}
+		}
+		return 0;
+	}
+
 }
 
 Ccode_vcs_tree::Ccode_vcs_tree()
@@ -472,7 +498,11 @@ int Ccode_vcs_tree::add_file(const std::string &full, const std::string &rel,
 	return 0;
 }
 
-int Ccode_vcs_tree::walk_add(const std::string &dir, const std::string &rel, int depth,
+//P148: recursive half of walk_add. A path in the index gitlink set is never entered: no
+//directory is listed, no file below it is hashed or staged and no error is raised, so a
+//registered submodule (mode 160000) is left exactly as the index describes it.
+static int code_vcs_tree_walk_add(Ccode_vcs_tree &tree, const std::string &dir,
+	const std::string &rel, int depth, const std::map<std::string, std::string> &gitlinks,
 	std::map<std::string, std::string> &changes)
 {
 	std::vector<std::string> names;
@@ -502,11 +532,28 @@ int Ccode_vcs_tree::walk_add(const std::string &dir, const std::string &rel, int
 		}
 		if (is_dir[i])
 		{
-			if (this->walk_add(full, child_rel, depth + 1, changes) != 0) return 1;
+			if (gitlinks.find(child_rel) != gitlinks.end()) continue;//P148: gitlink, never entered
+			if (code_vcs_tree_walk_add(tree, full, child_rel, depth + 1, gitlinks, changes) != 0) return 1;
 		}
-		else if (this->add_file(full, child_rel, changes) != 0) return 1;
+		else if (tree.add_file(full, child_rel, changes) != 0) return 1;
 	}
 	return 0;
+}
+
+//P148: "add <path>..." never stages a gitlink (submodule) directory. The stage 0 index is
+//read once for the DIRC 0160000 mode words and the P146 placeholder names; "add <gitlink
+//path>" itself is a silent skip (exit 0, "vcs_add=ok added=0", no error - the same skip
+//checkout materialization uses, so the placeholder entry stays in .code/index) and the
+//recursive walk never enters one, so "add ." cannot stage a submodule's own files.
+//Every other path keeps the frozen "vcs_add_line <oid> <path>"/"vcs_add=ok added=N" output.
+int Ccode_vcs_tree::walk_add(const std::string &dir, const std::string &rel, int depth,
+	std::map<std::string, std::string> &changes)
+{
+	std::map<std::string, std::string> gitlinks;
+
+	if (code_vcs_tree_load_add_gitlinks(*this->index, this->repo_dir, gitlinks) != 0) return 1;
+	if (!rel.empty() && gitlinks.find(rel) != gitlinks.end()) return 0;//P148: "add sub" is a silent skip
+	return code_vcs_tree_walk_add(*this, dir, rel, depth, gitlinks, changes);
 }
 
 //hash every work tree file (never .code, never symlinks): rel path -> blob sha;

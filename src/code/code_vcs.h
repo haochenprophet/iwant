@@ -373,8 +373,10 @@ namespace n_code_vcs {
 	//submodule neither fails the checkout nor looks deleted; reset --hard and clone inherit
 	//the skip through materialize_files. The tree writer still has no mode model, so the
 	//placeholder line a checkout leaves in the text L1 index is written back by write-tree
-	//as a 100644 entry with the placeholder object name (ls-files on that text index shows
-	//100644 too); only a DIRC index keeps the real 0160000 mode word.
+	//as a 100644 entry with the placeholder object name; P148: the text index *reader*
+	//synthesizes the real 0160000 mode for that placeholder object name, so ls-files
+	//(--stage too) shows 160000 for it exactly like a DIRC entry, while write-tree keeps
+	//its 100644 tree entry.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),

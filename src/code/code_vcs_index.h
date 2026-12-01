@@ -64,7 +64,9 @@ namespace n_code_vcs {
 	//  trailer holding the SHA-1 (20 byte) or SHA-256 (32 byte) checksum of all bytes
 	//  before it. version 4 (prefix compressed paths) is reported as unsupported.
 	//text layout (native .code/index): one "<sha> <path>" line per entry, the sha is
-	//40 or 64 hex chars; text entries have no stat data, so mode=0100644 and stage=0.
+	//40 or 64 hex chars; text entries have no stat data, so stage=0 and the reader
+	//synthesizes the mode: 0160000 for the P146 gitlink placeholder object name (P148,
+	//so ls-files --stage agrees with a DIRC 160000 entry), 0100644 for every other line.
 	//write side (save_binary_index): DIRC version 2, ordered by (path, stage), the
 	//P144 stat cache words taken from code_vcs_index_entry::stat (a default zeroed
 	//block, or real work tree values for "export-git --worktree"), path length clamped

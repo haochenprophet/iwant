@@ -1,4 +1,5 @@
 #include "code_vcs_index.h"
+#include "code_vcs_submodule.h"//code_vcs_is_gitlink_oid: P148 text L1 gitlink mode
 
 #include <algorithm>
 #include <ctype.h>
@@ -856,7 +857,10 @@ int Ccode_vcs_index::read_binary_index(const std::vector<unsigned char> &data,
 	return 1;
 }
 
-//parse the native text L1 index: one "<sha> <path>" line per entry
+//parse the native text L1 index: one "<sha> <path>" line per entry. P148: a line whose
+//object name is the P146 zero padded git SHA-1 placeholder is a mode 0160000 gitlink (a
+//checkout leaves that line in the text index, the flat .code model has no other mode word),
+//so ls-files --stage and the status/tree readers report the same mode as a DIRC entry
 int Ccode_vcs_index::read_text_index(const std::vector<unsigned char> &data,
 	std::vector<code_vcs_index_entry> &entries)
 {
@@ -899,7 +903,9 @@ int Ccode_vcs_index::read_text_index(const std::vector<unsigned char> &data,
 				": path escapes the repository: " + entry.path);
 			return 1;
 		}
-		entry.mode = 0100644u;
+		//P148: the text L1 index has no mode word; only the P146 placeholder object name
+		//marks a gitlink, every other line stays an ordinary 0100644 blob
+		entry.mode = code_vcs_is_gitlink_oid(entry.oid) ? 0160000u : 0100644u;
 		entry.stage = 0;
 		entries.push_back(entry);
 	}

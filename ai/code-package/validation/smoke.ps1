@@ -2143,6 +2143,67 @@ if ($null -ne $vcsGitCmd) {
 Check 'vcs submodule list' $vcsSubmoduleOk $vcsSubmoduleDetail
 Check 'vcs checkout skips gitlink' $vcsCheckoutGitlinkOk $vcsCheckoutGitlinkDetail
 
+# P148: add 收口 + 文本 L1 index 的 gitlink mode（两条断言均不需要 git）
+# 夹具 A 是手工构造的 DIRC v2 index（mode 0160000 + 32 字节占位 oid + SHA-256 trailer）：
+#   - "vcs add ." 不递归 gitlink 目录，sub/inner.txt 不进 index（只暂存 keep.txt，added=1）；
+#   - "vcs add sub" 直接指定 gitlink 路径时静默跳过（exit 0、vcs_add=ok added=0、无 vcs_add_line）；
+#   - index 里仍只有 sub 一条 160000，不出现子模块内部文件。
+# 夹具 B 是文本 L1 index（占位 oid 行）：ls-files --stage 必须显示 160000 而不是 100644。
+$vcsAddGitlinkOid = '1111111111111111111111111111111111111111'
+$vcsAddGitlinkPlaceholder = $vcsAddGitlinkOid + ('0' * 24)
+$vcsAddGitlinkOk = $false
+$vcsAddGitlinkDetail = 'not run'
+$vcsRepo28 = Join-Path $env:TEMP ('vcsrepo28_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo28 | Out-Null
+Push-Location $vcsRepo28
+$null = Run @('vcs', 'init', '.')
+$vcsAddBytes = New-Object 'System.Collections.Generic.List[byte]'
+$vcsAddBytes.AddRange([byte[]]@(0x44, 0x49, 0x52, 0x43, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01))
+$vcsAddStat = New-Object byte[] 40
+$vcsAddStat[26] = 0xe0   # mode 0160000 in stat word 6 (big endian 00 00 e0 00)
+$vcsAddBytes.AddRange($vcsAddStat)
+$vcsAddOid = New-Object byte[] 32
+for ($vcsI = 0; $vcsI -lt 20; $vcsI++) { $vcsAddOid[$vcsI] = 0x11 }
+$vcsAddBytes.AddRange($vcsAddOid)
+$vcsAddBytes.AddRange([byte[]]@(0x00, 0x03))                          # flags: name length 3, stage 0
+$vcsAddBytes.AddRange([byte[]]@(0x73, 0x75, 0x62, 0x00, 0x00, 0x00))  # "sub" + NUL + padding
+$vcsAddBytes.AddRange([Security.Cryptography.SHA256]::Create().ComputeHash($vcsAddBytes.ToArray()))
+[IO.File]::WriteAllBytes((Join-Path (Get-Location).Path '.code\index'), $vcsAddBytes.ToArray())
+New-Item -ItemType Directory -Path (Join-Path (Get-Location).Path 'sub') | Out-Null
+Set-Content -Path 'sub\inner.txt' -Value 'submodule-content' -NoNewline
+Set-Content -Path 'keep.txt' -Value 'superproject-file' -NoNewline
+$r = Run @('vcs', 'add', '.')
+$vcsAddWalkOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_add_line [0-9a-f]{64} keep\.txt' -and $r.Out -match 'vcs_add=ok added=1' -and $r.Out -notmatch 'sub/inner')
+$vcsAddIdxText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path (Get-Location).Path '.code\index')))
+$vcsAddNoSubFiles = ($vcsAddIdxText -notmatch 'inner')
+$r = Run @('vcs', 'add', 'sub')
+$vcsAddDirectOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_add=ok added=0' -and $r.Out -notmatch 'vcs_add_line')
+$r = Run @('vcs', 'ls-files', '--stage')
+$vcsAddStageOk = ($r.Code -eq 0 -and $r.Out -match ('vcs_ls_files_line 160000 ' + $vcsAddGitlinkPlaceholder + ' 0 sub') -and $r.Out -notmatch 'sub/inner')
+$vcsAddGitlinkOk = ($vcsAddWalkOk -and $vcsAddNoSubFiles -and $vcsAddDirectOk -and $vcsAddStageOk)
+$vcsAddGitlinkDetail = "walk=$vcsAddWalkOk nofiles=$vcsAddNoSubFiles direct=$vcsAddDirectOk stage=$vcsAddStageOk"
+Pop-Location
+Remove-Item $vcsRepo28 -Recurse -Force -ErrorAction SilentlyContinue
+
+$vcsPlaceholderStageOk = $false
+$vcsPlaceholderStageDetail = 'not run'
+$vcsRepo29 = Join-Path $env:TEMP ('vcsrepo29_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo29 | Out-Null
+Push-Location $vcsRepo29
+$null = Run @('vcs', 'init', '.')
+[IO.File]::WriteAllText((Join-Path (Get-Location).Path '.code\index'), ($vcsAddGitlinkPlaceholder + ' sub' + "`n"))
+$r = Run @('vcs', 'ls-files', '--stage')
+$vcsPlaceholderStageLine = ($r.Code -eq 0 -and $r.Out -match ('vcs_ls_files_line 160000 ' + $vcsAddGitlinkPlaceholder + ' 0 sub'))
+$vcsPlaceholderStageOut = $r.Out
+$r = Run @('vcs', 'ls-files')
+$vcsPlaceholderModeLine = ($r.Code -eq 0 -and $r.Out -match ('vcs_ls_files_line 160000 ' + $vcsAddGitlinkPlaceholder + ' sub'))
+$vcsPlaceholderStageOk = ($vcsPlaceholderStageLine -and $vcsPlaceholderModeLine)
+$vcsPlaceholderStageDetail = "stage=$vcsPlaceholderStageLine mode=$vcsPlaceholderModeLine out=$vcsPlaceholderStageOut"
+Pop-Location
+Remove-Item $vcsRepo29 -Recurse -Force -ErrorAction SilentlyContinue
+Check 'vcs add skips gitlink' $vcsAddGitlinkOk $vcsAddGitlinkDetail
+Check 'vcs ls-files placeholder stage' $vcsPlaceholderStageOk $vcsPlaceholderStageDetail
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
