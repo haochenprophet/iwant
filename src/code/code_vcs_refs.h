@@ -32,7 +32,16 @@ namespace n_code_vcs {
 	//<repo>/.code/logs/... are appended before the ref rename, so a failure keeps the old
 	//value. P119 adds the read side of the reflogs (read_reflog) used by "vcs reflog" and
 	//"vcs gc"; the on-disk line format is written by append_reflog and only parsed here.
-	//missing behavior: packed-refs, ref delete/rename and remote refs are not here.
+	//P129 adds the "<repo>/.code/packed-refs" write and read side: pack_refs writes the git
+	//style file (a "# pack-refs with: peeled fully-peeled sorted" header, one byte sorted
+	//"<64 hex oid> <ref>" line per refs/heads/* and refs/tags/* ref, and a "^<peeled oid>"
+	//line after an annotated tag when its tag object is still present) through a same
+	//directory exclusive temporary file + atomic rename; with prune it removes the loose ref
+	//files whose value is packed plus the empty ref directories. The read functions of this
+	//class (read_packed_refs/read_ref_value and all of resolve_rev, read_head, ref_exists,
+	//list_refs, resolve_checkout_target built on them) consult the packed file and let a
+	//loose ref override the packed entry with the same name, exactly like git.
+	//missing behavior: ref delete/rename and remote refs are not here.
 	class Ccode_vcs_refs : public Object
 	{
 	public:
@@ -56,6 +65,9 @@ namespace n_code_vcs {
 		bool ref_exists(const std::string &ref_name);
 		int create_ref_locked(const std::string &ref_name, const std::string &sha);
 		int write_head_atomic(const std::string &text);
+		int read_packed_refs(std::map<std::string, std::string> &refs);//P129 .code/packed-refs parser
+		int read_ref_value(const std::string &ref_name, std::string &sha, bool &found);//P129 loose then packed
+		int pack_refs(bool prune, int &packed_count, int &pruned_count);//P129 "vcs pack-refs [--prune]"
 		int list_refs(const std::string &prefix, std::map<std::string, std::string> &refs);
 		int walk_refs(const std::string &dir, const std::string &prefix,
 			std::map<std::string, std::string> &refs, int depth);

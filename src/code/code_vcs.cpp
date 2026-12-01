@@ -151,6 +151,7 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "unpack") ret = this->cmd_unpack(args);
 		else if (cmd == "verify") ret = this->cmd_verify(args);
 		else if (cmd == "repack") ret = this->cmd_repack(args);
+		else if (cmd == "pack-refs") ret = this->cmd_pack_refs(args);
 		else if (cmd == "import-git") ret = this->cmd_import_git(args);
 		else if (cmd == "export-git") ret = this->cmd_export_git(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
@@ -231,6 +232,7 @@ int Ccode_vcs::cmd_help()
 	printf("  verify [--pack]         verify loose object ids (default) or the pack header/index/records/inflate/adler32/trailer\n");
 	printf("  repack [--dry-run]      rebuild .code/objects.pack with only the reachable objects (v3) and remove\n");
 	printf("                          the unreachable pack records and the packed loose copies; --dry-run only reports\n");
+	printf("  pack-refs [--prune]     write .code/packed-refs from refs/heads + refs/tags; --prune drops the packed loose refs\n");
 	printf("  import-git <git-dir> [--dry-run]  read-only translate a git pack (sha1) into .code sha256 objects\n");
 	printf("  export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]\n");
 	printf("                          write a standard git repository (sha1) from the .code objects: loose\n");
@@ -1331,6 +1333,40 @@ int Ccode_vcs::cmd_verify(std::vector<std::string> &args)
 int Ccode_vcs::cmd_repack(std::vector<std::string> &args)
 {
 	return this->pack.cmd_repack(args, *this);
+}
+
+//P129: "pack-refs [--prune]" is implemented by Ccode_vcs_refs::pack_refs (git style
+//.code/packed-refs writer + reader merge, temporary file + atomic rename, prune of the
+//packed loose ref files and empty directories); the command object only parses the option
+int Ccode_vcs::cmd_pack_refs(std::vector<std::string> &args)
+{
+	bool prune = false;
+	int packed_count = 0;
+	int pruned_count = 0;
+	size_t i;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		if (args[i] == "--prune") prune = true;
+		else if (!args[i].empty() && args[i][0] == '-')
+		{
+			code_vcs_error("unknown option: " + args[i]);
+			return 1;
+		}
+		else
+		{
+			code_vcs_error("usage: pack-refs [--prune]");
+			return 1;
+		}
+	}
+	if (!this->find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (this->refs.pack_refs(prune, packed_count, pruned_count) != 0) return 1;
+	printf("vcs_pack_refs=ok refs=%d pruned=%d\n", packed_count, pruned_count);
+	return 0;
 }
 
 //P126: "import-git <git-dir> [--dry-run]" is the read-only git pack -> SHA-256 .code

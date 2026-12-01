@@ -3,6 +3,14 @@
 #include <stdio.h>
 #include <string.h>
 
+#if WINDOWS_OS
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+#endif
+
 #define CODE_VCS_ZERO_SHA \
 	"0000000000000000" "0000000000000000" "0000000000000000" "0000000000000000"//64 hex zeros
 
@@ -52,6 +60,78 @@ bool code_vcs_is_valid_short_ref_name(const std::string &prefix, const std::stri
 	return code_vcs_is_valid_ref_name(prefix + name);
 }
 
+//P129: true when `name` is one ref below `prefix` ("refs/heads" -> "refs/heads/<name>"),
+//the same namespace rule Ccode_vcs_refs::list_refs has always used for loose refs
+static bool code_vcs_refs_under_prefix(const std::string &name, const std::string &prefix)
+{
+	return name.size() > prefix.size() && name.compare(0, prefix.size(), prefix) == 0 &&
+		name[prefix.size()] == '/';
+}
+
+//P129: remove one empty directory (0 removed, -1 kept because it is not empty or the call failed)
+static int code_vcs_refs_remove_dir(const std::string &dir)
+{
+#if WINDOWS_OS
+	if (RemoveDirectoryA(dir.c_str()) != 0) return 0;
+#else
+	if (rmdir(dir.c_str()) == 0) return 0;
+#endif
+	return -1;
+}
+
+//P129: drop the empty parent directories left behind by a pruned loose ref. The category
+//directory (<repo>/.code/refs/heads or refs/tags) itself is never removed, like git's
+//try_remove_empty_parents which keeps the two path components below "refs"
+static void code_vcs_refs_remove_empty_parents(const std::string &path,
+	const std::string &stop_dir)
+{
+	std::string dir = code_vcs_parent(path);
+	size_t stop_len = stop_dir.size();
+
+	while (!dir.empty() && dir.size() > stop_len && dir.compare(0, stop_len, stop_dir) == 0)
+	{
+		if (code_vcs_refs_remove_dir(dir) != 0) break;
+		dir = code_vcs_parent(dir);
+	}
+}
+
+//P129: write <repo>/.code/packed-refs through a same-directory exclusive temporary file,
+//flush+sync it and rename it over the old file; every failure path removes the temporary
+//file, so readers either see the old or the complete new packed file
+static int code_vcs_refs_write_packed(const std::string &path, const std::string &text)
+{
+	std::string dir = code_vcs_parent(path);
+	std::string tmp_path;
+	FILE *fp = nullptr;
+
+	if (code_vcs_open_temp(dir, "packed-refs.", tmp_path, &fp) != 0)
+	{
+		code_vcs_error("can not create a temporary packed-refs file under: " + dir);
+		return 1;
+	}
+	if (code_vcs_write_stream(fp, text.data(), text.size()) != 0 ||
+		code_vcs_sync_stream(fp) != 0)
+	{
+		code_vcs_error("can not write the temporary packed-refs file: " + tmp_path);
+		fclose(fp);
+		remove(tmp_path.c_str());
+		return 1;
+	}
+	if (fclose(fp) != 0)
+	{
+		code_vcs_error("can not close the temporary packed-refs file: " + tmp_path);
+		remove(tmp_path.c_str());
+		return 1;
+	}
+	if (code_vcs_rename_replace(tmp_path, path) != 0)
+	{
+		code_vcs_error("can not rename the temporary packed-refs file to: " + path);
+		remove(tmp_path.c_str());
+		return 1;
+	}
+	return 0;
+}
+
 Ccode_vcs_refs::Ccode_vcs_refs()
 {
 	this->my_init();
@@ -77,11 +157,141 @@ std::string Ccode_vcs_refs::ref_path(const std::string &ref_name) const
 	return code_vcs_join(this->repo_dir, ref_name);
 }
 
+//P129: the packed-refs read side. Missing file = empty packed store (0, not an error);
+//an unreadable or malformed file is an error because silently dropping a packed ref would
+//change every revision lookup. Parsed: blank lines and '#' comment/header lines, the
+//"<64 hex oid> <ref>" entries and the "^<peeled oid>" line git writes after an annotated
+//tag (peel values are validated and dropped, only ref -> oid is needed here).
+int Ccode_vcs_refs::read_packed_refs(std::map<std::string, std::string> &refs)
+{
+	std::string path;
+	std::string text;
+	std::string previous;
+	size_t pos = 0;
+	int ret;
+
+	refs.clear();
+	if (this->repo_dir.empty()) return 0;
+	path = code_vcs_join(this->repo_dir, "packed-refs");
+	if (!code_vcs_file_exists(path)) return 0;
+	ret = this->odb->read_text(path, text, CODE_VCS_MAX_FILE);
+	if (ret == 1)
+	{
+		code_vcs_error("packed-refs too large (max 64 MiB): " + path);
+		return 1;
+	}
+	if (ret != 0)
+	{
+		code_vcs_error("can not read packed-refs: " + path);
+		return 1;
+	}
+	while (pos < text.size())
+	{
+		size_t end = text.find('\n', pos);
+		size_t sp;
+		std::string line;
+
+		if (end == std::string::npos)
+		{
+			line = text.substr(pos);
+			pos = text.size();
+		}
+		else
+		{
+			line = text.substr(pos, end - pos);
+			pos = end + 1;
+		}
+		if (!line.empty() && line[line.size() - 1] == '\r') line.erase(line.size() - 1);
+		if (line.empty() || line[0] == '#') continue;
+		if (line[0] == '^')
+		{
+			if (previous.empty() || !code_vcs_is_sha(line.substr(1)))
+			{
+				code_vcs_error("invalid packed-refs peel line: " + path);
+				return 1;
+			}
+			continue;
+		}
+		sp = line.find(' ');
+		if (sp == std::string::npos || sp == 0 || sp + 1 >= line.size())
+		{
+			code_vcs_error("invalid packed-refs line: " + path);
+			return 1;
+		}
+		{
+			std::string sha = code_vcs_lower(line.substr(0, sp));
+			std::string name = line.substr(sp + 1);
+
+			if (!code_vcs_is_sha(sha))
+			{
+				code_vcs_error("invalid packed-refs object name: " + path);
+				return 1;
+			}
+			if (!code_vcs_is_valid_ref_name(name))
+			{
+				code_vcs_error("invalid packed-refs ref name: " + name);
+				return 1;
+			}
+			if (refs.find(name) != refs.end())
+			{
+				code_vcs_error("duplicate packed-refs ref: " + name);
+				return 1;
+			}
+			refs[name] = sha;
+			previous = name;
+		}
+	}
+	return 0;
+}
+
+//P129: resolve one full ref name. A loose ref file shadows the packed-refs entry with the
+//same name (git precedence), so a ref update always wins over the packed value. A ref that
+//is neither loose nor packed is "not found" (found=false, return 0), not an error.
+int Ccode_vcs_refs::read_ref_value(const std::string &ref_name, std::string &sha, bool &found)
+{
+	std::string path;
+	std::string text;
+	std::map<std::string, std::string> packed;
+	std::map<std::string, std::string>::const_iterator it;
+
+	sha.clear();
+	found = false;
+	if (!code_vcs_is_valid_ref_name(ref_name))
+	{
+		code_vcs_error("invalid ref name: " + ref_name);
+		return 1;
+	}
+	path = this->ref_path(ref_name);
+	if (code_vcs_file_exists(path))
+	{
+		if (this->odb->read_text(path, text, CODE_VCS_MAX_REF) != 0)
+		{
+			code_vcs_error("can not read ref: " + ref_name);
+			return 1;
+		}
+		code_vcs_trim(text);
+		if (!code_vcs_is_sha(text))
+		{
+			code_vcs_error("invalid ref value: " + ref_name);
+			return 1;
+		}
+		sha = code_vcs_lower(text);
+		found = true;
+		return 0;
+	}
+	if (this->read_packed_refs(packed) != 0) return 1;
+	it = packed.find(ref_name);
+	if (it == packed.end()) return 0;
+	sha = it->second;
+	found = true;
+	return 0;
+}
+
 int Ccode_vcs_refs::resolve_rev(const std::string &rev, std::string &sha)
 {
 	std::string ref;
 	std::string text;
-	std::string ref_path;
+	bool found = false;
 
 	if (rev.empty()) return -1;
 	if (rev == "HEAD")
@@ -93,7 +303,6 @@ int Ccode_vcs_refs::resolve_rev(const std::string &rev, std::string &sha)
 			ref = text.substr(4);
 			code_vcs_trim(ref);
 			if (ref.size() <= 5 || ref.compare(0, 5, "refs/") != 0) return -1;
-			ref_path = this->ref_path(ref);
 		}
 		else
 		{
@@ -109,28 +318,25 @@ int Ccode_vcs_refs::resolve_rev(const std::string &rev, std::string &sha)
 	}
 	else if (rev.size() >= 5 && rev.compare(0, 5, "refs/") == 0)
 	{
-		ref_path = this->ref_path(rev);
+		ref = rev;
 	}
 	else if (rev.find('/') == std::string::npos)
 	{
-		ref_path = code_vcs_join(code_vcs_join(code_vcs_join(this->repo_dir, "refs"), "heads"), rev);
+		ref = "refs/heads/" + rev;
 	}
 	else
 	{
 		return -1;//only refs/... and short head names are supported
 	}
-	if (this->odb->read_text(ref_path, text, CODE_VCS_MAX_REF) != 0) return -1;
-	code_vcs_trim(text);
-	if (!code_vcs_is_sha(text)) return -1;
-	sha = code_vcs_lower(text);
-	return 0;
+	if (this->read_ref_value(ref, sha, found) != 0) return -1;
+	return found ? 0 : -1;
 }
 
 int Ccode_vcs_refs::read_head(std::string &ref_name, std::string &sha)
 {
 	std::string text;
 	std::string path = this->ref_path("HEAD");
-	std::string ref_path;
+	bool found = false;
 
 	ref_name.clear();
 	sha.clear();
@@ -149,21 +355,10 @@ int Ccode_vcs_refs::read_head(std::string &ref_name, std::string &sha)
 			code_vcs_error("invalid HEAD ref: " + ref_name);
 			return -1;
 		}
-		ref_path = this->ref_path(ref_name);
-		if (!code_vcs_file_exists(ref_path)) return 0;//unborn branch: no parent yet
-		if (this->odb->read_text(ref_path, text, CODE_VCS_MAX_REF) != 0)
-		{
-			code_vcs_error("can not read ref: " + ref_name);
-			return -1;
-		}
-		code_vcs_trim(text);
-		if (!code_vcs_is_sha(text))
-		{
-			code_vcs_error("invalid ref value: " + ref_name);
-			return -1;
-		}
-		sha = code_vcs_lower(text);
-		return 0;
+		//P129: the branch may live only in .code/packed-refs after "pack-refs --prune"
+		if (this->read_ref_value(ref_name, sha, found) != 0) return -1;
+		if (!found) return 0;//unborn branch: no parent yet
+		return 0;//attached HEAD
 	}
 	if (!code_vcs_is_sha(text))
 	{
@@ -393,8 +588,13 @@ int Ccode_vcs_refs::update_ref_atomic(const std::string &ref_name, const std::st
 
 bool Ccode_vcs_refs::ref_exists(const std::string &ref_name)
 {
+	std::map<std::string, std::string> refs;
+
 	if (!code_vcs_is_valid_ref_name(ref_name)) return false;
-	return code_vcs_file_exists(this->ref_path(ref_name));
+	if (code_vcs_file_exists(this->ref_path(ref_name))) return true;
+	//P129: a ref packed by "pack-refs --prune" has no loose file anymore
+	if (this->read_packed_refs(refs) != 0) return false;
+	return refs.find(ref_name) != refs.end();
 }
 
 int Ccode_vcs_refs::create_ref_locked(const std::string &ref_name, const std::string &sha)
@@ -468,13 +668,28 @@ int Ccode_vcs_refs::resolve_commit(const std::string &rev, std::string &oid)
 	return this->odb->parse_commit(oid, payload, commit);
 }
 
+//P129: list_refs is the union of the loose refs below `prefix` and the packed-refs entries
+//below it; a loose ref overrides the packed entry with the same name (git precedence), and
+//the std::map keeps the result byte sorted. A missing loose directory is not an error.
 int Ccode_vcs_refs::list_refs(const std::string &prefix, std::map<std::string, std::string> &refs)
 {
 	std::string dir = code_vcs_join(this->repo_dir, prefix);
+	std::map<std::string, std::string> packed;
+	std::map<std::string, std::string>::const_iterator it;
 
 	refs.clear();
-	if (!code_vcs_dir_exists(dir)) return 0;//no branch/tag yet is not an error
-	return this->walk_refs(dir, prefix, refs, 0);
+	if (code_vcs_dir_exists(dir))
+	{
+		if (this->walk_refs(dir, prefix, refs, 0) != 0) return 1;
+	}
+	if (this->read_packed_refs(packed) != 0) return 1;
+	for (it = packed.begin(); it != packed.end(); ++it)
+	{
+		if (!code_vcs_refs_under_prefix(it->first, prefix)) continue;
+		if (refs.find(it->first) != refs.end()) continue;
+		refs[it->first] = it->second;
+	}
+	return 0;
 }
 
 int Ccode_vcs_refs::walk_refs(const std::string &dir, const std::string &prefix,
@@ -529,6 +744,87 @@ int Ccode_vcs_refs::walk_refs(const std::string &dir, const std::string &prefix,
 			continue;
 		}
 		refs[ref_name] = code_vcs_lower(text);
+	}
+	return 0;
+}
+
+//P129: "vcs pack-refs [--prune]". The current .code/packed-refs is read first, then every
+//loose refs/heads/* and refs/tags/* ref is overlaid on it (a loose ref wins), so a repeated
+//run is idempotent and an updated loose ref replaces its old packed value. The file is
+//written through a same-directory temporary file + atomic rename. An annotated tag gets a
+//"^<peeled oid>" line when the tag object is still in the object store (best effort: a
+//missing tag object only drops the peel line, the ref line is always written). With prune
+//the loose ref files whose value is now packed are removed and the empty ref directories
+//are deleted; a loose ref changed by a concurrent update is kept.
+int Ccode_vcs_refs::pack_refs(bool prune, int &packed_count, int &pruned_count)
+{
+	static const char *prefixes[] = { "refs/heads", "refs/tags" };
+	std::map<std::string, std::string> refs;
+	std::map<std::string, std::string> loose;
+	std::map<std::string, std::string>::const_iterator it;
+	std::string text = "# pack-refs with: peeled fully-peeled sorted\n";
+	std::string path = code_vcs_join(this->repo_dir, "packed-refs");
+	size_t i;
+
+	packed_count = 0;
+	pruned_count = 0;
+	if (this->read_packed_refs(refs) != 0) return 1;
+	for (i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]); ++i)
+	{
+		std::string dir = code_vcs_join(this->repo_dir, prefixes[i]);
+
+		if (!code_vcs_dir_exists(dir)) continue;
+		if (this->walk_refs(dir, prefixes[i], loose, 0) != 0) return 1;
+	}
+	for (it = loose.begin(); it != loose.end(); ++it) refs[it->first] = it->second;
+	if (refs.empty())
+	{
+		code_vcs_error("no refs to pack");
+		return 1;
+	}
+	for (it = refs.begin(); it != refs.end(); ++it)
+	{
+		text += it->second + " " + it->first + "\n";
+		if (code_vcs_refs_under_prefix(it->first, "refs/tags") &&
+			this->odb->has_object(it->second))
+		{
+			std::string peeled;
+
+			if (this->peel_tag(it->second, peeled) == 0 && peeled != it->second)
+			{
+				text += "^" + peeled + "\n";
+			}
+		}
+	}
+	if (code_vcs_refs_write_packed(path, text) != 0) return 1;
+	packed_count = (int)refs.size();
+	if (!prune) return 0;
+	for (it = loose.begin(); it != loose.end(); ++it)
+	{
+		const char *category = code_vcs_refs_under_prefix(it->first, "refs/tags") ?
+			"refs/tags" : "refs/heads";
+		std::string ref_path = this->ref_path(it->first);
+		std::string value;
+
+		if (!code_vcs_file_exists(ref_path)) continue;//already gone
+		if (this->odb->read_text(ref_path, value, CODE_VCS_MAX_REF) != 0)
+		{
+			code_vcs_warn("can not read loose ref, kept: " + it->first);
+			continue;
+		}
+		code_vcs_trim(value);
+		if (!code_vcs_is_sha(value) || code_vcs_lower(value) != it->second)
+		{
+			code_vcs_warn("loose ref changed, kept: " + it->first);
+			continue;
+		}
+		if (remove(ref_path.c_str()) != 0)
+		{
+			code_vcs_error("can not remove loose ref: " + it->first);
+			return 1;
+		}
+		++pruned_count;
+		code_vcs_refs_remove_empty_parents(ref_path, code_vcs_join(this->repo_dir, category));
 	}
 	return 0;
 }
@@ -591,7 +887,8 @@ int Ccode_vcs_refs::resolve_checkout_target(const std::string &target, std::stri
 	std::string &branch, bool &detached)
 {
 	std::string ref_name;
-	std::string text;
+	std::string ref_sha;
+	bool found = false;
 
 	oid.clear();
 	branch.clear();
@@ -613,24 +910,14 @@ int Ccode_vcs_refs::resolve_checkout_target(const std::string &target, std::stri
 			branch = target;
 		}
 		ref_name = "refs/heads/" + branch;
+		//P129: the branch may live only in .code/packed-refs after "pack-refs --prune"
 		if (!code_vcs_is_valid_ref_name(ref_name) ||
-			!code_vcs_file_exists(this->ref_path(ref_name)))
+			this->read_ref_value(ref_name, ref_sha, found) != 0 || !found)
 		{
 			code_vcs_error("unknown revision: " + target);
 			return 1;
 		}
-		if (this->odb->read_text(this->ref_path(ref_name), text, CODE_VCS_MAX_REF) != 0)
-		{
-			code_vcs_error("unknown revision: " + target);
-			return 1;
-		}
-		code_vcs_trim(text);
-		if (!code_vcs_is_sha(text))
-		{
-			code_vcs_error("unknown revision: " + target);
-			return 1;
-		}
-		oid = code_vcs_lower(text);
+		oid = ref_sha;
 	}
 	if (!this->odb->has_object(oid))
 	{

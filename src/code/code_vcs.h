@@ -218,17 +218,31 @@ namespace n_code_vcs {
 	//index/work tree/packed-refs flags (E is always 1). The export writes loose objects only
 	//(no git pack/delta), no reflog, no remote refs, and SHA-256 git repositories are not a
 	//target (git SHA-1 only).
+	//P129: "pack-refs [--prune]" writes the native .code packed-refs file through
+	//Ccode_vcs_refs::pack_refs: git style header "# pack-refs with: peeled fully-peeled
+	//sorted", one byte sorted "<64 hex oid> <ref>" line for every refs/heads/* and
+	//refs/tags/* ref (recursive) and a "^<peeled oid>" line after an annotated tag when its
+	//tag object is present (best effort, no peeled tag objects are stored). An existing
+	//packed file is merged and a loose ref overrides its packed value, so repeated runs are
+	//idempotent and a moved branch updates its packed line. The write uses a same-directory
+	//exclusive temporary file plus an atomic rename. --prune removes the loose ref files
+	//whose value is now packed together with the empty ref directories (a ref changed by a
+	//concurrent update is kept). The read side of Ccode_vcs_refs reads the packed file and
+	//lets a loose ref override it, so rev-parse, log, branch, tag, checkout, fetch, gc and
+	//export-git keep working after "pack-refs --prune"; a missing packed file is an empty
+	//packed store. The command prints "vcs_pack_refs=ok refs=N pruned=P" and fails with
+	//"vcs_error: no refs to pack" (exit 1) when there is neither a loose nor a packed ref.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
-	//branch delete/rename, tag delete, packed-refs of the .code repository (only export-git
-	//writes git packed-refs), fsck, rename detection, CRLF conflict
+	//branch delete/rename, tag delete, fsck, rename detection, CRLF conflict
 	//markers, MERGE_MODE and interactive rebase (rebase --onto/--autosquash/--autostash are
 	//not supported; rebase replays one linear first-parent chain and skips no empty commit).
 	//Remote network transport, packfile negotiation/transport (a packed remote must be
 	//unpacked before fetch/push/clone), refspec configuration/wildcards, force or
-	//force-with-lease push, remote tag deletion, and fetch prune of packed-only objects are
-	//not implemented.
+	//force-with-lease push, remote tag deletion, fetch prune of packed-only objects are
+	//not implemented. Packed-refs has no ref delete/rename support yet (branch/tag deletion
+	//is not implemented at all, so a packed ref is only ever replaced by a new value).
 	class Ccode_vcs : public Object
 	{
 	public:
@@ -285,6 +299,7 @@ namespace n_code_vcs {
 		int cmd_unpack(std::vector<std::string> &args);
 		int cmd_verify(std::vector<std::string> &args);
 		int cmd_repack(std::vector<std::string> &args);
+		int cmd_pack_refs(std::vector<std::string> &args);
 		int cmd_import_git(std::vector<std::string> &args);
 		int cmd_export_git(std::vector<std::string> &args);
 		int cmd_help();

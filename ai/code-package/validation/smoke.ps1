@@ -1745,6 +1745,34 @@ Pop-Location
 Remove-Item $vcsRepo17 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo18 = Join-Path $env:TEMP ('vcsrepo18_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo18 | Out-Null
+Push-Location $vcsRepo18
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'packrefs-one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'packrefs work')
+$r = Run @('vcs', 'branch', 'dev'); $r = Run @('vcs', 'tag', 'v1')
+$r = Run @('vcs', 'pack-refs')
+$vcsPackedRefs = Join-Path $vcsRepo18 '.code\packed-refs'
+Check 'vcs pack-refs' ($r.Code -eq 0 -and $r.Out -match 'vcs_pack_refs=ok refs=' -and (Test-Path $vcsPackedRefs) -and ((Get-Content $vcsPackedRefs -Raw) -match 'refs/heads/master')) $r.Out
+$r = Run @('vcs', 'pack-refs', '--prune')
+$vcsLooseMaster = Join-Path $vcsRepo18 '.code\refs\heads\master'
+Check 'vcs pack-refs prune' ($r.Code -eq 0 -and $r.Out -match 'pruned=[1-9]' -and -not (Test-Path $vcsLooseMaster)) $r.Out
+$r = Run @('vcs', 'rev-parse', 'master')
+Check 'vcs pack-refs resolve' ($r.Code -eq 0 -and $r.Out -match 'vcs_rev=[0-9a-f]{64}') $r.Out
+$vcsEmpty = Join-Path $vcsRepo18 'emptyrepo'
+New-Item -ItemType Directory -Path $vcsEmpty | Out-Null
+Push-Location $vcsEmpty
+$r = Run @('vcs', 'init', '.')
+$r = Run @('vcs', 'pack-refs')
+Check 'vcs pack-refs no refs' ($r.Code -ne 0 -and $r.Out -match 'no refs to pack') "$($r.Code) $($r.Out)"
+Pop-Location
+Pop-Location
+Remove-Item $vcsRepo18 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
