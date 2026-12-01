@@ -94,6 +94,12 @@ python ai/code-package/tools/help_consistency_check.py  # help_consistency=ok co
 powershell -File ai/code-package/validation/diff.ps1 -Old <previous code_cli.exe>  # diff=ok steps=224
 # round flow: powershell -File ai/code-package/validation/gate.ps1 -ArchiveBaseline   # after a green round
 #             powershell -File ai/code-package/validation/gate.ps1 -SkipBuild -WithDiff   # next round uses archived baseline
+
+# net class packages (uri / socket / http / ftp / smtp)
+powershell -File ai/net-class/validation/build.ps1   # net_class_test.exe, 0 warning
+python ai/net-class/validation/smoke.py              # SMOKE pass=36 fail=0
+python ai/net-class/validation/actions_check.py      # actions_check=ok packages=4
+powershell -File ai/net-class/validation/linux.ps1   # compile-only, 19 objects
 ```
 
 Stub boundary: in the demo build, `list/find/fr/replace/insert/crc/md5/different` only validate

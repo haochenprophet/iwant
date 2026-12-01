@@ -91,7 +91,7 @@ try {
 }
 finally {
     Pop-Location
-    $logDir = 'E:\github\iwant\ai\file-class\artifacts'
+    $logDir = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path 'ai\file-class\artifacts'
     New-Item -ItemType Directory -Path $logDir -Force | Out-Null
     $log = Join-Path $logDir 'file-class-demo.log'
     [IO.File]::WriteAllLines($log, $script:lines, (New-Object System.Text.UTF8Encoding($false)))

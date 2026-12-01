@@ -1,7 +1,7 @@
 # build.ps1 - build keywords_cli.exe from real src/keywords (runtime + tree + executor)
 # Uses the same vendored Zig + minimal Object stubs as ai/code-package/validation.
 $ErrorActionPreference = 'Stop'
-$root = 'E:\github\iwant'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $deps = Join-Path $root 'ai\file-class\tools\deps'
 $here = $PSScriptRoot
 $stub = Join-Path $root 'ai\code-package\validation\stub'

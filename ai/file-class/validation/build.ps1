@@ -1,6 +1,6 @@
 # build.ps1 —— 用 Zig 自带 C++ 工具链编译“src/file + 最小桩”，用于行为验证
 $ErrorActionPreference = 'Stop'
-$root = 'E:\github\iwant'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $deps = Join-Path $root 'ai\file-class\tools\deps'
 $here = $PSScriptRoot
 

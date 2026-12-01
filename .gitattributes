@@ -1,0 +1,5 @@
+# iwant stores files byte-for-byte: this tree has both CRLF and LF files and no
+# historical normalization. Keep it that way so a checkout never rewrites line
+# endings; the CRLF noise in `git diff --check` is silenced with the repository
+# setting `core.whitespace=cr-at-eol`.
+* -text

@@ -1,0 +1,75 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates-windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: cache zig toolchain
+        uses: actions/cache@v4
+        with:
+          path: ai/file-class/tools/deps
+          key: ziglang-windows-v1
+      - name: install ziglang when the cache is cold
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'ai/file-class/tools/deps/ziglang')) {
+            python -m pip install --target ai/file-class/tools/deps ziglang
+          }
+      - name: static checkers
+        shell: pwsh
+        run: |
+          python ai/file-class/tools/action_table_style.py
+          python ai/file-class/tools/file_action_check.py
+          python ai/file-class/tools/kb_check.py check
+          python ai/file-class/tools/command_catalog.py check
+          python ai/code-package/tools/tools_check.py
+          python ai/code-package/tools/help_consistency_check.py
+      - name: file package
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File ai/file-class/validation/build.ps1
+          powershell -NoProfile -ExecutionPolicy Bypass -File ai/file-class/validation/smoke.ps1
+          powershell -NoProfile -ExecutionPolicy Bypass -File ai/file-class/validation/security.ps1
+      - name: code package
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File ai/code-package/validation/build.ps1
+          powershell -NoProfile -ExecutionPolicy Bypass -File ai/code-package/validation/smoke.ps1
+      - name: net class package
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File ai/net-class/validation/build.ps1
+          python ai/net-class/validation/smoke.py
+          python ai/net-class/validation/actions_check.py
+
+  gates-posix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: install ziglang
+        run: python -m pip install ziglang
+      - name: POSIX compile of src/file
+        run: |
+          python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c \
+            -DWINDOWS_OS=0 -DLINUX_OS=1 \
+            -I ai/file-class/validation/stub -I src -I src/file \
+            -o /tmp/file.o src/file/file.cpp

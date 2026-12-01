@@ -61,10 +61,20 @@ namespace n_object {
 		int action_help(Action *a, int count);
 		ACTION_T get_action(Action *a, int count, char *name);
 		int get_cmd(int argc, char *argv[], char *cmd);
+		// Members that Cfile re-exports with `using Object::...`.
+		// They stay non-virtual here: the stub does not link src/object.
+		int64_t copy(uint8_t* source, uint8_t* dest, int64_t size);
+		int64_t copy(uint8_t* source, uint8_t* dest, uint8_t* source_end);
+		int different(void* p = nullptr);
 	};
-
 }
 
 using namespace n_object;
+
+// The real object_def.h registers every class for Object::create_by_name();
+// the validation build has no object factory, so the macro expands to nothing.
+#ifndef REGISTER_OBJECT_CLASS
+#define REGISTER_OBJECT_CLASS(cls)
+#endif
 
 #endif
