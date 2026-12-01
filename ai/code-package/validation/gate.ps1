@@ -3,7 +3,8 @@
 param(
     [string]$Old = '',
     [switch]$SkipBuild,
-    [switch]$WithDiff
+    [switch]$WithDiff,
+    [switch]$ArchiveBaseline
 )
 $ErrorActionPreference = 'Continue'
 $here = $PSScriptRoot
@@ -47,4 +48,14 @@ if ($LASTEXITCODE -eq 0 -and $gitOut) { $head = ($gitOut | Select-Object -First 
 $elapsed = [int]$sw.ElapsedMilliseconds
 Set-Content -Path $report -Value ('gate=ok tests=' + $pass + ' stages=build,build_gen,smoke,tools_check,help_consistency at=' + $stamp + ' commit=' + $head + ' ms=' + $elapsed) -Encoding UTF8 -ErrorAction SilentlyContinue
 Write-Host ('gate_report=' + $report)
+if ($ArchiveBaseline) {
+    $baseDir = Join-Path $here 'baseline'
+    if (-not (Test-Path $baseDir)) { New-Item -ItemType Directory -Path $baseDir | Out-Null }
+    $tag = ''
+    $tagOut = & git -C (Split-Path (Split-Path $here -Parent) -Parent) describe --tags --abbrev=0 2>$null
+    if ($LASTEXITCODE -eq 0 -and $tagOut) { $tag = ($tagOut | Select-Object -First 1) } else { $tag = 'code_cli' }
+    $dest = Join-Path $baseDir ('code_cli_' + $tag + '.exe')
+    $exe = Join-Path $here 'code_cli.exe'
+    if (Test-Path $exe) { Copy-Item $exe $dest -Force; Write-Host ('gate_archive=' + $dest) }
+}
 exit 0
