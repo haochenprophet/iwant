@@ -19,6 +19,7 @@ namespace n_keyword {
 		void *body;
 		Cvalue result;//last return value, independent per function
 		int call_count;
+		bool is_expression;//lambda body is an expression, not a statement block
 	public:
 		Cfunction();
 		~Cfunction();

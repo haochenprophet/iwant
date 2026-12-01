@@ -1185,6 +1185,27 @@ CodeNode CcodeParser::parse_primary()
 	}
 	if (t->kind == code_number) { n.kind = "Number"; n.value = t->text; this->mark(n); this->pos++; return n; }
 	if (t->kind == code_string) { n.kind = "String"; n.value = t->text; this->mark(n); this->pos++; return n; }
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("lambda"))
+	{
+		n.kind = "Lambda";
+		this->mark(n);
+		++this->pos;
+		while (this->peek() && !(this->peek()->kind == code_punct && 0 == this->peek()->text.compare(":")))
+		{
+			if (this->peek()->kind == code_identifier)
+			{
+				CodeNode p;
+				p.kind = "Param";
+				p.value = this->peek()->text;
+				this->mark(p);
+				n.kids.push_back(p);
+			}
+			++this->pos;
+		}
+		if (this->expect_punct(":", "expected ':' after lambda parameters") < 0) { n.kind = "Error"; return n; }
+		n.kids.push_back(this->parse_expression(0));
+		return n;
+	}
 	if (t->kind == code_identifier)
 	{
 		n.kind = "Ident";

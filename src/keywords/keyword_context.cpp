@@ -19,8 +19,10 @@ namespace n_keyword {
 			this->functions = parent->functions;
 			this->classes = parent->classes;
 			this->methods = parent->methods;
+			this->lambdas = parent->lambdas;
 			this->owns_functions = false;
 			this->owns_classes = false;
+			this->owns_lambdas = false;
 		}
 		else
 		{
@@ -28,8 +30,10 @@ namespace n_keyword {
 			this->functions = &this->owned_functions;
 			this->classes = &this->owned_classes;
 			this->methods = &this->owned_methods;
+			this->lambdas = &this->owned_lambdas;
 			this->owns_functions = true;
 			this->owns_classes = true;
+			this->owns_lambdas = true;
 		}
 	}
 
@@ -48,6 +52,11 @@ namespace n_keyword {
 				delete it->second;
 			}
 			this->owned_functions.clear();
+		}
+		if (this->owns_lambdas)
+		{
+			for (size_t i = 0; i < this->owned_lambdas.size(); ++i) delete this->owned_lambdas[i];
+			this->owned_lambdas.clear();
 		}
 	}
 
@@ -110,6 +119,17 @@ namespace n_keyword {
 		f->body = body;
 		(*this->functions)[name] = f;
 		return 0;
+	}
+
+	Cfunction *Ccontext::make_lambda(const std::vector<std::string> &params, void *body)
+	{
+		Cfunction *f = new Cfunction();
+		f->name = "<lambda>";
+		f->params = params;
+		f->body = body;
+		f->is_expression = true;
+		if (this->lambdas) this->lambdas->push_back(f);
+		return f;
 	}
 
 	int Ccontext::define_class(const std::string &name)

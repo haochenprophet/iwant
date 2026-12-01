@@ -20,6 +20,7 @@ namespace n_keyword {
 		string,
 		array,
 		object,
+		function,
 	};
 
 	class Cvalue
@@ -32,6 +33,7 @@ namespace n_keyword {
 		std::string s;
 		std::vector<Cvalue> items;
 		std::map<std::string, Cvalue> fields;
+		void *fn;//function value payload; owned by Ccontext
 	public:
 		Cvalue();
 		~Cvalue();
@@ -43,6 +45,7 @@ namespace n_keyword {
 		static Cvalue make_string(const std::string &v);
 		static Cvalue make_array();
 		static Cvalue make_object();
+		static Cvalue make_function(void *fn);
 
 		bool is_none() const;
 		bool is_number() const;

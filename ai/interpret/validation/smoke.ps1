@@ -134,6 +134,11 @@ Assert-Match 'py-class-state' '(?ms)^3\s+5\s+5\s*$' $r.Out
 Assert-Match 'py-class-result' 'result=pass' $r.Out
 Assert-Exit 'py-class-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'py\lambda.py'), '--lang', 'py')
+Assert-Match 'py-lambda-state' '(?ms)^3\s+7\s+15\s*$' $r.Out
+Assert-Match 'py-lambda-result' 'result=pass' $r.Out
+Assert-Exit 'py-lambda-exit' 0 $r.Code
+
 # 7b-7c: C and Java profiles (C-like parser, per-language kdb)
 $r = Run-Cli @('run', (Join-Path $samples 'c\hello.c'), '--lang', 'c')
 Assert-Match 'c-hello' '(?m)^7\s*$' $r.Out

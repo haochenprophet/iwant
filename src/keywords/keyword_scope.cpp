@@ -6,6 +6,7 @@ namespace n_keyword {
 	{
 		this->body = nullptr;
 		this->call_count = 0;
+		this->is_expression = false;
 	}
 
 	Cfunction::~Cfunction()

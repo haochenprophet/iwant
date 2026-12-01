@@ -216,6 +216,21 @@ namespace n_keyword {
 			}
 			else rc = this->error("new keyword is not bound");
 		}
+		else if (n->kind == "Lambda")
+		{
+			std::vector<std::string> params;
+			int i;
+			for (i = 0; i + 1 < n->child_count(); ++i)
+			{
+				if (n->child(i) && n->child(i)->kind == "Param") params.push_back(n->child(i)->value);
+			}
+			if (n->child_count() < 1) rc = this->error("lambda has no body");
+			else
+			{
+				Cfunction *f = this->make_lambda(params, n->child(n->child_count() - 1));
+				out = n_keyword::Cvalue::make_function(f);
+			}
+		}
 		else if (n->kind == "ArraySize")
 		{
 			if (n->child_count() > 0) rc = this->eval(n->child(0), out);
@@ -757,6 +772,35 @@ namespace n_keyword {
 		return 1;
 	}
 
+	int Ckeyword_exec::call_lambda(Cfunction *f, std::vector<n_keyword::Cvalue> &args, n_keyword::Cvalue &out)
+	{
+		Ckeyword_exec *child;
+		size_t i;
+		int rc = 0;
+
+		if (!f || !f->body) return this->error("lambda has no body");
+		if (args.size() != f->params.size()) return this->error("lambda argument count mismatch");
+		if (this->depth >= this->max_depth) return this->error("call depth exceeded");
+		child = new Ckeyword_exec(this);
+		child->language = this->language;
+		for (i = 0; i < f->params.size(); ++i) child->declare(f->params[i], args[i]);
+		if (f->is_expression) rc = child->eval(f->body, out);
+		else
+		{
+			child->exec(f->body);
+			if (child->control == n_keyword::ControlFlow::return_) out = child->return_value;
+			else if (child->control == n_keyword::ControlFlow::error) rc = 1;
+			else out = n_keyword::Cvalue::make_none();
+		}
+		this->output += child->output;
+		this->steps += child->steps;
+		child->output.clear();
+		delete child;
+		++f->call_count;
+		f->result = out;
+		return rc;
+	}
+
 	int Ckeyword_exec::call_function(const std::string &name, std::vector<n_keyword::Cvalue> &args,
 		n_keyword::Cvalue &out)
 	{
@@ -768,6 +812,11 @@ namespace n_keyword {
 
 		if (0 == builtin) return 0;
 		if (this->control == n_keyword::ControlFlow::error) return 1;
+		{
+			n_keyword::Cvalue callee;
+			if (0 == this->get(name, callee) && callee.kind == n_keyword::ValueKind::function && callee.fn)
+				return this->call_lambda((Cfunction *)callee.fn, args, out);
+		}
 		if (this->has_class(name))
 		{
 			n_keyword::Cvalue object = this->make_object(name);

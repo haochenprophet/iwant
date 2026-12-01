@@ -59,12 +59,15 @@ namespace n_keyword {
 		std::map<std::string, Cfunction*> *functions;
 		std::map<std::string, std::vector<Cclass_field> > *classes;
 		std::map<std::string, std::vector<Cclass_method> > *methods;
+		std::vector<Cfunction*> *lambdas;
 	private:
 		std::map<std::string, Cfunction*> owned_functions;
 		std::map<std::string, std::vector<Cclass_field> > owned_classes;
 		std::map<std::string, std::vector<Cclass_method> > owned_methods;
+		std::vector<Cfunction*> owned_lambdas;
 		bool owns_functions;
 		bool owns_classes;
+		bool owns_lambdas;
 	public:
 		Ccontext(Ccontext *parent = nullptr);
 		virtual ~Ccontext();
@@ -95,6 +98,7 @@ namespace n_keyword {
 
 		//functions (global table; closures are a documented gap)
 		int define_function(const std::string &name, const std::vector<std::string> &params, void *body);
+		Cfunction *make_lambda(const std::vector<std::string> &params, void *body);
 		int define_function(const std::string &name, const std::vector<std::string> &params,
 			const std::vector<void*> &defaults, void *body);//Round 082: parameter defaults
 

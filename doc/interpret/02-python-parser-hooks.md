@@ -30,11 +30,11 @@
 powershell -File ai/code-package/validation/build.ps1   # ok
 powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=635 fail=0
 powershell -File ai/interpret/validation/build.ps1      # ok
-powershell -File ai/interpret/validation/smoke.ps1      # smoke: pass=119 fail=0
+powershell -File ai/interpret/validation/smoke.ps1      # smoke: pass=122 fail=0
 ```
 
 ## 3. 边界
 
 - Python `is not` / `not in` 复合运算符尚未合并为一个 AST 节点（当前会解析为 `is` + 一元 `not`，语义不完整）；列入后续。
-- `yield/lambda/import` 仍不在 Python parser 中；解释器将其作为缺口。
+- `yield/import` 仍不在 Python parser 中；解释器将其作为缺口。
 - 词形运算符只在 Python lexer 中生效；C-like 代码里的 `and` 仍是关键字/标识符。

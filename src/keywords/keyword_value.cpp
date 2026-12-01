@@ -12,6 +12,7 @@ namespace n_keyword {
 		this->b = false;
 		this->i = 0;
 		this->d = 0.0;
+		this->fn = nullptr;
 	}
 
 	Cvalue::~Cvalue()
@@ -70,6 +71,14 @@ namespace n_keyword {
 		return r;
 	}
 
+	Cvalue Cvalue::make_function(void *fn)
+	{
+		Cvalue r;
+		r.kind = ValueKind::function;
+		r.fn = fn;
+		return r;
+	}
+
 	bool Cvalue::is_none() const
 	{
 		return this->kind == ValueKind::none;
@@ -91,6 +100,7 @@ namespace n_keyword {
 		case ValueKind::string: return !this->s.empty();
 		case ValueKind::array: return !this->items.empty();
 		case ValueKind::object: return !this->fields.empty();
+		case ValueKind::function: return this->fn != nullptr;
 		}
 		return false;
 	}
@@ -143,6 +153,7 @@ namespace n_keyword {
 		case ValueKind::string: return "string";
 		case ValueKind::array: return "array";
 		case ValueKind::object: return "object";
+		case ValueKind::function: return "function";
 		}
 		return "none";
 	}
@@ -190,6 +201,7 @@ namespace n_keyword {
 				out += "}";
 				return out;
 			}
+		case ValueKind::function: return "<function>";
 		}
 		return "none";
 	}
@@ -203,6 +215,7 @@ namespace n_keyword {
 		this->s.clear();
 		this->items.clear();
 		this->fields.clear();
+		this->fn = nullptr;
 	}
 }
 

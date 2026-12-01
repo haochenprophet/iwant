@@ -3,12 +3,12 @@
 | 路径 | 内容 |
 | --- | --- |
 | `validation/build.ps1` | 用仓库 vendored Zig + code 包最小 Object 桩，编译 `keywords_cli.exe` |
-| `validation/smoke.ps1` | 119 项行为断言（C/C++/Java/PHP/Python/SQL、try/throw、with、goto、struct/method/inherit/multi-inherit/virtual/new-delete、Python class、instanceof、JOIN、事务、function、eval/status/trace、负例） |
+| `validation/smoke.ps1` | 122 项行为断言（C/C++/Java/PHP/Python/SQL、try/throw、with、goto、struct/method/inherit/multi-inherit/virtual/new-delete、Python class/lambda、instanceof、JOIN、事务、function、eval/status/trace、负例） |
 | `validation/samples/cpp` | fib/loop/switch/scope/try/throw_bad/goto/struct/method/inherit/multi_inherit/virtual/new_delete 样例 |
 | `validation/samples/c` | C hello 样例 |
 | `validation/samples/java` | Java hello / instanceof 样例 |
 | `validation/samples/php` | `$` 变量 + `echo` + `function` 样例 |
-| `validation/samples/py` | fib/loop/bool/try/with/class 样例 |
+| `validation/samples/py` | fib/loop/bool/try/with/class/lambda 样例 |
 | `validation/samples/sql` | CREATE/INSERT/SELECT/JOIN/UPDATE/DELETE/事务/WHERE/ORDER BY 样例 |
 | `tools/gen_keyword_factory.py` | 扫描 `src/keywords/*.h` 生成 `src/keywords/keywords_factory.inc`（261 类工厂 + 词表） |
 | `tools/gen_keyword_execute.py` | 给 261 个词条类生成类别化 `execute()`（核心 9 类已手写，勿盲目重跑） |
@@ -19,7 +19,7 @@
 
 ```powershell
 powershell -File ai/interpret/validation/build.ps1   # 0 warning
-powershell -File ai/interpret/validation/smoke.ps1   # pass=119 fail=0
+powershell -File ai/interpret/validation/smoke.ps1   # pass=122 fail=0
 
 ai/interpret/validation/keywords_cli.exe run ai/interpret/validation/samples/cpp/fib.cpp --lang cpp
 ai/interpret/validation/keywords_cli.exe run ai/interpret/validation/samples/py/fib.py --lang py
