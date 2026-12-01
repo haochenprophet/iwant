@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Continue'
 $here = $PSScriptRoot
 $tools = Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'code-package\tools'
-if ($WithDiff -and -not $Old) { $cand = Get-ChildItem $here -Filter 'code_cli_p*.exe' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($cand) { $Old = $cand.FullName; Write-Host ('gate_baseline=' + $Old) } else { Write-Host 'gate_diff=skipped reason=no baseline exe' } }
+if ($WithDiff -and -not $Old) { $baseDir = Join-Path $here 'baseline'; $cand = $null; if (Test-Path $baseDir) { $cand = Get-ChildItem $baseDir -Filter '*.exe' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 }; if (-not $cand) { $cand = Get-ChildItem $here -Filter 'code_cli_p*.exe' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 }; if ($cand) { $Old = $cand.FullName; Write-Host ('gate_baseline=' + $Old) } else { Write-Host 'gate_diff=skipped reason=no baseline exe' } }
 if ($Old -and -not (Test-Path $Old)) { Write-Host ('gate_error: old exe not found: ' + $Old); Write-Host 'gate=fail stage=diff'; exit 1 }
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 function Stage([string]$name, [scriptblock]$block) {
