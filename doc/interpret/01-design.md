@@ -1,6 +1,6 @@
 # interpret 包设计：用关键字对象解释代码树
 
-> 版本：2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行，113/113 冒烟通过；code 包 635/635 回归通过。
+> 版本：2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行，119/119 冒烟通过；code 包 635/635 回归通过。
 > 目标：让 `src/keywords` 的 261 个词条类不再是空壳，而是**解释器可调用的执行节点**；扫描器把源码变成代码树，解释器递归传递作用域/上下文，每个关键字/函数保存自己的结果。**主要功能全部位于 `src/keywords`**（不再有独立 `src/interpret` 包）。
 
 ---
@@ -74,7 +74,7 @@ source
 | Java（C-like） | `java.kdb` 语句/表达式子集；class 字段、`new` 对象、`instanceof` 类型判断 | 无接口/注解/泛型/多线程 |
 | PHP（C-like） | `$` 变量、`echo`、`function`、算术/赋值/循环 | 无 class/foreach/替代语法 |
 | Python（缩进） | 赋值、if/elif/else、while、for-in、break/continue、def/return、pass、class/`__init__`/self 方法、try/except/else/finally/raise/assert、with/as、算术/比较/逻辑（and/or/not/in/is）、函数递归、内建同上 | 无 lambda/import/yield、无列表/字典字面量、无切片 |
-| SQL（profile） | `CREATE TABLE`、`INSERT`、`SELECT`（`*`/列、`WHERE`、`ORDER BY`、`LIMIT`、`JOIN/LEFT JOIN ... ON`）、`UPDATE ... SET ... WHERE`、`DELETE ... WHERE`，内存表 | 无索引/事务/子查询；SQL 词条库 `src/sql` 暂作元数据 |
+| SQL（profile） | `CREATE TABLE`、`INSERT`、`SELECT`（`*`/列、`WHERE`、`ORDER BY`、`LIMIT`、`JOIN/LEFT JOIN ... ON`）、`UPDATE ... SET ... WHERE`、`DELETE ... WHERE`、`BEGIN/COMMIT/ROLLBACK`，内存表 | 无索引/子查询；SQL 词条库 `src/sql` 暂作元数据 |
 
 ## 5. 验证
 
@@ -82,9 +82,9 @@ source
 # 编译（0 warning）
 powershell -File ai/interpret/validation/build.ps1
 
-# 113 项行为断言
+# 119 项行为断言
 powershell -File ai/interpret/validation/smoke.ps1
-# smoke: pass=113 fail=0
+# smoke: pass=119 fail=0
 
 # code 包回归（Python 钩子与 try/throw parser 改动均已回归）
 powershell -File ai/code-package/validation/build.ps1
@@ -126,7 +126,7 @@ keywords_cli.exe status
 
 | 优先级 | 事项 | 说明 |
 | --- | --- | --- |
-| P0 | SQL 扩展 | 已支持 `CREATE/INSERT/SELECT/JOIN/LEFT JOIN/UPDATE/DELETE`；补索引/事务/子查询与 `src/sql` 词条元数据 |
+| P0 | SQL 扩展 | 已支持 `CREATE/INSERT/SELECT/JOIN/LEFT JOIN/UPDATE/DELETE/BEGIN/COMMIT/ROLLBACK`；补索引/子查询与 `src/sql` 词条元数据 |
 | P1 | PHP 语言 profile | `$` 变量/`echo`/`function` 已支持；补 class/foreach/替代语法 |
 | P1 | Python lambda/import | 需要 parser 扩展（code 包新钩子或独立前端） |
 | P2 | Python yield/预处理器 | Python 生成器、宏展开；C-like/Python try/except/finally 与 C-like goto 已支持 |

@@ -188,6 +188,14 @@ Assert-Match 'sql-join-unqualified' 'sql_columns=name' $r.Out
 Assert-Match 'sql-join-result' 'result=pass' $r.Out
 Assert-Exit 'sql-join-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'sql\transaction.sql'), '--lang', 'sql')
+Assert-Match 'sql-rollback' 'sql_rollback=t' $r.Out
+Assert-Match 'sql-rollback-row' 'sql_row=1\|10' $r.Out
+Assert-Match 'sql-commit' 'sql_commit=t' $r.Out
+Assert-Match 'sql-commit-row' 'sql_row=3\|30' $r.Out
+Assert-Match 'sql-transaction-result' 'result=pass' $r.Out
+Assert-Exit 'sql-transaction-exit' 0 $r.Code
+
 # 8-10: CLI eval/status/trace
 $r = Run-Cli @('eval', 'print(1+2*3)', '--lang', 'cpp')
 Assert-Match 'eval-cpp' '(?m)^7\s*$' $r.Out

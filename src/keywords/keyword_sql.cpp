@@ -193,7 +193,10 @@ namespace n_keyword {
 	public:
 		std::map<std::string, Csql_table*> tables;
 		std::vector<Csql_table*> views;
+		std::map<std::string, Csql_table*> backup;
+		bool in_transaction;
 	public:
+		Csql_db() : in_transaction(false) {}
 		~Csql_db()
 		{
 			std::map<std::string, Csql_table*>::iterator it;
@@ -201,6 +204,48 @@ namespace n_keyword {
 			this->tables.clear();
 			for (size_t i = 0; i < this->views.size(); ++i) delete this->views[i];
 			this->views.clear();
+			for (it = this->backup.begin(); it != this->backup.end(); ++it) delete it->second;
+			this->backup.clear();
+		}
+		Csql_table *clone_table(const Csql_table *src)
+		{
+			Csql_table *t = new Csql_table();
+			t->name = src->name;
+			t->columns = src->columns;
+			t->types = src->types;
+			t->rows = src->rows;
+			return t;
+		}
+		int begin()
+		{
+			std::map<std::string, Csql_table*>::iterator it;
+			if (this->in_transaction) return 1;
+			for (it = this->tables.begin(); it != this->tables.end(); ++it)
+				this->backup[it->first] = this->clone_table(it->second);
+			this->in_transaction = true;
+			return 0;
+		}
+		int commit()
+		{
+			std::map<std::string, Csql_table*>::iterator it;
+			if (!this->in_transaction) return 1;
+			for (it = this->backup.begin(); it != this->backup.end(); ++it) delete it->second;
+			this->backup.clear();
+			this->in_transaction = false;
+			return 0;
+		}
+		int rollback()
+		{
+			std::map<std::string, Csql_table*>::iterator it;
+			if (!this->in_transaction) return 1;
+			for (it = this->tables.begin(); it != this->tables.end(); ++it) delete it->second;
+			this->tables.clear();
+			for (size_t i = 0; i < this->views.size(); ++i) delete this->views[i];
+			this->views.clear();
+			this->tables = this->backup;
+			this->backup.clear();
+			this->in_transaction = false;
+			return 0;
 		}
 		Csql_table *find(const std::string &name)
 		{
@@ -981,6 +1026,30 @@ namespace n_keyword {
 		if (this->is_word("select")) return this->parse_select();
 		if (this->is_word("update")) return this->parse_update();
 		if (this->is_word("delete")) return this->parse_delete();
+		if (this->accept_word("begin"))
+		{
+			this->accept_word("transaction");
+			this->accept_word("work");
+			if (0 != this->db->begin()) { ++this->errors; return 1; }
+			*this->out += "sql_begin=t\n";
+			return 0;
+		}
+		if (this->accept_word("commit"))
+		{
+			this->accept_word("transaction");
+			this->accept_word("work");
+			if (0 != this->db->commit()) { ++this->errors; return 1; }
+			*this->out += "sql_commit=t\n";
+			return 0;
+		}
+		if (this->accept_word("rollback"))
+		{
+			this->accept_word("transaction");
+			this->accept_word("work");
+			if (0 != this->db->rollback()) { ++this->errors; return 1; }
+			*this->out += "sql_rollback=t\n";
+			return 0;
+		}
 		++this->errors;
 		return 1;
 	}
