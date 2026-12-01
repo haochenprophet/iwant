@@ -2238,6 +2238,25 @@ Pop-Location
 Remove-Item $vcsRepo31 -Recurse -Force -ErrorAction SilentlyContinue
 Check 'vcs add skips nested repo' $vcsNestedOk $vcsNestedDetail
 
+$vcsRepo32 = Join-Path $env:TEMP ('vcsrepo32_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo32 | Out-Null
+Push-Location $vcsRepo32
+$null = Run @('vcs', 'init', '.')
+New-Item -ItemType Directory -Path 'bare\objects' -Force | Out-Null
+New-Item -ItemType Directory -Path 'bare\refs' -Force | Out-Null
+Set-Content -Path 'bare\HEAD' -Value 'ref: refs/heads/master' -NoNewline
+Set-Content -Path 'bare\x.txt' -Value 'barefile' -NoNewline
+$r = Run @('vcs', 'add', '.')
+$vcsBareOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_add=ok added=0')
+$vcsBareIdx = ''
+if (Test-Path (Join-Path (Get-Location).Path '.code\index')) { $vcsBareIdx = [string](Get-Content (Join-Path (Get-Location).Path '.code\index') -Raw) }
+$vcsBareOk = $vcsBareOk -and ($vcsBareIdx.Trim().Length -eq 0)
+$vcsBareDetail = "exit=$($r.Code) out=$($r.Out) index=$vcsBareIdx"
+Pop-Location
+Remove-Item $vcsRepo32 -Recurse -Force -ErrorAction SilentlyContinue
+Check 'vcs add skips bare repo' $vcsBareOk $vcsBareDetail
+
+
 
 
 Write-Host ''

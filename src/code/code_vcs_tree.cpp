@@ -549,14 +549,22 @@ static int code_vcs_tree_walk_add(Ccode_vcs_tree &tree, const std::string &dir,
 				bool nested = false;
 				size_t k;
 
+				bool hasHead = false;
+				bool hasObjects = false;
+				bool hasRefs = false;
+
 				if (code_vcs_list_dir(full, innerNames, innerIsDir) == 0)
 				{
 					for (k = 0; k < innerNames.size(); ++k)
 					{
 						if (innerNames[k] == ".git" || innerNames[k] == ".code") { nested = true; break; }
+						if (innerNames[k] == "HEAD") hasHead = true;
+						if (innerNames[k] == "objects") hasObjects = true;
+						if (innerNames[k] == "refs") hasRefs = true;
 					}
 				}
-				if (nested) continue;//P154: nested repository, never staged
+				if (hasHead && hasObjects && hasRefs) nested = true;//P155: bare repository layout
+				if (nested) continue;//P154/P155: nested repository, never staged
 			}
 			if (gitlinks.find(child_rel) != gitlinks.end()) continue;//P148: gitlink, never entered
 			if (code_vcs_tree_walk_add(tree, full, child_rel, depth + 1, gitlinks, changes) != 0) return 1;
