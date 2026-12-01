@@ -2,6 +2,7 @@
 #define CODE_VCS_H
 
 #include "object/object.h"
+#include "code_vcs_repo.h"
 #include "code_vcs_odb.h"
 #include "code_vcs_refs.h"
 #include "code_vcs_index.h"
@@ -276,6 +277,16 @@ namespace n_code_vcs {
 	//--force-with-lease is a usage error (the lease covers one branch); without the option the
 	//branch push keeps its fast-forward-only behavior. The guard is a read-compare-write like
 	//the non-ff check, not an atomic compare-and-swap.
+	//P135: the repository layer moved into Ccode_vcs_repo: find_repo (parent search for
+	//.code), find_index_repo (.git or .code, used by the two index commands), sync_repo
+	//(publish cwd/repo_root/repo_dir into every worker), init [--bare] (argument parse +
+	//code_vcs_init_bare_repo skeleton, which stays in the P118 remote worker), read-tree/
+	//ls-files (index path resolution; the index bytes stay in Ccode_vcs_index) and the
+	//repository rooted path half of add. This class keeps one line delegates find_repo/
+	//find_index_repo/sync_repo (the other workers call them through the command object)
+	//and cmd_init/add_path/cmd_read_tree/cmd_ls_files, so no command line, output byte or
+	//exit code changes; Ccode_vcs_repo holds no state of its own, it reads and writes the
+	//Ccode_vcs cwd/repo_root/repo_dir fields exactly like the pre-split code did.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
@@ -295,6 +306,7 @@ namespace n_code_vcs {
 		std::string cwd;//process working directory, normalized
 		std::string repo_root;//work tree that holds .code, empty when not found
 		std::string repo_dir;//<repo_root>/.code
+		Ccode_vcs_repo repo;//repository discovery/init/path publication worker (P135)
 		Ccode_vcs_odb odb;//object store engine (object bytes/oid helpers)
 		Ccode_vcs_refs refs;//refs/HEAD/revision layer (delegates object reads to odb)
 		Ccode_vcs_index index;//read side of a git index / text L1 index (P112)
@@ -312,10 +324,10 @@ namespace n_code_vcs {
 		~Ccode_vcs();
 		int my_init(void *p = nullptr);
 		int run(std::vector<std::string> &args);//sub command dispatcher: 0 ok / 1 fail
-		void sync_repo();//publish repo_dir/cwd to the odb/refs/index/tree/commit/merge/remote/gc and status/diff workers
+		void sync_repo();//publish repo_dir/cwd to the odb/refs/index/tree/commit/merge/remote/gc and status/diff workers (thin: Ccode_vcs_repo::sync_repo)
 		size_t my_size() { return sizeof(Ccode_vcs); }
 	public://sub commands
-		int cmd_init(std::vector<std::string> &args);
+		int cmd_init(std::vector<std::string> &args);//init [--bare] [dir] (thin: Ccode_vcs_repo::cmd_init)
 		int cmd_hash_object(std::vector<std::string> &args);
 		int cmd_cat_file(std::vector<std::string> &args);
 		int cmd_rev_parse(std::vector<std::string> &args);
@@ -332,8 +344,8 @@ namespace n_code_vcs {
 		int cmd_merge(std::vector<std::string> &args);
 		int cmd_cherry_pick(std::vector<std::string> &args);
 		int cmd_rebase(std::vector<std::string> &args);
-		int cmd_read_tree(std::vector<std::string> &args);
-		int cmd_ls_files(std::vector<std::string> &args);
+		int cmd_read_tree(std::vector<std::string> &args);//read-tree [--index <path>] (thin: Ccode_vcs_repo::cmd_read_tree)
+		int cmd_ls_files(std::vector<std::string> &args);//ls-files [--stage] (thin: Ccode_vcs_repo::cmd_ls_files)
 		int cmd_remote(std::vector<std::string> &args);
 		int cmd_fetch(std::vector<std::string> &args);
 		int cmd_push(std::vector<std::string> &args);
@@ -349,11 +361,11 @@ namespace n_code_vcs {
 		int cmd_import_git(std::vector<std::string> &args);
 		int cmd_export_git(std::vector<std::string> &args);
 		int cmd_help();
-	public://repository helpers
-		bool find_repo();//search cwd and its parents for a .code directory
-		bool find_index_repo();//search cwd and its parents for a .git or .code directory
+	public://repository helpers (P135: Ccode_vcs_repo)
+		bool find_repo();//search cwd and its parents for a .code directory (thin: Ccode_vcs_repo::find_repo)
+		bool find_index_repo();//search cwd and its parents for a .git or .code directory (thin: Ccode_vcs_repo)
 	public://index and work tree helpers
-		int add_path(const std::string &arg, std::map<std::string, std::string> &changes);
+		int add_path(const std::string &arg, std::map<std::string, std::string> &changes);//repo relative path guard, staging via Ccode_vcs_tree (thin: Ccode_vcs_repo)
 	public://merge state helpers (P113/P114, shared by add/status/merge --continue)
 		int merge_index_stages(std::map<std::string, unsigned int> &stages);//thin: Ccode_vcs_status
 	};

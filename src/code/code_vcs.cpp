@@ -61,42 +61,12 @@ Ccode_vcs::~Ccode_vcs()
 {
 }
 
-//publish the repository location to the odb/refs/index/tree/commit/merge/remote/gc
-//components, to the P120 status/diff workers, the P121 pack worker and the P126 gitpack worker
+//P135: the repository path publication moved into Ccode_vcs_repo; this one line entry
+//point stays because the other workers keep calling vcs.sync_repo() after they move the
+//repo_root/repo_dir fields themselves (e.g. a remote clone or import-git work tree)
 void Ccode_vcs::sync_repo()
 {
-	this->odb.repo_dir = this->repo_dir;
-	this->refs.repo_dir = this->repo_dir;
-	this->index.cwd = this->cwd;
-	this->index.repo_root = this->repo_root;
-	this->index.repo_dir = this->repo_dir;
-	this->tree.cwd = this->cwd;
-	this->tree.repo_root = this->repo_root;
-	this->tree.repo_dir = this->repo_dir;
-	this->commit.cwd = this->cwd;
-	this->commit.repo_root = this->repo_root;
-	this->commit.repo_dir = this->repo_dir;
-	this->merge.cwd = this->cwd;
-	this->merge.repo_root = this->repo_root;
-	this->merge.repo_dir = this->repo_dir;
-	this->remote.cwd = this->cwd;
-	this->remote.repo_root = this->repo_root;
-	this->remote.repo_dir = this->repo_dir;
-	this->gc.cwd = this->cwd;
-	this->gc.repo_root = this->repo_root;
-	this->gc.repo_dir = this->repo_dir;
-	this->status.cwd = this->cwd;
-	this->status.repo_root = this->repo_root;
-	this->status.repo_dir = this->repo_dir;
-	this->diff.cwd = this->cwd;
-	this->diff.repo_root = this->repo_root;
-	this->diff.repo_dir = this->repo_dir;
-	this->pack.cwd = this->cwd;
-	this->pack.repo_root = this->repo_root;
-	this->pack.repo_dir = this->repo_dir;
-	this->gitpack.cwd = this->cwd;
-	this->gitpack.repo_root = this->repo_root;
-	this->gitpack.repo_dir = this->repo_dir;
+	this->repo.sync_repo(*this);
 }
 
 int Ccode_vcs::run(std::vector<std::string> &args)
@@ -249,99 +219,25 @@ int Ccode_vcs::cmd_help()
 	return 0;
 }
 
+//P135: repository discovery moved into Ccode_vcs_repo; the workers keep calling
+//vcs.find_repo(), so the command object keeps this one line delegate
 bool Ccode_vcs::find_repo()
 {
-	std::string dir = this->cwd;
-	int depth = 0;
-
-	this->repo_root.clear();
-	this->repo_dir.clear();
-	if (dir.empty()) return false;
-	while (depth++ < CODE_VCS_MAX_DEPTH)
-	{
-		std::string parent;
-		if (code_vcs_dir_exists(code_vcs_join(dir, ".code")))
-		{
-			this->repo_root = dir;
-			this->repo_dir = code_vcs_join(dir, ".code");
-			this->sync_repo();
-			return true;
-		}
-		parent = code_vcs_parent(dir);
-		if (parent.empty() || parent == dir) break;
-		dir = parent;
-	}
-	return false;
+	return this->repo.find_repo(*this);
 }
 
-//index-aware repository finder (P112): read-tree/ls-files must work in a plain
-//git repository, so .git counts as a repository root here; find_repo() keeps the
-//.code-only behavior every other subcommand relies on
+//P135: the index-aware (.git or .code) repository finder moved into Ccode_vcs_repo;
+//read-tree/ls-files reach it through this delegate
 bool Ccode_vcs::find_index_repo()
 {
-	std::string dir = this->cwd;
-	int depth = 0;
-
-	this->repo_root.clear();
-	this->repo_dir.clear();
-	if (dir.empty()) return false;
-	while (depth++ < CODE_VCS_MAX_DEPTH)
-	{
-		std::string parent;
-
-		if (code_vcs_dir_exists(code_vcs_join(dir, ".git")) ||
-			code_vcs_dir_exists(code_vcs_join(dir, ".code")))
-		{
-			this->repo_root = dir;
-			this->repo_dir = code_vcs_join(dir, ".code");
-			this->sync_repo();
-			return true;
-		}
-		parent = code_vcs_parent(dir);
-		if (parent.empty() || parent == dir) break;
-		dir = parent;
-	}
-	return false;
+	return this->repo.find_index_repo(*this);
 }
 
+//P135: init [--bare] [dir] argument parse, .code skeleton and the frozen
+//"vcs_init=ok repo=<root>[ bare=1]" line moved into Ccode_vcs_repo
 int Ccode_vcs::cmd_init(std::vector<std::string> &args)
 {
-	std::string root;
-	std::string err;
-	int bare = 0;
-	size_t i;
-
-	for (i = 1; i < args.size(); ++i)
-	{
-		if (args[i] == "--bare") bare = 1;
-		else if (!args[i].empty() && args[i][0] == '-')
-		{
-			code_vcs_error("unknown option: " + args[i]);
-			return 1;
-		}
-		else if (root.empty()) root = args[i];
-		else
-		{
-			code_vcs_error("usage: init [--bare] [dir]");
-			return 1;
-		}
-	}
-	if (root.empty()) root = this->cwd;
-	if (!code_vcs_is_abs(root)) root = code_vcs_join(this->cwd, root);
-	root = code_vcs_normalize(root);
-	//the bare skeleton is the same file layout as a work tree repository; --bare only
-	//documents that the directory is meant to stay a remote side without a work tree
-	if (code_vcs_init_bare_repo(root, err) != 0)
-	{
-		code_vcs_error(err);
-		return 1;
-	}
-	this->repo_root = root;
-	this->repo_dir = code_vcs_join(root, ".code");
-	this->sync_repo();
-	if (bare) printf("vcs_init=ok repo=%s bare=1\n", root.c_str());
-	else printf("vcs_init=ok repo=%s\n", root.c_str());
-	return 0;
+	return this->repo.cmd_init(args, *this);
 }
 
 int Ccode_vcs::cmd_hash_object(std::vector<std::string> &args)
@@ -512,66 +408,11 @@ int Ccode_vcs::cmd_rev_parse(std::vector<std::string> &args)
 	return 0;
 }
 
+//P135: the repository rooted/relative path guard of add moved into Ccode_vcs_repo; the
+//staging walk/hash/status bookkeeping itself stays in Ccode_vcs_tree (walk_add/add_file)
 int Ccode_vcs::add_path(const std::string &arg, std::map<std::string, std::string> &changes)
 {
-	std::string full;
-	std::string rel;
-	bool is_dir;
-	int ret;
-
-	if (arg.empty())
-	{
-		code_vcs_error("path not found: " + arg);
-		return 1;
-	}
-	if (code_vcs_is_abs(arg)) full = code_vcs_normalize(arg);
-	else full = code_vcs_normalize(code_vcs_join(this->cwd, arg));
-	is_dir = code_vcs_dir_exists(full);
-	if (!is_dir && !code_vcs_file_exists(full))
-	{
-		code_vcs_error("path not found: " + arg);
-		return 1;
-	}
-	if (code_vcs_link_exists(full))
-	{
-		code_vcs_error("can not add symbolic link: " + arg);
-		return 1;
-	}
-	if (this->tree.rel_from_root(full, rel) != 0)
-	{
-		code_vcs_error("path is outside repository: " + arg);
-		return 1;
-	}
-	if (rel == ".code" || (rel.size() >= 6 && rel.compare(0, 6, ".code/") == 0))
-	{
-		code_vcs_error("can not add repository internals: " + rel);
-		return 1;
-	}
-	if (!rel.empty())
-	{
-		//reject a path that reaches the work tree through any symlink/reparse component
-		std::vector<std::string> parts;
-		std::string check = this->repo_root;
-		size_t i;
-
-		if (!code_vcs_path_split(rel, parts))
-		{
-			code_vcs_error("invalid index path: " + rel);
-			return 1;
-		}
-		for (i = 0; i < parts.size(); ++i)
-		{
-			check = code_vcs_join(check, parts[i]);
-			if (code_vcs_link_exists(check))
-			{
-				code_vcs_error("can not add symbolic link: " + rel);
-				return 1;
-			}
-		}
-	}
-	if (is_dir) return this->tree.walk_add(full, rel, 0, changes);
-	ret = this->tree.add_file(full, rel, changes);
-	return ret;
+	return this->repo.add_path(arg, changes, *this);
 }
 
 int Ccode_vcs::cmd_add(std::vector<std::string> &args)
@@ -1081,121 +922,18 @@ int Ccode_vcs::cmd_clone(std::vector<std::string> &args)
 	return this->remote.cmd_clone(args, *this);
 }
 
-//vcs read-tree [--index <path>]: read a git index (DIRC v2/v3, sha1 or sha256
-//object names) or the native text L1 .code/index and report the entry count;
-//default file is <repo_root>/.git/index, falling back to <repo_root>/.code/index
+//P135: read-tree [--index <path>] option parsing and the .git/index/.code/index path
+//resolution moved into Ccode_vcs_repo; the index bytes are still read by Ccode_vcs_index
 int Ccode_vcs::cmd_read_tree(std::vector<std::string> &args)
 {
-	std::string index_path;
-	int explicit_path = 0;
-	size_t i;
-	std::vector<code_vcs_index_entry> entries;
-	std::string source;
-
-	for (i = 1; i < args.size(); ++i)
-	{
-		const std::string &a = args[i];
-
-		if (a == "--index")
-		{
-			if (i + 1 >= args.size() || args[i + 1].empty())
-			{
-				code_vcs_error("usage: read-tree [--index <path>]");
-				return 1;
-			}
-			index_path = args[++i];
-			explicit_path = 1;
-		}
-		else if (a.size() > 8 && a.compare(0, 8, "--index=") == 0)
-		{
-			index_path = a.substr(8);
-			explicit_path = 1;
-			if (index_path.empty())
-			{
-				code_vcs_error("usage: read-tree [--index <path>]");
-				return 1;
-			}
-		}
-		else
-		{
-			code_vcs_error("unknown option: " + a);
-			code_vcs_error("usage: read-tree [--index <path>]");
-			return 1;
-		}
-	}
-	if (!explicit_path)
-	{
-		if (!this->find_index_repo())
-		{
-			code_vcs_error("not a repository (no .git or .code directory from " + this->cwd + ")");
-			return 1;
-		}
-		index_path = this->index.default_index_path();
-		if (index_path.empty())
-		{
-			code_vcs_error("invalid index: no index file (.git/index or .code/index)");
-			return 1;
-		}
-	}
-	else
-	{
-		if (!code_vcs_is_abs(index_path)) index_path = code_vcs_join(this->cwd, index_path);
-		index_path = code_vcs_normalize(index_path);
-	}
-	if (this->index.read_index(index_path, entries, source) != 0) return 1;
-	printf("vcs_read_tree=ok entries=%u source=%s\n",
-		(unsigned int)entries.size(), source.c_str());
-	return 0;
+	return this->repo.cmd_read_tree(args, *this);
 }
 
-//vcs ls-files [--stage]: list the entries of the default index
-//(.git/index first, then .code/index); --stage adds the merge stage column
+//P135: ls-files [--stage] default index path resolution and delegation to
+//Ccode_vcs_index::read_index moved into Ccode_vcs_repo
 int Ccode_vcs::cmd_ls_files(std::vector<std::string> &args)
 {
-	int with_stage = 0;
-	size_t i;
-	std::vector<code_vcs_index_entry> entries;
-	std::string source;
-	std::string index_path;
-	size_t k;
-
-	for (i = 1; i < args.size(); ++i)
-	{
-		if (args[i] == "--stage") with_stage = 1;
-		else
-		{
-			code_vcs_error("unknown option: " + args[i]);
-			code_vcs_error("usage: ls-files [--stage]");
-			return 1;
-		}
-	}
-	if (!this->find_index_repo())
-	{
-		code_vcs_error("not a repository (no .git or .code directory from " + this->cwd + ")");
-		return 1;
-	}
-	index_path = this->index.default_index_path();
-	if (index_path.empty())
-	{
-		code_vcs_error("invalid index: no index file (.git/index or .code/index)");
-		return 1;
-	}
-	if (this->index.read_index(index_path, entries, source) != 0) return 1;
-	for (k = 0; k < entries.size(); ++k)
-	{
-		if (with_stage)
-		{
-			printf("vcs_ls_files_line %o %s %u %s\n", entries[k].mode,
-				entries[k].oid.c_str(), entries[k].stage, entries[k].path.c_str());
-		}
-		else
-		{
-			printf("vcs_ls_files_line %o %s %s\n", entries[k].mode,
-				entries[k].oid.c_str(), entries[k].path.c_str());
-		}
-	}
-	printf("vcs_ls_files=ok files=%u\n", (unsigned int)entries.size());
-	return 0;
+	return this->repo.cmd_ls_files(args, *this);
 }
 
 //P119: key of one reflog entry, used to merge the HEAD and branch reflogs without

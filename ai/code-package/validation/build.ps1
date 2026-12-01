@@ -1,4 +1,8 @@
 # build.ps1 — 用 Zig 自带 C++ 工具链编译 src/code 智能动作验证壳
+# -Out names the produced binary (default code_cli.exe; code_test.ps1 asks for code-test.exe)
+param(
+    [string]$Out = 'code_cli.exe'
+)
 $ErrorActionPreference = 'Stop'
 $root = 'E:\github\iwant'
 $deps = Join-Path $root 'ai\file-class\tools\deps'
@@ -50,6 +54,7 @@ $sources = @(
     (Join-Path $root 'src\code\code_vcs_diff.cpp'),
     (Join-Path $root 'src\code\code_vcs_pack.cpp'),
     (Join-Path $root 'src\code\code_vcs_gitpack.cpp'),
+    (Join-Path $root 'src\code\code_vcs_repo.cpp'),
     (Join-Path $root 'src\code\code_vcs.cpp')
 )
 
@@ -61,9 +66,9 @@ $arguments = @(
     '-I', (Join-Path $root 'src'),
     '-I', (Join-Path $root 'src\file'),
     '-I', (Join-Path $root 'src\code'),
-    '-o', (Join-Path $here 'code_cli.exe')
+    '-o', (Join-Path $here $Out)
 ) + $sources
 
 & python -m ziglang @arguments
 if ($LASTEXITCODE -ne 0) { Write-Host '[build] FAILED'; exit 1 }
-Write-Host ('[build] ok: ' + (Join-Path $here 'code_cli.exe'))
+Write-Host ('[build] ok: ' + (Join-Path $here $Out))
