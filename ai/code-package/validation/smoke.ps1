@@ -2221,6 +2221,24 @@ Pop-Location
 Remove-Item $vcsRepo30 -Recurse -Force -ErrorAction SilentlyContinue
 Check 'vcs add skips gitlink prefix' $vcsPrefixOk $vcsPrefixDetail
 
+$vcsRepo31 = Join-Path $env:TEMP ('vcsrepo31_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo31 | Out-Null
+Push-Location $vcsRepo31
+$null = Run @('vcs', 'init', '.')
+New-Item -ItemType Directory -Path 'sub\.git' -Force | Out-Null
+Set-Content -Path 'sub\.git\config' -Value 'x' -NoNewline
+Set-Content -Path 'sub\a.txt' -Value 'nested' -NoNewline
+$r = Run @('vcs', 'add', '.')
+$vcsNestedOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_add=ok added=0')
+$vcsNestedIdx = ''
+if (Test-Path (Join-Path (Get-Location).Path '.code\index')) { $vcsNestedIdx = [string](Get-Content (Join-Path (Get-Location).Path '.code\index') -Raw) }
+$vcsNestedOk = $vcsNestedOk -and ($vcsNestedIdx.Trim().Length -eq 0)
+$vcsNestedDetail = "exit=$($r.Code) out=$($r.Out) index=$vcsNestedIdx"
+Pop-Location
+Remove-Item $vcsRepo31 -Recurse -Force -ErrorAction SilentlyContinue
+Check 'vcs add skips nested repo' $vcsNestedOk $vcsNestedDetail
+
+
 
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)

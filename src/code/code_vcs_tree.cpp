@@ -543,6 +543,21 @@ static int code_vcs_tree_walk_add(Ccode_vcs_tree &tree, const std::string &dir,
 		}
 		if (is_dir[i])
 		{
+			{
+				std::vector<std::string> innerNames;
+				std::vector<int> innerIsDir;
+				bool nested = false;
+				size_t k;
+
+				if (code_vcs_list_dir(full, innerNames, innerIsDir) == 0)
+				{
+					for (k = 0; k < innerNames.size(); ++k)
+					{
+						if (innerNames[k] == ".git" || innerNames[k] == ".code") { nested = true; break; }
+					}
+				}
+				if (nested) continue;//P154: nested repository, never staged
+			}
 			if (gitlinks.find(child_rel) != gitlinks.end()) continue;//P148: gitlink, never entered
 			if (code_vcs_tree_walk_add(tree, full, child_rel, depth + 1, gitlinks, changes) != 0) return 1;
 		}
