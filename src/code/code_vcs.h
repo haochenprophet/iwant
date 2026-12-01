@@ -8,6 +8,7 @@
 #include "code_vcs_index.h"
 #include "code_vcs_tree.h"
 #include "code_vcs_commit.h"
+#include "code_vcs_rev.h"
 #include "code_vcs_merge.h"
 #include "code_vcs_remote.h"
 #include "code_vcs_gc.h"
@@ -304,6 +305,12 @@ namespace n_code_vcs {
 	//--all/--tags fold once after the last ref and only when no ref was refused. The remote
 	//pack is rewritten in full (no incremental append), and a failure between the pack and
 	//the index rename leaves the documented two-rename window of the pack writer open.
+	//P137: the revision resolution and history command entry points moved into
+	//Ccode_vcs_rev: it owns cmd_rev_parse (the ref grammar itself stays in
+	//Ccode_vcs_refs::resolve_rev), while cmd_log/cmd_rev_list are one line forwards
+	//through it to the P115 Ccode_vcs_commit worker, which keeps the only first-parent
+	//walk and --max-count parse. The command object keeps three thin delegates, so every
+	//frozen output line and exit code is unchanged.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
@@ -330,6 +337,7 @@ namespace n_code_vcs {
 		Ccode_vcs_index index;//read side of a git index / text L1 index (P112)
 		Ccode_vcs_tree tree;//tree object + index/work tree materialization worker (P115)
 		Ccode_vcs_commit commit;//commit identity/payload/parent chain worker (P115)
+		Ccode_vcs_rev rev;//revision resolution + history command entry worker (P137)
 		Ccode_vcs_merge merge;//three-way merge engine and merge state worker (P116)
 		Ccode_vcs_remote remote;//local path remote protocol worker (P118)
 		Ccode_vcs_gc gc;//reachability walk + loose object prune worker (P119)
@@ -348,14 +356,14 @@ namespace n_code_vcs {
 		int cmd_init(std::vector<std::string> &args);//init [--bare] [dir] (thin: Ccode_vcs_repo::cmd_init)
 		int cmd_hash_object(std::vector<std::string> &args);
 		int cmd_cat_file(std::vector<std::string> &args);
-		int cmd_rev_parse(std::vector<std::string> &args);
+		int cmd_rev_parse(std::vector<std::string> &args);//rev-parse <rev> (thin: Ccode_vcs_rev)
 		int cmd_status(std::vector<std::string> &args);
 		int cmd_write_tree(std::vector<std::string> &args);
 		int cmd_add(std::vector<std::string> &args);
 		int cmd_commit(std::vector<std::string> &args);
-		int cmd_log(std::vector<std::string> &args);
+		int cmd_log(std::vector<std::string> &args);//log (thin: Ccode_vcs_rev -> Ccode_vcs_commit)
 		int cmd_diff(std::vector<std::string> &args);
-		int cmd_rev_list(std::vector<std::string> &args);
+		int cmd_rev_list(std::vector<std::string> &args);//rev-list [--max-count N] (thin: Ccode_vcs_rev -> Ccode_vcs_commit)
 		int cmd_branch(std::vector<std::string> &args);
 		int cmd_tag(std::vector<std::string> &args);
 		int cmd_checkout(std::vector<std::string> &args);

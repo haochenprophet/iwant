@@ -384,30 +384,11 @@ int Ccode_vcs::cmd_cat_file(std::vector<std::string> &args)
 	return 0;
 }
 
+//P137: the rev-parse command moved into Ccode_vcs_rev; the revision grammar itself stays
+//in Ccode_vcs_refs::resolve_rev, so this entry point is a one line delegate
 int Ccode_vcs::cmd_rev_parse(std::vector<std::string> &args)
 {
-	std::string rev;
-	std::string sha;
-
-	if (args.size() != 2 || args[1].empty())
-	{
-		code_vcs_error("usage: rev-parse <rev>");
-		return 1;
-	}
-	rev = args[1];
-	code_vcs_trim(rev);
-	if (!this->find_repo())
-	{
-		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
-		return 1;
-	}
-	if (this->refs.resolve_rev(rev, sha) != 0)
-	{
-		code_vcs_error("unknown revision: " + rev);
-		return 1;
-	}
-	printf("vcs_rev=%s\n", sha.c_str());
-	return 0;
+	return this->rev.cmd_rev_parse(args, *this);
 }
 
 //P135: the repository rooted/relative path guard of add moved into Ccode_vcs_repo; the
@@ -830,6 +811,7 @@ int Ccode_vcs::cmd_tag(std::vector<std::string> &args)
 
 //P115: the commit/history commands and checkout now live in the Ccode_vcs_commit and
 //Ccode_vcs_tree workers; the command object keeps the dispatch entry point only.
+//P137: log/rev-list dispatch through Ccode_vcs_rev, which forwards to Ccode_vcs_commit.
 //P117: the commit/checkout guards for a stopped cherry-pick or rebase are checked here,
 //so the merge/commit/tree workers stay unchanged (merge in progress keeps its own guard).
 int Ccode_vcs::cmd_commit(std::vector<std::string> &args)
@@ -852,12 +834,12 @@ int Ccode_vcs::cmd_commit(std::vector<std::string> &args)
 
 int Ccode_vcs::cmd_log(std::vector<std::string> &args)
 {
-	return this->commit.cmd_log(args, *this);
+	return this->rev.cmd_log(args, *this);
 }
 
 int Ccode_vcs::cmd_rev_list(std::vector<std::string> &args)
 {
-	return this->commit.cmd_rev_list(args, *this);
+	return this->rev.cmd_rev_list(args, *this);
 }
 
 //vcs checkout <branch|commit>: materialize the target commit tree (tree worker, P115);
