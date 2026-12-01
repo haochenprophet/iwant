@@ -330,6 +330,36 @@ int code_vcs_config_list_remotes(const std::string &path, std::map<std::string, 
 //local repository path and bare skeleton helpers
 //------------------------------------------------------------------------------
 
+//P164: remote URL scheme layer. Only local paths and file:// URLs are accepted; network
+//transports (http/https/ssh/git) are recognized and rejected with an actionable error so
+//the failure is never a confusing "repository not found".
+int code_vcs_remote_resolve_url(const std::string &raw, const std::string &base,
+	std::string &path, std::string &scheme)
+{
+	std::string rest;
+	size_t pos;
+
+	path.clear();
+	scheme.clear();
+	if (raw.empty()) return 1;
+	pos = raw.find("://");
+	if (pos != std::string::npos)
+	{
+		scheme = raw.substr(0, pos);
+		if (scheme != "file") return 2;
+		rest = raw.substr(pos + 3);
+		if (rest.empty()) return 1;
+		if (rest.size() >= 3 && rest[0] == '/' && rest[2] == ':') rest = rest.substr(1);//file:///E:/repo
+		if (!code_vcs_is_abs(rest)) return 1;
+		path = code_vcs_normalize(rest);
+		return 0;
+	}
+	rest = raw;
+	if (!code_vcs_is_abs(rest)) rest = code_vcs_join(base, rest);
+	path = code_vcs_normalize(rest);
+	return 0;
+}
+
 int code_vcs_remote_locate(const std::string &path, std::string &code_dir)
 {
 	std::string root = code_vcs_normalize(path);
@@ -970,8 +1000,22 @@ int Ccode_vcs_remote::cmd_remote(std::vector<std::string> &args, Ccode_vcs &vcs)
 			return 1;
 		}
 		path = args[3];
-		if (!code_vcs_is_abs(path)) path = code_vcs_join(this->cwd, path);
-		path = code_vcs_normalize(path);//store a stable absolute local path
+		{
+			std::string resolved;
+			std::string scheme;
+			int r = code_vcs_remote_resolve_url(path, this->cwd, resolved, scheme);
+			if (r == 2)
+			{
+				code_vcs_error("unsupported remote url scheme: " + scheme + " (only local paths and file:// urls are supported)");
+				return 1;
+			}
+			if (r != 0)
+			{
+				code_vcs_error("invalid remote url: " + args[3]);
+				return 1;
+			}
+			path = resolved;
+		}
 		if (!code_vcs_config_value_ok(path))
 		{
 			code_vcs_error("invalid remote path: " + args[3]);
@@ -1101,7 +1145,22 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 		return 1;
 	}
 	if (this->find_remote(name, url) != 0) return 1;
-	if (!code_vcs_is_abs(url)) url = code_vcs_join(this->repo_root, url);
+	{
+		std::string resolved;
+		std::string scheme;
+		int r = code_vcs_remote_resolve_url(url, this->repo_root, resolved, scheme);
+		if (r == 2)
+		{
+			code_vcs_error("unsupported remote url scheme: " + scheme + " (only local paths and file:// urls are supported)");
+			return 1;
+		}
+		if (r != 0)
+		{
+			code_vcs_error("invalid remote url: " + url);
+			return 1;
+		}
+		url = resolved;
+	}
 	located = code_vcs_remote_locate(url, remote_code);
 	if (located == 1)
 	{
@@ -1358,7 +1417,22 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 		return 1;
 	}
 	if (this->find_remote(name, url) != 0) return 1;
-	if (!code_vcs_is_abs(url)) url = code_vcs_join(this->repo_root, url);
+	{
+		std::string resolved;
+		std::string scheme;
+		int r = code_vcs_remote_resolve_url(url, this->repo_root, resolved, scheme);
+		if (r == 2)
+		{
+			code_vcs_error("unsupported remote url scheme: " + scheme + " (only local paths and file:// urls are supported)");
+			return 1;
+		}
+		if (r != 0)
+		{
+			code_vcs_error("invalid remote url: " + url);
+			return 1;
+		}
+		url = resolved;
+	}
 	located = code_vcs_remote_locate(url, remote_code);
 	if (located == 1)
 	{
@@ -1583,8 +1657,22 @@ int Ccode_vcs_remote::cmd_clone(std::vector<std::string> &args, Ccode_vcs &vcs)
 		return 1;
 	}
 	source = args[1];
-	if (!code_vcs_is_abs(source)) source = code_vcs_join(this->cwd, source);
-	source = code_vcs_normalize(source);
+	{
+		std::string resolved;
+		std::string scheme;
+		int r = code_vcs_remote_resolve_url(source, this->cwd, resolved, scheme);
+		if (r == 2)
+		{
+			code_vcs_error("unsupported remote url scheme: " + scheme + " (only local paths and file:// urls are supported)");
+			return 1;
+		}
+		if (r != 0)
+		{
+			code_vcs_error("invalid remote url: " + args[1]);
+			return 1;
+		}
+		source = resolved;
+	}
 	located = code_vcs_remote_locate(source, src_code);
 	if (located == 1)
 	{

@@ -53,7 +53,7 @@ namespace n_code_vcs {
 		"  read-tree [--index <path>]  read a git index (v2/v3) or the text .code/index, print the entry count",
 		"  ls-files [--stage]      list index entries as mode oid [stage] path",
 		"  remote                  list remotes: vcs_remote_line <name> <path>, then vcs_remote=ok remotes=N",
-		"  remote add <name> <path>    record remote.<name>.url=<path> in .code/config (atomic write)",
+		"  remote add <name> <path|file://url>    record remote.<name>.url=<path> in .code/config (atomic write)",
 		"  remote remove <name>    drop a configured remote",
 		"  fetch <remote> [--tags] [--prune]  copy a local .code remote and update refs/remotes/<name>/<branch>",
 		"                          --tags also syncs refs/tags/* (a conflicting local tag fails the command)",

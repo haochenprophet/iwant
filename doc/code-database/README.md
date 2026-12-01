@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P124，Python 解释器钩子）**：code 包 **587/587** 断言（P124 VSPK v3 真实 deflate/inflate）、编译 0 warning；双语言（C-like + Python 缩进）闭环；P124 新增 `break/continue` 与词形运算符（`and/or/not/in/is`）供 `src/keywords` 解释器使用；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`160`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P124，Python 解释器钩子）**：code 包 **587/587** 断言（P124 VSPK v3 真实 deflate/inflate）、编译 0 warning；双语言（C-like + Python 缩进）闭环；P124 新增 `break/continue` 与词形运算符（`and/or/not/in/is`）供 `src/keywords` 解释器使用；capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 Python 工具**（+ file 包 5 个）；文档 `01`–`161`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -125,6 +125,7 @@
 | [158-p161-consistency.md](158-p161-consistency.md) | **P161 收尾**：全 checkers 一致性核对 + capability `doc_refs` 补链 + planned 项原因表 | 看一致性核对 |
 | [159-p162-final-report.md](159-p162-final-report.md) | **P162 收尾**：全门禁复跑（gate=ok tests=633、diff=ok 224）+ 目标进度报告与交接清单 | 看最终报告 |
 | [160-p163-final.md](160-p163-final.md) | **P163 收口**：60 轮最终门禁与交付总览、未实现项归属、后续接手方式 | 看收口声明 |
+| [161-p164-remote-url.md](161-p164-remote-url.md) | **P164 实现**：远程 URL 方案层（`file://` 支持、网络协议明确拒绝）+ smoke 635 | 看 URL 方案层 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

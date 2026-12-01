@@ -1,11 +1,11 @@
 ---
 name: iwant-code-database
-description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 v2/v3 表设计、可执行 DDL、code 包引擎化方案、16 语言流水线，以及 P0–P163 已落地实现（19 动作/17 命令、双语言 C-like+Python、497/497 断言、capability 34 条；维护冻结）。
+description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 v2/v3 表设计、可执行 DDL、code 包引擎化方案、16 语言流水线，以及 P0–P164 已落地实现（19 动作/17 命令、双语言 C-like+Python、497/497 断言、capability 34 条；维护冻结）。
 ---
 
 # iwant code-database：`code` 库 + `src/code` 包的事实卡与行动规程
 
-> 状态：**P0–P106 已完成并冻结（维护期）**（2026-11-30）；code 包 **633/633** 断言、编译 0 warning；
+> 状态：**P0–P106 已完成并冻结（维护期）**（2026-11-30）；code 包 **635/635** 断言、编译 0 warning；
 > capability **35 条（35 supported / 0 partial / 0 planned）**；工具 **34 个 code 工具 + 5 个 file 工具**；
 > 文档 **`01`–`101`**（P104 后）；file 包 60/12/39 无回归；双语言：C-like（cpp）+ Python 缩进语法闭环。
 > 一页入门见 `doc/code-database/DEVELOPER-GUIDE.md`，冻结归档见 `doc/code-database/100-p103-freeze.md`。
