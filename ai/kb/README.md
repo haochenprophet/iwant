@@ -54,6 +54,7 @@
 | [27-coding-mastery.md](27-coding-mastery.md) | **编程语言能力底座**：编译全链路、数据结构/树/图/线代/离散、C++11–26 与 STL、语言思维、能力自评、red-arrows 18 资源；可执行 demo（18 项 PASS） | 写/审 C++、算法选型、代码生成设计 |
 | [32-uri-rfc3986.md](32-uri-rfc3986.md) | **URI / RFC 3986 知识库**：`Curi` 模型、parse/normalize/resolve、百分号编码、query、9 动作、40 条 §5.4 向量、安全偏差 | 改 URL / 做 URL 安全评审 |
 | [33-socket-net-stack.md](33-socket-net-stack.md) | **socket + HTTP/FTP/SMTP 技术栈**：`CnetStream` 契约、SChannel/OpenSSL、协议 framing、CLI、36 项 smoke、已知限制 | 改网络包 / 排 TLS/协议故障 |
+| [34-repo-maintenance.md](34-repo-maintenance.md) | **仓库维护规则（AI 自主执行）**：五条第一性原理、30 秒巡检、入库/忽略判定树、提交五步、门禁顺序、分支/标签/推送、安全红线、报告格式、维护日志模板 | 每次仓库维护/多 agent 协作前必读 |
 | [codegen-catalog.json](codegen-catalog.json) | 生成机制机器可读目录（方言/命令/模板/脚本统计/实测结果） | 工具化/比对 |
 | [13-defects.md](13-defects.md) | **C++ 缺陷审计**：35 个问题（10 严重/12 逻辑/6 资源并发/7 设计），带行号与修复建议 | 要修 bug、做代码评审 |
 | [14-cli-roadmap.md](14-cli-roadmap.md) | **CLI 化路线图**：现状体检、5 项能力目标、10 个维度差距、分阶段计划与验收 | 要把它做成命令行工具 |
@@ -64,6 +65,7 @@
 
 - **只想搞懂它是什么**：01 → 02 → 09
 - **要加一个新类/新包**：03 → 04 → 08 → 12
+- **要做仓库维护/清理/多 agent 协作**：34 → 08 → 13
 - **要编译/跑 CLI**：06 → 10
 - **要碰数据库**：07 → 03（`Osetting` 字段含义）
 - **要排查"某类为什么没被创建"**：02（注册链）→ 04 → 10

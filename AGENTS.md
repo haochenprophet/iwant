@@ -45,6 +45,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | language/compiler/DSA/C++ capability base | `ai/kb/27-coding-mastery.md`; `doc/coding-mastery/` (01 compiler, 02 DSA, 03 C++/STL, 04 thinking, 05 assessment, 06 resource map) + `demo/trees_demo.cpp`; skill `ai/skills/iwant-coding-mastery/SKILL.md` |
 | Machine-readable data | `doc/file/file-class/data/*.json|csv` (regenerate, never hand-edit) |
 | Runnable self-test | `doc/file/file-class/demo/file.exe` + `test_file.bat` |
+| Repository maintenance rules (AI autonomous hygiene) | `ai/kb/34-repo-maintenance.md`; gate `python ai/tools/check_hygiene.py` |
 
 ## 4. Work protocol
 
@@ -75,6 +76,7 @@ cmd /c "doc/file/file-class/demo/test_file.bat nopause"    # 39/39
 python ai/file-class/tools/file_action_check.py            # enum/table/dispatch: errors=0
 python ai/file-class/tools/kb_check.py check               # 300 items: errors=0
 python ai/file-class/tools/command_catalog.py check        # 124 commands: errors=0
+python ai/tools/check_hygiene.py                           # repo hygiene: errors=0
 
 # POSIX branch compiles (not run)
 python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DLINUX_OS=1 \
@@ -86,6 +88,7 @@ python -m ziglang c++ -std=c++17 -O1 -o %TEMP%\trees_demo.exe doc\coding-mastery
 
 # code package full gates (P0-P164)
 powershell -File ai/code-package/validation/build.ps1   # 0 warning
+powershell -File ai/code-package/validation/code_test.ps1  # code-test: pass=30 fail=0
 powershell -File ai/code-package/validation/build_gen.ps1  # generated action-table variant
 powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=635 fail=0
 python ai/code-package/tools/test_kdb_sql_sync.py       # 7/7 OK

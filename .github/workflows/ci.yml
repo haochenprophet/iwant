@@ -39,6 +39,7 @@ jobs:
           python ai/file-class/tools/command_catalog.py check
           python ai/code-package/tools/tools_check.py
           python ai/code-package/tools/help_consistency_check.py
+          python ai/tools/check_hygiene.py
       - name: file package
         shell: pwsh
         run: |

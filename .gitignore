@@ -86,3 +86,6 @@ ai/**/*g_code.*
 ai/**/__pycache__/
 ai/code-package/validation/obj/
 ai/code-package/validation/code-test-report.md
+
+# convention: per-area scratch/output directory
+ai/**/artifacts/
