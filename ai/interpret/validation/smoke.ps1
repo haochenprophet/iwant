@@ -61,6 +61,11 @@ $r = Run-Cli @('run', (Join-Path $samples 'cpp\throw_bad.cpp'), '--lang', 'cpp')
 Assert-Match 'cpp-uncaught' 'result=fail' $r.Out
 Assert-Exit 'cpp-uncaught-exit' 1 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'cpp\goto.cpp'), '--lang', 'cpp')
+Assert-Match 'cpp-goto' '(?m)^0\s*$' $r.Out
+Assert-Match 'cpp-goto-result' 'result=pass' $r.Out
+Assert-Exit 'cpp-goto-exit' 0 $r.Code
+
 # 5-7: Python subset
 $r = Run-Cli @('run', (Join-Path $samples 'py\fib.py'), '--lang', 'py')
 Assert-Match 'py-fib' '(?m)^55\s*$' $r.Out
@@ -139,7 +144,7 @@ Assert-Match 'eval-py-result' 'result=pass' $r.Out
 $r = Run-Cli @('status')
 Assert-Match 'status-keywords' 'keywords=261' $r.Out
 Assert-Match 'status-partial' 'status=partial' $r.Out
-Assert-Match 'status-gap' 'gap=12' $r.Out
+Assert-Match 'status-gap' 'gap=11' $r.Out
 Assert-Match 'status-languages' 'languages=c,cpp,java,php,py,sql' $r.Out
 Assert-Exit 'status-exit' 0 $r.Code
 

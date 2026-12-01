@@ -251,11 +251,7 @@ namespace n_keyword {
 
 		if (n->kind == "Program")
 		{
-			for (i = 0; i < n->child_count() && !this->stopped(); ++i)
-			{
-				rc = this->exec(n->child(i));
-				if (0 != rc) break;
-			}
+			rc = this->exec_sequence(n);
 		}
 		else if (n->kind == "Block")
 		{
@@ -275,6 +271,7 @@ namespace n_keyword {
 		else if (n->kind == "If" || n->kind == "While" || n->kind == "For" || n->kind == "ForIn" ||
 			n->kind == "DoWhile" || n->kind == "Switch" || n->kind == "Try" ||
 			n->kind == "Return" || n->kind == "Throw" || n->kind == "Assert" ||
+			n->kind == "Goto" ||
 			n->kind == "Break" || n->kind == "Continue" || n->kind == "Pass")
 		{
 			if (n->keyword) rc = n->keyword->execute(this);
@@ -308,18 +305,46 @@ namespace n_keyword {
 		return rc;
 	}
 
+	int Ckeyword_exec::exec_sequence(Ckeyword_node *n)
+	{
+		int i = 0;
+		int rc = 0;
+
+		while (i < n->child_count())
+		{
+			if (this->control == ControlFlow::goto_)
+			{
+				int target = -1;
+				int j;
+				for (j = 0; j < n->child_count(); ++j)
+				{
+					Ckeyword_node *c = n->child(j);
+					if (c && c->kind == "Label" && c->value == this->goto_label)
+					{
+						target = j;
+						break;
+					}
+				}
+				if (target < 0) return this->error("label not found: " + this->goto_label);
+				this->reset_control();
+				i = target + 1;
+				continue;
+			}
+			if (this->stopped()) break;
+			rc = this->exec(n->child(i));
+			if (0 != rc) break;
+			++i;
+		}
+		return rc;
+	}
+
 	int Ckeyword_exec::exec_block(Ckeyword_node *n)
 	{
-		int i;
 		int rc = 0;
 		bool python_scope = (this->language == "py" || this->language == "python");
 
 		if (!python_scope) this->push_scope();
-		for (i = 0; i < n->child_count() && !this->stopped(); ++i)
-		{
-			rc = this->exec(n->child(i));
-			if (0 != rc) break;
-		}
+		rc = this->exec_sequence(n);
 		if (!python_scope) this->pop_scope();
 		return rc;
 	}

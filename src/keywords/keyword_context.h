@@ -16,6 +16,7 @@ namespace n_keyword {
 		break_,
 		continue_,
 		return_,
+		goto_,
 		error,
 	};
 
@@ -32,6 +33,7 @@ namespace n_keyword {
 		ControlFlow control;
 		Cvalue result;
 		Cvalue return_value;
+		std::string goto_label;
 		std::string output;
 		std::string language;
 		int depth;
@@ -77,6 +79,7 @@ namespace n_keyword {
 
 		//flow control
 		int set_control(ControlFlow c);
+		int set_goto(const std::string &label);
 		bool stopped() const;
 		int reset_control();
 		int tick();

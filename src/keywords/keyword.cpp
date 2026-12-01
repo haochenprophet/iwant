@@ -142,6 +142,7 @@ namespace n_keyword {
 		if (0 == strcmp(word, "in")) return KeywordKind::in_;
 		if (0 == strcmp(word, "is")) return KeywordKind::is_;
 		if (0 == strcmp(word, "sizeof")) return KeywordKind::sizeof_;
+		if (0 == strcmp(word, "goto")) return KeywordKind::goto_;
 		if (0 == strcmp(word, "new")) return KeywordKind::new_;
 		if (0 == strcmp(word, "delete")) return KeywordKind::delete_;
 		if (in_words(word, python_words)) return KeywordKind::gap_;
@@ -723,6 +724,14 @@ namespace n_keyword {
 		return ctx->error("raise: " + v.as_string());
 	}
 
+	int keyword_exec_goto(Ckeyword *kw, Ccontext *ctx)
+	{
+		ctx->set_goto(ctx->node_value());
+		kw->result = Cvalue::make_string(ctx->node_value());
+		ctx->result = kw->result;
+		return 0;
+	}
+
 	int keyword_exec_gap(Ckeyword *kw, Ccontext *ctx)
 	{
 		kw->result = Cvalue::make_string("gap:" + kw->alias);
@@ -857,6 +866,9 @@ namespace n_keyword {
 				this->result = v;
 				rc = ctx->error("raise: " + v.as_string());
 			}
+			break;
+		case KeywordKind::goto_:
+			rc = keyword_exec_goto(this, ctx);
 			break;
 		case KeywordKind::class_:
 			if (0 == strcmp(node_kind, "ClassDecl")) rc = exec_class_decl(ctx, this);

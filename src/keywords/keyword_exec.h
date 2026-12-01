@@ -47,6 +47,7 @@ namespace n_keyword {
 		int eval_index(Ckeyword_node *n, n_keyword::Cvalue &out);
 		int assign(Ckeyword_node *lhs, const n_keyword::Cvalue &v);
 		int exec_block(Ckeyword_node *n);
+		int exec_sequence(Ckeyword_node *n);
 		int apply_binary(const std::string &op, const n_keyword::Cvalue &a,
 			const n_keyword::Cvalue &b, n_keyword::Cvalue &out);
 	};

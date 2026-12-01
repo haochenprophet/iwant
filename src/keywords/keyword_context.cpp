@@ -105,6 +105,13 @@ namespace n_keyword {
 		return 0;
 	}
 
+	int Ccontext::set_goto(const std::string &label)
+	{
+		this->goto_label = label;
+		this->control = ControlFlow::goto_;
+		return 0;
+	}
+
 	bool Ccontext::stopped() const
 	{
 		return this->control != ControlFlow::none;

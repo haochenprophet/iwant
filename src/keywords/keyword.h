@@ -57,6 +57,7 @@ namespace n_keyword {
 		sizeof_,
 		new_,
 		delete_,
+		goto_,
 		gap_,
 	};
 
@@ -107,6 +108,7 @@ namespace n_keyword {
 	int keyword_exec_typedef(Ckeyword *kw, Ccontext *ctx);
 	int keyword_exec_assert(Ckeyword *kw, Ccontext *ctx);
 	int keyword_exec_raise(Ckeyword *kw, Ccontext *ctx);
+	int keyword_exec_goto(Ckeyword *kw, Ccontext *ctx);
 	int keyword_exec_noop(Ckeyword *kw, Ccontext *ctx);
 	int keyword_exec_gap(Ckeyword *kw, Ccontext *ctx);
 	int keyword_eval_child(Ccontext *ctx, int index, Cvalue &out);

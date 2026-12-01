@@ -225,6 +225,33 @@ CodeNode CcodeParser::parse_statement()
 	if (!t) { n.kind = "Empty"; return n; }
 	if (t->kind == code_punct && 0 == t->text.compare("{")) return this->parse_block();
 	if (t->kind == code_punct && 0 == t->text.compare(";")) { this->pos++; n.kind = "Empty"; return n; }
+	if (t->kind == code_identifier && this->peek_n(1) &&
+		this->peek_n(1)->kind == code_punct && 0 == this->peek_n(1)->text.compare(":"))
+	{
+		n.kind = "Label";
+		n.value = t->text;
+		this->mark(n);
+		this->pos += 2;
+		return n;
+	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("goto"))
+	{
+		n.kind = "Goto";
+		this->mark(n);
+		++this->pos;
+		if (this->peek() && (this->peek()->kind == code_identifier || this->peek()->kind == code_keyword))
+		{
+			n.value = this->peek()->text;
+			++this->pos;
+		}
+		else
+		{
+			this->error("expected label after goto");
+			n.kind = "Error";
+		}
+		this->expect_punct(";", "expected ';' after goto");
+		return n;
+	}
 	//P79: class/struct/union declaration (keyword or identifier text, see parse_class)
 	if ((t->kind == code_keyword || t->kind == code_identifier) &&
 		(0 == t->text.compare("class") || 0 == t->text.compare("struct") || 0 == t->text.compare("union")))
