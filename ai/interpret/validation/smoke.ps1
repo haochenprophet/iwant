@@ -111,6 +111,11 @@ Assert-Match 'php-hello' '(?m)^7\s*$' $r.Out
 Assert-Match 'php-hello-result' 'result=pass' $r.Out
 Assert-Exit 'php-hello-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'php\function.php'), '--lang', 'php')
+Assert-Match 'php-function' '(?m)^5\s*$' $r.Out
+Assert-Match 'php-function-result' 'result=pass' $r.Out
+Assert-Exit 'php-function-exit' 0 $r.Code
+
 # 7d: SQL profile (CREATE/INSERT/SELECT/WHERE/ORDER BY)
 $r = Run-Cli @('run', (Join-Path $samples 'sql\demo.sql'), '--lang', 'sql')
 Assert-Match 'sql-created' 'sql_created=t' $r.Out

@@ -1,6 +1,6 @@
 # interpret 包设计：用关键字对象解释代码树
 
-> 版本：2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行，81/81 冒烟通过；code 包 584/584 回归通过。
+> 版本：2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行，84/84 冒烟通过；code 包 587/587 回归通过。
 > 目标：让 `src/keywords` 的 261 个词条类不再是空壳，而是**解释器可调用的执行节点**；扫描器把源码变成代码树，解释器递归传递作用域/上下文，每个关键字/函数保存自己的结果。**主要功能全部位于 `src/keywords`**（不再有独立 `src/interpret` 包）。
 
 ---
@@ -73,7 +73,7 @@ source
 | C（C-like） | 变量、算术/比较/逻辑、if/while/for、函数、数组、`print` | 与 C++ 共用 C-like 子集；无预处理器/指针解引用 |
 | C++（C-like） | 变量声明/初始化、算术/比较/逻辑/位运算、赋值、if/else、while、for、do-while、switch/case/default、break/continue、return、try/catch/finally/throw、goto/label、函数定义/递归调用、数组声明/下标读写、块作用域、enum、struct/class 声明占位、内建 `print/len/str/int/float/bool/type/abs/min/max/range/assert/sizeof` | 无预处理器、模板、类成员访问、new/delete、引用语义、指针解引用 |
 | Java（C-like） | 用 `java.kdb` 词表跑语句/表达式子集 | 无 class/对象/注解/泛型 |
-| PHP（C-like） | `$` 变量、`echo`、算术/赋值/循环 | 无 class/function/foreach/替代语法 |
+| PHP（C-like） | `$` 变量、`echo`、`function`、算术/赋值/循环 | 无 class/foreach/替代语法 |
 | Python（缩进） | 赋值、if/elif/else、while、for-in、break/continue、def/return、pass、try/except/else/finally/raise/assert、with/as、算术/比较/逻辑（and/or/not/in/is）、函数递归、内建同上 | 无 class/lambda/import/yield、无列表/字典字面量、无切片 |
 | SQL（profile） | `CREATE TABLE`、`INSERT`、`SELECT`（`*`/列、`WHERE`、`ORDER BY`、`LIMIT`、`JOIN/LEFT JOIN ... ON`）、`UPDATE ... SET ... WHERE`、`DELETE ... WHERE`，内存表 | 无索引/事务/子查询；SQL 词条库 `src/sql` 暂作元数据 |
 
@@ -83,14 +83,14 @@ source
 # 编译（0 warning）
 powershell -File ai/interpret/validation/build.ps1
 
-# 81 项行为断言
+# 84 项行为断言
 powershell -File ai/interpret/validation/smoke.ps1
-# smoke: pass=81 fail=0
+# smoke: pass=84 fail=0
 
 # code 包回归（Python 钩子与 try/throw parser 改动均已回归）
 powershell -File ai/code-package/validation/build.ps1
 powershell -File ai/code-package/validation/smoke.ps1
-# code-cli: pass=584 fail=0
+# code-cli: pass=587 fail=0
 ```
 
 样例：
@@ -115,7 +115,7 @@ keywords_cli.exe status
 
 ## 6. 对 `src/code` 的两处钩子
 
-解释器复用 `src/code` 的词法/语法，但 Python 子集需要两个小修正；已回归 code 包 584/584（详见 [02-python-parser-hooks.md](02-python-parser-hooks.md)）：
+解释器复用 `src/code` 的词法/语法，但 Python/PHP 子集需要若干小修正；已回归 code 包 587/587（详见 [02-python-parser-hooks.md](02-python-parser-hooks.md)）：
 
 1. `code_parser.cpp::parse_python_statement`：识别 `break` / `continue` 为 `Break` / `Continue` 节点（原实现会当表达式解析）。
 2. `code_lexer.cpp::scan_python`：词形运算符（`and/or/not/in/is`）在 identifier 后按 `knowledge.op_prec` 提升为 operator；`code_parser.cpp::accept_python_word` 同时接受 keyword/operator。
@@ -128,7 +128,7 @@ keywords_cli.exe status
 | 优先级 | 事项 | 说明 |
 | --- | --- | --- |
 | P0 | SQL 扩展 | 已支持 `CREATE/INSERT/SELECT/JOIN/LEFT JOIN/UPDATE/DELETE`；补索引/事务/子查询与 `src/sql` 词条元数据 |
-| P1 | PHP 语言 profile | `$` 变量/`echo` 已支持；补 class/function/foreach/替代语法 |
+| P1 | PHP 语言 profile | `$` 变量/`echo`/`function` 已支持；补 class/foreach/替代语法 |
 | P1 | Python class/lambda/import | 需要 parser 扩展（code 包新钩子或独立前端） |
 | P2 | Python yield/预处理器 | Python 生成器、宏展开；C-like/Python try/except/finally 与 C-like goto 已支持 |
 | P2 | 关键字元数据入库 | 按 AGENTS §10：词表/模板进 code 数据库，C++ 只执行；当前 261 类工厂是过渡形态 |

@@ -441,6 +441,66 @@ CodeNode CcodeParser::parse_statement()
 		this->accept_punct(";");
 		return n;
 	}
+	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("function"))
+	{
+		//PHP function: name($a, $b) { ... } -> FunctionDecl/def so Cdef can register it.
+		std::string fname;
+		n.kind = "FunctionDecl";
+		n.value = "def ";
+		this->mark(n);
+		++this->pos;
+		if (this->peek() && this->peek()->kind == code_identifier)
+		{
+			fname = this->peek()->text;
+			n.value += fname;
+			n.value += " ";
+			++this->pos;
+		}
+		else
+		{
+			this->error("expected PHP function name");
+			n.kind = "Error";
+			return n;
+		}
+		if (this->expect_punct("(", "expected '(' after function name") < 0) { n.kind = "Error"; return n; }
+		while (this->peek() && !(this->peek()->kind == code_punct && 0 == this->peek()->text.compare(")")))
+		{
+			CodeNode p;
+			p.kind = "Param";
+			this->mark(p);
+			if (this->accept_punct("$"))
+			{
+				if (this->peek() && (this->peek()->kind == code_identifier || this->peek()->kind == code_keyword))
+				{
+					p.value = "$";
+					p.value += this->peek()->text;
+					++this->pos;
+				}
+				else
+				{
+					this->error("expected PHP parameter name");
+					n.kind = "Error";
+					return n;
+				}
+			}
+			else if (this->peek() && this->peek()->kind == code_identifier)
+			{
+				p.value = this->peek()->text;
+				++this->pos;
+			}
+			else
+			{
+				this->error("expected PHP parameter");
+				n.kind = "Error";
+				return n;
+			}
+			n.kids.push_back(p);
+			if (!this->accept_punct(",")) break;
+		}
+		if (this->expect_punct(")", "expected ')' after PHP parameters") < 0) { n.kind = "Error"; return n; }
+		n.kids.push_back(this->parse_block());
+		return n;
+	}
 	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("echo"))
 	{
 		//PHP echo: model as print(expr); the interpreter reuses the print builtin.

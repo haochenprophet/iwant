@@ -1,6 +1,6 @@
 # 31 interpret —— src/keywords 多语言解释器
 
-> 2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行；81/81 冒烟；code 包 584/584 无回归。
+> 2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行；84/84 冒烟；code 包 587/587 无回归。
 > 设计细节见 [doc/interpret/01-design.md](../../doc/interpret/01-design.md)，验证资产在 [ai/interpret](../../ai/interpret/)。
 
 ## 1. 一句话
@@ -40,7 +40,7 @@ keywords=261 recognized=250 executable=61 specifier=163 other=26 gap=11 status=p
 | C | `--lang c` | C-like 子集 |
 | C++ | `--lang cpp` | C-like 子集 |
 | Java | `--lang java` | `java.kdb` 语句/表达式子集 |
-| PHP | `--lang php` | `$` 变量、`echo`、算术/赋值/循环 |
+| PHP | `--lang php` | `$` 变量、`echo`、`function`、算术/赋值/循环 |
 | Python | `--lang py` | 缩进子集（break/continue、try/except/finally、with、raise/assert、word operators） |
 | SQL | `--lang sql` | CREATE/INSERT/SELECT/UPDATE/DELETE/JOIN/LEFT JOIN（WHERE/ORDER BY/LIMIT） |
 
@@ -48,13 +48,13 @@ keywords=261 recognized=250 executable=61 specifier=163 other=26 gap=11 status=p
 
 ```powershell
 powershell -File ai/interpret/validation/build.ps1   # 0 warning
-powershell -File ai/interpret/validation/smoke.ps1   # pass=81 fail=0
-powershell -File ai/code-package/validation/smoke.ps1 # code-cli: pass=584 fail=0
+powershell -File ai/interpret/validation/smoke.ps1   # pass=84 fail=0
+powershell -File ai/code-package/validation/smoke.ps1 # code-cli: pass=587 fail=0
 ```
 
 ## 6. 下一阶段
 
 1. SQL 索引/事务/子查询，并把 `src/sql` 词条接入语句元数据。
-2. PHP class/function/foreach/替代语法；C# 等 C-like profile。
+2. PHP class/foreach/替代语法；C# 等 C-like profile。
 3. Python `class/lambda/import/yield`；C++ `new/delete`/成员访问。
 4. 把 261 类元数据迁移到 code 数据库（AGENTS §10），C++ 只保留执行器。
