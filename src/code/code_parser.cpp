@@ -1131,7 +1131,7 @@ CodeNode CcodeParser::parse_primary()
 		n.value = "$";
 		n.value += id->text;
 		++this->pos;
-		return n;
+		return this->parse_postfix(n);
 	}
 	if ((t->kind == code_keyword || t->kind == code_identifier) && 0 == t->text.compare("new"))
 	{

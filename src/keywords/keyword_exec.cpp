@@ -213,6 +213,29 @@ namespace n_keyword {
 			{
 				rc = n->keyword->execute(this);
 				out = this->result;
+				if (0 == rc && out.kind == n_keyword::ValueKind::object && out.fields.find("__class") != out.fields.end())
+				{
+					std::vector<n_keyword::Cvalue> args;
+					int i;
+					std::string cls = out.fields["__class"].as_string();
+					Cclass_method ctor;
+					for (i = 0; i < n->child_count(); ++i)
+					{
+						n_keyword::Cvalue v;
+						if (0 != this->eval(n->child(i), v)) { rc = 1; break; }
+						args.push_back(v);
+					}
+					if (0 == rc && this->find_class_method(cls, "__construct", ctor))
+					{
+						n_keyword::Cvalue dummy;
+						rc = this->call_method(out, "__construct", args, dummy);
+					}
+					else if (0 == rc && this->find_class_method(cls, "__init__", ctor))
+					{
+						n_keyword::Cvalue dummy;
+						rc = this->call_method(out, "__init__", args, dummy);
+					}
+				}
 			}
 			else rc = this->error("new keyword is not bound");
 		}
@@ -646,6 +669,7 @@ namespace n_keyword {
 		size_t i;
 		size_t offset = 0;
 		bool python_method = (this->language == "py" || this->language == "python");
+		bool php_method = (this->language == "php");
 
 		if (object.kind != n_keyword::ValueKind::object) return this->error("method call expects object");
 		it = object.fields.find("__class");
@@ -663,6 +687,7 @@ namespace n_keyword {
 			child->declare(it->first, it->second);
 		}
 		if (offset) child->declare("self", object);
+		if (php_method) child->declare("$this", object);
 		for (i = offset; i < method.params.size(); ++i) child->declare(method.params[i], args[i - offset]);
 		child->exec(method.body);
 		if (child->control == ControlFlow::return_) out = child->return_value;
@@ -685,6 +710,11 @@ namespace n_keyword {
 		{
 			n_keyword::Cvalue self;
 			if (0 == child->get("self", self) && self.kind == n_keyword::ValueKind::object) object = self;
+		}
+		if (php_method)
+		{
+			n_keyword::Cvalue self;
+			if (0 == child->get("$this", self) && self.kind == n_keyword::ValueKind::object) object = self;
 		}
 		this->output += child->output;
 		this->steps += child->steps;
