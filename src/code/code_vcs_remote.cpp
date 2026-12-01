@@ -1,15 +1,10 @@
 #include "code_vcs_remote.h"
 #include "code_vcs.h"
+#include "code_vcs_pack.h"
 
 #include <algorithm>
 #include <stdio.h>
 #include <string.h>
-
-#if WINDOWS_OS
-#include <windows.h>
-#else
-#include <unistd.h>
-#endif
 
 //Ccode_vcs_remote (P118): local path "remote" protocol of the vcs engine. The transport is
 //the native repository layout itself: a remote is a local directory whose .code holds the
@@ -35,8 +30,28 @@
 //the push non-fast-forward/tag conflict decisions, its HEAD target counts as born, and
 //fetch/push --all enumerate the packed heads/tags. Before P130 those reads were loose-only:
 //a packed-only remote branch read as "none", which silently bypassed the non-ff guard.
-//The object transport itself is unchanged and still moves loose object files only (a VSPK
-//packed remote object store still has to be unpacked first).
+//P132 closes the object-store half of the packed-remote gap:
+//  - the object enumeration of fetch/clone is the union of the loose fan tree and the
+//    entries of <remote>/.code/objects.pack.idx (the P121/P123/P124 VSPK container versions
+//    1, 2 and 3 are accepted, so a remote folded by "gc --pack" or "pack --prune" needs no
+//    "unpack" first). Every listed packed object is decoded through the object store reader
+//    (loose first, then the pack decoder) and materialized as a loose object in the
+//    receiving repository; the remote container itself is never transported. A pack
+//    present without its index, an unreadable container or a malformed index/record fails
+//    the command with "vcs_error: ..." and exit 1, so a fetch never commits a ref to a
+//    partial object set;
+//  - push still writes loose object files: when the remote already holds the oid inside its
+//    objects.pack (and has no loose file for it), the object is written loose anyway,
+//    because the transport never rewrites the remote pack and the read side prefers the
+//    loose copy (P121 order). Fetch/clone keep skipping target objects their own pack
+//    already stores, and an existing loose target object is never rewritten;
+//  - fetch --prune deletes a stale tracking ref through Ccode_vcs_refs::delete_ref, so a
+//    local packed-only refs/remotes/<name>/* ref disappears from both stores (P131
+//    rewrites packed-refs atomically and removes the reflog and the empty directories);
+//    every deleted ref prints the optional "vcs_fetch_prune_line <full ref name>" line.
+//    "fetch --tags --prune" also deletes every local refs/tags/* ref the remote no longer
+//    has, like git's --prune-tags: a local tag that was never pushed is pruned as well, so
+//    the combination is opt-in and intentionally broad (a plain --prune never touches tags).
 
 namespace n_code_vcs {
 
@@ -356,12 +371,193 @@ int code_vcs_init_bare_repo(const std::string &root, std::string &err)
 }
 
 //------------------------------------------------------------------------------
-//object transport helpers (raw object files of the native format)
+//object transport helpers (loose object files + the VSPK container of the native format)
 //------------------------------------------------------------------------------
 
-//every object file of a .code repository: <code>/objects/<2 hex>/<62 hex>. Packfiles and
-//temporary files are not part of the native format and are skipped.
-static int code_vcs_remote_scan_objects(const std::string &code_dir, std::vector<std::string> &oids)
+//P132: little endian words of the VSPK/VSPI containers. The readers below only need the pack
+//header version/count and the u64 record offsets of the index; the payload decode stays in
+//Ccode_vcs_pack (code_vcs_pack_read_object via the object store fallback).
+static unsigned int code_vcs_remote_get_u32(const unsigned char *p)
+{
+	return (unsigned int)p[0] | ((unsigned int)p[1] << 8) |
+		((unsigned int)p[2] << 16) | ((unsigned int)p[3] << 24);
+}
+
+static unsigned long long code_vcs_remote_get_u64(const unsigned char *p)
+{
+	unsigned long long low = (unsigned long long)code_vcs_remote_get_u32(p);
+	unsigned long long high = (unsigned long long)code_vcs_remote_get_u32(p + 4);
+
+	return low | (high << 32);
+}
+
+//byte size of one file, used to bound the pack record offsets (0 ok / 1 error)
+static int code_vcs_remote_file_size(const std::string &path, unsigned long long &size)
+{
+	FILE *fp;
+	long long end;
+
+	size = 0;
+	fp = fopen(path.c_str(), "rb");
+	if (!fp) return 1;
+#if WINDOWS_OS
+	if (_fseeki64(fp, 0, SEEK_END) != 0)
+	{
+		fclose(fp);
+		return 1;
+	}
+	end = (long long)_ftelli64(fp);
+#else
+	if (fseeko(fp, 0, SEEK_END) != 0)
+	{
+		fclose(fp);
+		return 1;
+	}
+	end = (long long)ftello(fp);
+#endif
+	if (fclose(fp) != 0) return 1;
+	if (end < 0) return 1;
+	size = (unsigned long long)end;
+	return 0;
+}
+
+//read the 12 byte objects.pack header: magic/version/count (0 ok, 1 can not read, 2 bad magic)
+static int code_vcs_remote_read_pack_header(const std::string &path, unsigned int &version,
+	unsigned int &count)
+{
+	FILE *fp;
+	unsigned char header[CODE_VCS_PACK_HEADER];
+
+	version = 0;
+	count = 0;
+	fp = fopen(path.c_str(), "rb");
+	if (!fp) return 1;
+	if (fread(header, 1, sizeof(header), fp) != sizeof(header))
+	{
+		fclose(fp);
+		return 1;
+	}
+	if (fclose(fp) != 0) return 1;
+	if (memcmp(header, CODE_VCS_PACK_MAGIC, 4) != 0) return 2;
+	version = code_vcs_remote_get_u32(header + 4);
+	count = code_vcs_remote_get_u32(header + 8);
+	return 0;
+}
+
+//P132: enumerate every object held only inside <code>/objects.pack, by validating the pair
+//first: the index magic/version/exact size, the strictly oid sorted entries with a record
+//offset inside the pack record area, and the pack header (VSPK magic, version 1/2/3 read by
+//P121/P123/P124, the same object count). A repository with neither file has no packed
+//objects; a half pair or a malformed container is an error, because a fetch must never
+//commit a ref to an object set it could only partially transport.
+static int code_vcs_remote_scan_pack(Ccode_vcs_odb &odb, const std::string &code_dir,
+	std::vector<std::string> &oids)
+{
+	std::string pack_path = code_vcs_join(code_dir, "objects.pack");
+	std::string index_path = code_vcs_join(code_dir, "objects.pack.idx");
+	std::vector<unsigned char> index;
+	std::vector<std::string> packed;
+	bool pack_exists = code_vcs_file_exists(pack_path);
+	bool index_exists = code_vcs_file_exists(index_path);
+	unsigned long long pack_size = 0;
+	unsigned long long expected_size;
+	unsigned int pack_version = 0;
+	unsigned int pack_count = 0;
+	unsigned int index_version;
+	unsigned int index_count;
+	size_t i;
+	int ret;
+
+	if (!pack_exists && !index_exists) return 0;
+	if (!pack_exists || !index_exists)
+	{
+		code_vcs_error("incomplete packed object store: " + code_dir);
+		return 1;
+	}
+	ret = odb.read_file(index_path, index, CODE_VCS_MAX_FILE);
+	if (ret == 1)
+	{
+		code_vcs_error("pack index too large: " + index_path);
+		return 1;
+	}
+	if (ret != 0)
+	{
+		code_vcs_error("can not read pack index: " + index_path);
+		return 1;
+	}
+	if (index.size() < (size_t)CODE_VCS_PACK_INDEX_HEADER ||
+		memcmp(&index[0], CODE_VCS_PACK_INDEX_MAGIC, 4) != 0)
+	{
+		code_vcs_error("invalid pack index: " + index_path);
+		return 1;
+	}
+	index_version = code_vcs_remote_get_u32(&index[4]);
+	index_count = code_vcs_remote_get_u32(&index[8]);
+	if (index_version != CODE_VCS_PACK_INDEX_VERSION ||
+		index_count > CODE_VCS_PACK_MAX_OBJECTS)
+	{
+		code_vcs_error("unsupported pack index: " + index_path);
+		return 1;
+	}
+	expected_size = (unsigned long long)CODE_VCS_PACK_INDEX_HEADER +
+		(unsigned long long)CODE_VCS_PACK_INDEX_ENTRY * (unsigned long long)index_count;
+	if ((unsigned long long)index.size() != expected_size)
+	{
+		code_vcs_error("pack index size mismatch: " + index_path);
+		return 1;
+	}
+	if (code_vcs_remote_file_size(pack_path, pack_size) != 0 ||
+		pack_size < (unsigned long long)(CODE_VCS_PACK_HEADER + CODE_VCS_PACK_TRAILER))
+	{
+		code_vcs_error("can not read pack: " + pack_path);
+		return 1;
+	}
+	ret = code_vcs_remote_read_pack_header(pack_path, pack_version, pack_count);
+	if (ret != 0)
+	{
+		code_vcs_error("invalid pack header: " + pack_path);
+		return 1;
+	}
+	if ((pack_version != CODE_VCS_PACK_VERSION &&
+		pack_version != CODE_VCS_PACK_VERSION_STORED &&
+		pack_version != CODE_VCS_PACK_VERSION_LEGACY) ||
+		pack_count != index_count)
+	{
+		code_vcs_error("invalid pack header: " + pack_path);
+		return 1;
+	}
+	packed.reserve((size_t)index_count);
+	for (i = 0; i < (size_t)index_count; ++i)
+	{
+		size_t base = (size_t)CODE_VCS_PACK_INDEX_HEADER +
+			(size_t)CODE_VCS_PACK_INDEX_ENTRY * i;
+		std::string oid = code_vcs_bytes_to_hex(&index[base], 32);
+		unsigned long long offset = code_vcs_remote_get_u64(&index[base + 32]);
+		unsigned long long record_limit = pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER;
+
+		//the subtraction form avoids wrapping a hostile 64 bit offset; the exact record
+		//layout is re-checked by the pack decoder when the object payload is read
+		if (record_limit < (unsigned long long)CODE_VCS_PACK_RECORD_HEADER ||
+			offset < (unsigned long long)CODE_VCS_PACK_HEADER ||
+			offset > record_limit - (unsigned long long)CODE_VCS_PACK_RECORD_HEADER ||
+			(!packed.empty() && !(packed.back() < oid)))
+		{
+			code_vcs_error("invalid pack index entry: " + oid);
+			return 1;
+		}
+		packed.push_back(oid);
+	}
+	oids.insert(oids.end(), packed.begin(), packed.end());
+	return 0;
+}
+
+//every object of a .code repository: the loose files under <code>/objects/<2 hex>/<62 hex>
+//plus the objects listed by <code>/objects.pack.idx (P132). Payload bytes are left to the
+//caller, which copies them through the object store readers (loose first, then the P121/
+//P123/P124 pack fallback), so a remote folded by "gc --pack"/"pack --prune" transports its
+//whole object store without an "unpack" step. Temporary files are not part of the format.
+static int code_vcs_remote_scan_objects(Ccode_vcs_odb &odb, const std::string &code_dir,
+	std::vector<std::string> &oids)
 {
 	std::string objects = code_vcs_join(code_dir, "objects");
 	std::vector<std::string> fans;
@@ -371,48 +567,64 @@ static int code_vcs_remote_scan_objects(const std::string &code_dir, std::vector
 	oids.clear();
 	if (!code_vcs_dir_exists(objects))
 	{
-		code_vcs_error("no object store: " + objects);
-		return 1;
-	}
-	if (code_vcs_list_dir(objects, fans, fan_dir) != 0)
-	{
-		code_vcs_error("can not open object store: " + objects);
-		return 1;
-	}
-	for (i = 0; i < fans.size(); ++i)
-	{
-		std::string fan;
-		std::vector<std::string> names;
-		std::vector<int> name_dir;
-		size_t k;
-
-		if (!fan_dir[i]) continue;
-		if (fans[i].size() != 2) continue;
-		fan = code_vcs_join(objects, fans[i]);
-		if (code_vcs_list_dir(fan, names, name_dir) != 0)
+		//P132: a packed-only repository may have lost the empty fan directory tree; only a
+		//repository with neither a loose nor a packed store is missing its object store
+		if (!code_vcs_file_exists(code_vcs_join(code_dir, "objects.pack")) &&
+			!code_vcs_file_exists(code_vcs_join(code_dir, "objects.pack.idx")))
 		{
-			code_vcs_error("can not open object directory: " + fan);
+			code_vcs_error("no object store: " + objects);
 			return 1;
 		}
-		for (k = 0; k < names.size(); ++k)
+	}
+	else
+	{
+		if (code_vcs_list_dir(objects, fans, fan_dir) != 0)
 		{
-			std::string oid;
+			code_vcs_error("can not open object store: " + objects);
+			return 1;
+		}
+		for (i = 0; i < fans.size(); ++i)
+		{
+			std::string fan;
+			std::vector<std::string> names;
+			std::vector<int> name_dir;
+			size_t k;
 
-			if (name_dir[k]) continue;
-			if (names[k].size() != 62) continue;
-			oid = fans[i] + names[k];
-			if (!code_vcs_is_sha(oid)) continue;
-			oids.push_back(oid);
+			if (!fan_dir[i]) continue;
+			if (fans[i].size() != 2) continue;
+			fan = code_vcs_join(objects, fans[i]);
+			if (code_vcs_list_dir(fan, names, name_dir) != 0)
+			{
+				code_vcs_error("can not open object directory: " + fan);
+				return 1;
+			}
+			for (k = 0; k < names.size(); ++k)
+			{
+				std::string oid;
+
+				if (name_dir[k]) continue;
+				if (names[k].size() != 62) continue;
+				oid = fans[i] + names[k];
+				if (!code_vcs_is_sha(oid)) continue;
+				oids.push_back(oid);
+			}
 		}
 	}
+	if (code_vcs_remote_scan_pack(odb, code_dir, oids) != 0) return 1;
 	std::sort(oids.begin(), oids.end());
+	oids.erase(std::unique(oids.begin(), oids.end()), oids.end());
 	return 0;
 }
 
 //copy the listed objects that the target store lacks; every copied object is re-hashed and
-//must keep its name, so a corrupted remote object is an error instead of a silent overwrite
+//must keep its name, so a corrupted remote object is an error instead of a silent overwrite.
+//P132 `prefer_loose` is the push direction: the target is the remote repository, whose
+//objects.pack the transport never rewrites, so an object that only the remote pack holds gets
+//a loose copy (the loose store stays the primary/read-first one) instead of being skipped.
+//Fetch/clone pass false: a target object their own pack already holds is readable and is not
+//unpacked, and an existing loose target file is never rewritten in either direction.
 static int code_vcs_remote_copy_into(Ccode_vcs_odb &from_odb, Ccode_vcs_odb &to_odb,
-	const std::vector<std::string> &oids, unsigned int &copied)
+	const std::vector<std::string> &oids, unsigned int &copied, bool prefer_loose)
 {
 	size_t i;
 
@@ -433,7 +645,8 @@ static int code_vcs_remote_copy_into(Ccode_vcs_odb &from_odb, Ccode_vcs_odb &to_
 			code_vcs_error("invalid object name: " + oid);
 			return 1;
 		}
-		if (to_odb.has_object(oid)) continue;//content address: the bytes are already there
+		if (code_vcs_file_exists(to_odb.object_path(oid))) continue;//content address: same bytes
+		if (!prefer_loose && to_odb.has_object(oid)) continue;//readable from the target pack
 		if (from_odb.read_object(oid, object) != 0) return 1;
 		if (from_odb.hash_blob(object, sha) != 0) return 1;
 		if (code_vcs_lower(sha) != oid)
@@ -597,68 +810,16 @@ static int code_vcs_remote_head_unborn(Ccode_vcs_odb &remote_odb, const std::str
 }
 
 //------------------------------------------------------------------------------
-//local/remote ref helpers (P122 tag sync, prune and multi ref push; P130 packed merge)
+//remote ref reads / local ref deletes (P122 tag sync and prune, P130 packed merge, P132)
 //------------------------------------------------------------------------------
 
 //P130: remote refs are read through the shared repository-path readers of code_vcs_refs.h
 //(code_vcs_read_repo_ref/code_vcs_list_repo_refs: loose first, then <code>/packed-refs).
 //Keeping the loose-only reader locally is what let a packed-only remote look like "no ref".
-//The remaining helpers below delete local tracking refs and reflogs for fetch --prune.
-
-static int code_vcs_remote_remove_dir(const std::string &dir)
-{
-#if WINDOWS_OS
-	if (RemoveDirectoryA(dir.c_str()) != 0) return 0;
-#else
-	if (rmdir(dir.c_str()) == 0) return 0;
-#endif
-	return -1;
-}
-
-//remove every empty parent directory of `path` below `stop_dir`; stop_dir itself is never
-//removed, so a prune can not climb out of the refs/logs subtree it owns
-static void code_vcs_remote_remove_empty_parents(const std::string &path,
-	const std::string &stop_dir)
-{
-	std::string dir = code_vcs_parent(path);
-	size_t stop_len = stop_dir.size();
-
-	while (!dir.empty() && dir.size() > stop_len && dir.compare(0, stop_len, stop_dir) == 0)
-	{
-		if (code_vcs_remote_remove_dir(dir) != 0) break;
-		dir = code_vcs_parent(dir);
-	}
-}
-
-//delete one local ref and its reflog (fetch --prune), then the now empty parent directories;
-//a missing ref file is not an error. Only the ref file decides what is stale, so a stale
-//reflog alone never deletes anything.
-static int code_vcs_remote_delete_ref(Ccode_vcs_refs &refs, const std::string &repo_dir,
-	const std::string &ref_name)
-{
-	std::string path = refs.ref_path(ref_name);
-	std::string log_path = code_vcs_join(repo_dir, code_vcs_join("logs", ref_name));
-
-	if (code_vcs_file_exists(path))
-	{
-		if (remove(path.c_str()) != 0)
-		{
-			code_vcs_error("can not remove ref: " + path);
-			return 1;
-		}
-	}
-	code_vcs_remote_remove_empty_parents(path, code_vcs_join(repo_dir, "refs/remotes"));
-	if (code_vcs_file_exists(log_path))
-	{
-		if (remove(log_path.c_str()) != 0)
-		{
-			code_vcs_error("can not remove ref log: " + log_path);
-			return 1;
-		}
-	}
-	code_vcs_remote_remove_empty_parents(log_path, code_vcs_join(repo_dir, "logs"));
-	return 0;
-}
+//P132: fetch --prune no longer deletes the tracking ref file itself: it calls
+//Ccode_vcs_refs::delete_ref (P131), which removes the ref from the loose tree AND the local
+//packed-refs file in the safe order, so a packed-only local tracking ref can not survive the
+//prune, and the ref's reflog plus the now empty directories are cleaned by that same path.
 
 //------------------------------------------------------------------------------
 //Ccode_vcs_remote
@@ -808,13 +969,17 @@ int Ccode_vcs_remote::cmd_remote(std::vector<std::string> &args, Ccode_vcs &vcs)
 }
 
 //fetch <remote> [--tags] [--prune]: copy the remote object store (verifying every content
-//address), then move refs/remotes/<name>/<branch> for each remote refs/heads/*. --tags also
-//writes every remote refs/tags/* to the local refs/tags/* (an equal local tag is skipped, a
-//different one is a conflict and the command fails before any local ref is written).
-//--prune deletes the local refs/remotes/<name>/* refs (and their reflogs) whose branch the
-//remote no longer has. The P118 line prefix stays: refs keeps counting the remote heads plus
-//tags read, "tags=T pruned=P" append the number of synced tag refs (0 without --tags) and
-//the number of deleted stale tracking refs (0 without --prune).
+//address; P132 includes the remote objects.pack, decoded to loose objects), then move
+//refs/remotes/<name>/<branch> for each remote refs/heads/*. --tags also writes every remote
+//refs/tags/* to the local refs/tags/* (an equal local tag is skipped, a different one is a
+//conflict and the command fails before any local ref is written). --prune deletes the local
+//refs/remotes/<name>/* refs (and their reflogs) whose branch the remote no longer has,
+//through Ccode_vcs_refs::delete_ref so both the loose and the packed store lose the ref;
+//--tags --prune additionally deletes the local refs/tags/* refs the remote no longer has.
+//Each deleted ref prints "vcs_fetch_prune_line <full ref name>". The P118 line prefix stays:
+//refs keeps counting the remote heads plus tags read, "tags=T pruned=P" append the number of
+//synced tag refs (0 without --tags) and the number of deleted stale refs (0 without --prune;
+//the counter includes pruned tags, so it only grows for the new --tags --prune combination).
 int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 {
 	std::string name;
@@ -927,8 +1092,8 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 			}
 		}
 	}
-	if (code_vcs_remote_scan_objects(remote_code, oids) != 0) return 1;
-	if (code_vcs_remote_copy_into(remote_odb, *this->odb, oids, copied) != 0) return 1;
+	if (code_vcs_remote_scan_objects(remote_odb, remote_code, oids) != 0) return 1;
+	if (code_vcs_remote_copy_into(remote_odb, *this->odb, oids, copied, false) != 0) return 1;
 	if (this->commit->read_ident("", "", ident) != 0) return 1;
 	ident_line = code_vcs_ident_text(ident);
 	for (it = heads.begin(); it != heads.end(); ++it)
@@ -949,11 +1114,11 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 	}
 	for (it = tags_to_write.begin(); it != tags_to_write.end(); ++it)
 	{
-		//the object copy above covers every remote loose object; a tag whose object is still
-		//missing here comes from a packed remote, which this transport does not read
+		//the object copy above covers the whole remote store, so it already materialized the
+		//objects a remote packed tag points at (P132: packed objects are decoded to loose)
 		if (!this->odb->has_object(it->second))
 		{
-			code_vcs_error("remote tag object missing (run unpack on the remote): " + it->first);
+			code_vcs_error("remote tag object missing: " + it->first);
 			return 1;
 		}
 		if (this->refs->create_ref_locked(it->first, it->second) != 0) return 1;
@@ -963,19 +1128,40 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 	if (prune)
 	{
 		std::string tracking_root = std::string(CODE_VCS_REMOTE_REF_PREFIX) + name;
-		std::map<std::string, std::string> tracking_refs;
+		std::map<std::string, std::string> stale_refs;
+		std::map<std::string, std::string>::const_iterator stale;
+		bool found = false;
 
-		if (this->refs->list_refs(tracking_root, tracking_refs) != 0) return 1;
-		for (it = tracking_refs.begin(); it != tracking_refs.end(); ++it)
+		//P132: a stale tracking ref is removed through Ccode_vcs_refs::delete_ref, so a local
+		//ref folded into .code/packed-refs disappears from both stores (P131 rewrites the
+		//packed file atomically and drops the reflog); each deleted ref prints one line
+		if (this->refs->list_refs(tracking_root, stale_refs) != 0) return 1;
+		for (stale = stale_refs.begin(); stale != stale_refs.end(); ++stale)
 		{
-			std::string branch = it->first.substr(tracking_root.size() + 1);
+			std::string branch = stale->first.substr(tracking_root.size() + 1);
 
 			if (heads.find("refs/heads/" + branch) != heads.end()) continue;
-			if (code_vcs_remote_delete_ref(*this->refs, this->repo_dir, it->first) != 0)
-			{
-				return 1;
-			}
+			if (this->refs->delete_ref(stale->first, found) != 0) return 1;
+			if (!found) continue;//removed concurrently: never count what was not deleted
+			printf("vcs_fetch_prune_line %s\n", stale->first.c_str());
 			++pruned;
+		}
+		if (sync_tags)
+		{
+			//P132: "--tags --prune" also drops the local tags the remote no longer has, like
+			//git --prune-tags: a local tag that was never pushed counts as remote-deleted too
+			std::map<std::string, std::string> local_tags;
+			std::map<std::string, std::string>::const_iterator tag;
+
+			if (this->refs->list_refs("refs/tags", local_tags) != 0) return 1;
+			for (tag = local_tags.begin(); tag != local_tags.end(); ++tag)
+			{
+				if (tags.find(tag->first) != tags.end()) continue;
+				if (this->refs->delete_ref(tag->first, found) != 0) return 1;
+				if (!found) continue;
+				printf("vcs_fetch_prune_line %s\n", tag->first.c_str());
+				++pruned;
+			}
 		}
 	}
 	refs = (unsigned int)(heads.size() + tags.size());
@@ -997,6 +1183,10 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 //"vcs_push_ref=fail ... reason=non-fast-forward"; the other refs are still pushed and the
 //command exits 1 with "vcs_push=fail remote=<name> refs=<accepted> failed=<refused>". The
 //single branch form keeps the P118 output line byte-identical.
+//P132: the reachable objects are copied as loose files even when the remote pack already
+//holds the same oid (the transport never rewrites objects.pack; the read side prefers loose),
+//and the source objects may themselves come from the local pack through the store fallback.
+//The copied counter therefore also counts objects that only had a packed copy on the remote.
 int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 {
 	std::string name;
@@ -1143,7 +1333,10 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 				continue;
 			}
 			if (code_vcs_remote_collect_object(*this->odb, new_sha, oids) != 0) return 1;
-			if (code_vcs_remote_copy_into(*this->odb, remote_odb, oids, copied) != 0) return 1;
+			if (code_vcs_remote_copy_into(*this->odb, remote_odb, oids, copied, true) != 0)
+			{
+				return 1;
+			}
 			objects += (unsigned long long)copied;
 			if (old_sha != new_sha)
 			{
@@ -1207,7 +1400,7 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 		}
 	}
 	if (code_vcs_remote_collect_object(*this->odb, new_oid, oids) != 0) return 1;
-	if (code_vcs_remote_copy_into(*this->odb, remote_odb, oids, copied) != 0) return 1;
+	if (code_vcs_remote_copy_into(*this->odb, remote_odb, oids, copied, true) != 0) return 1;
 	if (this->commit->read_ident("", "", ident) != 0) return 1;
 	ident_line = code_vcs_ident_text(ident);
 	if (old_oid != new_oid)
@@ -1308,8 +1501,8 @@ int Ccode_vcs_remote::cmd_clone(std::vector<std::string> &args, Ccode_vcs &vcs)
 	src_refs.repo_dir = src_code;
 	src_refs.odb = &src_odb;
 	if (src_refs.list_refs("refs/heads", heads) != 0) return 1;
-	if (code_vcs_remote_scan_objects(src_code, oids) != 0) return 1;
-	if (code_vcs_remote_copy_into(src_odb, *this->odb, oids, copied) != 0) return 1;
+	if (code_vcs_remote_scan_objects(src_odb, src_code, oids) != 0) return 1;
+	if (code_vcs_remote_copy_into(src_odb, *this->odb, oids, copied, false) != 0) return 1;
 	for (it = heads.begin(); it != heads.end(); ++it)
 	{
 		std::string branch = it->first.substr(strlen("refs/heads/"));

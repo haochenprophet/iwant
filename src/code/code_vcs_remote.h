@@ -52,15 +52,22 @@ namespace n_code_vcs {
 	//transported: raw files under .code/objects/<2 hex>/<62 hex> are copied and their content
 	//address is re-verified, so every pushed/fetched object keeps its oid byte for byte.
 	//  - remote [add|remove]; list prints "vcs_remote_line <name> <path>" + "vcs_remote=ok remotes=N";
-	//  - fetch <remote> [--tags] [--prune]: copies the remote object store into the local one,
-	//    then updates refs/remotes/<name>/<branch> for every remote refs/heads/* (the heads and
+	//  - fetch <remote> [--tags] [--prune]: copies the remote object store into the local one
+	//    (P132: the loose objects plus the records of the remote objects.pack are decoded and
+	//    stored as loose objects, so a packed-only remote needs no "unpack"), then updates
+	//    refs/remotes/<name>/<branch> for every remote refs/heads/* (the heads and
 	//    tags are enumerated through the P130 loose+packed merge); --tags also
 	//    writes the remote refs/tags/* into the local refs/tags/* (an equal tag is skipped, a
 	//    different local value is a conflict: the command fails before writing any ref) and
-	//    --prune deletes the local refs/remotes/<name>/* refs (with their reflogs) whose branch
-	//    the remote no longer has; the line appends "tags=T pruned=P";
+	//    --prune deletes the local refs/remotes/<name>/* refs whose branch the remote no
+	//    longer has through Ccode_vcs_refs::delete_ref (P131 loose + packed-refs delete);
+	//    with --tags it also deletes the local refs/tags/* refs the remote no longer has.
+	//    Every deleted ref prints "vcs_fetch_prune_line <full ref name>"; the summary line
+	//    keeps "tags=T pruned=P" (pruned counts stale tracking refs and pruned tags);
 	//  - push <remote> <branch>: copies the commit/tree/blob objects reachable from the local
-	//    branch (objects already present in the remote are skipped), refuses a non-fast-forward
+	//    branch (objects already present in the remote are skipped; P132: an object that only
+	//    the remote objects.pack holds still gets a loose copy because the transport never
+	//    rewrites the remote pack), refuses a non-fast-forward
 	//    (remote branch oid not an ancestor of the pushed commit) and atomically updates the
 	//    remote refs/heads/<branch>, pointing the remote HEAD at the first branch;
 	//  - push <remote> --all | --tags: one pass over every local refs/heads/* branch or every
@@ -79,11 +86,18 @@ namespace n_code_vcs {
 	//against the packed old value (a packed-only branch can no longer look like "none" and
 	//bypass the non-fast-forward/tag conflict guard) and a remote HEAD pointing at a packed
 	//branch is born, so push does not re-point it. Before P130 those reads were loose-only.
-	//missing behavior: no network transport/auth, no packfile transport or negotiation (a
-	//remote whose objects live only in .code/objects.pack must still be unpacked first; P130
-	//only merges the ref store, not the object store), no refspec config/wildcards, no
-	//force/force-with-lease and no remote tag deletion, no cross-process compare-and-swap (the
-	//ref lock file serializes the rename but the old oid is not re-checked after it was read).
+	//P132: the object transport also reads the remote pack: fetch/clone enumerate the
+	//<remote>/.code/objects.pack.idx entries (VSPK v1/v2/v3, decoded through the P121/P123/
+	//P124 readers) and materialize them locally as loose objects, so a remote folded by
+	//"gc --pack" is fetchable/clonable without "unpack"; a missing/incomplete pair or a
+	//malformed container is a "vcs_error: ..." failure (exit 1). Push writes loose and never
+	//touches the remote pack, so a packed remote keeps working for both directions.
+	//missing behavior: no network transport/auth, no packfile transport (fetch/clone decode
+	//packed objects into loose files instead of copying the container; push never appends to
+	//the remote pack), no refspec config/wildcards, no force/force-with-lease and no remote
+	//ref deletion on the push side (push --delete); fetch --tags --prune only deletes the
+	//local tags and there is no cross-process compare-and-swap (the ref lock file serializes
+	//the rename but the old oid is not re-checked after it was read).
 	class Ccode_vcs_remote : public Object
 	{
 	public:

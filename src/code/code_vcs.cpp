@@ -216,7 +216,9 @@ int Ccode_vcs::cmd_help()
 	printf("  remote remove <name>    drop a configured remote\n");
 	printf("  fetch <remote> [--tags] [--prune]  copy a local .code remote and update refs/remotes/<name>/<branch>\n");
 	printf("                          --tags also syncs refs/tags/* (a conflicting local tag fails the command)\n");
-	printf("                          --prune deletes the local tracking refs whose branch left the remote\n");
+	printf("                          remote objects.pack objects are decoded to loose ones (no unpack needed)\n");
+	printf("                          --prune deletes the stale tracking refs (loose + packed-refs) the remote lost\n");
+	printf("                          --tags --prune also deletes the local tags the remote no longer has\n");
 	printf("  push <remote> <branch>  copy reachable objects, fast-forward only, update the remote branch+HEAD\n");
 	printf("                          a missing remote path is initialized with init --bare first\n");
 	printf("  push <remote> --all     push every local branch; a non-fast-forward ref is refused and the run fails\n");

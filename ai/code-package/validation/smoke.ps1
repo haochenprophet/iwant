@@ -1834,6 +1834,41 @@ Pop-Location
 Remove-Item $vcsRepo20 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo21 = Join-Path $env:TEMP ('vcsrepo21_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo21 | Out-Null
+$vcsBare4 = Join-Path $vcsRepo21 'remote4.git'
+$vcsClone4 = Join-Path $vcsRepo21 'clone4'
+Push-Location $vcsRepo21
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'p132-one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'p132 c1')
+$r = Run @('vcs', 'branch', 'topic'); $r = Run @('vcs', 'tag', 'v1')
+$r = Run @('vcs', 'init', '--bare', $vcsBare4); $r = Run @('vcs', 'remote', 'add', 'origin', $vcsBare4)
+$r = Run @('vcs', 'push', 'origin', '--all'); $r = Run @('vcs', 'push', 'origin', '--tags')
+$r = Run @('vcs', 'fetch', 'origin', '--tags')
+Push-Location $vcsBare4
+$r = Run @('vcs', 'branch', '-D', 'topic'); $r = Run @('vcs', 'tag', '-d', 'v1')
+$r = Run @('vcs', 'pack-refs', '--prune'); $r = Run @('vcs', 'gc', '--pack')
+Pop-Location
+$r = Run @('vcs', 'fetch', 'origin', '--prune')
+Check 'vcs fetch prune delete_ref' ($r.Code -eq 0 -and $r.Out -match 'pruned=[1-9]') $r.Out
+$r = Run @('vcs', 'rev-parse', 'refs/remotes/origin/topic')
+Check 'vcs fetch prune no resurrect' ($r.Code -ne 0) "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'fetch', 'origin', '--tags', '--prune')
+$r2 = Run @('vcs', 'tag')
+Check 'vcs fetch tags prune' ($r.Code -eq 0 -and $r2.Out -notmatch 'v1') $r2.Out
+Set-Content -Path 'b.txt' -Value 'p132-two' -NoNewline
+$r = Run @('vcs', 'add', 'b.txt'); $r = Run @('vcs', 'commit', '-m', 'p132 c2')
+$r = Run @('vcs', 'push', 'origin', 'master')
+Check 'vcs push packed remote' ($r.Code -eq 0 -and $r.Out -match 'vcs_push=ok remote=origin branch=master') $r.Out
+$r = Run @('vcs', 'clone', $vcsBare4, $vcsClone4)
+Check 'vcs clone packed remote' ($r.Code -eq 0 -and $r.Out -match 'vcs_clone=ok' -and $r.Out -match 'files=2') $r.Out
+Pop-Location
+Remove-Item $vcsRepo21 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
