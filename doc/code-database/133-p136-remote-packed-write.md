@@ -15,7 +15,7 @@
 5. **输出加法**：单分支 `vcs_push=ok remote=<name> branch=<b> from=<old> to=<new> objects=<n> packed=<P>`；`--all/--tags` `vcs_push=ok remote=<name> refs=<N> objects=<M> packed=<P>`。旧字段/顺序逐字节不变，只在行尾追加 `packed=P`。`P` = **折叠前远端 loose 对象文件数**（含与旧 pack 记录重复的 loose 副本，它们也被删除；无 pack 时 `0`）。
 6. **失败面**：折叠失败 → `vcs_error: remote pack update failed: <detail>` + exit 1，**不打印成功行**；不承诺回滚（对象/ref 已写则保留）。rename 前失败时旧 pair 原样，重试幂等收敛；**pack rename 成功、idx rename 失败**是 P121 单文件对固有窗口，pair 不一致需人工恢复（§5 #5）。
 7. **规模/冻结面**：pack 侧新增 free function `code_vcs_pack_merge_repo`（显式 `repo_dir`，内部自建 `Ccode_vcs_odb` 读 loose，不依赖本地 `Ccode_vcs` 状态；`cmd_pack` 保持 P121/P123 原实现不动），remote 侧新增 static `code_vcs_remote_update_pack` + 单分支/多 ref 两处调用；`code_vcs.cpp/h` 只加 push help 2 行与契约注释（+2 / +18 行）；**无新 `.cpp`**（build/build_gen **40 源不变**）、`vcs help` **79 → 81 行**（纯加法）、动作表/`CODE_ACTION_COUNT`/对象格式不变。
-8. **门禁目标**：build/build_gen **0 error / 0 warning**；smoke **613 + 3 = 617**（3 条断言由 Lead 落盘，实现轮自测用独立编译 + E: 临时仓库手工对拍）；capability **35/35/0/0**（条目数不变，note 追加）；doc_links 由 Lead 集成后复跑。
+8. **门禁目标**：build/build_gen **0 error / 0 warning**；smoke **613 + 4 = 617**（4 条断言已由 Lead 落盘，见 §4.3；实现轮自测用独立编译 + E: 临时仓库手工对拍）；capability **35/35/0/0**（条目数不变，note 追加）；doc_links 由 Lead 集成后复跑。
 9. **限制（先写）**：远端必须**已有** pack 才触发（首次 push 不会自动建包）；折叠是**全量内存重写**（无增量、无 delta、无流式）；**无跨进程锁/CAS**（两个并发 push 可能丢更新）；折叠按「全部 loose ∪ 旧 pack」而不是可达性（不回收不可达对象，也不留 grace）；写放大 O(远端总对象)；坏远端 pack 从 P132 的「忽略并重复写 loose」升级为** fail-closed 报错**。
 10. **P137 建议**：git index stat cache（DIRC v2 写侧/refresh）、SHA-1 全链路、submodule/gitlink、reflog expire；另建议 push 只折叠**增量**（跳过远端 pack 已有对象）以消除「每次 push 全量 loose 化 + 全量折叠」的写放大（§6 #5）。
 
@@ -100,7 +100,7 @@ P136 在这两处成功行之前插入同一个折叠步骤（多 ref 只折叠�
 | [code_vcs_remote.h](../../src/code/code_vcs_remote.h) | **141** | **162**（+21；P136 契约段 + push 行注释） | 契约注释 |
 | [code_vcs_remote.cpp](../../src/code/code_vcs_remote.cpp) | **1,635** | **1,697**（+62；`code_vcs_remote_update_pack` + 两处调用 + `packed=` 输出 + 注释） | 折叠接线 |
 | [code_vcs.cpp](../../src/code/code_vcs.cpp) / [code_vcs.h](../../src/code/code_vcs.h) | 1,274 / 376 | **1,276 / 394**（+2 / +18；push help 2 行 + 契约注释；无新命令/参数） | 命令层 |
-| [smoke.ps1](../../ai/code-package/validation/smoke.ps1) | **613 断言** | **617**（+3，§4.3；由 Lead 落盘，实现轮不改） | 门禁 |
+| [smoke.ps1](../../ai/code-package/validation/smoke.ps1) | **613 断言** | **617**（613+4，§4.3；Lead 已落盘，实现轮不改） | 门禁 |
 | [build.ps1](../../ai/code-package/validation/build.ps1) / build_gen | **40 源** | **40 源不变**（不新增 `.cpp`） | 编译门禁 |
 | [capability.json](../../ai/code-package/validation/capability.json) | 35 条（note 末 `P135 repo worker`） | **35 条**（note 追加 `; P136 remote packed write`） | 能力矩阵（本文写域） |
 
@@ -242,12 +242,12 @@ vcs_push=ok remote=<name> refs=<N> objects=<M> packed=<P>
 
 ## 3. 使用示例
 
-> **口径**：以下命令与输出为 **P136 最终代码的独立构建**（`E:\github\iwant_tmp\p136doc\code_cli_p136.exe`，size 2,015,744，15:07:26 构建，**未覆盖共享 `code_cli.exe`**）在 `E:\github\iwant_tmp\p136doc\verify` 的实测；夹具都是临时 `.code` 仓库，不触碰工作区、不执行 git 写操作。共享 exe 仍为 P136 前的 14:45:41 构建，Lead 集成后可用它复跑对照。
+> **口径**：以下命令与输出为 **P136 最终代码的独立构建**（`E:\github\iwant_tmp\p136doc\code_cli_p136.exe`，size 2,015,744，15:21:21 构建，**未覆盖共享 `code_cli.exe`**）在 `E:\github\iwant_tmp\p136doc\verify` 的实测；夹具都是临时 `.code` 仓库，不触碰工作区、不执行 git 写操作。共享 exe 仍为 P136 前的 14:45:41 构建，Lead 集成后可用它复跑对照。
 
 ### 3.1 夹具：A（工作区仓）+ bare 远端，远端先做一次 `pack --prune`
 
 ```powershell
-$cli = "E:\github\iwant_tmp\p136doc\code_cli_p136.exe"   # P136 最终代码的独立构建（15:07:26）
+$cli = "E:\github\iwant_tmp\p136doc\code_cli_p136.exe"   # P136 最终代码的独立构建（15:21:21）
 cd E:\github\iwant_tmp\p136doc\verify
 & $cli vcs init .
 "one" > repoA\a.txt; Push-Location repoA
@@ -316,8 +316,8 @@ Pop-Location
 
 | 门禁 | P135 冻结值 | P136 目标 | 实测 |
 | --- | --- | --- | --- |
-| [build.ps1](../../ai/code-package/validation/build.ps1) / [build_gen.ps1](../../ai/code-package/validation/build_gen.ps1) | 各 40 源 0 error / 0 warning | **各 40 源 0 error / 0 warning**（无新 `.cpp`） | 实现轮自测 **0 warning**；文档轮独立构建 **40 源 exit 0 / 0 warning**（均未覆盖共享 exe）；官方共享位置 `<!-- LEAD: 回填 -->` |
-| [smoke.ps1](../../ai/code-package/validation/smoke.ps1) | **617/617** | **617/617**（+3，§4.3） | 既有 **613/613 pass**（实现轮 613/613 + 文档轮对最终构建复跑 613/613）；**617** 待 Lead 落盘 3 条断言后回填 |
+| [build.ps1](../../ai/code-package/validation/build.ps1) / [build_gen.ps1](../../ai/code-package/validation/build_gen.ps1) | 各 40 源 0 error / 0 warning | **各 40 源 0 error / 0 warning**（无新 `.cpp`） | 实现轮自测 **0 warning**；文档轮独立构建 **40 源 exit 0 / 0 warning**（均未覆盖共享 exe）；共享 `code_cli.exe` 已重建（15:21:21，size 2,015,744），官方共享位置 `<!-- LEAD: 复跑 -->` |
+| [smoke.ps1](../../ai/code-package/validation/smoke.ps1) | **613/613** | **617/617**（613+4，§4.3） | Lead 于 **15:20:59** 落盘 4 条断言（613 → 617，[smoke.ps1:1905-1930](../../ai/code-package/validation/smoke.ps1)）；文档轮对最终构建以补丁副本复跑 **617/617 pass**；官方共享位置 `<!-- LEAD: 复跑 -->` |
 | [roundtrip.ps1](../../ai/code-package/validation/roundtrip.ps1) | `roundtrip=ok steps=7` | 不变（折叠不改对象字节） | `<!-- LEAD: 回填 -->` |
 | [vcs_oracle.ps1](../../ai/code-package/validation/vcs_oracle.ps1) | ok | 不变 | `<!-- LEAD: 回填 -->` |
 | capability | 35/35/0/0 | **35/35/0/0**（note 追加，条目数不变） | 本文 §4.4 实测 |
@@ -325,7 +325,7 @@ Pop-Location
 
 ### 4.2 文档轮自测（独立构建 + E: 临时仓库对拍，已执行）
 
-构建：`E:\github\iwant_tmp\p136doc\code_cli_p136.exe`（P136 最终代码，40 源，**exit 0 / 0 warning**，size 2,015,744，15:07:26；未覆盖共享 exe）。夹具与日志：`E:\github\iwant_tmp\p136doc\verify`（C: 盘紧张，不用 `%TEMP%`）。
+构建：`E:\github\iwant_tmp\p136doc\code_cli_p136.exe`（P136 最终代码，40 源，**exit 0 / 0 warning**，size 2,015,744，15:21:21；未覆盖共享 exe）。夹具与日志：`E:\github\iwant_tmp\p136doc\verify`（C: 盘紧张，不用 `%TEMP%`）。
 
 | # | 场景 | 实测结果 |
 | --- | --- | --- |
@@ -337,34 +337,35 @@ Pop-Location
 | 6 | v1/v2 旧包升级为 v3 | 代码路径确定（writer 只写 v3、verify 接受 1/2/3），但本轮未用 v1/v2 夹具实测 → `<!-- LEAD: 需实测确认（用 P121/P123 旧包夹具） -->` |
 | 7 | `--tags` 冲突（多 ref 拒绝） | `vcs_push_ref=fail ... reason=non-fast-forward` + `vcs_push=fail remote=origin refs=0 failed=1`；**不折叠、不追加 `packed=`** |
 
-> 这是**文档轮**在 E: 独立构建上的自测；实现轮自测与官方共享位置 `build.ps1`/`build_gen.ps1`/`smoke.ps1` 结果由 Lead 回填（`<!-- LEAD: ... -->`）。实现轮不写共享 `smoke.ps1`；既有 613 条断言已在最终构建上复跑通过（§4.4）。
+> 这是**文档轮**在 E: 独立构建上的自测；实现轮自测与官方共享位置 `build.ps1`/`build_gen.ps1`/`smoke.ps1` 结果由 Lead 回填（`<!-- LEAD: ... -->`）。实现轮不写共享 `smoke.ps1`；更新后的 617 条断言已在最终构建上复跑通过（§4.4）。
 
-### 4.3 smoke 新增 3 条断言（契约建议，由 Lead 落盘）
+### 4.3 smoke 新增 4 条断言（Lead 已落盘，613 → 617）
 
-| # | 标签（建议） | 夹具 | 断言要点 |
+| # | 标签（[smoke.ps1:1905-1930](../../ai/code-package/validation/smoke.ps1)） | 夹具 | 断言要点 |
 | --- | --- | --- | --- |
-| 1 | `p136 push pack merge` | P132 夹具复用：bare 远端先 `gc --pack`，源仓新增 commit 后 push | exit 0 且 `vcs_push=ok .* objects=[0-9]+ packed=[1-9]`；远端 `.code\objects` 下不再有 62-hex loose 文件 |
-| 2 | `p136 push pack absent` | 从未 pack 的 bare 远端 push | exit 0 且 `packed=0`；`Test-Path <remote>\.code\objects.pack` 为 False |
-| 3 | `p136 push pack corrupt` | 远端 idx 写坏（或删 idx 只留 pack）后 push | 非 0 且输出含 `remote pack update failed` |
+| 1 | `vcs push no pack` | 空 bare 远端，源仓 commit 后 `push origin master` | exit 0 且 `vcs_push=ok .*packed=0` |
+| 2 | `vcs push folds remote pack` | bare 远端先 `gc --pack`，源仓新增 commit 后再 push | exit 0 且 `vcs_push=ok .*packed=[1-9]` |
+| 3 | `vcs push remote loose cleared` | 接 #2：fold 后远端 `.code\objects` 递归找 62-hex loose 文件 | 数量为 **0** |
+| 4 | `vcs push corrupt remote pack` | 接 #3：向远端 `objects.pack` 追加一个字节后 push | 非 0 且输出含 `remote pack update failed` |
 
-> 既有 613 条不断言 `packed=`，也不修改；`vcs push packed remote`（[:1865](../../ai/code-package/validation/smoke.ps1)）等前缀匹配断言行尾追加后仍通过。目标 **613 + 3 = 617**。
+> 既有 613 条不断言 `packed=`，也不修改；`vcs push packed remote`（[:1865](../../ai/code-package/validation/smoke.ps1)）等前缀匹配断言行尾追加后仍通过。目标 **613 + 4 = 617**，已在最终构建上实测 **617/617 pass**（§4.4）。
 
 ### 4.4 文档轮实测（2026-12-01）
 
-- **capability.json**：`vcs-object-store` 的 `note` 末尾追加 `; P136 remote packed write`，条目 **35 不变**；`python -c "import json; json.load(...)"` 通过；`python ai\code-package\tools\capability_check.py` → **`capability=ok total=35 supported=35 partial=0 planned=0`**；`python ai\code-package\tools\doc_links_check.py` → **`doc_links=ok files=138 links=3073`**（本文写出后实测，无 broken；Lead 集成后复跑）。
+- **capability.json**：`vcs-object-store` 的 `note` 末尾追加 `; P136 remote packed write`，条目 **35 不变**；`python -c "import json; json.load(...)"` 通过；`python ai\code-package\tools\capability_check.py` → **`capability=ok total=35 supported=35 partial=0 planned=0`**；`python ai\code-package\tools\doc_links_check.py` → **`doc_links=ok files=138 links=3077`**（本文写出后实测，无 broken；Lead 集成后复跑）。
 - **P136 最终代码快照（15:16 定稿，只读核对）**：`code_vcs_remote.cpp` **1,697** / `code_vcs_remote.h` **162** / `code_vcs_pack.cpp` **3,139** / `code_vcs_pack.h` **213** / `code_vcs.cpp` **1,276** / `code_vcs.h` **394**（六文件 **+268 行**）；新增 `code_vcs_pack_merge_repo`（[pack.cpp:2406](../../src/code/code_vcs_pack.cpp)）与 `code_vcs_remote_update_pack`（[remote.cpp:693-718](../../src/code/code_vcs_remote.cpp)）；`vcs help` **81 行**（+2）；`cmd_pack` 未重构。
 - **独立构建**：40 源 `zig c++ -std=c++11 -Wall -Wextra` → **exit 0 / 0 warning**（size 2,015,744；最终代码重建后行为一致，未覆盖共享 `code_cli.exe`）。
-- **行为实测**：§3 全部示例 + §4.2 七项场景在 E: 临时仓库跑通（日志 `E:\github\iwant_tmp\p136doc\verify\verify.log`），含 no-op push、坏 idx、半 pair、修复重试；**既有 smoke 613/613** 在最终构建上以补丁副本复跑通过（`pass=617 fail=0`，未写共享 `smoke.ps1`）；实现轮独立自测 **47/47**（`E:\github\iwant_tmp\p136`）；v1/v2 旧包升级未实测（§4.2 #6）。
-- **待回填**：`<!-- LEAD: 官方 build/build_gen/smoke 617、roundtrip/oracle/action_diff、Linux 分支、commit/tag -->`。
+- **行为实测**：§3 全部示例 + §4.2 七项场景在 E: 临时仓库跑通（日志 `E:\github\iwant_tmp\p136doc\verify\verify.log`），含 no-op push、坏 idx、半 pair、修复重试；**更新后的 smoke 617/617** 在最终构建上以补丁副本复跑通过（`pass=617 fail=0`，未写共享 `smoke.ps1`）；实现轮独立自测 **47/47**（`E:\github\iwant_tmp\p136`）；v1/v2 旧包升级未实测（§4.2 #6）。
+- **待回填**：`<!-- LEAD: 官方 build/build_gen/smoke 617 复跑、roundtrip/oracle/action_diff、Linux 分支、commit/tag -->`。
 
 ### 4.5 待 Lead 回填清单
 
 1. 共享位置官方 `build.ps1` / `build_gen.ps1` 复跑（40 源 0 error / 0 warning）；
-2. 共享位置官方 `smoke.ps1` 落盘 3 条断言并跑 **617/617**（实现轮不写 smoke.ps1）；
+2. 共享位置官方 `smoke.ps1`：4 条断言行已由 Lead 落盘（15:20:59，613 → 617），复跑 **617/617** 确认（实现轮不写 smoke.ps1）；
 3. `roundtrip.ps1`（steps=7）、`vcs_oracle.ps1`、`action_diff`（20/20/20）；
-4. 用集成后的共享 `code_cli.exe` 复跑 §3 示例（应逐字节一致；本文已用 15:07:26 独立构建实测）与 `vcs help` 81 行；
+4. 用集成后的共享 `code_cli.exe` 复跑 §3 示例（应逐字节一致；本文已用最终代码独立构建实测）与 `vcs help` 81 行；
 5. `doc_links_check.py` 与 capability 集成后复查；
-6. README / DEVELOPER-GUIDE / AGENTS §5 / 131 §4（P2 → done）/ 104 §7 / 文档索引 01–133 的下一轮建议统一回填；
+6. README（文档索引 133 已回填）与 AGENTS §5（已更新 P0–P136 / smoke 617）已由 Lead 更新；131 §4（P2 → done）、104 §7、DEVELOPER-GUIDE、39-p37 归档的计数/下一轮建议待统一回填；
 7. commit 信息（一行英文 ≤72 字符）与 tag（`code-package-p136`，是否推送由 Lead/用户决定）。
 
 ---
@@ -409,9 +410,9 @@ Pop-Location
 | 修改（本文写域） | [capability.json](../../ai/code-package/validation/capability.json)：`vcs-object-store` note 追加 `; P136 remote packed write`（条目 **35 不变**） |
 | 新增（文档，写域） | `doc/code-database/133-p136-remote-packed-write.md`（本文） |
 | capability_check | **`capability=ok total=35 supported=35 partial=0 planned=0`**（本文档轮实测，2026-12-01） |
-| doc_links_check | **`doc_links=ok files=138 links=3073`**（本文写出后实测，无 broken；Lead 集成后复跑） |
+| doc_links_check | **`doc_links=ok files=138 links=3077`**（本文写出后实测，无 broken；Lead 集成后复跑） |
 | build / build_gen | 实现轮自测 **0 warning**；文档轮独立构建 **40 源 exit 0 / 0 warning**（均未覆盖共享 exe）；官方共享位置 `<!-- LEAD: 回填 -->` |
-| smoke | 既有 **617/617**（实现轮 + 文档轮最终构建均实测）；**617**（613 + 3，§4.3）由 Lead 落盘断言后回填 |
+| smoke | **617/617**（613 + 4，§4.3；Lead 已落盘断言，文档轮对最终构建补丁副本复跑实测；官方共享位置 `<!-- LEAD: 复跑 -->`） |
 | 自测 | 实现轮 **47/47**；文档轮独立构建 + E: 临时仓库对拍 **7 项**（§4.2：折叠/重复 push/坏 idx/半 pair/重试收敛/无 pack 不创建/`--tags` 冲突/verify+clone）；v1/v2 旧包升级待实测 |
 | roundtrip / oracle / action_diff | `<!-- LEAD: 回填 -->` |
 | Linux 分支 | 只编译不运行（zig `x86_64-linux-musl`）；`<!-- LEAD: 回填 warning 数 -->` |
