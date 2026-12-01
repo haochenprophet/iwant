@@ -186,6 +186,12 @@ Assert-Match 'php-foreach' '(?m)^6\s*$' $r.Out
 Assert-Match 'php-foreach-result' 'result=pass' $r.Out
 Assert-Exit 'php-foreach-exit' 0 $r.Code
 
+$r = Run-Cli @('run', (Join-Path $samples 'php\alt.php'), '--lang', 'php')
+Assert-Match 'php-alt-if' '(?m)^big\s*$' $r.Out
+Assert-Match 'php-alt-loop' '(?m)^0\s*$' $r.Out
+Assert-Match 'php-alt-result' 'result=pass' $r.Out
+Assert-Exit 'php-alt-exit' 0 $r.Code
+
 # 7d: SQL profile (CREATE/INSERT/SELECT/WHERE/ORDER BY)
 $r = Run-Cli @('run', (Join-Path $samples 'sql\demo.sql'), '--lang', 'sql')
 Assert-Match 'sql-created' 'sql_created=t' $r.Out
@@ -233,7 +239,7 @@ Assert-Match 'eval-py-result' 'result=pass' $r.Out
 $r = Run-Cli @('status')
 Assert-Match 'status-keywords' 'keywords=261' $r.Out
 Assert-Match 'status-partial' 'status=partial' $r.Out
-Assert-Match 'status-gap' 'gap=10' $r.Out
+Assert-Match 'status-gap' 'gap=3' $r.Out
 Assert-Match 'status-languages' 'languages=c,cpp,java,php,py,sql' $r.Out
 Assert-Exit 'status-exit' 0 $r.Code
 
