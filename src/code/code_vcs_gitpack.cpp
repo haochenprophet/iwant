@@ -2077,6 +2077,23 @@ namespace n_code_vcs {
 		return code_vcs_is_sep(path[root.size()]);
 	}
 
+	//Ccode_vcs_refs::list_refs keys are the full ref names ("refs/heads/<name>"); the export
+	//keeps the short branch/tag name in the map so it can write .git/refs/<kind>/<name>
+	static void code_vcs_gitpack_export_shorten_refs(std::map<std::string, std::string> &refs,
+		const std::string &prefix)
+	{
+		std::map<std::string, std::string> shortened;
+		std::map<std::string, std::string>::const_iterator it;
+
+		for (it = refs.begin(); it != refs.end(); ++it)
+		{
+			if (it->first.size() <= prefix.size()) continue;
+			if (it->first.compare(0, prefix.size(), prefix) != 0) continue;
+			shortened[it->first.substr(prefix.size())] = it->second;
+		}
+		refs.swap(shortened);
+	}
+
 	//".code object type name" -> git object type value (1=commit, 2=tree, 3=blob, 4=tag)
 	static int code_vcs_gitpack_native_type_value(const std::string &name, int &type)
 	{
@@ -3208,6 +3225,8 @@ namespace n_code_vcs {
 		{
 			return code_vcs_gitpack_export_fail("can not read .code refs/tags");
 		}
+		code_vcs_gitpack_export_shorten_refs(heads, "refs/heads/");
+		code_vcs_gitpack_export_shorten_refs(tags, "refs/tags/");
 		if (heads.empty() && tags.empty())
 		{
 			return code_vcs_gitpack_export_fail("no refs to export");

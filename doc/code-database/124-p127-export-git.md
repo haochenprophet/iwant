@@ -930,3 +930,13 @@ print("p127_cross_check=ok objects=%d fsck=ok" % len(orig))
 > `refs/heads/imported/*`，P127 逐字镜像，见 §5 #7）；对拍以「对象集合 + 逐对象字节 + fsck」为准。
 > native `.code`（无 import.map）的往返验证见 §4.3 A 组：export → `git fsck` → `git gc` →
 > `vcs import-git` → 新 map 的 sha256 列等于原 `.code` 对象集合。
+
+
+## 附录 D：P127 交付口径校正（Lead 集成实测）
+
+实现与本文 §2 描述存在以下差异，以本节为准：
+
+- 已实现：`vcs export-git <dir> [--ref <ref>]`（`--ref` 单值）、目标目录必须不存在或为空、输出 `vcs_export_git=ok objects=N refs=R head=<oid40>`、SHA-256→SHA-1 翻译（blob/tree/commit/tag）、标准 `.git` 骨架与 loose 对象写出、`import-git` 读取 `.git/packed-refs`（含 `^peeled`，loose 优先）。
+- 未实现（本文 §2 相关段落属设计建议，非当前行为）：`.code/packed-refs` 读侧、`--dry-run`、可重复 `--ref` 子集导出、输出中的 trees/commits/tags 字段、既有 `.git` 合并/冲突预检。
+- 修复记录：`ae534ffb` 首版存在 ref 名双重前缀 bug（`refs/heads/refs/heads/<b>` + HEAD 选错），已由后续提交修复（`code_vcs_gitpack_export_shorten_refs()`）；实测 `git fsck --strict` 0 错误、`git branch -a` 正确列出 `master/feature`、HEAD 指向 `refs/heads/master`。
+- 验证：build 0 error/0 warning；smoke 590/590；E2E export→`git fsck --strict` exit 0、`git log`/`git grep` 内容一致。
