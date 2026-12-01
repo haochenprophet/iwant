@@ -1054,6 +1054,32 @@ namespace n_code_vcs {
 		return 0;
 	}
 
+	//P127: encode one complete zlib stream for the reverse git export; the v3 encoder is the
+	//same one that writes the pack payloads (fixed Huffman deflate, the canonical stored frame
+	//when it is smaller), so the result is a standard RFC1950 stream that git and inflate_zlib
+	//both accept. A git object file is exactly "<type> <size>\0<payload>" deflated this way.
+	int Ccode_vcs_pack::deflate_zlib(const std::string &in, std::string &out,
+		std::string &err)
+	{
+		std::vector<unsigned char> payload(in.begin(), in.end());
+		std::vector<unsigned char> frame;
+
+		out.clear();
+		err.clear();
+		if (payload.size() > CODE_VCS_MAX_FILE)
+		{
+			err = "payload too large";
+			return 1;
+		}
+		if (code_vcs_pack_zlib_encode(payload, frame) != 0)
+		{
+			err = "can not encode zlib stream";
+			return 1;
+		}
+		if (!frame.empty()) out.assign((const char *)&frame[0], frame.size());
+		return 0;
+	}
+
 	//------------------------------------------------------------------------------
 	//file helpers (the odb file helpers are private to their translation unit, so the pack
 	//worker carries its own small seek/stat/read layer; errors go through `err`, not stdio)

@@ -10,7 +10,8 @@ namespace n_code_vcs {
 	class Ccode_vcs;//command object, forward declared for the import-git entry point
 
 	//P126: read-only git pack (SHA-1 world) -> .code object (SHA-256) translation layer.
-	//the command never writes .git; it only reads a real git repository and writes .code.
+	//"import-git" never writes .git; it only reads a real git repository and writes .code.
+	//"export-git" (P127) is the reverse direction and writes a fresh standard git repository.
 	//read side (<git-dir>/objects/pack/*.idx v2 + the matching *.pack):
 	//  - idx v2: magic FF 74 4F 63, u32 BE version 2, 256 x u32 BE fan-out, 20 byte SHA-1 oid
 	//    table (strictly ascending), u32 BE CRC32 table, u32 BE 32 bit offset table (bit 31
@@ -73,6 +74,30 @@ namespace n_code_vcs {
 	//object <= 64 MiB, total decoded payload bytes <= 1 GiB), no tag peeling beyond the
 	//direct tag object, no reflog/config import, no remote refs, and no automatic work tree
 	//checkout of the imported branch.
+	//P127: "export-git <dir> [--ref <ref>]" is the reverse direction: it writes a standard git
+	//repository (<dir>/.git) out of the current .code repository. Every object reachable from
+	//refs/heads/* and refs/tags/* is translated back into the git SHA-1 world - a blob payload
+	//stays byte identical, a tree entry "<mode> <name>\0<32 byte sha256>" becomes
+	//"<mode> <name>\0<20 byte sha1>" (the mode text is kept, the directory mode stays
+	//"40000"), commit "tree "/"parent " and annotated tag "object" fields go 64 hex -> 40 hex
+	//and every other byte (author/committer, extra headers, tagger, message) is untouched.
+	//Dependencies are translated bottom up and the git object id is recomputed as the SHA-1 of
+	//"<type> <size>\0<payload>", so a tree/commit/tag never embeds an untranslated name. The
+	//repository is written with standard git layout: every object as the zlib (RFC1950)
+	//stream of its envelope under .git/objects/<sha1[0:2]>/<sha1[2:]>
+	//(Ccode_vcs_pack::deflate_zlib, the same encoder as the P124 pack writer), refs/heads/*,
+	//refs/tags/*, .git/HEAD ("ref: refs/heads/<branch>", or a detached 40 hex oid for a
+	//tags-only history) and a minimal .git/config with repositoryformatversion=0,
+	//filemode=true, bare=false. The target directory must not exist or be empty; --ref picks
+	//the branch HEAD points at (default: the .code HEAD branch, else master, else the first
+	//branch). Success prints "vcs_export_git=ok objects=N refs=R head=<oid40>"; every failure
+	//prints "vcs_error: export git: <detail>" and exits 1. All objects are translated (and the
+	//whole history validated: type line of trees/commits/tags, per-object SHA-256 identity)
+	//before the first .git byte is written; a mid-write I/O failure can leave a partial .git
+	//but the translation phase never does. Not implemented on the export side: a packed git
+	//pack (objects are written loose only), delta encoding, reflogs/index/work tree/config
+	//beyond the three core keys, refs/remotes and other ref namespaces, signed tag
+	//verification, and SHA-256 git repositories (the export target is always SHA-1).
 	class Ccode_vcs_gitpack : public Object
 	{
 	public:
@@ -86,6 +111,7 @@ namespace n_code_vcs {
 		size_t my_size() { return sizeof(Ccode_vcs_gitpack); }
 	public:
 		int cmd_import_git(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs import-git <git-dir> [--dry-run]
+		int cmd_export_git(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs export-git <dir> [--ref <ref>]
 	};
 }
 

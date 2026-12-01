@@ -192,6 +192,22 @@ namespace n_code_vcs {
 	//multi-pack-index/bitmap/alternates, reflog/config import, and the SHA-1 checksum
 	//collision guard of a real git object store. The git read side also keeps the old
 	//limitations below.
+	//P127: "export-git <dir> [--ref <ref>]" is the reverse of import-git (Ccode_vcs_gitpack
+	//reverse export): it translates every object reachable from refs/heads/* and refs/tags/*
+	//back into the git SHA-1 world and writes a standard git repository to <dir>/.git -
+	//blob payloads byte identical, tree entry object names 32 -> 20 bytes (mode text kept,
+	//directory mode stays "40000"), commit tree/parent and annotated tag object fields 64 ->
+	//40 hex, object ids recomputed SHA-1 bottom up, every object deflated as a standard
+	//zlib stream (Ccode_vcs_pack::deflate_zlib) into .git/objects/<2>/<38>, plus
+	//.git/refs/heads/*, .git/refs/tags/*, .git/HEAD and a minimal .git/config. The target
+	//directory must not exist or be empty; --ref selects the branch .git/HEAD points at
+	//(default: the .code HEAD branch, else master, else the first branch). The line
+	//"vcs_export_git=ok objects=N refs=R head=<oid40>" reports the written object/ref counts
+	//and the exported HEAD commit; failures print "vcs_error: export git: <detail>" (exit 1)
+	//and leave the target untouched because all translation/validation runs before the first
+	//write (a mid-write I/O failure may leave a partial .git). The export writes loose
+	//objects only (no git pack/delta), no reflog/index/work tree/remote refs, and SHA-256 git
+	//repositories are not a target (git SHA-1 only).
 	//Not implemented: index v2/stat cache, executable-bit modes
 	//(always 100644), .git interoperability, index-side deletions written by a CLI command (rm),
 	//branch delete/rename, tag delete, packed-refs, fsck, rename detection, CRLF conflict
@@ -258,6 +274,7 @@ namespace n_code_vcs {
 		int cmd_verify(std::vector<std::string> &args);
 		int cmd_repack(std::vector<std::string> &args);
 		int cmd_import_git(std::vector<std::string> &args);
+		int cmd_export_git(std::vector<std::string> &args);
 		int cmd_help();
 	public://repository helpers
 		bool find_repo();//search cwd and its parents for a .code directory

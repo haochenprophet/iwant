@@ -152,6 +152,7 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "verify") ret = this->cmd_verify(args);
 		else if (cmd == "repack") ret = this->cmd_repack(args);
 		else if (cmd == "import-git") ret = this->cmd_import_git(args);
+		else if (cmd == "export-git") ret = this->cmd_export_git(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
 		else
 		{
@@ -231,6 +232,7 @@ int Ccode_vcs::cmd_help()
 	printf("  repack [--dry-run]      rebuild .code/objects.pack with only the reachable objects (v3) and remove\n");
 	printf("                          the unreachable pack records and the packed loose copies; --dry-run only reports\n");
 	printf("  import-git <git-dir> [--dry-run]  read-only translate a git pack (sha1) into .code sha256 objects\n");
+	printf("  export-git <dir> [--ref <ref>]  write a standard git repository (sha1) from the .code objects\n");
 	printf("  help                    print this help\n");
 	return 0;
 }
@@ -1334,6 +1336,14 @@ int Ccode_vcs::cmd_repack(std::vector<std::string> &args)
 int Ccode_vcs::cmd_import_git(std::vector<std::string> &args)
 {
 	return this->gitpack.cmd_import_git(args, *this);
+}
+
+//P127: "export-git <dir> [--ref <ref>]" is the reverse git translation layer implemented by
+//Ccode_vcs_gitpack (writes a fresh standard git repository; the .code side is only read);
+//the command object only delegates
+int Ccode_vcs::cmd_export_git(std::vector<std::string> &args)
+{
+	return this->gitpack.cmd_export_git(args, *this);
 }
 
 #ifndef CODE_VCS_TEST

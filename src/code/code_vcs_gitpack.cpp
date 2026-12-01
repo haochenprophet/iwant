@@ -194,6 +194,40 @@ namespace n_code_vcs {
 		std::string sha1;
 	};
 
+	//P127: one parsed .code tree entry ("<mode> <name>\0<32 byte sha256 oid>")
+	struct code_vcs_gitpack_native_tree_item
+	{
+		std::string mode;//mode text as stored by .code ("100644", "40000", ...)
+		std::string name;
+		std::string sha256;//64 lowercase hex
+	};
+
+	//P127: one 64 hex object name ("tree " / "parent " / tag "object" line) of a .code payload
+	struct code_vcs_gitpack_native_oid_span
+	{
+		size_t offset;//offset of the 64 hex object name inside the payload
+		std::string sha256;//64 lowercase hex
+	};
+
+	//P127: one object of the reverse export (sha256 source -> sha1 git object)
+	struct code_vcs_gitpack_export_entry
+	{
+		int state;//0 untranslated / 1 translating / 2 translated
+		int type;//git object type 1..4
+		std::string sha1;//40 lowercase hex once translated
+		std::vector<unsigned char> payload;//translated payload, written in the second phase
+	};
+
+	//P127: everything the export needs while translating the .code history back to git
+	struct code_vcs_gitpack_export_context
+	{
+		Ccode_vcs_odb *odb;//source .code object store (loose first, pack fallback)
+		Ccode_vcs_pack *deflater;//shared RFC1950 encoder (Ccode_vcs_pack::deflate_zlib)
+		std::map<std::string, code_vcs_gitpack_export_entry> objects;//sha256 -> entry
+		unsigned long long total_payload_bytes;//translated payload bytes (1 GiB guard)
+		unsigned long long written;//git object files actually created
+	};
+
 	//------------------------------------------------------------------------------
 	//SHA-256 / SHA-1 / CRC32 (self-contained: the .code object identity is SHA-256 while a
 	//git pack index and pack trailer are SHA-1, so the translation layer owns both hashes)
@@ -2013,6 +2047,590 @@ namespace n_code_vcs {
 	}
 
 	//------------------------------------------------------------------------------
+	//P127 reverse export: .code SHA-256 object -> git SHA-1 object
+	//
+	//the mirror of the import: every object reachable from the .code refs/heads/* and
+	//refs/tags/* is rebuilt as a git object. A blob payload stays byte identical, a .code
+	//tree payload "<mode> <name>\0<32 byte oid>" is rewritten to "<mode> <name>\0<20 byte
+	//oid>" (mode text kept verbatim, the directory mode stays "40000"), a commit "tree "/
+	//"parent " 64 hex object name becomes 40 hex and an annotated tag "object" 64 hex object
+	//name becomes 40 hex; every other byte (author/committer, extra headers, gpg signature,
+	//tagger and message) is kept. Dependencies are translated bottom up, so a tree/commit/tag
+	//never embeds an object name that is not translated yet, and the git object id is the
+	//SHA-1 of "<type> <size>\0<payload>". The second phase writes the standard git repository
+	//(<dir>/.git): every object as the zlib stream of its envelope under
+	//objects/<sha1[0:2]>/<sha1[2:]>, refs/heads/*, refs/tags/*, HEAD and a minimal config.
+	//------------------------------------------------------------------------------
+
+	static int code_vcs_gitpack_export_fail(const std::string &detail)
+	{
+		code_vcs_error("export git: " + detail);
+		return 1;
+	}
+
+	//true when `path` is `root` itself or lies below it (separator aware, host separators)
+	static bool code_vcs_gitpack_export_path_under(const std::string &path,
+		const std::string &root)
+	{
+		if (path.size() <= root.size()) return path == root;
+		if (path.compare(0, root.size(), root) != 0) return false;
+		return code_vcs_is_sep(path[root.size()]);
+	}
+
+	//".code object type name" -> git object type value (1=commit, 2=tree, 3=blob, 4=tag)
+	static int code_vcs_gitpack_native_type_value(const std::string &name, int &type)
+	{
+		if (name == "commit")
+		{
+			type = (int)CODE_VCS_GITPACK_TYPE_COMMIT;
+			return 0;
+		}
+		if (name == "tree")
+		{
+			type = (int)CODE_VCS_GITPACK_TYPE_TREE;
+			return 0;
+		}
+		if (name == "blob")
+		{
+			type = (int)CODE_VCS_GITPACK_TYPE_BLOB;
+			return 0;
+		}
+		if (name == "tag")
+		{
+			type = (int)CODE_VCS_GITPACK_TYPE_TAG;
+			return 0;
+		}
+		type = 0;
+		return 1;
+	}
+
+	//expected git object type of a tree entry mode; -1 for a mode a standard git tree may not
+	//carry (git fsck --strict rejects it, so the export fails before writing anything)
+	static int code_vcs_gitpack_export_mode_type(const std::string &mode)
+	{
+		if (mode == "40000" || mode == "040000") return (int)CODE_VCS_GITPACK_TYPE_TREE;
+		if (mode == "160000") return (int)CODE_VCS_GITPACK_TYPE_COMMIT;
+		if (mode == "100644" || mode == "100755" || mode == "120000")
+		{
+			return (int)CODE_VCS_GITPACK_TYPE_BLOB;
+		}
+		return -1;
+	}
+
+	//parse a .code tree payload "<mode> <name>\0<32 byte sha256 oid>"...; the mode text and
+	//name are kept verbatim, only the object name is replaced by the mapped 20 byte one
+	static int code_vcs_gitpack_parse_native_tree(const std::vector<unsigned char> &payload,
+		std::vector<code_vcs_gitpack_native_tree_item> &items, std::string &err)
+	{
+		size_t pos = 0;
+
+		items.clear();
+		err.clear();
+		while (pos < payload.size())
+		{
+			size_t space = pos;
+			size_t nul;
+			size_t mode_len;
+			size_t i;
+			code_vcs_gitpack_native_tree_item item;
+
+			while (space < payload.size() && payload[space] != ' ') ++space;
+			if (space >= payload.size())
+			{
+				return code_vcs_gitpack_fail(err,
+					"tree entry mode is not terminated by a space");
+			}
+			mode_len = space - pos;
+			if (mode_len == 0 || mode_len > 6)
+			{
+				return code_vcs_gitpack_fail(err, "invalid tree entry mode length");
+			}
+			for (i = pos; i < space; ++i)
+			{
+				if (payload[i] < '0' || payload[i] > '7')
+				{
+					return code_vcs_gitpack_fail(err, "invalid tree entry mode text");
+				}
+			}
+			nul = space + 1;
+			while (nul < payload.size() && payload[nul] != 0) ++nul;
+			if (nul >= payload.size())
+			{
+				return code_vcs_gitpack_fail(err, "tree entry name is not NUL-terminated");
+			}
+			if (nul == space + 1)
+			{
+				return code_vcs_gitpack_fail(err, "tree entry has an empty name");
+			}
+			if (payload.size() - nul - 1 < (size_t)CODE_VCS_GITPACK_SHA256_SIZE)
+			{
+				return code_vcs_gitpack_fail(err, "truncated tree entry object name");
+			}
+			item.mode.assign((const char *)&payload[pos], mode_len);
+			item.name.assign((const char *)&payload[space + 1], nul - space - 1);
+			if (item.name.find('/') != std::string::npos)
+			{
+				return code_vcs_gitpack_fail(err, "tree entry name contains '/'");
+			}
+			item.sha256 = code_vcs_gitpack_hex_text(&payload[nul + 1],
+				CODE_VCS_GITPACK_SHA256_SIZE);
+			items.push_back(item);
+			pos = nul + 1 + CODE_VCS_GITPACK_SHA256_SIZE;
+		}
+		return 0;
+	}
+
+	//parse the .code commit header: one "tree <64 hex>" line, zero or more "parent <64 hex>"
+	//lines; every other header byte (author/committer/encoding/gpgsig/mergetag continuation)
+	//and the whole message are untouched, only the recorded 64 hex spans are rewritten
+	static int code_vcs_gitpack_parse_native_commit(const std::vector<unsigned char> &payload,
+		std::string &tree, std::vector<std::string> &parents,
+		std::vector<code_vcs_gitpack_native_oid_span> &spans, std::string &err)
+	{
+		size_t pos = 0;
+
+		tree.clear();
+		parents.clear();
+		spans.clear();
+		err.clear();
+		while (pos < payload.size())
+		{
+			size_t end = pos;
+			size_t line_len;
+			code_vcs_gitpack_native_oid_span span;
+
+			while (end < payload.size() && payload[end] != '\n') ++end;
+			line_len = end - pos;
+			if (line_len == 0) break;//blank line: the message follows and is kept verbatim
+			if (payload[pos] == ' ')
+			{
+				//continuation line of a multi line header (gpgsig): no object name here
+				if (end >= payload.size()) break;
+				pos = end + 1;
+				continue;
+			}
+			if (line_len == 5 + CODE_VCS_GITPACK_SHA256_HEX &&
+				memcmp(&payload[pos], "tree ", 5) == 0)
+			{
+				if (!tree.empty())
+				{
+					return code_vcs_gitpack_fail(err,
+						"commit has more than one tree line");
+				}
+				if (!code_vcs_gitpack_hex_ok_raw(&payload[pos + 5],
+					CODE_VCS_GITPACK_SHA256_HEX))
+				{
+					return code_vcs_gitpack_fail(err, "invalid commit tree object name");
+				}
+				tree = code_vcs_lower(std::string((const char *)&payload[pos + 5],
+					CODE_VCS_GITPACK_SHA256_HEX));
+				span.offset = pos + 5;
+				span.sha256 = tree;
+				spans.push_back(span);
+			}
+			else if (line_len == 7 + CODE_VCS_GITPACK_SHA256_HEX &&
+				memcmp(&payload[pos], "parent ", 7) == 0)
+			{
+				if (!code_vcs_gitpack_hex_ok_raw(&payload[pos + 7],
+					CODE_VCS_GITPACK_SHA256_HEX))
+				{
+					return code_vcs_gitpack_fail(err,
+						"invalid commit parent object name");
+				}
+				span.offset = pos + 7;
+				span.sha256 = code_vcs_lower(std::string((const char *)&payload[pos + 7],
+					CODE_VCS_GITPACK_SHA256_HEX));
+				parents.push_back(span.sha256);
+				spans.push_back(span);
+			}
+			if (end >= payload.size()) break;
+			pos = end + 1;
+		}
+		if (tree.empty()) return code_vcs_gitpack_fail(err, "commit has no tree line");
+		return 0;
+	}
+
+	//parse an annotated tag header: "object <64 hex>" first, "type <name>" somewhere in the
+	//header; every other tag byte and the signed message are kept verbatim
+	static int code_vcs_gitpack_parse_native_tag(const std::vector<unsigned char> &payload,
+		std::string &target, std::string &type,
+		std::vector<code_vcs_gitpack_native_oid_span> &spans, std::string &err)
+	{
+		size_t pos = 0;
+		bool first = true;
+
+		target.clear();
+		type.clear();
+		spans.clear();
+		err.clear();
+		while (pos < payload.size())
+		{
+			size_t end = pos;
+			size_t line_len;
+
+			while (end < payload.size() && payload[end] != '\n') ++end;
+			line_len = end - pos;
+			if (line_len == 0) break;//blank line: the tag message follows verbatim
+			if (first)
+			{
+				code_vcs_gitpack_native_oid_span span;
+
+				if (line_len != 7 + CODE_VCS_GITPACK_SHA256_HEX ||
+					memcmp(&payload[pos], "object ", 7) != 0)
+				{
+					return code_vcs_gitpack_fail(err,
+						"tag payload does not start with an object line");
+				}
+				if (!code_vcs_gitpack_hex_ok_raw(&payload[pos + 7],
+					CODE_VCS_GITPACK_SHA256_HEX))
+				{
+					return code_vcs_gitpack_fail(err, "invalid tag object name");
+				}
+				target = code_vcs_lower(std::string((const char *)&payload[pos + 7],
+					CODE_VCS_GITPACK_SHA256_HEX));
+				span.offset = pos + 7;
+				span.sha256 = target;
+				spans.push_back(span);
+				first = false;
+			}
+			else if (line_len > 5 && memcmp(&payload[pos], "type ", 5) == 0)
+			{
+				type.assign((const char *)&payload[pos + 5], line_len - 5);
+			}
+			if (end >= payload.size()) break;
+			pos = end + 1;
+		}
+		if (target.empty()) return code_vcs_gitpack_fail(err, "tag has no object line");
+		if (type.empty()) return code_vcs_gitpack_fail(err, "tag has no type line");
+		return 0;
+	}
+
+	//replace every recorded 64 hex SHA-256 object name by the mapped 40 hex git object name
+	//(the tree payload is rewritten separately because its object name is binary)
+	static int code_vcs_gitpack_rewrite_native_oids(
+		const std::vector<unsigned char> &payload,
+		const std::vector<code_vcs_gitpack_native_oid_span> &spans,
+		const std::vector<std::string> &mapped, std::vector<unsigned char> &out,
+		std::string &err)
+	{
+		size_t pos = 0;
+		size_t i;
+
+		err.clear();
+		out.clear();
+		if (spans.size() != mapped.size())
+		{
+			return code_vcs_gitpack_fail(err, "object name rewrite count mismatch");
+		}
+		out.reserve(payload.size());
+		for (i = 0; i < spans.size(); ++i)
+		{
+			if (spans[i].offset < pos ||
+				spans[i].offset + CODE_VCS_GITPACK_SHA256_HEX > payload.size())
+			{
+				return code_vcs_gitpack_fail(err, "object name rewrite span out of range");
+			}
+			if (!code_vcs_gitpack_hex_ok(mapped[i], CODE_VCS_GITPACK_SHA1_HEX))
+			{
+				return code_vcs_gitpack_fail(err, "invalid mapped SHA-1 object name");
+			}
+			out.insert(out.end(), payload.begin() + pos, payload.begin() + spans[i].offset);
+			out.insert(out.end(), mapped[i].begin(), mapped[i].end());
+			pos = spans[i].offset + CODE_VCS_GITPACK_SHA256_HEX;
+		}
+		out.insert(out.end(), payload.begin() + pos, payload.end());
+		return 0;
+	}
+
+	//read one .code object and validate its content address and envelope, returning the git
+	//object type value and the payload (the pack fallback of read_object is used when the
+	//loose file was pruned)
+	static int code_vcs_gitpack_export_read(Ccode_vcs_odb &odb, const std::string &sha256,
+		int &type, std::vector<unsigned char> &payload, std::string &err)
+	{
+		std::vector<unsigned char> object;
+		std::string type_name;
+		std::string digest;
+		unsigned long long payload_size = 0;
+		size_t offset = 0;
+
+		err.clear();
+		type = 0;
+		payload.clear();
+		if (odb.read_object(sha256, object) != 0)
+		{
+			return code_vcs_gitpack_fail(err, "can not read object: " + sha256);
+		}
+		digest = code_vcs_gitpack_sha256_hex(object.empty() ? nullptr : &object[0],
+			object.size());
+		if (digest != sha256)
+		{
+			return code_vcs_gitpack_fail(err, "object id mismatch: " + sha256);
+		}
+		if (code_vcs_parse_header(object, type_name, payload_size, offset) != 0)
+		{
+			return code_vcs_gitpack_fail(err, "corrupt object: " + sha256);
+		}
+		if (payload_size > CODE_VCS_GITPACK_MAX_OBJECT)
+		{
+			return code_vcs_gitpack_fail(err, "object too large: " + sha256);
+		}
+		if (code_vcs_gitpack_native_type_value(type_name, type) != 0)
+		{
+			return code_vcs_gitpack_fail(err,
+				"unsupported object type " + type_name + ": " + sha256);
+		}
+		if (payload_size > 0)
+		{
+			payload.assign(&object[offset], &object[offset] + (size_t)payload_size);
+		}
+		return 0;
+	}
+
+	//traverse one reachable .code object and translate it (and its dependencies) into the git
+	//SHA-1 world. The payload is kept in the context until the second phase writes the .git
+	//repository, so every failure during translation leaves the target untouched.
+	static int code_vcs_gitpack_export_object(code_vcs_gitpack_export_context &ctx,
+		const std::string &sha256, std::string &err)
+	{
+		std::map<std::string, code_vcs_gitpack_export_entry>::iterator it;
+		std::vector<unsigned char> payload;
+		std::vector<unsigned char> translated;
+		std::vector<unsigned char> envelope;
+		std::vector<code_vcs_gitpack_native_tree_item> items;
+		std::vector<code_vcs_gitpack_native_oid_span> spans;
+		std::vector<std::string> parents;
+		std::vector<std::string> mapped;
+		std::string tree;
+		std::string target;
+		std::string type_name;
+		std::string sha1;
+		unsigned char digest[CODE_VCS_GITPACK_SHA1_SIZE];
+		int type = 0;
+		size_t i;
+
+		err.clear();
+		it = ctx.objects.find(sha256);
+		if (it != ctx.objects.end())
+		{
+			if (it->second.state == 2) return 0;
+			return code_vcs_gitpack_fail(err, "object dependency cycle at " + sha256);
+		}
+		if (code_vcs_gitpack_export_read(*ctx.odb, sha256, type, payload, err) != 0)
+		{
+			return 1;
+		}
+		{
+			code_vcs_gitpack_export_entry pending;
+
+			pending.state = 1;
+			pending.type = type;
+			pending.sha1.clear();
+			ctx.objects[sha256] = pending;
+		}
+		if (type == (int)CODE_VCS_GITPACK_TYPE_TREE)
+		{
+			if (code_vcs_gitpack_parse_native_tree(payload, items, err) != 0)
+			{
+				err = "corrupt tree object " + sha256 + ": " + err;
+				return 1;
+			}
+			translated.reserve(payload.size());
+			for (i = 0; i < items.size(); ++i)
+			{
+				std::vector<unsigned char> raw;
+				int expected;
+
+				if (code_vcs_gitpack_export_object(ctx, items[i].sha256, err) != 0)
+				{
+					return 1;
+				}
+				expected = code_vcs_gitpack_export_mode_type(items[i].mode);
+				if (expected < 0)
+				{
+					return code_vcs_gitpack_fail(err, "unsupported tree entry mode " +
+						items[i].mode + " in " + sha256);
+				}
+				if (ctx.objects[items[i].sha256].type != expected)
+				{
+					return code_vcs_gitpack_fail(err, "tree entry " + items[i].name +
+						" in " + sha256 + " points to a non " +
+						code_vcs_gitpack_type_name(expected) + " object");
+				}
+				if (!code_vcs_hex_to_bytes(ctx.objects[items[i].sha256].sha1, raw) ||
+					raw.size() != (size_t)CODE_VCS_GITPACK_SHA1_SIZE)
+				{
+					return code_vcs_gitpack_fail(err,
+						"invalid mapped object name for " + items[i].sha256);
+				}
+				translated.insert(translated.end(), items[i].mode.begin(),
+					items[i].mode.end());
+				translated.push_back(' ');
+				translated.insert(translated.end(), items[i].name.begin(),
+					items[i].name.end());
+				translated.push_back(0);
+				translated.insert(translated.end(), raw.begin(), raw.end());
+			}
+		}
+		else if (type == (int)CODE_VCS_GITPACK_TYPE_COMMIT)
+		{
+			if (code_vcs_gitpack_parse_native_commit(payload, tree, parents, spans,
+				err) != 0)
+			{
+				err = "corrupt commit object " + sha256 + ": " + err;
+				return 1;
+			}
+			mapped.resize(spans.size());
+			for (i = 0; i < spans.size(); ++i)
+			{
+				int expected = (i == 0) ? (int)CODE_VCS_GITPACK_TYPE_TREE :
+					(int)CODE_VCS_GITPACK_TYPE_COMMIT;
+
+				if (code_vcs_gitpack_export_object(ctx, spans[i].sha256, err) != 0)
+				{
+					return 1;
+				}
+				if (ctx.objects[spans[i].sha256].type != expected)
+				{
+					return code_vcs_gitpack_fail(err, "commit " + sha256 +
+						" references a non " + code_vcs_gitpack_type_name(expected) +
+						" object");
+				}
+				mapped[i] = ctx.objects[spans[i].sha256].sha1;
+			}
+			if (code_vcs_gitpack_rewrite_native_oids(payload, spans, mapped, translated,
+				err) != 0)
+			{
+				return 1;
+			}
+		}
+		else if (type == (int)CODE_VCS_GITPACK_TYPE_TAG)
+		{
+			if (code_vcs_gitpack_parse_native_tag(payload, target, type_name, spans,
+				err) != 0)
+			{
+				err = "corrupt tag object " + sha256 + ": " + err;
+				return 1;
+			}
+			mapped.resize(spans.size());
+			for (i = 0; i < spans.size(); ++i)
+			{
+				if (code_vcs_gitpack_export_object(ctx, spans[i].sha256, err) != 0)
+				{
+					return 1;
+				}
+				if (type_name != code_vcs_gitpack_type_name(
+					ctx.objects[spans[i].sha256].type))
+				{
+					return code_vcs_gitpack_fail(err, "tag " + sha256 +
+						" type line does not match its target object");
+				}
+				mapped[i] = ctx.objects[spans[i].sha256].sha1;
+			}
+			if (code_vcs_gitpack_rewrite_native_oids(payload, spans, mapped, translated,
+				err) != 0)
+			{
+				return 1;
+			}
+		}
+		else
+		{
+			translated = payload;//blob: the payload bytes stay identical
+		}
+		if (translated.size() > CODE_VCS_GITPACK_MAX_OBJECT)
+		{
+			return code_vcs_gitpack_fail(err, "translated object too large: " + sha256);
+		}
+		if (ctx.total_payload_bytes + (unsigned long long)translated.size() >
+			(unsigned long long)CODE_VCS_GITPACK_MAX_TOTAL)
+		{
+			return code_vcs_gitpack_fail(err,
+				"translated payloads too large (max 1 GiB)");
+		}
+		ctx.total_payload_bytes += (unsigned long long)translated.size();
+		if (code_vcs_gitpack_build_envelope(type, translated, envelope) != 0)
+		{
+			return code_vcs_gitpack_fail(err,
+				"can not build the object envelope for " + sha256);
+		}
+		code_vcs_gitpack_sha1(envelope.empty() ? nullptr : &envelope[0], envelope.size(),
+			digest);
+		sha1 = code_vcs_gitpack_hex_text(digest, CODE_VCS_GITPACK_SHA1_SIZE);
+		it = ctx.objects.find(sha256);
+		it->second.sha1 = sha1;
+		it->second.payload.swap(translated);
+		it->second.state = 2;
+		return 0;
+	}
+
+	//write one small git text file (config/HEAD/ref) after creating its parent directories
+	static int code_vcs_gitpack_export_write_text(const std::string &path,
+		const std::string &text, std::string &err)
+	{
+		std::string parent = code_vcs_parent(path);
+
+		err.clear();
+		if (!parent.empty() && code_vcs_make_dirs(parent) != 0)
+		{
+			return code_vcs_gitpack_fail(err, "can not create directory: " + parent);
+		}
+		if (code_vcs_write_file(path, text.data(), text.size()) != 0)
+		{
+			return code_vcs_gitpack_fail(err, "can not write: " + path);
+		}
+		return 0;
+	}
+
+	//write one translated object as .git/objects/<sha1[0:2]>/<sha1[2:]: the file is the zlib
+	//(RFC1950) stream of the git envelope, exactly what a standard git object file holds
+	static int code_vcs_gitpack_export_write_object(code_vcs_gitpack_export_context &ctx,
+		const std::string &git_dir, const std::string &sha256, std::string &err)
+	{
+		std::map<std::string, code_vcs_gitpack_export_entry>::const_iterator it;
+		std::vector<unsigned char> envelope;
+		std::string raw;
+		std::string frame;
+		std::string path;
+		std::string dir;
+
+		err.clear();
+		it = ctx.objects.find(sha256);
+		if (it == ctx.objects.end() || it->second.state != 2)
+		{
+			return code_vcs_gitpack_fail(err, "untranslated object: " + sha256);
+		}
+		if (code_vcs_gitpack_build_envelope(it->second.type, it->second.payload,
+			envelope) != 0)
+		{
+			return code_vcs_gitpack_fail(err,
+				"can not build the git object envelope for " + sha256);
+		}
+		if (!envelope.empty()) raw.assign((const char *)&envelope[0], envelope.size());
+		if (ctx.deflater->deflate_zlib(raw, frame, err) != 0)
+		{
+			return code_vcs_gitpack_fail(err, "can not compress git object " +
+				it->second.sha1 + ": " + err);
+		}
+		dir = code_vcs_native_path(git_dir,
+			std::string("objects/") + it->second.sha1.substr(0, 2));
+		path = code_vcs_join(dir, it->second.sha1.substr(2));
+		if (code_vcs_file_exists(path)) return 0;//already written (same object name)
+		if (code_vcs_make_dirs(dir) != 0)
+		{
+			return code_vcs_gitpack_fail(err,
+				"can not create git object directory: " + dir);
+		}
+		if (code_vcs_write_file(path, frame.empty() ? nullptr : frame.data(),
+			frame.size()) != 0)
+		{
+			return code_vcs_gitpack_fail(err, "can not write git object: " +
+				it->second.sha1);
+		}
+		++ctx.written;
+		return 0;
+	}
+
+	//------------------------------------------------------------------------------
 	//Ccode_vcs_gitpack: command methods
 	//------------------------------------------------------------------------------
 
@@ -2464,6 +3082,284 @@ namespace n_code_vcs {
 		printf("vcs_import_git=ok objects=%llu trees=%llu commits=%llu tags=%llu "
 			"refs=%llu map=%s\n", (unsigned long long)ctx.objects.size(), trees, commits,
 			tags, ref_count, map_path.c_str());
+		return 0;
+	}
+
+	//P127: "export-git <dir> [--ref <ref>]" writes a standard git repository out of the
+	//current .code repository. Every object reachable from refs/heads/* and refs/tags/* is
+	//translated back into the git SHA-1 world (see the reverse export section above), then
+	//deflated as a standard zlib stream and written as .git/objects/<2>/<38>; refs/heads/*,
+	//refs/tags/*, .git/HEAD and a minimal .git/config are written too. The target directory
+	//must not exist or be empty. --ref selects the branch .git/HEAD points at (default: the
+	//.code HEAD branch, else master, else the first branch; a tags-only history detaches HEAD
+	//at the first tag commit). Output: "vcs_export_git=ok objects=N refs=R head=<oid40>";
+	//every failure is "vcs_error: export git: <detail>" and exit 1.
+	int Ccode_vcs_gitpack::cmd_export_git(std::vector<std::string> &args,
+		Ccode_vcs &vcs)
+	{
+		std::string target_arg;
+		std::string ref_arg;
+		std::string target;
+		std::string git_dir;
+		std::string cwd;
+		std::string err;
+		std::string head_ref;
+		std::string head_sha;
+		std::string default_branch;
+		std::string head_sha1;
+		std::map<std::string, std::string> heads;
+		std::map<std::string, std::string> tags;
+		std::map<std::string, std::string>::const_iterator lit;
+		std::map<std::string, code_vcs_gitpack_export_entry>::const_iterator it;
+		code_vcs_gitpack_export_context ctx;
+		Ccode_vcs_pack deflater;
+		std::vector<std::string> names;
+		std::vector<int> is_dir;
+		size_t i;
+
+		err.clear();
+		for (i = 1; i < args.size(); ++i)
+		{
+			const std::string &a = args[i];
+
+			if (a == "--ref")
+			{
+				if (!ref_arg.empty() || i + 1 >= args.size() || args[i + 1].empty())
+				{
+					return code_vcs_gitpack_export_fail(
+						"usage: export-git <dir> [--ref <ref>]");
+				}
+				ref_arg = args[++i];
+			}
+			else if (a.size() > 6 && a.compare(0, 6, "--ref=") == 0)
+			{
+				if (!ref_arg.empty())
+				{
+					return code_vcs_gitpack_export_fail(
+						"usage: export-git <dir> [--ref <ref>]");
+				}
+				ref_arg = a.substr(6);
+			}
+			else if (!a.empty() && a[0] == '-')
+			{
+				return code_vcs_gitpack_export_fail("unknown option: " + a);
+			}
+			else if (target_arg.empty())
+			{
+				target_arg = a;
+			}
+			else
+			{
+				return code_vcs_gitpack_export_fail(
+					"usage: export-git <dir> [--ref <ref>]");
+			}
+		}
+		if (target_arg.empty())
+		{
+			return code_vcs_gitpack_export_fail(
+				"usage: export-git <dir> [--ref <ref>]");
+		}
+		cwd = vcs.cwd.empty() ? this->cwd : vcs.cwd;
+		if (cwd.empty())
+		{
+			return code_vcs_gitpack_export_fail(
+				"can not get current working directory");
+		}
+		target = code_vcs_is_abs(target_arg) ? code_vcs_normalize(target_arg) :
+			code_vcs_normalize(code_vcs_join(cwd, target_arg));
+		if (target.empty())
+		{
+			return code_vcs_gitpack_export_fail("invalid target directory: " +
+				target_arg);
+		}
+		if (!vcs.find_repo())
+		{
+			return code_vcs_gitpack_export_fail(
+				"not a repository (no .code directory from " + cwd + ")");
+		}
+		if (code_vcs_gitpack_export_path_under(target, vcs.repo_dir))
+		{
+			return code_vcs_gitpack_export_fail(
+				"target directory is inside the .code repository: " + target);
+		}
+		if (code_vcs_file_exists(target) && !code_vcs_dir_exists(target))
+		{
+			return code_vcs_gitpack_export_fail(
+				"target path is not a directory: " + target);
+		}
+		if (code_vcs_dir_exists(target))
+		{
+			if (code_vcs_list_dir(target, names, is_dir) != 0)
+			{
+				return code_vcs_gitpack_export_fail(
+					"can not read target directory: " + target);
+			}
+			if (!names.empty())
+			{
+				return code_vcs_gitpack_export_fail(
+					"target directory is not empty: " + target);
+			}
+		}
+		if (vcs.refs.list_refs("refs/heads", heads) != 0)
+		{
+			return code_vcs_gitpack_export_fail("can not read .code refs/heads");
+		}
+		if (vcs.refs.list_refs("refs/tags", tags) != 0)
+		{
+			return code_vcs_gitpack_export_fail("can not read .code refs/tags");
+		}
+		if (heads.empty() && tags.empty())
+		{
+			return code_vcs_gitpack_export_fail("no refs to export");
+		}
+		if (vcs.refs.read_head(head_ref, head_sha) < 0)
+		{
+			return code_vcs_gitpack_export_fail("can not read .code/HEAD");
+		}
+		{
+			static const char *heads_prefix = "refs/heads/";
+
+			if (!ref_arg.empty())
+			{
+				std::string name = ref_arg;
+
+				if (name.size() > strlen(heads_prefix) &&
+					name.compare(0, strlen(heads_prefix), heads_prefix) == 0)
+				{
+					name = name.substr(strlen(heads_prefix));
+				}
+				if (heads.find(name) == heads.end())
+				{
+					return code_vcs_gitpack_export_fail("unknown ref: " + ref_arg);
+				}
+				default_branch = name;
+			}
+			else if (head_ref.size() > strlen(heads_prefix) &&
+				head_ref.compare(0, strlen(heads_prefix), heads_prefix) == 0 &&
+				heads.find(head_ref.substr(strlen(heads_prefix))) != heads.end())
+			{
+				default_branch = head_ref.substr(strlen(heads_prefix));
+			}
+			else if (heads.find("master") != heads.end())
+			{
+				default_branch = "master";
+			}
+			else if (!heads.empty())
+			{
+				default_branch = heads.begin()->first;
+			}
+		}
+		//phase 1: translate every reachable object into memory (bottom up), so no .git byte is
+		//written when the source repository is corrupt
+		ctx.odb = &vcs.odb;
+		ctx.deflater = &deflater;
+		ctx.total_payload_bytes = 0;
+		ctx.written = 0;
+		for (lit = heads.begin(); lit != heads.end(); ++lit)
+		{
+			if (code_vcs_gitpack_export_object(ctx, lit->second, err) != 0)
+			{
+				return code_vcs_gitpack_export_fail(err);
+			}
+			if (ctx.objects[lit->second].type != (int)CODE_VCS_GITPACK_TYPE_COMMIT)
+			{
+				return code_vcs_gitpack_export_fail("branch " + lit->first +
+					" does not point to a commit: " + lit->second);
+			}
+		}
+		for (lit = tags.begin(); lit != tags.end(); ++lit)
+		{
+			if (code_vcs_gitpack_export_object(ctx, lit->second, err) != 0)
+			{
+				return code_vcs_gitpack_export_fail(err);
+			}
+		}
+		if (!default_branch.empty())
+		{
+			head_sha1 = ctx.objects[heads[default_branch]].sha1;
+		}
+		else
+		{
+			//a tags-only history: .git/HEAD is detached at the first tag that peels to a commit
+			for (lit = tags.begin(); lit != tags.end(); ++lit)
+			{
+				std::string peeled;
+
+				if (vcs.refs.peel_tag(lit->second, peeled) != 0) continue;
+				if (ctx.objects.find(peeled) == ctx.objects.end()) continue;
+				if (ctx.objects[peeled].type != (int)CODE_VCS_GITPACK_TYPE_COMMIT)
+				{
+					continue;
+				}
+				head_sha1 = ctx.objects[peeled].sha1;
+				break;
+			}
+			if (head_sha1.empty())
+			{
+				return code_vcs_gitpack_export_fail(
+					"no commit to export (refs/tags does not reach a commit)");
+			}
+		}
+		//phase 2: write the standard git repository (<dir>/.git)
+		git_dir = code_vcs_join(target, ".git");
+		if (!code_vcs_dir_exists(target) && code_vcs_make_dirs(target) != 0)
+		{
+			return code_vcs_gitpack_export_fail(
+				"can not create target directory: " + target);
+		}
+		for (it = ctx.objects.begin(); it != ctx.objects.end(); ++it)
+		{
+			if (code_vcs_gitpack_export_write_object(ctx, git_dir, it->first, err) != 0)
+			{
+				return code_vcs_gitpack_export_fail(err);
+			}
+		}
+		for (lit = heads.begin(); lit != heads.end(); ++lit)
+		{
+			std::string path = code_vcs_native_path(git_dir, "refs/heads/" + lit->first);
+			std::string sha1 = ctx.objects[lit->second].sha1;
+
+			if (code_vcs_gitpack_export_write_text(path, sha1 + "\n", err) != 0)
+			{
+				return code_vcs_gitpack_export_fail(err);
+			}
+		}
+		for (lit = tags.begin(); lit != tags.end(); ++lit)
+		{
+			std::string path = code_vcs_native_path(git_dir, "refs/tags/" + lit->first);
+			std::string sha1 = ctx.objects[lit->second].sha1;
+
+			if (code_vcs_gitpack_export_write_text(path, sha1 + "\n", err) != 0)
+			{
+				return code_vcs_gitpack_export_fail(err);
+			}
+		}
+		{
+			std::string head_text;
+
+			if (!default_branch.empty())
+			{
+				head_text = "ref: refs/heads/" + default_branch + "\n";
+			}
+			else
+			{
+				head_text = head_sha1 + "\n";
+			}
+			if (code_vcs_gitpack_export_write_text(code_vcs_join(git_dir, "HEAD"),
+				head_text, err) != 0)
+			{
+				return code_vcs_gitpack_export_fail(err);
+			}
+		}
+		if (code_vcs_gitpack_export_write_text(code_vcs_join(git_dir, "config"),
+			"[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n"
+			"\tbare = false\n", err) != 0)
+		{
+			return code_vcs_gitpack_export_fail(err);
+		}
+		printf("vcs_export_git=ok objects=%llu refs=%llu head=%s\n",
+			ctx.written, (unsigned long long)(heads.size() + tags.size()),
+			head_sha1.c_str());
 		return 0;
 	}
 

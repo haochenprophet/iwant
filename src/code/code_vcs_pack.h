@@ -11,7 +11,9 @@
 //stored blocks or 78 9C fixed Huffman, adler32). The writer compresses with fixed Huffman
 //codes and greedy LZ77 (3..258 byte matches, 32 KiB distance window) and falls back to stored
 //blocks when compression does not pay; the reader inflates stored, fixed and dynamic Huffman
-//streams, so a payload compressed by zlib (fixed or dynamic) keeps working:
+//streams, so a payload compressed by zlib (fixed or dynamic) keeps working. The same v3
+//encoder is exposed as Ccode_vcs_pack::deflate_zlib for the P127 reverse git export, where a
+//git object file is exactly one zlib stream of the "<type> <size>\0<payload>" envelope:
 //<repo>/.code/objects.pack (fixed name, one per repository; NOT objects/pack/pack-<sha>.pack):
 //  offset 0   4B  magic "VSPK"
 //  offset 4   u32 version = 3                       (little endian; 1/2 = legacy, read only)
@@ -167,6 +169,13 @@ namespace n_code_vcs {
 		//the input capped at CODE_VCS_PACK_INFLATE_MAX_OUTPUT bytes; the caller checks the
 		//size it expects from its own framing (the git pack object header).
 		int inflate_zlib(const std::string &in, std::string &out, std::string &err);
+		//P127: encode one zlib (RFC1950) stream for the reverse git export (a git object file
+		//is a zlib stream of "<type> <size>\0<payload>"): the v3 encoder below is reused, so
+		//the stream is fixed Huffman deflate (with the canonical stored frame when that is
+		//smaller), its adler32 trailer is valid and any standard zlib reader can inflate it.
+		//`in` is one object envelope (bounded by CODE_VCS_MAX_FILE); 0 ok / 1 error with the
+		//human readable detail in `err`.
+		int deflate_zlib(const std::string &in, std::string &out, std::string &err);
 	public://sub commands (wrapped by Ccode_vcs::cmd_pack/cmd_unpack/cmd_verify/cmd_repack)
 		int cmd_pack(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs pack [--prune]
 		int cmd_unpack(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs unpack [--prune]

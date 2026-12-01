@@ -1704,6 +1704,24 @@ Check 'vcs import-git bad option' ($r.Code -ne 0) "$($r.Code) $($r.Out)"
 Pop-Location
 Remove-Item $vcsRepo15 -Recurse -Force -ErrorAction SilentlyContinue
 
+
+$vcsRepo16 = Join-Path $env:TEMP ('vcsrepo16_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo16 | Out-Null
+Push-Location $vcsRepo16
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'export-one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'export work')
+$r = Run @('vcs', 'export-git')
+Check 'vcs export-git missing arg' ($r.Code -ne 0) "$($r.Code) $($r.Out)"
+New-Item -ItemType Directory -Path 'notempty' -Force | Out-Null
+Set-Content -Path 'notempty\x.txt' -Value 'x' -NoNewline
+$r = Run @('vcs', 'export-git', 'notempty')
+Check 'vcs export-git nonempty dir' ($r.Code -ne 0 -and $r.Out -match 'vcs_error:') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'export-git', 'out.git', '--bogus')
+Check 'vcs export-git bad option' ($r.Code -ne 0) "$($r.Code) $($r.Out)"
+Pop-Location
+Remove-Item $vcsRepo16 -Recurse -Force -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }
