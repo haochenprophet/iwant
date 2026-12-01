@@ -16,6 +16,17 @@
 
 namespace n_code_vcs {
 
+//P144: the stat cache is zero by default, so a DIRC writer that is not given real work
+//tree values still produces the P128 zeroed stat block byte for byte
+code_vcs_index_stat::code_vcs_index_stat() : ctime_sec(0), ctime_nsec(0),
+	mtime_sec(0), mtime_nsec(0), dev(0), ino(0), uid(0), gid(0), size(0)
+{
+}
+
+code_vcs_index_entry::code_vcs_index_entry() : mode(0), stage(0)
+{
+}
+
 //big endian readers of the on-disk index (git stores all integers big endian)
 static unsigned int code_vcs_index_be16(const std::vector<unsigned char> &data, size_t pos)
 {
@@ -964,7 +975,9 @@ static void code_vcs_index_put_be32(std::vector<unsigned char> &data, unsigned i
 }
 
 //serialize a git "DIRC" version 2 index: header, entries sorted by (path, stage),
-//zero stat cache except the mode field, then the trailing object-name checksum.
+//the stat cache words from entry.stat with the mode word in its fixed slot, then the
+//trailing object-name checksum. The default zeroed stat cache keeps the P128 bytes;
+//real values come from a materialized work tree file (P144 export-git --worktree).
 //The object name width follows the first entry (40 hex => sha1/20 bytes, 64 hex =>
 //sha256/32 bytes), so the same writer serves both repository widths.
 int Ccode_vcs_index::build_binary_index(const std::vector<code_vcs_index_entry> &entries,
@@ -1035,11 +1048,19 @@ int Ccode_vcs_index::build_binary_index(const std::vector<code_vcs_index_entry> 
 		size_t pad;
 		size_t k;
 
-		//stat cache: ten big endian u32 words; mode is the seventh (offset 24)
-		for (k = 0; k < 10; ++k)
-		{
-			code_vcs_index_put_be32(data, k == 6 ? entry.mode : 0u);
-		}
+		//stat cache: ten big endian u32 words; mode is the seventh (offset 24), the
+		//other nine words come from entry.stat (all zero unless a real work tree stat
+		//was recorded, so the legacy output stays byte identical)
+		code_vcs_index_put_be32(data, entry.stat.ctime_sec);
+		code_vcs_index_put_be32(data, entry.stat.ctime_nsec);
+		code_vcs_index_put_be32(data, entry.stat.mtime_sec);
+		code_vcs_index_put_be32(data, entry.stat.mtime_nsec);
+		code_vcs_index_put_be32(data, entry.stat.dev);
+		code_vcs_index_put_be32(data, entry.stat.ino);
+		code_vcs_index_put_be32(data, entry.mode);
+		code_vcs_index_put_be32(data, entry.stat.uid);
+		code_vcs_index_put_be32(data, entry.stat.gid);
+		code_vcs_index_put_be32(data, entry.stat.size);
 		if (!code_vcs_hex_to_bytes(entry.oid, raw) || raw.size() != oid_size)
 		{
 			code_vcs_error("invalid index: invalid object name: " + entry.oid);

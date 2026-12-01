@@ -9,8 +9,11 @@
 #include <string.h>
 #include <string>
 #include <vector>
+#if WINDOWS_OS
+#include <windows.h>//P144: GetFileAttributesExA of a materialized work tree file
+#endif
 #if LINUX_OS
-#include <sys/stat.h>//chmod of an exported 100755 work tree file
+#include <sys/stat.h>//chmod of an exported 100755 work tree file + P144 stat()
 #endif
 
 //git pack/index constants (a git repository is the SHA-1 world; .code objects are SHA-256)
@@ -241,6 +244,8 @@ namespace n_code_vcs {
 		unsigned int index_mode;//git index mode: 0100644 / 0100755 / 0120000 / 0160000
 		std::string sha1;//40 lowercase hex git object name (the index entry object name)
 		std::string sha256;//64 lowercase hex .code object name (work tree blob payload source)
+		code_vcs_index_stat stat;//P144: DIRC stat cache of the materialized file; zero
+			//without --worktree and with --no-stat (the P128 byte compatible default)
 	};
 
 	//------------------------------------------------------------------------------
@@ -2866,9 +2871,11 @@ namespace n_code_vcs {
 	}
 
 	//P128: write <git-dir>/index as a standard DIRC version 2 index of the flattened HEAD
-	//tree: 20 byte SHA-1 object names (the export target is always a SHA-1 repository), the
-	//mode word is the only nonzero stat field (a zeroed stat cache only costs git one
-	//refresh), stage 0, paths in raw byte order and the trailing SHA-1 checksum
+	//tree: 20 byte SHA-1 object names (the export target is always a SHA-1 repository),
+	//stage 0, paths in raw byte order and the trailing SHA-1 checksum.
+	//P144: the stat cache of every entry is files[i].stat - all zero for an export
+	//without --worktree or with --no-stat (the byte compatible P128 index), the real
+	//work tree stat with --worktree, so git status does not rehash every file
 	static int code_vcs_gitpack_export_write_index(Ccode_vcs &vcs,
 		const std::string &git_dir,
 		const std::vector<code_vcs_gitpack_export_file> &files, std::string &err)
@@ -2886,6 +2893,7 @@ namespace n_code_vcs {
 			entry.oid = files[i].sha1;//40 hex => the DIRC writer uses the 20 byte oid width
 			entry.mode = files[i].index_mode;
 			entry.stage = 0;
+			entry.stat = files[i].stat;//P144: zero unless --worktree recorded real stat
 			entries.push_back(entry);
 		}
 		if (code_vcs_make_dirs(git_dir) != 0)
@@ -2900,12 +2908,94 @@ namespace n_code_vcs {
 		return 0;
 	}
 
+#if WINDOWS_OS
+	//P144: FILETIME (100 ns ticks since 1601-01-01) -> 100 ns ticks since the Unix
+	//epoch; a pre-epoch time saturates to 0 (the index v2 words are u32 anyway)
+	static unsigned long long code_vcs_gitpack_export_filetime(const FILETIME &ft)
+	{
+		static const unsigned long long epoch = 116444736000000000ull;//1601 -> 1970
+		unsigned long long ticks = ((unsigned long long)ft.dwHighDateTime << 32) |
+			(unsigned long long)ft.dwLowDateTime;
+
+		if (ticks <= epoch) return 0;
+		return ticks - epoch;
+	}
+#endif
+
+	//P144: one DIRC v2 stat cache value of a materialized work tree file. Windows mirrors
+	//what Git for Windows records for the same file: creation time -> ctime, last write
+	//time -> mtime with the FILETIME 100 ns precision, dev/ino/uid/gid 0 and the u32 file
+	//size (GetFileAttributesExA is used because the mingw struct stat carries only whole
+	//seconds). POSIX uses stat() and the nanosecond timespec fields. The zeroed block is
+	//the legacy P128 stat cache, so the absence of --worktree keeps the old index bytes.
+	static int code_vcs_gitpack_export_stat_file(const std::string &path,
+		code_vcs_index_stat &info, std::string &err)
+	{
+		err.clear();
+		info = code_vcs_index_stat();
+#if WINDOWS_OS
+		{
+			WIN32_FILE_ATTRIBUTE_DATA data;
+			unsigned long long ctime_ticks;
+			unsigned long long mtime_ticks;
+			unsigned long long size;
+
+			if (GetFileAttributesExA(path.c_str(), GetFileExInfoStandard, &data) == 0)
+			{
+				return code_vcs_gitpack_fail(err,
+					"can not stat work tree file: " + path);
+			}
+			if ((data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+			{
+				return code_vcs_gitpack_fail(err,
+					"work tree stat is not a regular file: " + path);
+			}
+			ctime_ticks = code_vcs_gitpack_export_filetime(data.ftCreationTime);
+			mtime_ticks = code_vcs_gitpack_export_filetime(data.ftLastWriteTime);
+			info.ctime_sec = (unsigned int)(ctime_ticks / 10000000ull);
+			info.ctime_nsec = (unsigned int)((ctime_ticks % 10000000ull) * 100ull);
+			info.mtime_sec = (unsigned int)(mtime_ticks / 10000000ull);
+			info.mtime_nsec = (unsigned int)((mtime_ticks % 10000000ull) * 100ull);
+			size = ((unsigned long long)data.nFileSizeHigh << 32) | data.nFileSizeLow;
+			info.size = (unsigned int)size;
+		}
+#else
+		{
+			struct stat st;
+
+			if (stat(path.c_str(), &st) != 0)
+			{
+				return code_vcs_gitpack_fail(err,
+					"can not stat work tree file: " + path);
+			}
+			if (!S_ISREG(st.st_mode))
+			{
+				return code_vcs_gitpack_fail(err,
+					"work tree stat is not a regular file: " + path);
+			}
+			info.ctime_sec = (unsigned int)st.st_ctime;
+			info.ctime_nsec = (unsigned int)st.st_ctim.tv_nsec;
+			info.mtime_sec = (unsigned int)st.st_mtime;
+			info.mtime_nsec = (unsigned int)st.st_mtim.tv_nsec;
+			info.dev = (unsigned int)st.st_dev;
+			info.ino = (unsigned int)st.st_ino;
+			info.uid = (unsigned int)st.st_uid;
+			info.gid = (unsigned int)st.st_gid;
+			info.size = (unsigned int)st.st_size;
+		}
+#endif
+		return 0;
+	}
+
 	//P128: materialize the flattened HEAD tree into the work tree (never into .git): every
 	//file payload is the translated blob already held by the context, written through the
 	//same temporary file + atomic rename helper as checkout
+	//P144: after a file is materialized (and its executable bit is set) its real stat is
+	//recorded, so the DIRC index written afterwards lets git skip the full content rehash
 	static int code_vcs_gitpack_export_write_worktree(code_vcs_gitpack_export_context &ctx,
 		Ccode_vcs &vcs, const std::string &target,
-		const std::vector<code_vcs_gitpack_export_file> &files, std::string &err)
+		std::vector<code_vcs_gitpack_export_file> &files, bool real_stat,
+		std::string &err)
 	{
 		std::map<std::string, code_vcs_gitpack_export_entry>::const_iterator it;
 		size_t i;
@@ -2933,6 +3023,11 @@ namespace n_code_vcs {
 					"can not set the executable bit: " + files[i].path);
 			}
 #endif
+			if (real_stat &&
+				code_vcs_gitpack_export_stat_file(full, files[i].stat, err) != 0)
+			{
+				return 1;
+			}
 		}
 		return 0;
 	}
@@ -3499,9 +3594,15 @@ namespace n_code_vcs {
 	//P128: the command always writes <dir>/.git/index (a DIRC version 2 index of the exported
 	//HEAD commit tree; see Ccode_vcs_index::save_binary_index), --packed-refs writes the
 	//refs to .git/packed-refs (annotated tags get a "^<peeled>" line) and --worktree
-	//materializes the HEAD commit tree into <dir> as regular files. Output:
+	//materializes the HEAD commit tree into <dir> as regular files.
+	//P144: the index stat cache follows a stat policy option: with --worktree the default
+	//records the real stat of every materialized file (ctime/mtime/dev/ino/uid/gid/size,
+	//so git status does not rehash the files), --no-stat keeps the P128 all zero cache and
+	//is the byte compatible legacy mode; without --worktree no real stat exists and the
+	//cache stays zero too. Output:
 	//"vcs_export_git=ok objects=N refs=R head=<oid40> index=<E> worktree=<W>
-	//packed_refs=<P>" with E=1 and W/P 0/1; every failure is
+	//packed_refs=<P> stat=real|zero" with E=1 and W/P 0/1 (the P127/P128 prefix and field
+	//order are preserved, stat is appended); every failure is
 	//"vcs_error: export git: <detail>" and exit 1.
 	int Ccode_vcs_gitpack::cmd_export_git(std::vector<std::string> &args,
 		Ccode_vcs &vcs)
@@ -3520,6 +3621,8 @@ namespace n_code_vcs {
 		std::string head_tree_sha256;
 		bool packed_refs = false;
 		bool worktree = false;
+		bool no_stat = false;
+		bool real_stat = false;
 		std::map<std::string, std::string> heads;
 		std::map<std::string, std::string> tags;
 		std::map<std::string, std::string>::const_iterator lit;
@@ -3541,7 +3644,7 @@ namespace n_code_vcs {
 				if (!ref_arg.empty() || i + 1 >= args.size() || args[i + 1].empty())
 				{
 					return code_vcs_gitpack_export_fail(
-						"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]");
+						"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree] [--no-stat]");
 				}
 				ref_arg = args[++i];
 			}
@@ -3550,7 +3653,7 @@ namespace n_code_vcs {
 				if (!ref_arg.empty())
 				{
 					return code_vcs_gitpack_export_fail(
-						"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]");
+						"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree] [--no-stat]");
 				}
 				ref_arg = a.substr(6);
 			}
@@ -3561,6 +3664,12 @@ namespace n_code_vcs {
 			else if (a == "--worktree")
 			{
 				worktree = true;
+			}
+			else if (a == "--no-stat")
+			{
+				//P144: explicit P128 behavior: write the all zero index stat cache even
+				//when --worktree materialized the files (no value, like --worktree)
+				no_stat = true;
 			}
 			else if (!a.empty() && a[0] == '-')
 			{
@@ -3573,13 +3682,13 @@ namespace n_code_vcs {
 			else
 			{
 				return code_vcs_gitpack_export_fail(
-					"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]");
+					"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree] [--no-stat]");
 			}
 		}
 		if (target_arg.empty())
 		{
 			return code_vcs_gitpack_export_fail(
-				"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]");
+				"usage: export-git <dir> [--ref <ref>] [--packed-refs] [--worktree] [--no-stat]");
 		}
 		cwd = vcs.cwd.empty() ? this->cwd : vcs.cwd;
 		if (cwd.empty())
@@ -3840,8 +3949,11 @@ namespace n_code_vcs {
 		//P128: --worktree materializes the exported HEAD commit tree as regular files and
 		//the DIRC index is written last, so an existing index always describes the files
 		//that are actually present
+		//P144: the work tree files are stat'd while they are materialized; the zeroed stat
+		//cache is used without --worktree (no work tree file exists) or with --no-stat
+		real_stat = worktree && !no_stat;
 		if (worktree && code_vcs_gitpack_export_write_worktree(ctx, vcs, target,
-			head_files, err) != 0)
+			head_files, real_stat, err) != 0)
 		{
 			return code_vcs_gitpack_export_fail(err);
 		}
@@ -3850,9 +3962,9 @@ namespace n_code_vcs {
 			return code_vcs_gitpack_export_fail(err);
 		}
 		printf("vcs_export_git=ok objects=%llu refs=%llu head=%s index=1 worktree=%d "
-			"packed_refs=%d\n", ctx.written,
+			"packed_refs=%d stat=%s\n", ctx.written,
 			(unsigned long long)(heads.size() + tags.size()), head_sha1.c_str(),
-			worktree ? 1 : 0, packed_refs ? 1 : 0);
+			worktree ? 1 : 0, packed_refs ? 1 : 0, real_stat ? "real" : "zero");
 		return 0;
 	}
 

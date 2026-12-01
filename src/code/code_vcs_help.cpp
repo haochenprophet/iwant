@@ -84,10 +84,11 @@ namespace n_code_vcs {
 		"                          the unreachable pack records and the packed loose copies; --dry-run only reports",
 		"  pack-refs [--prune]     write .code/packed-refs from refs/heads + refs/tags; --prune drops the packed loose refs",
 		"  import-git <git-dir> [--dry-run]  read-only translate a git pack (sha1) into .code sha256 objects",
-		"  export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]",
+		"  export-git <dir> [--ref <ref>] [--packed-refs] [--worktree] [--no-stat]",
 		"                          write a standard git repository (sha1) from the .code objects: loose",
 		"                          objects, loose or packed refs, HEAD/config and a DIRC v2 .git/index;",
-		"                          --worktree also materializes the HEAD commit tree into <dir>",
+		"                          --worktree also materializes the HEAD commit tree into <dir> and records",
+		"                          the real index stat; --no-stat keeps the all zero (legacy) stat cache",
 		"  help                    print this help",
 	};
 

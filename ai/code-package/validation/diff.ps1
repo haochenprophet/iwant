@@ -659,7 +659,9 @@ function Invoke-Scenario()
     Step @('tag', '-m', 'r6 annotated', 'v1')
     Step @('export-git', $export1)
     Step @('export-git', (Root-Path 'export2'), '--packed-refs')
-    Step @('export-git', (Root-Path 'export3'), '--worktree')
+    # P144: --no-stat keeps the legacy zeroed DIRC stat cache, so the old/new state hash
+    # of this work tree export stays byte comparable; the real stat default is volatile
+    Step @('export-git', (Root-Path 'export3'), '--worktree', '--no-stat')
     Step @('read-tree', '--index', (Join-Path $export1 '.git\index'))
     Step @('import-git', $export1)
     Step @('import-git', $export1, '--dry-run')

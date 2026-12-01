@@ -1,4 +1,4 @@
-﻿# smoke.ps1 — src/code 智能动作（lang/tokenize/parse）行为回归
+# smoke.ps1 — src/code 智能动作（lang/tokenize/parse）行为回归
 $ErrorActionPreference = 'Continue'
 $exe = (Resolve-Path (Join-Path $PSScriptRoot 'code_cli.exe')).Path
 $here = $PSScriptRoot
@@ -1750,6 +1750,36 @@ Check 'vcs export-git worktree' ($r.Code -eq 0 -and $r.Out -match 'worktree=1' -
 $r = Run @('vcs', 'export-git', 'out3.git', '--packed-refs')
 $vcsPacked = Join-Path $vcsRepo17 'out3.git\.git\packed-refs'
 Check 'vcs export-git packed refs' ($r.Code -eq 0 -and $r.Out -match 'packed_refs=1' -and (Test-Path $vcsPacked) -and ((Get-Content $vcsPacked -Raw) -match 'refs/heads/master')) $r.Out
+$r = Run @('vcs', 'export-git', 'out4.git', '--worktree')
+$vcsRealIdx = Join-Path $vcsRepo17 'out4.git\.git\index'
+$vcsRealMtime = 0
+$vcsRealSize = 0
+if(Test-Path $vcsRealIdx){
+    $vcsRealBytes = [IO.File]::ReadAllBytes($vcsRealIdx)
+    if($vcsRealBytes.Length -ge 52){
+        $vcsRealMtime = ([int]$vcsRealBytes[20] -shl 24) -bor ([int]$vcsRealBytes[21] -shl 16) -bor ([int]$vcsRealBytes[22] -shl 8) -bor [int]$vcsRealBytes[23]
+        $vcsRealSize = ([int]$vcsRealBytes[48] -shl 24) -bor ([int]$vcsRealBytes[49] -shl 16) -bor ([int]$vcsRealBytes[50] -shl 8) -bor [int]$vcsRealBytes[51]
+    }
+}
+Check 'vcs export-git real stat' ($r.Code -eq 0 -and $r.Out -match 'stat=real' -and $vcsRealMtime -gt 0 -and $vcsRealSize -gt 0) $r.Out
+$r = Run @('vcs', 'export-git', 'out5.git', '--worktree', '--no-stat')
+$vcsNoStatIdx = Join-Path $vcsRepo17 'out5.git\.git\index'
+$vcsNoStatZero = $false
+$vcsNoStatLegacy = $false
+if(Test-Path $vcsNoStatIdx){
+    $vcsNoStatBytes = [IO.File]::ReadAllBytes($vcsNoStatIdx)
+    $vcsNoStatZero = ($vcsNoStatBytes.Length -ge 52)
+    if($vcsNoStatZero){
+        for($vcsI = 12; $vcsI -lt 52; $vcsI++){
+            if($vcsI -ge 36 -and $vcsI -lt 40){ continue }
+            if($vcsNoStatBytes[$vcsI] -ne 0){ $vcsNoStatZero = $false; break }
+        }
+    }
+    if(Test-Path $vcsIdxFile){
+        $vcsNoStatLegacy = ((Get-FileHash $vcsNoStatIdx -Algorithm SHA256).Hash -eq (Get-FileHash $vcsIdxFile -Algorithm SHA256).Hash)
+    }
+}
+Check 'vcs export-git no-stat' ($r.Code -eq 0 -and $r.Out -match 'stat=zero' -and $vcsNoStatZero -and $vcsNoStatLegacy) $r.Out
 Pop-Location
 Remove-Item $vcsRepo17 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue

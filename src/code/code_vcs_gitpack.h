@@ -94,16 +94,18 @@ namespace n_code_vcs {
 	//trees/commits/tags, per-object SHA-256 identity) before the first .git byte is written;
 	//a mid-write I/O failure can leave a partial .git but the translation phase never does.
 	//P128: the export also writes the git index and gains the work tree / packed-refs
-	//options: "export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]".
+	//options: "export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]" (P144 adds
+	//--no-stat, see below).
 	//  - <dir>/.git/index is always written (not opt-in) as a standard DIRC version 2 index
 	//    (Ccode_vcs_index::save_binary_index): one entry per file of the exported HEAD
 	//    commit tree (the tree is recursed; directory entries never enter the index), 20
 	//    byte SHA-1 object names (the export target is always a SHA-1 repository), git index
 	//    modes 0100644/0100755 - and 0120000/0160000 for a symlink/gitlink carried by an
-	//    imported tree -, stage 0, a zeroed stat block except the mode word, the path with
-	//    its 12 bit length, NUL padding to a multiple of 8 bytes and the trailing 20 byte
-	//    SHA-1 checksum; paths are the raw '/' path bytes sorted like git (byte order), not
-	//    the tree base-name order, so "a.txt" sorts before "a/x";
+	//    imported tree -, stage 0, P144 stat cache words (zero by default, real work tree
+	//    stat with --worktree; see below), the path with its 12 bit length, NUL padding to
+	//    a multiple of 8 bytes and the trailing 20 byte SHA-1 checksum; paths are the raw
+	//    '/' path bytes sorted like git (byte order), not the tree base-name order, so
+	//    "a.txt" sorts before "a/x";
 	//  - --packed-refs writes <dir>/.git/packed-refs (sorted, standard "# pack-refs with:
 	//    peeled fully-peeled sorted" header) with one "<sha1> <ref>" line per refs/heads/*
 	//    and refs/tags/* and one "^<peeled sha1>" line after every annotated tag (the tag
@@ -116,14 +118,28 @@ namespace n_code_vcs {
 	//    can be materialized), and a ".git"/".code" path or a host separator smuggled into a
 	//    name is refused too; the index is written after the materialization so it always
 	//    describes the files that are present.
+	//P144: the index stat cache has a policy option. "export-git <dir> [--ref <ref>]
+	//[--packed-refs] [--worktree] [--no-stat]" defaults to the real stat of every
+	//materialized work tree file when --worktree is given: ctime/mtime (seconds +
+	//nanoseconds), dev, ino, uid, gid and size are read after the file is written, so git
+	//status matches its stat cache and does not rehash the whole work tree. Windows uses
+	//GetFileAttributesExA (creation time -> ctime, last write time -> mtime, FILETIME
+	//100 ns precision; dev/ino/uid/gid 0 like Git for Windows, size truncated to u32);
+	//POSIX uses stat() (st_ctim/st_mtim, real device/inode/owner ids). --no-stat keeps the
+	//P128 all zero stat cache (the byte compatible legacy index) and is also what an
+	//export without --worktree writes, because no work tree file exists to stat. A stat
+	//failure fails the export ("can not stat work tree file: <path>").
 	//Output: "vcs_export_git=ok objects=N refs=R head=<oid40> index=<E> worktree=<W>
-	//packed_refs=<P>" (E=1, W/P 0/1; the P127 prefix and field order are preserved); every
-	//failure prints "vcs_error: export git: <detail>" and exits 1.
+	//packed_refs=<P> stat=real|zero" (E=1, W/P 0/1, stat=real only with --worktree and
+	//without --no-stat; the P127/P128 prefix and field order are preserved and stat is
+	//appended); every failure prints "vcs_error: export git: <detail>" and exits 1.
 	//Not implemented on the export side: a packed git pack (objects are written loose only),
 	//delta encoding, reflogs and work tree config beyond the three core keys, refs/remotes
 	//and other ref namespaces, signed tag verification, SHA-256 git repositories (the export
-	//target is always SHA-1), a nonzero index stat cache, symlink/gitlink work tree
-	//materialization and a packed-refs writer for the .code side.
+	//target is always SHA-1), symlink/gitlink work tree materialization and a packed-refs
+	//writer for the .code side. The index stat cache is a one shot snapshot (no racy-git
+	//timestamp guard, no assume-unchanged/fsmonitor and no index refresh), and the index
+	//reader drops the stat words again; only export-git writes them.
 	class Ccode_vcs_gitpack : public Object
 	{
 	public:
@@ -137,7 +153,7 @@ namespace n_code_vcs {
 		size_t my_size() { return sizeof(Ccode_vcs_gitpack); }
 	public:
 		int cmd_import_git(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs import-git <git-dir> [--dry-run]
-		int cmd_export_git(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs export-git <dir> [--ref <ref>] [--packed-refs] [--worktree]
+		int cmd_export_git(std::vector<std::string> &args, Ccode_vcs &vcs);//vcs export-git <dir> [--ref <ref>] [--packed-refs] [--worktree] [--no-stat]
 	};
 }
 

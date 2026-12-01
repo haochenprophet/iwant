@@ -352,7 +352,8 @@ int Ccode_vcs::cmd_import_git(std::vector<std::string> &args)
 
 //P127: "export-git <dir> [--ref <ref>]" is the reverse git translation layer implemented by
 //Ccode_vcs_gitpack (writes a fresh standard git repository; the .code side is only read);
-//the command object only delegates
+//the command object only delegates. P144 adds the index stat policy option --no-stat (see
+//Ccode_vcs_gitpack::cmd_export_git)
 int Ccode_vcs::cmd_export_git(std::vector<std::string> &args)
 {
 	return this->gitpack.cmd_export_git(args, *this);

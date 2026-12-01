@@ -21,6 +21,25 @@
 
 namespace n_code_vcs {
 
+	//P144: the ten u32 stat cache words of a DIRC v2 entry as one value: ctime sec/nsec,
+	//mtime sec/nsec, dev, ino, uid, gid, size (the mode word between ino and uid stays in
+	//code_vcs_index_entry::mode). The default all zero block is the P128 stat cache that
+	//git accepts (it only costs one index refresh); the real values are the ones a git
+	//stat refresh records for the work tree file (see "export-git --worktree").
+	struct code_vcs_index_stat
+	{
+		unsigned int ctime_sec;//stat word 0: status change time, seconds
+		unsigned int ctime_nsec;//stat word 1: status change time, nanoseconds
+		unsigned int mtime_sec;//stat word 2: modification time, seconds
+		unsigned int mtime_nsec;//stat word 3: modification time, nanoseconds
+		unsigned int dev;//stat word 4: device number (0 on Windows, like git)
+		unsigned int ino;//stat word 5: inode number (0 on Windows, like git)
+		unsigned int uid;//stat word 7: owner id (0 on Windows, like git)
+		unsigned int gid;//stat word 8: group id (0 on Windows, like git)
+		unsigned int size;//stat word 9: file size, u32 truncation like git's index v2
+		code_vcs_index_stat();//P144: every word zero (the legacy zeroed stat cache)
+	};
+
 	//one index entry as read from a binary DIRC index or from the text L1 index
 	struct code_vcs_index_entry
 	{
@@ -28,6 +47,9 @@ namespace n_code_vcs {
 		std::string oid;//40 (sha1) or 64 (sha256) lowercase hex object name
 		unsigned int mode;//git file mode, e.g. 0100644 / 0100755 / 0120000 / 0160000
 		unsigned int stage;//0..3 merge stage taken from the flags field
+		code_vcs_index_stat stat;//P144: DIRC v2 stat cache words, zero unless the writer
+			//was given real work tree stat values by "export-git --worktree"
+		code_vcs_index_entry();//P144: mode/stage zero and the stat cache zeroed
 	};
 
 	//Ccode_vcs_index: read/write side of the git index of the vcs engine.
@@ -43,13 +65,15 @@ namespace n_code_vcs {
 	//  before it. version 4 (prefix compressed paths) is reported as unsupported.
 	//text layout (native .code/index): one "<sha> <path>" line per entry, the sha is
 	//40 or 64 hex chars; text entries have no stat data, so mode=0100644 and stage=0.
-	//write side (save_binary_index): DIRC version 2, ordered by (path, stage), all
-	//stat fields zero except mode, path length clamped to 0x0fff, object name width
-	//taken from the entry oids (20 sha1 / 32 sha256) and the trailer hashed with the
-	//same function. A zeroed stat cache is accepted by git; it only costs a refresh.
+	//write side (save_binary_index): DIRC version 2, ordered by (path, stage), the
+	//P144 stat cache words taken from code_vcs_index_entry::stat (a default zeroed
+	//block, or real work tree values for "export-git --worktree"), path length clamped
+	//to 0x0fff, object name width taken from the entry oids (20 sha1 / 32 sha256) and
+	//the trailer hashed with the same function. A zeroed stat cache is accepted by git;
+	//it only costs a refresh, while matching real stat lets git skip the rehash.
 	//missing behavior: no version 4, no split index (link/sdir extensions), no
 	//extended flags on write, no checkout/stat-cache semantics; only entries are
-	//read or written.
+	//read or written (the stat cache is read as bytes but not published back).
 	class Ccode_vcs_index : public Object
 	{
 	public:
