@@ -72,3 +72,4 @@ ai/code-package/tools/__pycache__/
 ai/code-package/validation/gen_table/
 ai/code-package/validation/code_gen.cpp
 ai/code-package/validation/code_gen.py
+ai/code-package/validation/gate_last.txt
