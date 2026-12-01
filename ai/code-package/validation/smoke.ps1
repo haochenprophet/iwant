@@ -1233,7 +1233,16 @@ $optRuleProtoTool = Join-Path $repoRoot 'ai\code-package\tools\opt_rule_proto.py
 $out = & python $optRuleProtoTool --cli $exe --kdb $kdb 2>&1 | Out-String
 Check 'opt rule proto' ($LASTEXITCODE -eq 0 -and $out -match 'opt_rule_proto=ok rules=8 cli_ok=8') $out
 $toolsListOut = & python (Join-Path $repoRoot 'ai\code-package\tools\tools_check.py') --list 2>&1 | Out-String
-Check 'tools check list' ($LASTEXITCODE -eq 0 -and $toolsListOut -match 'tools_check_list=ok checkers=16' -and $toolsListOut -notmatch 'tools_check_list_item name=tools_check ') $toolsListOut
+Check 'tools check list' ($LASTEXITCODE -eq 0 -and $toolsListOut -match 'tools_check_list=ok checkers=17' -and $toolsListOut -notmatch 'tools_check_list_item name=tools_check ') $toolsListOut
+$helpCheckOut = & python (Join-Path $repoRoot 'ai\code-package\tools\help_consistency_check.py') 2>&1 | Out-String
+Check 'help consistency' ($LASTEXITCODE -eq 0 -and $helpCheckOut -match 'help_consistency=ok commands=\d+') $helpCheckOut
+$diffGate = Join-Path $here 'diff.ps1'
+$diffGateErrors = $null
+if (Test-Path $diffGate) {
+    $diffGateTokens = $null
+    $null = [System.Management.Automation.Language.Parser]::ParseInput((Get-Content $diffGate -Raw), [ref]$diffGateTokens, [ref]$diffGateErrors)
+}
+Check 'diff gate script exists' ((Test-Path $diffGate) -and ($null -ne $diffGateErrors) -and ($diffGateErrors.Count -eq 0)) $diffGate
 $enumSrc = Join-Path $here 'samples\enum_decl.cpp'
 $r = Run @('parse', $enumSrc, $kdb)
 Check 'parse enum decl' ($r.Code -eq 0 -and $r.Out -match 'errors=0' -and $r.Out -match 'EnumDecl Color' -and $r.Out -match 'EnumDecl Mode') "$($r.Code) $($r.Out)"

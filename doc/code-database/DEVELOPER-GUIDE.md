@@ -1,6 +1,6 @@
 # code 包开发者手册（DEVELOPER-GUIDE）
 
-> 版本：2026-12-01（P0–P142 完成（P124：Python 解释器钩子））　状态：**587/587 断言通过；capability 35 条（35 supported / 0 partial / 0 planned）；file 包 60/12/39 无回归**
+> 版本：2026-12-01（P0–P143 完成（P124：Python 解释器钩子））　状态：**587/587 断言通过；capability 35 条（35 supported / 0 partial / 0 planned）；file 包 60/12/39 无回归**
 > 面向：要维护/扩展 `src/code` 包与 `database/code` 知识库的开发者。
 > 常用命令速查：[52-cli-cheatsheet.md](52-cli-cheatsheet.md)。实现细节按阶段见 `07`–`95` 篇；本手册是"一页入门 + 扩展配方 + 坑位清单"。
 
@@ -136,7 +136,7 @@ Ccode（命令对象，Object 子类，唯一 deal_cmd）
 | 级别 | 命令 | 期望 |
 | --- | --- | --- |
 | code 编译 | `build.ps1` | 0 warning / 0 error |
-| code 行为 | `smoke.ps1` | **617/617**（`pass=497 fail=0`） |
+| code 行为 | `smoke.ps1` | **619/619**（`pass=497 fail=0`） |
 | 生成表变体 | `build_gen.ps1` + smoke 内 `code_cli_gen` 运行 | 构建/运行通过 |
 | 统一工具门禁 | `tools_check.py` | `tools_check=ok checkers=16 failed=0 skipped=0` |
 | 静态/单测 | `file_action_check.py`、`kb_check.py`、`command_catalog.py`、`test_kdb_sql_sync.py` | errors=0 / 7 OK |
