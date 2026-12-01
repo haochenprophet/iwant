@@ -84,14 +84,16 @@ python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DL
 python -m ziglang c++ -std=c++17 -O1 -o %TEMP%\trees_demo.exe doc\coding-mastery\demo\trees_demo.cpp
 %TEMP%\trees_demo.exe    # ALL PASS checks=18
 
-# code package full gates (P0-P159)
+# code package full gates (P0-P160)
 powershell -File ai/code-package/validation/build.ps1   # 0 warning
 powershell -File ai/code-package/validation/build_gen.ps1  # generated action-table variant
-powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=632 fail=0
+powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=633 fail=0
 python ai/code-package/tools/test_kdb_sql_sync.py       # 7/7 OK
 python ai/code-package/tools/tools_check.py             # tools_check=ok checkers=18
 python ai/code-package/tools/help_consistency_check.py  # help_consistency=ok commands=35
 powershell -File ai/code-package/validation/diff.ps1 -Old <previous code_cli.exe>  # diff=ok steps=224
+# round flow: powershell -File ai/code-package/validation/gate.ps1 -ArchiveBaseline   # after a green round
+#             powershell -File ai/code-package/validation/gate.ps1 -SkipBuild -WithDiff   # next round uses archived baseline
 ```
 
 Stub boundary: in the demo build, `list/find/fr/replace/insert/crc/md5/different` only validate

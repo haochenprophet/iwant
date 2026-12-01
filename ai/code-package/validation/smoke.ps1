@@ -1247,6 +1247,7 @@ Check 'gate script exists' ((Test-Path (Join-Path $PSScriptRoot 'gate.ps1'))) 'g
 
 $r = & python (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'code-package\tools\capability_commands_check.py') 2>&1
 Check 'capability commands check' ($LASTEXITCODE -eq 0 -and (($r | Out-String) -match 'capability_commands=ok')) (($r | Out-String))
+Check 'gate archive option' (((Get-Content (Join-Path $PSScriptRoot 'gate.ps1') -Raw) -match 'ArchiveBaseline')) 'gate.ps1 missing ArchiveBaseline'
 $enumSrc = Join-Path $here 'samples\enum_decl.cpp'
 $r = Run @('parse', $enumSrc, $kdb)
 Check 'parse enum decl' ($r.Code -eq 0 -and $r.Out -match 'errors=0' -and $r.Out -match 'EnumDecl Color' -and $r.Out -match 'EnumDecl Mode') "$($r.Code) $($r.Out)"
