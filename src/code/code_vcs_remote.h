@@ -92,12 +92,24 @@ namespace n_code_vcs {
 	//"gc --pack" is fetchable/clonable without "unpack"; a missing/incomplete pair or a
 	//malformed container is a "vcs_error: ..." failure (exit 1). Push writes loose and never
 	//touches the remote pack, so a packed remote keeps working for both directions.
+	//P133: "push <remote> <branch> --force-with-lease" adds the git force-with-lease guard.
+	//The remote old value stays the P130 loose+packed read and the expected value is the local
+	//tracking ref refs/remotes/<remote>/<branch> (read through the same merge reader; a missing
+	//tracking ref means the lease expects "none"). An exact match allows the forced update: the
+	//non-fast-forward guard is skipped, the remote branch is moved through the same
+	//lock+rename and the frozen "vcs_push=ok remote=<name> branch=<b> from=<old> to=<new>
+	//objects=<n>" line keeps reporting the replaced remote value. A mismatch prints
+	//"vcs_error: failed to push some refs (stale info)" and exits 1 without writing any object
+	//or ref. --all/--tags accept no option, so their combination with --force-with-lease is a
+	//usage error; without the option the single branch push stays fast-forward only. The check
+	//is a read-compare-write (the remote ref lock only serializes the rename), not a CAS.
 	//missing behavior: no network transport/auth, no packfile transport (fetch/clone decode
 	//packed objects into loose files instead of copying the container; push never appends to
-	//the remote pack), no refspec config/wildcards, no force/force-with-lease and no remote
-	//ref deletion on the push side (push --delete); fetch --tags --prune only deletes the
-	//local tags and there is no cross-process compare-and-swap (the ref lock file serializes
-	//the rename but the old oid is not re-checked after it was read).
+	//the remote pack), no refspec config/wildcards, no plain --force, no lease variant with an
+	//explicit expected oid and no remote ref deletion on the push side (push --delete);
+	//fetch --tags --prune only deletes the local tags and there is no cross-process
+	//compare-and-swap (the ref lock file serializes the rename but the old oid is not
+	//re-checked after it was read).
 	class Ccode_vcs_remote : public Object
 	{
 	public:

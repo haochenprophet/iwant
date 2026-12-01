@@ -240,8 +240,7 @@ namespace n_code_vcs {
 	//push resolves the packed old branch/tag value before the non-fast-forward or tag
 	//conflict decision (a packed-only old value used to read as "none" and bypass the guard),
 	//and a remote HEAD whose target ref is packed-only counts as born, so push does not
-	//re-point it. The frozen output lines are unchanged; only the ref store is merged, the
-	//object store transport is still loose-object only.
+	//re-point it. The frozen output lines are unchanged; only the ref store is merged.
 	//P131: "branch -d|-D <name>" and "tag -d <name>" delete refs through
 	//Ccode_vcs_refs::delete_ref, which removes the loose ref file and rewrites
 	//.code/packed-refs atomically without the target entry (the "^<peeled>" line of an
@@ -251,19 +250,45 @@ namespace n_code_vcs {
 	//an ancestor of HEAD ("branch not fully merged", exit 1, with a -D hint on stderr);
 	//"branch -D" skips the merge test but still refuses the checked out branch. Delete
 	//prints "vcs_branch_delete=ok name=<b>" / "vcs_tag_delete=ok name=<tag>".
+	//P132: the remote object transport reads the remote pack too. fetch/clone enumerate
+	//every entry of <remote>/.code/objects.pack.idx (VSPK container versions 1/2/3 are
+	//accepted; a missing index/pack half, a bad header or a malformed index entry is a
+	//"vcs_error: ..." + exit 1) and decode the payloads through the loose-first/pack-fallback
+	//object store reader (P121/P123/P124), so a remote folded by "gc --pack"/"pack --prune"
+	//is fetchable and clonable without a manual "unpack"; the received objects become loose
+	//objects (no pack container is transported). push keeps writing loose files and never
+	//rewrites the remote pack: an object that only the remote pack already holds still gets
+	//a loose copy (the read side prefers loose), so a packed-only remote accepts a
+	//fast-forward push. fetch --prune deletes the stale tracking refs through
+	//Ccode_vcs_refs::delete_ref (loose + packed-refs, reflog and empty directories; each
+	//deleted ref prints "vcs_fetch_prune_line <full ref name>"), and --tags --prune also
+	//deletes the local refs/tags/* refs the remote no longer has (git --prune-tags
+	//semantics: a local-only tag is pruned too, so the combination is opt-in and broad).
+	//The frozen fetch line keeps "tags=T pruned=P"; pruned now also counts the pruned tags.
+	//P133: "push <remote> <branch> --force-with-lease" guards the forced single branch update
+	//with the local tracking ref refs/remotes/<remote>/<branch>. The remote old value is the
+	//P130 loose+packed read and the expected value is the tracking ref read through the same
+	//merge (no tracking value = the lease expects "none"). An exact match skips the
+	//non-fast-forward check and overwrites the remote branch through the same lock+rename,
+	//keeping the frozen "vcs_push=ok remote=<name> branch=<b> from=<old> to=<new> objects=<n>"
+	//line; any mismatch is "vcs_error: failed to push some refs (stale info)" + exit 1 with no
+	//object/ref written. "--all"/"--tags" take no option, so their combination with
+	//--force-with-lease is a usage error (the lease covers one branch); without the option the
+	//branch push keeps its fast-forward-only behavior. The guard is a read-compare-write like
+	//the non-ff check, not an atomic compare-and-swap.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
 	//branch rename, fsck, rename detection, CRLF conflict
 	//markers, MERGE_MODE and interactive rebase (rebase --onto/--autosquash/--autostash are
 	//not supported; rebase replays one linear first-parent chain and skips no empty commit).
-	//Remote network transport, packfile negotiation/transport (a remote whose objects live
-	//only in objects.pack must be unpacked before fetch/push/clone; P130 merged the ref store
-	//only), refspec configuration/wildcards, force or
-	//force-with-lease push, remote tag deletion, fetch prune of packed-only objects are
-	//not implemented. Branch/tag deletion does not append a HEAD reflog entry (the branch's
-	//own reflog file is deleted with the ref), and a packed-refs delete is not protected by a
-	//cross-process lock against a concurrent pack-refs.
+	//Remote network transport, packfile transport/negotiation (P132 decodes a remote
+	//objects.pack into loose objects instead of transporting the container; push never
+	//appends to the remote pack), refspec configuration/wildcards, plain --force push
+	//(P133 --force-with-lease covers one branch), remote ref deletion on the push side
+	//(push --delete) are not implemented. Branch/tag deletion does not append a HEAD reflog
+	//entry (the branch's own reflog file is deleted with the ref), and a packed-refs delete is
+	//not protected by a cross-process lock against a concurrent pack-refs.
 	class Ccode_vcs : public Object
 	{
 	public:

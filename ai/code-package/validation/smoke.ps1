@@ -1869,6 +1869,38 @@ Pop-Location
 Remove-Item $vcsRepo21 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo22 = Join-Path $env:TEMP ('vcsrepo22_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo22 | Out-Null
+$vcsBare5 = Join-Path $vcsRepo22 'remote5.git'
+$vcsClone5 = Join-Path $vcsRepo22 'clone5'
+Push-Location $vcsRepo22
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'lease-one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'lease c1')
+$r = Run @('vcs', 'init', '--bare', $vcsBare5); $r = Run @('vcs', 'remote', 'add', 'origin', $vcsBare5)
+$r = Run @('vcs', 'push', 'origin', 'master'); $r = Run @('vcs', 'fetch', 'origin')
+$r = Run @('vcs', 'clone', $vcsBare5, $vcsClone5)
+Push-Location $vcsClone5
+$r = Run @('vcs', 'remote', 'add', 'origin', $vcsBare5)
+Set-Content -Path 'c.txt' -Value 'clone-work' -NoNewline
+$r = Run @('vcs', 'add', 'c.txt'); $r = Run @('vcs', 'commit', '-m', 'lease c4')
+$r = Run @('vcs', 'push', 'origin', 'master')
+Pop-Location
+Set-Content -Path 'a.txt' -Value 'lease-two' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'lease c2')
+$r = Run @('vcs', 'push', 'origin', 'master')
+Check 'vcs push non-ff lease base' ($r.Code -ne 0 -and $r.Out -match 'non-fast-forward') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'push', 'origin', 'master', '--force-with-lease')
+Check 'vcs force-with-lease stale' ($r.Code -ne 0 -and $r.Out -match 'stale') "$($r.Code) $($r.Out)"
+$r = Run @('vcs', 'fetch', 'origin')
+$r = Run @('vcs', 'push', 'origin', 'master', '--force-with-lease')
+Check 'vcs force-with-lease ok' ($r.Code -eq 0 -and $r.Out -match 'vcs_push=ok remote=origin branch=master') $r.Out
+Pop-Location
+Remove-Item $vcsRepo22 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

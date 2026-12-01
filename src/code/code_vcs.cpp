@@ -221,6 +221,9 @@ int Ccode_vcs::cmd_help()
 	printf("                          --tags --prune also deletes the local tags the remote no longer has\n");
 	printf("  push <remote> <branch>  copy reachable objects, fast-forward only, update the remote branch+HEAD\n");
 	printf("                          a missing remote path is initialized with init --bare first\n");
+	printf("  push <remote> <branch> --force-with-lease  force update only when the remote old value\n");
+	printf("                          equals refs/remotes/<remote>/<branch> (no tracking ref = none);\n");
+	printf("                          otherwise \"vcs_error: failed to push some refs (stale info)\" exit 1\n");
 	printf("  push <remote> --all     push every local branch; a non-fast-forward ref is refused and the run fails\n");
 	printf("  push <remote> --tags    push every refs/tags/* ref (lightweight and annotated tags)\n");
 	printf("  clone <path> <dir>      clone a local .code repository and materialize its HEAD tree\n");

@@ -52,6 +52,17 @@
 //    "fetch --tags --prune" also deletes every local refs/tags/* ref the remote no longer
 //    has, like git's --prune-tags: a local tag that was never pushed is pruned as well, so
 //    the combination is opt-in and intentionally broad (a plain --prune never touches tags).
+//P133 adds the force-with-lease guard of the single branch push ("push <remote> <branch>
+//--force-with-lease"): the remote old value (P130 loose+packed read) is compared with the
+//local tracking ref refs/remotes/<remote>/<branch> (same merge reader; a missing tracking ref
+//means the lease expects "none"). Only an exact match allows the forced update - the
+//non-fast-forward guard is skipped and the remote ref is moved through the same lock+rename -
+//and the frozen "vcs_push=ok remote=<name> branch=<b> from=<old> to=<new> objects=<n>" line
+//still reports the replaced remote value. A disagreement is "vcs_error: failed to push some
+//refs (stale info)" + exit 1 with no object or ref written. --all/--tags take no option, so
+//their combination with --force-with-lease is a usage error. Without the option the branch
+//push keeps its fast-forward-only behavior. Like the non-ff guard this is a read-compare-write,
+//not a compare-and-swap under the remote ref lock (the lock only serializes the rename).
 
 namespace n_code_vcs {
 
@@ -1187,6 +1198,16 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 //holds the same oid (the transport never rewrites objects.pack; the read side prefers loose),
 //and the source objects may themselves come from the local pack through the store fallback.
 //The copied counter therefore also counts objects that only had a packed copy on the remote.
+//P133: "push <remote> <branch> --force-with-lease" guards the forced single branch update with
+//the local tracking ref. The remote old value is the P130 loose+packed read and the expected
+//value is refs/remotes/<remote>/<branch> (read through the same merge; no tracking value means
+//the lease expects "none"). An exact match skips the non-fast-forward guard and moves the
+//remote ref through the same lock+rename, printing the frozen
+//"vcs_push=ok remote=<name> branch=<b> from=<old> to=<new> objects=<n>" line. Any other
+//combination (remote changed, tracking missing, or the two stores disagree) is refused before
+//an object or a ref is written with "vcs_error: failed to push some refs (stale info)" and
+//exit 1. "--all"/"--tags" take no option: their combination with --force-with-lease is a usage
+//error. Without the option the branch push stays fast-forward only.
 int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 {
 	std::string name;
@@ -1213,12 +1234,13 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 	unsigned int failed = 0;
 	bool push_all = false;
 	bool push_tags = false;
+	bool force_with_lease = false;
 	int located;
 	bool unborn = false;
 
 	if (args.size() < 3 || args[1].empty() || args[1][0] == '-')
 	{
-		code_vcs_error("usage: push <remote> <branch> | push <remote> --all | push <remote> --tags");
+		code_vcs_error("usage: push <remote> <branch> [--force-with-lease] | push <remote> --all | push <remote> --tags");
 		return 1;
 	}
 	name = args[1];
@@ -1227,7 +1249,11 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 		if (args.size() != 3)
 		{
 			code_vcs_error("unknown option: " + args[3]);
-			code_vcs_error("usage: push <remote> <branch> | push <remote> --all | push <remote> --tags");
+			if (args[3] == "--force-with-lease")
+			{
+				code_vcs_error("--force-with-lease is supported for one branch only");
+			}
+			code_vcs_error("usage: push <remote> <branch> [--force-with-lease] | push <remote> --all | push <remote> --tags");
 			return 1;
 		}
 		push_all = (args[2] == "--all");
@@ -1235,12 +1261,31 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 	}
 	else
 	{
-		if (args.size() != 3 || args[2].empty() || args[2][0] == '-')
+		size_t i;
+
+		if (args[2].empty() || args[2][0] == '-')
 		{
-			code_vcs_error("usage: push <remote> <branch> | push <remote> --all | push <remote> --tags");
+			code_vcs_error("usage: push <remote> <branch> [--force-with-lease] | push <remote> --all | push <remote> --tags");
 			return 1;
 		}
 		branch = args[2];
+		//P133: the only option of the branch form is the force-with-lease guard
+		for (i = 3; i < args.size(); ++i)
+		{
+			if (args[i] != "--force-with-lease")
+			{
+				code_vcs_error("unknown option: " + args[i]);
+				code_vcs_error("usage: push <remote> <branch> [--force-with-lease] | push <remote> --all | push <remote> --tags");
+				return 1;
+			}
+			if (force_with_lease)
+			{
+				code_vcs_error("unknown option: " + args[i]);
+				code_vcs_error("usage: push <remote> <branch> [--force-with-lease] | push <remote> --all | push <remote> --tags");
+				return 1;
+			}
+			force_with_lease = true;
+		}
 	}
 	if (!vcs.find_repo())
 	{
@@ -1389,7 +1434,29 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 	//P130: shared loose+packed read of the remote branch; this is the value the
 	//non-fast-forward guard below compares against, so it must not be loose-only
 	if (code_vcs_read_repo_ref(remote_code, ref_name, old_oid, old_found) != 0) return 1;
-	if (old_found && old_oid != new_oid)
+	//P133: --force-with-lease expects the remote old value to equal the local tracking ref
+	//refs/remotes/<remote>/<branch> (no tracking ref = a lease on "none"). The comparison runs
+	//before the object copy and the ref write, so a stale lease leaves the remote untouched.
+	//A match skips the non-fast-forward guard and allows the forced update below.
+	if (force_with_lease)
+	{
+		std::string tracking_ref = std::string(CODE_VCS_REMOTE_REF_PREFIX) + name + "/" + branch;
+		std::string lease_oid;
+		bool lease_found = false;
+
+		if (!code_vcs_is_valid_ref_name(tracking_ref))
+		{
+			code_vcs_error("invalid remote-tracking ref: " + tracking_ref);
+			return 1;
+		}
+		if (this->refs->read_ref_value(tracking_ref, lease_oid, lease_found) != 0) return 1;
+		if (old_found != lease_found || (old_found && old_oid != lease_oid))
+		{
+			code_vcs_error("failed to push some refs (stale info)");
+			return 1;
+		}
+	}
+	if (!force_with_lease && old_found && old_oid != new_oid)
 	{
 		//fast-forward means the remote oid is still an ancestor of the pushed commit
 		if (this->commit->collect_ancestors(new_oid, ancestors) != 0) return 1;
