@@ -232,14 +232,25 @@ namespace n_code_vcs {
 	//export-git keep working after "pack-refs --prune"; a missing packed file is an empty
 	//packed store. The command prints "vcs_pack_refs=ok refs=N pruned=P" and fails with
 	//"vcs_error: no refs to pack" (exit 1) when there is neither a loose nor a packed ref.
+	//P130: remote ref reads are unified on that merge. Ccode_vcs_refs exposes the
+	//repository-path readers code_vcs_read_repo_ref/code_vcs_list_repo_refs (loose ref file
+	//first, then <repo>/.code/packed-refs, '^' peel lines skipped) and its own
+	//read_ref_value/ref_exists/list_refs/walk_refs delegate to them. Ccode_vcs_remote reads
+	//every remote ref through the same helpers: fetch enumerates the packed heads/tags,
+	//push resolves the packed old branch/tag value before the non-fast-forward or tag
+	//conflict decision (a packed-only old value used to read as "none" and bypass the guard),
+	//and a remote HEAD whose target ref is packed-only counts as born, so push does not
+	//re-point it. The frozen output lines are unchanged; only the ref store is merged, the
+	//object store transport is still loose-object only.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
 	//branch delete/rename, tag delete, fsck, rename detection, CRLF conflict
 	//markers, MERGE_MODE and interactive rebase (rebase --onto/--autosquash/--autostash are
 	//not supported; rebase replays one linear first-parent chain and skips no empty commit).
-	//Remote network transport, packfile negotiation/transport (a packed remote must be
-	//unpacked before fetch/push/clone), refspec configuration/wildcards, force or
+	//Remote network transport, packfile negotiation/transport (a remote whose objects live
+	//only in objects.pack must be unpacked before fetch/push/clone; P130 merged the ref store
+	//only), refspec configuration/wildcards, force or
 	//force-with-lease push, remote tag deletion, fetch prune of packed-only objects are
 	//not implemented. Packed-refs has no ref delete/rename support yet (branch/tag deletion
 	//is not implemented at all, so a packed ref is only ever replaced by a new value).

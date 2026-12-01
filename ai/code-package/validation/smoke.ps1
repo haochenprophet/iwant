@@ -1773,6 +1773,38 @@ Pop-Location
 Remove-Item $vcsRepo18 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
 
+
+$vcsRepo19 = Join-Path $env:TEMP ('vcsrepo19_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepo19 | Out-Null
+$vcsBare3 = Join-Path $vcsRepo19 'remote3.git'
+Push-Location $vcsRepo19
+$env:VCS_AUTHOR_NAME = 'smoke'; $env:VCS_AUTHOR_EMAIL = 'smoke@example.com'; $env:VCS_AUTHOR_DATE = '1700000000 +0800'
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'remote3-one' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'r3 c1')
+$r = Run @('vcs', 'rev-parse', 'HEAD'); $vcsR3C1 = [regex]::Match($r.Out, 'vcs_rev=([0-9a-f]{64})').Groups[1].Value
+$r = Run @('vcs', 'init', '--bare', $vcsBare3); $r = Run @('vcs', 'remote', 'add', 'origin', $vcsBare3)
+$r = Run @('vcs', 'push', 'origin', 'master')
+Push-Location $vcsBare3; $r = Run @('vcs', 'pack-refs', '--prune'); Pop-Location
+Set-Content -Path 'a.txt' -Value 'remote3-two' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'r3 c2')
+$r = Run @('vcs', 'rev-parse', 'HEAD'); $vcsR3C2 = [regex]::Match($r.Out, 'vcs_rev=([0-9a-f]{64})').Groups[1].Value
+$r = Run @('vcs', 'push', 'origin', 'master')
+Check 'vcs push packed remote ff' ($r.Code -eq 0 -and $r.Out -match 'vcs_push=ok remote=origin branch=master from=[0-9a-f]{64}') $r.Out
+Push-Location $vcsBare3; $r = Run @('vcs', 'pack-refs', '--prune'); Pop-Location
+$r = Run @('vcs', 'reset', '--hard', $vcsR3C1)
+Set-Content -Path 'a.txt' -Value 'remote3-three' -NoNewline
+$r = Run @('vcs', 'add', 'a.txt'); $r = Run @('vcs', 'commit', '-m', 'r3 c3 diverged')
+$r = Run @('vcs', 'push', 'origin', 'master')
+Check 'vcs push packed remote non-ff' ($r.Code -ne 0 -and $r.Out -match 'non-fast-forward') "$($r.Code) $($r.Out)"
+$vcsPackedRemote = Join-Path $vcsBare3 '.code\packed-refs'
+[IO.File]::AppendAllText($vcsPackedRemote, 'broken line without oid')
+$r = Run @('vcs', 'fetch', 'origin')
+Check 'vcs packed remote corrupt refs' ($r.Code -ne 0) "$($r.Code) $($r.Out)"
+Pop-Location
+Remove-Item $vcsRepo19 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item Env:VCS_AUTHOR_NAME,Env:VCS_AUTHOR_EMAIL,Env:VCS_AUTHOR_DATE -ErrorAction SilentlyContinue
+
 Write-Host ''
 Write-Host ("code-cli: pass={0} fail={1}" -f $script:pass, $script:fail)
 if ($script:fail -gt 0) { exit 1 }

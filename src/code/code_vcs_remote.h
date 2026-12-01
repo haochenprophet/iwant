@@ -53,7 +53,8 @@ namespace n_code_vcs {
 	//address is re-verified, so every pushed/fetched object keeps its oid byte for byte.
 	//  - remote [add|remove]; list prints "vcs_remote_line <name> <path>" + "vcs_remote=ok remotes=N";
 	//  - fetch <remote> [--tags] [--prune]: copies the remote object store into the local one,
-	//    then updates refs/remotes/<name>/<branch> for every remote refs/heads/*; --tags also
+	//    then updates refs/remotes/<name>/<branch> for every remote refs/heads/* (the heads and
+	//    tags are enumerated through the P130 loose+packed merge); --tags also
 	//    writes the remote refs/tags/* into the local refs/tags/* (an equal tag is skipped, a
 	//    different local value is a conflict: the command fails before writing any ref) and
 	//    --prune deletes the local refs/remotes/<name>/* refs (with their reflogs) whose branch
@@ -71,10 +72,18 @@ namespace n_code_vcs {
 	//  - clone <path> <dir>: creates the target repository skeleton, copies objects and
 	//    refs/heads, copies HEAD (fallback: master or the only branch) and materializes the
 	//    HEAD tree into the new work tree (.code/index rewritten).
-	//missing behavior: no network transport/auth, no packfile transport or negotiation (a packed
-	//remote must be unpacked first), no refspec config/wildcards, no force/force-with-lease and
-	//no remote tag deletion, no cross-process compare-and-swap (the ref lock file serializes the
-	//rename but the old oid is not re-checked after it was read).
+	//P130: every remote ref read uses the shared repository-path readers
+	//(code_vcs_read_repo_ref/code_vcs_list_repo_refs of code_vcs_refs.h): the loose ref file
+	//first, then <remote>/.code/packed-refs. So a remote folded by "pack-refs --prune" is
+	//still read correctly: fetch/push --all enumerate its packed heads/tags, push compares
+	//against the packed old value (a packed-only branch can no longer look like "none" and
+	//bypass the non-fast-forward/tag conflict guard) and a remote HEAD pointing at a packed
+	//branch is born, so push does not re-point it. Before P130 those reads were loose-only.
+	//missing behavior: no network transport/auth, no packfile transport or negotiation (a
+	//remote whose objects live only in .code/objects.pack must still be unpacked first; P130
+	//only merges the ref store, not the object store), no refspec config/wildcards, no
+	//force/force-with-lease and no remote tag deletion, no cross-process compare-and-swap (the
+	//ref lock file serializes the rename but the old oid is not re-checked after it was read).
 	class Ccode_vcs_remote : public Object
 	{
 	public:

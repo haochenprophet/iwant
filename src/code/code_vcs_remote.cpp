@@ -28,6 +28,15 @@
 //    ref, the other refs are still pushed and the command exits 1.
 //The P118 single branch push/fetch output lines stay byte-identical; the fetch line only
 //gets the new "tags=T pruned=P" counters appended.
+//P130: every remote ref read goes through the shared repository-path readers of
+//code_vcs_refs.h (code_vcs_read_repo_ref/code_vcs_list_repo_refs: loose file first,
+//<remote>/.code/packed-refs second, '^' peel lines skipped), never through a bare loose
+//file check. So a remote folded by "pack-refs --prune" still yields the real old value for
+//the push non-fast-forward/tag conflict decisions, its HEAD target counts as born, and
+//fetch/push --all enumerate the packed heads/tags. Before P130 those reads were loose-only:
+//a packed-only remote branch read as "none", which silently bypassed the non-ff guard.
+//The object transport itself is unchanged and still moves loose object files only (a VSPK
+//packed remote object store still has to be unpacked first).
 
 namespace n_code_vcs {
 
@@ -546,7 +555,9 @@ static int code_vcs_remote_collect_object(Ccode_vcs_odb &odb, const std::string 
 }
 
 //a remote HEAD is "first" when the file is missing, unreadable as a ref, or its target ref
-//does not exist yet: only then does push move it to the first pushed branch
+//does not exist yet: only then does push move it to the first pushed branch. The target is
+//resolved through the shared loose+packed reader (P130), so a HEAD pointing at a branch that
+//"pack-refs --prune" folded into .code/packed-refs is born, not unborn.
 static int code_vcs_remote_head_unborn(Ccode_vcs_odb &remote_odb, const std::string &remote_code,
 	bool &unborn)
 {
@@ -568,13 +579,17 @@ static int code_vcs_remote_head_unborn(Ccode_vcs_odb &remote_odb, const std::str
 	if (text.size() >= 4 && text.compare(0, 4, "ref:") == 0)
 	{
 		std::string target = text.substr(4);
+		std::string target_sha;
+		bool found = false;
 
 		code_vcs_trim(target);
-		if (!code_vcs_is_valid_ref_name(target) ||
-			!code_vcs_file_exists(code_vcs_join(remote_code, target)))
+		if (!code_vcs_is_valid_ref_name(target))
 		{
 			unborn = true;
+			return 0;
 		}
+		if (code_vcs_read_repo_ref(remote_code, target, target_sha, found) != 0) return 1;
+		if (!found) unborn = true;
 		return 0;
 	}
 	if (!code_vcs_is_sha(text)) unborn = true;
@@ -582,33 +597,13 @@ static int code_vcs_remote_head_unborn(Ccode_vcs_odb &remote_odb, const std::str
 }
 
 //------------------------------------------------------------------------------
-//local/remote ref file helpers (P122 tag sync, prune and multi ref push)
+//local/remote ref helpers (P122 tag sync, prune and multi ref push; P130 packed merge)
 //------------------------------------------------------------------------------
 
-//read one ref file of a repository into a lowercase oid; a missing file is not an error and
-//returns an empty oid, an unreadable or malformed one is (the caller must not overwrite it)
-static int code_vcs_remote_read_ref(Ccode_vcs_odb &odb, const std::string &code_dir,
-	const std::string &ref_name, std::string &oid)
-{
-	std::string path = code_vcs_join(code_dir, ref_name);
-	std::string text;
-
-	oid.clear();
-	if (!code_vcs_file_exists(path)) return 0;
-	if (odb.read_text(path, text, CODE_VCS_MAX_REF) != 0)
-	{
-		code_vcs_error("can not read ref: " + ref_name);
-		return 1;
-	}
-	code_vcs_trim(text);
-	if (!code_vcs_is_sha(text))
-	{
-		code_vcs_error("invalid ref value: " + ref_name);
-		return 1;
-	}
-	oid = code_vcs_lower(text);
-	return 0;
-}
+//P130: remote refs are read through the shared repository-path readers of code_vcs_refs.h
+//(code_vcs_read_repo_ref/code_vcs_list_repo_refs: loose first, then <code>/packed-refs).
+//Keeping the loose-only reader locally is what let a packed-only remote look like "no ref".
+//The remaining helpers below delete local tracking refs and reflogs for fetch --prune.
 
 static int code_vcs_remote_remove_dir(const std::string &dir)
 {
@@ -833,7 +828,6 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 	std::string ident_line;
 	code_vcs_ident ident;
 	Ccode_vcs_odb remote_odb;
-	Ccode_vcs_refs remote_refs;
 	unsigned int copied = 0;
 	unsigned int refs = 0;
 	unsigned int tags_synced = 0;
@@ -898,10 +892,10 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 		return 1;
 	}
 	remote_odb.repo_dir = remote_code;
-	remote_refs.repo_dir = remote_code;
-	remote_refs.odb = &remote_odb;
-	if (remote_refs.list_refs("refs/heads", heads) != 0) return 1;
-	if (remote_refs.list_refs("refs/tags", tags) != 0) return 1;
+	//P130: the remote heads/tags enumeration is the shared loose+packed merge read (a remote
+	//folded by "pack-refs --prune" lists its branches/tags from .code/packed-refs)
+	if (code_vcs_list_repo_refs(remote_code, "refs/heads", heads) != 0) return 1;
+	if (code_vcs_list_repo_refs(remote_code, "refs/tags", tags) != 0) return 1;
 	//a tag conflict is checked before anything local is written: fetch either syncs a tag or
 	//refuses the whole command, it never leaves a half applied tag namespace behind
 	if (sync_tags)
@@ -1012,6 +1006,7 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 	std::string ref_name;
 	std::string new_oid;
 	std::string old_oid;
+	bool old_found = false;
 	std::string ident_line;
 	std::map<std::string, char> ancestors;
 	std::map<std::string, char> pushed;
@@ -1118,13 +1113,16 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 			std::string display = push_all ? short_name : ("tag " + short_name);
 			std::string new_sha = it->second;
 			std::string old_sha;
+			bool old_found = false;
 			bool rejected = false;
 
-			if (code_vcs_remote_read_ref(remote_odb, remote_code, push_ref, old_sha) != 0)
+			//P130: the old remote value comes from the shared loose+packed read; reading a
+			//packed-only ref as "none" used to skip the non-fast-forward/tag checks below
+			if (code_vcs_read_repo_ref(remote_code, push_ref, old_sha, old_found) != 0)
 			{
 				return 1;
 			}
-			if (!old_sha.empty() && old_sha != new_sha)
+			if (old_found && old_sha != new_sha)
 			{
 				if (push_all)
 				{
@@ -1195,25 +1193,10 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 		return 1;
 	}
 	if (this->refs->resolve_rev(ref_name, new_oid) != 0) return 1;
-	if (code_vcs_file_exists(code_vcs_join(remote_code, ref_name)))
-	{
-		std::string old_text;
-
-		if (remote_odb.read_text(code_vcs_join(remote_code, ref_name), old_text,
-			CODE_VCS_MAX_REF) != 0)
-		{
-			code_vcs_error("can not read remote branch: " + branch);
-			return 1;
-		}
-		code_vcs_trim(old_text);
-		if (!code_vcs_is_sha(old_text))
-		{
-			code_vcs_error("invalid remote branch value: " + branch);
-			return 1;
-		}
-		old_oid = code_vcs_lower(old_text);
-	}
-	if (!old_oid.empty() && old_oid != new_oid)
+	//P130: shared loose+packed read of the remote branch; this is the value the
+	//non-fast-forward guard below compares against, so it must not be loose-only
+	if (code_vcs_read_repo_ref(remote_code, ref_name, old_oid, old_found) != 0) return 1;
+	if (old_found && old_oid != new_oid)
 	{
 		//fast-forward means the remote oid is still an ancestor of the pushed commit
 		if (this->commit->collect_ancestors(new_oid, ancestors) != 0) return 1;

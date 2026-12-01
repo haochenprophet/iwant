@@ -132,50 +132,70 @@ static int code_vcs_refs_write_packed(const std::string &path, const std::string
 	return 0;
 }
 
-Ccode_vcs_refs::Ccode_vcs_refs()
+//P130: resolve the repository root argument of the shared readers to the .code directory: a
+//work tree root that holds .code resolves to <root>/.code, a .code directory (or any other
+//path, e.g. the located remote code dir) stays itself; an empty argument is an empty
+//repository, so every read misses instead of touching a relative path of the process cwd
+static std::string code_vcs_refs_code_dir(const std::string &repo_root)
 {
-	this->my_init();
+	std::string nested;
+
+	if (repo_root.empty()) return std::string();
+	nested = code_vcs_join(repo_root, ".code");
+	if (code_vcs_dir_exists(nested)) return nested;
+	return repo_root;
 }
 
-Ccode_vcs_refs::~Ccode_vcs_refs()
+//P130: bounded file read for the repository-path ref readers (a loose ref or packed-refs
+//file); they must work without a Ccode_vcs_odb instance. 0 read, 1 not a regular file
+//(missing), 2 larger than max_size, -1 unreadable.
+static int code_vcs_refs_read_file(const std::string &path, std::string &text, size_t max_size)
 {
-}
+	FILE *fp;
+	char buf[4096];
+	size_t n;
 
-int Ccode_vcs_refs::my_init(void *p)
-{
-	(void)p;
-	this->name = "Ccode_vcs_refs";
-	this->alias = "code_vcs_refs";
-	this->repo_dir.clear();
-	this->odb = nullptr;
+	text.clear();
+	if (path.empty() || path.size() > CODE_VCS_MAX_PATH) return 1;
+	fp = fopen(path.c_str(), "rb");
+	if (!fp) return code_vcs_file_exists(path) ? -1 : 1;
+	while ((n = fread(buf, 1, sizeof(buf), fp)) > 0)
+	{
+		if (text.size() + n > max_size)
+		{
+			fclose(fp);
+			return 2;
+		}
+		text.append(buf, n);
+	}
+	if (ferror(fp) != 0)
+	{
+		fclose(fp);
+		return -1;
+	}
+	if (fclose(fp) != 0) return -1;
 	return 0;
 }
 
-//path of a repository ref/HEAD: the name is stored directly under <repo>/.code
-std::string Ccode_vcs_refs::ref_path(const std::string &ref_name) const
+//P130: the loose+packed merge read side, shared by the local refs layer and the remote
+//protocol so the two can never disagree about the lookup order. Parse one packed-refs file
+//by path (P129 format): missing file = empty packed store (0, not an error); an unreadable
+//or malformed file is an error, because silently dropping a packed ref would change every
+//revision lookup. Parsed: blank lines and '#' comment/header lines, the "<64 hex oid> <ref>"
+//entries and the "^<peeled oid>" line git writes after an annotated tag (peel values are
+//validated and dropped, only ref -> oid is needed here).
+static int code_vcs_refs_read_packed_file(const std::string &path,
+	std::map<std::string, std::string> &refs)
 {
-	return code_vcs_join(this->repo_dir, ref_name);
-}
-
-//P129: the packed-refs read side. Missing file = empty packed store (0, not an error);
-//an unreadable or malformed file is an error because silently dropping a packed ref would
-//change every revision lookup. Parsed: blank lines and '#' comment/header lines, the
-//"<64 hex oid> <ref>" entries and the "^<peeled oid>" line git writes after an annotated
-//tag (peel values are validated and dropped, only ref -> oid is needed here).
-int Ccode_vcs_refs::read_packed_refs(std::map<std::string, std::string> &refs)
-{
-	std::string path;
 	std::string text;
 	std::string previous;
 	size_t pos = 0;
 	int ret;
 
 	refs.clear();
-	if (this->repo_dir.empty()) return 0;
-	path = code_vcs_join(this->repo_dir, "packed-refs");
 	if (!code_vcs_file_exists(path)) return 0;
-	ret = this->odb->read_text(path, text, CODE_VCS_MAX_FILE);
-	if (ret == 1)
+	ret = code_vcs_refs_read_file(path, text, CODE_VCS_MAX_FILE);
+	if (ret == 2)
 	{
 		code_vcs_error("packed-refs too large (max 64 MiB): " + path);
 		return 1;
@@ -244,15 +264,78 @@ int Ccode_vcs_refs::read_packed_refs(std::map<std::string, std::string> &refs)
 	return 0;
 }
 
-//P129: resolve one full ref name. A loose ref file shadows the packed-refs entry with the
-//same name (git precedence), so a ref update always wins over the packed value. A ref that
-//is neither loose nor packed is "not found" (found=false, return 0), not an error.
-int Ccode_vcs_refs::read_ref_value(const std::string &ref_name, std::string &sha, bool &found)
+//P130: recursive walk of the loose ref files below `dir` (same rules as the former
+//Ccode_vcs_refs::walk_refs: depth capped, .lock skipped, invalid/ill-formed entries warn and
+//are skipped). `prefix` is the ref namespace the directory maps to ("refs/heads").
+static int code_vcs_refs_walk(const std::string &dir, const std::string &prefix,
+	std::map<std::string, std::string> &refs, int depth)
 {
+	std::vector<std::string> names;
+	std::vector<int> is_dir;
+	size_t i;
+
+	if (depth > CODE_VCS_MAX_DEPTH)
+	{
+		code_vcs_warn("ref directory too deep, skipped: " + dir);
+		return 0;
+	}
+	if (code_vcs_list_dir(dir, names, is_dir) != 0)
+	{
+		if (depth == 0)
+		{
+			code_vcs_error("can not open ref directory: " + dir);
+			return 1;
+		}
+		code_vcs_warn("can not open ref directory: " + dir);
+		return 0;
+	}
+	for (i = 0; i < names.size(); ++i)
+	{
+		std::string ref_name = prefix + "/" + names[i];
+		std::string full = code_vcs_join(dir, names[i]);
+		std::string text;
+		std::string sha;
+
+		if (names[i].size() >= 5 && names[i].compare(names[i].size() - 5, 5, ".lock") == 0) continue;
+		if (is_dir[i])
+		{
+			if (code_vcs_refs_walk(full, ref_name, refs, depth + 1) != 0) return 1;
+			continue;
+		}
+		if (!code_vcs_is_valid_ref_name(ref_name))
+		{
+			code_vcs_warn("invalid ref name, skipped: " + ref_name);
+			continue;
+		}
+		if (code_vcs_refs_read_file(full, text, CODE_VCS_MAX_REF) != 0)
+		{
+			code_vcs_warn("can not read ref, skipped: " + ref_name);
+			continue;
+		}
+		code_vcs_trim(text);
+		if (!code_vcs_is_sha(text))
+		{
+			code_vcs_warn("invalid ref value, skipped: " + ref_name);
+			continue;
+		}
+		refs[ref_name] = code_vcs_lower(text);
+	}
+	return 0;
+}
+
+//P130: one ref of an arbitrary repository, loose first then <code>/packed-refs. Missing
+//ref = found=false (return 0); unreadable/malformed loose or packed store = 1 (errors are
+//reported here, callers must fail closed: a ref value they can not read must not be
+//treated as "no old value").
+int code_vcs_read_repo_ref(const std::string &repo_root, const std::string &ref_name,
+	std::string &sha, bool &found)
+{
+	std::string code_dir;
 	std::string path;
 	std::string text;
 	std::map<std::string, std::string> packed;
 	std::map<std::string, std::string>::const_iterator it;
+	int ret;
 
 	sha.clear();
 	found = false;
@@ -261,14 +344,12 @@ int Ccode_vcs_refs::read_ref_value(const std::string &ref_name, std::string &sha
 		code_vcs_error("invalid ref name: " + ref_name);
 		return 1;
 	}
-	path = this->ref_path(ref_name);
-	if (code_vcs_file_exists(path))
+	code_dir = code_vcs_refs_code_dir(repo_root);
+	if (code_dir.empty()) return 0;
+	path = code_vcs_join(code_dir, ref_name);
+	ret = code_vcs_refs_read_file(path, text, CODE_VCS_MAX_REF);
+	if (ret == 0)
 	{
-		if (this->odb->read_text(path, text, CODE_VCS_MAX_REF) != 0)
-		{
-			code_vcs_error("can not read ref: " + ref_name);
-			return 1;
-		}
 		code_vcs_trim(text);
 		if (!code_vcs_is_sha(text))
 		{
@@ -279,12 +360,95 @@ int Ccode_vcs_refs::read_ref_value(const std::string &ref_name, std::string &sha
 		found = true;
 		return 0;
 	}
-	if (this->read_packed_refs(packed) != 0) return 1;
+	if (ret != 1)
+	{
+		code_vcs_error("can not read ref: " + ref_name);
+		return 1;
+	}
+	if (code_vcs_refs_read_packed_file(code_vcs_join(code_dir, "packed-refs"), packed) != 0)
+	{
+		return 1;
+	}
 	it = packed.find(ref_name);
 	if (it == packed.end()) return 0;
 	sha = it->second;
 	found = true;
 	return 0;
+}
+
+//P130: every ref below `prefix` of an arbitrary repository: the loose tree union the packed
+//file, a loose ref overrides the packed entry with the same name, result byte sorted. A
+//missing loose directory is not an error (it is the normal state after pack-refs --prune).
+int code_vcs_list_repo_refs(const std::string &repo_root, const std::string &prefix,
+	std::map<std::string, std::string> &refs)
+{
+	std::string code_dir = code_vcs_refs_code_dir(repo_root);
+	std::string dir;
+	std::map<std::string, std::string> packed;
+	std::map<std::string, std::string>::const_iterator it;
+
+	refs.clear();
+	if (code_dir.empty()) return 0;
+	dir = code_vcs_join(code_dir, prefix);
+	if (code_vcs_dir_exists(dir))
+	{
+		if (code_vcs_refs_walk(dir, prefix, refs, 0) != 0) return 1;
+	}
+	if (code_vcs_refs_read_packed_file(code_vcs_join(code_dir, "packed-refs"), packed) != 0)
+	{
+		return 1;
+	}
+	for (it = packed.begin(); it != packed.end(); ++it)
+	{
+		if (!code_vcs_refs_under_prefix(it->first, prefix)) continue;
+		if (refs.find(it->first) != refs.end()) continue;
+		refs[it->first] = it->second;
+	}
+	return 0;
+}
+
+Ccode_vcs_refs::Ccode_vcs_refs()
+{
+	this->my_init();
+}
+
+Ccode_vcs_refs::~Ccode_vcs_refs()
+{
+}
+
+int Ccode_vcs_refs::my_init(void *p)
+{
+	(void)p;
+	this->name = "Ccode_vcs_refs";
+	this->alias = "code_vcs_refs";
+	this->repo_dir.clear();
+	this->odb = nullptr;
+	return 0;
+}
+
+//path of a repository ref/HEAD: the name is stored directly under <repo>/.code
+std::string Ccode_vcs_refs::ref_path(const std::string &ref_name) const
+{
+	return code_vcs_join(this->repo_dir, ref_name);
+}
+
+//P129/P130: the class read side of the packed file, delegating to the shared parser so the
+//local layer and the remote protocol use byte-identical packed-refs rules. A missing file
+//is an empty packed store; an unreadable or malformed one is an error.
+int Ccode_vcs_refs::read_packed_refs(std::map<std::string, std::string> &refs)
+{
+	refs.clear();
+	if (this->repo_dir.empty()) return 0;
+	return code_vcs_refs_read_packed_file(code_vcs_join(this->repo_dir, "packed-refs"), refs);
+}
+
+//P129/P130: resolve one full ref name through the shared merge reader: the loose ref file
+//shadows the packed-refs entry with the same name (git precedence), so a ref update always
+//wins over the packed value. A ref that is neither loose nor packed is "not found"
+//(found=false, return 0), not an error.
+int Ccode_vcs_refs::read_ref_value(const std::string &ref_name, std::string &sha, bool &found)
+{
+	return code_vcs_read_repo_ref(this->repo_dir, ref_name, sha, found);
 }
 
 int Ccode_vcs_refs::resolve_rev(const std::string &rev, std::string &sha)
@@ -586,15 +750,19 @@ int Ccode_vcs_refs::update_ref_atomic(const std::string &ref_name, const std::st
 	return 0;
 }
 
+//P129/P130: a ref exists when its loose file exists (the value itself is validated by the
+//readers, so a corrupt loose file still counts as existing and is not silently overwritten)
+//or, after "pack-refs --prune" removed the loose file, when the shared merge reader finds
+//the packed entry. A malformed packed store stays an error for the caller's value read.
 bool Ccode_vcs_refs::ref_exists(const std::string &ref_name)
 {
-	std::map<std::string, std::string> refs;
+	std::string sha;
+	bool found = false;
 
 	if (!code_vcs_is_valid_ref_name(ref_name)) return false;
 	if (code_vcs_file_exists(this->ref_path(ref_name))) return true;
-	//P129: a ref packed by "pack-refs --prune" has no loose file anymore
-	if (this->read_packed_refs(refs) != 0) return false;
-	return refs.find(ref_name) != refs.end();
+	if (code_vcs_read_repo_ref(this->repo_dir, ref_name, sha, found) != 0) return false;
+	return found;
 }
 
 int Ccode_vcs_refs::create_ref_locked(const std::string &ref_name, const std::string &sha)
@@ -668,84 +836,21 @@ int Ccode_vcs_refs::resolve_commit(const std::string &rev, std::string &oid)
 	return this->odb->parse_commit(oid, payload, commit);
 }
 
-//P129: list_refs is the union of the loose refs below `prefix` and the packed-refs entries
-//below it; a loose ref overrides the packed entry with the same name (git precedence), and
-//the std::map keeps the result byte sorted. A missing loose directory is not an error.
+//P129/P130: list_refs is the union of the loose refs below `prefix` and the packed-refs
+//entries below it; a loose ref overrides the packed entry with the same name (git
+//precedence), and the std::map keeps the result byte sorted. A missing loose directory is
+//not an error. Delegates to the shared reader used by the remote protocol.
 int Ccode_vcs_refs::list_refs(const std::string &prefix, std::map<std::string, std::string> &refs)
 {
-	std::string dir = code_vcs_join(this->repo_dir, prefix);
-	std::map<std::string, std::string> packed;
-	std::map<std::string, std::string>::const_iterator it;
-
-	refs.clear();
-	if (code_vcs_dir_exists(dir))
-	{
-		if (this->walk_refs(dir, prefix, refs, 0) != 0) return 1;
-	}
-	if (this->read_packed_refs(packed) != 0) return 1;
-	for (it = packed.begin(); it != packed.end(); ++it)
-	{
-		if (!code_vcs_refs_under_prefix(it->first, prefix)) continue;
-		if (refs.find(it->first) != refs.end()) continue;
-		refs[it->first] = it->second;
-	}
-	return 0;
+	return code_vcs_list_repo_refs(this->repo_dir, prefix, refs);
 }
 
+//P129/P130: walking one loose ref directory tree, delegating to the shared walker so the
+//local refs layer and the repository-path readers share one layout rule.
 int Ccode_vcs_refs::walk_refs(const std::string &dir, const std::string &prefix,
 	std::map<std::string, std::string> &refs, int depth)
 {
-	std::vector<std::string> names;
-	std::vector<int> is_dir;
-	size_t i;
-
-	if (depth > CODE_VCS_MAX_DEPTH)
-	{
-		code_vcs_warn("ref directory too deep, skipped: " + dir);
-		return 0;
-	}
-	if (code_vcs_list_dir(dir, names, is_dir) != 0)
-	{
-		if (depth == 0)
-		{
-			code_vcs_error("can not open ref directory: " + dir);
-			return 1;
-		}
-		code_vcs_warn("can not open ref directory: " + dir);
-		return 0;
-	}
-	for (i = 0; i < names.size(); ++i)
-	{
-		std::string ref_name = prefix + "/" + names[i];
-		std::string full = code_vcs_join(dir, names[i]);
-		std::string text;
-		std::string sha;
-
-		if (names[i].size() >= 5 && names[i].compare(names[i].size() - 5, 5, ".lock") == 0) continue;
-		if (is_dir[i])
-		{
-			if (this->walk_refs(full, ref_name, refs, depth + 1) != 0) return 1;
-			continue;
-		}
-		if (!code_vcs_is_valid_ref_name(ref_name))
-		{
-			code_vcs_warn("invalid ref name, skipped: " + ref_name);
-			continue;
-		}
-		if (this->odb->read_text(full, text, CODE_VCS_MAX_REF) != 0)
-		{
-			code_vcs_warn("can not read ref, skipped: " + ref_name);
-			continue;
-		}
-		code_vcs_trim(text);
-		if (!code_vcs_is_sha(text))
-		{
-			code_vcs_warn("invalid ref value, skipped: " + ref_name);
-			continue;
-		}
-		refs[ref_name] = code_vcs_lower(text);
-	}
-	return 0;
+	return code_vcs_refs_walk(dir, prefix, refs, depth);
 }
 
 //P129: "vcs pack-refs [--prune]". The current .code/packed-refs is read first, then every

@@ -25,6 +25,24 @@ namespace n_code_vcs {
 	//default merge message from a branch/commit target (used when -m is omitted)
 	std::string code_vcs_merge_message(const std::string &target, const std::string &oid);
 
+	//P130: repository-path ref readers shared by the local refs layer and by the remote
+	//protocol, which used to read a remote ref file with a bare loose-only fopen.
+	//`repo_root` is the repository root that holds .code, or the .code directory itself
+	//(the value code_vcs_remote_locate returns).
+	//  - code_vcs_read_repo_ref: one full ref name -> lowercase oid; a loose
+	//    <code>/refs/... file wins over the <code>/packed-refs entry (P129 format, '^'
+	//    peeled lines are validated and dropped). A ref that is neither loose nor packed is
+	//    "not found" (found=false, return 0); an unreadable or malformed store is an error.
+	//  - code_vcs_list_repo_refs: every ref below `prefix` (e.g. "refs/heads") of the loose
+	//    tree union the packed file, loose over packed, sorted by name (std::map order).
+	//P130 keeps the two readers the single definition of the loose+packed merge order:
+	//Ccode_vcs_refs::read_ref_value/list_refs/ref_exists delegate to them, and the remote
+	//workers call them with the located remote code directory.
+	int code_vcs_read_repo_ref(const std::string &repo_root, const std::string &ref_name,
+		std::string &sha, bool &found);
+	int code_vcs_list_repo_refs(const std::string &repo_root, const std::string &prefix,
+		std::map<std::string, std::string> &refs);
+
 	//Ccode_vcs_refs: repository ref layout and revision resolution of the vcs engine.
 	//layout: <repo>/.code/refs/heads/<name>, <repo>/.code/refs/tags/<name> and the
 	//<repo>/.code/HEAD file ("ref: refs/heads/master\n" or a bare oid when detached);
@@ -41,6 +59,10 @@ namespace n_code_vcs {
 	//class (read_packed_refs/read_ref_value and all of resolve_rev, read_head, ref_exists,
 	//list_refs, resolve_checkout_target built on them) consult the packed file and let a
 	//loose ref override the packed entry with the same name, exactly like git.
+	//P130 exposes that merge as the free readers code_vcs_read_repo_ref/code_vcs_list_repo_refs
+	//(repository path based, no Ccode_vcs_refs instance needed) and makes read_ref_value,
+	//ref_exists, list_refs and walk_refs delegate to them, so the remote protocol and the
+	//local layer can never drift apart on the loose-first/packed-fallback order.
 	//missing behavior: ref delete/rename and remote refs are not here.
 	class Ccode_vcs_refs : public Object
 	{
