@@ -10,6 +10,7 @@
 #include "code_vcs_commit.h"
 #include "code_vcs_rev.h"
 #include "code_vcs_object.h"
+#include "code_vcs_branch.h"
 #include "code_vcs_merge.h"
 #include "code_vcs_remote.h"
 #include "code_vcs_gc.h"
@@ -321,6 +322,17 @@ namespace n_code_vcs {
 	//command bodies moved verbatim with the member accesses rewritten to the Ccode_vcs
 	//argument; this class keeps cmd_hash_object/cmd_cat_file/cmd_write_tree as one line
 	//delegates, so every output byte, stderr line and exit code stays unchanged.
+	//P139: the branch/tag/packed-refs command entry points moved into Ccode_vcs_branch:
+	//branch [<name> [<rev>]] (list refs/heads with the checked out " *" marker, create
+	//through the Ccode_vcs_refs lock file + rename), branch -d|-D <name> (the checked out
+	//branch is always refused, -d also refuses a not fully merged tip through the
+	//Ccode_vcs_commit ancestor walk, the delete is Ccode_vcs_refs::delete_ref), tag
+	//[<name> [<rev>]] [-m <message>] (list and peel refs/tags, lightweight ref or a
+	//git-format annotated "tag" object through Ccode_vcs_odb, tag -d through delete_ref) and
+	//pack-refs [--prune] (option parse + Ccode_vcs_refs::pack_refs). The command bodies and
+	//the two static delete helpers moved verbatim with the member accesses rewritten to the
+	//Ccode_vcs argument; this class keeps cmd_branch/cmd_tag/cmd_pack_refs as one line
+	//delegates, so every output line, stderr line and exit code stays unchanged.
 	//Not implemented: index v2/stat cache of the .code repository (its index is text L1),
 	//executable-bit modes in the .code index (always 100644), .git interoperability of the
 	//.code commands, index-side deletions written by a CLI command (rm),
@@ -349,6 +361,7 @@ namespace n_code_vcs {
 		Ccode_vcs_commit commit;//commit identity/payload/parent chain worker (P115)
 		Ccode_vcs_rev rev;//revision resolution + history command entry worker (P137)
 		Ccode_vcs_object object;//object read/write command entry worker (P138)
+		Ccode_vcs_branch branch;//branch/tag/pack-refs command entry worker (P139)
 		Ccode_vcs_merge merge;//three-way merge engine and merge state worker (P116)
 		Ccode_vcs_remote remote;//local path remote protocol worker (P118)
 		Ccode_vcs_gc gc;//reachability walk + loose object prune worker (P119)
@@ -375,8 +388,8 @@ namespace n_code_vcs {
 		int cmd_log(std::vector<std::string> &args);//log (thin: Ccode_vcs_rev -> Ccode_vcs_commit)
 		int cmd_diff(std::vector<std::string> &args);
 		int cmd_rev_list(std::vector<std::string> &args);//rev-list [--max-count N] (thin: Ccode_vcs_rev -> Ccode_vcs_commit)
-		int cmd_branch(std::vector<std::string> &args);
-		int cmd_tag(std::vector<std::string> &args);
+		int cmd_branch(std::vector<std::string> &args);//branch [<name> [<rev>]] | -d|-D <name> (thin: Ccode_vcs_branch)
+		int cmd_tag(std::vector<std::string> &args);//tag [<name> [<rev>]] [-m <message>] | -d <name> (thin: Ccode_vcs_branch)
 		int cmd_checkout(std::vector<std::string> &args);
 		int cmd_merge(std::vector<std::string> &args);
 		int cmd_cherry_pick(std::vector<std::string> &args);
@@ -394,7 +407,7 @@ namespace n_code_vcs {
 		int cmd_unpack(std::vector<std::string> &args);
 		int cmd_verify(std::vector<std::string> &args);
 		int cmd_repack(std::vector<std::string> &args);
-		int cmd_pack_refs(std::vector<std::string> &args);
+		int cmd_pack_refs(std::vector<std::string> &args);//pack-refs [--prune] (thin: Ccode_vcs_branch)
 		int cmd_import_git(std::vector<std::string> &args);
 		int cmd_export_git(std::vector<std::string> &args);
 		int cmd_help();

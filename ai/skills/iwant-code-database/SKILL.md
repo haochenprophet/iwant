@@ -1,6 +1,6 @@
 ---
 name: iwant-code-database
-description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 v2/v3 表设计、可执行 DDL、code 包引擎化方案、16 语言流水线，以及 P0–P138 已落地实现（19 动作/17 命令、双语言 C-like+Python、497/497 断言、capability 34 条；维护冻结）。
+description: 处理 iwant 的 code 数据库（database/code.sql）或 src/code 包、或要做"多语言语法/语义识别、转换、代码生成、验证、调试"时加载。给出 v2/v3 表设计、可执行 DDL、code 包引擎化方案、16 语言流水线，以及 P0–P139 已落地实现（19 动作/17 命令、双语言 C-like+Python、497/497 断言、capability 34 条；维护冻结）。
 ---
 
 # iwant code-database：`code` 库 + `src/code` 包的事实卡与行动规程
