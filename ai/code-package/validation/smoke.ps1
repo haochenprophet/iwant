@@ -2281,6 +2281,38 @@ Remove-Item $vcsRepo40 -Recurse -Force -ErrorAction SilentlyContinue
 Check 'vcs remote file url' $vcsFileUrlOk $vcsFileUrlDetail
 Check 'vcs remote rejects network scheme' $vcsSchemeOk $vcsSchemeDetail
 
+$vcsRepo41 = Join-Path $env:TEMP ('vcsrepo41_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+$vcsE2eSrc = Join-Path $vcsRepo41 'src'
+$vcsE2eDst = Join-Path $vcsRepo41 'dst'
+New-Item -ItemType Directory -Path $vcsE2eSrc | Out-Null
+New-Item -ItemType Directory -Path $vcsE2eDst | Out-Null
+Push-Location $vcsE2eSrc
+$null = Run @('vcs', 'init', '.')
+[IO.File]::WriteAllText((Join-Path (Get-Location).Path 'a.txt'), 'hello')
+$null = Run @('vcs', 'add', 'a.txt')
+$null = Run @('vcs', 'commit', '-m', 'one')
+$null = Run @('vcs', 'init', $vcsE2eDst)
+$null = Run @('vcs', 'remote', 'add', 'origin', ('file://' + $vcsE2eDst))
+$r = Run @('vcs', 'push', 'origin', 'master')
+$vcsPushFileUrlOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_push=ok')
+$vcsPushFileUrlDetail = "exit=$($r.Code) out=$($r.Out)"
+Pop-Location
+Push-Location $vcsE2eDst
+$r = Run @('vcs', 'branch')
+$vcsPushFileUrlOk = $vcsPushFileUrlOk -and ($r.Code -eq 0 -and $r.Out -match 'vcs_branch_line master ')
+Pop-Location
+Push-Location $vcsRepo41
+$r = Run @('vcs', 'clone', ('file://' + $vcsE2eSrc), 'clone1')
+$vcsCloneFileUrlOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_clone=ok')
+$vcsCloneContent = Get-Content (Join-Path $vcsRepo41 'clone1\a.txt') -Raw -ErrorAction SilentlyContinue
+$vcsCloneFileUrlOk = $vcsCloneFileUrlOk -and ($vcsCloneContent -eq 'hello')
+$vcsCloneFileUrlDetail = "exit=$($r.Code) out=$($r.Out) content=$vcsCloneContent"
+Pop-Location
+Remove-Item $vcsRepo41 -Recurse -Force -ErrorAction SilentlyContinue
+Check 'vcs push file url' $vcsPushFileUrlOk $vcsPushFileUrlDetail
+Check 'vcs clone file url' $vcsCloneFileUrlOk $vcsCloneFileUrlDetail
+
+
 
 
 
