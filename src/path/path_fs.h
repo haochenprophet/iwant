@@ -76,6 +76,16 @@ namespace n_path {
 		static std::string volume_root(const std::string &path);
 		static unsigned long long disk_free(const std::string &path);
 		static std::string type_name(const CpathInfo &info);
+
+		// Round 12: create actions.
+		static int make_dir(const std::string &path, bool recursive, bool ok_if_exists,
+			std::string *err = nullptr);
+		static int touch(const std::string &path, std::string *err = nullptr);
+		// Exclusive create: fails when the path already exists (O_EXCL semantics).
+		static int create_empty(const std::string &path, std::string *err = nullptr);
+		// Unique (not yet existing) path under dir; prefix defaults to "path".
+		static int temp_path(const std::string &dir, const std::string &prefix,
+			std::string &out, std::string *err = nullptr);
 	};
 
 } // namespace n_path

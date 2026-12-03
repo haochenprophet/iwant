@@ -71,56 +71,56 @@
       "round": 12,
       "group": "create",
       "capability": "mkdir single",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A011",
       "round": 12,
       "group": "create",
       "capability": "mkdirs recursive",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A012",
       "round": 12,
       "group": "create",
       "capability": "mkdir existing error/ok contract",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A013",
       "round": 12,
       "group": "create",
       "capability": "touch existing keeps content",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A014",
       "round": 12,
       "group": "create",
       "capability": "create-empty exclusive",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A015",
       "round": 12,
       "group": "create",
       "capability": "create-empty existing fails",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A016",
       "round": 12,
       "group": "create",
       "capability": "temp unique path",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A017",
       "round": 12,
       "group": "create",
       "capability": "create dir chain mode",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A018",

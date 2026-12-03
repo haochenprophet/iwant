@@ -50,3 +50,32 @@ SMOKE pass=433 fail=0
 actions_check=ok actions=47 words=57 errors=0
 ```
 矩阵：阶段 2 **9/50 done**（本轮 9 项）。
+
+## 3. 第 12 轮：增（create actions）
+
+| 动作 | API | 契约 | 验证 |
+| --- | --- | --- | --- |
+| `mkdir <dir>` | `CpathFs::make_dir(p, false, false)` | 只建一层；已存在（含目录）失败 `already exists`；父目录不存在失败 `parent directory missing` | 3 例 |
+| `mkdirs <dir>` | `make_dir(p, true, true)` | 递归建链；最终目录已存在 → 成功（幂等）；路径上是文件 → `exists and is not a directory` | 3 例 |
+| `touch <file>` | `CpathFs::touch` | 不存在则创建空文件；存在则保留内容并更新 atime/mtime | 3 例（含 mtime 前进断言） |
+| `create-empty <file>` | `CpathFs::create_empty` | 独占创建（`CREATE_NEW` / `O_CREAT|O_EXCL`）；已存在失败且不改内容 | 2 例 |
+| `temp-path <dir> [prefix]` | `CpathFs::temp_path` | 返回**尚不存在**的唯一路径（pid+tick+counter，最多 10000 次探测）；默认目录为系统 temp | 2 例（唯一性 + 前缀/父目录） |
+
+实现要点：
+- Windows 用 `CreateDirectoryW` / `CreateFileW(CREATE_NEW|OPEN_ALWAYS)` / `SetFileTime`；
+  POSIX 分支用 `mkdir(0777)` / `open(O_CREAT)` / `utimensat`；
+- `mkdirs` 走词法 split 的组件链逐层创建，不依赖 `SHCreateDirectory`；
+- `touch` 用 `OPEN_ALWAYS` + 当前 `SYSTEMTIME→FILETIME`，因此不会截断已有内容。
+
+本轮修掉的问题：
+1. 动作词 `temp` 与 harness 既有的“系统临时目录”动作冲突（输出变成了 temp_dir）→ 命令词改为
+   **`temp-path`**，动作位仍为 `temp_path`；
+2. `PathAtcionClass` 缺少 `create` 分组导致动作表编译失败 → 增加 `create = 8`；
+3. `make_dir` 里用逗号表达式写错误返回不可读 → 拆成显式分支。
+
+```text
+[build] 0 warning
+SMOKE pass=448 fail=0
+actions_check=ok actions=52 words=62 errors=0
+```
+矩阵：阶段 2 **17/50 done**。

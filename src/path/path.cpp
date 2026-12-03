@@ -209,6 +209,46 @@ int Cpath::do_action(void *a)
 		this->display();
 		return this->set_main_ret(0);
 	}
+	if (this->action == (ACTION_T)PathAtcion::mkdir || this->action == (ACTION_T)PathAtcion::mkdirs)
+	{
+		bool recursive = (this->action == (ACTION_T)PathAtcion::mkdirs);
+		std::string err;
+
+		if (CpathFs::make_dir(this->s_arg2, recursive, recursive, &err) != 0)
+		{
+			printf("error=%s\n", err.c_str());
+			return this->set_main_ret(-1);
+		}
+		printf("ok=%s\n", this->s_arg2.c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::touch || this->action == (ACTION_T)PathAtcion::create_empty)
+	{
+		std::string err;
+		int ret = (this->action == (ACTION_T)PathAtcion::touch) ?
+			CpathFs::touch(this->s_arg2, &err) : CpathFs::create_empty(this->s_arg2, &err);
+
+		if (ret != 0)
+		{
+			printf("error=%s\n", err.c_str());
+			return this->set_main_ret(-1);
+		}
+		printf("ok=%s\n", this->s_arg2.c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::temp_path)
+	{
+		std::string err;
+		std::string out;
+
+		if (CpathFs::temp_path(this->s_arg2, this->s_arg3, out, &err) != 0)
+		{
+			printf("error=%s\n", err.c_str());
+			return this->set_main_ret(-1);
+		}
+		printf("%s\n", out.c_str());
+		return this->set_main_ret(0);
+	}
 	if (this->action == (ACTION_T)PathAtcion::stat || this->action == (ACTION_T)PathAtcion::show)
 	{
 		CpathInfo st;

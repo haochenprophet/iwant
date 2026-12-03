@@ -15,6 +15,8 @@
 #include <limits.h>
 #endif
 
+#define CPATH_SEP ((WINDOWS_OS) ? '\\' : '/')
+
 #ifndef PATH_FS_TEST
 #define PATH_FS_TEST 0//1
 #endif
@@ -568,6 +570,202 @@ unsigned long long CpathFs::disk_free(const std::string &path)
 		return (unsigned long long)vfs.f_bavail * (unsigned long long)vfs.f_frsize;
 	}
 #endif
+}
+
+
+#if WINDOWS_OS
+	static bool path_fs_exists_w(const std::wstring &w, DWORD *attr = nullptr)
+	{
+		DWORD a = GetFileAttributesW(w.c_str());
+
+		if (attr != nullptr) *attr = a;
+		return a != INVALID_FILE_ATTRIBUTES;
+	}
+#endif
+
+int CpathFs::make_dir(const std::string &path, bool recursive, bool ok_if_exists, std::string *err)
+{
+	std::string abs;
+	CpathParts parts;
+
+	if (err != nullptr) err->clear();
+	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+	if (absolute(path, abs, nullptr) != 0) { if (err != nullptr) *err = "cannot absolutize path"; return -1; }
+#if WINDOWS_OS
+	{
+		std::wstring w = path_fs_widen(abs);
+		DWORD attr = 0;
+
+		if (path_fs_exists_w(w, &attr))
+		{
+			if (attr & FILE_ATTRIBUTE_DIRECTORY)
+			{
+				if (ok_if_exists) return 0;
+				if (err != nullptr) *err = "already exists";
+				return -1;
+			}
+			if (err != nullptr) *err = "exists and is not a directory";
+			return -1;
+		}
+		if (!recursive)
+		{
+			std::string parent = CpathParse::dirname(abs, PathFlavor::windows);
+			std::wstring wp = path_fs_widen(parent);
+
+			if (!parent.empty() && parent != "." && !path_fs_exists_w(wp))
+			{
+				if (err != nullptr) *err = "parent directory missing";
+				return -1;
+			}
+			if (!CreateDirectoryW(w.c_str(), nullptr)) { if (err != nullptr) *err = "CreateDirectory failed"; return -1; }
+			return 0;
+		}
+		if (CpathParse::split(abs, parts, PathFlavor::windows) == false) { if (err != nullptr) *err = "split failed"; return -1; }
+		{
+			std::string acc = parts.root;
+
+			for (size_t i = 0; i < parts.comps.size(); ++i)
+			{
+				if (!acc.empty() && acc[acc.size() - 1] != '\\') acc.push_back('\\');
+				acc += parts.comps[i];
+				{
+					std::wstring wa = path_fs_widen(acc);
+
+					if (!path_fs_exists_w(wa))
+					{
+						if (!CreateDirectoryW(wa.c_str(), nullptr)) { if (err != nullptr) *err = "CreateDirectory failed"; return -1; }
+					}
+				}
+			}
+		}
+		return 0;
+	}
+#else
+	{
+		bool exists = false;
+		struct stat st;
+
+		if (lstat(abs.c_str(), &st) == 0)
+		{
+			exists = true;
+			if (!S_ISDIR(st.st_mode)) { if (err != nullptr) *err = "exists and is not a directory"; return -1; }
+			if (ok_if_exists) return 0;
+			if (err != nullptr) *err = "already exists";
+			return -1;
+		}
+		(void)exists;
+		if (recursive)
+		{
+			std::string acc;
+
+			if (CpathParse::split(abs, parts, PathFlavor::posix) == false) { if (err != nullptr) *err = "split failed"; return -1; }
+			acc = parts.root;
+			for (size_t i = 0; i < parts.comps.size(); ++i)
+			{
+				acc += parts.comps[i];
+				mkdir(acc.c_str(), 0777);
+				acc.push_back('/');
+			}
+			return 0;
+		}
+		if (mkdir(abs.c_str(), 0777) != 0) { if (err != nullptr) *err = "mkdir failed"; return -1; }
+		return 0;
+	}
+#endif
+}
+
+int CpathFs::touch(const std::string &path, std::string *err)
+{
+	if (err != nullptr) err->clear();
+	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+#if WINDOWS_OS
+	{
+		std::wstring w = path_fs_widen(path);
+		HANDLE h = CreateFileW(w.c_str(), GENERIC_WRITE,
+			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+			OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+
+		if (h == INVALID_HANDLE_VALUE) { if (err != nullptr) *err = "cannot open file for touch"; return -1; }
+		{
+			FILETIME now;
+			SYSTEMTIME st;
+
+			GetSystemTime(&st);
+			SystemTimeToFileTime(&st, &now);
+			SetFileTime(h, nullptr, &now, &now);
+		}
+		CloseHandle(h);
+		return 0;
+	}
+#else
+	{
+		int fd = open(path.c_str(), O_WRONLY | O_CREAT, 0644);
+
+		if (fd < 0) { if (err != nullptr) *err = "cannot open file for touch"; return -1; }
+		close(fd);
+		utimensat(AT_FDCWD, path.c_str(), nullptr, 0);
+		return 0;
+	}
+#endif
+}
+
+int CpathFs::create_empty(const std::string &path, std::string *err)
+{
+	if (err != nullptr) err->clear();
+	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+#if WINDOWS_OS
+	{
+		std::wstring w = path_fs_widen(path);
+		HANDLE h = CreateFileW(w.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
+			CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+
+		if (h == INVALID_HANDLE_VALUE)
+		{
+			if (err != nullptr) *err = (GetLastError() == ERROR_FILE_EXISTS || GetLastError() == ERROR_ALREADY_EXISTS)
+				? "already exists" : "create failed";
+			return -1;
+		}
+		CloseHandle(h);
+		return 0;
+	}
+#else
+	{
+		int fd = open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0644);
+
+		if (fd < 0) { if (err != nullptr) *err = (errno == EEXIST) ? "already exists" : "create failed"; return -1; }
+		close(fd);
+		return 0;
+	}
+#endif
+}
+
+int CpathFs::temp_path(const std::string &dir, const std::string &prefix, std::string &out, std::string *err)
+{
+	std::string base = dir;
+	std::string p = prefix.empty() ? std::string("path") : prefix;
+	unsigned long long seed;
+
+	if (err != nullptr) err->clear();
+	if (base.empty()) base = temp_dir();
+	if (base.empty()) { if (err != nullptr) *err = "no temp directory"; return -1; }
+#if WINDOWS_OS
+	seed = ((unsigned long long)GetCurrentProcessId() << 32) ^ (unsigned long long)GetTickCount64();
+#else
+	seed = (unsigned long long)getpid();
+#endif
+	for (int i = 0; i < 10000; ++i)
+	{
+		char tail[64];
+		std::string candidate;
+
+		snprintf(tail, sizeof(tail), "_%llx_%d.tmp", seed, i);
+		candidate = base;
+		if (candidate[candidate.size() - 1] != '/' && candidate[candidate.size() - 1] != '\\') candidate.push_back(CPATH_SEP);
+		candidate += p + tail;
+		if (!exists(candidate)) { out = candidate; return 0; }
+	}
+	if (err != nullptr) *err = "cannot find a free temp name";
+	return -1;
 }
 
 #if PATH_FS_TEST

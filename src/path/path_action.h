@@ -17,6 +17,7 @@ namespace n_path {
 		match = 5,
 		list = 6,
 		help = 7,
+		create = 8,
 	};
 
 	enum class PathAtcion : unsigned long long
@@ -70,6 +71,12 @@ namespace n_path {
 		disk_free = 1ull << 44,
 		is_link = 1ull << 45,
 		readlink = 1ull << 46,
+		// Stage 2: create (round 12).
+		mkdir = 1ull << 47,
+		mkdirs = 1ull << 48,
+		touch = 1ull << 49,
+		create_empty = 1ull << 50,
+		temp_path = 1ull << 51,
 	};
 
 } // namespace n_path
@@ -123,5 +130,10 @@ using namespace n_path;
 #define PATH_DISK_FREE_HELP "disk-free <path>: available bytes on the volume"
 #define PATH_IS_LINK_HELP "is-link <path>: print 1|0"
 #define PATH_READLINK_HELP "readlink <path>: resolved link target (error when not a link)"
+#define PATH_MKDIR_HELP "mkdir <dir>: create one directory (fails when it exists)"
+#define PATH_MKDIRS_HELP "mkdirs <dir>: create a directory chain (idempotent for dirs)"
+#define PATH_TOUCH_HELP "touch <file>: create empty or update times (content preserved)"
+#define PATH_CREATE_EMPTY_HELP "create-empty <file>: exclusive create (fails when it exists)"
+#define PATH_TEMP_HELP "temp-path <dir> [prefix]: print a unique non-existing path"
 
 #endif // PATH_ACTION_H

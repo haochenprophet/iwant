@@ -249,6 +249,59 @@ def main():
     compare("posix backslash literal norm", value("norm", "/a\\b", "posix"), "/a\\b")
     compare("posix backslash literal count", value("count", "a\\b", "posix"), "1")
 
+    # ---------------- stage 2 round 12: create actions ----------------
+    fixture4 = tempfile.mkdtemp(prefix="pathcreate-")
+    try:
+        file_path = os.path.join(fixture4, "seed.txt")
+        with open(file_path, "w", encoding="utf-8") as f:
+            f.write("keep")
+
+        d1 = os.path.join(fixture4, "d1")
+        rc, out = run("mkdir", d1)
+        check("mkdir creates", rc == 0 and os.path.isdir(d1) and out.startswith("ok="), out)
+        rc, out = run("mkdir", d1)
+        check("mkdir existing fails", rc == 1 and "already exists" in out, out)
+        rc, out = run("mkdir", os.path.join(fixture4, "no", "parent"))
+        check("mkdir missing parent fails", rc == 1 and "parent" in out, out)
+
+        chain = os.path.join(fixture4, "a", "b", "c")
+        rc, out = run("mkdirs", chain)
+        check("mkdirs recursive", rc == 0 and os.path.isdir(chain), out)
+        rc, out = run("mkdirs", chain)
+        check("mkdirs idempotent", rc == 0, out)
+        rc, out = run("mkdirs", file_path)
+        check("mkdirs over file fails", rc == 1 and "not a directory" in out, out)
+
+        tnew = os.path.join(fixture4, "t-new.txt")
+        rc, out = run("touch", tnew)
+        check("touch creates empty", rc == 0 and os.path.isfile(tnew) and os.path.getsize(tnew) == 0, out)
+        old = 1000
+        os.utime(file_path, (old, old))
+        rc, out = run("touch", file_path)
+        check("touch keeps content", rc == 0 and open(file_path, encoding="utf-8").read() == "keep", out)
+        check("touch updates mtime", os.stat(file_path).st_mtime > old + 1,
+              str(os.stat(file_path).st_mtime))
+
+        e = os.path.join(fixture4, "empty.txt")
+        rc, out = run("create-empty", e)
+        check("create-empty creates", rc == 0 and os.path.isfile(e), out)
+        rc, out = run("create-empty", e)
+        check("create-empty existing fails", rc == 1 and "already exists" in out, out)
+        rc, out = run("create-empty", file_path)
+        check("create-empty keeps existing", open(file_path, encoding="utf-8").read() == "keep", out)
+
+        rc, out1 = run("temp-path", fixture4)
+        rc2, out2 = run("temp-path", fixture4, "probe")
+        check("temp unique paths", rc == 0 and rc2 == 0 and out1 != out2
+              and not os.path.exists(out1) and not os.path.exists(out2), out1 + "|" + out2)
+        check("temp under dir", os.path.dirname(out1) == fixture4 and os.path.basename(out2).startswith("probe"),
+              out1 + "|" + out2)
+
+        rc, out = run("cli", "mkdir", os.path.join(fixture4, "cli-d"))
+        check("cli mkdir", rc == 0 and os.path.isdir(os.path.join(fixture4, "cli-d")), out)
+    finally:
+        shutil.rmtree(fixture4, ignore_errors=True)
+
     # ---------------- stage 2 round 11: stat/query/show ----------------
     fixture3 = tempfile.mkdtemp(prefix="pathstat-")
     try:
