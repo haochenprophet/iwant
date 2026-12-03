@@ -89,3 +89,11 @@ ai/code-package/validation/code-test-report.md
 
 # convention: per-area scratch/output directory
 ai/**/artifacts/
+
+# repository root holds project files only, never build output
+/*.exe
+/*.pdb
+/*.o
+
+# duplicate combined SDM volume; the four split volumes are tracked
+doc/intel/*325462*.pdf
