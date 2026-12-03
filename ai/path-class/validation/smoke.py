@@ -249,6 +249,62 @@ def main():
     compare("posix backslash literal norm", value("norm", "/a\\b", "posix"), "/a\\b")
     compare("posix backslash literal count", value("count", "a\\b", "posix"), "1")
 
+    # ---------------- stage 2 round 15: find / tree / du / list-detail ----------------
+    fixture7 = tempfile.mkdtemp(prefix="pathwalk-")
+    try:
+        def wf(rel, size):
+            full = os.path.join(fixture7, rel)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w", encoding="utf-8") as f:
+                f.write("x" * size)
+            return full
+
+        wf("root.txt", 3)
+        wf(os.path.join("sub", "a.txt"), 2)
+        wf(os.path.join("sub", "b.md"), 4)
+        wf(os.path.join("sub", "deep", "c.TXT"), 5)
+        os.makedirs(os.path.join(fixture7, "empty"), exist_ok=True)
+
+        def names(out):
+            return sorted(os.path.basename(line.strip()) for line in out.splitlines()
+                          if line.strip() and not line.startswith("error="))
+
+        rc, out = run("find", fixture7, "*.txt")
+        check("find basename pattern", rc == 0 and names(out) == ["a.txt", "root.txt"], out)
+        rc, out = run("find", fixture7, "*.txt", "--ci")
+        check("find case-insensitive", rc == 0 and names(out) == ["a.txt", "c.TXT", "root.txt"], out)
+        rc, out = run("find", fixture7, "sub/*.md")
+        check("find relative path pattern", rc == 0 and names(out) == ["b.md"], out)
+        rc, out = run("find", fixture7, "**/*.txt")
+        check("find double-star pattern", rc == 0 and names(out) == ["a.txt", "root.txt"], out)
+        rc, out = run("find", os.path.join(fixture7, "nope"), "*.txt")
+        check("find bad root", rc == 1 and "not a directory" in out, out)
+
+        rc, out = run("tree", fixture7, "1")
+        tree_lines = [line for line in out.splitlines() if line.strip()]
+        check("tree depth 1", rc == 0 and tree_lines == ["empty/", "root.txt", "sub/"], str(tree_lines))
+        rc, out = run("tree", fixture7, "3")
+        check("tree depth 3", rc == 0 and any("c.TXT" in line for line in out.splitlines()), out)
+
+        rc, out = run("du", fixture7)
+        kv = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+        check("du bytes", rc == 0 and kv.get("bytes") == "14", out)
+        check("du files", kv.get("files") == "4", out)
+
+        rc, out = run("list-detail", fixture7)
+        detail = {}
+        for line in out.splitlines():
+            parts = line.split(" ", 2)
+            if len(parts) == 3:
+                detail[parts[2]] = (parts[0], parts[1])
+        check("list-detail entries", rc == 0 and detail.get("root.txt") == ("file", "3")
+              and detail.get("sub") == ("dir", "0") and detail.get("empty") == ("dir", "0"), out)
+
+        rc, out = run("cli", "du", fixture7)
+        check("cli du", rc == 0 and "bytes=14" in out, out)
+    finally:
+        shutil.rmtree(fixture7, ignore_errors=True)
+
     # ---------------- stage 2 round 14: modify actions ----------------
     fixture6 = tempfile.mkdtemp(prefix="pathmod-")
     try:

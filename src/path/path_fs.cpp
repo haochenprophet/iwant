@@ -1,8 +1,10 @@
 #include "path_fs.h"
 #include "path_parse.h"
+#include "path_match.h"
 
 #include <string>
 #include <vector>
+#include <algorithm>
 #include <stdlib.h>
 #include <string.h>
 
@@ -1108,6 +1110,226 @@ int CpathFs::create_symlink(const std::string &target, const std::string &link, 
 #else
 	if (symlink(target.c_str(), link.c_str()) != 0) { if (err != nullptr) *err = "symlink failed"; return -1; }
 	return 0;
+#endif
+}
+
+
+#if WINDOWS_OS
+	static int path_fs_find_dir(const std::wstring &dir, const std::string &rel,
+		const std::string &pattern, bool ci, std::vector<std::string> &out, int depth, std::string *err)
+	{
+		std::wstring search = dir + L"\\*";
+		WIN32_FIND_DATAW ffd;
+		HANDLE hFind;
+		std::vector<std::pair<std::wstring, DWORD> > entries;
+
+		if (depth > 128) { if (err != nullptr) *err = "directory depth exceeds 128"; return -1; }
+		hFind = FindFirstFileW(search.c_str(), &ffd);
+		if (hFind == INVALID_HANDLE_VALUE) { if (err != nullptr) *err = "cannot enumerate directory"; return -1; }
+		do
+		{
+			if (wcscmp(ffd.cFileName, L".") == 0 || wcscmp(ffd.cFileName, L"..") == 0) continue;
+			entries.push_back(std::make_pair(std::wstring(ffd.cFileName), ffd.dwFileAttributes));
+		} while (FindNextFileW(hFind, &ffd) != 0);
+		FindClose(hFind);
+		std::sort(entries.begin(), entries.end());
+		{
+			size_t i;
+
+			for (i = 0; i < entries.size(); ++i)
+			{
+				std::wstring wname = entries[i].first;
+				std::wstring wchild = dir + L"\\" + wname;
+				std::string name = path_fs_narrow(wname);
+				std::string child = path_fs_narrow(wchild);
+				std::string relname = rel.empty() ? name : rel + "/" + name;
+
+				if (entries[i].second & FILE_ATTRIBUTE_DIRECTORY)
+				{
+					if (entries[i].second & FILE_ATTRIBUTE_REPARSE_POINT) continue;
+					if (path_fs_find_dir(wchild, relname, pattern, ci, out, depth + 1, err) != 0) return -1;
+					continue;
+				}
+				if (pattern.find('/') != std::string::npos || pattern.find('\\') != std::string::npos)
+				{
+					if (CpathMatch::match_path(pattern, relname, true, ci)) out.push_back(child);
+				}
+				else if (CpathMatch::match(pattern, name, ci)) out.push_back(child);
+			}
+		}
+		return 0;
+	}
+
+	static int path_fs_tree_dir(const std::wstring &dir, const std::wstring &indent, int depth,
+		int max_depth, std::vector<std::string> &out, std::string *err)
+	{
+		std::wstring search = dir + L"\\*";
+		WIN32_FIND_DATAW ffd;
+		HANDLE hFind;
+		std::vector<std::pair<std::wstring, DWORD> > entries;
+
+		if (depth > 128) return 0;
+		hFind = FindFirstFileW(search.c_str(), &ffd);
+		if (hFind == INVALID_HANDLE_VALUE) { if (err != nullptr) *err = "cannot enumerate directory"; return -1; }
+		do
+		{
+			if (wcscmp(ffd.cFileName, L".") == 0 || wcscmp(ffd.cFileName, L"..") == 0) continue;
+			entries.push_back(std::make_pair(std::wstring(ffd.cFileName), ffd.dwFileAttributes));
+		} while (FindNextFileW(hFind, &ffd) != 0);
+		FindClose(hFind);
+		std::sort(entries.begin(), entries.end());
+		{
+			size_t i;
+
+			for (i = 0; i < entries.size(); ++i)
+			{
+				bool is_dir = (entries[i].second & FILE_ATTRIBUTE_DIRECTORY) != 0;
+				bool is_link = (entries[i].second & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+				std::wstring line = indent + entries[i].first + (is_dir ? L"/" : L"");
+
+				out.push_back(path_fs_narrow(line));
+				if (is_dir && !is_link && depth < max_depth)
+				{
+					std::wstring child = dir + L"\\" + entries[i].first;
+
+					if (path_fs_tree_dir(child, indent + L"  ", depth + 1, max_depth, out, err) != 0) return -1;
+				}
+			}
+		}
+		return 0;
+	}
+
+	static bool path_fs_du_dir(const std::wstring &dir, unsigned long long &bytes,
+		unsigned long long &files, std::string *err)
+	{
+		std::wstring search = dir + L"\\*";
+		WIN32_FIND_DATAW ffd;
+		HANDLE hFind = FindFirstFileW(search.c_str(), &ffd);
+
+		if (hFind == INVALID_HANDLE_VALUE) { if (err != nullptr) *err = "cannot enumerate directory"; return false; }
+		do
+		{
+			std::wstring child;
+
+			if (wcscmp(ffd.cFileName, L".") == 0 || wcscmp(ffd.cFileName, L"..") == 0) continue;
+			child = dir + L"\\" + ffd.cFileName;
+			if (ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+			{
+				if (ffd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;
+				if (!path_fs_du_dir(child, bytes, files, err)) { FindClose(hFind); return false; }
+				continue;
+			}
+			bytes += ((unsigned long long)ffd.nFileSizeHigh << 32) | ffd.nFileSizeLow;
+			files++;
+		} while (FindNextFileW(hFind, &ffd) != 0);
+		FindClose(hFind);
+		return true;
+	}
+
+	static int path_fs_list_detail_dir(const std::wstring &dir, std::vector<std::string> &out, std::string *err)
+	{
+		std::wstring search = dir + L"\\*";
+		WIN32_FIND_DATAW ffd;
+		HANDLE hFind;
+		std::vector<std::pair<std::wstring, DWORD> > entries;
+
+		hFind = FindFirstFileW(search.c_str(), &ffd);
+		if (hFind == INVALID_HANDLE_VALUE) { if (err != nullptr) *err = "cannot enumerate directory"; return -1; }
+		do
+		{
+			if (wcscmp(ffd.cFileName, L".") == 0 || wcscmp(ffd.cFileName, L"..") == 0) continue;
+			entries.push_back(std::make_pair(std::wstring(ffd.cFileName), ffd.dwFileAttributes));
+		} while (FindNextFileW(hFind, &ffd) != 0);
+		FindClose(hFind);
+		std::sort(entries.begin(), entries.end());
+		{
+			size_t i;
+
+			for (i = 0; i < entries.size(); ++i)
+			{
+				DWORD attr = entries[i].second;
+				const char *type = (attr & FILE_ATTRIBUTE_REPARSE_POINT) ? "link" :
+					((attr & FILE_ATTRIBUTE_DIRECTORY) ? "dir" : "file");
+				char line[128];
+				unsigned long long size = 0;
+
+				if (!(attr & FILE_ATTRIBUTE_DIRECTORY))
+				{
+					// size is filled in by the caller-facing loop below (needs WIN32_FIND_DATAW),
+					// so re-query through info() to keep the value exact.
+					CpathInfo st;
+					std::string name = path_fs_narrow(entries[i].first);
+
+					if (CpathFs::info(path_fs_narrow(dir + L"\\" + entries[i].first), st, nullptr) == 0) size = (unsigned long long)st.size;
+					snprintf(line, sizeof(line), "%s %llu ", type, size);
+					out.push_back(std::string(line) + name);
+					continue;
+				}
+				snprintf(line, sizeof(line), "%s 0 ", type);
+				out.push_back(std::string(line) + path_fs_narrow(entries[i].first));
+			}
+		}
+		return 0;
+	}
+#endif
+
+int CpathFs::find(const std::string &root_dir, const std::string &pattern,
+	bool case_insensitive, std::vector<std::string> &out, std::string *err)
+{
+	out.clear();
+	if (err != nullptr) err->clear();
+	if (root_dir.empty() || pattern.empty()) { if (err != nullptr) *err = "empty argument"; return -1; }
+	if (!is_dir(root_dir)) { if (err != nullptr) *err = "not a directory"; return -1; }
+#if WINDOWS_OS
+	if (path_fs_find_dir(path_fs_widen(root_dir), "", pattern, case_insensitive, out, 0, err) != 0) return -1;
+	std::sort(out.begin(), out.end());
+	return 0;
+#else
+	(void)err;
+	return -1;
+#endif
+}
+
+int CpathFs::tree(const std::string &root_dir, int max_depth, std::vector<std::string> &out, std::string *err)
+{
+	out.clear();
+	if (err != nullptr) err->clear();
+	if (root_dir.empty()) { if (err != nullptr) *err = "empty argument"; return -1; }
+	if (!is_dir(root_dir)) { if (err != nullptr) *err = "not a directory"; return -1; }
+	if (max_depth <= 0) max_depth = 128;
+#if WINDOWS_OS
+	return path_fs_tree_dir(path_fs_widen(root_dir), L"", 1, max_depth, out, err);
+#else
+	(void)out;
+	return -1;
+#endif
+}
+
+int CpathFs::du(const std::string &root_dir, unsigned long long &bytes, unsigned long long &files, std::string *err)
+{
+	bytes = 0;
+	files = 0;
+	if (err != nullptr) err->clear();
+	if (root_dir.empty()) { if (err != nullptr) *err = "empty argument"; return -1; }
+	if (!is_dir(root_dir)) { if (err != nullptr) *err = "not a directory"; return -1; }
+#if WINDOWS_OS
+	if (!path_fs_du_dir(path_fs_widen(root_dir), bytes, files, err)) return -1;
+	return 0;
+#else
+	return -1;
+#endif
+}
+
+int CpathFs::list_detail(const std::string &dir, std::vector<std::string> &out, std::string *err)
+{
+	out.clear();
+	if (err != nullptr) err->clear();
+	if (dir.empty()) { if (err != nullptr) *err = "empty argument"; return -1; }
+	if (!is_dir(dir)) { if (err != nullptr) *err = "not a directory"; return -1; }
+#if WINDOWS_OS
+	return path_fs_list_detail_dir(path_fs_widen(dir), out, err);
+#else
+	return -1;
 #endif
 }
 

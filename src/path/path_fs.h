@@ -105,6 +105,16 @@ namespace n_path {
 		// Create a symbolic link; target_is_dir is auto-detected when possible.
 		static int create_symlink(const std::string &target, const std::string &link,
 			std::string *err = nullptr);
+
+		// Round 15: recursive find / tree / du / detailed list.
+		static int find(const std::string &root_dir, const std::string &pattern,
+			bool case_insensitive, std::vector<std::string> &out, std::string *err = nullptr);
+		static int tree(const std::string &root_dir, int max_depth,
+			std::vector<std::string> &out, std::string *err = nullptr);
+		static int du(const std::string &root_dir, unsigned long long &bytes,
+			unsigned long long &files, std::string *err = nullptr);
+		static int list_detail(const std::string &dir, std::vector<std::string> &out,
+			std::string *err = nullptr);
 	};
 
 } // namespace n_path

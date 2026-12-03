@@ -213,6 +213,57 @@ int Cpath::do_action(void *a)
 		this->display();
 		return this->set_main_ret(0);
 	}
+	if (this->action == (ACTION_T)PathAtcion::find || this->action == (ACTION_T)PathAtcion::tree ||
+		this->action == (ACTION_T)PathAtcion::du || this->action == (ACTION_T)PathAtcion::list_detail)
+	{
+		std::string err;
+		std::vector<std::string> lines;
+
+		if (this->action == (ACTION_T)PathAtcion::find)
+		{
+			if (this->s_arg3.empty()) { path_cli_missing("pattern"); return this->set_main_ret(-1); }
+			if (CpathFs::find(this->s_arg2, this->s_arg3, this->ci_rules, lines, &err) != 0)
+			{
+				printf("error=%s\n", err.c_str());
+				return this->set_main_ret(-1);
+			}
+			for (size_t i = 0; i < lines.size(); ++i) printf("%s\n", lines[i].c_str());
+			return this->set_main_ret(0);
+		}
+		if (this->action == (ACTION_T)PathAtcion::tree)
+		{
+			int depth = this->s_arg3.empty() ? 3 : atoi(this->s_arg3.c_str());
+
+			if (CpathFs::tree(this->s_arg2, depth, lines, &err) != 0)
+			{
+				printf("error=%s\n", err.c_str());
+				return this->set_main_ret(-1);
+			}
+			for (size_t i = 0; i < lines.size(); ++i) printf("%s\n", lines[i].c_str());
+			return this->set_main_ret(0);
+		}
+		if (this->action == (ACTION_T)PathAtcion::du)
+		{
+			unsigned long long bytes = 0;
+			unsigned long long files = 0;
+
+			if (CpathFs::du(this->s_arg2, bytes, files, &err) != 0)
+			{
+				printf("error=%s\n", err.c_str());
+				return this->set_main_ret(-1);
+			}
+			printf("bytes=%llu\n", bytes);
+			printf("files=%llu\n", files);
+			return this->set_main_ret(0);
+		}
+		if (CpathFs::list_detail(this->s_arg2, lines, &err) != 0)
+		{
+			printf("error=%s\n", err.c_str());
+			return this->set_main_ret(-1);
+		}
+		for (size_t i = 0; i < lines.size(); ++i) printf("%s\n", lines[i].c_str());
+		return this->set_main_ret(0);
+	}
 	if (this->action == (ACTION_T)PathAtcion::rename ||
 		this->action == (ACTION_T)PathAtcion::set_readonly ||
 		this->action == (ACTION_T)PathAtcion::set_hidden ||

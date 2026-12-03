@@ -134,3 +134,24 @@ SMOKE pass=471 fail=0
 actions_check=ok actions=60 words=75 errors=0
 ```
 矩阵：阶段 2 **33/50 done**。
+
+## 6. 第 15 轮：find / tree / du / list-detail（动作位收满 64 位）
+
+| 动作 | API | 语义 | 验证 |
+| --- | --- | --- | --- |
+| `find`（别名 `glob`） | `CpathFs::find(root, pattern, ci)` | 递归查找文件；pattern 含 `/` 或 `\\` 时按相对路径 `match_path`，否则按基名 `match`；深度 128；不进入重解析点 | 4 例（基名/`--ci`/相对路径/`**`）+ 坏根 |
+| `tree <root> [depth]` | `tree(root, max_depth)` | 缩进树；目录带 `/`；按名排序；`depth` 默认 3，`<=0` 表示不限制（仍受 128 上限） | 2 例（depth=1 精确行、depth=3 含深层文件） |
+| `du <root>` | `du(root, bytes, files)` | 递归累计字节与文件数（不跟链接） | 2 例（bytes=14、files=4） |
+| `list-detail <dir>` | `list_detail(dir)` | 每行 `<type> <size> <name>`（排序；link 优先于 dir） | 1 例（file 3 root.txt / dir 0 sub） |
+
+实现：Windows `FindFirstFileW` 递归 + `std::sort` 保证确定性输出；文件大小用 `nFileSizeHigh/Low`
+或 `CpathFs::info`；POSIX 分支声明但未在本机运行（如实）。
+
+动作表随之到 **64 个动作位（bit 0..63 全部用满）、81 个命令词**；`actions_check` 仍全绿。
+
+```text
+[build] 0 warning
+SMOKE pass=482 fail=0
+actions_check=ok actions=64 words=81 errors=0
+```
+矩阵：阶段 2 **39/50 done**。

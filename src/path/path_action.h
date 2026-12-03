@@ -20,6 +20,7 @@ namespace n_path {
 		create = 8,
 		remove = 9,
 		modify = 10,
+		walk = 11,
 	};
 
 	enum class PathAtcion : unsigned long long
@@ -89,6 +90,11 @@ namespace n_path {
 		set_times = 1ull << 57,
 		symlink = 1ull << 58,
 		rename = 1ull << 59,
+		// Stage 2: walk/show tree (round 15).
+		find = 1ull << 60,
+		tree = 1ull << 61,
+		du = 1ull << 62,
+		list_detail = 1ull << 63,
 	};
 
 } // namespace n_path
@@ -155,5 +161,9 @@ using namespace n_path;
 #define PATH_SET_TIMES_HELP "set-times <path> <mtime> [atime]: set unix timestamps"
 #define PATH_SYMLINK_HELP "symlink <target> <link>: create a symbolic link"
 #define PATH_RENAME_HELP "rename <from> <to> [--force]: rename/move (same volume)"
+#define PATH_FIND_HELP "find <root> <pattern> [--ci]: recursive file match"
+#define PATH_TREE_HELP "tree <root> [depth]: indented directory tree"
+#define PATH_DU_HELP "du <root>: recursive total bytes and file count"
+#define PATH_LIST_DETAIL_HELP "list-detail <dir>: <type> <size> <name> per entry"
 
 #endif // PATH_ACTION_H

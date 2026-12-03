@@ -239,42 +239,42 @@
       "round": 15,
       "group": "find",
       "capability": "glob find files",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A035",
       "round": 15,
       "group": "find",
       "capability": "find by extension set",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A036",
       "round": 15,
       "group": "find",
       "capability": "tree depth",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A037",
       "round": 15,
       "group": "find",
       "capability": "du total bytes",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A038",
       "round": 15,
       "group": "find",
       "capability": "list detail mode",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A039",
       "round": 15,
       "group": "find",
       "capability": "case-insensitive find",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A040",
