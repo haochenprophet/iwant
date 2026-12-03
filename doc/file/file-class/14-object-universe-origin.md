@@ -580,6 +580,98 @@ Object::execute(void*) 转发到 `Ccode::func`（`code.cpp:109-117`）→ `creat
 4. 递归无环检测 + 允许自引用 = 灵活但危险的组合，使用前必须保证 family 是树/无环；
 5. 真正跨类互调的活样本是 `Ccode ↔ Cpath` 的 `execute(Object*)` 回调，而不是 `dispatch_cmd`。
 
+## 8. 迭代 7：身份与别名——“我就是你”的名字层实现
+
+“任意类扩展任意类”能成立，前提之一是**对象可被指认**。Object 的身份不是单层，而是四层：
+地址、id、uuid、name/alias。每层解决不同粒度的“我是谁”，也各自打开一种“我就是你”。
+
+### 8.1 四重身份
+
+| 层 | 字段/方法 | 生命周期 | 证据 |
+| --- | --- | --- | --- |
+| 地址 | `this`；`where()` 默认返回 `this` | 进程内、对象存活期 | `object.cpp:1097-1100` |
+| 进程序号 | `id`（`object_id` 全局自增） | 进程内、创建顺序 | `object.cpp:91-94`、`my_id()` `:837-840` |
+| 全局存在 | `uuid`（`Ouuid` 基类的 GUID 字符串） | 跨进程（可持久化重建） | `object.h:174`、`uuid.h:21-27`、`my_uuid()` `:842-845` |
+| 语言称呼 | `name` + `alias` | 可被 `load_row` 改写 | `object.cpp:101-105`、`:880-881` |
+
+`myName()`（`object.cpp:173-181`）一次打印五者：`name/alias/id/uuid/at:<指针>`，
+说明作者把它们视为同一个“身份包”的五个切面。
+
+### 8.2 isMe：用 name 或 alias 认领
+
+`Object::isMe` 有两套重载（`object.cpp:324-349`）：
+
+```cpp
+int isMe(char *identifier) {
+    if (this->name  == identifier) return (int)this->name.length();
+    if (this->alias == identifier) return (int)this->alias.length();
+    return 0;   // 0 = 不是我；>0 = 是我（返回长度当“匹配强度”）
+}
+int isMe(int id) { ... }   // 按进程 id 认领
+```
+
+语义要点：
+- **name 是个体名**：构造器把 name 改成 `"Object"+id`（`object.cpp:101-105`），实例级唯一；
+- **alias 是角色名**：包类在 `my_init` 里把 alias 设成包词（`Cfile alias="file"`，
+  `file.cpp:74-75`；`Ccode alias="code"`，`code.cpp:18-19`），**同类实例共享同一个 alias**；
+- 因此任意 `Cfile` 实例都响应 `"file"`——这就是名字层的“我就是你”：**一个词（alias）可以指向
+  任意一个扮演该角色的实例**；
+- 返回值是长度（>0 为真），不是 bool；空 name/alias 会返回 0。
+
+### 8.3 operator==：两种相等观
+
+`object.h:457-466`：
+
+```cpp
+bool operator==(char *identifier) { return 0 != this->isMe(identifier); }  // 名字相等
+bool operator==(string identifier) {...}                                   // 名字相等
+bool operator==(int id)            { return 0 != this->isMe(id); }         // 进程 id 相等
+bool operator==(Object *o)         { return this->uuid == o->uuid; }       // uuid 相等
+```
+
+- `obj == "file"` → 角色匹配（可能多个实例都成立）；
+- `obj == other_obj` → **uuid 相等**，与 name/地址无关。也就是说：重建后 uuid 不变，它就“还是它”；
+  两个实例 name 相同但 uuid 不同，`==` 为假。
+
+`operator!=` 完全对应取反（`object.h:462-466`）。这套比较算子让“身份”可以直接参与逻辑判断，
+而不必到处写 `isMe`。
+
+### 8.4 指针三连：get_class / where / who
+
+- `get_class()` 返回 `this`（`object.cpp:1092-1095`）——“我的类对象就是我自己”；
+- `where()` 返回 `this`（`:1097-1100`）——空间身份即地址；
+- `who()` 打印身份并返回 `this`（`:1102-1106`）——自我介绍。
+三者都是 `virtual`（`object.h:390-392`），意味着子类可以改写“我在哪/我是谁”的答案
+（例如代理对象把 `where()` 指回被代理者），但默认全部指向 `this`。
+
+### 8.5 身份在链路中的用途
+
+1. **命令认领**：`dispatch_cmd` 用 `this->isMe(argv[1])` 判断“这条命令是不是叫我”
+   （`object.cpp:1552-1559`），命中后把 `argv[1]` 之后的参数交给 `deal_cmd`；
+2. **家族寻址**：`execute(Object* o, obj_name, fun_name, ...)` 用 `op->isMe(obj_name)` 在
+   `o->family` 里找执行者（`:520-533`）；
+3. **持久化重建**：`load_row(class_name, name, uuid, action, payload)` 重建对象时
+   **恢复 name 与 uuid**（`:874-898`，赋值在 `:880-881`），所以“存在”能跨进程延续——uuid 是
+   唯一不随进程重启而变的身份；
+4. **关系判等**：`operator==(Object*)` 用 uuid 比较（`object.h:461`），关系表/去重可据此工作。
+
+### 8.6 边界与风险
+
+- `id` 的全局计数器 `object_id` 是 `static`/进程级（`object.cpp:91`），重启归零；
+  **不要**用 id 当持久身份，持久身份只能用 uuid。
+- `name` 可被 `load_row` 覆盖（`:880`），`alias` 是类级词；两者都可被程序改写，
+  因此“名字相等”不等于“同一个对象”。
+- `where()`/`get_class()` 返回裸指针，一旦对象被 delete，对外仍是悬垂地址——
+  身份不含生命周期保证（与迭代 3 的 family 引用问题同源）。
+
+### 8.7 迭代 7 结论
+
+1. Object 身份是四层的：地址（在哪）、id（进程内序号）、uuid（跨进程存在）、name/alias（可被调用）；
+2. `isMe` 同时认 name 与 alias：**alias 让“一个词”代表“一类存在”**，这是“我就是你”的名字机制；
+3. `operator==(Object*)` 用 uuid 判等：重建后仍是同一个“它”；
+4. 身份可被重写（name/uuid 可 load、where 可覆盖），但生命周期不被身份保证——
+   “我是谁”与“我还活着”在 Object 里是两件事。
+
 ## 11. 进度表
 
 | 迭代 | 状态 | 落点 |
@@ -590,7 +682,7 @@ Object::execute(void*) 转发到 `Ccode::func`（`code.cpp:109-117`）→ `creat
 | 4 add_objects 生成链 | ✅ 完成 | §5 |
 | 5 覆盖机制 | ✅ 完成 | §6 |
 | 6 递归调度 | ✅ 完成 | §7 |
-| 7 身份/别名 | ⬜ 待做 | §8 |
+| 7 身份/别名 | ✅ 完成 | §8 |
 | 8 关系网 | ⬜ 待做 | §9 |
 | 9 持久化重建 | ⬜ 待做 | §10 |
 | 10 收口与接入 file-class | ⬜ 待做 | §11-§12 |
