@@ -207,3 +207,42 @@ python ai/file-class/tools/file_action_check.py
 2. `#if LINUX_OS` 分支已用 `x86_64-linux-musl` 交叉**编译** 6/6 通过（`stat/chmod/truncate/utime/opendir/realpath` 等类型与头文件都过编译），但**未在 Linux 上运行**测试；建议在 Linux 上跑一次等价 smoke。
 3. 仍保留的既有问题：`FILE_ACTION_COUNT` 含锚点（循环在锚点处 break，实际无害）；43 个旧动作值仍是顺序整数而非 `BITn`；`object/` 的全局注册未涉及。
 4. 下一步建议：按 `10-command-catalog.md` 的 P1 继续（`sha1/sha512`、`split/unsplit`、`sort/uniq`、`tree` 增强、`newer/bigger`、`lock`），并把现有 42 条断言扩成"每命令 6 场景"的矩阵。
+
+## 10. 2026-12-01 动作表书写规范与 C/C++ 缺陷修复
+
+起因：`code_action.i` 把 17 条 `CODE_*_HELP` 的 `#define` 写进了 `Action code_action[] = {...}` 初始化器内部（宏夹在第 3 行与第 17 行动作之间）。预处理先于语法分析，`#define` 因此**能编过**，但一张表被劈成两段；更关键的是帮助串只对 include 该 `.i` 的唯一 TU 可见，别的 `.cpp` 想复用只能再抄一份。定稿规则：**帮助串属于 `<pkg>_action.h`，`.i` 只留 `#include` + 表**。
+
+| 类别 | 内容 | 证据 |
+| --- | --- | --- |
+| 规范 | 新增 `ai/file-class/tools/action_table_style.py`：AT-01 单表 / AT-02 表内禁预处理 / AT-03 全零锚点最后一行 / AT-04 `COUNT` 宏同名 / AT-05 TAB 缩进 / AT-06 6 字段 / AT-07 无行尾空白 / AT-12 CLI word 不重复 / AT-14 **`.i` 内禁止 `_HELP` 宏**；`--fix-align` 按 6 列对齐重排 | `python ai/file-class/tools/action_table_style.py` → `tables=9 errors=0 warnings=0` |
+| 架构 | 7 个包共 138 条帮助宏从 `.i` 移入 `_action.h`（放在 `using namespace` 前）：code 17+3、file 72、cmos 20、my_sql 13、keywords 4、build 2、relation 7。`.i` 现在只有 `#include "<pkg>_action.h"` + 表 + `COUNT` | `file_action.h:108-205`、`code_action.h:52-72`、`file_action.i:8`、`code_action.i:10` |
+| 生成器 | `CcodeActionGen::gen_compat` 不再自己 `#define CODE_*_HELP`（会和头文件重复定义、且帮助串会两处漂移），改为 `#include "code_action.h"` 后直接引用；新增 `code_upper_word()` 复用大小写转换 | `code_actiongen.cpp:16-22,261-292`；`build_gen.ps1` → ok |
+| 格式 | 9 张 `Action` 表（code/file/build/keywords/relation/main/cmos/my_sql/stock_db）统一为"6 列对齐 + 锚点注释 + `COUNT` 宏"；`(char*)` 统一为 `(char *)`（100 处） | `git diff -w -- src/file/file_action.i` 只含宏搬移 |
+| 语义修复 | `cmos_action.i`：`rw/RW` 两行曾复用 `write/w`、`and/a/A` 三行曾复用 `dump/d/D`，`get_action` 取首个匹配 → 5 个动作词永远不可达；改为 `"rw" "RW" "and" "a" "A"` | AT-12 可复现该类缺陷 |
+| 语义修复 | `my_sql_action.i`：`update_uuid` 的帮助串误用 `ADD_UUID_HELP`，改为已定义的 `UPDATE_UUID_HELP` | `my_sql_action.h` 中两条宏并存 |
+| 语义修复 | `stock_db_action.i`：37 行动作表缺 help 字段且未缩进，补 `(char *)nullptr` 并 TAB 缩进 | `stock_db_action.i:132-170` |
+| C++ 修复 | `code.cpp`：删除 17 行 `strcmp` 派发阶梯与重复的 `code_is_intel_word` 名单，动作名→位值只由 `code_action.i` 决定；仅保留 `opt-flow`/`tree-flow` 两个"只有帮助、没有动作"的词 | `code.cpp:249,706-708`；594/594 断言不变 |
+| 安全修复 | `code.cpp`：8 处 `sprintf(this->code_buf, ...)` 改为 `snprintf(this->code_buf, CODE_BUF_LEN, ...)`，包名来自 argv，4 KiB 缓冲原先可被撑爆 | `code.cpp:136-214`；`CODE_BUF_LEN` = `code.h:47` |
+| 风格修复 | `code.cpp`：10 处 `if (...) {` 改 Allman；未知动作词改为打印 `Error:unknown action:<word>` + 动作表后返回 -1（原先静默 -1） | `code.cpp:792-813` |
+| 门禁修复 | `ai/file-class/validation/stub/object/object.h` 缺 `Object::copy/different` 与 `REGISTER_OBJECT_CLASS`，导致 file 验证壳编不过；补齐声明与空宏（桩不链接 `object.cpp`，故不启用类工厂） | `build.ps1` → `[build] ok`，0 warning |
+| 清理 | 删除 `src/code/code_vcs.{cpp,h}~RF*.TMP` 三个编辑器残留 | `git status` 不再出现 |
+
+回归证据（全部本轮重跑）：
+
+```text
+python ai/file-class/tools/action_table_style.py   → tables=9 errors=0 warnings=0
+python ai/file-class/tools/file_action_check.py    → enum 73 / rows 72 / errors=0
+powershell -File ai/file-class/validation/build.ps1      → ok, -Wall -Wextra 0 warning
+powershell -File ai/file-class/validation/smoke.ps1      → pass=60 fail=0
+powershell -File ai/file-class/validation/security.ps1   → pass=12 fail=0
+cmd /c "doc\file\file-class\demo\test_file.bat nopause"  → PASS=39 FAIL=0
+powershell -File ai/code-package/validation/build.ps1    → ok
+powershell -File ai/code-package/validation/smoke.ps1    → pass=594 fail=0
+powershell -File ai/code-package/validation/build_gen.ps1→ ok（生成表变体，宏来自 code_action.h）
+python -m ziglang c++ -target x86_64-linux-musl ... src/file/file.cpp → 编译通过
+ai/object-factory/build_miniworld.ps1 → checks=227 fail=0
+ai/object-factory/build_keywords.ps1  → checks=139 fail=0
+cmos_action.i + my_sql_action.i 单独 TU 编译 → ok
+```
+
+保留未改（有意）：`Atcion`/`EatcionRelation` 的历史拼写（跨 9 个包、改名属独立重构）；`Action xxx_action[]` 仍未加 `static`（当前单 TU include，已写入 CS-08 处置项）；`object.cpp` 的 `system()` 属内核遗留，未在本轮触碰。

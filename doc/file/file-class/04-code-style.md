@@ -51,9 +51,9 @@
 - **正例**：`file.cpp:641-665` 枚举值拼写正确（`FileAtcion::cat` 等）。
 - **反例（真实存在）**：
   - `FileAtcion`（应为 `FileAction`）：`file_action.h:30`、`file.h`/`file_action.i` 全包 43 处。
-  - `find_relpace`（应为 `find_replace`）：`file.h:62`、`file.cpp:329`、`file_action.i:53,116`。
-  - `dispaly`（应为 `display`）：`file.h:63`、`file.cpp:341,356`。
-  - `instert_data`（应为 `insert_data`）、`linue_number`（应为 `line_number`）：`file_action.i:39-41`。
+  - `find_relpace`（应为 `find_replace`）：`file.h:74`、`file.cpp:439`、`file_action.i:55`、`file_action.h:155`。
+  - `dispaly`（应为 `display`）：`file.h:75`、`file.cpp:451,466`。
+  - `instert_data`（应为 `insert_data`）、`linue_number`（应为 `line_number`）：`file_action.h:141-143`。
   - `Objetc`（应为 `Object`）：`file.h:78` 注释。
 - **处置**：新增代码不得复制；集中重构时一次性改名（影响 `file_action.i` 的 43 行与 `file.h`），或用宏做别名过渡。
 
@@ -73,11 +73,13 @@
 - **反例**：`md5.h:1-2` 守卫为 `MD5_H_H_`（双 `_H_`）；`os.h:1` `#ifndef OS_H ` 行尾多一个空格（不影响功能但脏）；`file_action.i:1` 用 `FILE_ACTION_I` 给"数据表文件"加守卫，暗示它可被多次 include，实则它是定义（见 CS-08）。
 - **处置**：新头文件用 `FILE_H` 形式；`md5.h` 改名待集中重构。
 
-### CS-08 包内数据表放 `.i`，且整个工程只允许一个 `.cpp` include 它
-- **判据**：`*_action.i` 只含 `#define` 帮助串 + `Action xxx_action[] = {...}` + `COUNT` 宏；全仓库 `grep -l '#include ".*_action.i"'` 只能命中该包的一个 `.cpp`。
-- **正例**：`file.cpp:2` 是唯一 include 点；`file_action.i:69-131` 的 44 行表（43 动作 + 锚点）、`file_action.i:133` 的 `FILE_ACTION_COUNT`。
-- **反例**：`file_action.i:1-2` 的 `#ifndef FILE_ACTION_I` 守卫会让人误以为它是头文件；`Action file_action[]`（69）是非 `static`、非 `inline` 定义，若第二个 TU include 立刻 `multiple definition` 链接错误（`ai/kb/08-conventions.md` 的 `.i` 单 TU 约定只是口头约定）。
-- **处置**：`.i` 内表加 `static` 或 `inline`；守卫改名 `FILE_ACTION_TABLE_I` 并注释"本文件含定义，只允许单 TU include"。
+### CS-08 包内数据表放 `.i`，帮助串放 `_action.h`，且只允许一个 `.cpp` include 表
+- **判据**：`*_action.i` 只含 `#include "<pkg>_action.h"` + `Action xxx_action[] = {...}` + `COUNT` 宏；`<PKG>_*_HELP` 帮助串定义在 `<pkg>_action.h` 里、`using namespace n_<pkg>;` 之前，任何 include 该头的 TU 都能复用；全仓库 `grep -l '#include ".*_action.i"'` 只能命中该包的一个 `.cpp`。
+- **正例**：`file.cpp:2` 是唯一 include 点；`file_action.i:8-105` 的 73 行表（72 动作 + 锚点）、`file_action.i:107` 的 `FILE_ACTION_COUNT`；72 条 `FILE_*_HELP` 在 `file_action.h:108-205`。
+- **反例**：`code_action.i` 曾把 17 条 `CODE_*_HELP` 的 `#define` 写在数组初始化器内部（落在 `Action code_action[] = {` 与 `};` 之间）。`#define` 是预处理指令，编译器看不到它，所以能编过；但它把一张表劈成两段，且帮助串只对 include 该 `.i` 的那个 `.cpp` 可见，别的 TU 想复用只能再抄一份。
+- **反例**：`file_action.i:1-2` 的 `#ifndef FILE_ACTION_I` 守卫会让人误以为它是头文件；`Action file_action[]`（8）是非 `static`、非 `inline` 定义，若第二个 TU include 立刻 `multiple definition` 链接错误（`ai/kb/08-conventions.md` 的 `.i` 单 TU 约定只是口头约定）。
+- **处置**：`.i` 只留 `#include` + 表；帮助串一律进 `<pkg>_action.h`（放在 `using namespace` 前一行，宏不受 namespace 影响）；表内禁止任何预处理指令；`.i` 内表加 `static` 或 `inline` 仍待集中重构。
+- **门禁**：`python ai/file-class/tools/action_table_style.py` 检查 `src/**/*_action.i` 的 AT-01..AT-14（表唯一、表内无 `#`、**`.i` 内不得有 `_HELP` 宏**、全零锚点、`COUNT` 宏同名、TAB 缩进、6 字段、word 不重复）；`--fix-align` 按 6 列对齐重排。当前 9 张表 `errors=0 warnings=0`。
 
 ### CS-09 每个 `.cpp` 末尾放可开关的独立测试块
 - **判据**：文件末尾为

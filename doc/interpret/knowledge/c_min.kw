@@ -1,0 +1,36 @@
+# iwant interpreter knowledge file - minimal C subset
+# format: <cmd> <arg1> [arg2] [arg3]
+#   language <name>
+#   keyword  <word>
+#   operator <op> <precedence> <left|right>
+language c
+version c_min_1
+keyword if
+keyword else
+keyword while
+keyword for
+keyword return
+keyword assert
+keyword raise
+keyword throw
+keyword int
+keyword void
+keyword switch
+keyword case
+keyword default
+keyword break
+keyword continue
+operator = 1 right
+operator || 2 left
+operator && 3 left
+operator == 4 left
+operator != 4 left
+operator < 5 left
+operator > 5 left
+operator <= 5 left
+operator >= 5 left
+operator + 6 left
+operator - 6 left
+operator * 7 left
+operator / 7 left
+operator % 7 left

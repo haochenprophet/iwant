@@ -1,0 +1,30 @@
+# iwant interpreter knowledge file - minimal Python subset
+language py
+version py_min_1
+keyword if
+keyword else
+keyword elif
+keyword while
+keyword for
+keyword def
+keyword return
+keyword break
+keyword continue
+keyword and
+keyword or
+keyword not
+keyword in
+keyword True
+keyword False
+keyword None
+operator = 1 right
+operator == 4 left
+operator != 4 left
+operator < 5 left
+operator > 5 left
+operator <= 5 left
+operator >= 5 left
+operator + 6 left
+operator - 6 left
+operator * 7 left
+operator / 7 left
