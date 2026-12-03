@@ -147,84 +147,84 @@
       "round": 3,
       "group": "windows",
       "capability": "drive-absolute C:\\x",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P022",
       "round": 3,
       "group": "windows",
       "capability": "drive-relative C:x",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P023",
       "round": 3,
       "group": "windows",
       "capability": "rooted \\x",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P024",
       "round": 3,
       "group": "windows",
       "capability": "UNC \\\\server\\share",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P025",
       "round": 3,
       "group": "windows",
       "capability": "extended \\\\?\\C:\\",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P026",
       "round": 3,
       "group": "windows",
       "capability": "extended UNC \\\\?\\UNC\\",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P027",
       "round": 3,
       "group": "windows",
       "capability": "device \\\\.\\pipe",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P028",
       "round": 3,
       "group": "windows",
       "capability": "mixed separators",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P029",
       "round": 3,
       "group": "windows",
       "capability": "case-insensitive equal",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P030",
       "round": 3,
       "group": "windows",
       "capability": "trailing dot/space policy",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P031",
       "round": 3,
       "group": "windows",
       "capability": "long path prefix",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P032",
       "round": 3,
       "group": "windows",
       "capability": "root drive only C:",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P033",

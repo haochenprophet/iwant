@@ -54,6 +54,21 @@ int main(int argc, char *argv[])
 		if (action == "basename") { printf("%s\n", CpathParse::basename(path).c_str()); return 0; }
 		if (action == "ext") { printf("%s\n", CpathParse::ext(path).c_str()); return 0; }
 		if (action == "stem") { printf("%s\n", CpathParse::stem(path).c_str()); return 0; }
+		if (action == "hasdrive") { printf("%d\n", CpathParse::has_drive(path) ? 1 : 0); return 0; }
+		if (action == "drive") { printf("%s\n", CpathParse::drive(path).c_str()); return 0; }
+		if (action == "rooted") { printf("%d\n", CpathParse::is_rooted(path) ? 1 : 0); return 0; }
+		if (action == "unc") { printf("%d\n", CpathParse::is_unc(path) ? 1 : 0); return 0; }
+		if (action == "extended") { printf("%d\n", CpathParse::is_extended(path) ? 1 : 0); return 0; }
+		if (action == "device") { printf("%d\n", CpathParse::is_device(path) ? 1 : 0); return 0; }
+		if (action == "driverel") { printf("%d\n", CpathParse::is_drive_relative(path) ? 1 : 0); return 0; }
+		if (action == "normcase") { printf("%s\n", CpathParse::win_normcase(path).c_str()); return 0; }
+		if (action == "equal")
+		{
+			if (argc < 4) return 2;
+			printf("%d\n", CpathParse::equal(path, argv[3]) ? 1 : 0);
+			return 0;
+		}
+		if (action == "trim") { printf("%s\n", CpathParse::win_trim_trailing(path).c_str()); return 0; }
 		if (action == "norm")
 		{
 			PathFlavor flavor = PathFlavor::auto_detect;

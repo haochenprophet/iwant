@@ -127,6 +127,68 @@ def main():
         compare("rel posix %r <- %r" % (target, base), value("relpath", target, base, "posix"),
                 posixpath.relpath(target, base))
 
+    # ---------------- windows classification (round 3) ----------------
+    drive_cases = {
+        "C:\\a": "C:",
+        "C:a": "C:",
+        "C:": "C:",
+        "\\\\server\\share\\x": "\\\\server\\share",
+        "\\x": "",
+        "a\\b": "",
+        "/a/b": "",
+    }
+    for path, want in drive_cases.items():
+        compare("hasdrive " + path, value("hasdrive", path), "1" if want else "0")
+        compare("drive " + path, value("drive", path), want)
+
+    rooted_cases = {"\\x": "1", "C:\\x": "0", "\\\\server\\share\\x": "0",
+                    "a": "0", "/a": "0"}
+    for path, want in rooted_cases.items():
+        compare("rooted " + path, value("rooted", path), want)
+
+    unc_cases = {"\\\\server\\share\\x": "1", "\\\\?\\UNC\\server\\share\\x": "1",
+                 "\\\\?\\C:\\a": "0", "C:\\a": "0", "\\x": "0"}
+    for path, want in unc_cases.items():
+        compare("unc " + path, value("unc", path), want)
+
+    extended_cases = {"\\\\?\\C:\\a": "1", "\\\\?\\UNC\\server\\share\\x": "1",
+                      "\\\\.\\pipe\\x": "0", "C:\\a": "0"}
+    for path, want in extended_cases.items():
+        compare("extended " + path, value("extended", path), want)
+
+    device_cases = {"\\\\.\\pipe\\x": "1", "\\\\?\\C:\\a": "0", "C:\\a": "0"}
+    for path, want in device_cases.items():
+        compare("device " + path, value("device", path), want)
+
+    driverel_cases = {"C:a": "1", "C:a\\b": "1", "C:\\a": "0", "\\a": "0", "a\\b": "0"}
+    for path, want in driverel_cases.items():
+        compare("driverel " + path, value("driverel", path), want)
+
+    # ntpath.normcase parity (Windows)
+    for path in ("C:/A/B.TXT", "\\\\Server\\Share\\X", "a\\B"):
+        compare("normcase " + path, value("normcase", path), ntpath.normcase(path))
+
+    # case-insensitive equal (Windows) and exact equal (POSIX)
+    equal_cases = [("C:\\A\\B", "c:/a/b", "1"), ("C:\\a", "C:\\a\\", "1"),
+                   ("C:\\a", "D:\\a", "0"), ("C:\\a", "/a", "0")]
+    for a, b, want in equal_cases:
+        compare("equal win %r %r" % (a, b), value("equal", a, b), want)
+    compare("equal posix same", value("equal", "/a/b", "/a/b"), "1")
+    compare("equal posix case", value("equal", "/a/B", "/a/b"), "0")
+
+    # Win32 trailing dot/space policy (our contract; extended/device bypass it)
+    trim_cases = {
+        "C:\\a.\\b ": "C:\\a\\b",
+        "C:\\a...\\b": "C:\\a\\b",
+        "a.\\b ": "a\\b",
+        "\\\\?\\C:\\a.": "\\\\?\\C:\\a.",
+        "\\\\.\\pipe\\x.": "\\\\.\\pipe\\x.",
+        "C:\\": "C:\\",
+        ".\\a": "a",
+    }
+    for path, want in trim_cases.items():
+        compare("trim " + path, value("trim", path), want)
+
     # ---------------- roots / components (our contract) ----------------
     root_cases = {
         "C:\\a\\b": "C:\\",

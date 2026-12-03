@@ -83,6 +83,23 @@ namespace n_path {
 			PathFlavor f = PathFlavor::auto_detect);
 		static std::string relative(const std::string &target, const std::string &base,
 			PathFlavor f = PathFlavor::auto_detect);
+		// Windows-specific classification (round 3).  POSIX calls return false
+		// for the Windows-only helpers.  drive()/has_drive() follow
+		// ntpath.splitdrive: a UNC server/share is reported as a drive.
+		static bool has_drive(const std::string &path, PathFlavor f = PathFlavor::auto_detect);
+		static std::string drive(const std::string &path, PathFlavor f = PathFlavor::auto_detect);
+		static bool is_rooted(const std::string &path, PathFlavor f = PathFlavor::auto_detect);
+		static bool is_unc(const std::string &path, PathFlavor f = PathFlavor::auto_detect);
+		static bool is_extended(const std::string &path, PathFlavor f = PathFlavor::auto_detect);
+		static bool is_device(const std::string &path, PathFlavor f = PathFlavor::auto_detect);
+		static bool is_drive_relative(const std::string &path, PathFlavor f = PathFlavor::auto_detect);
+		// ntpath.normcase equivalence for Windows: '\' separators, ASCII lower case.
+		static std::string win_normcase(const std::string &path);
+		// Case-insensitive (Windows) / exact (POSIX) path equality.
+		static bool equal(const std::string &a, const std::string &b, PathFlavor f = PathFlavor::auto_detect);
+		// Win32 strips trailing dots/spaces from every component unless the path
+		// uses the extended "\\?\" prefix (which bypasses Win32 normalization).
+		static std::string win_trim_trailing(const std::string &path);
 	};
 
 } // namespace n_path

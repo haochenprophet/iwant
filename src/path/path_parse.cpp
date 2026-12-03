@@ -594,6 +594,129 @@ std::string CpathParse::relative(const std::string &target, const std::string &b
 	return path_join_comps(out, sep);
 }
 
+bool CpathParse::has_drive(const std::string &path, PathFlavor f)
+{
+	CpathParts parts;
+
+	if (f == PathFlavor::auto_detect) f = detect(path);
+	if (f != PathFlavor::windows) return false;
+	if (!split(path, parts, f)) return false;
+	return parts.has_drive || parts.unc; // ntpath.splitdrive: UNC server/share counts as a drive
+}
+
+std::string CpathParse::drive(const std::string &path, PathFlavor f)
+{
+	CpathParts parts;
+
+	if (f == PathFlavor::auto_detect) f = detect(path);
+	if (f != PathFlavor::windows) return std::string();
+	if (!split(path, parts, f)) return std::string();
+	if (parts.unc) return "\\\\" + parts.unc_server + "\\" + parts.unc_share; // ntpath.splitdrive form
+	return parts.drive;
+}
+
+bool CpathParse::is_rooted(const std::string &path, PathFlavor f)
+{
+	CpathParts parts;
+
+	if (f == PathFlavor::auto_detect) f = detect(path);
+	if (f != PathFlavor::windows) return false;
+	if (!split(path, parts, f)) return false;
+	return parts.absolute && !parts.has_drive && !parts.unc;
+}
+
+bool CpathParse::is_unc(const std::string &path, PathFlavor f)
+{
+	CpathParts parts;
+
+	if (f == PathFlavor::auto_detect) f = detect(path);
+	if (f != PathFlavor::windows) return false;
+	if (!split(path, parts, f)) return false;
+	return parts.unc;
+}
+
+bool CpathParse::is_extended(const std::string &path, PathFlavor f)
+{
+	if (f == PathFlavor::auto_detect) f = detect(path);
+	if (f != PathFlavor::windows) return false;
+	return path.compare(0, 4, "\\\\?\\") == 0 || path.compare(0, 4, "//?/") == 0;
+}
+
+bool CpathParse::is_device(const std::string &path, PathFlavor f)
+{
+	if (f == PathFlavor::auto_detect) f = detect(path);
+	if (f != PathFlavor::windows) return false;
+	if (path.compare(0, 4, "\\\\.\\") == 0) return true;
+	if (path.compare(0, 4, "//./") == 0) return true;
+	return false;
+}
+
+bool CpathParse::is_drive_relative(const std::string &path, PathFlavor f)
+{
+	CpathParts parts;
+
+	if (f == PathFlavor::auto_detect) f = detect(path);
+	if (f != PathFlavor::windows) return false;
+	if (!split(path, parts, f)) return false;
+	return parts.has_drive && !parts.absolute;
+}
+
+std::string CpathParse::win_normcase(const std::string &path)
+{
+	std::string out = path_win_sep(path);
+
+	for (size_t i = 0; i < out.size(); ++i)
+	{
+		if (out[i] >= 'A' && out[i] <= 'Z') out[i] = (char)(out[i] - 'A' + 'a');
+	}
+	return out;
+}
+
+bool CpathParse::equal(const std::string &a, const std::string &b, PathFlavor f)
+{
+	if (f == PathFlavor::auto_detect) f = detect(a);
+
+	if (f == PathFlavor::windows)
+	{
+		CpathParts pa;
+		CpathParts pb;
+
+		if (!split(a, pa, f) || !split(b, pb, f)) return a == b;
+		if (pa.unc != pb.unc || pa.unc_server != pb.unc_server ||
+			pa.unc_share != pb.unc_share || pa.extended != pb.extended) return false;
+		return win_normcase(normalize(a, f)) == win_normcase(normalize(b, f));
+	}
+	return a == b;
+}
+
+std::string CpathParse::win_trim_trailing(const std::string &path)
+{
+	CpathParts parts;
+	std::string root;
+	std::string out;
+
+	if (path.empty()) return path;
+	if (is_extended(path, PathFlavor::windows)) return path;
+	if (is_device(path, PathFlavor::windows)) return path;
+	if (!split(path, parts, PathFlavor::windows)) return path;
+	root = parts.root;
+	for (size_t i = 0; i < parts.comps.size(); ++i)
+	{
+		std::string comp = parts.comps[i];
+		size_t end;
+
+		if (comp == "..") continue;
+		end = comp.size();
+		while (end > 0 && (comp[end - 1] == ' ' || comp[end - 1] == '.')) --end;
+		comp = comp.substr(0, end);
+		if (comp.empty()) continue;
+		if (!out.empty()) out.push_back('\\');
+		out += comp;
+	}
+	if (out.empty()) return root.empty() ? std::string(".") : root;
+	return root + out;
+}
+
 #if PATH_PARSE_TEST
 #include <iostream>
 int main()

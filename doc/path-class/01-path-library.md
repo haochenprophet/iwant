@@ -75,6 +75,31 @@ POSIX 13 例 norm + 6 例 join + 4 例 relpath 与 `posixpath` 相等。
 SMOKE pass=196 fail=0
 ```
 
+
+## 6. 第 3 轮：Windows 专项
+
+新增 Windows 分类 API（`src/path/path_parse.cpp`）：
+
+| API | 语义 | 契约 |
+| --- | --- | --- |
+| `has_drive` / `drive` | 盘符分类；**UNC 的 server/share 按 `ntpath.splitdrive` 视为 drive**（`\\server\share`） | POSIX 返回 false/空 |
+| `is_rooted` | 无盘符、无 UNC 的“根相对”路径（`\x`） | `C:\x` 返回 false |
+| `is_unc` / `is_extended` / `is_device` | UNC、`\\?\` 长路径前缀、`\\.\` 设备前缀（三者互斥判定） | 设备路径不算 extended |
+| `is_drive_relative` | 盘符相对（`C:a`、`C:a\b`） | `C:\a` 返回 false |
+| `win_normcase` | `ntpath.normcase` 等价：`/`→`\`、ASCII 小写 | 与 `ntpath.normcase` 逐项相等 |
+| `equal(a,b)` | Windows 大小写不敏感 + 规范化比较；POSIX 精确比较 | `C:\A\B == c:/a/b`，`C:\a ≠ D:\a` |
+| `win_trim_trailing` | Win32 组件尾点/尾空格清理；**`\\?\` 与 `\\.\` 前缀绕过清理** | 显式契约（Win32 文档语义，`ntpath` 无对应函数） |
+
+本轮修掉的实现缺陷：`is_extended` 原先把 `\\.\` 设备前缀也当成扩展前缀，导致语义混淆；
+现在 `is_extended` 只认 `\\?\`，`is_device` 单独认 `\\.\`，`win_trim_trailing` 对两者都跳过。
+
+验证：Windows 分类 33 项契约断言 + `normcase` 与 `ntpath.normcase` 3 例对照 + `equal` 6 例。
+
+```text
+[build] 0 warning
+SMOKE pass=248 fail=0   (本轮)
+```
+
 ## 4. 后续
 
 轮 3 起按矩阵推进：Windows 专项 → POSIX 专项 → URL/URI → FTP/HTTP → 文件系统解析
