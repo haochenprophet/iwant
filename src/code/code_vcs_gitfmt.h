@@ -43,11 +43,17 @@ namespace n_code_vcs {
 		int git_branch(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int git_tag(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int git_rev_list(std::vector<std::string> &args, Ccode_vcs &vcs);
+		//P174 batch: checkout/merge/cherry-pick/rebase
+		int git_checkout(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_merge(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_cherry_pick(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_rebase(std::vector<std::string> &args, Ccode_vcs &vcs);
 	public://shared helpers for the later command batches
 		int capture_begin(std::string &path, int &saved_fd);
 		int capture_end(int saved_fd, const std::string &path, std::string &out);
 		void capture_discard(int saved_fd, const std::string &path);
 		std::string abbrev_oid(const std::string &oid) const;
+		std::string gitfmt_subject_of(Ccode_vcs &vcs, const std::string &oid);
 		bool read_head_branch(std::string &branch, bool &unborn) const;
 	};
 }

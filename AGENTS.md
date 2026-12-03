@@ -86,7 +86,7 @@ python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DL
 python -m ziglang c++ -std=c++17 -O1 -o %TEMP%\trees_demo.exe doc\coding-mastery\demo\trees_demo.cpp
 %TEMP%\trees_demo.exe    # ALL PASS checks=18
 
-# code package full gates (P0-P173)
+# code package full gates (P0-P174)
 powershell -File ai/code-package/validation/build.ps1   # 0 warning
 powershell -File ai/code-package/validation/build_vcs.ps1  # standalone code_vcs.exe
 powershell -File ai/code-package/validation/code_test.ps1  # code-test: pass=30 fail=0

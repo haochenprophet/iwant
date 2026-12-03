@@ -218,13 +218,103 @@ def main():
         check("rev-list oneline abbreviates",
               all(re.fullmatch(r"[0-9a-f]{7}", x) for x in vo.split()), vo)
 
+        # ---------------- batch 3: checkout / merge / cherry-pick / rebase ----------------
+        vo = out(run(["checkout", "dev"], v))
+        go = out(run(["checkout", "dev"], g, [GIT]))
+        check("checkout switched", has_labels(vo, ["Switched to branch 'dev'"]) and
+              has_labels(go, ["Switched to branch 'dev'"]), vo + "\n---git---\n" + go)
+        vo = out(run(["checkout", "dev"], v))
+        go = out(run(["checkout", "dev"], g, [GIT]))
+        check("checkout already on", has_labels(vo, ["Already on 'dev'"]) and
+              has_labels(go, ["Already on 'dev'"]), vo + "\n---git---\n" + go)
+        for repo, exe_list in ((v, None), (g, [GIT])):
+            with open(os.path.join(repo, "dev2.txt"), "w", encoding="utf-8") as f:
+                f.write("dev2\n")
+            run(["add", "dev2.txt"], repo, exe_list)
+            run(["commit", "-m", "dev2"], repo, exe_list)
+        run(["checkout", "master"], v)
+        run(["checkout", "master"], g, [GIT])
+        vo = out(run(["merge", "dev"], v))
+        go = out(run(["merge", "dev"], g, [GIT]))
+        check("merge fast-forward", has_labels(vo, ["Updating ", "Fast-forward"]) and
+              has_labels(go, ["Updating ", "Fast-forward"]), vo + "\n---git---\n" + go)
+        vo = out(run(["merge", "dev"], v))
+        go = out(run(["merge", "dev"], g, [GIT]))
+        check("merge up to date", has_labels(vo, ["Already up to date."]) and
+              has_labels(go, ["Already up to date."]), vo + "\n---git---\n" + go)
+        # cherry-pick: a commit made on dev, applied to master
+        run(["checkout", "dev"], v)
+        run(["checkout", "dev"], g, [GIT])
+        for repo, exe_list in ((v, None), (g, [GIT])):
+            with open(os.path.join(repo, "pick.txt"), "w", encoding="utf-8") as f:
+                f.write("pick\n")
+            run(["add", "pick.txt"], repo, exe_list)
+            run(["commit", "-m", "cherry work"], repo, exe_list)
+        run(["checkout", "master"], v)
+        run(["checkout", "master"], g, [GIT])
+        pick_v = out(run(["rev-parse", "dev"], v)).strip().split("=")[-1]
+        pick_g = out(run(["rev-parse", "dev"], g, [GIT])).strip()
+        vo = out(run(["cherry-pick", pick_v], v))
+        go = out(run(["cherry-pick", pick_g], g, [GIT]))
+        check("cherry-pick header", re.search(r"^\[master <oid>\] cherry work$", norm(vo), re.M) is not None
+              and re.search(r"^\[master <oid>\] cherry work$", norm(go), re.M) is not None,
+              vo + "\n---git---\n" + go)
+        # rebase: diverge dev and master, replay dev on master
+        run(["checkout", "dev"], v)
+        run(["checkout", "dev"], g, [GIT])
+        for repo, exe_list in ((v, None), (g, [GIT])):
+            with open(os.path.join(repo, "reb.txt"), "w", encoding="utf-8") as f:
+                f.write("reb\n")
+            run(["add", "reb.txt"], repo, exe_list)
+            run(["commit", "-m", "reb dev"], repo, exe_list)
+        run(["checkout", "master"], v)
+        run(["checkout", "master"], g, [GIT])
+        for repo, exe_list in ((v, None), (g, [GIT])):
+            with open(os.path.join(repo, "main.txt"), "w", encoding="utf-8") as f:
+                f.write("main\n")
+            run(["add", "main.txt"], repo, exe_list)
+            run(["commit", "-m", "reb master"], repo, exe_list)
+        vo = out(run(["rebase", "dev"], v))
+        go = out(run(["rebase", "dev"], g, [GIT]))
+        check("rebase success message",
+              has_labels(vo, ["Successfully rebased and updated refs/heads/master."]) and
+              has_labels(go, ["Successfully rebased and updated refs/heads/master."]),
+              vo + "\n---git---\n" + go)
+        # conflict merge: both branches change a.txt differently
+        run(["checkout", "master"], v)
+        run(["checkout", "master"], g, [GIT])
+        run(["branch", "side"], v)
+        run(["branch", "side"], g, [GIT])
+        run(["checkout", "side"], v)
+        run(["checkout", "side"], g, [GIT])
+        for repo, exe_list in ((v, None), (g, [GIT])):
+            with open(os.path.join(repo, "a.txt"), "w", encoding="utf-8") as f:
+                f.write("side version\n")
+            run(["add", "a.txt"], repo, exe_list)
+            run(["commit", "-m", "side"], repo, exe_list)
+        run(["checkout", "master"], v)
+        run(["checkout", "master"], g, [GIT])
+        for repo, exe_list in ((v, None), (g, [GIT])):
+            with open(os.path.join(repo, "a.txt"), "w", encoding="utf-8") as f:
+                f.write("master version\n")
+            run(["add", "a.txt"], repo, exe_list)
+            run(["commit", "-m", "master side"], repo, exe_list)
+        vo = out(run(["merge", "side"], v))
+        go = out(run(["merge", "side"], g, [GIT]))
+        check("merge conflict", has_labels(vo, ["CONFLICT (content): Merge conflict in a.txt",
+                                               "Automatic merge failed"]) and
+              has_labels(go, ["CONFLICT (content): Merge conflict in a.txt",
+                              "Automatic merge failed"]), vo + "\n---git---\n" + go)
+        run(["merge", "--abort"], v)
+        run(["merge", "--abort"], g, [GIT])
+
     finally:
         if not os.environ.get("IWANT_KEEP_TMP"):
             shutil.rmtree(work, ignore_errors=True)
     m = matrix()
     done = [i for i in m["items"] if i.get("status") == "done"]
     pending = [i for i in m["items"] if i.get("status") != "done"]
-    check("matrix done=9", len(done) == 9, str(len(done)))
+    check("matrix done=13", len(done) == 13, str(len(done)))
     print("gitfmt=ok commands=%d pending=%d matrix=%d" % (len(done), len(pending), len(m["items"]))
           if FAIL == 0 else
           "gitfmt=fail commands=%d pending=%d matrix=%d" % (len(done), len(pending), len(m["items"])))

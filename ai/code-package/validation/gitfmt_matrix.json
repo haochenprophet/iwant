@@ -60,25 +60,25 @@
       "command": "checkout",
       "git": "git checkout",
       "batch": 3,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "merge",
       "git": "git merge",
       "batch": 3,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "cherry-pick",
       "git": "git cherry-pick",
       "batch": 3,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "rebase",
       "git": "git rebase",
       "batch": 3,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "remote",

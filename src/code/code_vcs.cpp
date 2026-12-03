@@ -197,6 +197,7 @@ int Ccode_vcs::cmd_commit(std::vector<std::string> &args)
 
 int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_checkout(args, *this);
 	return this->work.cmd_checkout(args, *this);
 }
 
@@ -256,6 +257,7 @@ int Ccode_vcs::cmd_rev_list(std::vector<std::string> &args)
 //Ccode_vcs_merge worker (P116); the command object only delegates.
 int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_merge(args, *this);
 	return this->merge.cmd_merge(args, *this);
 }
 
@@ -263,6 +265,7 @@ int Ccode_vcs::cmd_merge(std::vector<std::string> &args)
 //(three-way merge against the first parent, CHERRY_PICK_* state) lives in the merge worker
 int Ccode_vcs::cmd_cherry_pick(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_cherry_pick(args, *this);
 	return this->merge.cmd_cherry_pick(args, *this);
 }
 
@@ -270,6 +273,7 @@ int Ccode_vcs::cmd_cherry_pick(std::vector<std::string> &args)
 //ORIG_HEAD, per-pick ref moves) lives in the merge worker
 int Ccode_vcs::cmd_rebase(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_rebase(args, *this);
 	return this->merge.cmd_rebase(args, *this);
 }
 

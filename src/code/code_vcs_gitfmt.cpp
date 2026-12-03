@@ -367,6 +367,8 @@ namespace n_code_vcs {
 		parent = gitfmt_line_with(out, "vcs_commit=ok", "parent");
 		root_commit = parent.empty() || parent == "none";
 		read_head_branch(branch, unborn);
+		(void)unborn;
+		(void)unborn;
 		if (branch.empty()) branch = "master";
 		abbrev_len = this->abbrev;
 		printf("[%s%s %s] %s\n", branch.c_str(), root_commit ? " (root-commit)" : "",
@@ -486,6 +488,8 @@ namespace n_code_vcs {
 			}
 		}
 		read_head_branch(branch, unborn);
+		(void)unborn;
+		(void)unborn;
 		if (branch.empty()) branch = "master";
 		if (porcelain)
 		{
@@ -759,6 +763,270 @@ namespace n_code_vcs {
 			}
 		}
 		return 0;
+	}
+
+
+	static bool gitfmt_has_arg(const std::vector<std::string> &args, const char *name)
+	{
+		size_t i;
+
+		for (i = 0; i < args.size(); ++i)
+		{
+			if (args[i] == name) return true;
+		}
+		return false;
+	}
+
+	//"vcs_xxx=key=value" style lines: field value of the first line with the prefix
+	static std::string gitfmt_line_field(const std::string &text, const char *prefix,
+		const char *key)
+	{
+		std::vector<std::string> lines;
+		size_t i;
+
+		gitfmt_split_lines(text, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			if (lines[i].compare(0, strlen(prefix), prefix) == 0) return gitfmt_field(lines[i], key);
+		}
+		return std::string();
+	}
+
+	static void gitfmt_paths_after(const std::string &text, const char *prefix,
+		std::vector<std::string> &paths)
+	{
+		std::vector<std::string> lines;
+		size_t i;
+
+		paths.clear();
+		gitfmt_split_lines(text, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			if (lines[i].compare(0, strlen(prefix), prefix) != 0) continue;
+			{
+				std::string path = lines[i].substr(strlen(prefix));
+
+				code_vcs_trim(path);
+				if (!path.empty()) paths.push_back(path);
+			}
+		}
+	}
+
+	//the subject of one commit from the machine log output (empty when not found)
+	std::string Ccode_vcs_gitfmt::gitfmt_subject_of(Ccode_vcs &vcs, const std::string &oid)
+	{
+		std::vector<std::string> args;
+		std::vector<std::string> lines;
+		std::string path;
+		std::string out;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		args.push_back("log");
+		if (this->capture_begin(path, saved_fd) != 0) return std::string();
+		rc = vcs.rev.cmd_log(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return std::string();
+		gitfmt_split_lines(out, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			std::string sha = gitfmt_log_field(lines[i], "sha", "tree");
+
+			if (sha == oid) return gitfmt_log_field(lines[i], "subject", "!");
+		}
+		return std::string();
+	}
+
+	int Ccode_vcs_gitfmt::git_checkout(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string before;
+		std::string path;
+		std::string out;
+		std::string target;
+		std::string mode;
+		std::string files;
+		int saved_fd;
+		int rc;
+		bool unborn = false;
+
+		vcs.find_repo();//publish repo_dir so the current branch is readable before the switch
+		read_head_branch(before, unborn);
+		(void)unborn;
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.work.cmd_checkout(args, vcs);
+		rc = vcs.work.cmd_checkout(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		target = gitfmt_line_field(out, "vcs_checkout=ok", "target");
+		mode = gitfmt_line_field(out, "vcs_checkout=ok", "mode");
+		if (mode == "branch")
+		{
+			if (target == before) printf("Already on '%s'\n", target.c_str());
+			else printf("Switched to branch '%s'\n", target.c_str());
+		}
+		else
+		{
+			printf("HEAD is now at %s\n", abbrev_oid(target).c_str());
+		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_merge(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> conflicts;
+		std::string path;
+		std::string out;
+		std::string type;
+		std::string from;
+		std::string to;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		if (gitfmt_has_arg(args, "--abort") || gitfmt_has_arg(args, "--continue"))
+		{
+			if (this->capture_begin(path, saved_fd) != 0) return vcs.merge.cmd_merge(args, vcs);
+			rc = vcs.merge.cmd_merge(args, vcs);
+			capture_discard(saved_fd, path);
+			return rc;
+		}
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.merge.cmd_merge(args, vcs);
+		rc = vcs.merge.cmd_merge(args, vcs);
+		capture_end(saved_fd, path, out);
+		type = gitfmt_line_field(out, "vcs_merge=ok", "type");
+		if (rc == 0)
+		{
+			if (type == "up-to-date")
+			{
+				printf("Already up to date.\n");
+			}
+			else if (type == "fast-forward")
+			{
+				from = gitfmt_line_field(out, "vcs_merge=ok", "from");
+				to = gitfmt_line_field(out, "vcs_merge=ok", "to");
+				printf("Updating %s..%s\n", abbrev_oid(from).c_str(), abbrev_oid(to).c_str());
+				printf("Fast-forward\n");
+			}
+			else
+			{
+				printf("Merge made by the 'ort' strategy.\n");
+			}
+			return 0;
+		}
+		gitfmt_paths_after(out, "vcs_merge_conflict", conflicts);
+		for (i = 0; i < conflicts.size(); ++i)
+		{
+			printf("Auto-merging %s\n", conflicts[i].c_str());
+			printf("CONFLICT (content): Merge conflict in %s\n", conflicts[i].c_str());
+		}
+		if (!conflicts.empty())
+		{
+			printf("Automatic merge failed; fix conflicts and then commit the result.\n");
+		}
+		return rc;
+	}
+
+	int Ccode_vcs_gitfmt::git_cherry_pick(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> conflicts;
+		std::string path;
+		std::string out;
+		std::string commit_oid;
+		std::string source_oid;
+		std::string subject;
+		std::string branch;
+		bool unborn = false;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		if (gitfmt_has_arg(args, "--abort") || gitfmt_has_arg(args, "--continue"))
+		{
+			if (this->capture_begin(path, saved_fd) != 0) return vcs.merge.cmd_cherry_pick(args, vcs);
+			rc = vcs.merge.cmd_cherry_pick(args, vcs);
+			capture_discard(saved_fd, path);
+			return rc;
+		}
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.merge.cmd_cherry_pick(args, vcs);
+		rc = vcs.merge.cmd_cherry_pick(args, vcs);
+		capture_end(saved_fd, path, out);
+		read_head_branch(branch, unborn);
+		(void)unborn;
+		(void)unborn;
+		if (rc == 0)
+		{
+			commit_oid = gitfmt_line_field(out, "vcs_cherry_pick=ok", "commit");
+			source_oid = gitfmt_line_field(out, "vcs_cherry_pick=ok", "source");
+			subject = gitfmt_subject_of(vcs, source_oid);
+			printf("[%s %s] %s\n", branch.empty() ? "master" : branch.c_str(),
+				abbrev_oid(commit_oid).c_str(), subject.c_str());
+			return 0;
+		}
+		gitfmt_paths_after(out, "vcs_cherry_pick_conflict", conflicts);
+		for (i = 0; i < conflicts.size(); ++i)
+		{
+			printf("CONFLICT (content): Merge conflict in %s\n", conflicts[i].c_str());
+		}
+		if (!conflicts.empty()) printf("error: could not apply the picked commit\n");
+		return rc;
+	}
+
+	int Ccode_vcs_gitfmt::git_rebase(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> conflicts;
+		std::string path;
+		std::string out;
+		std::string type;
+		std::string branch;
+		bool unborn = false;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		if (gitfmt_has_arg(args, "--abort"))
+		{
+			if (this->capture_begin(path, saved_fd) != 0) return vcs.merge.cmd_rebase(args, vcs);
+			rc = vcs.merge.cmd_rebase(args, vcs);
+			capture_discard(saved_fd, path);
+			return rc;
+		}
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.merge.cmd_rebase(args, vcs);
+		rc = vcs.merge.cmd_rebase(args, vcs);
+		capture_end(saved_fd, path, out);
+		read_head_branch(branch, unborn);
+		(void)unborn;
+		(void)unborn;
+		if (branch.empty()) branch = "master";
+		type = gitfmt_line_field(out, "vcs_rebase=ok", "type");
+		if (rc == 0)
+		{
+			if (type == "up-to-date")
+			{
+				printf("Current branch %s is up to date.\n", branch.c_str());
+			}
+			else if (type == "fast-forward")
+			{
+				printf("Fast-forwarded %s to %s.\n", branch.c_str(),
+					abbrev_oid(gitfmt_line_field(out, "vcs_rebase=ok", "to")).c_str());
+			}
+			else
+			{
+				printf("Successfully rebased and updated refs/heads/%s.\n", branch.c_str());
+			}
+			return 0;
+		}
+		gitfmt_paths_after(out, "vcs_rebase_conflict", conflicts);
+		for (i = 0; i < conflicts.size(); ++i)
+		{
+			printf("CONFLICT (content): Merge conflict in %s\n", conflicts[i].c_str());
+		}
+		if (!conflicts.empty())
+		{
+			printf("error: could not apply the rebased commit\n");
+			printf("hint: Resolve all conflicts manually, mark them as resolved with\n");
+			printf("hint: \"code_vcs add <conflicted_files>\", then run \"code_vcs rebase --continue\".\n");
+		}
+		return rc;
 	}
 
 
