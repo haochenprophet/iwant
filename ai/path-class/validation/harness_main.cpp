@@ -2,6 +2,7 @@
 // Prints stable machine lines consumed by smoke.py.
 #include "path/path_parse.h"
 #include "path/path_url.h"
+#include "path/path_fs.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -30,14 +31,21 @@ static int print_split(const std::string &path)
 
 int main(int argc, char *argv[])
 {
-	if (argc < 3)
+	if (argc < 2)
 	{
-		fprintf(stderr, "usage: path_test <detect|abs|rel|root|split|comps|dirname|basename|ext|stem|sep> <path>\n");
+		fprintf(stderr, "usage: path_test <action> [path] [args...]\n");
 		return 2;
 	}
 	{
 		std::string action = argv[1];
-		std::string path = argv[2];
+		std::string path = argc > 2 ? argv[2] : "";
+		bool no_path = (action == "cwd" || action == "home" || action == "temp");
+
+		if (!no_path && argc < 3)
+		{
+			fprintf(stderr, "usage: path_test <action> <path> [args...]\n");
+			return 2;
+		}
 
 		if (action == "detect") { printf("%s\n", CpathParse::flavor_name(CpathParse::detect(path)).c_str()); return 0; }
 		if (action == "isurl") { printf("%d\n", CpathParse::is_url(path) ? 1 : 0); return 0; }
@@ -57,6 +65,34 @@ int main(int argc, char *argv[])
 		if (action == "basename") { printf("%s\n", CpathParse::basename(path).c_str()); return 0; }
 		if (action == "ext") { printf("%s\n", CpathParse::ext(path).c_str()); return 0; }
 		if (action == "stem") { printf("%s\n", CpathParse::stem(path).c_str()); return 0; }
+		if (action == "cwd") { std::string out; printf("%d\n", CpathFs::getcwd(out)); printf("%s\n", out.c_str()); return 0; }
+		if (action == "home") { printf("%s\n", CpathFs::home_dir().c_str()); return 0; }
+		if (action == "temp") { printf("%s\n", CpathFs::temp_dir().c_str()); return 0; }
+		if (action == "abspath")
+		{
+			std::string out; std::string err;
+			if (CpathFs::absolute(path, out, &err) != 0) { printf("error=%s\n", err.c_str()); return 1; }
+			printf("%s\n", out.c_str()); return 0;
+		}
+		if (action == "canon")
+		{
+			std::string out; std::string err;
+			if (CpathFs::canonical(path, out, &err) != 0) { printf("error=%s\n", err.c_str()); return 1; }
+			printf("%s\n", out.c_str()); return 0;
+		}
+		if (action == "exists") { printf("%d\n", CpathFs::exists(path) ? 1 : 0); return 0; }
+		if (action == "isfile") { printf("%d\n", CpathFs::is_file(path) ? 1 : 0); return 0; }
+		if (action == "isdir") { printf("%d\n", CpathFs::is_dir(path) ? 1 : 0); return 0; }
+		if (action == "expanduser") { printf("%s\n", CpathFs::expand_user(path).c_str()); return 0; }
+		if (action == "expandenv") { printf("%s\n", CpathFs::expand_env(path).c_str()); return 0; }
+		if (action == "expand") { printf("%s\n", CpathFs::expand(path).c_str()); return 0; }
+		if (action == "within" || action == "same")
+		{
+			if (argc < 4) return 2;
+			if (action == "within") printf("%d\n", CpathFs::is_within(path, argv[3]) ? 1 : 0);
+			else printf("%d\n", CpathFs::is_same(path, argv[3]) ? 1 : 0);
+			return 0;
+		}
 		if (action == "ftppath") { printf("%s\n", CpathUrl::ftp_path_of(path).c_str()); return 0; }
 		if (action == "ftpnorm") { printf("%s\n", CpathUrl::ftp_normalize(path).c_str()); return 0; }
 		if (action == "ftpparent") { printf("%s\n", CpathUrl::ftp_parent(path).c_str()); return 0; }

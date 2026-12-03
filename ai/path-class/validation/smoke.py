@@ -19,10 +19,15 @@ PASS = 0
 FAIL = 0
 
 
-def run(*args):
+def run(*args, **kwargs):
     r = subprocess.run([EXE] + list(args), stdout=subprocess.PIPE,
-                       stderr=subprocess.PIPE, timeout=60)
+                       stderr=subprocess.PIPE, timeout=60,
+                       cwd=kwargs.get("cwd"), env=kwargs.get("env"))
     return r.returncode, r.stdout.decode("utf-8", "replace")
+
+
+def runc(cwd, *args, **kwargs):
+    return run(*args, cwd=cwd, **kwargs)
 
 
 def check(name, ok, detail=""):
@@ -35,8 +40,9 @@ def check(name, ok, detail=""):
         print("FAIL  %s   %s" % (name, detail))
 
 
-def value(action, path, *more):
-    rc, out = run(action, path, *more)
+def value(action, path=None, *more, **kwargs):
+    args = (action,) if path is None else (action, path)
+    rc, out = run(*args, *more, **kwargs)
     if rc != 0:
         return "<exit %d>" % rc
     return out.strip()
@@ -239,6 +245,75 @@ def main():
     # backslash is literal on POSIX: no separator conversion
     compare("posix backslash literal norm", value("norm", "/a\\b", "posix"), "/a\\b")
     compare("posix backslash literal count", value("count", "a\\b", "posix"), "1")
+
+    # ---------------- filesystem resolution (round 7) ----------------
+    import tempfile
+    import shutil
+
+    fixture = tempfile.mkdtemp(prefix="pathfs-")
+    try:
+        os.makedirs(os.path.join(fixture, "sub"))
+        with open(os.path.join(fixture, "a.txt"), "w", encoding="utf-8") as f:
+            f.write("x")
+        with open(os.path.join(fixture, "sub", "b.txt"), "w", encoding="utf-8") as f:
+            f.write("y")
+
+        rc, out = run("cwd", cwd=fixture)
+        lines = [line for line in out.splitlines() if line != ""]
+        check("fs cwd", rc == 0 and len(lines) >= 2 and
+              os.path.normcase(lines[-1]) == os.path.normcase(fixture),
+              "%r vs %r" % (lines, fixture))
+
+        home = value("home")
+        compare("fs home", os.path.normcase(home), os.path.normcase(os.path.expanduser("~")))
+        temp = value("temp")
+        compare("fs temp", os.path.normcase(temp.rstrip("\\/")),
+                os.path.normcase(os.path.normpath(tempfile.gettempdir())))
+
+        abs_cases = ["sub\\b.txt", ".", "sub\\..\\a.txt", "nope\\x.txt"]
+        for rel in abs_cases:
+            want = os.path.normcase(os.path.abspath(os.path.join(fixture, rel)))
+            got = value("abspath", rel, cwd=fixture)
+            compare("fs abspath %r" % rel, os.path.normcase(got), want)
+
+        exist = os.path.join(fixture, "a.txt")
+        sub = os.path.join(fixture, "sub")
+        compare("fs canon existing", os.path.normcase(value("canon", exist)),
+                os.path.normcase(os.path.realpath(exist)))
+        missing = os.path.join(fixture, "sub", "..", "nope", "x.txt")
+        compare("fs canon missing", os.path.normcase(value("canon", missing)),
+                os.path.normcase(os.path.abspath(os.path.normpath(missing))))
+
+        compare("fs exists file", value("exists", exist), "1")
+        compare("fs exists missing", value("exists", os.path.join(fixture, "nope")), "0")
+        compare("fs isfile", value("isfile", exist), "1")
+        compare("fs isfile dir", value("isfile", sub), "0")
+        compare("fs isdir", value("isdir", sub), "1")
+        compare("fs isdir file", value("isdir", exist), "0")
+
+        compare("fs within file-in-dir", value("within", os.path.join(sub, "b.txt"), sub), "1")
+        compare("fs within son-of-dir", value("within", sub, fixture), "1")
+        compare("fs within equal", value("within", sub, sub), "1")
+        compare("fs within reverse", value("within", fixture, sub), "0")
+        compare("fs within boundary", value("within", fixture + "x", fixture), "0")
+
+        compare("fs same dotdot", value("same", os.path.join(fixture, "sub", "..", "a.txt"), exist), "1")
+        compare("fs same different", value("same", exist, sub), "0")
+
+        compare("fs expanduser tilde", os.path.normcase(value("expanduser", "~")),
+                os.path.normcase(os.path.expanduser("~")))
+        compare("fs expanduser child", value("expanduser", "~/x"),
+                os.path.expanduser("~/x"))
+
+        env2 = dict(os.environ)
+        env2["PATHTEST_VAR"] = "abc"
+        compare("fs expandenv set", value("expandenv", "x/%PATHTEST_VAR%/y", env=env2), "x/abc/y")
+        compare("fs expandenv missing", value("expandenv", "x/%NO_SUCH_PATH_VAR%/y", env=env2),
+                "x/%NO_SUCH_PATH_VAR%/y")
+        compare("fs expand tilde", os.path.normcase(value("expand", "~\\x", env=env2)),
+                os.path.normcase(os.path.normpath(os.path.expanduser("~\\x"))))
+    finally:
+        shutil.rmtree(fixture, ignore_errors=True)
 
     # ---------------- FTP / HTTP path semantics (round 6) ----------------
     def rfc_remove_dot_segments(path):

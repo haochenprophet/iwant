@@ -185,6 +185,34 @@ SMOKE pass=350 fail=0
 ```
 矩阵：59/87 done。
 
+
+## 10. 第 7 轮：文件系统解析（CpathFs）
+
+新增 `src/path/path_fs.h/.cpp`（约 430 行）：纯词法在 `CpathParse`，**所有 OS 调用集中在这里**。
+
+| API | Windows 实现 | POSIX 实现 | 契约/验证 |
+| --- | --- | --- | --- |
+| `getcwd` / `home_dir` / `temp_dir` | `GetCurrentDirectoryW` / `USERPROFILE`、`HOME` / `GetTempPathW` | `getcwd` / `HOME` / `TMPDIR`、`/tmp` | 与 `os.getcwd`、`os.path.expanduser("~")`、`tempfile.gettempdir` 对照 |
+| `absolute` | 词法：cwd + normalize，不查文件系统 | 同左 | 与 `os.path.abspath` 对照（含 `.`、`..`、不存在路径） |
+| `canonical` | 存在路径：`GetFinalPathNameByHandleW`（解析链接、去 `\\?\` 前缀）；不存在：`GetFullPathNameW` | `realpath()`，失败回退词法绝对化 | 存在与不存在两类与 `os.path.realpath`/`abspath(normpath)` 对照 |
+| `exists/is_file/is_dir` | `GetFileAttributesW` | `stat` | 文件/目录/缺失 6 例 |
+| `expand_user` | `~`/`~/x` → `USERPROFILE`；`~user` 留原样 | `HOME` | 与 `os.path.expanduser` 对照 |
+| `expand_env` | `%VAR%` 与 `$VAR`/`${VAR}`；未定义变量**原样保留** | `$VAR`/`${VAR}` | 设置/缺失变量各 1 例 |
+| `expand` | `~` + 环境变量 + normalize | 同左 | 与 `normpath(expanduser(...))` 对照 |
+| `is_within` | 双方 canonical → 大小写不敏感 + **组件边界**前缀 | 双方 canonical → 精确前缀 | 子文件/子目录/相等/反向/假边界 5 例 |
+| `is_same` | canonical + 大小写不敏感比较 | canonical 精确比较 | `sub/../a.txt` 与 `a.txt` 判同 |
+
+实现要点：
+- UTF-8 ↔ UTF-16 转换是本地 helper（不依赖完整 Object 的 `s_ws/ws_s`，保证 validation stub 可编译）；
+- `canonical` 对不存在的路径不报错，而是给出“绝对化后的规范路径”（与 `os.path.abspath(normpath)` 同类语义）；
+- `is_within` 的边界判断防止 `C:\\foo` 误判包含 `C:\\foobar`。
+
+```text
+[build] 0 warning
+SMOKE pass=377 fail=0
+```
+矩阵：67/87 done。
+
 ## 4. 后续
 
-轮 7 起按矩阵推进：文件系统解析 → 通配匹配与旧 `Cpath` 修复 → 动作表/CLI → 全量收口。
+轮 8 起按矩阵推进：通配匹配与旧 `Cpath` 修复 → 动作表/CLI → 全量收口。

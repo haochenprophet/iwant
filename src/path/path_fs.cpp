@@ -1,0 +1,426 @@
+#include "path_fs.h"
+#include "path_parse.h"
+
+#include <string>
+#include <vector>
+#include <stdlib.h>
+#include <string.h>
+
+#if WINDOWS_OS
+#include <windows.h>
+#else
+#include <unistd.h>
+#include <sys/stat.h>
+#include <limits.h>
+#endif
+
+#ifndef PATH_FS_TEST
+#define PATH_FS_TEST 0//1
+#endif
+
+namespace n_path {
+
+	PathFlavor path_fs_flavor()
+	{
+#if WINDOWS_OS
+		return PathFlavor::windows;
+#else
+		return PathFlavor::posix;
+#endif
+	}
+
+#if WINDOWS_OS
+	static std::wstring path_fs_widen(const std::string &s)
+	{
+		if (s.empty()) return std::wstring();
+		{
+			int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0);
+			std::wstring w(n > 0 ? (size_t)n : 0, L'\0');
+
+			if (n > 0) MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), &w[0], n);
+			return w;
+		}
+	}
+
+	static std::string path_fs_narrow(const std::wstring &w)
+	{
+		if (w.empty()) return std::string();
+		{
+			int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+			std::string s(n > 0 ? (size_t)n : 0, '\0');
+
+			if (n > 0) WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), &s[0], n, nullptr, nullptr);
+			return s;
+		}
+	}
+
+	static bool path_fs_env_get(const std::string &name, std::string &value)
+	{
+		std::wstring wname = path_fs_widen(name);
+		DWORD n = GetEnvironmentVariableW(wname.c_str(), nullptr, 0);
+		std::vector<wchar_t> buf;
+
+		if (n == 0) return false;
+		buf.resize(n + 1);
+		n = GetEnvironmentVariableW(wname.c_str(), &buf[0], (DWORD)buf.size());
+		if (n == 0 || n >= buf.size()) return false;
+		value = path_fs_narrow(std::wstring(&buf[0], n));
+		return true;
+	}
+#else
+	static bool path_fs_env_get(const std::string &name, std::string &value)
+	{
+		const char *v = getenv(name.c_str());
+
+		if (v == nullptr) return false;
+		value = v;
+		return true;
+	}
+#endif
+
+	static bool path_fs_is_absolute_any(const std::string &path)
+	{
+		return CpathParse::is_absolute(path, path_fs_flavor());
+	}
+
+	static std::string path_fs_absolute_lexical(const std::string &path)
+	{
+		PathFlavor f = path_fs_flavor();
+		char sep = CpathParse::separator(f);
+		std::string cwd;
+
+		if (path.empty()) return std::string();
+		if (path_fs_is_absolute_any(path)) return CpathParse::normalize(path, f);
+		if (CpathFs::getcwd(cwd) != 0) return CpathParse::normalize(path, f);
+		return CpathParse::normalize(cwd + sep + path, f);
+	}
+
+} // namespace n_path
+
+CpathFs::CpathFs()
+{
+	this->name = "CpathFs";
+	this->alias = "path_fs";
+}
+
+int CpathFs::my_init(void *p)
+{
+	this->name = "CpathFs";
+	this->alias = "path_fs";
+	return 0;
+}
+
+size_t CpathFs::my_size()
+{
+	return sizeof(CpathFs);
+}
+
+int CpathFs::getcwd(std::string &out)
+{
+#if WINDOWS_OS
+	DWORD n = GetCurrentDirectoryW(0, nullptr);
+	std::vector<wchar_t> buf;
+
+	if (n == 0) return -1;
+	buf.resize(n + 1);
+	n = GetCurrentDirectoryW((DWORD)buf.size(), &buf[0]);
+	if (n == 0) return -1;
+	out = path_fs_narrow(std::wstring(&buf[0], n));
+	return 0;
+#else
+	char buf[PATH_MAX];
+
+	if (getcwd(buf, sizeof(buf)) == nullptr) return -1;
+	out = buf;
+	return 0;
+#endif
+}
+
+std::string CpathFs::home_dir()
+{
+	std::string value;
+
+	if (path_fs_env_get("USERPROFILE", value) && !value.empty()) return value;
+	if (path_fs_env_get("HOME", value) && !value.empty()) return value;
+#if WINDOWS_OS
+	{
+		std::string drive;
+		std::string path;
+
+		if (path_fs_env_get("HOMEDRIVE", drive) && path_fs_env_get("HOMEPATH", path)) return drive + path;
+	}
+#endif
+	return std::string();
+}
+
+std::string CpathFs::temp_dir()
+{
+#if WINDOWS_OS
+	{
+		DWORD n = GetTempPathW(0, nullptr);
+		std::vector<wchar_t> buf;
+
+		if (n == 0) return std::string();
+		buf.resize(n + 1);
+		n = GetTempPathW((DWORD)buf.size(), &buf[0]);
+		if (n == 0) return std::string();
+		return path_fs_narrow(std::wstring(&buf[0], n));
+	}
+#else
+	{
+		const char *tmp = getenv("TMPDIR");
+
+		if (tmp != nullptr && tmp[0]) return tmp;
+		return "/tmp";
+	}
+#endif
+}
+
+std::string CpathFs::expand_user(const std::string &path)
+{
+	std::string home;
+
+	if (path.empty() || path[0] != '~') return path;
+	if (path.size() > 1 && path[1] != '/' && path[1] != '\\') return path;
+	home = home_dir();
+	if (home.empty()) return path;
+	if (path.size() == 1) return home;
+	return home + path.substr(1);
+}
+
+std::string CpathFs::expand_env(const std::string &path)
+{
+	std::string out;
+	size_t i = 0;
+
+	while (i < path.size())
+	{
+		if (path[i] == '$')
+		{
+			size_t start;
+			size_t end;
+			std::string name;
+			std::string value;
+
+			if (i + 1 < path.size() && path[i + 1] == '{')
+			{
+				start = i + 2;
+				end = path.find('}', start);
+				if (end == std::string::npos) { out += path[i]; ++i; continue; }
+				name = path.substr(start, end - start);
+				i = end + 1;
+			}
+			else
+			{
+				start = i + 1;
+				end = start;
+				while (end < path.size() &&
+					((path[end] >= 'A' && path[end] <= 'Z') || (path[end] >= 'a' && path[end] <= 'z') ||
+						(path[end] >= '0' && path[end] <= '9') || path[end] == '_')) ++end;
+				if (end == start) { out += path[i]; ++i; continue; }
+				name = path.substr(start, end - start);
+				i = end;
+			}
+			if (path_fs_env_get(name, value)) out += value;
+			else
+			{
+				// keep the original spelling when the variable is undefined
+				out += "$";
+				if (path[start - 1] == '{') out += "{" + name + "}";
+				else out += name;
+			}
+			continue;
+		}
+#if WINDOWS_OS
+		if (path[i] == '%')
+		{
+			size_t end = path.find('%', i + 1);
+
+			if (end != std::string::npos)
+			{
+				std::string name = path.substr(i + 1, end - i - 1);
+				std::string value;
+
+				if (!name.empty() && path_fs_env_get(name, value))
+				{
+					out += value;
+					i = end + 1;
+					continue;
+				}
+			}
+		}
+#endif
+		out += path[i];
+		++i;
+	}
+	return out;
+}
+
+std::string CpathFs::expand(const std::string &path)
+{
+	return CpathParse::normalize(expand_env(expand_user(path)), path_fs_flavor());
+}
+
+int CpathFs::absolute(const std::string &path, std::string &out, std::string *err)
+{
+	out.clear();
+	if (err != nullptr) err->clear();
+	if (path.empty())
+	{
+		if (err != nullptr) *err = "empty path";
+		return -1;
+	}
+	out = path_fs_absolute_lexical(path);
+	return out.empty() ? -1 : 0;
+}
+
+int CpathFs::canonical(const std::string &path, std::string &out, std::string *err)
+{
+	out.clear();
+	if (err != nullptr) err->clear();
+	if (path.empty())
+	{
+		if (err != nullptr) *err = "empty path";
+		return -1;
+	}
+#if WINDOWS_OS
+	{
+		std::wstring wpath = path_fs_widen(path);
+		DWORD attr = GetFileAttributesW(wpath.c_str());
+
+		if (attr != INVALID_FILE_ATTRIBUTES)
+		{
+			HANDLE h = CreateFileW(wpath.c_str(), FILE_READ_ATTRIBUTES,
+				FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+				OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+
+			if (h != INVALID_HANDLE_VALUE)
+			{
+				DWORD n = GetFinalPathNameByHandleW(h, nullptr, 0, VOLUME_NAME_DOS);
+				std::vector<wchar_t> buf;
+
+				if (n > 0)
+				{
+					buf.resize(n + 1);
+					n = GetFinalPathNameByHandleW(h, &buf[0], (DWORD)buf.size(), VOLUME_NAME_DOS);
+					if (n > 0 && n < buf.size())
+					{
+						std::wstring full(&buf[0], n);
+
+						if (full.compare(0, 4, L"\\\\?\\") == 0) full = full.substr(4);
+						out = path_fs_narrow(full);
+						CloseHandle(h);
+						return 0;
+					}
+				}
+				CloseHandle(h);
+			}
+		}
+		{
+			DWORD n = GetFullPathNameW(wpath.c_str(), 0, nullptr, nullptr);
+			std::vector<wchar_t> buf;
+
+			if (n == 0) { if (err != nullptr) *err = "GetFullPathName failed"; return -1; }
+			buf.resize(n + 1);
+			n = GetFullPathNameW(wpath.c_str(), (DWORD)buf.size(), &buf[0], nullptr);
+			if (n == 0 || n >= buf.size()) { if (err != nullptr) *err = "GetFullPathName failed"; return -1; }
+			out = path_fs_narrow(std::wstring(&buf[0], n));
+		}
+		return 0;
+	}
+#else
+	{
+		char buf[PATH_MAX];
+
+		if (realpath(path.c_str(), buf) != nullptr)
+		{
+			out = buf;
+			return 0;
+		}
+	}
+	out = path_fs_absolute_lexical(path);
+	return out.empty() ? -1 : 0;
+#endif
+}
+
+bool CpathFs::exists(const std::string &path)
+{
+#if WINDOWS_OS
+	std::wstring w = path_fs_widen(path);
+	return GetFileAttributesW(w.c_str()) != INVALID_FILE_ATTRIBUTES;
+#else
+	struct stat st;
+	return stat(path.c_str(), &st) == 0;
+#endif
+}
+
+bool CpathFs::is_file(const std::string &path)
+{
+#if WINDOWS_OS
+	std::wstring w = path_fs_widen(path);
+	DWORD attr = GetFileAttributesW(w.c_str());
+
+	if (attr == INVALID_FILE_ATTRIBUTES) return false;
+	return (attr & FILE_ATTRIBUTE_DIRECTORY) == 0;
+#else
+	struct stat st;
+	if (stat(path.c_str(), &st) != 0) return false;
+	return S_ISREG(st.st_mode);
+#endif
+}
+
+bool CpathFs::is_dir(const std::string &path)
+{
+#if WINDOWS_OS
+	std::wstring w = path_fs_widen(path);
+	DWORD attr = GetFileAttributesW(w.c_str());
+
+	if (attr == INVALID_FILE_ATTRIBUTES) return false;
+	return (attr & FILE_ATTRIBUTE_DIRECTORY) != 0;
+#else
+	struct stat st;
+	if (stat(path.c_str(), &st) != 0) return false;
+	return S_ISDIR(st.st_mode);
+#endif
+}
+
+bool CpathFs::is_within(const std::string &child, const std::string &parent)
+{
+	PathFlavor f = path_fs_flavor();
+	std::string c;
+	std::string p;
+	char sep = CpathParse::separator(f);
+
+	if (child.empty() || parent.empty()) return false;
+	if (canonical(child, c) != 0) c = path_fs_absolute_lexical(child);
+	if (canonical(parent, p) != 0) p = path_fs_absolute_lexical(parent);
+	if (c.empty() || p.empty()) return false;
+	if (f == PathFlavor::windows) { c = CpathParse::win_normcase(c); p = CpathParse::win_normcase(p); }
+	if (c == p) return true;
+	if (p.size() > 1 && (p[p.size() - 1] == sep)) return c.compare(0, p.size(), p) == 0;
+	return c.size() > p.size() && c.compare(0, p.size(), p) == 0 && c[p.size()] == sep;
+}
+
+bool CpathFs::is_same(const std::string &a, const std::string &b)
+{
+	PathFlavor f = path_fs_flavor();
+	std::string ca;
+	std::string cb;
+
+	if (canonical(a, ca) != 0) ca = path_fs_absolute_lexical(a);
+	if (canonical(b, cb) != 0) cb = path_fs_absolute_lexical(b);
+	if (ca.empty() || cb.empty()) return false;
+	if (f == PathFlavor::windows) return CpathParse::win_normcase(ca) == CpathParse::win_normcase(cb);
+	return ca == cb;
+}
+
+#if PATH_FS_TEST
+#include <iostream>
+int main()
+{
+	std::string out;
+
+	if (CpathFs::canonical("..", out) == 0) std::cout << out << std::endl;
+	return 0;
+}
+#endif

@@ -15,6 +15,7 @@ $sources = @(
     (Join-Path $here 'harness_main.cpp'),
     (Join-Path $root 'src\path\path_parse.cpp'),
     (Join-Path $root 'src\path\path_url.cpp'),
+    (Join-Path $root 'src\path\path_fs.cpp'),
     (Join-Path $root 'src\uri\uri_codec.cpp'),
     (Join-Path $root 'src\uri\uri_query.cpp'),
     (Join-Path $root 'src\uri\uri.cpp'),

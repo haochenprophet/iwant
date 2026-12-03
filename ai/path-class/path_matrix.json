@@ -420,56 +420,56 @@
       "round": 7,
       "group": "fs",
       "capability": "expand ~",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P061",
       "round": 7,
       "group": "fs",
       "capability": "expand environment",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P062",
       "round": 7,
       "group": "fs",
       "capability": "canonical/realpath",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P063",
       "round": 7,
       "group": "fs",
       "capability": "is_within",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P064",
       "round": 7,
       "group": "fs",
       "capability": "is_same",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P065",
       "round": 7,
       "group": "fs",
       "capability": "absolute from cwd",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P066",
       "round": 7,
       "group": "fs",
       "capability": "normalize existing file",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P067",
       "round": 7,
       "group": "fs",
       "capability": "resolve relative to base",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P068",
