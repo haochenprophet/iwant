@@ -588,28 +588,36 @@
       "round": 10,
       "group": "final",
       "capability": "smoke full run",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P085",
       "round": 10,
       "group": "final",
       "capability": "matrix 100%",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P086",
       "round": 10,
       "group": "final",
       "capability": "docs + index",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P087",
       "round": 10,
       "group": "final",
       "capability": "gate + commit + push",
-      "status": "pending"
+      "status": "done"
     }
-  ]
+  ],
+  "final": {
+    "status": "done",
+    "rounds": 10,
+    "smoke_pass": 414,
+    "actions": 36,
+    "words": 46,
+    "verified_at": "round10"
+  }
 }

@@ -101,6 +101,11 @@ powershell -File ai/code-package/validation/diff.ps1 -Old <previous code_cli.exe
 # round flow: powershell -File ai/code-package/validation/gate.ps1 -ArchiveBaseline   # after a green round
 #             powershell -File ai/code-package/validation/gate.ps1 -SkipBuild -WithDiff   # next round uses archived baseline
 
+# path class package (10-round loop, matrix 87/87)
+powershell -File ai/path-class/validation/build.ps1      # path_test.exe + path_cli.exe, 0 warning
+python ai/path-class/validation/smoke.py                 # SMOKE pass=414 fail=0
+python ai/path-class/validation/actions_check.py         # actions_check=ok actions=36 words=46
+
 # net class packages (uri / socket / http / ftp / smtp)
 powershell -File ai/net-class/validation/build.ps1   # net_class_test.exe, 0 warning
 python ai/net-class/validation/smoke.py              # SMOKE pass=36 fail=0

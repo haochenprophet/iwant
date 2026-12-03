@@ -283,6 +283,43 @@ SMOKE pass=414 fail=0
 ```
 矩阵：83/87 done。
 
+
+## 13. 十轮总表与终态（第 10 轮收口）
+
+| 轮 | 主题 | 关键交付 |
+| --- | --- | --- |
+| 1 | 基础解析 + 验证工程 | `CpathParse` detect/abs/split/root/components/dirname/basename/ext/stem；path_test + smoke 骨架 |
+| 2 | normalize/join/relative | 与 `ntpath`/`posixpath` 逐项相等；join 纯拼接契约 |
+| 3 | Windows 专项 | drive/UNC/扩展/设备/normcase/equal/尾点尾空格 trim |
+| 4 | POSIX 专项 + 组件 API | `//` 根、根上 `..`、反斜杠字面量、component_count/at/parent/ancestors |
+| 5 | URL/URI 桥 | `CpathUrl` + 复用 `Curi`/`CuriCodec`；file URL、百分号、`Curi::resolve` 与 `urljoin` 相等 |
+| 6 | FTP/HTTP 路径 | FTP 折叠斜杠 vs HTTP 保留空段；`%2F` 策略；`;type=` 剥离 |
+| 7 | 文件系统解析 | `CpathFs`：canonical/absolute/expand/env/within/same（含临时目录 fixture 验证） |
+| 8 | 通配匹配 + 旧 Cpath 修复 | `CpathMatch`（*/?/**）；list 的 term/递归/MAX_PATH/内存释放四处修复，真实 path.cpp 接入验证 |
+| 9 | 动作表 + CLI | 36 动作位 / 46 命令词 / 六步 deal_cmd / path_cli.exe / actions_check.py |
+| 10 | 收口 | 全量 smoke 414、矩阵 87/87、文档索引、AGENTS 门禁、提交推送 |
+
+### 终态验证
+
+```text
+[build] ok: ai/path-class/validation/path_test.exe   # 0 warning
+[build] ok: ai/path-class/validation/path_cli.exe    # 0 warning
+SMOKE pass=414 fail=0
+actions_check=ok actions=36 words=46 errors=0
+```
+
+矩阵：**87/87 done**（`ai/path-class/path_matrix.json`）。
+
+### 总体限制
+
+- POSIX 分支未在本机运行（Windows 环境），只做编译级保障；
+- `canonical` 对缺失路径不报错（返回绝对化规范路径）；
+- `ftp_parent` 为 CDUP 语义；`%2F` 默认解码为分隔符，可显式保留；
+- 旧 `Cpath::list` 的 `term` 是子串过滤（兼容旧行为），目录只遍历不收集；
+- CLI 输出 UTF-8 窄字符，非 ASCII 路径的终端显示依赖代码页。
+
+> 循环目标达成条件（矩阵全部 done + 每轮 0 warning/测试/文档/commit/push）已满足，停止循环。
+
 ## 4. 后续
 
-轮 10 收口：全量 smoke、矩阵 100%、文档/索引、gate、commit/push。
+全部轮次完成（见 §13 终态）。

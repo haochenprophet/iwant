@@ -53,3 +53,14 @@ python ai/path-class/validation/smoke.py              # pass/fail 汇总
 
 对照基准：Windows → `ntpath`，POSIX → `posixpath`，URL → `urllib.parse`；
 差异处必须显式写入文档（实现选择 vs 参照库行为）。
+
+## 5. 终态（10 轮循环完成）
+
+| 指标 | 结果 |
+| --- | --- |
+| 能力矩阵 | **87/87 done**（`path_matrix.json`） |
+| 编译 | `path_test.exe` / `path_cli.exe` 双目标 **0 warning** |
+| 行为 | `SMOKE pass=414 fail=0` |
+| 静态检查 | `actions_check=ok actions=36 words=46` |
+| 交付 | `src/path/path.cpp` + `path_action.h/.i` + `path_parse` + `path_url` + `path_fs` + `path_match`；文档 `doc/path-class/` |
+| 提交 | 10 轮（`5c068feb` … 收口提交），全部推送 |
