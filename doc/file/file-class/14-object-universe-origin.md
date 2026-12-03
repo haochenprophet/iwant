@@ -793,6 +793,115 @@ typedef std::list<ObjectRelation *> LIST_OBJ_RELATION;  // object.h:162
 4. 关系必须先有 family（目标从家族里找），即“先拥有、后关联”；
 5. 两张图分工：family 是“我是你”，relation 是“你中有我”——前者调度，后者查询。
 
+## 10. 迭代 9：持久化重建——宇宙可以被摊平成三张表，再折叠回来
+
+如果 add/override/dispatch 是对象宇宙的“运行态”，本迭代讲的是它的“存储态”：
+如何把一个由 `addMe` 拼出来的对象图，摊平成可存进 SQL/文本的行，再靠 uuid 折叠回原样。
+
+### 10.1 三张表：对象行、关系行、家庭边
+
+持久化层刻意拆成三份**互不依赖对象内存**的纯数据结构：
+
+| 数据 | 结构/格式 | 证据 |
+| --- | --- | --- |
+| 对象行 | `O\|uuid\|name\|class_name\|action\|payload`（文本）；SQL 为 `INSERT INTO organization(...)` | `object_snapshot.h:9-16`、`object_row.h:42-60` |
+| 关系行 | `R\|source_uuid\|type\|target_uuid`（`RelationRow`） | `object_snapshot.h:13`、`relation_row.h:14-25` |
+| 家庭边 | `P\|parent_uuid\|child_uuid\|nextsibling_uuid` | `object_snapshot.h:14`、`object_export.h:39-58` |
+
+关键设计：**对象不再直接互相引用，而用 uuid 互相引用**。对象图因此退化成“一张对象表 + 两张边表”，
+可以写进任何关系库/文本文件；这正是“你中有我”能被保存的前提——先摊平，再靠 uuid 指认。
+
+### 10.2 payload：只存“重建所需的最小集”
+
+`object_payload.h:8-13` 的注释写得很清楚：
+
+> Only fields that are needed to rebuild an object are written:
+> coord {x,y,z}, time {start,at,end}, action. Caches, pointers and container addresses are
+> deliberately excluded.
+
+对应实现 `object_payload.h:77-97`：payload 是一个小 JSON
+`{"coord":{...},"time":{...},"action":N}`；`payload_parse` 反向解析成 `PayloadState`
+（`:24-75`）。`Object::payload()` 只是把字段填进去（`object.cpp:847-852`）。
+
+因此 payload **不含**：`uuid/name/class_name`（在对象行里）、`alias`（由类 `my_init` 决定）、
+`family`/`l_relation`（在边表里）、`action_table`/`ex_func`（运行态行为，不序列化）。
+边界清晰：**数据可存，指针与缓存不可存**。
+
+### 10.3 类工厂：让“类名”重新长成“对象”
+
+重建的入口不是 `new`，而是按名字造对象：
+
+- `REGISTER_OBJECT_CLASS(cls)`（`object_def.h:24-27`）在静态初始化期把 `#cls` 与
+  `new cls()` 的工厂函数登记进 `class_map()`；
+- `class_map()` 是函数内 `static map`（`object.cpp:1768-1772`，注释说明规避静态初始化顺序问题）；
+- `create_by_name(name)` 查表并调用工厂（`:1783-1790`）；
+- 实例：`Cobject` 自注册（`object.cpp:1794`）、`Ccode` 自注册（`src/code/code.cpp:8`
+  `REGISTER_OBJECT_CLASS(Ccode)//Round 005: constructible by name`）。
+
+所以“类”在运行期表现为一个字符串键 + 工厂函数，这是动态扩展的底层开关：
+只要类自注册，持久化数据里的 `class_name` 就能复活出正确类型。
+
+### 10.4 重建顺序：行 → 家族 → 关系
+
+| 步骤 | 方法 | 作用 | 证据 |
+| --- | --- | --- | --- |
+| 1 | `load_row(class_name,name,uuid,action,payload)` | 工厂造对象，回填 name/uuid/action/payload(coord+time)；类未注册返回 nullptr | `object.cpp:874-898` |
+| 2 | `load_family(child_uuids, by_uuid, &missing)` | 按 uuid 表逐个 `addMe`，缺失计数，重建 family 顺序 | `object.cpp:854-872` |
+| 3 | `Crelation::load_relations(rows, by_uuid, &missing)` | 按 `RelationRow` 找 target，`new_relation` + `add_relation` 重建关系 | `relation.cpp:55-86` |
+
+注意三个“如实”的限制：
+1. `load_row` **不恢复 alias**（alias 由 `my_init` 决定），也不恢复 action_table；
+2. family 顺序靠调用方传入的 uuid 序列保证，`load_family` 只负责逐个 `addMe`；
+3. 关系重建依赖 `by_uuid` 映射，找不到目标/类型名非法时只累加 `missing`，不中断（容错）。
+
+### 10.5 文本快照与重复策略：数据先行的细节
+
+`object_snapshot.h` 用一行一条记录承载整个宇宙：
+`O|...` 对象、`R|...` 关系、`P|...` 家庭边（`:9-16`）；`snapshot_to_text` 负责输出（`:50-75`），
+`snapshot_from_text` 负责解析（`:157-195`）。解析细节：`split_fields` 只切前 n-1 个 `|`，
+最后一个字段保留剩余内容（`:143-155`），所以 payload 里可以含 `|`。
+
+重复策略被显式定义（Round 046/047 注释）：
+- 对象 uuid 重复：**首个胜出**，重复计数（`duplicate_uuid_count` `:79-90`）；
+- 关系三元组重复：**允许多重边**，只计数（`:95-108`）；
+- 家庭边 `(parent,child)` 重复：**首个胜出**，后到丢弃（`:110-141`）。
+
+这些规则让“同一份快照导入两次”结果可预测——持久化不仅要能存，还要对脏数据有确定语义。
+
+### 10.6 当前实现边界：持久化是“可测试的离线层”，不是运行入口
+
+实测调用点：
+- `src/` 内只有 `load_row`/`load_family`/`load_relations` 的定义，没有生产调用；
+- 序列化函数（`payload`、`export_*`、`snapshot_*`）在 `src/` 内没有调用者；
+- 真正的使用者是离线测试：`ai/object-factory/miniworld_test.cpp`（payload 解析、`load_family`
+  挂 2 个缺 1 个、导出/重建链路）与 `ai/object-factory/e2e_roundtrip_test.cpp`
+  （payload 往返还原）。
+
+结论与迭代 4/6 相同：**机制已实现并通过离线测试，但尚未接入 `code_cli` 的运行时**。
+“宇宙可保存”目前是一个经测试验证的能力，而不是一个日常自动发生的事实。
+
+### 10.7 思维含义：存在 = 身份 + 状态 + 两张边表
+
+把迭代 7-9 串起来，Object 的“可重建存在”由四样东西定义：
+
+```text
+uuid（我是谁） + payload（我此刻的坐标/时间/动作） + family 边（我由谁组成）
+              + relation 边（我与谁相关） + class_name（我是什么类）
+```
+
+重建 = 用 class_name 造壳 → 用 uuid/name 认领身份 → 用 payload 还状态 → 用边表重连他者。
+这就是“我就是你，你中有我”的可持久化版本：**我可以在进程死后，靠数据重新变成“我”，
+并重新长出“我的”与“我的关系”**。
+
+### 10.8 迭代 9 结论
+
+1. 持久化把对象图摊平成三张表：对象行、关系行、家庭边，全部用 uuid 交叉引用；
+2. payload 只存重建必需的最小集（coord/time/action），指针与缓存被刻意排除；
+3. 类工厂（`REGISTER_OBJECT_CLASS` + `class_map` + `create_by_name`）让“类名”能复活对象；
+4. 重建顺序：`load_row` → `load_family` → `load_relations`，缺失目标容错计数；
+5. 快照重复策略明确（对象/家庭边首个胜出，关系允许多重边）；
+6. 与现实差距：这一层有离线测试（`ai/object-factory`）但无运行时入口——机制完备，接线未做。
+
 ## 11. 进度表
 
 | 迭代 | 状态 | 落点 |
@@ -805,7 +914,7 @@ typedef std::list<ObjectRelation *> LIST_OBJ_RELATION;  // object.h:162
 | 6 递归调度 | ✅ 完成 | §7 |
 | 7 身份/别名 | ✅ 完成 | §8 |
 | 8 关系网 | ✅ 完成 | §9 |
-| 9 持久化重建 | ⬜ 待做 | §10 |
+| 9 持久化重建 | ✅ 完成 | §10 |
 | 10 收口与接入 file-class | ⬜ 待做 | §11-§12 |
 
 ---
