@@ -79,6 +79,11 @@ namespace n_code_vcs {
 		//temporary remote repository, then the updated tree is re-uploaded (http PUT / ftp STOR).
 		int cmd_push_url(const std::string &name, const std::string &branch, bool force_with_lease,
 			const code_vcs_transport_options &opt, const std::string &url, Ccode_vcs &vcs);
+		//P170: network push of every local refs/heads/* (--all) or refs/tags/* (--tags) ref:
+		//one bundle download, per-ref prepare (non-fast-forward / tag conflict refusals are
+		//reported per ref), one bundle write and one upload
+		int cmd_push_all_url(const std::string &name, bool push_all, bool push_tags,
+			const code_vcs_transport_options &opt, const std::string &url, Ccode_vcs &vcs);
 		//write_bundle materializes the clone-visible part of repo_code_dir into out_dir plus
 		//MANIFEST (used by export-bundle and by the network push upload)
 		int write_bundle(const std::string &repo_code_dir, const std::string &out_dir,

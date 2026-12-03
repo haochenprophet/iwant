@@ -626,6 +626,117 @@ int Ccode_vcs_transport::upload_bundle(const std::string &url_text,
 	return 0;
 }
 
+int Ccode_vcs_transport::cmd_push_all_url(const std::string &name, bool push_all,
+	bool push_tags, const code_vcs_transport_options &opt, const std::string &url, Ccode_vcs &vcs)
+{
+	std::map<std::string, std::string> refs_map;
+	std::map<std::string, std::string>::const_iterator it;
+	std::string prefix = push_all ? "refs/heads" : "refs/tags";
+	std::string tmp_root;
+	std::string bundle_dir;
+	std::string remote_code;
+	std::string scheme;
+	std::string err;
+	std::string old_oid;
+	std::string new_oid;
+	unsigned long long downloaded = 0;
+	unsigned long long bundle_files = 0;
+	unsigned long long uploaded = 0;
+	unsigned int accepted = 0;
+	unsigned int failed = 0;
+	unsigned int total_objects = 0;
+	unsigned int copied = 0;
+	int rc;
+
+	tmp_root = code_vcs_join(this->repo_dir, "net-push-tmp");
+	bundle_dir = code_vcs_join(this->repo_dir, "net-push-bundle");
+	transport_remove_tree(tmp_root);
+	transport_remove_tree(bundle_dir);
+	if (download_bundle(url, opt, tmp_root, downloaded, scheme) != 0)
+	{
+		transport_remove_tree(tmp_root);
+		return 1;
+	}
+	remote_code = code_vcs_join(tmp_root, ".code");
+	if (this->refs->list_refs(prefix, refs_map) != 0)
+	{
+		code_vcs_error("can not list local refs: " + prefix);
+		transport_remove_tree(tmp_root);
+		return 1;
+	}
+	if (refs_map.empty())
+	{
+		code_vcs_error("no local refs to push under " + prefix);
+		transport_remove_tree(tmp_root);
+		return 1;
+	}
+	for (it = refs_map.begin(); it != refs_map.end(); ++it)
+	{
+		copied = 0;
+		old_oid.clear();
+		new_oid.clear();
+		if (push_all)
+		{
+			std::string branch = it->first.substr(strlen("refs/heads/"));
+
+			rc = vcs.remote.push_prepare(name, branch, remote_code, false, copied, old_oid,
+				new_oid, err);
+			if (rc != 0)
+			{
+				printf("vcs_push_ref=fail branch=%s reason=%s\n", branch.c_str(), err.c_str());
+				++failed;
+				continue;
+			}
+			printf("vcs_push_ref=ok branch=%s from=%s to=%s objects=%u\n", branch.c_str(),
+				old_oid.empty() ? "none" : old_oid.c_str(), new_oid.c_str(), copied);
+		}
+		else
+		{
+			rc = vcs.remote.push_tag_prepare(remote_code, it->first, copied, old_oid, new_oid, err);
+			if (rc != 0)
+			{
+				printf("vcs_push_ref=fail tag=%s reason=%s\n", it->first.c_str(), err.c_str());
+				++failed;
+				continue;
+			}
+			printf("vcs_push_ref=ok tag=%s from=%s to=%s objects=%u\n", it->first.c_str(),
+				old_oid.empty() ? "none" : old_oid.c_str(), new_oid.c_str(), copied);
+		}
+		total_objects += copied;
+		++accepted;
+	}
+	if (accepted > 0)
+	{
+		if (write_bundle(remote_code, bundle_dir, bundle_files) != 0)
+		{
+			transport_remove_tree(tmp_root);
+			transport_remove_tree(bundle_dir);
+			return 1;
+		}
+		if (upload_bundle(url, opt, bundle_dir, scheme, uploaded, err) != 0)
+		{
+			code_vcs_error("network push upload failed: " + err);
+			transport_remove_tree(tmp_root);
+			transport_remove_tree(bundle_dir);
+			return 1;
+		}
+	}
+	if (failed > 0)
+	{
+		printf("vcs_push=fail remote=%s refs=%u failed=%u\n", name.c_str(), accepted, failed);
+		transport_remove_tree(tmp_root);
+		transport_remove_tree(bundle_dir);
+		return 1;
+	}
+	printf("vcs_push=ok remote=%s refs=%u objects=%u packed=0\n", name.c_str(), accepted,
+		total_objects);
+	printf("vcs_push_transport=ok remote=%s url=%s scheme=%s refs=%u files=%llu uploaded=%llu\n",
+		name.c_str(), url.c_str(), scheme.c_str(), accepted, downloaded, uploaded);
+	transport_remove_tree(tmp_root);
+	transport_remove_tree(bundle_dir);
+	return 0;
+}
+
 int Ccode_vcs_transport::cmd_push_url(const std::string &name, const std::string &branch,
 	bool force_with_lease, const code_vcs_transport_options &opt, const std::string &url,
 	Ccode_vcs &vcs)

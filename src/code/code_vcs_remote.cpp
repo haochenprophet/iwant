@@ -1522,6 +1522,65 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 //only and reports packed=0; a corrupt/incomplete remote pair is "remote pack update failed"
 //+ exit 1 with the pushed state kept (no vcs_push=ok line). --all/--tags call it once, after
 //the per ref loop and only when failed == 0.
+//P170: prepare one tag ref update for the url transport (network push --tags). A remote tag
+//that already exists with another value is a conflict (the local protocol refuses it the same
+//way); a lightweight or annotated tag copies its reachable objects and writes refs/tags/<name>.
+int Ccode_vcs_remote::push_tag_prepare(const std::string &remote_code, const std::string &tag_ref,
+	unsigned int &copied, std::string &old_oid, std::string &new_oid, std::string &err)
+{
+	std::vector<std::string> oids;
+	Ccode_vcs_odb remote_odb;
+	Ccode_vcs_refs remote_refs;
+	bool old_found = false;
+
+	copied = 0;
+	old_oid.clear();
+	new_oid.clear();
+	err.clear();
+	if (!code_vcs_is_valid_ref_name(tag_ref) || tag_ref.compare(0, 10, "refs/tags/") != 0)
+	{
+		err = "invalid tag ref: " + tag_ref;
+		return 1;
+	}
+	if (this->refs->resolve_rev(tag_ref, new_oid) != 0)
+	{
+		err = "can not resolve tag: " + tag_ref;
+		return 1;
+	}
+	remote_odb.repo_dir = remote_code;
+	remote_refs.repo_dir = remote_code;
+	remote_refs.odb = &remote_odb;
+	if (code_vcs_read_repo_ref(remote_code, tag_ref, old_oid, old_found) != 0)
+	{
+		err = "can not read remote tag: " + tag_ref;
+		return 1;
+	}
+	if (old_found && old_oid != new_oid)
+	{
+		err = "tag conflict: " + tag_ref + " local=" + new_oid + " remote=" + old_oid;
+		return 1;
+	}
+	if (code_vcs_remote_collect_object(*this->odb, new_oid, oids) != 0)
+	{
+		err = "can not collect tag objects";
+		return 1;
+	}
+	if (code_vcs_remote_copy_into(*this->odb, remote_odb, oids, copied, true) != 0)
+	{
+		err = "can not copy tag objects";
+		return 1;
+	}
+	if (!old_found)
+	{
+		if (remote_refs.create_ref_locked(tag_ref, new_oid) != 0)
+		{
+			err = "can not write remote tag: " + tag_ref;
+			return 1;
+		}
+	}
+	return 0;
+}
+
 int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 {
 	std::string name;
@@ -1564,18 +1623,34 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 	name = args[1];
 	if (args[2] == "--all" || args[2] == "--tags")
 	{
-		if (args.size() != 3)
-		{
-			code_vcs_error("unknown option: " + args[3]);
-			if (args[3] == "--force-with-lease")
-			{
-				code_vcs_error("--force-with-lease is supported for one branch only");
-			}
-			code_vcs_error("usage: push <remote> <branch> [--force-with-lease] | push <remote> --all | push <remote> --tags");
-			return 1;
-		}
+		size_t i;
+
 		push_all = (args[2] == "--all");
 		push_tags = !push_all;
+		//P170: the transport options are allowed on the multi ref forms too (network push)
+		for (i = 3; i < args.size(); ++i)
+		{
+			if (args[i] == "--insecure")
+			{
+				insecure = true;
+			}
+			else if (args[i] == "--user" || args[i] == "--password")
+			{
+				if (i + 1 >= args.size() || args[i + 1].empty())
+				{
+					code_vcs_error("missing value for option: " + args[i]);
+					return 1;
+				}
+				if (args[i] == "--user") opt_user = args[++i];
+				else opt_pass = args[++i];
+			}
+			else
+			{
+				code_vcs_error("unknown option: " + args[i]);
+				code_vcs_error("usage: push <remote> <branch> [--force-with-lease] [--insecure] [--user <u[:p]>] | push <remote> --all | push <remote> --tags");
+				return 1;
+			}
+		}
 	}
 	else
 	{
@@ -1644,8 +1719,20 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 
 		if (push_all || push_tags)
 		{
-			code_vcs_error("network push supports one branch (no --all/--tags yet)");
-			return 1;
+			opt.insecure = insecure;
+			opt.user = opt_user;
+			opt.pass = opt_pass;
+			if (!opt.user.empty() && opt.pass.empty())
+			{
+				size_t colon = opt.user.find(':');
+
+				if (colon != std::string::npos)
+				{
+					opt.pass = opt.user.substr(colon + 1);
+					opt.user = opt.user.substr(0, colon);
+				}
+			}
+			return vcs.transport.cmd_push_all_url(name, push_all, push_tags, opt, url, vcs);
 		}
 		opt.insecure = insecure;
 		opt.user = opt_user;
@@ -1661,6 +1748,11 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 			}
 		}
 		return vcs.transport.cmd_push_url(name, branch, force_with_lease, opt, url, vcs);
+	}
+	if (insecure || !opt_user.empty() || !opt_pass.empty())
+	{
+		code_vcs_error("--insecure/--user/--password apply to http(s)/ftp remotes only");
+		return 1;
 	}
 	{
 		std::string resolved;

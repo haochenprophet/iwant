@@ -161,6 +161,9 @@ namespace n_code_vcs {
 		int push_prepare(const std::string &name, const std::string &branch,
 			const std::string &remote_code, bool force_with_lease, unsigned int &copied,
 			std::string &old_oid, std::string &new_oid, std::string &err);
+		//P170: same preparation for one tag ref (remote conflict check, object copy, ref write)
+		int push_tag_prepare(const std::string &remote_code, const std::string &tag_ref,
+			unsigned int &copied, std::string &old_oid, std::string &new_oid, std::string &err);
 	public://helpers
 		std::string config_path() const;
 		int find_remote(const std::string &name, std::string &url);
