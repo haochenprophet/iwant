@@ -36,25 +36,25 @@
       "command": "log",
       "git": "git log",
       "batch": 2,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "branch",
       "git": "git branch",
       "batch": 2,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "tag",
       "git": "git tag",
       "batch": 2,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "rev-list",
       "git": "git rev-list",
       "batch": 2,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "checkout",

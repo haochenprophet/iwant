@@ -2314,7 +2314,7 @@ Check 'vcs clone file url' $vcsCloneFileUrlOk $vcsCloneFileUrlDetail
 
 $transportOut = & python (Join-Path $repoRoot 'ai\code-package\validation\transport_smoke.py') 2>&1 | Out-String
 $vcsExe = Join-Path $here 'code_vcs.exe'
-if (-not (Test-Path $vcsExe)) { powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'build_vcs.ps1') | Out-Null }
+powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'build_vcs.ps1') | Out-Null
 $gitfmtOut = & python (Join-Path $repoRoot 'ai\code-package\validation\gitfmt_smoke.py') 2>&1 | Out-String
 Check 'vcs git format layer' ($LASTEXITCODE -eq 0 -and $gitfmtOut -match 'gitfmt=ok') $gitfmtOut
 

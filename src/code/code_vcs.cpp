@@ -229,21 +229,25 @@ int Ccode_vcs::cmd_diff(std::vector<std::string> &args)
 //Ccode_vcs_branch worker; the command object keeps the dispatch entry points only
 int Ccode_vcs::cmd_branch(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_branch(args, *this);
 	return this->branch.cmd_branch(args, *this);
 }
 
 int Ccode_vcs::cmd_tag(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_tag(args, *this);
 	return this->branch.cmd_tag(args, *this);
 }
 
 int Ccode_vcs::cmd_log(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_log(args, *this);
 	return this->rev.cmd_log(args, *this);
 }
 
 int Ccode_vcs::cmd_rev_list(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_rev_list(args, *this);
 	return this->rev.cmd_rev_list(args, *this);
 }
 

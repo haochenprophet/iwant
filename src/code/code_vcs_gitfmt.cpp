@@ -540,4 +540,226 @@ namespace n_code_vcs {
 		return 0;
 	}
 
+	//"vcs_log sha=<oid> tree=<oid> parents=N author=<text> date=<epoch> subject=<text>"
+	static std::string gitfmt_log_field(const std::string &line, const char *begin_key,
+		const char *end_key)
+	{
+		std::string begin = std::string(" ") + begin_key + "=";
+		size_t pos = line.find(begin);
+		size_t start;
+		size_t end;
+
+		if (pos == std::string::npos) return std::string();
+		start = pos + begin.size();
+		end = line.find(std::string(" ") + end_key + "=", start);
+		return line.substr(start, end == std::string::npos ? std::string::npos : end - start);
+	}
+
+	static std::string gitfmt_log_date(long long epoch)
+	{
+		time_t t = (time_t)epoch;
+		struct tm tmv;
+		char out[64];
+		static const char *months[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug",
+			"Sep", "Oct", "Nov", "Dec" };
+		static const char *days[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+
+#if WINDOWS_OS
+		if (gmtime_s(&tmv, &t) != 0) return std::string();
+#else
+		if (gmtime_r(&t, &tmv) == nullptr) return std::string();
+#endif
+		snprintf(out, sizeof(out), "%s %s %d %02d:%02d:%02d %d +0000",
+			days[tmv.tm_wday % 7], months[tmv.tm_mon % 12], tmv.tm_mday, tmv.tm_hour,
+			tmv.tm_min, tmv.tm_sec, tmv.tm_year + 1900);
+		return std::string(out);
+	}
+
+	int Ccode_vcs_gitfmt::git_log(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> machine_args;
+		std::vector<std::string> lines;
+		std::string path;
+		std::string out;
+		std::string subject;
+		unsigned long long limit = 0;
+		bool oneline = false;
+		bool have_limit = false;
+		unsigned long long shown = 0;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		for (i = 0; i < args.size(); ++i)
+		{
+			if (args[i] == "--oneline")
+			{
+				oneline = true;
+				continue;
+			}
+			if (args[i] == "--max-count" || args[i] == "-n")
+			{
+				if (i + 1 < args.size())
+				{
+					limit = strtoull(args[i + 1].c_str(), nullptr, 10);
+					have_limit = true;
+					++i;
+				}
+				continue;
+			}
+			machine_args.push_back(args[i]);
+		}
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.rev.cmd_log(args, vcs);
+		rc = vcs.rev.cmd_log(machine_args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		gitfmt_split_lines(out, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			std::string sha;
+			std::string author;
+			std::string date;
+			std::string parents;
+
+			if (lines[i].compare(0, 12, "vcs_log sha=") != 0) continue;
+			if (have_limit && shown >= limit) break;
+			sha = gitfmt_log_field(lines[i], "sha", "tree");
+			author = gitfmt_log_field(lines[i], "author", "date");
+			date = gitfmt_log_field(lines[i], "date", "subject");
+			parents = gitfmt_log_field(lines[i], "parents", "author");
+			subject = gitfmt_log_field(lines[i], "subject", "!");
+			if (oneline)
+			{
+				printf("%s %s\n", abbrev_oid(sha).c_str(), subject.c_str());
+			}
+			else
+			{
+				printf("commit %s\n", sha.c_str());
+				printf("Author: %s\n", author.empty() ? "iwant <iwant@localhost>" : author.c_str());
+				printf("Date:   %s\n", gitfmt_log_date(atoll(date.c_str())).c_str());
+				printf("\n    %s\n\n", subject.c_str());
+			}
+			++shown;
+		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_branch(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> lines;
+		std::string path;
+		std::string out;
+		size_t i;
+		int saved_fd;
+		int rc;
+		bool current;
+
+		if (args.size() > 1)
+		{
+			// create/delete: run the command silently; round P173 renders listing only
+			if (this->capture_begin(path, saved_fd) != 0) return vcs.branch.cmd_branch(args, vcs);
+			rc = vcs.branch.cmd_branch(args, vcs);
+			capture_discard(saved_fd, path);
+			return rc;
+		}
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.branch.cmd_branch(args, vcs);
+		rc = vcs.branch.cmd_branch(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		gitfmt_split_lines(out, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			std::vector<std::string> parts;
+			size_t begin = 0;
+
+			if (lines[i].compare(0, 16, "vcs_branch_line ") != 0) continue;
+			while (begin <= lines[i].size())
+			{
+				size_t end = lines[i].find(' ', begin);
+
+				parts.push_back(lines[i].substr(begin, end == std::string::npos ? std::string::npos : end - begin));
+				if (end == std::string::npos) break;
+				begin = end + 1;
+			}
+			current = !parts.empty() && parts.back() == "*";
+			printf("%s%s\n", current ? "* " : "  ", parts.size() > 1 ? parts[1].c_str() : "");
+		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_tag(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> lines;
+		std::string path;
+		std::string out;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		if (args.size() > 1)
+		{
+			if (this->capture_begin(path, saved_fd) != 0) return vcs.branch.cmd_tag(args, vcs);
+			rc = vcs.branch.cmd_tag(args, vcs);
+			capture_discard(saved_fd, path);
+			return rc;
+		}
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.branch.cmd_tag(args, vcs);
+		rc = vcs.branch.cmd_tag(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		gitfmt_split_lines(out, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			if (lines[i].compare(0, 13, "vcs_tag_line ") != 0) continue;
+			{
+				size_t space = lines[i].find(' ', 13);
+
+				printf("%s\n", lines[i].substr(13, space == std::string::npos ? std::string::npos : space - 13).c_str());
+			}
+		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_rev_list(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> lines;
+		std::string path;
+		std::string out;
+		bool oneline = false;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		{
+			std::vector<std::string> machine_args;
+
+			for (i = 0; i < args.size(); ++i)
+			{
+				if (args[i] == "--oneline")
+				{
+					oneline = true;
+					continue;
+				}
+				machine_args.push_back(args[i]);
+			}
+			if (this->capture_begin(path, saved_fd) != 0) return vcs.rev.cmd_rev_list(args, vcs);
+			rc = vcs.rev.cmd_rev_list(machine_args, vcs);
+			capture_end(saved_fd, path, out);
+		}
+		if (rc != 0) return rc;
+		gitfmt_split_lines(out, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			if (lines[i].compare(0, 18, "vcs_rev_list_line ") != 0) continue;
+			{
+				std::string oid = lines[i].substr(18);
+
+				code_vcs_trim(oid);
+				printf("%s\n", oneline ? abbrev_oid(oid).c_str() : oid.c_str());
+			}
+		}
+		return 0;
+	}
+
+
 }

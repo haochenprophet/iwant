@@ -38,6 +38,11 @@ namespace n_code_vcs {
 		int git_commit(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int git_status(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int git_diff(std::vector<std::string> &args, Ccode_vcs &vcs);
+		//P173 batch: log/branch/tag/rev-list
+		int git_log(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_branch(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_tag(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_rev_list(std::vector<std::string> &args, Ccode_vcs &vcs);
 	public://shared helpers for the later command batches
 		int capture_begin(std::string &path, int &saved_fd);
 		int capture_end(int saved_fd, const std::string &path, std::string &out);

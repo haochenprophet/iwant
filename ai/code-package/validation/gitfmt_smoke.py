@@ -165,13 +165,66 @@ def main():
         check("commit2 stat line matches git",
               entries(norm(vo), r"\d+ files? changed") == entries(norm(go), r"\d+ files? changed"),
               vo + "\n---git---\n" + go)
+        # ---------------- batch 2: log / branch / tag / rev-list ----------------
+        run(["branch", "dev"], v)
+        run(["tag", "v1.0"], v)
+        run(["branch", "dev"], g, [GIT])
+        run(["tag", "v1.0"], g, [GIT])
+
+        vo = out(run(["log"], v))
+        go = out(run(["log"], g, [GIT]))
+        subjects_v = [line.strip() for line in vo.splitlines() if line.startswith("    ")]
+        subjects_g = [line.strip() for line in go.splitlines() if line.startswith("    ")]
+        check("log commit blocks", vo.count("\ncommit ") + vo.startswith("commit ") ==
+              go.count("\ncommit ") + go.startswith("commit "), vo + "\n---git---\n" + go)
+        check("log subjects match git", subjects_v == subjects_g, str(subjects_v) + " vs " + str(subjects_g))
+        check("log author and date lines", has_labels(vo, ["Author:", "Date:   "])
+              and has_labels(go, ["Author:", "Date:   "]), vo)
+        vo = out(run(["log", "--oneline"], v))
+        go = out(run(["log", "--oneline"], g, [GIT]))
+        on_v = [line.split(" ", 1)[1] for line in vo.splitlines() if " " in line]
+        on_g = [line.split(" ", 1)[1] for line in go.splitlines() if " " in line]
+        check("log oneline matches git", on_v == on_g, vo + "\n---git---\n" + go)
+
+        def branch_names(text):
+            names = []
+            for line in text.splitlines():
+                line = line.strip()
+                if line.startswith("* "):
+                    line = line[2:]
+                if line and not line.startswith("("):
+                    names.append(line.split()[0])
+            return sorted(names)
+
+        vo = out(run(["branch"], v))
+        go = out(run(["branch"], g, [GIT]))
+        check("branch list matches git", branch_names(vo) == branch_names(go),
+              vo + "\n---git---\n" + go)
+        check("branch current marker", "* " in vo, vo)
+
+        vo = out(run(["tag"], v))
+        go = out(run(["tag"], g, [GIT]))
+        check("tag list matches git", sorted(vo.split()) == sorted(go.split()), vo + "\n---git---\n" + go)
+
+        vo = out(run(["rev-list"], v))
+        go = out(run(["rev-list", "HEAD"], g, [GIT]))
+        check("rev-list count matches git",
+              len(vo.split()) == len(go.split()) and all(re.fullmatch(r"[0-9a-f]{7,64}", x) for x in vo.split()),
+              vo + "\n---git---\n" + go)
+        vo = out(run(["rev-list", "--max-count", "1"], v))
+        go = out(run(["rev-list", "--max-count", "1", "HEAD"], g, [GIT]))
+        check("rev-list max-count matches git", len(vo.split()) == len(go.split()) == 1, vo)
+        vo = out(run(["rev-list", "--oneline"], v))
+        check("rev-list oneline abbreviates",
+              all(re.fullmatch(r"[0-9a-f]{7}", x) for x in vo.split()), vo)
+
     finally:
         if not os.environ.get("IWANT_KEEP_TMP"):
             shutil.rmtree(work, ignore_errors=True)
     m = matrix()
     done = [i for i in m["items"] if i.get("status") == "done"]
     pending = [i for i in m["items"] if i.get("status") != "done"]
-    check("matrix done=5", len(done) == 5, str(len(done)))
+    check("matrix done=9", len(done) == 9, str(len(done)))
     print("gitfmt=ok commands=%d pending=%d matrix=%d" % (len(done), len(pending), len(m["items"]))
           if FAIL == 0 else
           "gitfmt=fail commands=%d pending=%d matrix=%d" % (len(done), len(pending), len(m["items"])))

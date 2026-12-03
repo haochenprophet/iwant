@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P170，网络功能收口）**：code 包 **638/638** 断言、编译 0 warning（64 源，含 uri/socket/http/ftp 16 单元）；新增 `vcs export-bundle` 与 `vcs clone http(s)://|ftp://`（bundle+MANIFEST 协议，复用本地 clone 协议与 uri-coding 的网络包）；P167 增加 `--insecure`/`--user`/`--password`（https 自签名与 ftp 凭据）；P168 增加网络 `vcs fetch`（bundle 下载 + 共享 fetch_import 内核）；P169 增加网络 `vcs push`（bundle 读-改-写 + http PUT/ftp STOR，含 Basic 认证/只读/非快进错误面）；P170 完成网络 `push --all/--tags` 并收口（transport 66/66，明确不支持项见 167）；capability **35 条（35 supported / 0 partial / 0 planned）**，`vcs_commands` 35 条并自动校验；文档 `01`–`169`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P170，网络功能收口）**：code 包 **638/638** 断言、编译 0 warning（64 源，含 uri/socket/http/ftp 16 单元）；新增 `vcs export-bundle` 与 `vcs clone http(s)://|ftp://`（bundle+MANIFEST 协议，复用本地 clone 协议与 uri-coding 的网络包）；P167 增加 `--insecure`/`--user`/`--password`（https 自签名与 ftp 凭据）；P168 增加网络 `vcs fetch`（bundle 下载 + 共享 fetch_import 内核）；P169 增加网络 `vcs push`（bundle 读-改-写 + http PUT/ftp STOR，含 Basic 认证/只读/非快进错误面）；P170 完成网络 `push --all/--tags` 并收口（transport 66/66，明确不支持项见 167）；capability **35 条（35 supported / 0 partial / 0 planned）**，`vcs_commands` 35 条并自动校验；文档 `01`–`170`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -134,6 +134,7 @@
 | [167-p170-network-multi-push.md](167-p170-network-multi-push.md) | **P170 实现**：网络 push `--all`/`--tags`（逐 ref 准备 + 一次上传）+ 网络功能支持矩阵与收口判定；transport 66/66 | 看网络收口 |
 | [168-p171-standalone-exe.md](168-p171-standalone-exe.md) | **P171 工具**：独立 `code_vcs.exe`（build_vcs.ps1 + vcs_main.cpp），本机已构建并实测 init/commit/branch/log/clone | 试验 exe |
 | [169-p172-gitfmt.md](169-p172-gitfmt.md) | **P172 实现**：vcs git 风格输出打印层（第 1 批 init/add/commit/status/diff），matrix 5/33，smoke 641 | 看 git 格式层 |
+| [170-p173-gitfmt-log.md](170-p173-gitfmt-log.md) | **P173 实现**：git 风格第 2 批 log/branch/tag/rev-list，gitfmt 9/33，smoke 641 | 看 log/branch 格式 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |
