@@ -8,6 +8,7 @@ Cases that the implementation defines differently are kept in the explicit
 import ntpath
 import os
 import posixpath
+import urllib.parse as up
 import shutil
 import subprocess
 import sys
@@ -238,6 +239,63 @@ def main():
     # backslash is literal on POSIX: no separator conversion
     compare("posix backslash literal norm", value("norm", "/a\\b", "posix"), "/a\\b")
     compare("posix backslash literal count", value("count", "a\\b", "posix"), "1")
+
+    # ---------------- URL/URI path bridge (round 5) ----------------
+    def fields(action, *args):
+        out = {}
+        rc, text = run(action, *args)
+        for line in text.splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                out[k] = v
+        return out
+
+    url = "http://user@example.com:8080/a%20b/c?x=1#frag"
+    u = up.urlsplit(url)
+    got = fields("urlpath", url)
+    compare("url scheme", got.get("scheme"), u.scheme)
+    compare("url authority", got.get("authority"), u.netloc)
+    compare("url path raw", got.get("path"), u.path)
+    compare("url path decoded", got.get("decoded"), up.unquote(u.path))
+    compare("url strip query fragment", got.get("strip"),
+            up.urlunsplit((u.scheme, u.netloc, u.path, "", "")))
+
+    file_url_cases = [
+        ("file:///C:/a%20b/c.txt", "windows", "C:\\a b\\c.txt"),
+        ("file://server/share/x%20y", "windows", "\\\\server\\share\\x y"),
+        ("file:///a%20b/c", "posix", "/a b/c"),
+    ]
+    for url, flavor, want in file_url_cases:
+        compare("file url -> path %s (%s)" % (url, flavor), value("urlfile", url, flavor), want)
+
+    # round trip: fs path -> file url -> fs path
+    round_trip = [("C:\\a b\\c.txt", "windows"), ("\\\\server\\share\\x y", "windows"),
+                  ("/a b/c", "posix")]
+    for fspath, flavor in round_trip:
+        file_url = value("fileurl", fspath, flavor)
+        back = value("urlfile", file_url, flavor)
+        compare("file url round trip %r" % (fspath,), (file_url.startswith("file://"), back),
+                (True, fspath))
+
+    # url path component <-> fs path
+    compare("url path -> fs win", value("fspath", "/C:/a%20b/c.txt", "windows"), "C:\\a b\\c.txt")
+    compare("url path -> fs posix", value("fspath", "/a%20b", "posix"), "/a b")
+    compare("fs -> url path win", value("urlpathfrom", "C:\\a b\\c.txt", "windows"),
+            "/C:/a%20b/c.txt")
+    compare("fs -> url path posix", value("urlpathfrom", "/a b/c", "posix"), "/a%20b/c")
+
+    # percent encoding parity with urllib.parse.quote (RFC 3986 pchar safe set)
+    for decoded, flavor in (("/a b/c#d?e", "posix"), ):
+        want = up.quote(decoded, safe="/:@!$&'()*+,;=")
+        compare("percent encode parity %r" % (decoded,), value("urlpathfrom", decoded, flavor), want)
+
+    # RFC 3986 section 5.4 reference resolution vs urllib.parse.urljoin
+    base = "http://a/b/c/d;p?q"
+    for ref in ("g", "./g", "g/", "/g", "//g", "?y", "#s", "../g", "../../g",
+                "g?y", ";x", "g;x?y#s", ".", ".."):
+        want = up.urljoin(base, ref)
+        got = value("resolve", base, ref)
+        compare("resolve %r" % ref, got, want)
 
     # ---------------- roots / components (our contract) ----------------
     root_cases = {

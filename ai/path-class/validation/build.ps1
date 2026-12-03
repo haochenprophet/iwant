@@ -13,7 +13,12 @@ $env:PYTHONPATH = $deps
 $sources = @(
     (Join-Path $here 'stub_impl.cpp'),
     (Join-Path $here 'harness_main.cpp'),
-    (Join-Path $root 'src\path\path_parse.cpp')
+    (Join-Path $root 'src\path\path_parse.cpp'),
+    (Join-Path $root 'src\path\path_url.cpp'),
+    (Join-Path $root 'src\uri\uri_codec.cpp'),
+    (Join-Path $root 'src\uri\uri_query.cpp'),
+    (Join-Path $root 'src\uri\uri.cpp'),
+    (Join-Path $root 'src\uri\url.cpp')
 )
 $arguments = @(
     'c++', '-std=c++11', '-O1', '-g0', '-Wall', '-Wextra', '-Wno-unused-parameter',

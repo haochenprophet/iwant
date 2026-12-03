@@ -1,6 +1,7 @@
 // path-class validation CLI: path_test <action> <path...>
 // Prints stable machine lines consumed by smoke.py.
 #include "path/path_parse.h"
+#include "path/path_url.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -56,6 +57,63 @@ int main(int argc, char *argv[])
 		if (action == "basename") { printf("%s\n", CpathParse::basename(path).c_str()); return 0; }
 		if (action == "ext") { printf("%s\n", CpathParse::ext(path).c_str()); return 0; }
 		if (action == "stem") { printf("%s\n", CpathParse::stem(path).c_str()); return 0; }
+		if (action == "urlpath")
+		{
+			printf("scheme=%s\n", CpathUrl::scheme_of(path).c_str());
+			printf("authority=%s\n", CpathUrl::authority_of(path).c_str());
+			printf("path=%s\n", CpathUrl::path_of(path).c_str());
+			printf("decoded=%s\n", CpathUrl::path_of(path, true).c_str());
+			printf("strip=%s\n", CpathUrl::strip_query_fragment(path).c_str());
+			return 0;
+		}
+		if (action == "urlfile" || action == "fspath")
+		{
+			bool windows = (argc > 3 && 0 == strcmp(argv[3], "posix")) ? false : true;
+			std::string out;
+			std::string err;
+			bool whole = (action == "urlfile");
+			int ret = whole ? CpathUrl::file_url_to_fs_path(path, windows, out, &err)
+				: CpathUrl::url_path_to_fs_path(path, windows, out, &err);
+
+			if (ret != 0)
+			{
+				printf("error=%s\n", err.c_str());
+				return 1;
+			}
+			printf("%s\n", out.c_str());
+			return 0;
+		}
+		if (action == "fileurl" || action == "urlpathfrom")
+		{
+			bool windows = (argc > 3 && 0 == strcmp(argv[3], "posix")) ? false : true;
+			std::string out;
+			std::string err;
+			bool whole = (action == "fileurl");
+			int ret = whole ? CpathUrl::fs_path_to_file_url(path, windows, out, &err)
+				: CpathUrl::fs_path_to_url_path(path, windows, out, &err);
+
+			if (ret != 0)
+			{
+				printf("error=%s\n", err.c_str());
+				return 1;
+			}
+			printf("%s\n", out.c_str());
+			return 0;
+		}
+		if (action == "resolve")
+		{
+			std::string out;
+			std::string err;
+
+			if (argc < 4) return 2;
+			if (CpathUrl::resolve(path, argv[3], out, &err) != 0)
+			{
+				printf("error=%s\n", err.c_str());
+				return 1;
+			}
+			printf("%s\n", out.c_str());
+			return 0;
+		}
 		if (action == "count")
 		{
 			PathFlavor flavor = PathFlavor::auto_detect;

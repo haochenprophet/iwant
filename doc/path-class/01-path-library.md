@@ -129,7 +129,36 @@ SMOKE pass=286 fail=0
 ```
 矩阵：40/87 done。
 
+
+## 8. 第 5 轮：URL/URI 路径桥（复用 `src/uri`）
+
+新增 `src/path/path_url.h/.cpp`（`CpathUrl` worker）。**RFC 3986 解析与百分号编解码不重写**，
+直接复用 `Curi`（`uri.h:22-100`）与 `CuriCodec`（`uri_codec.h:48-66`）；本 worker 只做
+“URI path 组件 ↔ Windows/POSIX 文件系统路径”的语义映射。
+
+| API | 语义 | 验证 |
+| --- | --- | --- |
+| `scheme_of/authority_of/path_of(url, decoded)` | 返回 Curi 解析出的组件；`decoded=true` 时对 path 做百分号解码 | 与 `urllib.parse.urlsplit` + `unquote` 相等 |
+| `strip_query_fragment(url)` | 去掉 query/fragment，保留 `scheme://authority/path` | 与 `urlunsplit((scheme,netloc,path,"",""))` 相等 |
+| `url_path_to_fs_path(url_path, windows)` | URL path 组件 → 文件路径：`/C:/a`→`C:\\a`、`//server/share/x`→`\\server\\share\\x`、POSIX 原样 | Windows/ POSIX 契约表 |
+| `fs_path_to_url_path(fs_path, windows)` | 文件路径 → URL path 组件（含百分号编码）；Windows 盘符加前导 `/`、UNC 为 `//server/share/...` | 与 `urllib.parse.quote(decoded, safe="/:@!$&'()*+,;=")` 相等 |
+| `file_url_to_fs_path(url, windows)` | `file:` URL → 文件路径：`file:///C:/a%20b`→`C:\\a b`、`file://server/share/x`→`\\server\\share\\x`、POSIX `file:///a%20b`→`/a b` | 契约表 + 往返 |
+| `fs_path_to_file_url(fs_path, windows)` | 文件路径 → `file:` URL；UNC 主机放在 authority，盘符在 path 里 | 往返测试 |
+| `resolve(base, ref)` | RFC 3986 §5 引用解析，直接调用 `Curi::resolve` | 与 `urllib.parse.urljoin` 14 个 §5.4 用例逐项相等 |
+
+设计要点：
+- `path_of` 默认返回 **未解码** 的 path（与 `Curi` 一致：保留原始拼写），解码是显式选项；
+- `file:` URL 的 host 在 Windows 下映射为 UNC（`file://server/share/x` → `\\server\\share\\x`），
+  `localhost` 视为本机；
+- 编码统一用 `UriPart::path`，与 Python `quote` 的 RFC 3986 pchar 安全集合一致。
+
+```text
+[build] 0 warning
+SMOKE pass=316 fail=0
+```
+矩阵：52/87 done。
+
 ## 4. 后续
 
-轮 5 起按矩阵推进：URL/URI → FTP/HTTP → 文件系统解析 → 通配匹配与旧 `Cpath` 修复
+轮 6 起按矩阵推进：FTP/HTTP → 文件系统解析 → 通配匹配与旧 `Cpath` 修复
 → 动作表/CLI → 全量收口。

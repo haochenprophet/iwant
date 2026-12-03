@@ -287,84 +287,84 @@
       "round": 5,
       "group": "url",
       "capability": "scheme/authority/path split",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P042",
       "round": 5,
       "group": "url",
       "capability": "strip query/fragment",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P043",
       "round": 5,
       "group": "url",
       "capability": "file:///C:/ path",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P044",
       "round": 5,
       "group": "url",
       "capability": "file://host/share path",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P045",
       "round": 5,
       "group": "url",
       "capability": "percent decode path",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P046",
       "round": 5,
       "group": "url",
       "capability": "percent encode path",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P047",
       "round": 5,
       "group": "url",
       "capability": "http path as posix",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P048",
       "round": 5,
       "group": "url",
       "capability": "uri resolve integration",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P049",
       "round": 5,
       "group": "url",
       "capability": "uri normalize integration",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P050",
       "round": 5,
       "group": "url",
       "capability": "url->fspath",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P051",
       "round": 5,
       "group": "url",
       "capability": "fspath->url",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P052",
       "round": 5,
       "group": "url",
       "capability": "windows path -> file URL",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P053",
