@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""path-class validation smoke: real src/path workers vs Python path references.
+
+Windows expectations come from ntpath, POSIX expectations from posixpath.
+Cases that the implementation defines differently are kept in the explicit
+"our contract" tables so a failing case always names the rule it violates.
+"""
+import ntpath
+import os
+import posixpath
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EXE = os.path.join(HERE, "path_test.exe")
+PASS = 0
+FAIL = 0
+
+
+def run(*args):
+    r = subprocess.run([EXE] + list(args), stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, timeout=60)
+    return r.returncode, r.stdout.decode("utf-8", "replace")
+
+
+def check(name, ok, detail=""):
+    global PASS, FAIL
+    if ok:
+        PASS += 1
+        print("PASS  " + name)
+    else:
+        FAIL += 1
+        print("FAIL  %s   %s" % (name, detail))
+
+
+def value(action, path, *more):
+    rc, out = run(action, path, *more)
+    if rc != 0:
+        return "<exit %d>" % rc
+    return out.strip()
+
+
+def compare(name, got, want):
+    check(name, got == want, "got=%r want=%r" % (got, want))
+
+
+def main():
+    if not os.path.exists(EXE):
+        print("SMOKE fail=1 reason=path_test.exe missing (run build.ps1)")
+        return 1
+
+    # ---------------- detect ----------------
+    for path in ("C:\\a\\b", "\\\\server\\share\\x", "a\\b", "C:/a/b", "\\\\?\\C:\\a"):
+        compare("detect windows " + path, value("detect", path), "windows")
+    for path in ("/a/b", "a/b", "./a", "/", "//x"):
+        compare("detect posix " + path, value("detect", path), "posix")
+
+    # ---------------- is_url (our contract) ----------------
+    for path in ("http://example.com/a", "file:///C:/a.txt", "ftp://host/pub", "mailto:user@example.com"):
+        compare("is_url true " + path, value("isurl", path), "1")
+    for path in ("C:\\a", "/a/b", "a/b", "a:b", ""):
+        compare("is_url false " + path, value("isurl", path), "0")
+
+    # ---------------- windows: reference ntpath ----------------
+    win_cases = [
+        "C:\\a\\b.txt",
+        "C:\\a\\b",
+        "C:\\a",
+        "C:\\a\\",
+        "a\\b",
+        "a",
+        "C:/a\\b.txt",
+        "\\\\server\\share\\x\\y.md",
+        "\\\\?\\C:\\a\\b.txt",
+        "\\\\server\\share",
+        "relative\\dir\\file.tar.gz",
+    ]
+    for path in win_cases:
+        compare("win abs " + path, value("abs", path), "1" if ntpath.isabs(path) else "0")
+        compare("win dirname " + path, value("dirname", path), ntpath.dirname(path))
+        compare("win basename " + path, value("basename", path), ntpath.basename(path))
+        stem, ext = ntpath.splitext(ntpath.basename(path))
+        compare("win ext " + path, value("ext", path), ext)
+        compare("win stem " + path, value("stem", path), stem)
+
+    # ---------------- posix: reference posixpath ----------------
+    posix_cases = ["/a/b.txt", "/a/b", "/a", "/", "a/b", "a", "//a/b", "./a/b", "../x/y.md"]
+    for path in posix_cases:
+        compare("posix abs " + path, value("abs", path), "1" if posixpath.isabs(path) else "0")
+        compare("posix dirname " + path, value("dirname", path), posixpath.dirname(path))
+        compare("posix basename " + path, value("basename", path), posixpath.basename(path))
+        stem, ext = posixpath.splitext(posixpath.basename(path))
+        compare("posix ext " + path, value("ext", path), ext)
+        compare("posix stem " + path, value("stem", path), stem)
+
+    # ---------------- roots / components (our contract) ----------------
+    root_cases = {
+        "C:\\a\\b": "C:\\",
+        "C:/a/b": "C:\\",
+        "\\a": "\\",
+        "\\\\server\\share\\x": "\\\\server\\share\\",
+        "\\\\?\\C:\\a": "\\\\?\\C:\\",
+        "a\\b": "",
+        "/a/b": "/",
+        "//a/b": "//",
+    }
+    for path, want in root_cases.items():
+        compare("root " + path, value("root", path), want)
+
+    comps_cases = {
+        "C:\\a\\b": ["a", "b"],
+        "C:/a//b/./c": ["a", "b", "c"],
+        "\\\\server\\share\\a\\b": ["a", "b"],
+        "\\\\?\\C:\\a\\b": ["a", "b"],
+        "/a//b/./c": ["a", "b", "c"],
+        "//a/b": ["a", "b"],
+        "a/": ["a"],
+    }
+    for path, want in comps_cases.items():
+        got = [line for line in value("comps", path).splitlines() if line != ""]
+        check("comps " + path, got == want, "got=%r want=%r" % (got, want))
+
+    # ---------------- split contract ----------------
+    rc, out = run("split", "C:\\a\\b.txt")
+    check("split exits 0", rc == 0)
+    fields = {}
+    for line in out.splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            fields[k] = v
+    check("split root", fields.get("root") == "C:\\", str(fields))
+    check("split drive", fields.get("drive") == "C:", str(fields))
+    check("split absolute", fields.get("absolute") == "1", str(fields))
+    check("split base", fields.get("base") == "b.txt", str(fields))
+    check("split ext", fields.get("ext") == ".txt", str(fields))
+    check("split comps", fields.get("comps") == "a|b.txt", str(fields))
+
+    rc, out = run("split", "\\\\?\\C:\\a\\b")
+    fields = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+    check("split extended flag", fields.get("extended") == "1", str(fields))
+    check("split extended root", fields.get("root") == "\\\\?\\C:\\", str(fields))
+
+    # ---------------- separator conversion ----------------
+    compare("sep windows backslash", value("sep", "a/b\\c"), "a\\b\\c")
+    compare("sep windows slash", value("sep", "a/b\\c", "/"), "a/b/c")
+    compare("sep posix untouched", value("sep", "/a\\b", "/", "posix"), "/a\\b")
+
+    # ---------------- matrix ----------------
+    print("SMOKE pass=%d fail=%d" % (PASS, FAIL))
+    return 0 if FAIL == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

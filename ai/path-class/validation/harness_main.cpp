@@ -1,0 +1,73 @@
+// path-class validation CLI: path_test <action> <path...>
+// Prints stable machine lines consumed by smoke.py.
+#include "path/path_parse.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static int print_split(const std::string &path)
+{
+	CpathParts parts;
+
+	if (!CpathParse::split(path, parts)) return 1;
+	printf("root=%s\n", parts.root.c_str());
+	printf("drive=%s\n", parts.drive.c_str());
+	printf("unc=%d\n", parts.unc ? 1 : 0);
+	printf("extended=%d\n", parts.extended ? 1 : 0);
+	printf("absolute=%d\n", parts.absolute ? 1 : 0);
+	printf("base=%s\n", parts.base.c_str());
+	printf("ext=%s\n", parts.ext.c_str());
+	printf("comps=");
+	for (size_t i = 0; i < parts.comps.size(); ++i)
+	{
+		if (i) printf("|");
+		printf("%s", parts.comps[i].c_str());
+	}
+	printf("\n");
+	return 0;
+}
+
+int main(int argc, char *argv[])
+{
+	if (argc < 3)
+	{
+		fprintf(stderr, "usage: path_test <detect|abs|rel|root|split|comps|dirname|basename|ext|stem|sep> <path>\n");
+		return 2;
+	}
+	{
+		std::string action = argv[1];
+		std::string path = argv[2];
+
+		if (action == "detect") { printf("%s\n", CpathParse::flavor_name(CpathParse::detect(path)).c_str()); return 0; }
+		if (action == "isurl") { printf("%d\n", CpathParse::is_url(path) ? 1 : 0); return 0; }
+		if (action == "abs") { printf("%d\n", CpathParse::is_absolute(path) ? 1 : 0); return 0; }
+		if (action == "rel") { printf("%d\n", CpathParse::is_relative(path) ? 1 : 0); return 0; }
+		if (action == "root") { printf("%s\n", CpathParse::root(path).c_str()); return 0; }
+		if (action == "split") return print_split(path);
+		if (action == "comps")
+		{
+			std::vector<std::string> comps = CpathParse::components(path);
+			for (size_t i = 0; i < comps.size(); ++i) printf("%s\n", comps[i].c_str());
+			return 0;
+		}
+		if (action == "dirname") { printf("%s\n", CpathParse::dirname(path).c_str()); return 0; }
+		if (action == "basename") { printf("%s\n", CpathParse::basename(path).c_str()); return 0; }
+		if (action == "ext") { printf("%s\n", CpathParse::ext(path).c_str()); return 0; }
+		if (action == "stem") { printf("%s\n", CpathParse::stem(path).c_str()); return 0; }
+		if (action == "sep")
+		{
+			char sep = (argc > 3 && argv[3][0] == '/') ? '/' : '\\';
+			PathFlavor flavor = PathFlavor::auto_detect;
+
+			if (argc > 4)
+			{
+				if (0 == strcmp(argv[4], "posix")) flavor = PathFlavor::posix;
+				else if (0 == strcmp(argv[4], "windows")) flavor = PathFlavor::windows;
+			}
+			printf("%s\n", CpathParse::to_separator(path, sep, flavor).c_str());
+			return 0;
+		}
+		fprintf(stderr, "error: unknown action: %s\n", action.c_str());
+		return 2;
+	}
+}

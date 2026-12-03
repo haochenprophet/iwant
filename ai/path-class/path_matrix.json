@@ -1,0 +1,615 @@
+{
+  "version": 1,
+  "note": "path-class loop capability matrix; status done only after smoke asserts it",
+  "items": [
+    {
+      "id": "P001",
+      "round": 1,
+      "group": "parse",
+      "capability": "detect flavor (windows/posix)",
+      "status": "done"
+    },
+    {
+      "id": "P002",
+      "round": 1,
+      "group": "parse",
+      "capability": "is_url scheme detection",
+      "status": "done"
+    },
+    {
+      "id": "P003",
+      "round": 1,
+      "group": "parse",
+      "capability": "is_absolute/is_relative",
+      "status": "done"
+    },
+    {
+      "id": "P004",
+      "round": 1,
+      "group": "parse",
+      "capability": "split root/drive/unc/extended/comps",
+      "status": "done"
+    },
+    {
+      "id": "P005",
+      "round": 1,
+      "group": "parse",
+      "capability": "root()",
+      "status": "done"
+    },
+    {
+      "id": "P006",
+      "round": 1,
+      "group": "parse",
+      "capability": "components()",
+      "status": "done"
+    },
+    {
+      "id": "P007",
+      "round": 1,
+      "group": "parse",
+      "capability": "dirname",
+      "status": "done"
+    },
+    {
+      "id": "P008",
+      "round": 1,
+      "group": "parse",
+      "capability": "basename",
+      "status": "done"
+    },
+    {
+      "id": "P009",
+      "round": 1,
+      "group": "parse",
+      "capability": "ext/stem",
+      "status": "done"
+    },
+    {
+      "id": "P010",
+      "round": 1,
+      "group": "parse",
+      "capability": "to_separator",
+      "status": "done"
+    },
+    {
+      "id": "P011",
+      "round": 2,
+      "group": "normalize",
+      "capability": "dot segments . and ..",
+      "status": "pending"
+    },
+    {
+      "id": "P012",
+      "round": 2,
+      "group": "normalize",
+      "capability": "duplicate separators",
+      "status": "pending"
+    },
+    {
+      "id": "P013",
+      "round": 2,
+      "group": "normalize",
+      "capability": "trailing separator policy",
+      "status": "pending"
+    },
+    {
+      "id": "P014",
+      "round": 2,
+      "group": "normalize",
+      "capability": "windows drive-root clamp",
+      "status": "pending"
+    },
+    {
+      "id": "P015",
+      "round": 2,
+      "group": "normalize",
+      "capability": "windows UNC clamp",
+      "status": "pending"
+    },
+    {
+      "id": "P016",
+      "round": 2,
+      "group": "normalize",
+      "capability": "posix double-slash root",
+      "status": "pending"
+    },
+    {
+      "id": "P017",
+      "round": 2,
+      "group": "join",
+      "capability": "windows join",
+      "status": "pending"
+    },
+    {
+      "id": "P018",
+      "round": 2,
+      "group": "join",
+      "capability": "posix join",
+      "status": "pending"
+    },
+    {
+      "id": "P019",
+      "round": 2,
+      "group": "relative",
+      "capability": "windows relative",
+      "status": "pending"
+    },
+    {
+      "id": "P020",
+      "round": 2,
+      "group": "relative",
+      "capability": "posix relative",
+      "status": "pending"
+    },
+    {
+      "id": "P021",
+      "round": 3,
+      "group": "windows",
+      "capability": "drive-absolute C:\\x",
+      "status": "pending"
+    },
+    {
+      "id": "P022",
+      "round": 3,
+      "group": "windows",
+      "capability": "drive-relative C:x",
+      "status": "pending"
+    },
+    {
+      "id": "P023",
+      "round": 3,
+      "group": "windows",
+      "capability": "rooted \\x",
+      "status": "pending"
+    },
+    {
+      "id": "P024",
+      "round": 3,
+      "group": "windows",
+      "capability": "UNC \\\\server\\share",
+      "status": "pending"
+    },
+    {
+      "id": "P025",
+      "round": 3,
+      "group": "windows",
+      "capability": "extended \\\\?\\C:\\",
+      "status": "pending"
+    },
+    {
+      "id": "P026",
+      "round": 3,
+      "group": "windows",
+      "capability": "extended UNC \\\\?\\UNC\\",
+      "status": "pending"
+    },
+    {
+      "id": "P027",
+      "round": 3,
+      "group": "windows",
+      "capability": "device \\\\.\\pipe",
+      "status": "pending"
+    },
+    {
+      "id": "P028",
+      "round": 3,
+      "group": "windows",
+      "capability": "mixed separators",
+      "status": "pending"
+    },
+    {
+      "id": "P029",
+      "round": 3,
+      "group": "windows",
+      "capability": "case-insensitive equal",
+      "status": "pending"
+    },
+    {
+      "id": "P030",
+      "round": 3,
+      "group": "windows",
+      "capability": "trailing dot/space policy",
+      "status": "pending"
+    },
+    {
+      "id": "P031",
+      "round": 3,
+      "group": "windows",
+      "capability": "long path prefix",
+      "status": "pending"
+    },
+    {
+      "id": "P032",
+      "round": 3,
+      "group": "windows",
+      "capability": "root drive only C:",
+      "status": "pending"
+    },
+    {
+      "id": "P033",
+      "round": 4,
+      "group": "posix",
+      "capability": "absolute /x",
+      "status": "pending"
+    },
+    {
+      "id": "P034",
+      "round": 4,
+      "group": "posix",
+      "capability": "double slash //x",
+      "status": "pending"
+    },
+    {
+      "id": "P035",
+      "round": 4,
+      "group": "posix",
+      "capability": "root /",
+      "status": "pending"
+    },
+    {
+      "id": "P036",
+      "round": 4,
+      "group": "posix",
+      "capability": "dot/dotdot components",
+      "status": "pending"
+    },
+    {
+      "id": "P037",
+      "round": 4,
+      "group": "posix",
+      "capability": "empty components a//b",
+      "status": "pending"
+    },
+    {
+      "id": "P038",
+      "round": 4,
+      "group": "posix",
+      "capability": "backslash is literal",
+      "status": "pending"
+    },
+    {
+      "id": "P039",
+      "round": 4,
+      "group": "posix",
+      "capability": "component boundary",
+      "status": "pending"
+    },
+    {
+      "id": "P040",
+      "round": 4,
+      "group": "posix",
+      "capability": "path equality",
+      "status": "pending"
+    },
+    {
+      "id": "P041",
+      "round": 5,
+      "group": "url",
+      "capability": "scheme/authority/path split",
+      "status": "pending"
+    },
+    {
+      "id": "P042",
+      "round": 5,
+      "group": "url",
+      "capability": "strip query/fragment",
+      "status": "pending"
+    },
+    {
+      "id": "P043",
+      "round": 5,
+      "group": "url",
+      "capability": "file:///C:/ path",
+      "status": "pending"
+    },
+    {
+      "id": "P044",
+      "round": 5,
+      "group": "url",
+      "capability": "file://host/share path",
+      "status": "pending"
+    },
+    {
+      "id": "P045",
+      "round": 5,
+      "group": "url",
+      "capability": "percent decode path",
+      "status": "pending"
+    },
+    {
+      "id": "P046",
+      "round": 5,
+      "group": "url",
+      "capability": "percent encode path",
+      "status": "pending"
+    },
+    {
+      "id": "P047",
+      "round": 5,
+      "group": "url",
+      "capability": "http path as posix",
+      "status": "pending"
+    },
+    {
+      "id": "P048",
+      "round": 5,
+      "group": "url",
+      "capability": "uri resolve integration",
+      "status": "pending"
+    },
+    {
+      "id": "P049",
+      "round": 5,
+      "group": "url",
+      "capability": "uri normalize integration",
+      "status": "pending"
+    },
+    {
+      "id": "P050",
+      "round": 5,
+      "group": "url",
+      "capability": "url->fspath",
+      "status": "pending"
+    },
+    {
+      "id": "P051",
+      "round": 5,
+      "group": "url",
+      "capability": "fspath->url",
+      "status": "pending"
+    },
+    {
+      "id": "P052",
+      "round": 5,
+      "group": "url",
+      "capability": "windows path -> file URL",
+      "status": "pending"
+    },
+    {
+      "id": "P053",
+      "round": 6,
+      "group": "ftp",
+      "capability": "ftp URL path",
+      "status": "pending"
+    },
+    {
+      "id": "P054",
+      "round": 6,
+      "group": "ftp",
+      "capability": "ftp path normalization",
+      "status": "pending"
+    },
+    {
+      "id": "P055",
+      "round": 6,
+      "group": "ftp",
+      "capability": "ftp absolute vs relative",
+      "status": "pending"
+    },
+    {
+      "id": "P056",
+      "round": 6,
+      "group": "ftp",
+      "capability": "ftp cwd/parent",
+      "status": "pending"
+    },
+    {
+      "id": "P057",
+      "round": 6,
+      "group": "http",
+      "capability": "http path normalize",
+      "status": "pending"
+    },
+    {
+      "id": "P058",
+      "round": 6,
+      "group": "http",
+      "capability": "query preservation",
+      "status": "pending"
+    },
+    {
+      "id": "P059",
+      "round": 6,
+      "group": "http",
+      "capability": "encoded slash policy",
+      "status": "pending"
+    },
+    {
+      "id": "P060",
+      "round": 7,
+      "group": "fs",
+      "capability": "expand ~",
+      "status": "pending"
+    },
+    {
+      "id": "P061",
+      "round": 7,
+      "group": "fs",
+      "capability": "expand environment",
+      "status": "pending"
+    },
+    {
+      "id": "P062",
+      "round": 7,
+      "group": "fs",
+      "capability": "canonical/realpath",
+      "status": "pending"
+    },
+    {
+      "id": "P063",
+      "round": 7,
+      "group": "fs",
+      "capability": "is_within",
+      "status": "pending"
+    },
+    {
+      "id": "P064",
+      "round": 7,
+      "group": "fs",
+      "capability": "is_same",
+      "status": "pending"
+    },
+    {
+      "id": "P065",
+      "round": 7,
+      "group": "fs",
+      "capability": "absolute from cwd",
+      "status": "pending"
+    },
+    {
+      "id": "P066",
+      "round": 7,
+      "group": "fs",
+      "capability": "normalize existing file",
+      "status": "pending"
+    },
+    {
+      "id": "P067",
+      "round": 7,
+      "group": "fs",
+      "capability": "resolve relative to base",
+      "status": "pending"
+    },
+    {
+      "id": "P068",
+      "round": 8,
+      "group": "match",
+      "capability": "glob *",
+      "status": "pending"
+    },
+    {
+      "id": "P069",
+      "round": 8,
+      "group": "match",
+      "capability": "glob ?",
+      "status": "pending"
+    },
+    {
+      "id": "P070",
+      "round": 8,
+      "group": "match",
+      "capability": "glob **",
+      "status": "pending"
+    },
+    {
+      "id": "P071",
+      "round": 8,
+      "group": "match",
+      "capability": "extension set filter",
+      "status": "pending"
+    },
+    {
+      "id": "P072",
+      "round": 8,
+      "group": "match",
+      "capability": "list recursion fix",
+      "status": "pending"
+    },
+    {
+      "id": "P073",
+      "round": 8,
+      "group": "match",
+      "capability": "term empty fix",
+      "status": "pending"
+    },
+    {
+      "id": "P074",
+      "round": 8,
+      "group": "match",
+      "capability": "hidden file policy",
+      "status": "pending"
+    },
+    {
+      "id": "P075",
+      "round": 8,
+      "group": "match",
+      "capability": "case-insensitive glob",
+      "status": "pending"
+    },
+    {
+      "id": "P076",
+      "round": 9,
+      "group": "cli",
+      "capability": "path action table",
+      "status": "pending"
+    },
+    {
+      "id": "P077",
+      "round": 9,
+      "group": "cli",
+      "capability": "normalize command",
+      "status": "pending"
+    },
+    {
+      "id": "P078",
+      "round": 9,
+      "group": "cli",
+      "capability": "join/split commands",
+      "status": "pending"
+    },
+    {
+      "id": "P079",
+      "round": 9,
+      "group": "cli",
+      "capability": "url commands",
+      "status": "pending"
+    },
+    {
+      "id": "P080",
+      "round": 9,
+      "group": "cli",
+      "capability": "help/usage",
+      "status": "pending"
+    },
+    {
+      "id": "P081",
+      "round": 9,
+      "group": "cli",
+      "capability": "errors/exit codes",
+      "status": "pending"
+    },
+    {
+      "id": "P082",
+      "round": 9,
+      "group": "cli",
+      "capability": "actions_check",
+      "status": "pending"
+    },
+    {
+      "id": "P083",
+      "round": 9,
+      "group": "cli",
+      "capability": "path_cli.exe",
+      "status": "pending"
+    },
+    {
+      "id": "P084",
+      "round": 10,
+      "group": "final",
+      "capability": "smoke full run",
+      "status": "pending"
+    },
+    {
+      "id": "P085",
+      "round": 10,
+      "group": "final",
+      "capability": "matrix 100%",
+      "status": "pending"
+    },
+    {
+      "id": "P086",
+      "round": 10,
+      "group": "final",
+      "capability": "docs + index",
+      "status": "pending"
+    },
+    {
+      "id": "P087",
+      "round": 10,
+      "group": "final",
+      "capability": "gate + commit + push",
+      "status": "pending"
+    }
+  ]
+}
