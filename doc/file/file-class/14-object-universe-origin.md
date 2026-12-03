@@ -291,6 +291,83 @@ void operator-(Object *o) { this->removeMe(o); } // a - b
 3. 自引用与重复被允许且无环检测——灵活，但调用方必须自律。
 4. `addMe` 是对象宇宙唯一写入原语；显示、执行、调度、反查、序列化全部读它。
 
+## 5. 迭代 4：add_objects 生成链——把“世界”装进一个对象
+
+迭代 3 的 `addMe` 是单点写入；`add_objects` 是它的**批量封装**：一个函数一次把某个包（或整个
+全局宇宙）的所有对象挂到目标对象的 family 上。这条链由“模板 + 代码生成器”生产，不是手写。
+
+### 5.1 生成链全景：一行模板长成 62 行挂载代码
+
+```text
+src/template/temp_def.h:10   ADD_ME_TEMP  "\tp->addMe(g_[tag].where());\n"
+        │  Ccode::create_action（src/code/code.cpp:97-105）逐个类替换 [tag] 并追加
+        ▼
+src/<pkg>/<pkg>_g_code_func.i   void <pkg>_add_objects(Object *p) { p->addMe(g_xxx.where()); ... }
+        │  全局模式：g_code.i 声明 62 个 g_xxx 实例（src/global/g_code.i:5-67），
+        │  全局模式：g_code_func.i 生成 62 条 addMe（src/global/g_code_func.i:3-69）
+        ▼
+src/global/g_code.h:4           void add_objects(Object *p);
+Object::add_global_objects(p)   { add_objects(p); }   // object.cpp:281-284
+Object::add_global_objects()    { this->add_global_objects(this); } // object.cpp:286-289
+```
+
+关键代码事实：
+- 全局函数外壳由 `G_CODE_ADD_OBJECT`（`src/code/code.h:36`）生成，包级外壳由
+  `G_CODE_ADD_OBJECT_PACKAGE`（`code.h:43`，名 `<pkg>_add_objects`）生成；
+- 头文件声明由 `G_CODE_ADD_OBJECT_H` / `G_CODE_ADD_OBJECT_H_PACKAGE`（`code.h:37,44`）生成；
+- 函数体的开括号在 `Ccode::create_head`（`code.cpp:167-183`），闭括号在 `Ccode::create_tail`
+  （`code.cpp:225-231`），中间每一行 addMe 由 `Ccode::create_action` 追加（`code.cpp:97-105`，
+  模板 `ADD_ME_TEMP` 见 `temp_def.h:10`）；
+- **Object 自己 include 了整个宇宙的头文件**：`object.cpp:4`
+  `#include "global/g_code.i"//for Object::add_global_objects()`。因此任何 `Object` 都天然知道
+  62 个全局对象的存在——这是“一键挂载全宇宙”能成立的结构前提，也是最强的耦合点。
+
+### 5.2 三种粒度的挂载
+
+| 粒度 | 调用 | 实际效果 | 证据 |
+| --- | --- | --- | --- |
+| 单个对象 | `p->addMe(g_xxx.where())` | family +1，双向登记 | `object.cpp:272-279` |
+| 全宇宙（62 个） | `p->add_global_objects()` | 62 个全局单例全挂到 p 的 family | `object.cpp:281-289`、`g_code_func.i:5-67` |
+| 单包类库 | `<pkg>_add_objects(p)`（生成函数） | 只挂该包对象 | `cstdio_g_code_func.i:3-69`、`code.h:43` |
+
+> 注意：62 个全局对象之间**不互相 addMe**。层级是“根对象 → 62 个全局对象”，每个全局对象
+> 各自再持有包内对象；这不是全连接图，而是一棵两层起步的树。
+
+### 5.3 包级“覆盖”钩子：意图是扩展，现实是静态钩子
+
+四个包实现了与基类同名的 `add_global_objects`：
+
+- `Ccstdio::add_global_objects`（`src/cstdio/cstdio.cpp:21-24`）→ `cstdio_add_objects(p)`
+- `Ccstdlib::add_global_objects`（`src/cstdlib/cstdlib.cpp:21-23`）
+- `Ccmath::add_global_objects`（`src/math/cmath.cpp:19-21`）
+- `Cmessage::add_global_objects`（`src/message/message.cpp:21-23`）
+
+但必须如实指出三个 gap：
+1. 基类方法**不是 virtual**（`object.h:262-263`），派生类的同名函数是**隐藏**（name hiding），
+   不是多态覆盖；通过 `Object*` 调用仍然执行全局 `add_objects`；
+2. 全仓库**没有调用点**（除定义本身）；唯一运行时挂载调用是 `code.cpp:971`
+   的 `CODE_TEST` 测试 main；验证 harness 直接 `c.deal_cmd(...)`（`ai/code-package/validation/harness_main.cpp:16`），
+   并不执行 `add_global_objects`；
+3. 运行中的 `code_cli.exe` 因此并没有真的挂载 62 个全局对象——`add_objects` 链路目前是
+   “可用的手动钩子 + 代码生成产物”，不是自动装载器。
+
+> 这是本迭代最重要的诚实结论：**设计意图（PackageLoader）> 当前实现（生成好的函数没人调用）**。
+> 真要让任意类扩展任意类，下一步不是再加模板，而是给入口加一次显式挂载（见 §11 路线）。
+
+### 5.4 为什么叫 add_objects 而不是 add_classes
+
+`add_objects` 挂的是**对象实例**（`g_xxx` 单例），不是类定义。对象携带自己的 family，
+所以挂一个全局对象就等于挂它的整棵子树——**挂对象 = 挂世界**。这与“我就是你”一致：
+我把我的世界交给你，你通过一次 add 就继承了我的全部词汇。
+
+### 5.5 迭代 4 结论
+
+1. `add_objects`/`add_global_objects` 不是魔法，是“模板 + 代码生成 + 一行 addMe”的产物；
+2. 三种粒度（单对象 / 全宇宙 / 单包）共享同一个 `addMe` 写入原语；
+3. 包级 `add_global_objects` 钩子目前是**静态隐藏**而非多态覆盖，且无调用点；
+4. `Object` 通过 `#include "global/g_code.i"` 与全宇宙强耦合——简单，但决定了“挂载必须由
+   根对象发起、且只需一次”的启动模型。
+
 ## 11. 进度表
 
 | 迭代 | 状态 | 落点 |
@@ -298,7 +375,7 @@ void operator-(Object *o) { this->removeMe(o); } // a - b
 | 1 现实→Object | ✅ 完成 | §2 |
 | 2 公共功能 | ✅ 完成 | §3 |
 | 3 addMe 双向链表 | ✅ 完成 | §4 |
-| 4 add_objects 生成链 | ⬜ 待做 | §5 |
+| 4 add_objects 生成链 | ✅ 完成 | §5 |
 | 5 覆盖机制 | ⬜ 待做 | §6 |
 | 6 递归调度 | ⬜ 待做 | §7 |
 | 7 身份/别名 | ⬜ 待做 | §8 |
