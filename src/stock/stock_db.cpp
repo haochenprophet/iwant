@@ -1,6 +1,8 @@
 #include "stock_db.h"
 #include "stock_db_action.i" //action_tab
 
+REGISTER_OBJECT_CLASS(Cstock_db)//Round 005: constructible by name
+
 int Cstock_db::my_init(void *p)
 {
 	this->name = "Cstock_db";

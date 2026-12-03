@@ -1,5 +1,7 @@
 #include "myMemory.h"
 
+REGISTER_OBJECT_CLASS(CmyMemory)//Round 024: constructible by name
+
 int CmyMemory::my_init(void *p)
 {
 	this->allot_flag=0;

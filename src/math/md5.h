@@ -71,6 +71,7 @@ namespace n_md5 {
 		int file(char* filename, uint8_t* result, int len);
 		int file(char* filename);
 
+		using Object::display;//Round 056: unhide base overload
 		void display(uint8_t* p, int len, bool cr_lf = true);
 		void display(bool cr_lf = true);
 	};

@@ -1,4 +1,6 @@
 #include "object.h"
+#include "object_payload.h"
+#include "object_family.h"
 #include "global/g_code.i"//for Object::add_global_objects()
 
 #ifndef OBJECT_TEST
@@ -182,7 +184,7 @@ int Object::add_relation(Object *o, Orelation * r)//add obj relation to object r
 {
 	if (!(o&&r))	return -1;//check not nullptr
 	try {
-		ObjectRelation * obj_r = new ObjectRelation();
+		ObjectRelation * obj_r = new ObjectRelation(o, r);//Round 004: store target and relation
 		this->l_relation.push_back(obj_r);
 		return 0;
 	}
@@ -211,6 +213,60 @@ int Object::clear_relation()
 		this->l_relation.pop_back();
 	}
 	return 0;
+}
+
+Orelation *Object::relation_of(void *obj, RelationType t)
+{
+	LIST_OBJ_RELATION::iterator it;
+	for (it = this->l_relation.begin(); it != this->l_relation.end(); ++it)
+	{
+		ObjectRelation *r = (ObjectRelation *)(*it);
+		if (r == nullptr || r->relation == nullptr) continue;
+		if (obj != nullptr && r->obj != obj) continue;
+		if (t != RelationType::none && r->relation->type != t) continue;
+		return r->relation;
+	}
+	return nullptr;
+}
+
+int Object::relation_count()
+{
+	return (int)this->l_relation.size();
+}
+
+int Object::relation_source(void *target, RelationType t, std::list<Object *> &out, int depth)
+{
+	if (depth > 128) return 0;//cap recursion (family can be cyclic)
+
+	int n = 0;
+	LIST_OBJ_RELATION::iterator it;
+	for (it = this->l_relation.begin(); it != this->l_relation.end(); ++it)
+	{
+		ObjectRelation *r = (ObjectRelation *)(*it);
+		if (r == nullptr || r->relation == nullptr) continue;
+		if (r->obj != target) continue;
+		if (t != RelationType::none && r->relation->type != t) continue;
+		out.push_back(this);
+		n++;
+		break;//one entry per source
+	}
+
+	LIST_FAMILY::iterator f;
+	for (f = this->family.begin(); f != this->family.end(); ++f)
+	{
+		Object *o = (Object *)(*f);
+		if (o == nullptr || o == this) continue;
+		n += o->relation_source(target, t, out, depth + 1);
+	}
+	return n;
+}
+
+Object *Object::relation_source(void *target, RelationType t)
+{
+	std::list<Object *> out;
+	int n = this->relation_source(target, t, out);
+	if (n <= 0 || out.empty()) return nullptr;
+	return out.front();
 }
 
 void Object::addMe(Object * o)
@@ -786,6 +842,59 @@ long Object::my_id()
 char * Object::my_uuid()
 {
 	return (char *)this->uuid.c_str();
+}
+
+std::string Object::payload()
+{
+	return n_object_payload::object_payload(this->coord.x, this->coord.y, this->coord.z,
+		(long long)this->start_time, (long long)this->at_time, (long long)this->end_time,
+		(unsigned long long)this->action);
+}
+
+int Object::load_family(const std::list<std::string> &child_uuids, std::map<std::string, Object *> &by_uuid, int *missing)
+{
+	if (missing != nullptr) *missing = 0;
+
+	int n = 0;
+	std::list<std::string>::const_iterator it;
+	for (it = child_uuids.begin(); it != child_uuids.end(); ++it)
+	{
+		std::map<std::string, Object *>::iterator f = by_uuid.find(*it);
+		if (f == by_uuid.end() || f->second == nullptr)
+		{
+			if (missing != nullptr) (*missing)++;
+			continue;
+		}
+		this->addMe(f->second);
+		n++;
+	}
+	return n;
+}
+
+Object *Object::load_row(const char *class_name, const char *name, const char *uuid,
+	unsigned long long action, const char *payload_json)
+{
+	Object *o = Object::create_by_name(class_name);
+	if (o == nullptr) return nullptr;//class not registered: caller decides
+
+	if (name != nullptr) o->name = name;
+	if (uuid != nullptr) o->uuid = uuid;
+	o->action = (ACTION_T)action;
+
+	if (payload_json != nullptr)
+	{
+		n_object_payload::PayloadState st;
+		if (n_object_payload::payload_parse(payload_json, st))
+		{
+			o->coord.x = st.x;
+			o->coord.y = st.y;
+			o->coord.z = st.z;
+			o->start_time = (time_t)st.start;
+			o->at_time = (time_t)st.at;
+			o->end_time = (time_t)st.end;
+		}
+	}
+	return o;
 }
 
 int Object::set_time(struct tm *t,int tm_mon,int tm_mday,int tm_year,int tm_hour,int tm_min,int tm_sec,int tm_wday,int tm_yday)//mon/day/year/hour/min/sec/week/yday
@@ -1564,10 +1673,11 @@ int Object::question(void * p)
 bool Object::is_identifier(char *str,void ** o_addr)
 {
 	int n;
-	if(!(str[0]=='_'||str[0]>='A'&&str[0]<='Z'||str[0]>='a'&&str[0]<='z')) return false;
+	if(str==nullptr) return false;//Round 059: null input is not an identifier
+	if(!(str[0]=='_'||(str[0]>='A'&&str[0]<='Z')||(str[0]>='a'&&str[0]<='z'))) return false;
 	for(n=1;str[n]!='\0';n++)
 	{
-		if(!(str[n]=='_'||str[n]>='A'&&str[n]<='Z'||str[n]>='a'&&str[n]<='z'||str[n]>='0'&&str[n]<='9')) return false;
+		if(!(str[n]=='_'||(str[n]>='A'&&str[n]<='Z')||(str[n]>='a'&&str[n]<='z')||(str[n]>='0'&&str[n]<='9'))) return false;
 	}
 	return true;
 }
@@ -1655,6 +1765,36 @@ int Object::get_cmd(int argc, char *argv[], char *cmd)
 	}
 	return -1;
 }
+
+// ---------------------------------------------------------------- class factory
+std::map<std::string, Object::ObjectCreate> &Object::class_map()
+{
+	static std::map<std::string, Object::ObjectCreate> m;//function local: no static init order issue
+	return m;
+}
+
+int Object::register_class(const char *name, ObjectCreate create)
+{
+	if (name == nullptr || create == nullptr) return -1;
+	Object::class_map()[std::string(name)] = create;
+	return 0;
+}
+
+Object *Object::create_by_name(const char *name)
+{
+	if (name == nullptr) return nullptr;
+	std::map<std::string, ObjectCreate>::iterator it = Object::class_map().find(std::string(name));
+	if (it == Object::class_map().end()) return nullptr;
+	return it->second();
+}
+
+int Object::class_count()
+{
+	return (int)Object::class_map().size();
+}
+
+REGISTER_OBJECT_CLASS(Cobject)
+REGISTER_OBJECT_CLASS(Ciwant)//Round 005: registry entry g_iwant needs a constructible class
 
 #if OBJECT_TEST
 int main()

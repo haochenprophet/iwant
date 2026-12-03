@@ -33,6 +33,7 @@ namespace n_fileAllot {
 		int allot(char *fname);
 		int allot(FILE * fp);
 		size_t fsize(FILE *fp);
+		using Object::display;//Round 060: unhide base overload
 		void display(CfileMem *p, bool binary = false);
 		void display(bool binary = false);
 		void display(char *cp, size_t count, bool binary = false);

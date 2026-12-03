@@ -1,4 +1,5 @@
 #include "deploy_message.h"
+REGISTER_OBJECT_CLASS(Cdeploy_message)
 int Cdeploy_message::my_init(void *p)
 {
 	this->name = "Cdeploy_message";

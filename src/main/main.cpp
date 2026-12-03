@@ -2,6 +2,8 @@
 #include "main.h"
 #include "main_action.i"
 
+REGISTER_OBJECT_CLASS(Cmain)//Round 005: constructible by name
+
 #ifndef MAIN_TEST
 #define MAIN_TEST 0//1
 #endif

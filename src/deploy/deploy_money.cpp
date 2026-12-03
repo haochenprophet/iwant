@@ -1,4 +1,5 @@
 #include "deploy_money.h"
+REGISTER_OBJECT_CLASS(Cdeploy_money)
 int Cdeploy_money::my_init(void *p)
 {
 	this->name = "Cdeploy_money";

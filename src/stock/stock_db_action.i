@@ -112,7 +112,7 @@ ActionInfo calculate_dir[] = {
 { 0,nullptr }//!0 and nullptr is the action table end anchor
 };
 
-#define  CALULATE_DIR_COUNT (sizeof(calculate_dir) / sizeof(ActionInfo))
+#define CALULATE_DIR_COUNT (sizeof(calculate_dir) / sizeof(ActionInfo))
 
 ActionInfo verify_ma[] = {
 //	{ 1,(char *)"SET SQL_SAFE_UPDATES = 0;" },//
@@ -129,47 +129,47 @@ ActionInfo verify_ma[] = {
 #define VERIFY_MA_COUNT  (sizeof(verify_ma) / sizeof(ActionInfo))
 
 Action stock_db_action[] = {
-{ (int)StockActionClass::verify,(ACTION_T)StockAtcion::verify_id , EatcionRelation::equal , verify_id ,(char *)"verify_id" },
-{ (int)StockActionClass::build,(ACTION_T)StockAtcion::build_batch , EatcionRelation::equal , nullptr,(char *)"build_batch" },
-{ (int)StockActionClass::delete_,(ACTION_T)StockAtcion::delete_zero , EatcionRelation::equal , nullptr,(char *)"delete_zero" },
-{ (int)StockActionClass::add,(ACTION_T)StockAtcion::add_ma , EatcionRelation::equal , (char *)ADD_MA_COLUMN ,(char *)"add_ma" },
-{ (int)StockActionClass::add, (ACTION_T)StockAtcion::add_avg , EatcionRelation::equal , (char *)ADD_AVG_COLUMN,(char *)"add_avg" },
-{ (int)StockActionClass::add, (ACTION_T)StockAtcion::add_rd , EatcionRelation::equal , (char *)ADD_RD_COLUMN,(char *)"add_rd" },
-{ (int)StockActionClass::add, (ACTION_T)StockAtcion::add_kprice , EatcionRelation::equal , (char *)ADD_K_PRICE_COLUMN,(char *)"add_kprice" },
-{ (int)StockActionClass::add, (ACTION_T)StockAtcion::add_ma5 , EatcionRelation::equal , (char *)ADD_MA5_COLUMN,(char *)"add_ma5" },
-{ (int)StockActionClass::add, (ACTION_T)StockAtcion::add_ma10 , EatcionRelation::equal , (char *)ADD_MA10_COLUMN,(char *)"add_ma10" },
-{ (int)StockActionClass::add, (ACTION_T)StockAtcion::add_ma20 , EatcionRelation::equal , (char *)ADD_MA20_COLUMN,(char *)"add_ma20" },
-{ (int)StockActionClass::add, (ACTION_T)StockAtcion::add_ma30 , EatcionRelation::equal , (char *)ADD_MA30_COLUMN,(char *)"add_ma30" },
-{ (int)StockActionClass::add, (ACTION_T)StockAtcion::add_ma60 , EatcionRelation::equal , (char *)ADD_MA60_COLUMN,(char *)"add_ma60" },
-{ (int)StockActionClass::add, (ACTION_T)StockAtcion::add_ma100 , EatcionRelation::equal , (char *)ADD_MA100_COLUMN,(char *)"add_ma100" },
-{ (int)StockActionClass::add, (ACTION_T)StockAtcion::add_am, EatcionRelation::equal , (char *)ADD_AM_COLUMN,(char *)"add_am" },
-{ (int)StockActionClass::add, (ACTION_T)StockAtcion::add_dir, EatcionRelation::equal , (char *)ADD_DIR_COLUMN,(char *)"add_dir" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_ma , EatcionRelation::equal , (char *)UPDATE_MA,(char *)"calculate_ma" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_avg , EatcionRelation::equal , (char *)UPDATE_AVG,(char *) "calculate_avg" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_rd , EatcionRelation::equal , (char *)UPDATE_RD,(char *)"calculate_rd" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_ma5  , EatcionRelation::equal , (char *)UPDATE_MA_X,(char *)"calculate_ma5" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_ma10, EatcionRelation::equal ,  (char *)UPDATE_MA_X,(char *)"calculate_ma10" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_ma20, EatcionRelation::equal ,  (char *)UPDATE_MA_X,(char *)"calculate_ma20" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_ma30, EatcionRelation::equal ,  (char *)UPDATE_MA_X,(char *)"calculate_ma30" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_ma60, EatcionRelation::equal ,  (char *)UPDATE_MA_X,(char *)"calculate_ma60" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_ma100, EatcionRelation::equal ,  (char *)UPDATE_MA_X,(char *)"calculate_ma100" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_am, EatcionRelation::equal , (char *)UPDATE_AM,(char *)"calculate_am" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_kp, EatcionRelation::equal , (char *)UPDATE_KP,(char *)"calculate_kp" },
-{ (int)StockActionClass::calculate,(ACTION_T)StockAtcion::calculate_dir, EatcionRelation::equal , (void *)calculate_dir,(char *)"calculate_dir" },
-{ (int)StockActionClass::execute,(ACTION_T)StockAtcion::execute_add , EatcionRelation::equal , nullptr,(char *)"execute_add" },
-{ (int)StockActionClass::clear,(ACTION_T)StockAtcion::clear_dir , EatcionRelation::equal , nullptr,(char *)"clear_dir" },
-{ (int)StockActionClass::create,(ACTION_T)StockAtcion::create_dir , EatcionRelation::equal , nullptr,(char *)"create_dir" },
-{ (int)StockActionClass::insert,(ACTION_T)StockAtcion::insert_dir_id , EatcionRelation::equal , nullptr,(char *)"insert_dir_id" },
-{ (int)StockActionClass::alert,(ACTION_T)StockAtcion::alert_dir_key , EatcionRelation::equal , nullptr,(char *)"alert_dir_key" },
-{ (int)StockActionClass::update,(ACTION_T)StockAtcion::update_dir , EatcionRelation::equal , nullptr,(char *)"update_dir" },
-{ (int)StockActionClass::insert,(ACTION_T)StockAtcion::insert_dir , EatcionRelation::equal , nullptr,(char *)"insert_dir" },
-{ (int)StockActionClass::add,(ACTION_T)StockAtcion::add_type , EatcionRelation::equal , nullptr,(char *)"add_type" },
-{ (int)StockActionClass::update,(ACTION_T)StockAtcion::update_type , EatcionRelation::equal , nullptr,(char *)"update_type" },
-{ (int)StockActionClass::verify,(ACTION_T)StockAtcion::verify_ma , EatcionRelation::equal , (void *)verify_ma,(char *)"verify_ma" },
+	{ (int)StockActionClass::verify,    (ACTION_T)StockAtcion::verify_id,       EatcionRelation::equal, verify_id,                  (char *)"verify_id",       (char *)nullptr },
+	{ (int)StockActionClass::build,     (ACTION_T)StockAtcion::build_batch,     EatcionRelation::equal, nullptr,                    (char *)"build_batch",     (char *)nullptr },
+	{ (int)StockActionClass::delete_,   (ACTION_T)StockAtcion::delete_zero,     EatcionRelation::equal, nullptr,                    (char *)"delete_zero",     (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_ma,          EatcionRelation::equal, (char *)ADD_MA_COLUMN,      (char *)"add_ma",          (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_avg,         EatcionRelation::equal, (char *)ADD_AVG_COLUMN,     (char *)"add_avg",         (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_rd,          EatcionRelation::equal, (char *)ADD_RD_COLUMN,      (char *)"add_rd",          (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_kprice,      EatcionRelation::equal, (char *)ADD_K_PRICE_COLUMN, (char *)"add_kprice",      (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_ma5,         EatcionRelation::equal, (char *)ADD_MA5_COLUMN,     (char *)"add_ma5",         (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_ma10,        EatcionRelation::equal, (char *)ADD_MA10_COLUMN,    (char *)"add_ma10",        (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_ma20,        EatcionRelation::equal, (char *)ADD_MA20_COLUMN,    (char *)"add_ma20",        (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_ma30,        EatcionRelation::equal, (char *)ADD_MA30_COLUMN,    (char *)"add_ma30",        (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_ma60,        EatcionRelation::equal, (char *)ADD_MA60_COLUMN,    (char *)"add_ma60",        (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_ma100,       EatcionRelation::equal, (char *)ADD_MA100_COLUMN,   (char *)"add_ma100",       (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_am,          EatcionRelation::equal, (char *)ADD_AM_COLUMN,      (char *)"add_am",          (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_dir,         EatcionRelation::equal, (char *)ADD_DIR_COLUMN,     (char *)"add_dir",         (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_ma,    EatcionRelation::equal, (char *)UPDATE_MA,          (char *)"calculate_ma",    (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_avg,   EatcionRelation::equal, (char *)UPDATE_AVG,         (char *) "calculate_avg",  (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_rd,    EatcionRelation::equal, (char *)UPDATE_RD,          (char *)"calculate_rd",    (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_ma5,   EatcionRelation::equal, (char *)UPDATE_MA_X,        (char *)"calculate_ma5",   (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_ma10,  EatcionRelation::equal, (char *)UPDATE_MA_X,        (char *)"calculate_ma10",  (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_ma20,  EatcionRelation::equal, (char *)UPDATE_MA_X,        (char *)"calculate_ma20",  (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_ma30,  EatcionRelation::equal, (char *)UPDATE_MA_X,        (char *)"calculate_ma30",  (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_ma60,  EatcionRelation::equal, (char *)UPDATE_MA_X,        (char *)"calculate_ma60",  (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_ma100, EatcionRelation::equal, (char *)UPDATE_MA_X,        (char *)"calculate_ma100", (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_am,    EatcionRelation::equal, (char *)UPDATE_AM,          (char *)"calculate_am",    (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_kp,    EatcionRelation::equal, (char *)UPDATE_KP,          (char *)"calculate_kp",    (char *)nullptr },
+	{ (int)StockActionClass::calculate, (ACTION_T)StockAtcion::calculate_dir,   EatcionRelation::equal, (void *)calculate_dir,      (char *)"calculate_dir",   (char *)nullptr },
+	{ (int)StockActionClass::execute,   (ACTION_T)StockAtcion::execute_add,     EatcionRelation::equal, nullptr,                    (char *)"execute_add",     (char *)nullptr },
+	{ (int)StockActionClass::clear,     (ACTION_T)StockAtcion::clear_dir,       EatcionRelation::equal, nullptr,                    (char *)"clear_dir",       (char *)nullptr },
+	{ (int)StockActionClass::create,    (ACTION_T)StockAtcion::create_dir,      EatcionRelation::equal, nullptr,                    (char *)"create_dir",      (char *)nullptr },
+	{ (int)StockActionClass::insert,    (ACTION_T)StockAtcion::insert_dir_id,   EatcionRelation::equal, nullptr,                    (char *)"insert_dir_id",   (char *)nullptr },
+	{ (int)StockActionClass::alert,     (ACTION_T)StockAtcion::alert_dir_key,   EatcionRelation::equal, nullptr,                    (char *)"alert_dir_key",   (char *)nullptr },
+	{ (int)StockActionClass::update,    (ACTION_T)StockAtcion::update_dir,      EatcionRelation::equal, nullptr,                    (char *)"update_dir",      (char *)nullptr },
+	{ (int)StockActionClass::insert,    (ACTION_T)StockAtcion::insert_dir,      EatcionRelation::equal, nullptr,                    (char *)"insert_dir",      (char *)nullptr },
+	{ (int)StockActionClass::add,       (ACTION_T)StockAtcion::add_type,        EatcionRelation::equal, nullptr,                    (char *)"add_type",        (char *)nullptr },
+	{ (int)StockActionClass::update,    (ACTION_T)StockAtcion::update_type,     EatcionRelation::equal, nullptr,                    (char *)"update_type",     (char *)nullptr },
+	{ (int)StockActionClass::verify,    (ACTION_T)StockAtcion::verify_ma,       EatcionRelation::equal, (void *)verify_ma,          (char *)"verify_ma",       (char *)nullptr },
 //0 is the table end anchor
-{ 0,0,EatcionRelation::none,nullptr },
+	{ 0,0,EatcionRelation::none,nullptr },
 };
 
-#define  STOCK_DB_ACTION_COUNT (sizeof(stock_db_action) / sizeof(Action))
+#define STOCK_DB_ACTION_COUNT (sizeof(stock_db_action) / sizeof(Action))
 
 #endif

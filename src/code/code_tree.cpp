@@ -1,4 +1,5 @@
 #include "code_tree.h"
+#include "code_action.h"//CODE_TREE_HELP / CODE_TREE_FIND_HELP shared with the table
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -1336,8 +1337,8 @@ int Ccode_tree::export_json(char *path)
 
 int Ccode_tree::help()
 {
-	printf("Usage:code_cli.exe tree <source_file> <knowledge.kdb> [language] [json_out]\n");
-	printf("Usage:code_cli.exe tree_find <source_file> <knowledge.kdb> <kind> [name]\n");
+	printf("Usage:code_cli.exe %s\n", CODE_TREE_HELP);
+	printf("Usage:code_cli.exe %s\n", CODE_TREE_FIND_HELP);
 	printf("Build a language independent code tree; tree_find queries the tree nodes.\n");
 	printf("[arguments]\n");
 	printf("  source_file  code file to parse, e.g. samples\\tree_sample.cpp\n");

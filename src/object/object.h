@@ -1,4 +1,4 @@
-﻿#ifndef OBJECT_H
+#ifndef OBJECT_H
 #define OBJECT_H
 
 #include <iostream>
@@ -156,6 +156,8 @@ namespace n_object {
 	public:
 		void * obj;//point Object 
 		Orelation * relation;//point relation
+		//Round 004: constructor keeps both ends, add_relation no longer stores garbage
+		ObjectRelation(void * o = nullptr, Orelation * r = nullptr) { this->obj = o; this->relation = r; }
 	};
 	typedef std::list<ObjectRelation *> LIST_OBJ_RELATION;
 
@@ -247,11 +249,15 @@ namespace n_object {
 	{
 	public:
 		Object();//set object name
-		~Object();//clears
+		virtual ~Object();//Round 058: polymorphic delete (B4)//clears
 
 		void myName(Object *o=nullptr);
 		int add_relation(Object *o, Orelation * r);//add obj relation to object relation list
 		int clear_relation();
+		Orelation *relation_of(void *obj, RelationType t = RelationType::none);//Round 006: read side of relation
+		int relation_count();
+		int relation_source(void *target, RelationType t, std::list<Object *> &out, int depth = 0);//Round 007: reverse query in subtree
+		Object *relation_source(void *target, RelationType t = RelationType::none);//first source in subtree
 		void addMe(Object *o=nullptr);//add obj to family
 		void add_global_objects(Object *p); //call g_code_func.i-> void add_objects(Object *p)
 		void add_global_objects();
@@ -271,6 +277,18 @@ namespace n_object {
 
 		long my_id();
 		char* my_uuid();
+		std::string payload();//Round 012: rebuildable state -> payload JSON
+		static Object *load_row(const char *class_name, const char *name, const char *uuid,
+			unsigned long long action, const char *payload_json);//Round 013: row -> object
+		int load_family(const std::list<std::string> &child_uuids, std::map<std::string, Object *> &by_uuid,
+			int *missing = nullptr);//Round 015: rebuild family order
+
+		//class factory: name -> new instance, the missing half of serialization (Round 003 S1)
+		typedef Object *(*ObjectCreate)(void);
+		static std::map<std::string, ObjectCreate> &class_map();
+		static int register_class(const char *name, ObjectCreate create);
+		static Object *create_by_name(const char *name);
+		static int class_count();
 		int my_family();//list my_family
 		int my_ex_func();//list my_ex_func
 		void my_temp();

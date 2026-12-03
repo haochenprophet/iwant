@@ -30,6 +30,12 @@ namespace n_keywords_action {
 	};
 }
 
+//CLI help text: defined here so keywords_action.i and other TUs share one copy.
+#define KEYWORDS_RUN_HELP    "run <source> [knowledge.kdb] [--lang cpp|py] [--trace]"
+#define KEYWORDS_EVAL_HELP   "eval \"<source text>\" [--lang cpp|py] [knowledge.kdb]"
+#define KEYWORDS_TRACE_HELP  "trace <source> [knowledge.kdb] [--lang cpp|py]"
+#define KEYWORDS_STATUS_HELP "status"
+
 using namespace n_keywords_action;
 
 #endif

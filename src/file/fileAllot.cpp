@@ -80,7 +80,7 @@ int CfileAllot::allot(FILE *fp,CfileMem * p)
 {
 	if (p->start) this->freeMe(p); //check!
 
-	if((p->file_size=fsize(fp))==EOF) return 1;//error 1
+	if((p->file_size=fsize(fp))==(size_t)EOF) return 1;//error 1
 	if(p->file_size>0){p->empty=false;}
 	if((p->start=(char*)malloc(p->file_size+1))==NULL) return 2;//error 2
 
@@ -166,7 +166,7 @@ int CfileAllot::token()
 int main()
 {
 	CfileAllot fallot((char *)"fileAllot.cpp");
-	fallot.display();
+	fallot.display(false);//Round 060: explicit arg avoids overload ambiguity
 	return 0;
 }
 #endif

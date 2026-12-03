@@ -18,7 +18,7 @@ int Cline_range::display()
 //	printf("start=%08lX [%c],end=%08lX,size=%d\n", this->start, this->start[0], this->end, this->size);//test
 
 	if (this->start == nullptr || this->end == nullptr || this->size == 0) { return -1; }
-	for (int n =0;n<this->size;n++)
+	for (size_t n =0;n<this->size;n++)
 	{
 		std::cout << this->start[n];
 	}

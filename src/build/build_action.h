@@ -13,4 +13,8 @@ enum class CbuileAtcion {
 	create_all_h_inclued,
 };
 
+//CLI help text: defined here so build_action.i and other TUs share one copy.
+#define BUILD_MAIN_HELP "build  [cmd]"
+#define CREATE_ALL_H_INCLUDE_HELP "cmd:create_all_h"
+
 #endif

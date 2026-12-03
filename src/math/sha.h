@@ -57,12 +57,8 @@ namespace n_sha {
 		~Csha();
 		int my_init(void *p=nullptr);
 		size_t my_size() {return sizeof(Csha); }
+		using Object::display;//Round 056: unhide base overload
 		void display(sha_type size= sha_type::sha512);
-	public://file sha
-		int sha224(char* filename);
-		int sha256(char* filename);
-		int sha384(char* filename);
-		int sha512(char* filename);
 	public:
 		void sha224(const uint8* message, uint64 len);
 		void sha256(const uint8* message, uint64 len);

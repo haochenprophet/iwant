@@ -1,4 +1,6 @@
 #include "display.h"
+REGISTER_OBJECT_CLASS(Cdisplay)//Round 024: constructible by name
+
 int Cdisplay::my_init(void *p)
 {
 	this->name = "Cdisplay";
@@ -72,11 +74,11 @@ void  Cdisplay::display_hex(char *buf, size_t size, bool display_offset,int data
 		printf("[offset]:");//check and display offset
 		dispay_space(space_count);
 
-		for (i = 0,n=0; n < newline; n++,i+= data_type) { dispay_data((void *) & i, data_type);; dispay_space(space_count); }//display index 
+//display index
 
 		if (tag_ascii)//display ascii index
 		{
-			for (i = 0; i < separate_count; i++) { printf("%02X", (int)i); dispay_space(space_count); }
+			for (i = 0; i < (size_t)separate_count; i++) { printf("%02X", (int)i); dispay_space(space_count); }
 		}
 
 		printf("\n");

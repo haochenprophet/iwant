@@ -1,6 +1,8 @@
 #include "cmos.h"
 #include "cmos_action.i"
 
+REGISTER_OBJECT_CLASS(Ccmos)//Round 005: constructible by name
+
 CcmosActionParameter::CcmosActionParameter()
 {
 	this->index=0;

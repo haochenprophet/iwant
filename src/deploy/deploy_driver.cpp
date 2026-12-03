@@ -1,4 +1,5 @@
 #include "deploy_driver.h"
+REGISTER_OBJECT_CLASS(Cdeploy_driver)
 int Cdeploy_driver::my_init(void *p)
 {
 	this->name = "Cdeploy_driver";

@@ -1,4 +1,5 @@
 #include "deploy_source.h"
+REGISTER_OBJECT_CLASS(Cdeploy_source)
 int Cdeploy_source::my_init(void *p)
 {
 	this->name = "Cdeploy_source";

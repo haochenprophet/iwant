@@ -1,4 +1,5 @@
 #include "deploy_video.h"
+REGISTER_OBJECT_CLASS(Cdeploy_video)
 int Cdeploy_video::my_init(void *p)
 {
 	this->name = "Cdeploy_video";

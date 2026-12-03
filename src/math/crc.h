@@ -11,6 +11,7 @@ namespace n_crc {
 		~Ccrc();
 		int my_init(void *p=nullptr);
 		size_t my_size() {return sizeof(Ccrc); }
+		using Object::execute;//Round 056: unhide base overload
 		int execute(char* fun_name, uint8_t* data, size_t length, uint32_t* crc);
 		uint8_t crc4_itu(uint8_t* data, size_t length);
 		uint8_t crc5_epc(uint8_t* data, size_t length);

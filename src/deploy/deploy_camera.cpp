@@ -1,4 +1,5 @@
 #include "deploy_camera.h"
+REGISTER_OBJECT_CLASS(Cdeploy_camera)
 int Cdeploy_camera::my_init(void *p)
 {
 	this->name = "Cdeploy_camera";

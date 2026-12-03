@@ -1,4 +1,5 @@
 #include "deploy_audio.h"
+REGISTER_OBJECT_CLASS(Cdeploy_audio)
 int Cdeploy_audio::my_init(void *p)
 {
 	this->name = "Cdeploy_audio";

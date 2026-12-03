@@ -1,4 +1,5 @@
 #include "deploy_makefile.h"
+REGISTER_OBJECT_CLASS(Cdeploy_makefile)
 int Cdeploy_makefile::my_init(void *p)
 {
 	this->name = "Cdeploy_makefile";

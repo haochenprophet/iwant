@@ -1,4 +1,6 @@
 #include "text.h"
+REGISTER_OBJECT_CLASS(Ctext)//Round 024: constructible by name
+
 int Ctext::my_init(void *p)
 {
 	this->name = "Ctext";

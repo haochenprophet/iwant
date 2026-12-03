@@ -1,5 +1,7 @@
 #include "class.h"
 
+REGISTER_OBJECT_CLASS(Cclass)//Round 005: constructible by name
+
 int Cclass::my_init(void *p)
 {
 	this->name = "Cclass";

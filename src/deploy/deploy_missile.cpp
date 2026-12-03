@@ -1,4 +1,5 @@
 #include "deploy_missile.h"
+REGISTER_OBJECT_CLASS(Cdeploy_missile)
 int Cdeploy_missile::my_init(void *p)
 {
 	this->name = "Cdeploy_missile";

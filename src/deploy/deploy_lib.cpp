@@ -1,4 +1,5 @@
 #include "deploy_lib.h"
+REGISTER_OBJECT_CLASS(Cdeploy_lib)
 int Cdeploy_lib::my_init(void *p)
 {
 	this->name = "Cdeploy_lib";

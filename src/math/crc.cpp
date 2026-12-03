@@ -1,4 +1,5 @@
 #include "crc.h"
+REGISTER_OBJECT_CLASS(Ccrc)//Round 036: verb class constructible by name
 int Ccrc::my_init(void *p)
 {
 	this->name = "Ccrc";

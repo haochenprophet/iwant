@@ -1,4 +1,5 @@
 #include "deploy_website.h"
+REGISTER_OBJECT_CLASS(Cdeploy_website)
 int Cdeploy_website::my_init(void *p)
 {
 	this->name = "Cdeploy_website";

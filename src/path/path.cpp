@@ -31,7 +31,7 @@ int Cpath::push_back(dir_t * dir_name, file_t * file_name,int display)
 	size *= sizeof(DIR_T);
 	size += sizeof(DIR_T);//"\0"
 
-	if (this->allot((int)size, (void**)&p_name) >= size)
+	if ((size_t)this->allot((int)size, (void**)&p_name) >= size)
 	{
 		sprintf(p_name,"%s/%s", dir_name, file_name);
 		this->name_list.push_back((DIR_T*)p_name);
@@ -98,7 +98,7 @@ int Cpath::push_back(dir_t * dir_name, file_t * file_name,int display)
 	size *= sizeof(DIR_T);
 	size += sizeof(DIR_T);
 
-	if (this->allot((int)size, (void**)&p_name) >= size)
+	if ((size_t)this->allot((int)size, (void**)&p_name) >= size)
 	{
 		_stprintf(p_name, TEXT("%s\\%s"), dir_name, file_name);
 		this->name_list.push_back((DIR_T*)p_name);

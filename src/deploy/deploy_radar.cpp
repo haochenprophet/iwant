@@ -1,4 +1,5 @@
 #include "deploy_radar.h"
+REGISTER_OBJECT_CLASS(Cdeploy_radar)
 int Cdeploy_radar::my_init(void *p)
 {
 	this->name = "Cdeploy_radar";

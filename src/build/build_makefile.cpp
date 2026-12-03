@@ -1,4 +1,6 @@
 #include "build_makefile.h"
+REGISTER_OBJECT_CLASS(Cbuild_makefile)//Round 024: constructible by name
+
 int Cbuild_makefile::my_init(void *p)
 {
 	this->name = "Cbuild_makefile";

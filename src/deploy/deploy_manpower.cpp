@@ -1,4 +1,5 @@
 #include "deploy_manpower.h"
+REGISTER_OBJECT_CLASS(Cdeploy_manpower)
 int Cdeploy_manpower::my_init(void *p)
 {
 	this->name = "Cdeploy_manpower";

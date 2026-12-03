@@ -1,4 +1,5 @@
 #include "deploy_location.h"
+REGISTER_OBJECT_CLASS(Cdeploy_location)
 int Cdeploy_location::my_init(void *p)
 {
 	this->name = "Cdeploy_location";

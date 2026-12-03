@@ -1,4 +1,5 @@
 #include "md5.h"
+REGISTER_OBJECT_CLASS(Cmd5)//Round 038: verb class constructible by name
 int Cmd5::my_init(void *p)
 {
 	this->name = "Cmd5";
@@ -33,7 +34,7 @@ void Cmd5::update(MD5Context* ctx, uint8_t* input_buffer, size_t input_len)
     ctx->size += (uint64_t)input_len;
 
     // Copy each byte in input_buffer into the next space in our context input
-    for (int i = 0; i < input_len; ++i) {
+    for (size_t i = 0; i < input_len; ++i) {
         ctx->input[offset++] = (uint8_t) * (input_buffer + i);//
 
         if (offset % 64 == 0) 

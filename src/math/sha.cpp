@@ -1,5 +1,5 @@
 #include "sha.h"
-#include "file/file.h"
+REGISTER_OBJECT_CLASS(Csha)//Round 038: verb class constructible by name
 
 #if 0
 #define UNROLL_LOOPS /* Enable loops unrolling */
@@ -30,37 +30,6 @@ void Csha::display(sha_type size)
     }
 }
 
-int Csha::sha224(char* filename)
-{
-    Cfile file;
-    if (0 != file.f_read(filename)) { return -1; }
-    this->sha224((const uint8*)file.addr, (uint64)file.size);
-    return 0;
-}
-
-int Csha::sha256(char* filename)
-{
-    Cfile file;
-    if (0 != file.f_read(filename)) { return -1; }
-    this->sha256((const uint8*)file.addr, (uint64)file.size);
-    return 0;
-}
-
-int Csha::sha384(char* filename)
-{
-    Cfile file;
-    if (0 != file.f_read(filename)) { return -1; }
-    this->sha384((const uint8*)file.addr, (uint64)file.size);
-    return 0;
-}
-
-int Csha::sha512(char* filename)
-{
-    Cfile file;
-    if (0 != file.f_read(filename)) { return -1; }
-    this->sha512((const uint8*)file.addr, (uint64)file.size);
-    return 0;
-}
 
 void Csha::sha224(const uint8* message, uint64 len)
 {

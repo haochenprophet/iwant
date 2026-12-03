@@ -1,4 +1,5 @@
 #include "deploy_bin.h"
+REGISTER_OBJECT_CLASS(Cdeploy_bin)
 int Cdeploy_bin::my_init(void *p)
 {
 	this->name = "Cdeploy_bin";

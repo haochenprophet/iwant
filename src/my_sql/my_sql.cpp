@@ -1,6 +1,8 @@
 #include "my_sql.h"
 #include "my_sql_action.i" //action_tab
 
+REGISTER_OBJECT_CLASS(Cmy_sql)//Round 005: constructible by name
+
 #ifndef MY_SQL_TEST
 #define MY_SQL_TEST 0//1
 #endif

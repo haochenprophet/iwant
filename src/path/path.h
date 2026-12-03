@@ -26,6 +26,7 @@ namespace n_path {
 		int my_clear(void *p=nullptr);
 		int display(void *p);
 		int display();
+		using Object::execute;//Round 060: unhide base overload
 		int execute(Object *o); //execute o->execute() 
 	};
 

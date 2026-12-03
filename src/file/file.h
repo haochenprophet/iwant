@@ -64,6 +64,7 @@ namespace n_file {
 		int cat(size_t start=0,size_t size=(size_t)-1,DisplayType t= DisplayType::string);
 		int cut(char *file,size_t start=0,size_t size=(size_t)-1,char *out_file=(char *)CFILE_FILE_OUT);
 		int cut();
+		using Object::copy;//Round 056: unhide base overload
 		int copy();
 		int copy(char * from,char *to);
 		char * f_find(char *f_name,char * str,char *start);
@@ -78,6 +79,7 @@ namespace n_file {
 		int rn(char * oldname =nullptr, char * newname =nullptr);// rename 
 		int compare(char* fname_left, char* fname_right);// compare 
 		int compare();// compare 
+		using Object::different;//Round 056: unhide base overload
 		int different(char* fname_left, char* fname_right ,char * diff_log_file=(char *)"diff.log");
 		int different(char* diff_log_file = (char *)"diff.log");
 		int merge(int argc, char* argv[]);//add file[1]...file[n] outfile

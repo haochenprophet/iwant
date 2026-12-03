@@ -21,6 +21,11 @@
 #define BUF_SIZE PAGE_4K
 #endif
 
+//Round 004: opt-in class registration for Object::create_by_name()
+#define REGISTER_OBJECT_CLASS(cls) \
+	static Object *cls##_class_create(void) { return new cls(); } \
+	static int cls##_class_registered = Object::register_class(#cls, cls##_class_create);
+
 typedef unsigned char uint8;
 typedef unsigned int  uint32;
 typedef unsigned long long uint64;

@@ -29,6 +29,7 @@ namespace n_build_makefile {
 	public:
 		void add_define(string s_def);
 		void add_block(Cmakefile_block block);
+		using Object::display;//Round 056: unhide base overload
 		int  display();
 	};
 }

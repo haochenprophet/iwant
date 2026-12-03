@@ -4,6 +4,8 @@
 #else
 #include "code_action.i"
 #endif
+
+REGISTER_OBJECT_CLASS(Ccode)//Round 005: constructible by name
 #include "template/temp_def.h"
 #include <fstream>
 #include <algorithm>
@@ -85,13 +87,15 @@ int Ccode::create_action(void *p)
 	}
 
 /*//remove create  extern to .h file
-	if (this->action&(ACTION_T)CodeAtcion::create_h) {
+	if (this->action&(ACTION_T)CodeAtcion::create_h)
+	{
 		this->se = EXTERN_KEYWOED;
 		this->se += this->st;//	std::cout << this->se;//test ok
 		this->file_h.f_append(&this->se); //extern Cclass class; //test ok
 	}
 */
-	if (this->action&(ACTION_T)CodeAtcion::create_func) {
+	if (this->action&(ACTION_T)CodeAtcion::create_func)
+	{
 		this->st = ADD_ME_TEMP;//note change tag template
 		this->sp = (string *)p;//*.cpp
 		this->s_replace(this->sp, &this->s_cpp_tag, &this->s_cpp_rep);//	std::cout << *this->sp<<endl;//test ok
@@ -123,14 +127,15 @@ int Ccode::create(char * cp)//cp point class name
 
 void Ccode::create_head()
 {
-	if (this->action&(ACTION_T)CodeAtcion::create_h) {
+	if (this->action&(ACTION_T)CodeAtcion::create_h)
+	{
 		this->file_h.create();
 
 		if (this->action&(ACTION_T)CodeAtcion::set_package)
 		{
-			sprintf(this->code_buf, G_CODE_H_DEFINE_PACKAGE,this->upper_str.c_str(), this->upper_str.c_str());//package upper
+			snprintf(this->code_buf, CODE_BUF_LEN, G_CODE_H_DEFINE_PACKAGE,this->upper_str.c_str(), this->upper_str.c_str());//package upper
 			this->file_h.f_append(this->code_buf);//Cclass class; //test
-			sprintf(this->code_buf, G_CODE_ALL_H_PACKAGE, this->package.c_str());
+			snprintf(this->code_buf, CODE_BUF_LEN, G_CODE_ALL_H_PACKAGE, this->package.c_str());
 			this->file_h.f_append(this->code_buf);
 		}
 		else
@@ -141,14 +146,15 @@ void Ccode::create_head()
 
 	}
 
-	if (this->action&(ACTION_T)CodeAtcion::create_c)	{
+	if (this->action&(ACTION_T)CodeAtcion::create_c)
+	{
 		this->file_cpp.create();//create file
 
 		if (this->action&(ACTION_T)CodeAtcion::set_package)
 		{
-			sprintf(this->code_buf, G_CODE_I_DEFINE_PACKAGE, this->upper_str.c_str(),this->upper_str.c_str());
+			snprintf(this->code_buf, CODE_BUF_LEN, G_CODE_I_DEFINE_PACKAGE, this->upper_str.c_str(),this->upper_str.c_str());
 			this->file_cpp.f_append(this->code_buf);//Cclass class; //test
-			sprintf(this->code_buf, G_CODE_ALL_H_PACKAGE, this->package.c_str());
+			snprintf(this->code_buf, CODE_BUF_LEN, G_CODE_ALL_H_PACKAGE, this->package.c_str());
 			this->file_cpp.f_append(this->code_buf);
 		}
 		else
@@ -158,15 +164,16 @@ void Ccode::create_head()
 		}
 	}
 
-	if (this->action&(ACTION_T)CodeAtcion::create_func) {
+	if (this->action&(ACTION_T)CodeAtcion::create_func)
+	{
 		this->file_func.create();
 
 
 		if (this->action&(ACTION_T)CodeAtcion::set_package)
 		{
-			sprintf(this->code_buf, G_CODE_FUNC_I_DEFINE_PACKAGE,this->upper_str.c_str(),this->upper_str.c_str());
+			snprintf(this->code_buf, CODE_BUF_LEN, G_CODE_FUNC_I_DEFINE_PACKAGE,this->upper_str.c_str(),this->upper_str.c_str());
 			this->file_func.f_append(this->code_buf);//Cclass class; //test
-			sprintf(this->code_buf, G_CODE_ADD_OBJECT_PACKAGE, this->package.c_str());
+			snprintf(this->code_buf, CODE_BUF_LEN, G_CODE_ADD_OBJECT_PACKAGE, this->package.c_str());
 			this->file_func.f_append(this->code_buf);
 		}
 		else
@@ -180,12 +187,14 @@ void Ccode::create_head()
 
 void Ccode::create_tail()
 {
-	if (this->action&(ACTION_T)CodeAtcion::create_h) {
+	if (this->action&(ACTION_T)CodeAtcion::create_h)
+	{
 		
-		if (this->action&(ACTION_T)CodeAtcion::create_func) {
+		if (this->action&(ACTION_T)CodeAtcion::create_func)
+		{
 			if (this->action&(ACTION_T)CodeAtcion::set_package)
 			{
-				sprintf(this->code_buf, G_CODE_ADD_OBJECT_H_PACKAGE,this->package.c_str());
+				snprintf(this->code_buf, CODE_BUF_LEN, G_CODE_ADD_OBJECT_H_PACKAGE,this->package.c_str());
 				this->file_h.f_append(this->code_buf);//Cclass class; //test
 			}
 			else
@@ -197,11 +206,12 @@ void Ccode::create_tail()
 		this->file_h.f_append((char *)"#endif\n");//G_CODE_FUNC_I
 	}
 
-	if (this->action&(ACTION_T)CodeAtcion::create_c){
+	if (this->action&(ACTION_T)CodeAtcion::create_c)
+	{
 		this->file_cpp.f_append((char *)"\t#include \"");//is
 		if (this->action&(ACTION_T)CodeAtcion::set_package)
 		{
-			sprintf(this->code_buf, GLOBAL_CODE_FUNC_I_PACKAGE, this->package.c_str());
+			snprintf(this->code_buf, CODE_BUF_LEN, GLOBAL_CODE_FUNC_I_PACKAGE, this->package.c_str());
 			this->file_cpp.f_append(this->code_buf);//Cclass class; //test
 		}
 		else
@@ -211,7 +221,8 @@ void Ccode::create_tail()
 		this->file_cpp.f_append((char *)"\"\n#endif\n");//is
 	}
 
-	if (this->action&(ACTION_T)CodeAtcion::create_func) {
+	if (this->action&(ACTION_T)CodeAtcion::create_func)
+	{
 		this->file_func.f_append((char *)"\n}\n");
 		this->file_func.f_append((char *)"#endif\n");//i
 	}
@@ -233,9 +244,11 @@ int Ccode::create_cmd(int argc, char *argv[])
 	return 0;
 }
 
-static bool code_is_intel_word(const char *word)
+//Words that have a data help topic but no action row (the opt/tree pipeline
+//entry points live outside Ccode). Every other intel word comes from code_action.
+static bool code_is_flow_topic(const char *word)
 {
-	return 0 == strcmp(word, "lang") || 0 == strcmp(word, "tokenize") || 0 == strcmp(word, "parse") || 0 == strcmp(word, "store") || 0 == strcmp(word, "check") || 0 == strcmp(word, "ir") || 0 == strcmp(word, "gen") || 0 == strcmp(word, "verify") || 0 == strcmp(word, "debug") || 0 == strcmp(word, "selfhost") || 0 == strcmp(word, "repair") || 0 == strcmp(word, "actiongen") || 0 == strcmp(word, "scan") || 0 == strcmp(word, "opt") || 0 == strcmp(word, "tree") || 0 == strcmp(word, "tree_find") || 0 == strcmp(word, "vcs") || 0 == strcmp(word, "opt-flow") || 0 == strcmp(word, "tree-flow");//P89: opt-flow|tree-flow answer "--help" from the data help file
+	return 0 == strcmp(word, "opt-flow") || 0 == strcmp(word, "tree-flow");
 }
 
 //Command line help words accepted before/after a command word.
@@ -690,25 +703,10 @@ int Ccode::deal_cmd(int argc, char *argv[])
 		this->set_main_ret(this->help());
 		return 0;
 	}
-	if (code_is_intel_word(argv[1]))
+	//intel action: the name -> bit mapping lives in code_action.i only
+	this->action = this->get_action(code_action, (int)CODE_ACTION_COUNT, argv[1]);
+	if (this->action != 0 || code_is_flow_topic(argv[1]))
 	{
-		if (0 == strcmp(argv[1], "lang")) this->action = (ACTION_T)CodeAtcion::lang;
-		if (0 == strcmp(argv[1], "tokenize")) this->action = (ACTION_T)CodeAtcion::tokenize;
-		if (0 == strcmp(argv[1], "parse")) this->action = (ACTION_T)CodeAtcion::parse;
-		if (0 == strcmp(argv[1], "store")) this->action = (ACTION_T)CodeAtcion::store;
-		if (0 == strcmp(argv[1], "check")) this->action = (ACTION_T)CodeAtcion::check;
-		if (0 == strcmp(argv[1], "ir")) this->action = (ACTION_T)CodeAtcion::ir;
-		if (0 == strcmp(argv[1], "gen")) this->action = (ACTION_T)CodeAtcion::gen;
-		if (0 == strcmp(argv[1], "verify")) this->action = (ACTION_T)CodeAtcion::verify;
-		if (0 == strcmp(argv[1], "debug")) this->action = (ACTION_T)CodeAtcion::debug;
-		if (0 == strcmp(argv[1], "selfhost")) this->action = (ACTION_T)CodeAtcion::selfhost;
-		if (0 == strcmp(argv[1], "repair")) this->action = (ACTION_T)CodeAtcion::repair;
-		if (0 == strcmp(argv[1], "actiongen")) this->action = (ACTION_T)CodeAtcion::actiongen;
-		if (0 == strcmp(argv[1], "scan")) this->action = (ACTION_T)CodeAtcion::scan;
-		if (0 == strcmp(argv[1], "opt")) this->action = (ACTION_T)CodeAtcion::opt;
-		if (0 == strcmp(argv[1], "tree")) this->action = (ACTION_T)CodeAtcion::tree;
-		if (0 == strcmp(argv[1], "tree_find")) this->action = (ACTION_T)CodeAtcion::tree_find;
-		if (0 == strcmp(argv[1], "vcs")) this->action = (ACTION_T)CodeAtcion::vcs;
 		if (this->action == (ACTION_T)CodeAtcion::vcs)
 		{
 			int j;
@@ -791,16 +789,23 @@ int Ccode::deal_cmd(int argc, char *argv[])
 		if (this->s_kdb.empty()) this->s_kdb = "code.kdb";
 		return this->do_action();
 	}
-	//get action
-	if (argc < 4) this->action = ((int)CodeAtcion::create_c | (int)CodeAtcion::create_func | (int)CodeAtcion::create_h);
+	//create: <exe> <package> <tag> [action] - no action word means the three bits
+	if (argc < 4) this->action = (ACTION_T)((int)CodeAtcion::create_c | (int)CodeAtcion::create_func | (int)CodeAtcion::create_h);
 	if (this->action == 0) this->action = this->get_action(code_action, (int)CODE_ACTION_COUNT, argv[3]);
-	if (this->action == 0) this->action = atoll(argv[3]);//no name 
-	if (this->action == 0) return -1;
-	if (argc > 2) {
+	if (this->action == 0) this->action = (ACTION_T)atoll(argv[3]);//numeric action mask
+	if (this->action == 0)
+	{
+		//unknown action word: say so and print the table instead of failing silently
+		printf("Error:unknown action:%s\n", argv[3]);
+		this->action_help(code_action, (int)CODE_ACTION_COUNT);
+		return -1;
+	}
+	if (argc > 2)
+	{
 		this->action |= (ACTION_T)CodeAtcion::set_package;
 		this->package = argv[2];//<pack_name>
 		this->set_upper_str(this->package);//uper_package
-	 }
+	}
 	if (this->action&(ACTION_T)CodeAtcion::create_h || this->action&(ACTION_T)CodeAtcion::create_c || this->action&(ACTION_T)CodeAtcion::create_func)
 	{
 		this->init_file(argv[1]);//add path
@@ -973,4 +978,4 @@ int main(int argc, char *argv[])
 	return c.deal_cmd(argc,argv);
 */
 }
-#endif 
+#endif

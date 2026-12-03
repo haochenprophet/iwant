@@ -1,4 +1,5 @@
 #include "deploy_tree.h"
+REGISTER_OBJECT_CLASS(Cdeploy_tree)
 int Cdeploy_tree::my_init(void *p)
 {
 	this->name = "Cdeploy_tree";
