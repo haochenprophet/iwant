@@ -396,7 +396,292 @@ namespace n_code_vcs {
 		return 0;
 	}
 
-	int Ccode_vcs_transport::cmd_export_bundle(std::vector<std::string> &args, Ccode_vcs &vcs)
+	static int transport_http_put(const std::string &url, const code_vcs_transport_options &opt,
+	const std::string &data, std::string &err)
+{
+	ChttpClient client;
+	ChttpMessage response;
+	std::vector<std::pair<std::string, std::string> > headers;
+	std::string why;
+	char code[32];
+
+	client.timeout_ms = CODE_VCS_TRANSPORT_TIMEOUT_MS;
+	client.max_redirects = 0;
+	client.insecure = opt.insecure;
+	if (!opt.user.empty())
+	{
+		headers.push_back(std::make_pair("Authorization",
+			"Basic " + CnetUtil::base64_encode(opt.user + ":" + opt.pass)));
+	}
+	if (client.fetch("PUT", url, data, headers, response, &why) != 0)
+	{
+		err = why.empty() ? "request failed" : why;
+		return 1;
+	}
+	snprintf(code, sizeof(code), "%d", response.status);
+	if (response.status == 401 || response.status == 403)
+	{
+		err = std::string("unauthorized or forbidden (check --user), http status ") + code;
+		return 1;
+	}
+	if (response.status == 405 || response.status == 501)
+	{
+		err = std::string("remote is read-only (PUT not allowed), http status ") + code;
+		return 1;
+	}
+	if (response.status != 200 && response.status != 201 && response.status != 204)
+	{
+		err = std::string("http status ") + code;
+		return 1;
+	}
+	return 0;
+}
+
+static int transport_ftp_put(const code_vcs_transport_url &url, const code_vcs_transport_options &opt,
+	const std::string &remote_path, const std::string &tmp_file, const std::string &data,
+	std::string &err)
+{
+	CftpClient ftp;
+	std::string why;
+	std::string user = url.user.empty() ? "anonymous" : url.user;
+	std::string pass = url.pass.empty() ? "anonymous@" : url.pass;
+	int port = url.port.empty() ? 21 : atoi(url.port.c_str());
+
+	if (!opt.user.empty())
+	{
+		user = opt.user;
+		pass = opt.pass;
+	}
+	else if (!opt.pass.empty())
+	{
+		pass = opt.pass;
+	}
+	if (port <= 0 || port > 65535)
+	{
+		err = "invalid ftp port";
+		return 1;
+	}
+	if (code_vcs_write_file(tmp_file, data.data(), data.size()) != 0)
+	{
+		err = "can not create upload temporary file";
+		return 1;
+	}
+	if (ftp.connect(url.host, port, CODE_VCS_TRANSPORT_TIMEOUT_MS, false, false, true, &why) != 0)
+	{
+		std::remove(tmp_file.c_str());
+		err = why.empty() ? "ftp connect failed" : why;
+		return 1;
+	}
+	if (ftp.login(user, pass, &why) != 0)
+	{
+		ftp.quit(nullptr);
+		std::remove(tmp_file.c_str());
+		err = why.empty() ? "ftp login failed" : why;
+		return 1;
+	}
+	if (ftp.stor(tmp_file, remote_path, &why) != 0)
+	{
+		ftp.quit(nullptr);
+		std::remove(tmp_file.c_str());
+		err = why.empty() ? "ftp stor failed: " + remote_path : why;
+		return 1;
+	}
+	ftp.quit(nullptr);
+	std::remove(tmp_file.c_str());
+	return 0;
+}
+
+static int transport_collect_all(const std::string &dir, const std::string &rel, int depth,
+	std::vector<std::string> &files)
+{
+	std::vector<std::string> names;
+	std::vector<int> is_dir;
+	size_t i;
+
+	if (depth > CODE_VCS_TRANSPORT_MAX_DEPTH) return 1;
+	if (code_vcs_list_dir(dir, names, is_dir) != 0) return 1;
+	for (i = 0; i < names.size(); ++i)
+	{
+		std::string child = rel.empty() ? names[i] : rel + "/" + names[i];
+		std::string full = code_vcs_join(dir, names[i]);
+
+		if (is_dir[i])
+		{
+			if (transport_collect_all(full, child, depth + 1, files) != 0) return 1;
+		}
+		else
+		{
+			files.push_back(child);
+		}
+	}
+	return 0;
+}
+
+int Ccode_vcs_transport::write_bundle(const std::string &repo_code_dir,
+	const std::string &out_dir, unsigned long long &files)
+{
+	std::vector<std::string> bundle_files;
+	std::string manifest;
+	size_t i;
+
+	files = 0;
+	if (transport_collect_bundle(repo_code_dir, "", 0, bundle_files) != 0)
+	{
+		code_vcs_error("can not walk repository: " + repo_code_dir);
+		return 1;
+	}
+	std::sort(bundle_files.begin(), bundle_files.end());
+	for (i = 0; i < bundle_files.size(); ++i)
+	{
+		std::string source = code_vcs_join(repo_code_dir, bundle_files[i]);
+		std::string target = code_vcs_join(out_dir, bundle_files[i]);
+		std::string data;
+
+		if (!transport_read_file(source, data))
+		{
+			code_vcs_error("can not read repository file: " + bundle_files[i]);
+			return 1;
+		}
+		if (code_vcs_make_dirs(code_vcs_parent(target)) != 0 ||
+			code_vcs_write_file(target, data.data(), data.size()) != 0)
+		{
+			code_vcs_error("can not write bundle file: " + bundle_files[i]);
+			return 1;
+		}
+		manifest += bundle_files[i] + "\n";
+		++files;
+	}
+	if (files == 0)
+	{
+		code_vcs_error("no clone-visible files in repository: " + repo_code_dir);
+		return 1;
+	}
+	{
+		std::string manifest_path = code_vcs_join(out_dir, CODE_VCS_TRANSPORT_MANIFEST);
+
+		if (code_vcs_write_file(manifest_path, manifest.data(), manifest.size()) != 0)
+		{
+			code_vcs_error("can not write bundle manifest: " + manifest_path);
+			return 1;
+		}
+	}
+	return 0;
+}
+
+int Ccode_vcs_transport::upload_bundle(const std::string &url_text,
+	const code_vcs_transport_options &opt, const std::string &bundle_dir,
+	const std::string &scheme, unsigned long long &uploaded, std::string &err)
+{
+	code_vcs_transport_url url;
+	std::vector<std::string> files;
+	std::string tmp_file;
+	size_t i;
+
+	(void)scheme;
+	uploaded = 0;
+	err.clear();
+	if (!transport_parse_url(url_text, url))
+	{
+		err = "unsupported remote url: " + url_text;
+		return 1;
+	}
+	if (transport_collect_all(bundle_dir, "", 0, files) != 0)
+	{
+		err = "can not list bundle directory: " + bundle_dir;
+		return 1;
+	}
+	std::sort(files.begin(), files.end());
+	tmp_file = bundle_dir + ".upload-tmp";
+	for (i = 0; i < files.size() + 1; ++i)
+	{
+		std::string rel;
+		std::string data;
+		std::string full;
+
+		if (i < files.size())
+		{
+			rel = files[i];
+			if (rel == CODE_VCS_TRANSPORT_MANIFEST) continue;//the manifest goes last
+		}
+		else
+		{
+			rel = CODE_VCS_TRANSPORT_MANIFEST;
+		}
+		full = code_vcs_join(bundle_dir, rel);
+		if (!transport_read_file(full, data))
+		{
+			err = "can not read bundle file: " + rel;
+			return 1;
+		}
+		if (url.scheme == "ftp")
+		{
+			if (transport_ftp_put(url, opt, transport_ftp_path(url, rel), tmp_file, data, err) != 0) return 1;
+		}
+		else
+		{
+			if (transport_http_put(transport_base_url(url) + "/" + rel, opt, data, err) != 0) return 1;
+		}
+		++uploaded;
+	}
+	return 0;
+}
+
+int Ccode_vcs_transport::cmd_push_url(const std::string &name, const std::string &branch,
+	bool force_with_lease, const code_vcs_transport_options &opt, const std::string &url,
+	Ccode_vcs &vcs)
+{
+	std::string tmp_root;
+	std::string bundle_dir;
+	std::string scheme;
+	std::string err;
+	std::string old_oid;
+	std::string new_oid;
+	unsigned int copied = 0;
+	unsigned long long files = 0;
+	unsigned long long bundle_files = 0;
+	unsigned long long uploaded = 0;
+	int rc;
+
+	tmp_root = code_vcs_join(this->repo_dir, "net-push-tmp");
+	bundle_dir = code_vcs_join(this->repo_dir, "net-push-bundle");
+	transport_remove_tree(tmp_root);
+	transport_remove_tree(bundle_dir);
+	if (download_bundle(url, opt, tmp_root, files, scheme) != 0)
+	{
+		transport_remove_tree(tmp_root);
+		return 1;
+	}
+	rc = vcs.remote.push_prepare(name, branch, code_vcs_join(tmp_root, ".code"), force_with_lease,
+		copied, old_oid, new_oid, err);
+	if (rc != 0)
+	{
+		code_vcs_error(err);
+		transport_remove_tree(tmp_root);
+		transport_remove_tree(bundle_dir);
+		return 1;
+	}
+	if (write_bundle(code_vcs_join(tmp_root, ".code"), bundle_dir, bundle_files) != 0)
+	{
+		transport_remove_tree(tmp_root);
+		transport_remove_tree(bundle_dir);
+		return 1;
+	}
+	if (upload_bundle(url, opt, bundle_dir, scheme, uploaded, err) != 0)
+	{
+		code_vcs_error("network push upload failed: " + err);
+		transport_remove_tree(tmp_root);
+		transport_remove_tree(bundle_dir);
+		return 1;
+	}
+	printf("vcs_push_transport=ok remote=%s url=%s scheme=%s branch=%s from=%s to=%s objects=%u files=%llu uploaded=%llu\n",
+		name.c_str(), url.c_str(), scheme.c_str(), branch.c_str(),
+		old_oid.empty() ? "none" : old_oid.c_str(), new_oid.c_str(), copied, files, uploaded);
+	transport_remove_tree(tmp_root);
+	transport_remove_tree(bundle_dir);
+	return 0;
+}
+
+int Ccode_vcs_transport::cmd_export_bundle(std::vector<std::string> &args, Ccode_vcs &vcs)
 	{
 		std::vector<std::string> files;
 		std::string out_dir;

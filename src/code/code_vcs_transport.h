@@ -74,6 +74,19 @@ namespace n_code_vcs {
 		//scheme = http/https/ftp
 		int download_bundle(const std::string &source_url, const code_vcs_transport_options &opt,
 			const std::string &tmp_root, unsigned long long &files, std::string &scheme);
+		//P169: network push of one branch. The remote bundle is downloaded, the local push core
+		//(fast-forward / force-with-lease guard, object copy, remote ref write) is applied to the
+		//temporary remote repository, then the updated tree is re-uploaded (http PUT / ftp STOR).
+		int cmd_push_url(const std::string &name, const std::string &branch, bool force_with_lease,
+			const code_vcs_transport_options &opt, const std::string &url, Ccode_vcs &vcs);
+		//write_bundle materializes the clone-visible part of repo_code_dir into out_dir plus
+		//MANIFEST (used by export-bundle and by the network push upload)
+		int write_bundle(const std::string &repo_code_dir, const std::string &out_dir,
+			unsigned long long &files);
+		//upload_bundle uploads every bundle file (MANIFEST last) through http PUT / ftp STOR
+		int upload_bundle(const std::string &url, const code_vcs_transport_options &opt,
+			const std::string &bundle_dir, const std::string &scheme, unsigned long long &uploaded,
+			std::string &err);
 	};
 }
 

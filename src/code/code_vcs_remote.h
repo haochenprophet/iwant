@@ -154,6 +154,13 @@ namespace n_code_vcs {
 		int fetch_import(const std::string &name, const std::string &remote_code,
 			bool sync_tags, bool prune, unsigned int &heads_count, unsigned int &objects,
 			unsigned int &tags_written, unsigned int &pruned);
+		//P169: prepare one remote branch update for the url transport: the caller hands a
+		//temporary remote .code directory (downloaded bundle), this routine copies the local
+		//objects, applies the fast-forward / force-with-lease guard, writes the remote ref and
+		//points the remote HEAD; the caller re-uploads the changed tree afterwards.
+		int push_prepare(const std::string &name, const std::string &branch,
+			const std::string &remote_code, bool force_with_lease, unsigned int &copied,
+			std::string &old_oid, std::string &new_oid, std::string &err);
 	public://helpers
 		std::string config_path() const;
 		int find_remote(const std::string &name, std::string &url);

@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 EXE = os.environ.get("CODE_CLI_EXE") or os.path.join(HERE, "code_cli.exe")
 SERVERS = os.path.join(ROOT, "ai", "net-class", "validation", "servers.py")
+TRANSPORT_SERVERS = os.path.join(HERE, "transport_servers.py")
 PASS = 0
 FAIL = 0
 
@@ -216,6 +217,11 @@ def main():
         shutil.rmtree(bundle, ignore_errors=True)
         r = run(["vcs", "export-bundle", bundle], cwd=src)
         check("re-export bundle", r.returncode == 0, text(r.stdout))
+        bundle_ftp = os.path.join(work, "bundle-ftp")
+        if os.path.isdir(bundle_ftp):
+            shutil.rmtree(bundle_ftp)
+        shutil.copytree(bundle, bundle_ftp)
+        check("ftp bundle copy", os.path.isdir(bundle_ftp))
 
         def tracking_head(cwd):
             r = run(["vcs", "rev-parse", "refs/remotes/origin/master"], cwd=cwd)
@@ -237,6 +243,8 @@ def main():
               text(r.stdout))
 
         ftp_clone = os.path.join(work, "clone-ftp")
+        run(["vcs", "remote", "remove", "origin"], cwd=ftp_clone)
+        run(["vcs", "remote", "add", "origin", "ftp://127.0.0.1:%d/bundle-ftp" % ftp_port], cwd=ftp_clone)
         r = run(["vcs", "fetch", "origin"], cwd=ftp_clone)
         out = text(r.stdout)
         check("ftp fetch", r.returncode == 0 and "vcs_fetch_transport=ok" in out and "scheme=ftp" in out, out)
@@ -248,6 +256,76 @@ def main():
             out = text(r.stdout)
             check("https fetch insecure", r.returncode == 0 and "scheme=https" in out, out)
             check("https fetch tracking", tracking_head(https_clone) == new_head, tracking_head(https_clone))
+
+        # ---------------- push over the network ----------------
+        # the writable http fixture (PUT) needs Basic auth; the net-class ftp fixture accepts
+        # anonymous STOR, so both transports are exercised end to end
+        wr_proc, wr_port = server_start(
+            [TRANSPORT_SERVERS, "--root", work, "--user", "tester", "--password", "secret"], work)
+        procs.append(wr_proc)
+        check("http write server up", wr_port is not None, str(wr_port))
+        wr_base = "http://127.0.0.1:%d/bundle" % wr_port
+
+        run(["vcs", "reset", "--hard", "refs/remotes/origin/master"], cwd=http_clone)
+        run(["vcs", "reset", "--hard", "refs/remotes/origin/master"], cwd=ftp_clone)
+        run(["vcs", "remote", "remove", "origin"], cwd=http_clone)
+        run(["vcs", "remote", "add", "origin", wr_base], cwd=http_clone)
+        old_clone = os.path.join(work, "clone-http-old")
+        r = run(["vcs", "clone", wr_base, old_clone])
+        check("pre-push clone", r.returncode == 0, text(r.stdout))
+
+        with open(os.path.join(http_clone, "c.txt"), "w", encoding="utf-8") as f:
+            f.write("third")
+        run(["vcs", "add", "c.txt"], cwd=http_clone)
+        run(["vcs", "commit", "-m", "three"], cwd=http_clone)
+        commit3 = head_of(http_clone)
+        check("http push source commit", bool(commit3), commit3)
+        r = run(["vcs", "push", "origin", "master"], cwd=http_clone)
+        out = text(r.stdout)
+        check("http push unauthorized fails", r.returncode == 1 and
+              ("unauthorized" in out or "401" in out), out)
+        r = run(["vcs", "push", "origin", "master", "--user", "tester:secret"], cwd=http_clone)
+        out = text(r.stdout)
+        check("http push", r.returncode == 0 and "vcs_push_transport=ok" in out and "scheme=http" in out, out)
+        after = os.path.join(work, "clone-after-http-push")
+        r = run(["vcs", "clone", wr_base, after])
+        out = text(r.stdout)
+        check("http push new clone", r.returncode == 0 and "vcs_clone=ok" in out, out)
+        check("http push file visible", read_text(os.path.join(after, "c.txt")) == "third")
+        check("http push head visible", head_of(after) == commit3, "%s != %s" % (head_of(after), commit3))
+
+        with open(os.path.join(old_clone, "d.txt"), "w", encoding="utf-8") as f:
+            f.write("stale")
+        run(["vcs", "add", "d.txt"], cwd=old_clone)
+        run(["vcs", "commit", "-m", "stale"], cwd=old_clone)
+        r = run(["vcs", "push", "origin", "master", "--user", "tester:secret"], cwd=old_clone)
+        out = text(r.stdout)
+        check("http push non-fast-forward", r.returncode == 1 and "non-fast-forward" in out, out)
+
+        ro_clone = os.path.join(work, "clone-readonly")
+        r = run(["vcs", "clone", "http://127.0.0.1:%d/bundle" % port, ro_clone])
+        with open(os.path.join(ro_clone, "e.txt"), "w", encoding="utf-8") as f:
+            f.write("readonly")
+        run(["vcs", "add", "e.txt"], cwd=ro_clone)
+        run(["vcs", "commit", "-m", "readonly"], cwd=ro_clone)
+        r = run(["vcs", "push", "origin", "master"], cwd=ro_clone)
+        out = text(r.stdout)
+        check("http push read-only fails", r.returncode == 1 and "read-only" in out, out)
+
+        with open(os.path.join(ftp_clone, "f.txt"), "w", encoding="utf-8") as f:
+            f.write("ftp-push")
+        run(["vcs", "add", "f.txt"], cwd=ftp_clone)
+        run(["vcs", "commit", "-m", "ftp push"], cwd=ftp_clone)
+        ftp_commit = head_of(ftp_clone)
+        r = run(["vcs", "push", "origin", "master"], cwd=ftp_clone)
+        out = text(r.stdout)
+        check("ftp push", r.returncode == 0 and "vcs_push_transport=ok" in out and "scheme=ftp" in out, out)
+        ftp_after = os.path.join(work, "clone-after-ftp-push")
+        r = run(["vcs", "clone", "ftp://127.0.0.1:%d/bundle-ftp" % ftp_port, ftp_after])
+        out = text(r.stdout)
+        check("ftp push new clone", r.returncode == 0 and "vcs_clone=ok" in out, out)
+        check("ftp push file visible", read_text(os.path.join(ftp_after, "f.txt")) == "ftp-push")
+        check("ftp push head visible", head_of(ftp_after) == ftp_commit, "%s != %s" % (head_of(ftp_after), ftp_commit))
 
         # ---------------- option errors ----------------
         r = run(["vcs", "clone", "--bogus", "http://127.0.0.1:1/x", os.path.join(work, "x")])

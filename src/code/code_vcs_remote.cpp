@@ -1000,6 +1000,16 @@ int Ccode_vcs_remote::cmd_remote(std::vector<std::string> &args, Ccode_vcs &vcs)
 			return 1;
 		}
 		path = args[3];
+		if (path.find("http://") == 0 || path.find("https://") == 0 || path.find("ftp://") == 0)
+		{
+			//P169: network remotes are stored verbatim; clone/fetch/push parse the url later
+			if (!code_vcs_config_value_ok(path))
+			{
+				code_vcs_error("invalid remote url: " + args[3]);
+				return 1;
+			}
+		}
+		else
 		{
 			std::string resolved;
 			std::string scheme;
@@ -1224,6 +1234,122 @@ int Ccode_vcs_remote::fetch_import(const std::string &name, const std::string &r
 	return 0;
 }
 
+//P169: prepare one remote branch update for the url transport. The url side downloads the
+//remote bundle into a temporary .code directory and hands it here, so the object copy, the
+//fast-forward / force-with-lease guard, the ref lock+rename and the remote HEAD point are the
+//same code as the local push; the caller only re-uploads the updated tree.
+int Ccode_vcs_remote::push_prepare(const std::string &name, const std::string &branch,
+	const std::string &remote_code, bool force_with_lease, unsigned int &copied,
+	std::string &old_oid, std::string &new_oid, std::string &err)
+{
+	std::string ref_name = "refs/heads/" + branch;
+	std::vector<std::string> oids;
+	std::string ident_line;
+	code_vcs_ident ident;
+	Ccode_vcs_odb remote_odb;
+	Ccode_vcs_refs remote_refs;
+	std::map<std::string, char> ancestors;
+	bool old_found = false;
+	bool unborn = false;
+
+	copied = 0;
+	old_oid.clear();
+	new_oid.clear();
+	err.clear();
+	if (!code_vcs_is_valid_short_ref_name("refs/heads/", branch))
+	{
+		err = "invalid branch name: " + branch;
+		return 1;
+	}
+	if (!this->refs->ref_exists(ref_name))
+	{
+		err = "unknown branch: " + branch;
+		return 1;
+	}
+	if (this->refs->resolve_rev(ref_name, new_oid) != 0)
+	{
+		err = "can not resolve branch: " + branch;
+		return 1;
+	}
+	remote_odb.repo_dir = remote_code;
+	remote_refs.repo_dir = remote_code;
+	remote_refs.odb = &remote_odb;
+	if (code_vcs_read_repo_ref(remote_code, ref_name, old_oid, old_found) != 0)
+	{
+		err = "can not read remote branch: " + branch;
+		return 1;
+	}
+	if (force_with_lease)
+	{
+		std::string tracking_ref = std::string(CODE_VCS_REMOTE_REF_PREFIX) + name + "/" + branch;
+		std::string lease_oid;
+		bool lease_found = false;
+
+		if (!code_vcs_is_valid_ref_name(tracking_ref) ||
+			this->refs->read_ref_value(tracking_ref, lease_oid, lease_found) != 0)
+		{
+			err = "invalid remote-tracking ref: " + tracking_ref;
+			return 1;
+		}
+		if (old_found != lease_found || (old_found && old_oid != lease_oid))
+		{
+			err = "failed to push some refs (stale info)";
+			return 1;
+		}
+	}
+	if (!force_with_lease && old_found && old_oid != new_oid)
+	{
+		if (this->commit->collect_ancestors(new_oid, ancestors) != 0)
+		{
+			err = "can not walk commit ancestry";
+			return 1;
+		}
+		if (ancestors.find(old_oid) == ancestors.end())
+		{
+			err = "non-fast-forward";
+			return 1;
+		}
+	}
+	if (code_vcs_remote_collect_object(*this->odb, new_oid, oids) != 0)
+	{
+		err = "can not collect pushed objects";
+		return 1;
+	}
+	if (code_vcs_remote_copy_into(*this->odb, remote_odb, oids, copied, true) != 0)
+	{
+		err = "can not copy pushed objects";
+		return 1;
+	}
+	if (this->commit->read_ident("", "", ident) != 0)
+	{
+		err = "can not read identity";
+		return 1;
+	}
+	ident_line = code_vcs_ident_text(ident);
+	if (old_oid != new_oid)
+	{
+		if (remote_refs.update_ref_atomic(ref_name, new_oid, old_oid, ident_line, "push " + branch) != 0)
+		{
+			err = "can not update remote branch: " + branch;
+			return 1;
+		}
+	}
+	if (code_vcs_remote_head_unborn(remote_odb, remote_code, unborn) != 0)
+	{
+		err = "can not read remote HEAD";
+		return 1;
+	}
+	if (unborn)
+	{
+		if (remote_refs.write_head_atomic("ref: " + ref_name + "\n") != 0)
+		{
+			err = "can not update remote HEAD";
+			return 1;
+		}
+	}
+	return 0;
+}
+
 int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 {
 	std::string name;
@@ -1424,6 +1550,9 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 	bool push_all = false;
 	bool push_tags = false;
 	bool force_with_lease = false;
+	bool insecure = false;
+	std::string opt_user;
+	std::string opt_pass;
 	int located;
 	bool unborn = false;
 
@@ -1461,19 +1590,36 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 		//P133: the only option of the branch form is the force-with-lease guard
 		for (i = 3; i < args.size(); ++i)
 		{
-			if (args[i] != "--force-with-lease")
+			if (args[i] == "--force-with-lease")
+			{
+				if (force_with_lease)
+				{
+					code_vcs_error("unknown option: " + args[i]);
+					code_vcs_error("usage: push <remote> <branch> [--force-with-lease] [--insecure] [--user <u[:p]>] | push <remote> --all | push <remote> --tags");
+					return 1;
+				}
+				force_with_lease = true;
+			}
+			else if (args[i] == "--insecure")
+			{
+				insecure = true;
+			}
+			else if (args[i] == "--user" || args[i] == "--password")
+			{
+				if (i + 1 >= args.size() || args[i + 1].empty())
+				{
+					code_vcs_error("missing value for option: " + args[i]);
+					return 1;
+				}
+				if (args[i] == "--user") opt_user = args[++i];
+				else opt_pass = args[++i];
+			}
+			else
 			{
 				code_vcs_error("unknown option: " + args[i]);
-				code_vcs_error("usage: push <remote> <branch> [--force-with-lease] | push <remote> --all | push <remote> --tags");
+				code_vcs_error("usage: push <remote> <branch> [--force-with-lease] [--insecure] [--user <u[:p]>] | push <remote> --all | push <remote> --tags");
 				return 1;
 			}
-			if (force_with_lease)
-			{
-				code_vcs_error("unknown option: " + args[i]);
-				code_vcs_error("usage: push <remote> <branch> [--force-with-lease] | push <remote> --all | push <remote> --tags");
-				return 1;
-			}
-			force_with_lease = true;
 		}
 	}
 	if (!vcs.find_repo())
@@ -1492,6 +1638,30 @@ int Ccode_vcs_remote::cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs)
 		return 1;
 	}
 	if (this->find_remote(name, url) != 0) return 1;
+	if (url.find("http://") == 0 || url.find("https://") == 0 || url.find("ftp://") == 0)
+	{
+		code_vcs_transport_options opt;
+
+		if (push_all || push_tags)
+		{
+			code_vcs_error("network push supports one branch (no --all/--tags yet)");
+			return 1;
+		}
+		opt.insecure = insecure;
+		opt.user = opt_user;
+		opt.pass = opt_pass;
+		if (!opt.user.empty() && opt.pass.empty())
+		{
+			size_t colon = opt.user.find(':');
+
+			if (colon != std::string::npos)
+			{
+				opt.pass = opt.user.substr(colon + 1);
+				opt.user = opt.user.substr(0, colon);
+			}
+		}
+		return vcs.transport.cmd_push_url(name, branch, force_with_lease, opt, url, vcs);
+	}
 	{
 		std::string resolved;
 		std::string scheme;

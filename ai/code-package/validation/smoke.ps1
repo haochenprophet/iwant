@@ -2274,12 +2274,12 @@ $r = Run @('vcs', 'remote', 'add', 'origin', ('file://' + $vcsRemoteSrc))
 $vcsFileUrlOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_remote_add=ok name=origin')
 $vcsFileUrlDetail = "exit=$($r.Code) out=$($r.Out)"
 $r = Run @('vcs', 'remote', 'add', 'bad', 'https://example.com/x.git')
-$vcsSchemeOk = ($r.Code -eq 1 -and $r.Out -match 'unsupported remote url scheme: https')
+$vcsSchemeOk = ($r.Code -eq 0 -and $r.Out -match 'vcs_remote_add=ok name=bad path=https://example\.com/x\.git')
 $vcsSchemeDetail = "exit=$($r.Code) out=$($r.Out)"
 Pop-Location
 Remove-Item $vcsRepo40 -Recurse -Force -ErrorAction SilentlyContinue
 Check 'vcs remote file url' $vcsFileUrlOk $vcsFileUrlDetail
-Check 'vcs remote rejects network scheme' $vcsSchemeOk $vcsSchemeDetail
+Check 'vcs remote network url' $vcsSchemeOk $vcsSchemeDetail
 
 $vcsRepo41 = Join-Path $env:TEMP ('vcsrepo41_' + [guid]::NewGuid().ToString('N').Substring(0,6))
 $vcsE2eSrc = Join-Path $vcsRepo41 'src'

@@ -60,7 +60,7 @@ namespace n_code_vcs {
 		"                          remote objects.pack objects are decoded to loose ones (no unpack needed)",
 		"                          --prune deletes the stale tracking refs (loose + packed-refs) the remote lost",
 		"                          --tags --prune also deletes the local tags the remote no longer has",
-		"  push <remote> <branch>  copy reachable objects, fast-forward only, update the remote branch+HEAD",
+		"  push <remote> <branch> [--insecure] [--user u[:p]]  push a local or http(s)/ftp remote branch+HEAD",
 		"                          a missing remote path is initialized with init --bare first",
 		"                          after the ref update a remote that already has objects.pack folds every",
 		"                          loose object into it and prints packed=P (a remote without a pack stays loose)",
