@@ -58,6 +58,18 @@ namespace n_path {
 		hasext = 1ull << 33,
 		list = 1ull << 34,
 		help = 1ull << 35,
+		// Stage 2: query / show (round 11).
+		stat = 1ull << 36,
+		size = 1ull << 37,
+		mtime = 1ull << 38,
+		atime = 1ull << 39,
+		type = 1ull << 40,
+		attrs = 1ull << 41,
+		show = 1ull << 42,
+		volume = 1ull << 43,
+		disk_free = 1ull << 44,
+		is_link = 1ull << 45,
+		readlink = 1ull << 46,
 	};
 
 } // namespace n_path
@@ -100,5 +112,16 @@ using namespace n_path;
 #define PATH_HASEXT_HELP "has-ext <path> <exts>: extension set check"
 #define PATH_LIST_HELP "list <dir> [term] [recursive]: list files into stdout"
 #define PATH_HELP_HELP "help: print this catalog"
+#define PATH_STAT_HELP "stat <path>: type/size/times/attributes"
+#define PATH_SIZE_HELP "size <path>: file size in bytes"
+#define PATH_MTIME_HELP "mtime <path>: modification time (unix seconds)"
+#define PATH_ATIME_HELP "atime <path>: access time (unix seconds)"
+#define PATH_TYPE_HELP "type <path>: file|dir|link|missing"
+#define PATH_ATTRS_HELP "attrs <path>: raw file attribute bits (hex)"
+#define PATH_SHOW_HELP "show <path>: absolute/canonical/type/size/times/volume/url"
+#define PATH_VOLUME_HELP "volume <path>: volume root"
+#define PATH_DISK_FREE_HELP "disk-free <path>: available bytes on the volume"
+#define PATH_IS_LINK_HELP "is-link <path>: print 1|0"
+#define PATH_READLINK_HELP "readlink <path>: resolved link target (error when not a link)"
 
 #endif // PATH_ACTION_H

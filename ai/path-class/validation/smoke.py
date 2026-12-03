@@ -249,6 +249,62 @@ def main():
     compare("posix backslash literal norm", value("norm", "/a\\b", "posix"), "/a\\b")
     compare("posix backslash literal count", value("count", "a\\b", "posix"), "1")
 
+    # ---------------- stage 2 round 11: stat/query/show ----------------
+    fixture3 = tempfile.mkdtemp(prefix="pathstat-")
+    try:
+        fpath = os.path.join(fixture3, "f.txt")
+        with open(fpath, "w", encoding="utf-8") as f:
+            f.write("abc")
+        dpath = os.path.join(fixture3, "d")
+        os.makedirs(dpath)
+        missing = os.path.join(fixture3, "nope")
+
+        def kv(action, *args):
+            out = {}
+            rc, text = run(action, *args)
+            for line in text.splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    out[k] = v
+            return out
+
+        st_file = kv("stat", fpath)
+        sfs = os.stat(fpath)
+        compare("stat type file", st_file.get("type"), "file")
+        compare("stat size", st_file.get("size"), str(sfs.st_size))
+        compare("stat mtime", st_file.get("mtime"), str(int(sfs.st_mtime)))
+        compare("stat link", st_file.get("link"), "0")
+        compare("size action", value("size", fpath), str(sfs.st_size))
+        compare("mtime action", value("mtime", fpath), str(int(sfs.st_mtime)))
+        compare("type action file", value("type", fpath), "file")
+        compare("type action dir", value("type", dpath), "dir")
+        compare("type action missing", value("type", missing), "missing")
+
+        show = kv("show", fpath)
+        compare("show type", show.get("type"), "file")
+        compare("show size", show.get("size"), str(sfs.st_size))
+        check("show absolute", os.path.normcase(show.get("absolute", "")) ==
+              os.path.normcase(os.path.abspath(fpath)), str(show))
+        check("show url", show.get("url", "").startswith("file://"), str(show))
+        check("show volume", show.get("volume", "") != "", str(show))
+
+        drive = os.path.splitdrive(os.path.abspath(fpath))[0]
+        compare("volume action", os.path.normcase(value("volume", fpath)),
+                os.path.normcase(drive + "\\"))
+        free = shutil.disk_usage(fixture3).free
+        got_free = int(value("disk-free", fpath))
+        check("disk free near", abs(got_free - free) <= max(64 * 1024 * 1024, int(free * 0.01)),
+              "%d vs %d" % (got_free, free))
+
+        compare("is-link file", value("is-link", fpath), "0")
+        rc, out = run("readlink", fpath)
+        check("readlink non-link", rc == 1 and "not a link" in out, out)
+
+        rc, out = run("cli", "stat", fpath)
+        check("cli stat", rc == 0 and "type=file" in out, out)
+    finally:
+        shutil.rmtree(fixture3, ignore_errors=True)
+
     # ---------------- glob matching + legacy list fixes (round 8) ----------------
     for pattern, text in (("*.txt", "a.txt"), ("*", ".hidden"), ("a?c", "abc"),
                           ("*.cpp", "x"), ("a*b*c", "aXXbYYc"), ("?", "a"),

@@ -309,7 +309,17 @@ int main(int argc, char *argv[])
 			printf("%s\n", CpathParse::to_separator(path, sep, flavor).c_str());
 			return 0;
 		}
-		fprintf(stderr, "error: unknown action: %s\n", action.c_str());
-		return 2;
+		{
+			// Fallback: forward unknown actions to the real Cpath command object.
+			std::vector<char *> args;
+			Cpath p;
+			int ret;
+
+			args.push_back((char *)"path");
+			for (int i = 1; i < argc; ++i) args.push_back(argv[i]);
+			if (p.deal_cmd((int)args.size(), &args[0]) != 0) return 1;
+			ret = p.main_return_value;
+			return ret < 0 ? 1 : ret;
+		}
 	}
 }

@@ -12,6 +12,26 @@
 // POSIX uses realpath()/getcwd()/stat().
 namespace n_path {
 
+	struct CpathInfo
+	{
+		bool exists;
+		bool is_file;
+		bool is_dir;
+		bool is_link;
+		bool readonly;
+		bool hidden;
+		bool system;
+		unsigned long long attributes;
+		long long size;
+		long long mtime;
+		long long atime;
+		long long ctime;
+
+		CpathInfo() : exists(false), is_file(false), is_dir(false), is_link(false),
+			readonly(false), hidden(false), system(false), attributes(0),
+			size(0), mtime(0), atime(0), ctime(0) {}
+	};
+
 	class CpathFs : public Object
 	{
 	public:
@@ -46,6 +66,16 @@ namespace n_path {
 		// case-insensitive).  child == parent counts as within.
 		static bool is_within(const std::string &child, const std::string &parent);
 		static bool is_same(const std::string &a, const std::string &b);
+
+		// Round 11: query/show surface.
+		static int info(const std::string &path, CpathInfo &out, std::string *err = nullptr);
+		static bool is_link(const std::string &path);
+		// Resolved target of a link (Windows: final path after reparse resolution);
+		// returns -1 with an error when path is not a link.
+		static int readlink(const std::string &path, std::string &out, std::string *err = nullptr);
+		static std::string volume_root(const std::string &path);
+		static unsigned long long disk_free(const std::string &path);
+		static std::string type_name(const CpathInfo &info);
 	};
 
 } // namespace n_path

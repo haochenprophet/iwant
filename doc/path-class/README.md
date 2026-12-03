@@ -10,6 +10,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [01-path-library.md](01-path-library.md) | 架构决策 + 10 轮实现与验证记录（含每轮契约/缺陷/限制） |
+| [02-path-actions.md](02-path-actions.md) | 阶段 2：路径 CRUD/show 动作（10 轮循环，含安全原则与逐轮验证） |
 
 ## 2. 代码结构（`src/path/`）
 

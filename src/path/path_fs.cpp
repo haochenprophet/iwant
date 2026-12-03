@@ -11,6 +11,7 @@
 #else
 #include <unistd.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <limits.h>
 #endif
 
@@ -412,6 +413,161 @@ bool CpathFs::is_same(const std::string &a, const std::string &b)
 	if (ca.empty() || cb.empty()) return false;
 	if (f == PathFlavor::windows) return CpathParse::win_normcase(ca) == CpathParse::win_normcase(cb);
 	return ca == cb;
+}
+
+
+#if WINDOWS_OS
+	static long long path_fs_filetime_unix(const FILETIME &ft)
+	{
+		ULARGE_INTEGER u;
+
+		u.LowPart = ft.dwLowDateTime;
+		u.HighPart = ft.dwHighDateTime;
+		return (long long)((u.QuadPart - 116444736000000000ULL) / 10000000ULL);
+	}
+#endif
+
+int CpathFs::info(const std::string &path, CpathInfo &out, std::string *err)
+{
+	out = CpathInfo();
+	if (err != nullptr) err->clear();
+	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+#if WINDOWS_OS
+	{
+		std::wstring w = path_fs_widen(path);
+		DWORD attr = GetFileAttributesW(w.c_str());
+		HANDLE h;
+		BY_HANDLE_FILE_INFORMATION fi;
+
+		if (attr == INVALID_FILE_ATTRIBUTES) { if (err != nullptr) *err = "path not found"; return -1; }
+		out.exists = true;
+		out.attributes = attr;
+		out.is_dir = (attr & FILE_ATTRIBUTE_DIRECTORY) != 0;
+		out.is_link = (attr & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+		out.readonly = (attr & FILE_ATTRIBUTE_READONLY) != 0;
+		out.hidden = (attr & FILE_ATTRIBUTE_HIDDEN) != 0;
+		out.system = (attr & FILE_ATTRIBUTE_SYSTEM) != 0;
+		h = CreateFileW(w.c_str(), FILE_READ_ATTRIBUTES,
+			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+			OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+		if (h == INVALID_HANDLE_VALUE) { if (err != nullptr) *err = "cannot open attributes"; return -1; }
+		ZeroMemory(&fi, sizeof(fi));
+		if (GetFileInformationByHandle(h, &fi))
+		{
+			out.size = ((long long)fi.nFileSizeHigh << 32) | (long long)fi.nFileSizeLow;
+			out.mtime = path_fs_filetime_unix(fi.ftLastWriteTime);
+			out.atime = path_fs_filetime_unix(fi.ftLastAccessTime);
+			out.ctime = path_fs_filetime_unix(fi.ftCreationTime);
+		}
+		CloseHandle(h);
+		out.is_file = !out.is_dir;
+		return 0;
+	}
+#else
+	{
+		struct stat st;
+
+		if (lstat(path.c_str(), &st) != 0) { if (err != nullptr) *err = "path not found"; return -1; }
+		out.exists = true;
+		out.is_link = S_ISLNK(st.st_mode);
+		out.is_file = S_ISREG(st.st_mode);
+		out.is_dir = S_ISDIR(st.st_mode);
+		out.attributes = (unsigned long long)st.st_mode;
+		out.size = (long long)st.st_size;
+		out.mtime = (long long)st.st_mtime;
+		out.atime = (long long)st.st_atime;
+		out.ctime = (long long)st.st_ctime;
+		return 0;
+	}
+#endif
+}
+
+std::string CpathFs::type_name(const CpathInfo &info)
+{
+	if (!info.exists) return "missing";
+	if (info.is_link) return "link";
+	if (info.is_dir) return "dir";
+	if (info.is_file) return "file";
+	return "other";
+}
+
+bool CpathFs::is_link(const std::string &path)
+{
+	CpathInfo st;
+
+	if (CpathFs::info(path, st) != 0) return false;
+	return st.is_link;
+}
+
+int CpathFs::readlink(const std::string &path, std::string &out, std::string *err)
+{
+	CpathInfo info;
+
+	out.clear();
+	if (err != nullptr) err->clear();
+	if (CpathFs::info(path, info, err) != 0) return -1;
+	if (!info.is_link) { if (err != nullptr) *err = "not a link"; return -1; }
+#if WINDOWS_OS
+	// Final path of a normally opened handle follows the reparse point.
+	return canonical(path, out, err);
+#else
+	{
+		char buf[4096];
+		ssize_t n = readlink(path.c_str(), buf, sizeof(buf) - 1);
+
+		if (n < 0) { if (err != nullptr) *err = "readlink failed"; return -1; }
+		out.assign(buf, (size_t)n);
+		return 0;
+	}
+#endif
+}
+
+std::string CpathFs::volume_root(const std::string &path)
+{
+#if WINDOWS_OS
+	{
+		std::string abs;
+		CpathParts parts;
+
+		if (path.empty()) return std::string();
+		if (CpathFs::absolute(path, abs, nullptr) != 0) return std::string();
+		if (!CpathParse::split(abs, parts, PathFlavor::windows)) return std::string();
+		if (parts.unc) return "\\\\" + parts.unc_server + "\\" + parts.unc_share + "\\";
+		if (parts.has_drive) return parts.drive + "\\";
+		return std::string();
+	}
+#else
+	(void)path;
+	return "/";
+#endif
+}
+
+unsigned long long CpathFs::disk_free(const std::string &path)
+{
+#if WINDOWS_OS
+	{
+		ULARGE_INTEGER free_bytes;
+		ULARGE_INTEGER total_bytes;
+		ULARGE_INTEGER total_free;
+		std::string root = volume_root(path);
+
+		if (root.empty()) return 0;
+		{
+			std::wstring w = path_fs_widen(root);
+
+			if (!GetDiskFreeSpaceExW(w.c_str(), &free_bytes, &total_bytes, &total_free)) return 0;
+		}
+		return (unsigned long long)free_bytes.QuadPart;
+	}
+#else
+	{
+		struct statvfs vfs;
+
+		(void)path;
+		if (statvfs("/", &vfs) != 0) return 0;
+		return (unsigned long long)vfs.f_bavail * (unsigned long long)vfs.f_frsize;
+	}
+#endif
 }
 
 #if PATH_FS_TEST

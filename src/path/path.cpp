@@ -209,6 +209,80 @@ int Cpath::do_action(void *a)
 		this->display();
 		return this->set_main_ret(0);
 	}
+	if (this->action == (ACTION_T)PathAtcion::stat || this->action == (ACTION_T)PathAtcion::show)
+	{
+		CpathInfo st;
+		std::string err;
+
+		if (CpathFs::info(this->s_arg2, st, &err) != 0) { printf("error=%s\n", err.c_str()); return this->set_main_ret(-1); }
+		if (this->action == (ACTION_T)PathAtcion::show)
+		{
+			std::string abs;
+			std::string can;
+			std::string url;
+
+			CpathFs::absolute(this->s_arg2, abs, nullptr);
+			CpathFs::canonical(this->s_arg2, can, nullptr);
+			CpathUrl::fs_path_to_file_url(can.empty() ? abs : can, windows, url, nullptr);
+			printf("path=%s\n", this->s_arg2.c_str());
+			printf("absolute=%s\n", abs.c_str());
+			printf("canonical=%s\n", can.c_str());
+			printf("url=%s\n", url.c_str());
+			printf("volume=%s\n", CpathFs::volume_root(this->s_arg2).c_str());
+		}
+		printf("exists=%d\n", st.exists ? 1 : 0);
+		printf("type=%s\n", CpathFs::type_name(st).c_str());
+		printf("size=%lld\n", st.size);
+		printf("mtime=%lld\n", st.mtime);
+		printf("atime=%lld\n", st.atime);
+		printf("ctime=%lld\n", st.ctime);
+		printf("attributes=0x%llx\n", st.attributes);
+		printf("readonly=%d\n", st.readonly ? 1 : 0);
+		printf("hidden=%d\n", st.hidden ? 1 : 0);
+		printf("system=%d\n", st.system ? 1 : 0);
+		printf("link=%d\n", st.is_link ? 1 : 0);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::size || this->action == (ACTION_T)PathAtcion::mtime || this->action == (ACTION_T)PathAtcion::atime)
+	{
+		CpathInfo st;
+		std::string err;
+
+		if (CpathFs::info(this->s_arg2, st, &err) != 0) { printf("error=%s\n", err.c_str()); return this->set_main_ret(-1); }
+		if (this->action == (ACTION_T)PathAtcion::size) printf("%lld\n", st.size);
+		else if (this->action == (ACTION_T)PathAtcion::mtime) printf("%lld\n", st.mtime);
+		else printf("%lld\n", st.atime);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::type)
+	{
+		CpathInfo st;
+
+		if (CpathFs::info(this->s_arg2, st, nullptr) != 0) printf("missing\n");
+		else printf("%s\n", CpathFs::type_name(st).c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::attrs)
+	{
+		CpathInfo st;
+		std::string err;
+
+		if (CpathFs::info(this->s_arg2, st, &err) != 0) { printf("error=%s\n", err.c_str()); return this->set_main_ret(-1); }
+		printf("0x%llx\n", st.attributes);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::volume) { printf("%s\n", CpathFs::volume_root(this->s_arg2).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::disk_free) { printf("%llu\n", CpathFs::disk_free(this->s_arg2)); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::is_link) { printf("%d\n", CpathFs::is_link(this->s_arg2) ? 1 : 0); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::readlink)
+	{
+		std::string err;
+		std::string target;
+
+		if (CpathFs::readlink(this->s_arg2, target, &err) != 0) { printf("error=%s\n", err.c_str()); return this->set_main_ret(-1); }
+		printf("%s\n", target.c_str());
+		return this->set_main_ret(0);
+	}
 	printf("error: action not implemented\n");
 	return this->set_main_ret(-1);
 }

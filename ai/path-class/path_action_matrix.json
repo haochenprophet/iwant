@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "stage": "path-actions-crud-show",
+  "note": "stage 2 loop: filesystem-changing/querying path actions; done only after smoke asserts it",
+  "items": [
+    {
+      "id": "A001",
+      "round": 11,
+      "group": "query",
+      "capability": "stat fields (type/size/times/attributes)",
+      "status": "done"
+    },
+    {
+      "id": "A002",
+      "round": 11,
+      "group": "query",
+      "capability": "size",
+      "status": "done"
+    },
+    {
+      "id": "A003",
+      "round": 11,
+      "group": "query",
+      "capability": "mtime/atime",
+      "status": "done"
+    },
+    {
+      "id": "A004",
+      "round": 11,
+      "group": "query",
+      "capability": "type file/dir/link/missing",
+      "status": "done"
+    },
+    {
+      "id": "A005",
+      "round": 11,
+      "group": "query",
+      "capability": "attributes bits readonly/hidden/system",
+      "status": "done"
+    },
+    {
+      "id": "A006",
+      "round": 11,
+      "group": "query",
+      "capability": "show full path info",
+      "status": "done"
+    },
+    {
+      "id": "A007",
+      "round": 11,
+      "group": "query",
+      "capability": "volume root",
+      "status": "done"
+    },
+    {
+      "id": "A008",
+      "round": 11,
+      "group": "query",
+      "capability": "disk free",
+      "status": "done"
+    },
+    {
+      "id": "A009",
+      "round": 11,
+      "group": "query",
+      "capability": "is-link + readlink resolved",
+      "status": "done"
+    },
+    {
+      "id": "A010",
+      "round": 12,
+      "group": "create",
+      "capability": "mkdir single",
+      "status": "pending"
+    },
+    {
+      "id": "A011",
+      "round": 12,
+      "group": "create",
+      "capability": "mkdirs recursive",
+      "status": "pending"
+    },
+    {
+      "id": "A012",
+      "round": 12,
+      "group": "create",
+      "capability": "mkdir existing error/ok contract",
+      "status": "pending"
+    },
+    {
+      "id": "A013",
+      "round": 12,
+      "group": "create",
+      "capability": "touch existing keeps content",
+      "status": "pending"
+    },
+    {
+      "id": "A014",
+      "round": 12,
+      "group": "create",
+      "capability": "create-empty exclusive",
+      "status": "pending"
+    },
+    {
+      "id": "A015",
+      "round": 12,
+      "group": "create",
+      "capability": "create-empty existing fails",
+      "status": "pending"
+    },
+    {
+      "id": "A016",
+      "round": 12,
+      "group": "create",
+      "capability": "temp unique path",
+      "status": "pending"
+    },
+    {
+      "id": "A017",
+      "round": 12,
+      "group": "create",
+      "capability": "create dir chain mode",
+      "status": "pending"
+    },
+    {
+      "id": "A018",
+      "round": 13,
+      "group": "delete",
+      "capability": "remove-file",
+      "status": "pending"
+    },
+    {
+      "id": "A019",
+      "round": 13,
+      "group": "delete",
+      "capability": "remove-file missing error",
+      "status": "pending"
+    },
+    {
+      "id": "A020",
+      "round": 13,
+      "group": "delete",
+      "capability": "remove-dir empty",
+      "status": "pending"
+    },
+    {
+      "id": "A021",
+      "round": 13,
+      "group": "delete",
+      "capability": "remove-dir non-empty error",
+      "status": "pending"
+    },
+    {
+      "id": "A022",
+      "round": 13,
+      "group": "delete",
+      "capability": "remove-tree recursive",
+      "status": "pending"
+    },
+    {
+      "id": "A023",
+      "round": 13,
+      "group": "delete",
+      "capability": "remove-tree depth cap",
+      "status": "pending"
+    },
+    {
+      "id": "A024",
+      "round": 13,
+      "group": "delete",
+      "capability": "remove-tree refuses root/drive",
+      "status": "pending"
+    },
+    {
+      "id": "A025",
+      "round": 13,
+      "group": "delete",
+      "capability": "remove-tree does not follow links",
+      "status": "pending"
+    },
+    {
+      "id": "A026",
+      "round": 14,
+      "group": "modify",
+      "capability": "rename file",
+      "status": "pending"
+    },
+    {
+      "id": "A027",
+      "round": 14,
+      "group": "modify",
+      "capability": "rename dir",
+      "status": "pending"
+    },
+    {
+      "id": "A028",
+      "round": 14,
+      "group": "modify",
+      "capability": "move cross dir",
+      "status": "pending"
+    },
+    {
+      "id": "A029",
+      "round": 14,
+      "group": "modify",
+      "capability": "rename onto existing contract",
+      "status": "pending"
+    },
+    {
+      "id": "A030",
+      "round": 14,
+      "group": "modify",
+      "capability": "readonly attribute set/clear",
+      "status": "pending"
+    },
+    {
+      "id": "A031",
+      "round": 14,
+      "group": "modify",
+      "capability": "hidden attribute set/clear",
+      "status": "pending"
+    },
+    {
+      "id": "A032",
+      "round": 14,
+      "group": "modify",
+      "capability": "set times",
+      "status": "pending"
+    },
+    {
+      "id": "A033",
+      "round": 14,
+      "group": "modify",
+      "capability": "symlink create + readlink",
+      "status": "pending"
+    },
+    {
+      "id": "A034",
+      "round": 15,
+      "group": "find",
+      "capability": "glob find files",
+      "status": "pending"
+    },
+    {
+      "id": "A035",
+      "round": 15,
+      "group": "find",
+      "capability": "find by extension set",
+      "status": "pending"
+    },
+    {
+      "id": "A036",
+      "round": 15,
+      "group": "find",
+      "capability": "tree depth",
+      "status": "pending"
+    },
+    {
+      "id": "A037",
+      "round": 15,
+      "group": "find",
+      "capability": "du total bytes",
+      "status": "pending"
+    },
+    {
+      "id": "A038",
+      "round": 15,
+      "group": "find",
+      "capability": "list detail mode",
+      "status": "pending"
+    },
+    {
+      "id": "A039",
+      "round": 15,
+      "group": "find",
+      "capability": "case-insensitive find",
+      "status": "pending"
+    },
+    {
+      "id": "A040",
+      "round": 16,
+      "group": "safety",
+      "capability": "path length limits",
+      "status": "pending"
+    },
+    {
+      "id": "A041",
+      "round": 16,
+      "group": "safety",
+      "capability": "depth cap 128",
+      "status": "pending"
+    },
+    {
+      "id": "A042",
+      "round": 16,
+      "group": "safety",
+      "capability": "refuse drive/root delete",
+      "status": "pending"
+    },
+    {
+      "id": "A043",
+      "round": 16,
+      "group": "safety",
+      "capability": "no junction follow",
+      "status": "pending"
+    },
+    {
+      "id": "A044",
+      "round": 16,
+      "group": "safety",
+      "capability": "error text + exit codes",
+      "status": "pending"
+    },
+    {
+      "id": "A045",
+      "round": 16,
+      "group": "safety",
+      "capability": "cli help for all actions",
+      "status": "pending"
+    },
+    {
+      "id": "A046",
+      "round": 17,
+      "group": "final",
+      "capability": "full smoke",
+      "status": "pending"
+    },
+    {
+      "id": "A047",
+      "round": 17,
+      "group": "final",
+      "capability": "stage2 matrix 100%",
+      "status": "pending"
+    },
+    {
+      "id": "A048",
+      "round": 17,
+      "group": "final",
+      "capability": "docs + index",
+      "status": "pending"
+    },
+    {
+      "id": "A049",
+      "round": 17,
+      "group": "final",
+      "capability": "actions_check 36+ actions",
+      "status": "pending"
+    },
+    {
+      "id": "A050",
+      "round": 18,
+      "group": "final",
+      "capability": "final gate + commit + push",
+      "status": "pending"
+    }
+  ]
+}
