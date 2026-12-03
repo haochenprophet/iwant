@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P166，http/ftp clone）**：code 包 **638/638** 断言、编译 0 warning（64 源，含 uri/socket/http/ftp 16 单元）；新增 `vcs export-bundle` 与 `vcs clone http(s)://|ftp://`（bundle+MANIFEST 协议，复用本地 clone 协议与 uri-coding 的网络包）；capability **35 条（35 supported / 0 partial / 0 planned）**，`vcs_commands` 35 条并自动校验；文档 `01`–`163`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P167，clone 选项）**：code 包 **638/638** 断言、编译 0 warning（64 源，含 uri/socket/http/ftp 16 单元）；新增 `vcs export-bundle` 与 `vcs clone http(s)://|ftp://`（bundle+MANIFEST 协议，复用本地 clone 协议与 uri-coding 的网络包）；P167 增加 `--insecure`/`--user`/`--password`（https 自签名与 ftp 凭据）；capability **35 条（35 supported / 0 partial / 0 planned）**，`vcs_commands` 35 条并自动校验；文档 `01`–`164`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -128,6 +128,7 @@
 | [161-p164-remote-url.md](161-p164-remote-url.md) | **P164 实现**：远程 URL 方案层（`file://` 支持、网络协议明确拒绝）+ smoke 635 | 看 URL 方案层 |
 | [162-p165-file-url-e2e.md](162-p165-file-url-e2e.md) | **P165 验证**：`file://` 远端 push/clone 全链路 e2e + smoke 637 | 看 file URL e2e |
 | [163-p166-http-ftp-clone.md](163-p166-http-ftp-clone.md) | **P166 实现**：`export-bundle` + http(s)/ftp clone（复用 uri-coding 网络包），64 源；smoke 638 | 看网络 clone |
+| [164-p167-clone-options.md](164-p167-clone-options.md) | **P167 实现**：clone `--insecure`/`--user`/`--password`，https 自签名与 ftp 凭据；transport 29/29 | 看 clone 选项 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

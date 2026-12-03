@@ -5,6 +5,7 @@
 #include "http/http_client.h"
 #include "http/http_message.h"
 #include "ftp/ftp_client.h"
+#include "socket/socket_util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,6 +38,18 @@ namespace n_code_vcs {
 		std::string port;
 		std::string path;
 	};
+
+//P167: clone options. --insecure disables https certificate verification (the net-class test
+//servers use a self-signed certificate); --user/--password override the ftp login and add an
+//http Basic Authorization header when the url carries no userinfo.
+struct code_vcs_transport_options
+{
+	bool insecure;
+	std::string user;
+	std::string pass;
+
+	code_vcs_transport_options() : insecure(false) {}
+};
 
 	static bool transport_is_digit(char c)
 	{
@@ -271,7 +284,8 @@ namespace n_code_vcs {
 		return 0;
 	}
 
-	static int transport_http_get(const std::string &url, std::string &body, std::string &err)
+	static int transport_http_get(const std::string &url, const code_vcs_transport_options &opt,
+		std::string &body, std::string &err)
 	{
 		ChttpClient client;
 		ChttpMessage response;
@@ -280,6 +294,12 @@ namespace n_code_vcs {
 
 		client.timeout_ms = CODE_VCS_TRANSPORT_TIMEOUT_MS;
 		client.max_redirects = 5;
+		client.insecure = opt.insecure;
+		if (!opt.user.empty())
+		{
+			headers.push_back(std::make_pair("Authorization",
+				"Basic " + CnetUtil::base64_encode(opt.user + ":" + opt.pass)));
+		}
 		if (client.fetch("GET", url, "", headers, response, &why) != 0)
 		{
 			err = why.empty() ? "request failed" : why;
@@ -297,7 +317,8 @@ namespace n_code_vcs {
 		return 0;
 	}
 
-	static int transport_ftp_get(const code_vcs_transport_url &url, const std::string &remote_path,
+	static int transport_ftp_get(const code_vcs_transport_url &url,
+		const code_vcs_transport_options &opt, const std::string &remote_path,
 		const std::string &tmp_file, std::string &body, std::string &err)
 	{
 		CftpClient ftp;
@@ -306,6 +327,15 @@ namespace n_code_vcs {
 		std::string pass = url.pass.empty() ? "anonymous@" : url.pass;
 		int port = url.port.empty() ? 21 : atoi(url.port.c_str());
 
+		if (!opt.user.empty())
+		{
+			user = opt.user;
+			pass = opt.pass;
+		}
+		else if (!opt.pass.empty())
+		{
+			pass = opt.pass;
+		}
 		if (port <= 0 || port > 65535)
 		{
 			err = "invalid ftp port";
@@ -477,6 +507,8 @@ namespace n_code_vcs {
 	{
 		std::vector<std::string> clone_args;
 		std::vector<std::string> manifest_lines;
+		std::vector<std::string> positional;
+		code_vcs_transport_options opt;
 		code_vcs_transport_url url;
 		std::string target;
 		std::string tmp_root;
@@ -488,25 +520,58 @@ namespace n_code_vcs {
 		std::string source_url;
 		unsigned long long files = 0;
 		size_t i;
+		size_t k;
 		int rc;
 
-		if (args.size() != 3 || args[1].empty() || args[2].empty())
+		for (k = 1; k < args.size(); ++k)
 		{
-			code_vcs_error("usage: clone <url> <dir>");
+			const std::string &item = args[k];
+
+			if (item == "--insecure")
+			{
+				opt.insecure = true;
+				continue;
+			}
+			if (item == "--user" || item == "--password")
+			{
+				if (k + 1 >= args.size() || args[k + 1].empty())
+				{
+					code_vcs_error("missing value for option: " + item);
+					return 1;
+				}
+				if (item == "--user") opt.user = args[++k];
+				else opt.pass = args[++k];
+				continue;
+			}
+			if (!item.empty() && item[0] == '-')
+			{
+				code_vcs_error("unknown option: " + item);
+				return 1;
+			}
+			positional.push_back(item);
+		}
+		if (positional.size() != 2 || positional[0].empty() || positional[1].empty())
+		{
+			code_vcs_error("usage: clone [--insecure] [--user <u[:p]>] <url> <dir>");
 			return 1;
 		}
-		if (args[1][0] == '-' || args[2][0] == '-')
+		if (!opt.user.empty() && opt.pass.empty())
 		{
-			code_vcs_error("unknown option: " + (args[1][0] == '-' ? args[1] : args[2]));
-			return 1;
+			size_t colon = opt.user.find(':');
+
+			if (colon != std::string::npos)
+			{
+				opt.pass = opt.user.substr(colon + 1);
+				opt.user = opt.user.substr(0, colon);
+			}
 		}
-		source_url = args[1];
+		source_url = positional[0];
 		if (!transport_parse_url(source_url, url))
 		{
 			code_vcs_error("unsupported remote url: " + source_url);
 			return 1;
 		}
-		target = args[2];
+		target = positional[1];
 		if (!code_vcs_is_abs(target)) target = code_vcs_join(this->cwd, target);
 		target = code_vcs_normalize(target);
 		if (code_vcs_file_exists(target))
@@ -544,17 +609,25 @@ namespace n_code_vcs {
 			std::string remote_manifest = transport_ftp_path(url, CODE_VCS_TRANSPORT_MANIFEST);
 
 			manifest_url = "ftp://" + url.host + "/" + remote_manifest;
-			rc = transport_ftp_get(url, remote_manifest, tmp_file, body, err);
+			rc = transport_ftp_get(url, opt, remote_manifest, tmp_file, body, err);
 		}
 		else
 		{
 			manifest_url = transport_base_url(url) + "/" + CODE_VCS_TRANSPORT_MANIFEST;
-			rc = transport_http_get(manifest_url, body, err);
+			rc = transport_http_get(manifest_url, opt, body, err);
 		}
 		if (rc != 0)
 		{
-			code_vcs_error("remote bundle manifest not found: " + manifest_url + " (" + err + ")");
-			code_vcs_error("run vcs export-bundle <dir> on the served repository");
+			if (err.find("cert") != std::string::npos || err.find("tls") != std::string::npos ||
+				err.find("TLS") != std::string::npos || err.find("verify") != std::string::npos)
+			{
+				code_vcs_error("tls error: " + err + " (use --insecure for a self-signed server)");
+			}
+			else
+			{
+				code_vcs_error("remote bundle manifest not found: " + manifest_url + " (" + err + ")");
+				code_vcs_error("run vcs export-bundle <dir> on the served repository");
+			}
 			transport_remove_tree(tmp_root);
 			return 1;
 		}
@@ -576,8 +649,8 @@ namespace n_code_vcs {
 				transport_remove_tree(tmp_root);
 				return 1;
 			}
-			if (url.scheme == "ftp") rc = transport_ftp_get(url, transport_ftp_path(url, rel), tmp_file, body, err);
-			else rc = transport_http_get(transport_base_url(url) + "/" + rel, body, err);
+			if (url.scheme == "ftp") rc = transport_ftp_get(url, opt, transport_ftp_path(url, rel), tmp_file, body, err);
+			else rc = transport_http_get(transport_base_url(url) + "/" + rel, opt, body, err);
 			if (rc != 0)
 			{
 				code_vcs_error("can not fetch bundle file " + rel + ": " + err);

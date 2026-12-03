@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""P166 transport smoke: export-bundle + http(s):// / ftp:// clone end to end.
+"""P166/P167 transport smoke: export-bundle + http(s)/ftp clone end to end.
 
-The static bundle protocol is exercised against two local servers that the net-class
-suite already ships:
-  - http: python -m http.server serving the bundle parent directory,
-  - ftp : ai/net-class/validation/servers.py (passive mode, random port).
+The static bundle protocol is exercised against the local servers shipped by the
+net-class suite:
+  - http  : python -m http.server serving the bundle parent directory,
+  - https : ai/net-class/validation/servers.py https (self-signed certificate; --insecure),
+  - ftp   : ai/net-class/validation/servers.py ftp (passive mode, random port).
 Run after `build.ps1`:  python ai/code-package/validation/transport_smoke.py
 """
 import os
@@ -14,7 +15,6 @@ import socket
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,7 +35,7 @@ def check(name, ok, detail=""):
         print("FAIL  %s   %s" % (name, detail))
 
 
-def run(args, cwd=None, timeout=60):
+def run(args, cwd=None, timeout=90):
     return subprocess.run([EXE] + args, cwd=cwd, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, timeout=timeout)
 
@@ -80,11 +80,47 @@ def head_of(cwd):
     return m.group(1) if m else ""
 
 
+def server_start(args, env_tmp):
+    proc = subprocess.Popen([sys.executable] + args, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, cwd=env_tmp)
+    port = None
+    deadline = time.time() + 20
+    while time.time() < deadline:
+        line = proc.stdout.readline()
+        if not line:
+            break
+        m = re.search(r"port=(\d+)", line)
+        if m:
+            port = int(m.group(1))
+            break
+    return proc, port
+
+
+def make_cert(work):
+    d = os.path.join(work, "tls")
+    os.makedirs(d, exist_ok=True)
+    cert = os.path.join(d, "cert.pem")
+    key = os.path.join(d, "key.pem")
+    conf = os.path.join(d, "openssl.cnf")
+    with open(conf, "w", encoding="ascii") as f:
+        f.write("[req]\ndistinguished_name=dn\nx509_extensions=v3\nprompt=no\n"
+                "[dn]\nCN=localhost\n[v3]\nsubjectAltName=@alt\n"
+                "[alt]\nDNS.1=localhost\nIP.1=127.0.0.1\n")
+    openssl = shutil.which("openssl")
+    if not openssl:
+        return None, None
+    subprocess.run([openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+                    "-keyout", key, "-out", cert, "-days", "1", "-config", conf],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not (os.path.exists(cert) and os.path.exists(key)):
+        return None, None
+    return cert, key
+
+
 def main():
     work = tempfile.mkdtemp(prefix="vcs-transport-",
                             dir=os.environ.get("IWANT_TMP", os.path.join(ROOT, "..", "iwant_tmp")))
-    http_proc = None
-    ftp_proc = None
+    procs = []
     try:
         src = os.path.join(work, "src")
         os.makedirs(src)
@@ -92,10 +128,8 @@ def main():
         check("init repo", r.returncode == 0, text(r.stdout))
         with open(os.path.join(src, "a.txt"), "w", encoding="utf-8") as f:
             f.write("hello")
-        r = run(["vcs", "add", "a.txt"], cwd=src)
-        check("add file", r.returncode == 0, text(r.stdout))
-        r = run(["vcs", "commit", "-m", "one"], cwd=src)
-        check("commit file", r.returncode == 0, text(r.stdout))
+        check("add file", run(["vcs", "add", "a.txt"], cwd=src).returncode == 0)
+        check("commit file", run(["vcs", "commit", "-m", "one"], cwd=src).returncode == 0)
         src_head = head_of(src)
         check("source head", bool(src_head), src_head)
 
@@ -104,8 +138,7 @@ def main():
         out = text(r.stdout)
         m = re.search(r"vcs_export_bundle=ok dir=(\S+) files=(\d+)", out)
         check("export bundle", r.returncode == 0 and m is not None and m.group(2) != "0", out)
-        check("bundle manifest", os.path.isfile(os.path.join(bundle, "MANIFEST")),
-              os.path.join(bundle, "MANIFEST"))
+        check("bundle manifest", os.path.isfile(os.path.join(bundle, "MANIFEST")))
         manifest = read_text(os.path.join(bundle, "MANIFEST"))
         check("manifest lists head", "HEAD" in manifest.split(), manifest[:200])
 
@@ -113,41 +146,55 @@ def main():
         port = free_port()
         http_proc = subprocess.Popen(
             [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1",
-             "--directory", work],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+             "--directory", work], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        procs.append(http_proc)
         check("http server up", wait_port(port), str(port))
         dest = os.path.join(work, "clone-http")
         r = run(["vcs", "clone", "http://127.0.0.1:%d/bundle" % port, dest])
         out = text(r.stdout)
         check("http clone", r.returncode == 0 and "vcs_clone=ok" in out, out)
         check("http clone transport", "vcs_clone_transport=ok" in out and "scheme=http" in out, out)
-        check("http clone file", read_text(os.path.join(dest, "a.txt")) == "hello",
-              read_text(os.path.join(dest, "a.txt")))
-        check("http clone head", head_of(dest) == src_head, "%s != %s" % (head_of(dest), src_head))
+        check("http clone file", read_text(os.path.join(dest, "a.txt")) == "hello")
+        check("http clone head", head_of(dest) == src_head, '%s != %s' % (head_of(dest), src_head))
         check("http clone origin", "remote.origin.url=http://127.0.0.1:%d/bundle" % port
-              in read_text(os.path.join(dest, ".code", "config")),
-              read_text(os.path.join(dest, ".code", "config")))
+              in read_text(os.path.join(dest, ".code", "config")))
         missing = os.path.join(work, "clone-missing")
         r = run(["vcs", "clone", "http://127.0.0.1:%d/nobundle" % port, missing])
         out = text(r.stdout)
         check("http missing bundle fails", r.returncode == 1 and "manifest not found" in out, out)
         http_proc.terminate()
-        http_proc = None
+        http_proc.wait(timeout=5)
+        procs.remove(http_proc)
+
+        # ---------------- https (self-signed; --insecure) ----------------
+        cert, key = make_cert(work)
+        if cert:
+            https_proc, https_port = server_start(
+                [SERVERS, "https", "--root", work, "--cert", cert, "--key", key], work)
+            procs.append(https_proc)
+            check("https server up", https_port is not None, str(https_port))
+            if https_port:
+                base = "https://127.0.0.1:%d/bundle" % https_port
+                r = run(["vcs", "clone", base, os.path.join(work, "clone-https-fail")])
+                out = text(r.stdout)
+                check("https verify fails", r.returncode == 1 and
+                      ("tls error" in out or "certificate" in out or "verify" in out), out)
+                dest = os.path.join(work, "clone-https")
+                r = run(["vcs", "clone", "--insecure", base, dest])
+                out = text(r.stdout)
+                check("https insecure clone", r.returncode == 0 and "vcs_clone=ok" in out, out)
+                check("https insecure transport", "scheme=https" in out, out)
+                check("https insecure file", read_text(os.path.join(dest, "a.txt")) == "hello")
+                check("https insecure head", head_of(dest) == src_head)
+            https_proc.terminate()
+            https_proc.wait(timeout=5)
+            procs.remove(https_proc)
+        else:
+            check("https certificate fixture", False, "openssl not available")
 
         # ---------------- ftp ----------------
-        ftp_proc = subprocess.Popen(
-            [sys.executable, SERVERS, "ftp", "--root", work],
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        ftp_port = None
-        deadline = time.time() + 15
-        while time.time() < deadline:
-            line = ftp_proc.stdout.readline()
-            if not line:
-                break
-            m = re.search(r"port=(\d+)", line)
-            if m:
-                ftp_port = int(m.group(1))
-                break
+        ftp_proc, ftp_port = server_start([SERVERS, "ftp", "--root", work], work)
+        procs.append(ftp_proc)
         check("ftp server up", ftp_port is not None, str(ftp_port))
         if ftp_port:
             dest = os.path.join(work, "clone-ftp")
@@ -155,19 +202,32 @@ def main():
             out = text(r.stdout)
             check("ftp clone", r.returncode == 0 and "vcs_clone=ok" in out, out)
             check("ftp clone transport", "vcs_clone_transport=ok" in out and "scheme=ftp" in out, out)
-            check("ftp clone file", read_text(os.path.join(dest, "a.txt")) == "hello",
-                  read_text(os.path.join(dest, "a.txt")))
-            check("ftp clone head", head_of(dest) == src_head, "%s != %s" % (head_of(dest), src_head))
+            check("ftp clone file", read_text(os.path.join(dest, "a.txt")) == "hello")
+            check("ftp clone head", head_of(dest) == src_head)
+            dest = os.path.join(work, "clone-ftp-user")
+            r = run(["vcs", "clone", "--user", "tester:secret",
+                     "ftp://127.0.0.1:%d/bundle" % ftp_port, dest])
+            out = text(r.stdout)
+            check("ftp clone user password", r.returncode == 0 and "vcs_clone=ok" in out, out)
+            check("ftp clone user file", read_text(os.path.join(dest, "a.txt")) == "hello")
         ftp_proc.terminate()
-        ftp_proc = None
+        ftp_proc.wait(timeout=5)
+        procs.remove(ftp_proc)
+
+        # ---------------- option errors ----------------
+        r = run(["vcs", "clone", "--bogus", "http://127.0.0.1:1/x", os.path.join(work, "x")])
+        out = text(r.stdout)
+        check("clone unknown option fails", r.returncode == 1 and "unknown option: --bogus" in out, out)
+        r = run(["vcs", "clone", "--user"])
+        out = text(r.stdout)
+        check("clone missing option value fails", r.returncode == 1 and "missing value" in out, out)
     finally:
-        for proc in (http_proc, ftp_proc):
-            if proc is not None:
-                try:
-                    proc.terminate()
-                    proc.wait(timeout=5)
-                except Exception:
-                    pass
+        for proc in procs:
+            try:
+                proc.terminate()
+                proc.wait(timeout=5)
+            except Exception:
+                pass
         if not os.environ.get("IWANT_KEEP_TMP"):
             shutil.rmtree(work, ignore_errors=True)
     print("transport=ok pass=%d fail=%d" % (PASS, FAIL) if FAIL == 0 else

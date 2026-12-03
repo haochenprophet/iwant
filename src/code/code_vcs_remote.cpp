@@ -1646,6 +1646,23 @@ int Ccode_vcs_remote::cmd_clone(std::vector<std::string> &args, Ccode_vcs &vcs)
 	unsigned int refs = 0;
 	int located;
 
+	{
+		std::size_t di;
+
+		//P166/P167: the url transport (http/https/ftp and its --insecure/--user/--password
+		//options) is delegated before the local path argument rules, so an option may precede
+		//the url
+		for (di = 1; di < args.size(); ++di)
+		{
+			const std::string &item = args[di];
+
+			if (item.find("http://") == 0 || item.find("https://") == 0 || item.find("ftp://") == 0 ||
+				item == "--insecure" || item == "--user" || item == "--password")
+			{
+				return vcs.transport.cmd_clone_url(args, vcs);
+			}
+		}
+	}
 	if (args.size() != 3 || args[1].empty() || args[2].empty())
 	{
 		code_vcs_error("usage: clone <path> <dir>");
@@ -1657,11 +1674,6 @@ int Ccode_vcs_remote::cmd_clone(std::vector<std::string> &args, Ccode_vcs &vcs)
 		return 1;
 	}
 	source = args[1];
-	if (source.find("http://") == 0 || source.find("https://") == 0 || source.find("ftp://") == 0)
-	{
-		//P166: network schemes are handled by the url transport before the local path resolution
-		return vcs.transport.cmd_clone_url(args, vcs);
-	}
 	{
 		std::string resolved;
 		std::string scheme;

@@ -69,7 +69,7 @@ namespace n_code_vcs {
 		"                          otherwise \"vcs_error: failed to push some refs (stale info)\" exit 1",
 		"  push <remote> --all     push every local branch; a non-fast-forward ref is refused and the run fails",
 		"  push <remote> --tags    push every refs/tags/* ref (lightweight and annotated tags)",
-		"  clone <path|url> <dir>  clone a local .code repository or a static http(s)/ftp bundle",
+		"  clone [--insecure] [--user u[:p]] <path|url> <dir>  clone a local repository or static http(s)/ftp bundle",
 		"  reflog [show] [--limit N]  print reflog lines vcs_reflog_line <old> <new> <ident> <msg>",
 		"  reset [--soft|--mixed|--hard] [<rev>]  move the current ref to <rev> (default --mixed HEAD)",
 		"                          --soft: ref only; --mixed: ref+index; --hard: ref+index+work tree (overwrites local changes)",
