@@ -201,13 +201,103 @@ step6 do_action(action)   :1609-1610   ← virtual，子类实现动作
 
 > 一句话：**Object 把“统一”做在协议上，把“独特”留给覆盖；把“组合”留给下一步的 add 机制。**
 
+## 4. 迭代 3：addMe 双向链表——“类库”是引用账本，不是所有权池
+
+`addMe` 是整个对象宇宙**唯一的写入原语**：一次调用，正反两本账同时登记。所有图查询、调度、
+序列化都建立在它维护的链表之上。
+
+### 4.1 一条语句，两本账
+
+```cpp
+// object.cpp:272-279
+void Object::addMe(Object *o)
+{
+    if (o && o != this) {
+        this->family.push_back(o);        // 我的类库：我拥有 o
+        o->exist_family.push_back(this);  // 谁的类库里有我：o 属于 this
+    }
+    else this->family.push_back(this);    // 允许把自己加入自己
+}
+```
+
+- `family`（`object.h:224`）：**我拥有的对象列表**（正向账本）。
+- `exist_family`（`object.h:225`，注释 “class exist other family for removeMe from other class”）：
+  **谁拥有我**（反向账本）。它存在的唯一目的，就是将来能把“我”从那些父对象的 family 里移除。
+- 生成代码里的调用形态是 `p->addMe(g_action.where())`（`src/global/g_code_func.i:5`）：
+  目标对象 `p` 把全局对象 `g_action` 加进自己的类库。方法名 `addMe` 读作“把参数加进我”，
+  数据流方向是 **p ← g_action**。
+
+### 4.2 所有权语义：family 不拥有内存，只拥有引用
+
+- 析构器只 `family.clear()`（`object.cpp:143`），**从不 delete 家族成员**；
+- `my_mem`/`exist_list` 的内存关系也是同样两本账（`object.cpp:358-391`），但那是“托管内存”，
+  与 `family` 的“对象引用”刻意分开。
+
+结论：`family` 是**引用注册表**，不是对象池。父对象死亡不会杀子对象；子对象死亡也不会自动
+从父对象的 family 里消失——生命周期由使用者负责，这正是动态组合的灵活性与风险来源。
+
+### 4.3 删除的三条不对称规则（必须记住）
+
+| 操作 | 效果 | 证据 |
+| --- | --- | --- |
+| `addMe(o)` | `this->family += o` 且 `o->exist_family += this`（双向） | `object.cpp:272-279` |
+| `removeMe(item)` | 只从 `this->family` 删，**不**改对方的 `exist_family` | `object.cpp:291-294` |
+| `remove_exist_family()` | 遍历 `exist_family`，让每个父对象 `removeMe(this)`，再清空自己 | `object.cpp:296-308` |
+
+所以“干净的解除”必须由**子对象发起** `remove_exist_family()`；直接父对象 `removeMe()` 会留下
+不对称的反向账本。析构器里的注释（`object.cpp:150` `//this->remove_exist_family();// error exception !!`）
+说明作者故意不在析构时反向清理：父对象可能先于子对象析构，此时访问父对象是未定义行为；
+于是选择 `exist_family.clear()`（`:151`）只保证自己不留悬垂引用。**代价**：若子对象先死、
+父对象后死，父对象 family 里会留下悬垂指针——使用约定是“子对象死亡前自己 remove_exist_family()”。
+
+### 4.4 自引用与重复：灵活性的两个副作用
+
+- **允许自引用**：`addMe(this)` 走 `:278`，对象把自己放进自己的 family。这是“我命令我自己”
+  / 递归组合的入口；但 `dispatch_cmd`（`:1561-1574`）与 `dispatch_runme`（`:1431-1440`）
+  沿 family 递归时**没有 visited 集合或深度上限**，自引用或环会导致无限递归（迭代 6 会再验证）。
+- **不做去重**：同一个对象可以被 `addMe` 多次，family 里出现多份；`my_family` 计数
+  （`:393-405`）与调度都会按份数执行。需要唯一性时由调用方保证，类库本身不检查。
+
+### 4.5 `operator+` 只是语法糖，且当前未被使用
+
+`object.h:449-451` 把加法/减法绑定到 add/remove：
+
+```cpp
+void operator+(Object *o) { this->addMe(o); }    // a + b  等价 a.addMe(b)
+void operator-(Object *o) { this->removeMe(o); } // a - b
+```
+
+但全仓库检索显示它基本没有调用点（只命中声明本身）。它返回 `void`，无法链式 `a + b + c`，
+所以“加类库”实际都走 `addMe`/`add_objects`。结论：糖在，语法未落地，不要把它当主要扩展方式。
+
+### 4.6 一条 add 撑起的整张图
+
+`family` 链表的读者（全部只读，不负责生命周期）：
+
+- 遍历显示：`sort_family`（`object.cpp:310-322`）、`my_family`（`:393-405`）；
+- 家族执行：`execute` 的 family 扫描（`:516-533`）；
+- 命令下钻：`dispatch_cmd`（`:1561-1574`）与 `dispatch_runme`（`:1431-1440`）；
+- 反向关系查询：`relation_source` 递归 family（`:254-261`）；
+- 序列化：`export_family` 导出“子对象 + 下一兄弟”行（`src/object/object_export.h:39-58`），
+  重建时 `load_family` 再逐条 `addMe`（`object.cpp:854-872`）。
+
+> 一句话：**add 一次，图就长一寸；family 是关系，exist_family 是退路。**
+
+### 4.7 迭代 3 结论
+
+1. `addMe` 是双向登记：父的 `family`（我的）与子的 `exist_family`（谁拥有我）。
+2. `family` 只存引用，不拥有生命周期；删除是不对称的，干净拆除必须由子对象
+   `remove_exist_family()` 发起。
+3. 自引用与重复被允许且无环检测——灵活，但调用方必须自律。
+4. `addMe` 是对象宇宙唯一写入原语；显示、执行、调度、反查、序列化全部读它。
+
 ## 11. 进度表
 
 | 迭代 | 状态 | 落点 |
 | --- | --- | --- |
 | 1 现实→Object | ✅ 完成 | §2 |
 | 2 公共功能 | ✅ 完成 | §3 |
-| 3 addMe 双向链表 | ⬜ 待做 | §4 |
+| 3 addMe 双向链表 | ✅ 完成 | §4 |
 | 4 add_objects 生成链 | ⬜ 待做 | §5 |
 | 5 覆盖机制 | ⬜ 待做 | §6 |
 | 6 递归调度 | ⬜ 待做 | §7 |
