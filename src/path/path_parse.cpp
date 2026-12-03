@@ -331,11 +331,8 @@ std::string CpathParse::dirname(const std::string &path, PathFlavor f)
 			size_t pos = s.rfind('/');
 
 			if (pos == std::string::npos) return std::string();
-			if (pos == 0)
-			{
-				if (s.size() >= 2 && s[0] == '/' && s[1] == '/') return std::string("//");
-				return std::string("/");
-			}
+			if (pos == 0) return std::string("/");
+			if (pos == 1 && s[0] == '/' && s[1] == '/') return std::string("//");
 			return s.substr(0, pos);
 		}
 	}
@@ -715,6 +712,45 @@ std::string CpathParse::win_trim_trailing(const std::string &path)
 	}
 	if (out.empty()) return root.empty() ? std::string(".") : root;
 	return root + out;
+}
+
+int CpathParse::component_count(const std::string &path, PathFlavor f)
+{
+	return (int)components(path, f).size();
+}
+
+std::string CpathParse::component_at(const std::string &path, int index, PathFlavor f)
+{
+	std::vector<std::string> comps = components(path, f);
+
+	if (index < 0 || (size_t)index >= comps.size()) return std::string();
+	return comps[(size_t)index];
+}
+
+std::string CpathParse::parent(const std::string &path, PathFlavor f)
+{
+	if (path.empty()) return std::string();
+	if (f == PathFlavor::auto_detect) f = detect(path);
+	return dirname(path, f);
+}
+
+std::vector<std::string> CpathParse::ancestors(const std::string &path, PathFlavor f)
+{
+	std::vector<std::string> out;
+	std::string current = path;
+	std::string next;
+	size_t guard = 0;
+
+	if (path.empty()) return out;
+	if (f == PathFlavor::auto_detect) f = detect(path);
+	while (guard++ < 256)
+	{
+		next = dirname(current, f);
+		if (next.empty() || next == current) break;
+		out.push_back(next);
+		current = next;
+	}
+	return out;
 }
 
 #if PATH_PARSE_TEST

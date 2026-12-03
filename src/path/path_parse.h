@@ -100,6 +100,16 @@ namespace n_path {
 		// Win32 strips trailing dots/spaces from every component unless the path
 		// uses the extended "\\?\" prefix (which bypasses Win32 normalization).
 		static std::string win_trim_trailing(const std::string &path);
+		// Component-level API (round 4): lexical only, no filesystem access.
+		static int component_count(const std::string &path, PathFlavor f = PathFlavor::auto_detect);
+		static std::string component_at(const std::string &path, int index,
+			PathFlavor f = PathFlavor::auto_detect);
+		// parent(): dirname with root self-containment ("/" -> "/", "//" -> "//").
+		static std::string parent(const std::string &path, PathFlavor f = PathFlavor::auto_detect);
+		// ancestors(): parents from immediate to root, root included; relative
+		// paths stop before the empty dirname.  Empty result for "" and roots.
+		static std::vector<std::string> ancestors(const std::string &path,
+			PathFlavor f = PathFlavor::auto_detect);
 	};
 
 } // namespace n_path

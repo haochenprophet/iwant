@@ -189,6 +189,56 @@ def main():
     for path, want in trim_cases.items():
         compare("trim " + path, value("trim", path), want)
 
+    # ---------------- POSIX specifics + component API (round 4) ----------------
+    posix_comps = {
+        "/a//b/./c": ["a", "b", "c"],
+        "/a/b/": ["a", "b"],
+        "//a/b": ["a", "b"],
+        "a//b": ["a", "b"],
+        "./a": ["a"],
+        "a\\b": ["a\\b"],          # backslash is a normal byte on POSIX
+        "/..": [".."],
+        "..": [".."],
+    }
+    for path, want in posix_comps.items():
+        got = [line for line in value("comps", path, "posix").splitlines() if line != ""]
+        check("posix comps " + path, got == want, "got=%r want=%r" % (got, want))
+
+    count_cases = {"/a/b/c": "3", "/": "0", "a/b": "2", "//a": "1", "a//b/": "2"}
+    for path, want in count_cases.items():
+        compare("count " + path, value("count", path), want)
+    at_cases = [("/a/b/c", "0", "a"), ("/a/b/c", "2", "c"), ("/a/b/c", "3", ""),
+                ("/a/b/c", "-1", "")]
+    for path, index, want in at_cases:
+        compare("at %s[%s]" % (path, index), value("at", path, index), want)
+
+    parent_cases = {"/": "/", "//": "//", "/a": "/", "/a/b": "/a", "a": "", "a/b": "a",
+                    "C:\\a": "C:\\", "\\\\server\\share\\x": "\\\\server\\share"}
+    for path, want in parent_cases.items():
+        compare("parent " + path, value("parent", path), want)
+    ancestors_cases = {
+        "/a/b/c": ["/a/b", "/a", "/"],
+        "/a": ["/"],
+        "a/b/c": ["a/b", "a"],
+        "/": [],
+        "": [],
+    }
+    for path, want in ancestors_cases.items():
+        got = [line for line in value("ancestors", path).splitlines() if line != ""] if path else []
+        check("ancestors " + repr(path), got == want, "got=%r want=%r" % (got, want))
+
+    # POSIX normalize root clamp / // root (posixpath parity)
+    for path in ("/..", "/../..", "//..", "/a/../../b"):
+        compare("norm posix root " + path, value("norm", path, "posix"), posixpath.normpath(path))
+
+    # POSIX equality is exact (no case folding, no trailing-slash folding)
+    compare("equal posix slash", value("equal", "/a/", "/a"), "0")
+    compare("equal posix dot", value("equal", "/a/./b", "/a/b", "posix"), "0")
+
+    # backslash is literal on POSIX: no separator conversion
+    compare("posix backslash literal norm", value("norm", "/a\\b", "posix"), "/a\\b")
+    compare("posix backslash literal count", value("count", "a\\b", "posix"), "1")
+
     # ---------------- roots / components (our contract) ----------------
     root_cases = {
         "C:\\a\\b": "C:\\",

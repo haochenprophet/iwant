@@ -100,7 +100,36 @@ SMOKE pass=196 fail=0
 SMOKE pass=248 fail=0   (本轮)
 ```
 
+
+## 7. 第 4 轮：POSIX 专项 + 组件级 API
+
+### 7.1 新增组件级 API
+
+| API | 语义 | 契约 |
+| --- | --- | --- |
+| `component_count(path, flavor)` | 根之后的有效组件数（跳过空组件与 `.`，保留 `..`） | `/` → 0；`a//b/` → 2 |
+| `component_at(path, index, flavor)` | 取第 index 个组件；越界返回空串（负索引也返回空） | `/a/b/c[2]` → `c` |
+| `parent(path, flavor)` | dirname 语义，但根自包含（`/`→`/`，`//`→`//`） | 空路径返回空 |
+| `ancestors(path, flavor)` | 从直接父到根的祖先链（含根）；相对路径在空 dirname 前停止；带 256 层保护 | `/a/b/c` → `/a/b`、`/a`、`/` |
+
+本轮修掉 `dirname("//")` 的边界：POSIX 下 `//` 是特殊根，dirname 必须返回 `//` 而不是 `/`。
+
+### 7.2 POSIX 专项验证
+
+- 空组件：`/a//b/./c` → `["a","b","c"]`、`a//b` → `["a","b"]`；
+- 根上 `..` 夹紧：`/..`、`/../..`、`/a/../../b` 与 `posixpath.normpath` 相等；
+- `//` 根：`normalize("//..")` 与 `posixpath` 相等；`parent("//") == "//"`；
+- **反斜杠字面量**：POSIX 下 `a\\b` 是一个组件（不是两个），`normalize` 不转换；
+  验证：`components("a\\b","posix") == ["a\\b"]`、`component_count == 1`；
+- 大小写与尾斜杠：`equal("/a/","/a")` 为 0（POSIX 精确比较，不做规范化折叠）。
+
+```text
+[build] 0 warning
+SMOKE pass=286 fail=0
+```
+矩阵：40/87 done。
+
 ## 4. 后续
 
-轮 3 起按矩阵推进：Windows 专项 → POSIX 专项 → URL/URI → FTP/HTTP → 文件系统解析
-→ 通配匹配与旧 `Cpath` 修复 → 动作表/CLI → 全量收口。
+轮 5 起按矩阵推进：URL/URI → FTP/HTTP → 文件系统解析 → 通配匹配与旧 `Cpath` 修复
+→ 动作表/CLI → 全量收口。

@@ -46,7 +46,9 @@ int main(int argc, char *argv[])
 		if (action == "split") return print_split(path);
 		if (action == "comps")
 		{
-			std::vector<std::string> comps = CpathParse::components(path);
+			PathFlavor flavor = PathFlavor::auto_detect;
+			if (argc > 3) { if (0 == strcmp(argv[3], "windows")) flavor = PathFlavor::windows; else if (0 == strcmp(argv[3], "posix")) flavor = PathFlavor::posix; }
+			std::vector<std::string> comps = CpathParse::components(path, flavor);
 			for (size_t i = 0; i < comps.size(); ++i) printf("%s\n", comps[i].c_str());
 			return 0;
 		}
@@ -54,6 +56,36 @@ int main(int argc, char *argv[])
 		if (action == "basename") { printf("%s\n", CpathParse::basename(path).c_str()); return 0; }
 		if (action == "ext") { printf("%s\n", CpathParse::ext(path).c_str()); return 0; }
 		if (action == "stem") { printf("%s\n", CpathParse::stem(path).c_str()); return 0; }
+		if (action == "count")
+		{
+			PathFlavor flavor = PathFlavor::auto_detect;
+			if (argc > 3) { if (0 == strcmp(argv[3], "windows")) flavor = PathFlavor::windows; else if (0 == strcmp(argv[3], "posix")) flavor = PathFlavor::posix; }
+			printf("%d\n", CpathParse::component_count(path, flavor));
+			return 0;
+		}
+		if (action == "at")
+		{
+			PathFlavor flavor = PathFlavor::auto_detect;
+			if (argc < 4) return 2;
+			if (argc > 4) { if (0 == strcmp(argv[4], "windows")) flavor = PathFlavor::windows; else if (0 == strcmp(argv[4], "posix")) flavor = PathFlavor::posix; }
+			printf("%s\n", CpathParse::component_at(path, atoi(argv[3]), flavor).c_str());
+			return 0;
+		}
+		if (action == "parent")
+		{
+			PathFlavor flavor = PathFlavor::auto_detect;
+			if (argc > 3) { if (0 == strcmp(argv[3], "windows")) flavor = PathFlavor::windows; else if (0 == strcmp(argv[3], "posix")) flavor = PathFlavor::posix; }
+			printf("%s\n", CpathParse::parent(path, flavor).c_str());
+			return 0;
+		}
+		if (action == "ancestors")
+		{
+			PathFlavor flavor = PathFlavor::auto_detect;
+			if (argc > 3) { if (0 == strcmp(argv[3], "windows")) flavor = PathFlavor::windows; else if (0 == strcmp(argv[3], "posix")) flavor = PathFlavor::posix; }
+			std::vector<std::string> out = CpathParse::ancestors(path, flavor);
+			for (size_t i = 0; i < out.size(); ++i) printf("%s\n", out[i].c_str());
+			return 0;
+		}
 		if (action == "hasdrive") { printf("%d\n", CpathParse::has_drive(path) ? 1 : 0); return 0; }
 		if (action == "drive") { printf("%s\n", CpathParse::drive(path).c_str()); return 0; }
 		if (action == "rooted") { printf("%d\n", CpathParse::is_rooted(path) ? 1 : 0); return 0; }

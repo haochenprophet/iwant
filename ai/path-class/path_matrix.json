@@ -231,56 +231,56 @@
       "round": 4,
       "group": "posix",
       "capability": "absolute /x",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P034",
       "round": 4,
       "group": "posix",
       "capability": "double slash //x",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P035",
       "round": 4,
       "group": "posix",
       "capability": "root /",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P036",
       "round": 4,
       "group": "posix",
       "capability": "dot/dotdot components",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P037",
       "round": 4,
       "group": "posix",
       "capability": "empty components a//b",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P038",
       "round": 4,
       "group": "posix",
       "capability": "backslash is literal",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P039",
       "round": 4,
       "group": "posix",
       "capability": "component boundary",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P040",
       "round": 4,
       "group": "posix",
       "capability": "path equality",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P041",
