@@ -57,6 +57,27 @@ int main(int argc, char *argv[])
 		if (action == "basename") { printf("%s\n", CpathParse::basename(path).c_str()); return 0; }
 		if (action == "ext") { printf("%s\n", CpathParse::ext(path).c_str()); return 0; }
 		if (action == "stem") { printf("%s\n", CpathParse::stem(path).c_str()); return 0; }
+		if (action == "ftppath") { printf("%s\n", CpathUrl::ftp_path_of(path).c_str()); return 0; }
+		if (action == "ftpnorm") { printf("%s\n", CpathUrl::ftp_normalize(path).c_str()); return 0; }
+		if (action == "ftpparent") { printf("%s\n", CpathUrl::ftp_parent(path).c_str()); return 0; }
+		if (action == "ftpabs") { printf("%d\n", CpathUrl::ftp_is_absolute(path) ? 1 : 0); return 0; }
+		if (action == "httppath") { printf("%s\n", CpathUrl::http_path_of(path).c_str()); return 0; }
+		if (action == "httpnorm") { printf("%s\n", CpathUrl::http_normalize_path(path).c_str()); return 0; }
+		if (action == "withquery") { printf("%s\n", CpathUrl::url_with_query(path).c_str()); return 0; }
+		if (action == "urlfs2")
+		{
+			bool windows = (argc > 3 && 0 == strcmp(argv[3], "posix")) ? false : true;
+			std::string out;
+			std::string err;
+
+			if (CpathUrl::url_path_to_fs_path_ex(path, windows, true, out, &err) != 0)
+			{
+				printf("error=%s\n", err.c_str());
+				return 1;
+			}
+			printf("%s\n", out.c_str());
+			return 0;
+		}
 		if (action == "urlpath")
 		{
 			printf("scheme=%s\n", CpathUrl::scheme_of(path).c_str());

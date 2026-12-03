@@ -45,6 +45,22 @@ namespace n_path {
 		// RFC 3986 reference resolution (Curi::resolve), returns the built URL.
 		static int resolve(const std::string &base, const std::string &ref,
 			std::string &out, std::string *err = nullptr);
+
+		// FTP (RFC 1738) path semantics.
+		static std::string ftp_path_of(const std::string &url);
+		static bool ftp_is_absolute(const std::string &path);
+		static std::string ftp_normalize(const std::string &path);
+		static std::string ftp_parent(const std::string &path);
+
+		// HTTP origin-form path semantics (RFC 3986 remove_dot_segments).
+		static std::string http_path_of(const std::string &url);
+		static std::string http_normalize_path(const std::string &path);
+		static std::string url_with_query(const std::string &url);
+
+		// Encoded-slash policy: when keep_encoded_slash is true, "%2F" stays
+		// literal text in the filesystem name instead of becoming a separator.
+		static int url_path_to_fs_path_ex(const std::string &url_path, bool windows,
+			bool keep_encoded_slash, std::string &out, std::string *err = nullptr);
 	};
 
 } // namespace n_path

@@ -240,6 +240,91 @@ def main():
     compare("posix backslash literal norm", value("norm", "/a\\b", "posix"), "/a\\b")
     compare("posix backslash literal count", value("count", "a\\b", "posix"), "1")
 
+    # ---------------- FTP / HTTP path semantics (round 6) ----------------
+    def rfc_remove_dot_segments(path):
+        inp = path
+        out = []
+        while inp:
+            if inp.startswith("../"):
+                inp = inp[3:]
+            elif inp.startswith("./"):
+                inp = inp[2:]
+            elif inp.startswith("/./"):
+                inp = "/" + inp[3:]
+            elif inp == "/.":
+                inp = "/"
+            elif inp.startswith("/../"):
+                inp = "/" + inp[4:]
+                if out:
+                    out.pop()
+            elif inp == "/..":
+                inp = "/"
+                if out:
+                    out.pop()
+            elif inp in (".", ".."):
+                inp = ""
+            else:
+                i = inp.find("/", 1) if inp.startswith("/") else inp.find("/")
+                if i == -1:
+                    i = len(inp)
+                out.append(inp[:i])
+                inp = inp[i:]
+        return "".join(out)
+
+    ftp_path_cases = [
+        ("ftp://user:pass@host:21/pub/file.txt;type=i", "/pub/file.txt"),
+        ("ftp://host/a/b;type=d", "/a/b"),
+        ("ftp://host", ""),
+        ("ftps://host/pub/x", "/pub/x"),
+    ]
+    for url, want in ftp_path_cases:
+        compare("ftp path of " + url, value("ftppath", url), want)
+
+    ftp_abs_cases = {"/pub": "1", "pub": "0", "": "0"}
+    for path, want in ftp_abs_cases.items():
+        compare("ftp abs " + repr(path), value("ftpabs", path), want)
+
+    ftp_norm_cases = {
+        "/pub/./a/../b": "/pub/b",
+        "//pub//a": "/pub/a",
+        "/pub/a/": "/pub/a/",
+        "/": "/",
+        "pub/a": "pub/a",
+        "/pub//a/../b/": "/pub/b/",
+        "/../a": "/a",
+    }
+    for path, want in ftp_norm_cases.items():
+        compare("ftp norm " + path, value("ftpnorm", path), want)
+
+    ftp_parent_cases = {
+        "/a/b": "/a/",
+        "/a": "/",
+        "/": "/",
+        "a/b": "a",
+        "a": "",
+        "/a/b/": "/a/",   # CDUP semantics: containing directory
+    }
+    for path, want in ftp_parent_cases.items():
+        compare("ftp parent " + path, value("ftpparent", path), want)
+
+    # HTTP path: raw extraction + RFC 3986 remove_dot_segments (empty segments kept)
+    compare("http path raw", value("httppath", "http://h/a/../b?x=1#f"), "/a/../b")
+    http_norm_cases = ["/a/b/../c", "/a/./b", "/a/../../b", "/a/b/..", "/..", "/a//b", "a/../b", "/a/../"]
+    for path in http_norm_cases:
+        want = rfc_remove_dot_segments(path)
+        if want == "":
+            want = "/"
+        compare("http norm " + path, value("httpnorm", path), want)
+    compare("http norm empty", value("httpnorm", ""), "/")
+
+    # query preservation
+    compare("with query", value("withquery", "http://h/a?x=1#f"), "/a?x=1")
+    compare("without query", value("withquery", "http://h/a"), "/a")
+
+    # encoded slash policy: %2F is literal text with the _ex API, separator by default
+    compare("encoded slash kept", value("urlfs2", "/C:/a%2Fb", "windows"), "C:\\a%2Fb")
+    compare("encoded slash default", value("fspath", "/C:/a%2Fb", "windows"), "C:\\a\\b")
+
     # ---------------- URL/URI path bridge (round 5) ----------------
     def fields(action, *args):
         out = {}

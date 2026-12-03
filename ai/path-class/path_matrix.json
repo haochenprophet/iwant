@@ -371,49 +371,49 @@
       "round": 6,
       "group": "ftp",
       "capability": "ftp URL path",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P054",
       "round": 6,
       "group": "ftp",
       "capability": "ftp path normalization",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P055",
       "round": 6,
       "group": "ftp",
       "capability": "ftp absolute vs relative",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P056",
       "round": 6,
       "group": "ftp",
       "capability": "ftp cwd/parent",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P057",
       "round": 6,
       "group": "http",
       "capability": "http path normalize",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P058",
       "round": 6,
       "group": "http",
       "capability": "query preservation",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P059",
       "round": 6,
       "group": "http",
       "capability": "encoded slash policy",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P060",

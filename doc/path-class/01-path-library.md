@@ -158,7 +158,33 @@ SMOKE pass=316 fail=0
 ```
 矩阵：52/87 done。
 
+
+## 9. 第 6 轮：FTP / HTTP 路径与编码斜杠策略
+
+新增（仍复用 `src/uri` 的 `Curi::remove_dot_segments` 与 `CuriCodec`）：
+
+| API | 语义 | 契约/验证 |
+| --- | --- | --- |
+| `ftp_path_of(url)` | 取 FTP URL 的 path，并剥离 RFC 1738 `;type=a|i|d` 后缀 | `ftp://host/pub/x;type=i` → `/pub/x` |
+| `ftp_is_absolute` | FTP path 以 `/` 开头 | `pub` → false |
+| `ftp_normalize` | RFC 点段 + **折叠重复斜杠** + 保留尾斜杠 | `//pub//a` → `/pub/a`；`/pub/./a/../b` → `/pub/b` |
+| `ftp_parent` | CDUP 语义：返回所在目录（带尾 `/`）；相对路径返回父目录但不加 `/` | `/a/b` → `/a/`；`/a/b/` → `/a/`；`a/b` → `a` |
+| `http_path_of` | HTTP URL 原始 path（不规范化；Curi 保留原拼写） | `http://h/a/../b?x` → `/a/../b` |
+| `http_normalize_path` | RFC 3986 §5.2.4 `remove_dot_segments`，**保留空段 `//`**（与 FTP 折叠策略相反） | `"/a//b"` 保持 `"/a//b"`；`""` → `"/"` |
+| `url_with_query` | 返回 `path?query`（无 query 时只有 path） | `http://h/a?x=1#f` → `/a?x=1` |
+| `url_path_to_fs_path_ex(..., keep_encoded_slash)` | 编码斜杠策略：`%2F` 保持字面量文本，不变成分隔符 | `"/C:/a%2Fb"` keep → `C:\\a%2Fb`；默认 → `C:\\a\\b` |
+
+设计决策：
+- FTP 与 HTTP 的规范化**故意不同**：FTP 折叠重复斜杠（服务器惯例），HTTP 严格 keep empty segments（RFC 3986）；
+- `ftp_parent` 采用 CDUP 语义（尾斜杠目录的父目录是上一级），与 `dirname` 的词法切分区分；
+- `%2F` 默认仍按“URL 解码后作路径”处理（与旧 URL 语义一致），需要保留字面量时显式用 `_ex(keep=true)`。
+
+```text
+[build] 0 warning
+SMOKE pass=350 fail=0
+```
+矩阵：59/87 done。
+
 ## 4. 后续
 
-轮 6 起按矩阵推进：FTP/HTTP → 文件系统解析 → 通配匹配与旧 `Cpath` 修复
-→ 动作表/CLI → 全量收口。
+轮 7 起按矩阵推进：文件系统解析 → 通配匹配与旧 `Cpath` 修复 → 动作表/CLI → 全量收口。
