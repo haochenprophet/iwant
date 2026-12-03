@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P170，网络功能收口）**：code 包 **638/638** 断言、编译 0 warning（64 源，含 uri/socket/http/ftp 16 单元）；新增 `vcs export-bundle` 与 `vcs clone http(s)://|ftp://`（bundle+MANIFEST 协议，复用本地 clone 协议与 uri-coding 的网络包）；P167 增加 `--insecure`/`--user`/`--password`（https 自签名与 ftp 凭据）；P168 增加网络 `vcs fetch`（bundle 下载 + 共享 fetch_import 内核）；P169 增加网络 `vcs push`（bundle 读-改-写 + http PUT/ftp STOR，含 Basic 认证/只读/非快进错误面）；P170 完成网络 `push --all/--tags` 并收口（transport 66/66，明确不支持项见 167）；capability **35 条（35 supported / 0 partial / 0 planned）**，`vcs_commands` 35 条并自动校验；文档 `01`–`174`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P177，git 风格输出 33/33 收口）**：code 包 **641/641** 断言、编译 0 warning（65 源）；`code_vcs.exe` 默认按 git 打印格式输出 33 个有 git 对应物的 vcs 子命令（`--machine` 切回机器行）；gitfmt 矩阵 **33/33 done**（与真实 git 逐项结构对照）；网络 clone/fetch/push http(s)/ftp + `--insecure/--user/--password`；capability **35 条（35 supported / 0 partial / 0 planned）**；文档 `01`–`174`；file 包 60/12/39 无回归。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
