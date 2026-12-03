@@ -38,6 +38,8 @@ int Ccode_vcs::my_init(void *p)
 	this->transport.odb = &this->odb;//P166: url clone downloads into the shared odb/refs/tree
 	this->transport.refs = &this->refs;
 	this->transport.tree = &this->tree;
+	this->gitfmt.odb = &this->odb;//P172: git style print layer reads the shared workers
+	this->gitfmt.refs = &this->refs;
 	this->odb.cwd.clear();
 	this->sync_repo();
 	return 0;
@@ -156,6 +158,7 @@ bool Ccode_vcs::find_index_repo()
 //"vcs_init=ok repo=<root>[ bare=1]" line moved into Ccode_vcs_repo
 int Ccode_vcs::cmd_init(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_init(args, *this);
 	return this->repo.cmd_init(args, *this);
 }
 
@@ -182,11 +185,13 @@ int Ccode_vcs::cmd_rev_parse(std::vector<std::string> &args)
 //P141: add/commit/checkout moved into the Ccode_vcs_work worker (see the class comment there)
 int Ccode_vcs::cmd_add(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_add(args, *this);
 	return this->work.cmd_add(args, *this);
 }
 
 int Ccode_vcs::cmd_commit(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_commit(args, *this);
 	return this->work.cmd_commit(args, *this);
 }
 
@@ -209,12 +214,14 @@ int Ccode_vcs::merge_index_stages(std::map<std::string, unsigned int> &stages)
 //P120: the status computation (legacy walk, --porcelain XY lines, conflict codes) is delegated
 int Ccode_vcs::cmd_status(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_status(args, *this);
 	return this->status.cmd_status(args, *this);
 }
 
 //P120: the line diff writer (unified block, 200 line cap, skip and statistics) is delegated
 int Ccode_vcs::cmd_diff(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_diff(args, *this);
 	return this->diff.cmd_diff(args, *this);
 }
 

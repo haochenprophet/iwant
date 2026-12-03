@@ -1,0 +1,52 @@
+#ifndef CODE_VCS_GITFMT_H
+#define CODE_VCS_GITFMT_H
+
+#include "object/object.h"
+#include "code_vcs_odb.h"
+#include "code_vcs_refs.h"
+
+#include <map>
+#include <string>
+#include <vector>
+
+//P172: the git style print layer. The machine readable "vcs_*" lines stay the contract of the
+//validation suites; this worker runs the same command while capturing its stdout and renders a
+//git-like text from the captured data. The independent code_vcs.exe enables it by default,
+//the validation harness keeps it off (Ccode_vcs::gitfmt.enabled).
+namespace n_code_vcs {
+
+	class Ccode_vcs;//command object, forward declared for the render entry points
+
+	class Ccode_vcs_gitfmt : public Object
+	{
+	public:
+		bool enabled;//render git style text instead of the machine lines
+		unsigned int abbrev;//abbreviated object name length shown to the user
+		std::string cwd;//published by Ccode_vcs
+		std::string repo_root;
+		std::string repo_dir;
+		Ccode_vcs_odb *odb;//shared workers owned by Ccode_vcs
+		Ccode_vcs_refs *refs;
+	public:
+		Ccode_vcs_gitfmt();
+		~Ccode_vcs_gitfmt();
+		int my_init(void *p = nullptr);
+		size_t my_size() { return sizeof(Ccode_vcs_gitfmt); }
+	public://P172 batch: init/add/commit/status/diff
+		int git_init(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_add(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_commit(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_status(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_diff(std::vector<std::string> &args, Ccode_vcs &vcs);
+	public://shared helpers for the later command batches
+		int capture_begin(std::string &path, int &saved_fd);
+		int capture_end(int saved_fd, const std::string &path, std::string &out);
+		void capture_discard(int saved_fd, const std::string &path);
+		std::string abbrev_oid(const std::string &oid) const;
+		bool read_head_branch(std::string &branch, bool &unborn) const;
+	};
+}
+
+using namespace n_code_vcs;
+
+#endif

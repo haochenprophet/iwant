@@ -1,0 +1,543 @@
+#include "code_vcs_gitfmt.h"
+#include "code_vcs.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#if WINDOWS_OS
+#include <io.h>
+#define CODE_VCS_GITFMT_DUP(fd) _dup(fd)
+#define CODE_VCS_GITFMT_DUP2(src, dst) _dup2(src, dst)
+#define CODE_VCS_GITFMT_CLOSE(fd) _close(fd)
+#else
+#include <unistd.h>
+#define CODE_VCS_GITFMT_DUP(fd) dup(fd)
+#define CODE_VCS_GITFMT_DUP2(src, dst) dup2(src, dst)
+#define CODE_VCS_GITFMT_CLOSE(fd) close(fd)
+#endif
+
+//Ccode_vcs_gitfmt (P172): capture the machine output of a command and print the same result in
+//the shape of the corresponding git command. The capture is fd level (dup2 the temp file over
+//fd 1), so the command workers keep using printf and the machine validators see no change.
+//Round P172 covers init/add/commit/status/diff; the later batches add the remaining commands.
+
+namespace n_code_vcs {
+	//git prints "@@ -1 +1 @@" instead of "@@ -1,1 +1,1 @@" when a side has one line
+	static std::string gitfmt_compact_hunk(const std::string &line)
+	{
+		size_t start = line.find("@@");
+		size_t end;
+		std::string spec;
+		std::string out = "@@";
+		size_t i = 0;
+
+		if (start != 0) return line;
+		end = line.find("@@", 2);
+		if (end == std::string::npos) return line;
+		spec = line.substr(2, end - 2);
+		while (i < spec.size())
+		{
+			if (i + 2 <= spec.size() && spec.compare(i, 2, ",1") == 0 &&
+				(i + 2 == spec.size() || spec[i + 2] == ' '))
+			{
+				i += 2;
+				continue;
+			}
+			out.push_back(spec[i]);
+			++i;
+		}
+		out += line.substr(end);
+		return out;
+	}
+
+
+	static bool gitfmt_bool_arg(const std::vector<std::string> &args, const char *name)
+	{
+		size_t i;
+
+		for (i = 0; i < args.size(); ++i)
+		{
+			if (args[i] == name) return true;
+		}
+		return false;
+	}
+
+	static void gitfmt_split_lines(const std::string &text, std::vector<std::string> &lines)
+	{
+		size_t begin = 0;
+
+		lines.clear();
+		while (begin <= text.size())
+		{
+			size_t end = text.find('\n', begin);
+			std::string line = text.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
+
+			if (!line.empty() && line[line.size() - 1] == '\r') line.erase(line.size() - 1);
+			if (!line.empty()) lines.push_back(line);
+			if (end == std::string::npos) break;
+			begin = end + 1;
+		}
+	}
+
+	//"vcs_xxx=ok key=value key2=value" -> value of key (empty when absent)
+	static std::string gitfmt_field(const std::string &line, const char *key)
+	{
+		std::string needle = std::string(key) + "=";
+		size_t pos = line.find(needle);
+
+		if (pos == std::string::npos) return std::string();
+		pos += needle.size();
+		{
+			size_t end = line.find(' ', pos);
+
+			return line.substr(pos, end == std::string::npos ? std::string::npos : end - pos);
+		}
+	}
+
+	static std::string gitfmt_line_with(const std::string &text, const char *prefix,
+		const char *key)
+	{
+		std::vector<std::string> lines;
+		size_t i;
+
+		gitfmt_split_lines(text, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			if (lines[i].compare(0, strlen(prefix), prefix) == 0) return gitfmt_field(lines[i], key);
+		}
+		return std::string();
+	}
+
+	Ccode_vcs_gitfmt::Ccode_vcs_gitfmt()
+	{
+		this->my_init();
+	}
+
+	Ccode_vcs_gitfmt::~Ccode_vcs_gitfmt()
+	{
+	}
+
+	int Ccode_vcs_gitfmt::my_init(void *p)
+	{
+		(void)p;
+		this->name = "Ccode_vcs_gitfmt";
+		this->alias = "code_vcs_gitfmt";
+		this->enabled = false;
+		this->abbrev = 7;
+		this->cwd.clear();
+		this->repo_root.clear();
+		this->repo_dir.clear();
+		this->odb = nullptr;
+		this->refs = nullptr;
+		return 0;
+	}
+
+	std::string Ccode_vcs_gitfmt::abbrev_oid(const std::string &oid) const
+	{
+		if (oid.size() <= this->abbrev) return oid;
+		return oid.substr(0, this->abbrev);
+	}
+
+	int Ccode_vcs_gitfmt::capture_begin(std::string &path, int &saved_fd)
+	{
+		FILE *fp = nullptr;
+
+		const char *tmp_dir = getenv("TEMP");
+		saved_fd = -1;
+		if (!tmp_dir || !*tmp_dir) tmp_dir = getenv("TMP");
+		if (!tmp_dir || !*tmp_dir) tmp_dir = this->cwd.c_str();
+		if (code_vcs_open_temp(tmp_dir, "gitfmt", path, &fp) != 0) return 1;
+		fflush(stdout);
+		saved_fd = CODE_VCS_GITFMT_DUP(fileno(stdout));
+		if (saved_fd < 0 || CODE_VCS_GITFMT_DUP2(fileno(fp), fileno(stdout)) < 0)
+		{
+			fclose(fp);
+			std::remove(path.c_str());
+			return 1;
+		}
+		fclose(fp);
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::capture_end(int saved_fd, const std::string &path, std::string &out)
+	{
+		std::string data;
+		std::vector<char> buf(4096);
+		size_t got;
+		FILE *fp;
+
+		fflush(stdout);
+		CODE_VCS_GITFMT_DUP2(saved_fd, fileno(stdout));
+		CODE_VCS_GITFMT_CLOSE(saved_fd);
+		out.clear();
+		fp = fopen(path.c_str(), "rb");
+		if (!fp)
+		{
+			std::remove(path.c_str());
+			return 1;
+		}
+		while ((got = fread(&buf[0], 1, buf.size(), fp)) > 0) out.append(&buf[0], got);
+		fclose(fp);
+		std::remove(path.c_str());
+		return 0;
+	}
+
+	void Ccode_vcs_gitfmt::capture_discard(int saved_fd, const std::string &path)
+	{
+		fflush(stdout);
+		CODE_VCS_GITFMT_DUP2(saved_fd, fileno(stdout));
+		CODE_VCS_GITFMT_CLOSE(saved_fd);
+		std::remove(path.c_str());
+	}
+
+	//"ref: refs/heads/<branch>\n" -> branch; unborn = the ref file does not exist yet
+	bool Ccode_vcs_gitfmt::read_head_branch(std::string &branch, bool &unborn) const
+	{
+		std::string head;
+		std::string path;
+
+		branch.clear();
+		unborn = true;
+		if (!this->odb || this->repo_dir.empty()) return false;
+		path = code_vcs_join(this->repo_dir, "HEAD");
+		if (this->odb->read_text(path, head, 4096) != 0) return false;
+		code_vcs_trim(head);
+		if (head.compare(0, 5, "ref: ") != 0) return false;
+		branch = head.substr(5);
+		code_vcs_trim(branch);
+		if (branch.compare(0, 11, "refs/heads/") != 0) return false;
+		branch = branch.substr(11);
+		unborn = !this->refs->ref_exists("refs/heads/" + branch);
+		return true;
+	}
+
+	int Ccode_vcs_gitfmt::git_init(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		std::string out;
+		std::string repo;
+		int saved_fd;
+		bool bare = gitfmt_bool_arg(args, "--bare");
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.repo.cmd_init(args, vcs);
+		rc = vcs.repo.cmd_init(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		repo = gitfmt_line_with(out, "vcs_init=ok", "repo");
+		if (repo.empty()) repo = vcs.repo_root;
+		printf("Initialized empty iwant code repository in %s/.code/%s\n", repo.c_str(),
+			bare ? "" : "");
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_add(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		std::string out;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.work.cmd_add(args, vcs);
+		rc = vcs.work.cmd_add(args, vcs);
+		capture_discard(saved_fd, path);
+		return rc;
+	}
+
+	int Ccode_vcs_gitfmt::git_diff(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> lines;
+		std::string path;
+		std::string out;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.diff.cmd_diff(args, vcs);
+		rc = vcs.diff.cmd_diff(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		gitfmt_split_lines(out, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			if (lines[i].compare(0, 3, "---") == 0 && lines[i].compare(0, 6, "--- a/") == 0)
+			{
+				std::string file = lines[i].substr(6);
+
+				printf("diff --git a/%s b/%s\n", file.c_str(), file.c_str());
+			}
+			if (lines[i].compare(0, 8, "vcs_diff") == 0) continue;
+			if (lines[i].compare(0, 2, "@@") == 0)
+			{
+				printf("%s\n", gitfmt_compact_hunk(lines[i]).c_str());
+				continue;
+			}
+			printf("%s\n", lines[i].c_str());
+		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_commit(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::map<std::string, std::string> heads;
+		std::vector<std::string> lines;
+		std::vector<std::string> index_lines;
+		std::vector<std::string> new_files;
+		std::string staged_path;
+		std::string staged_out;
+		std::string path;
+		std::string out;
+		std::string sha;
+		std::string parent;
+		std::string branch;
+		std::string subject;
+		std::string stat_line;
+		std::string files_changed;
+		std::string added;
+		std::string removed;
+		unsigned int abbrev_len;
+		size_t i;
+		int saved_fd;
+		int rc;
+		bool unborn = false;
+		bool root_commit;
+
+		subject.clear();
+		for (i = 0; i + 1 < args.size(); ++i)
+		{
+			if (args[i] == "-m")
+			{
+				subject = args[i + 1];
+				break;
+			}
+		}
+		//staged diff gives the files/insertions/deletions numbers before the commit moves HEAD
+		if (this->capture_begin(staged_path, saved_fd) != 0) return vcs.work.cmd_commit(args, vcs);
+		{
+			std::vector<std::string> diff_args;
+
+			diff_args.push_back("diff");
+			diff_args.push_back("--cached");
+			rc = vcs.diff.cmd_diff(diff_args, vcs);
+			(void)rc;
+		}
+		capture_end(saved_fd, staged_path, staged_out);
+		files_changed = gitfmt_line_with(staged_out, "vcs_diff=ok", "files");
+		added = gitfmt_line_with(staged_out, "vcs_diff=ok", "added");
+		removed = gitfmt_line_with(staged_out, "vcs_diff=ok", "removed");
+		//new file list: index entries whose path is not in the HEAD tree
+		if (this->refs->head_tree_files(heads) != 0) heads.clear();
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.work.cmd_commit(args, vcs);
+		{
+			std::vector<std::string> ls_args;
+
+			ls_args.push_back("ls-files");
+			ls_args.push_back("--stage");
+			rc = vcs.repo.cmd_ls_files(ls_args, vcs);
+			(void)rc;
+		}
+		capture_end(saved_fd, path, out);
+		gitfmt_split_lines(out, index_lines);
+		for (i = 0; i < index_lines.size(); ++i)
+		{
+			std::string line = index_lines[i];
+
+			if (line.compare(0, 17, "vcs_ls_files_line") != 0) continue;
+			{
+				std::vector<std::string> parts;
+				size_t begin = 0;
+
+				while (begin <= line.size())
+				{
+					size_t end = line.find(' ', begin);
+
+					parts.push_back(line.substr(begin, end == std::string::npos ? std::string::npos : end - begin));
+					if (end == std::string::npos) break;
+					begin = end + 1;
+				}
+				if (parts.size() >= 5 && heads.find(parts[4]) == heads.end()) new_files.push_back(parts[4]);
+			}
+		}
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.work.cmd_commit(args, vcs);
+		rc = vcs.work.cmd_commit(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		sha = gitfmt_line_with(out, "vcs_commit=ok", "sha");
+		parent = gitfmt_line_with(out, "vcs_commit=ok", "parent");
+		root_commit = parent.empty() || parent == "none";
+		read_head_branch(branch, unborn);
+		if (branch.empty()) branch = "master";
+		abbrev_len = this->abbrev;
+		printf("[%s%s %s] %s\n", branch.c_str(), root_commit ? " (root-commit)" : "",
+			sha.size() > abbrev_len ? sha.substr(0, abbrev_len).c_str() : sha.c_str(),
+			subject.empty() ? "(no message)" : subject.c_str());
+		stat_line = files_changed;
+		if (!stat_line.empty() && stat_line != "0")
+		{
+			unsigned long long f = strtoull(stat_line.c_str(), nullptr, 10);
+			unsigned long long a = strtoull(added.empty() ? "0" : added.c_str(), nullptr, 10);
+			unsigned long long r = strtoull(removed.empty() ? "0" : removed.c_str(), nullptr, 10);
+
+			printf(" %llu file%s changed", f, f == 1 ? "" : "s");
+			if (a > 0)
+			{
+				printf(", %llu insertion%s(+)", a, a == 1 ? "" : "s");
+			}
+			if (r > 0)
+			{
+				printf(", %llu deletion%s(-)", r, r == 1 ? "" : "s");
+			}
+			printf("\n");
+		}
+		for (i = 0; i < new_files.size(); ++i)
+		{
+			printf(" create mode 100644 %s\n", new_files[i].c_str());
+		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_status(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::map<std::string, std::string> heads;
+		std::map<std::string, std::string> index_map;
+		std::vector<std::string> lines;
+		std::vector<std::string> ls_lines;
+		std::vector<std::string> staged_new;
+		std::vector<std::string> staged_modified;
+		std::vector<std::string> staged_deleted;
+		std::vector<std::string> unstaged;
+		std::vector<std::string> untracked;
+		std::string path;
+		std::string out;
+		std::string branch;
+		std::string status_path;
+		std::string status_out;
+		bool porcelain = gitfmt_bool_arg(args, "--porcelain");
+		bool unborn = false;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(status_path, saved_fd) != 0) return vcs.status.cmd_status(args, vcs);
+		rc = vcs.status.cmd_status(args, vcs);
+		capture_end(saved_fd, status_path, status_out);
+		if (rc != 0) return rc;
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.repo.cmd_ls_files(args, vcs);
+		{
+			std::vector<std::string> ls_args;
+
+			ls_args.push_back("ls-files");
+			ls_args.push_back("--stage");
+			rc = vcs.repo.cmd_ls_files(ls_args, vcs);
+			(void)rc;
+		}
+		capture_end(saved_fd, path, out);
+		gitfmt_split_lines(out, ls_lines);
+		if (this->refs->head_tree_files(heads) != 0) heads.clear();
+		for (i = 0; i < ls_lines.size(); ++i)
+		{
+			const std::string &line = ls_lines[i];
+			std::vector<std::string> parts;
+			size_t begin = 0;
+
+			if (line.compare(0, 17, "vcs_ls_files_line") != 0) continue;
+			while (begin <= line.size())
+			{
+				size_t end = line.find(' ', begin);
+
+				parts.push_back(line.substr(begin, end == std::string::npos ? std::string::npos : end - begin));
+				if (end == std::string::npos) break;
+				begin = end + 1;
+			}
+			if (parts.size() < 5) continue;
+			index_map[parts[4]] = parts[2];
+		}
+		{
+			std::map<std::string, std::string>::const_iterator it;
+
+			for (it = index_map.begin(); it != index_map.end(); ++it)
+			{
+				std::map<std::string, std::string>::const_iterator head = heads.find(it->first);
+
+				if (head == heads.end()) staged_new.push_back(it->first);
+				else if (head->second != it->second) staged_modified.push_back(it->first);
+			}
+			for (it = heads.begin(); it != heads.end(); ++it)
+			{
+				if (index_map.find(it->first) == index_map.end()) staged_deleted.push_back(it->first);
+			}
+		}
+		gitfmt_split_lines(status_out, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			std::string line = lines[i];
+			size_t space1;
+
+			if (line.compare(0, 15, "vcs_status_line") != 0) continue;
+			space1 = line.find(' ', 16);
+			if (space1 == std::string::npos) continue;
+			{
+				std::string code = line.substr(16, space1 - 16);
+				std::string name = line.substr(space1 + 1);
+
+				if (code == "??") untracked.push_back(name);
+				else unstaged.push_back(name);
+			}
+		}
+		read_head_branch(branch, unborn);
+		if (branch.empty()) branch = "master";
+		if (porcelain)
+		{
+			for (i = 0; i < staged_new.size(); ++i) printf("A  %s\n", staged_new[i].c_str());
+			for (i = 0; i < staged_modified.size(); ++i) printf("M  %s\n", staged_modified[i].c_str());
+			for (i = 0; i < staged_deleted.size(); ++i) printf("D  %s\n", staged_deleted[i].c_str());
+			for (i = 0; i < unstaged.size(); ++i) printf(" M %s\n", unstaged[i].c_str());
+			for (i = 0; i < untracked.size(); ++i) printf("?? %s\n", untracked[i].c_str());
+			return 0;
+		}
+		printf("On branch %s\n", branch.c_str());
+		if (unborn)
+		{
+			printf("\nNo commits yet\n");
+		}
+		if (!staged_new.empty() || !staged_modified.empty() || !staged_deleted.empty())
+		{
+			printf("\nChanges to be committed:\n");
+			printf("  (use \"code_vcs restore --staged <file>...\" to unstage)\n");
+			for (i = 0; i < staged_new.size(); ++i) printf("\tnew file:   %s\n", staged_new[i].c_str());
+			for (i = 0; i < staged_modified.size(); ++i) printf("\tmodified:   %s\n", staged_modified[i].c_str());
+			for (i = 0; i < staged_deleted.size(); ++i) printf("\tdeleted:    %s\n", staged_deleted[i].c_str());
+		}
+		if (!unstaged.empty())
+		{
+			printf("\nChanges not staged for commit:\n");
+			printf("  (use \"code_vcs add <file>...\" to update what will be committed)\n");
+			printf("  (use \"code_vcs restore <file>...\" to discard changes in working directory)\n");
+			for (i = 0; i < unstaged.size(); ++i) printf("\tmodified:   %s\n", unstaged[i].c_str());
+		}
+		if (!untracked.empty())
+		{
+			printf("\nUntracked files:\n");
+			printf("  (use \"code_vcs add <file>...\" to include in what will be committed)\n");
+			for (i = 0; i < untracked.size(); ++i) printf("\t%s\n", untracked[i].c_str());
+		}
+		if (staged_new.empty() && staged_modified.empty() && staged_deleted.empty())
+		{
+			if (unstaged.empty() && untracked.empty())
+			{
+				printf("\nnothing to commit, working tree clean\n");
+			}
+			else if (!unstaged.empty())
+			{
+				printf("\nno changes added to commit (use \"code_vcs add\" and/or \"code_vcs commit -a\")\n");
+			}
+			else
+			{
+				printf("\nnothing added to commit but untracked files present (use \"code_vcs add\" to track)\n");
+			}
+		}
+		return 0;
+	}
+
+}

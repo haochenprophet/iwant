@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "note": "vcs git-style print matrix: status done = rendered by Ccode_vcs_gitfmt and covered by gitfmt_smoke.py; git column is the reference command",
+  "items": [
+    {
+      "command": "init",
+      "git": "git init",
+      "batch": 1,
+      "status": "done"
+    },
+    {
+      "command": "add",
+      "git": "git add",
+      "batch": 1,
+      "status": "done"
+    },
+    {
+      "command": "commit",
+      "git": "git commit",
+      "batch": 1,
+      "status": "done"
+    },
+    {
+      "command": "status",
+      "git": "git status",
+      "batch": 1,
+      "status": "done"
+    },
+    {
+      "command": "diff",
+      "git": "git diff",
+      "batch": 1,
+      "status": "done"
+    },
+    {
+      "command": "log",
+      "git": "git log",
+      "batch": 2,
+      "status": "pending"
+    },
+    {
+      "command": "branch",
+      "git": "git branch",
+      "batch": 2,
+      "status": "pending"
+    },
+    {
+      "command": "tag",
+      "git": "git tag",
+      "batch": 2,
+      "status": "pending"
+    },
+    {
+      "command": "rev-list",
+      "git": "git rev-list",
+      "batch": 2,
+      "status": "pending"
+    },
+    {
+      "command": "checkout",
+      "git": "git checkout",
+      "batch": 3,
+      "status": "pending"
+    },
+    {
+      "command": "merge",
+      "git": "git merge",
+      "batch": 3,
+      "status": "pending"
+    },
+    {
+      "command": "cherry-pick",
+      "git": "git cherry-pick",
+      "batch": 3,
+      "status": "pending"
+    },
+    {
+      "command": "rebase",
+      "git": "git rebase",
+      "batch": 3,
+      "status": "pending"
+    },
+    {
+      "command": "remote",
+      "git": "git remote",
+      "batch": 4,
+      "status": "pending"
+    },
+    {
+      "command": "fetch",
+      "git": "git fetch",
+      "batch": 4,
+      "status": "pending"
+    },
+    {
+      "command": "push",
+      "git": "git push",
+      "batch": 4,
+      "status": "pending"
+    },
+    {
+      "command": "clone",
+      "git": "git clone",
+      "batch": 4,
+      "status": "pending"
+    },
+    {
+      "command": "reflog",
+      "git": "git reflog",
+      "batch": 4,
+      "status": "pending"
+    },
+    {
+      "command": "reset",
+      "git": "git reset",
+      "batch": 4,
+      "status": "pending"
+    },
+    {
+      "command": "hash-object",
+      "git": "git hash-object",
+      "batch": 5,
+      "status": "pending"
+    },
+    {
+      "command": "cat-file",
+      "git": "git cat-file",
+      "batch": 5,
+      "status": "pending"
+    },
+    {
+      "command": "rev-parse",
+      "git": "git rev-parse",
+      "batch": 5,
+      "status": "pending"
+    },
+    {
+      "command": "ls-files",
+      "git": "git ls-files",
+      "batch": 5,
+      "status": "pending"
+    },
+    {
+      "command": "read-tree",
+      "git": "git read-tree",
+      "batch": 5,
+      "status": "pending"
+    },
+    {
+      "command": "write-tree",
+      "git": "git write-tree",
+      "batch": 5,
+      "status": "pending"
+    },
+    {
+      "command": "gc",
+      "git": "git gc",
+      "batch": 6,
+      "status": "pending"
+    },
+    {
+      "command": "pack",
+      "git": "git pack",
+      "batch": 6,
+      "status": "pending"
+    },
+    {
+      "command": "unpack",
+      "git": "git unpack",
+      "batch": 6,
+      "status": "pending"
+    },
+    {
+      "command": "verify",
+      "git": "git fsck",
+      "batch": 6,
+      "status": "pending"
+    },
+    {
+      "command": "repack",
+      "git": "git repack",
+      "batch": 6,
+      "status": "pending"
+    },
+    {
+      "command": "pack-refs",
+      "git": "git pack-refs",
+      "batch": 6,
+      "status": "pending"
+    },
+    {
+      "command": "submodule",
+      "git": "git submodule",
+      "batch": 6,
+      "status": "pending"
+    },
+    {
+      "command": "help",
+      "git": "git help",
+      "batch": 7,
+      "status": "pending"
+    }
+  ]
+}

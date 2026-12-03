@@ -21,6 +21,7 @@
 #include "code_vcs_pack.h"
 #include "code_vcs_gitpack.h"
 #include "code_vcs_transport.h"
+#include "code_vcs_gitfmt.h"
 #include "code_vcs_submodule.h"
 #include <map>
 #include <string>
@@ -418,6 +419,7 @@ namespace n_code_vcs {
 		Ccode_vcs_gitpack gitpack;//read-only git pack import worker (P126)
 		Ccode_vcs_submodule submodule;//read-only .gitmodules listing worker (P147)
 		Ccode_vcs_transport transport;//url bundle clone transport worker (P166)
+		Ccode_vcs_gitfmt gitfmt;//git style print layer (P172)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();

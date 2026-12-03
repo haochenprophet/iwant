@@ -2313,6 +2313,11 @@ Check 'vcs push file url' $vcsPushFileUrlOk $vcsPushFileUrlDetail
 Check 'vcs clone file url' $vcsCloneFileUrlOk $vcsCloneFileUrlDetail
 
 $transportOut = & python (Join-Path $repoRoot 'ai\code-package\validation\transport_smoke.py') 2>&1 | Out-String
+$vcsExe = Join-Path $here 'code_vcs.exe'
+if (-not (Test-Path $vcsExe)) { powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'build_vcs.ps1') | Out-Null }
+$gitfmtOut = & python (Join-Path $repoRoot 'ai\code-package\validation\gitfmt_smoke.py') 2>&1 | Out-String
+Check 'vcs git format layer' ($LASTEXITCODE -eq 0 -and $gitfmtOut -match 'gitfmt=ok') $gitfmtOut
+
 Check 'vcs transport http ftp clone' ($LASTEXITCODE -eq 0 -and $transportOut -match 'transport=ok') $transportOut
 
 $vcsRepoBig = Join-Path $env:TEMP ('vcsrepo_big_' + [guid]::NewGuid().ToString('N').Substring(0,6))

@@ -1,5 +1,5 @@
 # build_gen.ps1 — B4 feasibility: compile the real Ccode with a GENERATED action table
-# P166: the 64 sources, the common flags and the include directories are dot-sourced from
+# P172: the 65 sources, the common flags and the include directories are dot-sourced from
 # sources.ps1, so build_gen.ps1 adds only the generated header dir and its define
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'sources.ps1')
