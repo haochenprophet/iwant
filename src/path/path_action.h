@@ -1,0 +1,104 @@
+#ifndef PATH_ACTION_H
+#define PATH_ACTION_H
+
+#include "action/action_type.h"
+
+// Cpath command bits (round 9).  Every value is a single BITn of ACTION_T,
+// matching the repository convention for new action tables.
+namespace n_path {
+
+	enum class PathAtcionClass
+	{
+		none = 0,
+		parse = 1,
+		transform = 2,
+		url = 3,
+		fs = 4,
+		match = 5,
+		list = 6,
+		help = 7,
+	};
+
+	enum class PathAtcion : unsigned long long
+	{
+		none = 0,
+		detect = 1ull << 0,
+		is_abs = 1ull << 1,
+		is_rel = 1ull << 2,
+		is_url = 1ull << 3,
+		root = 1ull << 4,
+		split = 1ull << 5,
+		components = 1ull << 6,
+		dirname = 1ull << 7,
+		basename = 1ull << 8,
+		ext = 1ull << 9,
+		stem = 1ull << 10,
+		normalize = 1ull << 11,
+		join = 1ull << 12,
+		relpath = 1ull << 13,
+		equal = 1ull << 14,
+		parent = 1ull << 15,
+		ancestors = 1ull << 16,
+		urlparse = 1ull << 17,
+		url_to_path = 1ull << 18,
+		path_to_url = 1ull << 19,
+		resolve = 1ull << 20,
+		ftp_norm = 1ull << 21,
+		ftp_parent = 1ull << 22,
+		http_norm = 1ull << 23,
+		absolute = 1ull << 24,
+		canonical = 1ull << 25,
+		expand = 1ull << 26,
+		exists = 1ull << 27,
+		isfile = 1ull << 28,
+		isdir = 1ull << 29,
+		within = 1ull << 30,
+		same = 1ull << 31,
+		match = 1ull << 32,
+		hasext = 1ull << 33,
+		list = 1ull << 34,
+		help = 1ull << 35,
+	};
+
+} // namespace n_path
+using namespace n_path;
+
+#define PATH_DETECT_HELP "detect <path>: print windows|posix"
+#define PATH_IS_ABS_HELP "is-abs <path>: print 1|0"
+#define PATH_IS_REL_HELP "is-rel <path>: print 1|0"
+#define PATH_IS_URL_HELP "is-url <text>: print 1|0"
+#define PATH_ROOT_HELP "root <path>: print root prefix"
+#define PATH_SPLIT_HELP "split <path>: root/drive/unc/extended/absolute/base/ext/comps"
+#define PATH_COMPONENTS_HELP "components <path>: one component per line"
+#define PATH_DIRNAME_HELP "dirname <path>: lexical dirname"
+#define PATH_BASENAME_HELP "basename <path>: last component"
+#define PATH_EXT_HELP "ext <path>: extension including dot"
+#define PATH_STEM_HELP "stem <path>: basename without extension"
+#define PATH_NORMALIZE_HELP "normalize <path> [--windows|--posix]: lexical normalization"
+#define PATH_JOIN_HELP "join <base> <ref> [--windows|--posix]: lexical concatenation"
+#define PATH_RELPATH_HELP "relpath <target> <base>: relative path"
+#define PATH_EQUAL_HELP "equal <a> <b>: case-insensitive on Windows, exact on POSIX"
+#define PATH_PARENT_HELP "parent <path>: dirname with root self-containment"
+#define PATH_ANCESTORS_HELP "ancestors <path>: parents up to the root"
+#define PATH_URLPARSE_HELP "url-parse <url>: scheme/authority/path/decoded/strip"
+#define PATH_URL_TO_PATH_HELP "url-to-path <url> [--posix]: file URL to filesystem path"
+#define PATH_PATH_TO_URL_HELP "path-to-url <path> [--posix]: filesystem path to file URL"
+#define PATH_RESOLVE_HELP "resolve <base> <ref>: RFC 3986 reference resolution"
+#define PATH_FTP_NORM_HELP "ftp-norm <path>: FTP path normalization"
+#define PATH_FTP_PARENT_HELP "ftp-parent <path>: FTP CDUP directory"
+#define PATH_HTTP_NORM_HELP "http-norm <path>: RFC 3986 dot-segment removal"
+#define PATH_ABSOLUTE_HELP "absolute <path>: lexical absolute path from cwd"
+#define PATH_CANONICAL_HELP "canonical <path>: realpath for existing paths"
+#define PATH_EXPAND_HELP "expand <path>: expand ~ and environment variables"
+#define PATH_EXISTS_HELP "exists <path>: print 1|0"
+#define PATH_ISFILE_HELP "is-file <path>: print 1|0"
+#define PATH_ISDIR_HELP "is-dir <path>: print 1|0"
+#define PATH_WITHIN_HELP "within <child> <parent>: component-boundary containment"
+#define PATH_SAME_HELP "same <a> <b>: same canonical path"
+#define PATH_MATCH_HELP "match <pattern> <text> [ci]: glob match"
+#define PATH_MATCH_PATH_HELP "match-path <pattern> <path> [posix] [ci]: path glob with **"
+#define PATH_HASEXT_HELP "has-ext <path> <exts>: extension set check"
+#define PATH_LIST_HELP "list <dir> [term] [recursive]: list files into stdout"
+#define PATH_HELP_HELP "help: print this catalog"
+
+#endif // PATH_ACTION_H

@@ -67,6 +67,17 @@ int main(int argc, char *argv[])
 		if (action == "basename") { printf("%s\n", CpathParse::basename(path).c_str()); return 0; }
 		if (action == "ext") { printf("%s\n", CpathParse::ext(path).c_str()); return 0; }
 		if (action == "stem") { printf("%s\n", CpathParse::stem(path).c_str()); return 0; }
+		if (action == "cli")
+		{
+			Cpath p;
+
+			if (p.deal_cmd(argc - 1, argv + 1) != 0) return 1;
+			{
+				int ret = p.main_return_value;
+
+				return ret < 0 ? 1 : ret;
+			}
+		}
 		if (action == "match" || action == "matchpath")
 		{
 			bool ci = false;

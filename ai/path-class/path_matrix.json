@@ -532,56 +532,56 @@
       "round": 9,
       "group": "cli",
       "capability": "path action table",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P077",
       "round": 9,
       "group": "cli",
       "capability": "normalize command",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P078",
       "round": 9,
       "group": "cli",
       "capability": "join/split commands",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P079",
       "round": 9,
       "group": "cli",
       "capability": "url commands",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P080",
       "round": 9,
       "group": "cli",
       "capability": "help/usage",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P081",
       "round": 9,
       "group": "cli",
       "capability": "errors/exit codes",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P082",
       "round": 9,
       "group": "cli",
       "capability": "actions_check",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P083",
       "round": 9,
       "group": "cli",
       "capability": "path_cli.exe",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P084",

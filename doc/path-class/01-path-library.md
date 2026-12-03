@@ -245,6 +245,44 @@ SMOKE pass=402 fail=0
 ```
 矩阵：75/87 done。
 
+
+## 12. 第 9 轮：Cpath 动作表 + CLI + 静态检查
+
+### 12.1 动作表（`src/path/path_action.h/.i`）
+
+- 36 个动作位，全部是 `ACTION_T` 的单 `BITn`（`1ull << 0..35`），符合仓库新动作规范；
+- 46 个命令词（含别名：`norm/normalize`、`abs/absolute`、`realpath/canonical`、`isfile/is-file`、
+  `isdir/is-dir`、`urlparse/url-parse`、`-h/--help/help`），全表以锚点行收尾，
+  `PATH_ACTION_COUNT` 含锚点；
+- `Cpath` 覆盖六步协议：`deal_cmd` → `get_action` → `set_action_parameter` → `do_action`；
+  参数槽：`s_arg2`（主路径）、`s_arg3`（第二参数）、`--windows/--posix/--ci` 开关；
+- `do_action` 把 35 个纯函数/URL/文件系统动作映射成命令输出（全部走 §2-§11 的真实实现）。
+
+### 12.2 独立 CLI（`path_cli.exe`）
+
+```text
+path_cli normalize "C:/a/../b"
+path_cli join "C:\a" "b" --windows
+path_cli url-to-path "file:///C:/a%20b/c.txt"
+path_cli match-path "src/**/*.cpp" "src/a/b/c.cpp"
+path_cli list <dir> [term] [1]
+```
+
+验证工程同时构建 `path_test.exe`（harness）与 `path_cli.exe`（独立入口），
+两者共用同一组真实 `src/path` + `src/uri` 翻译单元（0 warning）。
+
+### 12.3 `actions_check.py` 静态检查
+
+检查项：BITn 唯一且在 0..63、命令词唯一/字符合法、每行 HELP 宏存在、动作枚举全覆盖、
+关系全为 `equal`、锚点唯一且位于末尾、`PATH_ACTION_COUNT` 存在。
+
+```text
+actions_check=ok actions=36 words=46 errors=0
+[build] 0 warning
+SMOKE pass=414 fail=0
+```
+矩阵：83/87 done。
+
 ## 4. 后续
 
-轮 9 起按矩阵推进：动作表/CLI → 全量收口。
+轮 10 收口：全量 smoke、矩阵 100%、文档/索引、gate、commit/push。

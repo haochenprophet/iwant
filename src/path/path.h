@@ -3,6 +3,7 @@
 
 #include "object/object.h"
 #include "os/os.h" //DIR_T
+#include "path_action.h"
 
 typedef std::list<DIR_T *> NAME_LIST;
 
@@ -24,8 +25,18 @@ namespace n_path {
 		int list_s(int display = 1, int to_list = 1, int recursive = 0);//get list to name_list
 		int list_ws(int display, int to_list, int recursive = 0);
 		int my_clear(void *p=nullptr);
-		int display(void *p);
+		int display(void *p) override;
 		int display();
+		// Round 9: command object surface.
+		int set_action_parameter(int argc, char* argv[]) override;
+		int do_action(void *a = nullptr) override;
+		int deal_cmd(int argc, char *argv[]) override;
+		std::string s_arg2;
+		std::string s_arg3;
+		bool win_rules;
+		bool posix_rules;
+		bool ci_rules;
+		int arg_count;
 		using Object::execute;//Round 060: unhide base overload
 		int execute(Object *o); //execute o->execute() 
 	};

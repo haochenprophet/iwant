@@ -1,6 +1,13 @@
 #include "path.h"
+#include "path_action.i"
+#include "path_parse.h"
+#include "path_url.h"
+#include "path_fs.h"
+#include "path_match.h"
 
 #include <string>
+#include <vector>
+#include <stdio.h>
 
 #ifndef PATH_TEST
 #define PATH_TEST 0//1
@@ -10,6 +17,10 @@ Cpath::Cpath()
 {
 	this->name = "Cpath";
 	this->alias = "path";
+	this->win_rules = false;
+	this->posix_rules = false;
+	this->ci_rules = false;
+	this->arg_count = 0;
 }
 
 Cpath::~Cpath()
@@ -19,6 +30,215 @@ Cpath::~Cpath()
 #endif
 	this->my_clear();
 }
+
+// ---------------------------------------------------------------------------
+// Round 9: command surface (six-step deal_cmd + BITn action table)
+// ---------------------------------------------------------------------------
+
+
+static PathFlavor path_cli_flavor(bool posix_rules, bool win_rules)
+{
+	if (posix_rules) return PathFlavor::posix;
+	if (win_rules) return PathFlavor::windows;
+	return PathFlavor::auto_detect;
+}
+
+static void path_cli_missing(const char *what)
+{
+	printf("error: missing argument <%s>\n", what);
+}
+
+int Cpath::set_action_parameter(int argc, char* argv[])
+{
+	this->arg_count = argc;
+	this->win_rules = false;
+	this->posix_rules = false;
+	this->ci_rules = false;
+	this->s_arg2.clear();
+	this->s_arg3.clear();
+	{
+		std::vector<std::string> positional;
+
+		for (int i = 2; i < argc; ++i)
+		{
+			std::string a = (argv[i] != nullptr) ? argv[i] : "";
+
+			if (a == "--windows") { this->win_rules = true; continue; }
+			if (a == "--posix") { this->posix_rules = true; continue; }
+			if (a == "--ci") { this->ci_rules = true; continue; }
+			positional.push_back(a);
+		}
+		if (!positional.empty()) this->s_arg2 = positional[0];
+		if (positional.size() > 1) this->s_arg3 = positional[1];
+		if (positional.size() > 2 && this->action == (ACTION_T)PathAtcion::list) this->s_arg3 = positional[2];
+	}
+	return 0;
+}
+
+int Cpath::do_action(void *a)
+{
+	PathFlavor flavor = path_cli_flavor(this->posix_rules, this->win_rules);
+	bool windows = !this->posix_rules;
+	std::string out;
+	std::string err;
+
+	if (this->action == (ACTION_T)PathAtcion::help)
+	{
+		this->action_help(path_action, (int)PATH_ACTION_COUNT);
+		printf("path: windows/posix analysis, normalization, URL/FTP/HTTP bridge, filesystem facts\n");
+		printf("usage: path_cli <action> <path> [second] [--windows|--posix] [--ci]\n");
+		return this->set_main_ret(0);
+	}
+	if (this->s_arg2.empty())
+	{
+		path_cli_missing("path");
+		return this->set_main_ret(-1);
+	}
+	if (this->action == (ACTION_T)PathAtcion::detect)
+	{
+		printf("%s\n", CpathParse::flavor_name(CpathParse::detect(this->s_arg2)).c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::is_abs || this->action == (ACTION_T)PathAtcion::is_rel ||
+		this->action == (ACTION_T)PathAtcion::is_url)
+	{
+		bool value = (this->action == (ACTION_T)PathAtcion::is_abs) ? CpathParse::is_absolute(this->s_arg2, flavor) :
+			((this->action == (ACTION_T)PathAtcion::is_rel) ? CpathParse::is_relative(this->s_arg2, flavor) :
+				CpathParse::is_url(this->s_arg2));
+		printf("%d\n", value ? 1 : 0);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::root) { printf("%s\n", CpathParse::root(this->s_arg2, flavor).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::dirname) { printf("%s\n", CpathParse::dirname(this->s_arg2, flavor).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::basename) { printf("%s\n", CpathParse::basename(this->s_arg2).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::ext) { printf("%s\n", CpathParse::ext(this->s_arg2).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::stem) { printf("%s\n", CpathParse::stem(this->s_arg2).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::parent) { printf("%s\n", CpathParse::parent(this->s_arg2, flavor).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::normalize) { printf("%s\n", CpathParse::normalize(this->s_arg2, flavor).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::components || this->action == (ACTION_T)PathAtcion::ancestors)
+	{
+		std::vector<std::string> list;
+
+		if (this->action == (ACTION_T)PathAtcion::components) list = CpathParse::components(this->s_arg2, flavor);
+		else list = CpathParse::ancestors(this->s_arg2, flavor);
+		for (size_t i = 0; i < list.size(); ++i) printf("%s\n", list[i].c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::split)
+	{
+		CpathParts parts;
+
+		if (!CpathParse::split(this->s_arg2, parts, flavor)) { printf("error: split failed\n"); return this->set_main_ret(-1); }
+		printf("root=%s\n", parts.root.c_str());
+		printf("drive=%s\n", parts.drive.c_str());
+		printf("unc=%d\n", parts.unc ? 1 : 0);
+		printf("extended=%d\n", parts.extended ? 1 : 0);
+		printf("absolute=%d\n", parts.absolute ? 1 : 0);
+		printf("base=%s\n", parts.base.c_str());
+		printf("ext=%s\n", parts.ext.c_str());
+		printf("comps=");
+		for (size_t i = 0; i < parts.comps.size(); ++i) printf("%s%s", i ? "|" : "", parts.comps[i].c_str());
+		printf("\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::join || this->action == (ACTION_T)PathAtcion::relpath ||
+		this->action == (ACTION_T)PathAtcion::equal || this->action == (ACTION_T)PathAtcion::within ||
+		this->action == (ACTION_T)PathAtcion::same || this->action == (ACTION_T)PathAtcion::match ||
+		this->action == (ACTION_T)PathAtcion::hasext || this->action == (ACTION_T)PathAtcion::resolve)
+	{
+		if (this->s_arg3.empty() && this->action != (ACTION_T)PathAtcion::hasext)
+		{
+			path_cli_missing("second");
+			return this->set_main_ret(-1);
+		}
+		if (this->action == (ACTION_T)PathAtcion::join) printf("%s\n", CpathParse::join(this->s_arg2, this->s_arg3, flavor).c_str());
+		else if (this->action == (ACTION_T)PathAtcion::relpath) printf("%s\n", CpathParse::relative(this->s_arg2, this->s_arg3, flavor).c_str());
+		else if (this->action == (ACTION_T)PathAtcion::equal) printf("%d\n", (windows ? CpathParse::equal(this->s_arg2, this->s_arg3, PathFlavor::windows) : CpathParse::equal(this->s_arg2, this->s_arg3, PathFlavor::posix)) ? 1 : 0);
+		else if (this->action == (ACTION_T)PathAtcion::within) printf("%d\n", CpathFs::is_within(this->s_arg2, this->s_arg3) ? 1 : 0);
+		else if (this->action == (ACTION_T)PathAtcion::same) printf("%d\n", CpathFs::is_same(this->s_arg2, this->s_arg3) ? 1 : 0);
+		else if (this->action == (ACTION_T)PathAtcion::match) printf("%d\n", CpathMatch::match_path(this->s_arg2, this->s_arg3, windows, this->ci_rules) ? 1 : 0);
+		else if (this->action == (ACTION_T)PathAtcion::hasext) printf("%d\n", CpathMatch::has_extension(this->s_arg2, this->s_arg3) ? 1 : 0);
+		else if (CpathUrl::resolve(this->s_arg2, this->s_arg3, out, &err) != 0) { printf("error=%s\n", err.c_str()); return this->set_main_ret(-1); }
+		else printf("%s\n", out.c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::urlparse)
+	{
+		printf("scheme=%s\n", CpathUrl::scheme_of(this->s_arg2).c_str());
+		printf("authority=%s\n", CpathUrl::authority_of(this->s_arg2).c_str());
+		printf("path=%s\n", CpathUrl::path_of(this->s_arg2).c_str());
+		printf("decoded=%s\n", CpathUrl::path_of(this->s_arg2, true).c_str());
+		printf("strip=%s\n", CpathUrl::strip_query_fragment(this->s_arg2).c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::url_to_path || this->action == (ACTION_T)PathAtcion::path_to_url)
+	{
+		int ret = (this->action == (ACTION_T)PathAtcion::url_to_path) ?
+			CpathUrl::file_url_to_fs_path(this->s_arg2, windows, out, &err) :
+			CpathUrl::fs_path_to_file_url(this->s_arg2, windows, out, &err);
+
+		if (ret != 0) { printf("error=%s\n", err.c_str()); return this->set_main_ret(-1); }
+		printf("%s\n", out.c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::ftp_norm) { printf("%s\n", CpathUrl::ftp_normalize(this->s_arg2).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::ftp_parent) { printf("%s\n", CpathUrl::ftp_parent(this->s_arg2).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::http_norm) { printf("%s\n", CpathUrl::http_normalize_path(this->s_arg2).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::absolute || this->action == (ACTION_T)PathAtcion::canonical)
+	{
+		int ret = (this->action == (ACTION_T)PathAtcion::absolute) ?
+			CpathFs::absolute(this->s_arg2, out, &err) : CpathFs::canonical(this->s_arg2, out, &err);
+
+		if (ret != 0) { printf("error=%s\n", err.c_str()); return this->set_main_ret(-1); }
+		printf("%s\n", out.c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::expand) { printf("%s\n", CpathFs::expand(this->s_arg2).c_str()); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::exists) { printf("%d\n", CpathFs::exists(this->s_arg2) ? 1 : 0); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::isfile) { printf("%d\n", CpathFs::is_file(this->s_arg2) ? 1 : 0); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::isdir) { printf("%d\n", CpathFs::is_dir(this->s_arg2) ? 1 : 0); return this->set_main_ret(0); }
+	if (this->action == (ACTION_T)PathAtcion::list)
+	{
+		std::string term = this->s_arg3;
+		int recursive = (!term.empty() && (term == "1" || term == "true")) ? 1 : 0;
+		int rc;
+
+		if (!term.empty() && term != "1" && term != "true") this->s_term = term; else this->s_term.clear();
+		rc = this->list(&this->s_arg2, this->s_term.empty() ? nullptr : &this->s_term, 0, 1, recursive);
+		if (rc != 0) { printf("error: list failed\n"); return this->set_main_ret(-1); }
+		this->display();
+		return this->set_main_ret(0);
+	}
+	printf("error: action not implemented\n");
+	return this->set_main_ret(-1);
+}
+
+int Cpath::deal_cmd(int argc, char *argv[])
+{
+	if (argc < 2)
+	{
+		this->action_help(path_action, (int)PATH_ACTION_COUNT);
+		return -1;
+	}
+	this->cmd.argc = argc;
+	this->cmd.argv = argv;
+	if (this->get_cmd(argc, argv, (char *)"silent") >= 0) this->silent = 1;
+	{
+		ACTION_T found = this->get_action(path_action, (int)PATH_ACTION_COUNT, argv[1]);
+
+		if (found == 0)
+		{
+			printf("error: unknown action: %s\n", argv[1]);
+			this->action_help(path_action, (int)PATH_ACTION_COUNT);
+			return -1;
+		}
+		this->action = found;
+	}
+	if (this->set_action_parameter(argc, argv) != 0) return -1;
+	this->do_action();
+	return 0;
+}
+
 
 // ---------------------------------------------------------------------------
 // POSIX branch

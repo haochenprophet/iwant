@@ -564,6 +564,44 @@ def main():
     compare("sep posix untouched", value("sep", "/a\\b", "/", "posix"), "/a\\b")
 
     # ---------------- matrix ----------------
+    # ---------------- command object CLI (round 9) ----------------
+    import subprocess
+
+    CLI = os.path.join(HERE, "path_cli.exe")
+
+    def cli(*args):
+        r = subprocess.run([CLI] + list(args), stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, timeout=60)
+        return r.returncode, r.stdout.decode("utf-8", "replace").strip()
+
+    rc, out = cli("normalize", "C:\\a\\..\\b")
+    compare("cli normalize", out, value("norm", "C:\\a\\..\\b", "windows"))
+    rc, out = cli("join", "C:\\a", "b")
+    compare("cli join", out, value("join", "C:\\a", "b", "windows"))
+    rc, out = cli("url-to-path", "file:///C:/a%20b/c.txt")
+    compare("cli url-to-path", out, value("urlfile", "file:///C:/a%20b/c.txt"))
+    rc, out = cli("ftp-norm", "//pub//a")
+    compare("cli ftp-norm", out, value("ftpnorm", "//pub//a"))
+    rc, out = cli("has-ext", "a.TXT", ".txt,.md")
+    compare("cli has-ext", out, "1")
+    rc, out = cli("match-path", "src/**/*.cpp", "src/a/b/c.cpp")
+    compare("cli match-path", out, "1")
+    rc, out = cli("split", "C:\\a\\b.txt")
+    check("cli split root", rc == 0 and "root=C:\\" in out, out)
+    rc, out = cli("help")
+    check("cli help usage", rc == 0 and "usage: path_cli" in out, out)
+    rc, out = cli("no-such-action", "x")
+    check("cli unknown action", rc == 1 and "unknown action" in out, out)
+    rc, out = cli("normalize")
+    check("cli missing argument", rc == 1 and "missing argument" in out, out)
+    rc, out = run("cli", "normalize", "C:\\a\\..\\b")
+    check("harness cli branch", rc == 0 and out.strip() == value("norm", "C:\\a\\..\\b", "windows"), out)
+
+    proc = subprocess.run([sys.executable, os.path.join(HERE, "actions_check.py")],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    check("actions_check", proc.returncode == 0 and b"actions_check=ok" in proc.stdout,
+          proc.stdout.decode("utf-8", "replace"))
+
     print("SMOKE pass=%d fail=%d" % (PASS, FAIL))
     return 0 if FAIL == 0 else 1
 
