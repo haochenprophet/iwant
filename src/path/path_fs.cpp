@@ -958,6 +958,159 @@ int CpathFs::remove_tree(const std::string &path, std::string *err)
 #endif
 }
 
+
+#if WINDOWS_OS
+	static FILETIME path_fs_unix_filetime(long long unix)
+	{
+		ULARGE_INTEGER u;
+		FILETIME ft;
+
+		u.QuadPart = (unsigned long long)unix * 10000000ULL + 116444736000000000ULL;
+		ft.dwLowDateTime = u.LowPart;
+		ft.dwHighDateTime = u.HighPart;
+		return ft;
+	}
+#endif
+
+int CpathFs::rename_path(const std::string &from, const std::string &to, bool overwrite, std::string *err)
+{
+	if (err != nullptr) err->clear();
+	if (from.empty() || to.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+#if WINDOWS_OS
+	{
+		std::wstring wf = path_fs_widen(from);
+		std::wstring wt = path_fs_widen(to);
+		DWORD sattr = GetFileAttributesW(wf.c_str());
+		DWORD tattr = GetFileAttributesW(wt.c_str());
+		DWORD flags = overwrite ? MOVEFILE_REPLACE_EXISTING : 0;
+
+		if (sattr == INVALID_FILE_ATTRIBUTES) { if (err != nullptr) *err = "not found"; return -1; }
+		if (tattr != INVALID_FILE_ATTRIBUTES && !overwrite) { if (err != nullptr) *err = "already exists"; return -1; }
+		if (!MoveFileExW(wf.c_str(), wt.c_str(), flags))
+		{
+			DWORD code = GetLastError();
+
+			if (err != nullptr) *err = (code == ERROR_NOT_SAME_DEVICE) ? "cross-volume rename not supported" : "rename failed";
+			return -1;
+		}
+		return 0;
+	}
+#else
+	{
+		struct stat st;
+
+		if (lstat(from.c_str(), &st) != 0) { if (err != nullptr) *err = "not found"; return -1; }
+		if (!overwrite && lstat(to.c_str(), &st) == 0) { if (err != nullptr) *err = "already exists"; return -1; }
+		if (rename(from.c_str(), to.c_str()) != 0)
+		{
+			if (err != nullptr) *err = (errno == EXDEV) ? "cross-volume rename not supported" : "rename failed";
+			return -1;
+		}
+		return 0;
+	}
+#endif
+}
+
+int CpathFs::set_attribute(const std::string &path, int kind, bool value, std::string *err)
+{
+	if (err != nullptr) err->clear();
+	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+#if WINDOWS_OS
+	{
+		std::wstring w = path_fs_widen(path);
+		DWORD attr = GetFileAttributesW(w.c_str());
+		DWORD mask;
+
+		if (attr == INVALID_FILE_ATTRIBUTES) { if (err != nullptr) *err = "not found"; return -1; }
+		if (kind == 0) mask = FILE_ATTRIBUTE_READONLY;
+		else mask = FILE_ATTRIBUTE_HIDDEN;
+		if (value) attr |= mask;
+		else attr &= ~mask;
+		if (!SetFileAttributesW(w.c_str(), attr)) { if (err != nullptr) *err = "set attribute failed"; return -1; }
+		return 0;
+	}
+#else
+	{
+		struct stat st;
+
+		if (lstat(path.c_str(), &st) != 0) { if (err != nullptr) *err = "not found"; return -1; }
+		if (kind == 1) { if (err != nullptr) *err = "hidden attribute is not supported on posix"; return -1; }
+		{
+			mode_t mode = st.st_mode;
+
+			if (value) mode &= (mode_t) ~(S_IWUSR | S_IWGRP | S_IWOTH);
+			else mode |= S_IWUSR;
+			if (chmod(path.c_str(), mode) != 0) { if (err != nullptr) *err = "chmod failed"; return -1; }
+		}
+		return 0;
+	}
+#endif
+}
+
+int CpathFs::set_times(const std::string &path, long long mtime, long long atime, std::string *err)
+{
+	if (err != nullptr) err->clear();
+	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+	if (mtime < 0) { if (err != nullptr) *err = "invalid mtime"; return -1; }
+	if (atime < 0) atime = mtime;
+#if WINDOWS_OS
+	{
+		std::wstring w = path_fs_widen(path);
+		HANDLE h = CreateFileW(w.c_str(), FILE_WRITE_ATTRIBUTES,
+			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+			OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+
+		if (h == INVALID_HANDLE_VALUE) { if (err != nullptr) *err = "not found"; return -1; }
+		{
+			FILETIME mt = path_fs_unix_filetime(mtime);
+			FILETIME at = path_fs_unix_filetime(atime);
+
+			if (!SetFileTime(h, nullptr, &at, &mt)) { CloseHandle(h); if (err != nullptr) *err = "set times failed"; return -1; }
+		}
+		CloseHandle(h);
+		return 0;
+	}
+#else
+	{
+		struct timespec ts[2];
+
+		ts[0].tv_sec = (time_t)atime;
+		ts[0].tv_nsec = 0;
+		ts[1].tv_sec = (time_t)mtime;
+		ts[1].tv_nsec = 0;
+		if (utimensat(AT_FDCWD, path.c_str(), ts, 0) != 0) { if (err != nullptr) *err = "set times failed"; return -1; }
+		return 0;
+	}
+#endif
+}
+
+int CpathFs::create_symlink(const std::string &target, const std::string &link, std::string *err)
+{
+	if (err != nullptr) err->clear();
+	if (target.empty() || link.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+#if WINDOWS_OS
+	{
+		std::wstring wt = path_fs_widen(target);
+		std::wstring wl = path_fs_widen(link);
+		DWORD tattr = GetFileAttributesW(wt.c_str());
+		DWORD flags = 0x2; // SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE
+
+		if (tattr != INVALID_FILE_ATTRIBUTES && (tattr & FILE_ATTRIBUTE_DIRECTORY)) flags |= 1; // directory
+		if (!CreateSymbolicLinkW(wl.c_str(), wt.c_str(), flags))
+		{
+			DWORD code = GetLastError();
+
+			if (err != nullptr) *err = (code == 1314) ? "symlink requires developer mode/privilege" : "symlink failed";
+			return -1;
+		}
+		return 0;
+	}
+#else
+	if (symlink(target.c_str(), link.c_str()) != 0) { if (err != nullptr) *err = "symlink failed"; return -1; }
+	return 0;
+#endif
+}
+
 #if PATH_FS_TEST
 #include <iostream>
 int main()

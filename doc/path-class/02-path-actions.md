@@ -109,3 +109,28 @@ SMOKE pass=460 fail=0
 actions_check=ok actions=55 words=68 errors=0
 ```
 矩阵：阶段 2 **25/50 done**。
+
+## 5. 第 14 轮：改（rename / 属性 / 时间 / symlink）
+
+| 动作 | API | 契约 | 验证 |
+| --- | --- | --- | --- |
+| `rename\|move\|mv <from> <to> [--force]` | `CpathFs::rename_path` | 缺失源 `not found`；目标存在且无 `--force` → `already exists`；`--force` 覆盖；跨卷 `cross-volume rename not supported`（不静默复制） | 4 例 |
+| `set-readonly <path> [1\|0]` | `set_attribute(kind=0)` | Windows `FILE_ATTRIBUTE_READONLY`；POSIX 清/置写位（`chmod`） | 2 例 |
+| `set-hidden <path> [1\|0]` | `set_attribute(kind=1)` | Windows `FILE_ATTRIBUTE_HIDDEN`；POSIX **明确报不支持**（不假成功） | 2 例 |
+| `set-times <path> <mtime> [atime]` | `set_times` | unix 秒；`atime` 省略时等于 mtime；Windows `SetFileTime`/POSIX `utimensat` | 1 例 |
+| `symlink <target> <link>` | `create_symlink` | Windows `CreateSymbolicLinkW`（自动判别目标是否目录，权限不足给 `symlink requires developer mode/privilege`）；POSIX `symlink()` | 条件断言（成功则校验 link/readlink） |
+
+参数槽扩展：`s_arg4`（第三位置参数）、`--force` 开关（`force_rules`），由 `set_action_parameter` 统一解析。
+
+验证（Windows 实测）：
+- `rename` 文件/目录、缺失/已存在/`--force` 覆盖全部断言通过；
+- `set-readonly`/`set-hidden` 后 `stat` 的 `readonly/hidden` 位翻转正确并恢复；
+- `set-times 1234567890` 后 `stat.mtime == 1234567890`；
+- `symlink` 在系统允许时创建成功且 `is-link=1`、`readlink` 解析回目标；权限不足时验证错误文本。
+
+```text
+[build] 0 warning
+SMOKE pass=471 fail=0
+actions_check=ok actions=60 words=75 errors=0
+```
+矩阵：阶段 2 **33/50 done**。

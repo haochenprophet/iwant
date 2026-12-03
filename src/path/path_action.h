@@ -19,6 +19,7 @@ namespace n_path {
 		help = 7,
 		create = 8,
 		remove = 9,
+		modify = 10,
 	};
 
 	enum class PathAtcion : unsigned long long
@@ -82,6 +83,12 @@ namespace n_path {
 		remove_file = 1ull << 52,
 		remove_dir = 1ull << 53,
 		remove_tree = 1ull << 54,
+		// Stage 2: modify (round 14).
+		set_readonly = 1ull << 55,
+		set_hidden = 1ull << 56,
+		set_times = 1ull << 57,
+		symlink = 1ull << 58,
+		rename = 1ull << 59,
 	};
 
 } // namespace n_path
@@ -143,5 +150,10 @@ using namespace n_path;
 #define PATH_REMOVE_FILE_HELP "remove-file <file>: delete one file"
 #define PATH_REMOVE_DIR_HELP "remove-dir <dir>: delete one empty directory"
 #define PATH_REMOVE_TREE_HELP "remove-tree <dir>: recursive delete (refuses root/dot, depth 128, no link follow)"
+#define PATH_SET_READONLY_HELP "set-readonly <path> [1|0]: set/clear the readonly attribute"
+#define PATH_SET_HIDDEN_HELP "set-hidden <path> [1|0]: set/clear the hidden attribute (Windows only)"
+#define PATH_SET_TIMES_HELP "set-times <path> <mtime> [atime]: set unix timestamps"
+#define PATH_SYMLINK_HELP "symlink <target> <link>: create a symbolic link"
+#define PATH_RENAME_HELP "rename <from> <to> [--force]: rename/move (same volume)"
 
 #endif // PATH_ACTION_H

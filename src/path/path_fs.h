@@ -93,6 +93,18 @@ namespace n_path {
 		// Recursive delete. Refuses "", ".", "..", volume/UNC roots; depth cap 128;
 		// directory reparse points are removed themselves, never followed.
 		static int remove_tree(const std::string &path, std::string *err = nullptr);
+
+		// Round 14: modify actions.
+		static int rename_path(const std::string &from, const std::string &to,
+			bool overwrite, std::string *err = nullptr);
+		// kind: 0 = readonly, 1 = hidden (Windows only).
+		static int set_attribute(const std::string &path, int kind, bool value,
+			std::string *err = nullptr);
+		static int set_times(const std::string &path, long long mtime, long long atime,
+			std::string *err = nullptr);
+		// Create a symbolic link; target_is_dir is auto-detected when possible.
+		static int create_symlink(const std::string &target, const std::string &link,
+			std::string *err = nullptr);
 	};
 
 } // namespace n_path

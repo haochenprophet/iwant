@@ -33,6 +33,8 @@ namespace n_path {
 		int deal_cmd(int argc, char *argv[]) override;
 		std::string s_arg2;
 		std::string s_arg3;
+		std::string s_arg4;
+		bool force_rules;
 		bool win_rules;
 		bool posix_rules;
 		bool ci_rules;

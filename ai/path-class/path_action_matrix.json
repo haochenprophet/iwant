@@ -183,56 +183,56 @@
       "round": 14,
       "group": "modify",
       "capability": "rename file",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A027",
       "round": 14,
       "group": "modify",
       "capability": "rename dir",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A028",
       "round": 14,
       "group": "modify",
       "capability": "move cross dir",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A029",
       "round": 14,
       "group": "modify",
       "capability": "rename onto existing contract",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A030",
       "round": 14,
       "group": "modify",
       "capability": "readonly attribute set/clear",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A031",
       "round": 14,
       "group": "modify",
       "capability": "hidden attribute set/clear",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A032",
       "round": 14,
       "group": "modify",
       "capability": "set times",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A033",
       "round": 14,
       "group": "modify",
       "capability": "symlink create + readlink",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A034",

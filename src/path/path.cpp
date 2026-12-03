@@ -54,8 +54,10 @@ int Cpath::set_action_parameter(int argc, char* argv[])
 	this->win_rules = false;
 	this->posix_rules = false;
 	this->ci_rules = false;
+	this->force_rules = false;
 	this->s_arg2.clear();
 	this->s_arg3.clear();
+	this->s_arg4.clear();
 	{
 		std::vector<std::string> positional;
 
@@ -66,10 +68,12 @@ int Cpath::set_action_parameter(int argc, char* argv[])
 			if (a == "--windows") { this->win_rules = true; continue; }
 			if (a == "--posix") { this->posix_rules = true; continue; }
 			if (a == "--ci") { this->ci_rules = true; continue; }
+			if (a == "--force") { this->force_rules = true; continue; }
 			positional.push_back(a);
 		}
 		if (!positional.empty()) this->s_arg2 = positional[0];
 		if (positional.size() > 1) this->s_arg3 = positional[1];
+		if (positional.size() > 2) this->s_arg4 = positional[2];
 		if (positional.size() > 2 && this->action == (ACTION_T)PathAtcion::list) this->s_arg3 = positional[2];
 	}
 	return 0;
@@ -207,6 +211,50 @@ int Cpath::do_action(void *a)
 		rc = this->list(&this->s_arg2, this->s_term.empty() ? nullptr : &this->s_term, 0, 1, recursive);
 		if (rc != 0) { printf("error: list failed\n"); return this->set_main_ret(-1); }
 		this->display();
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)PathAtcion::rename ||
+		this->action == (ACTION_T)PathAtcion::set_readonly ||
+		this->action == (ACTION_T)PathAtcion::set_hidden ||
+		this->action == (ACTION_T)PathAtcion::set_times ||
+		this->action == (ACTION_T)PathAtcion::symlink)
+	{
+		std::string err;
+		int ret = 0;
+
+		if (this->action == (ACTION_T)PathAtcion::rename)
+		{
+			if (this->s_arg3.empty()) { path_cli_missing("destination"); return this->set_main_ret(-1); }
+			ret = CpathFs::rename_path(this->s_arg2, this->s_arg3, this->force_rules, &err);
+		}
+		else if (this->action == (ACTION_T)PathAtcion::set_readonly || this->action == (ACTION_T)PathAtcion::set_hidden)
+		{
+			bool value = (this->s_arg3.empty() || this->s_arg3 == "1" || this->s_arg3 == "true");
+			int kind = (this->action == (ACTION_T)PathAtcion::set_readonly) ? 0 : 1;
+
+			ret = CpathFs::set_attribute(this->s_arg2, kind, value, &err);
+		}
+		else if (this->action == (ACTION_T)PathAtcion::set_times)
+		{
+			long long mtime;
+			long long atime = -1;
+
+			if (this->s_arg3.empty()) { path_cli_missing("mtime"); return this->set_main_ret(-1); }
+			mtime = atoll(this->s_arg3.c_str());
+			if (!this->s_arg4.empty()) atime = atoll(this->s_arg4.c_str());
+			ret = CpathFs::set_times(this->s_arg2, mtime, atime, &err);
+		}
+		else
+		{
+			if (this->s_arg3.empty()) { path_cli_missing("link"); return this->set_main_ret(-1); }
+			ret = CpathFs::create_symlink(this->s_arg2, this->s_arg3, &err);
+		}
+		if (ret != 0)
+		{
+			printf("error=%s\n", err.c_str());
+			return this->set_main_ret(-1);
+		}
+		printf("ok=%s\n", this->s_arg2.c_str());
 		return this->set_main_ret(0);
 	}
 	if (this->action == (ACTION_T)PathAtcion::remove_file ||

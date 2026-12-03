@@ -249,6 +249,69 @@ def main():
     compare("posix backslash literal norm", value("norm", "/a\\b", "posix"), "/a\\b")
     compare("posix backslash literal count", value("count", "a\\b", "posix"), "1")
 
+    # ---------------- stage 2 round 14: modify actions ----------------
+    fixture6 = tempfile.mkdtemp(prefix="pathmod-")
+    try:
+        a = os.path.join(fixture6, "a.txt")
+        b = os.path.join(fixture6, "b.txt")
+        c = os.path.join(fixture6, "c.txt")
+        with open(a, "w", encoding="utf-8") as f:
+            f.write("AAA")
+        rc, out = run("rename", a, b)
+        check("rename moves", rc == 0 and not os.path.exists(a) and os.path.exists(b), out)
+        rc, out = run("rename", a, c)
+        check("rename missing fails", rc == 1 and "not found" in out, out)
+        with open(c, "w", encoding="utf-8") as f:
+            f.write("CCC")
+        rc, out = run("rename", b, c)
+        check("rename existing fails", rc == 1 and "already exists" in out, out)
+        rc, out = run("rename", b, c, "--force")
+        check("rename force replaces", rc == 0 and open(c, encoding="utf-8").read() == "AAA", out)
+
+        d1 = os.path.join(fixture6, "d1")
+        d2 = os.path.join(fixture6, "d2")
+        os.makedirs(d1)
+        rc, out = run("rename", d1, d2)
+        check("rename dir", rc == 0 and os.path.isdir(d2) and not os.path.exists(d1), out)
+
+        rc, out = run("set-readonly", c, "1")
+        stat1 = {}
+        rc2, text = run("stat", c)
+        for line in text.splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                stat1[k] = v
+        check("set-readonly on", rc == 0 and stat1.get("readonly") == "1", out + "|" + text)
+        rc, out = run("set-readonly", c, "0")
+        check("set-readonly off", rc == 0 and (lambda s: s.get("readonly") == "0")((lambda t: dict(l.split("=",1) for l in t.splitlines() if "=" in l))(run("stat", c)[1])), out)
+
+        rc, out = run("set-hidden", c, "1")
+        hidden_stat = dict(l.split("=", 1) for l in run("stat", c)[1].splitlines() if "=" in l)
+        check("set-hidden on", rc == 0 and hidden_stat.get("hidden") == "1", out)
+        rc, out = run("set-hidden", c, "0")
+
+        rc, out = run("set-times", c, "1234567890")
+        check("set-times mtime", rc == 0 and int(dict(l.split("=",1) for l in run("stat", c)[1].splitlines() if "=" in l).get("mtime", "0")) == 1234567890, out)
+
+        target = os.path.join(fixture6, "target.txt")
+        with open(target, "w", encoding="utf-8") as f:
+            f.write("T")
+        link = os.path.join(fixture6, "link.txt")
+        rc, out = run("symlink", target, link)
+        if rc == 0:
+            link_stat = dict(l.split("=",1) for l in run("stat", link)[1].splitlines() if "=" in l)
+            target_read = value("readlink", link)
+            check("symlink created", os.path.exists(link) and link_stat.get("link") == "1", out)
+            check("symlink readlink", os.path.normcase(os.path.abspath(target_read)) ==
+                  os.path.normcase(os.path.abspath(target)), target_read)
+        else:
+            check("symlink privilege message", "symlink" in out or "privilege" in out, out)
+
+        rc, out = run("cli", "rename", os.path.join(fixture6, "nope"), os.path.join(fixture6, "x"))
+        check("cli rename error", rc == 1 and "not found" in out, out)
+    finally:
+        shutil.rmtree(fixture6, ignore_errors=True)
+
     # ---------------- stage 2 round 13: delete actions ----------------
     fixture5 = tempfile.mkdtemp(prefix="pathdel-")
     try:
