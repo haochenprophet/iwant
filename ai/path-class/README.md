@@ -58,9 +58,16 @@ python ai/path-class/validation/smoke.py              # pass/fail 汇总
 
 | 指标 | 结果 |
 | --- | --- |
-| 能力矩阵 | **87/87 done**（`path_matrix.json`） |
+| 能力矩阵 | 阶段 1 **87/87** + 阶段 2 **50/50**（`path_matrix.json` / `path_action_matrix.json`） |
 | 编译 | `path_test.exe` / `path_cli.exe` 双目标 **0 warning** |
-| 行为 | `SMOKE pass=414 fail=0` |
-| 静态检查 | `actions_check=ok actions=36 words=46` |
+| 行为 | `SMOKE pass=492 fail=0` |
+| 静态检查 | `actions_check=ok actions=64 words=81` |
 | 交付 | `src/path/path.cpp` + `path_action.h/.i` + `path_parse` + `path_url` + `path_fs` + `path_match`；文档 `doc/path-class/` |
 | 提交 | 10 轮（`5c068feb` … 收口提交），全部推送 |
+
+## 6. 阶段 2（路径增删改查/show）
+
+2026-12-04 补完：`stat/size/mtime/atime/type/attrs/show/volume/disk-free/is-link/readlink`、
+`mkdir/mkdirs/touch/create-empty/temp-path`、`remove-file/remove-dir/remove-tree`（安全递归）、
+`rename/move/set-readonly/set-hidden/set-times/symlink`、`find/glob/tree/du/list-detail`。
+`ACTION_T` 64 位全部用满；`path_action_matrix.json` 50/50；smoke 492/492。

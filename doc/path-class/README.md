@@ -10,7 +10,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [01-path-library.md](01-path-library.md) | 架构决策 + 10 轮实现与验证记录（含每轮契约/缺陷/限制） |
-| [02-path-actions.md](02-path-actions.md) | 阶段 2：路径 CRUD/show 动作（10 轮循环，含安全原则与逐轮验证） |
+| [02-path-actions.md](02-path-actions.md) | 阶段 2：路径 CRUD/show 动作（64 动作位/81 命令词，50/50 矩阵，含安全原则与逐轮验证） |
 
 ## 2. 代码结构（`src/path/`）
 
@@ -27,11 +27,15 @@
 
 ```powershell
 powershell -File ai/path-class/validation/build.ps1   # path_test.exe + path_cli.exe, 0 warning
-python ai/path-class/validation/smoke.py              # SMOKE pass=414 fail=0
-python ai/path-class/validation/actions_check.py      # actions_check=ok actions=36 words=46
+python ai/path-class/validation/smoke.py              # SMOKE pass=492 fail=0
+python ai/path-class/validation/actions_check.py      # actions_check=ok actions=64 words=81
 ```
 
-矩阵：`ai/path-class/path_matrix.json`，**87/87 done**（40 项能力 × 10 轮）。
+矩阵：阶段 1 `path_matrix.json` **87/87 done**；阶段 2 `path_action_matrix.json` **50/50 done**。
+
+阶段 2 动作：查询/展示（stat/show/属性/卷/磁盘/链接）、增（mkdir/mkdirs/touch/create-empty/temp-path）、
+删（remove-file/remove-dir/remove-tree 安全递归）、改（rename/属性/时间/symlink）、
+查找（find/glob/tree/du/list-detail）；全部 64 个 ACTION_T 位已用满。
 
 ## 4. 已知限制（如实）
 

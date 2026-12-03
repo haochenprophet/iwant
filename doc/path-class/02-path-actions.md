@@ -181,3 +181,46 @@ SMOKE pass=492 fail=0
 actions_check=ok actions=64 words=81 errors=0
 ```
 矩阵：阶段 2 **45/50 done**（剩余：全量 smoke、矩阵 100%、文档索引、actions_check 确认、最终 gate）。
+
+## 8. 收口：阶段 2 完成（50/50）
+
+### 8.1 动作总表（64 位 ACTION_T 全部使用）
+
+| 组 | 动作 |
+| --- | --- |
+| 查询/展示（11） | stat、size、mtime、atime、type、attrs、show、volume、disk-free、is-link、readlink |
+| 增（5） | mkdir、mkdirs、touch、create-empty、temp-path |
+| 删（3） | remove-file、remove-dir、remove-tree（安全递归） |
+| 改（5） | rename/move/mv、set-readonly、set-hidden、set-times、symlink |
+| 查找/树/统计（4） | find/glob、tree、du、list-detail/ls-detail |
+| 既有纯路径（36） | 第 1-9 轮的动作（detect/normalize/join/url/ftp/http/fs 解析等） |
+
+共 **64 个动作位、81 个命令词**，`actions_check=ok actions=64 words=81 errors=0`。
+
+### 8.2 最终验证
+
+```text
+[build] ok: ai/path-class/validation/path_test.exe   # 0 warning
+[build] ok: ai/path-class/validation/path_cli.exe    # 0 warning
+SMOKE pass=492 fail=0
+actions_check=ok actions=64 words=81 errors=0
+```
+
+阶段 1 矩阵 **87/87**、阶段 2 矩阵 **50/50**，全部完成。
+
+### 8.3 安全与错误契约（终态）
+
+- 变更类动作统一 `validate_path`：空路径、组件 >255、整路径 >4096 直接拒绝；
+- `remove-tree`：拒绝根/`.`/`..`/当前工作目录；深度上限 128；junction 只删链接本身；
+- `rename`：跨卷明确报错，不静默复制；`--force` 才覆盖目标；
+- 所有失败：stdout `error=<text>`、退出码 1；`path_cli` 无参 usage 返回 2。
+
+### 8.4 如实限制
+
+- POSIX 分支未在本机运行（Windows 环境）：`lstat/statvfs/readlink/utimensat` 等分支只做了代码级编写，
+  验证以 Windows 真实行为为准；
+- 深度 128 的运行时 fixture 受 Windows MAX_PATH 限制未构造 130 层树，属代码级保证；
+- `symlink` 需要开发者模式/权限，权限不足时按契约报错，smoke 分支验证；
+- `list-detail` 的 Windows 大小经 `CpathFs::info` 回查（精确值），POSIX 分支未运行。
+
+> 目标（补齐所有路径相关增/删/查/改/show 动作并用 smoke 闭环）已达成，停止循环。

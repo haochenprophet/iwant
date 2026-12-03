@@ -323,35 +323,43 @@
       "round": 17,
       "group": "final",
       "capability": "full smoke",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A047",
       "round": 17,
       "group": "final",
       "capability": "stage2 matrix 100%",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A048",
       "round": 17,
       "group": "final",
       "capability": "docs + index",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A049",
       "round": 17,
       "group": "final",
       "capability": "actions_check 36+ actions",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A050",
       "round": 18,
       "group": "final",
       "capability": "final gate + commit + push",
-      "status": "pending"
+      "status": "done"
     }
-  ]
+  ],
+  "final": {
+    "status": "done",
+    "smoke_pass": 492,
+    "actions": 64,
+    "words": 81,
+    "stage1_matrix": "87/87",
+    "stage2_matrix": "50/50"
+  }
 }
