@@ -155,3 +155,29 @@ SMOKE pass=482 fail=0
 actions_check=ok actions=64 words=81 errors=0
 ```
 矩阵：阶段 2 **39/50 done**。
+
+## 7. 第 16 轮：安全与错误码
+
+新增统一校验 `CpathFs::validate_path(path)`（创建/删除/改名/属性/时间/链接等**所有变更类动作**前置）：
+
+| 规则 | 错误文本 | 验证 |
+| --- | --- | --- |
+| 空路径 | `empty path` | CLI 参数缺失/空 |
+| 组件长度 > 255 字节 | `path component too long (limit 255)` | 256 字符组件被拒 |
+| 整路径长度 > 4096 字节 | `path too long (limit 4096)` | 50×100 字符路径被拒 |
+| 删除根/`.`/`..`/cwd | `refuse to remove ...` | 第 13 轮已测 |
+| 深度 > 128 | `directory depth exceeds 128` | 代码级（fixture 限制，见第 13 轮说明） |
+| 不跟随 junction | 删除链接本身 | `mklink /J` 可用时实测 |
+
+错误契约统一为：stdout 打印 `error=<text>`，`main_return_value = -1`，CLI 退出码 1；
+`path_cli` 无参数时打印 `usage:` 并返回 2；`deal_cmd` 未知动作打印 `unknown action` 并列出动作表。
+
+帮助覆盖：`path_cli help` 输出动作表 + usage；smoke 断言 12 个代表性命令词全部出现、
+动作行 ≥ 60（实际 64 动作全部带 HELP 宏，`actions_check` 静态保证）。
+
+```text
+[build] 0 warning
+SMOKE pass=492 fail=0
+actions_check=ok actions=64 words=81 errors=0
+```
+矩阵：阶段 2 **45/50 done**（剩余：全量 smoke、矩阵 100%、文档索引、actions_check 确认、最终 gate）。

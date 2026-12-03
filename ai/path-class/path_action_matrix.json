@@ -281,42 +281,42 @@
       "round": 16,
       "group": "safety",
       "capability": "path length limits",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A041",
       "round": 16,
       "group": "safety",
       "capability": "depth cap 128",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A042",
       "round": 16,
       "group": "safety",
       "capability": "refuse drive/root delete",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A043",
       "round": 16,
       "group": "safety",
       "capability": "no junction follow",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A044",
       "round": 16,
       "group": "safety",
       "capability": "error text + exit codes",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A045",
       "round": 16,
       "group": "safety",
       "capability": "cli help for all actions",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A046",

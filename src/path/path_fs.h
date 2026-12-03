@@ -107,6 +107,10 @@ namespace n_path {
 			std::string *err = nullptr);
 
 		// Round 15: recursive find / tree / du / detailed list.
+		// Round 16: shared validation for mutating actions.
+		// Component <= 255 bytes, total path <= 4096 bytes, empty rejected.
+		static int validate_path(const std::string &path, std::string *err = nullptr);
+
 		static int find(const std::string &root_dir, const std::string &pattern,
 			bool case_insensitive, std::vector<std::string> &out, std::string *err = nullptr);
 		static int tree(const std::string &root_dir, int max_depth,

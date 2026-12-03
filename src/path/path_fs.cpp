@@ -585,8 +585,31 @@ unsigned long long CpathFs::disk_free(const std::string &path)
 	}
 #endif
 
+
+int CpathFs::validate_path(const std::string &path, std::string *err)
+{
+	PathFlavor f = path_fs_flavor();
+	char sep = CpathParse::separator(f);
+	size_t begin = 0;
+
+	if (err != nullptr) err->clear();
+	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+	if (path.size() > 4096) { if (err != nullptr) *err = "path too long (limit 4096)"; return -1; }
+	while (begin <= path.size())
+	{
+		size_t end = path.find(sep, begin);
+		size_t len = (end == std::string::npos ? path.size() : end) - begin;
+
+		if (len > 255) { if (err != nullptr) *err = "path component too long (limit 255)"; return -1; }
+		if (end == std::string::npos) break;
+		begin = end + 1;
+	}
+	return 0;
+}
+
 int CpathFs::make_dir(const std::string &path, bool recursive, bool ok_if_exists, std::string *err)
 {
+	if (validate_path(path, err) != 0) return -1;
 	std::string abs;
 	CpathParts parts;
 
@@ -678,6 +701,7 @@ int CpathFs::make_dir(const std::string &path, bool recursive, bool ok_if_exists
 
 int CpathFs::touch(const std::string &path, std::string *err)
 {
+	if (validate_path(path, err) != 0) return -1;
 	if (err != nullptr) err->clear();
 	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
 #if WINDOWS_OS
@@ -713,6 +737,7 @@ int CpathFs::touch(const std::string &path, std::string *err)
 
 int CpathFs::create_empty(const std::string &path, std::string *err)
 {
+	if (validate_path(path, err) != 0) return -1;
 	if (err != nullptr) err->clear();
 	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
 #if WINDOWS_OS
@@ -860,6 +885,7 @@ static bool path_fs_refuse_root(const std::string &abs, std::string *err)
 
 int CpathFs::remove_file(const std::string &path, std::string *err)
 {
+	if (validate_path(path, err) != 0) return -1;
 	if (err != nullptr) err->clear();
 	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
 #if WINDOWS_OS
@@ -887,6 +913,7 @@ int CpathFs::remove_file(const std::string &path, std::string *err)
 
 int CpathFs::remove_dir(const std::string &path, std::string *err)
 {
+	if (validate_path(path, err) != 0) return -1;
 	if (err != nullptr) err->clear();
 	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
 #if WINDOWS_OS
@@ -917,6 +944,7 @@ int CpathFs::remove_dir(const std::string &path, std::string *err)
 
 int CpathFs::remove_tree(const std::string &path, std::string *err)
 {
+	if (validate_path(path, err) != 0) return -1;
 	std::string abs;
 
 	if (err != nullptr) err->clear();
@@ -976,6 +1004,7 @@ int CpathFs::remove_tree(const std::string &path, std::string *err)
 
 int CpathFs::rename_path(const std::string &from, const std::string &to, bool overwrite, std::string *err)
 {
+	if (validate_path(from, err) != 0 || validate_path(to, err) != 0) return -1;
 	if (err != nullptr) err->clear();
 	if (from.empty() || to.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
 #if WINDOWS_OS
@@ -1015,6 +1044,7 @@ int CpathFs::rename_path(const std::string &from, const std::string &to, bool ov
 
 int CpathFs::set_attribute(const std::string &path, int kind, bool value, std::string *err)
 {
+	if (validate_path(path, err) != 0) return -1;
 	if (err != nullptr) err->clear();
 	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
 #if WINDOWS_OS
@@ -1051,6 +1081,7 @@ int CpathFs::set_attribute(const std::string &path, int kind, bool value, std::s
 
 int CpathFs::set_times(const std::string &path, long long mtime, long long atime, std::string *err)
 {
+	if (validate_path(path, err) != 0) return -1;
 	if (err != nullptr) err->clear();
 	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
 	if (mtime < 0) { if (err != nullptr) *err = "invalid mtime"; return -1; }
@@ -1088,6 +1119,7 @@ int CpathFs::set_times(const std::string &path, long long mtime, long long atime
 
 int CpathFs::create_symlink(const std::string &target, const std::string &link, std::string *err)
 {
+	if (validate_path(target, err) != 0 || validate_path(link, err) != 0) return -1;
 	if (err != nullptr) err->clear();
 	if (target.empty() || link.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
 #if WINDOWS_OS

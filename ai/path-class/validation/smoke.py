@@ -249,6 +249,46 @@ def main():
     compare("posix backslash literal norm", value("norm", "/a\\b", "posix"), "/a\\b")
     compare("posix backslash literal count", value("count", "a\\b", "posix"), "1")
 
+    # ---------------- stage 2 round 16: safety and error contracts ----------------
+    fixture8 = tempfile.mkdtemp(prefix="pathsafe-")
+    try:
+        f8 = os.path.join(fixture8, "f.txt")
+        with open(f8, "w", encoding="utf-8") as f:
+            f.write("x")
+        long_component = os.path.join(fixture8, "a" * 256)
+        rc, out = run("mkdir", long_component)
+        check("validate component length", rc == 1 and "component too long" in out, out)
+        long_total = "/".join(["b" * 100] * 50)
+        rc, out = run("touch", long_total)
+        check("validate total path length", rc == 1 and "path too long" in out, out)
+        rc, out = run("mkdir", "")
+        check("validate empty path", rc == 1, out)
+
+        rc, out = run("tree", f8)
+        check("tree file error", rc == 1 and "not a directory" in out, out)
+        rc, out = run("list-detail", f8)
+        check("list-detail file error", rc == 1 and "not a directory" in out, out)
+        rc, out = run("find", fixture8)
+        check("find missing pattern", rc == 1 and "error" in out, out)
+
+        rc, help_out = run("cli", "help")
+        required = ["normalize", "stat", "mkdir", "remove-tree", "rename", "find",
+                    "tree", "du", "show", "disk-free", "symlink", "set-times"]
+        missing = [w for w in required if w not in help_out]
+        action_rows = [line for line in help_out.splitlines() if " :" in line]
+        check("help covers actions", rc == 0 and not missing and len(action_rows) >= 60,
+              "missing=%r rows=%d" % (missing, len(action_rows)))
+        rc, out = run("cli", "set-readonly")
+        check("cli missing argument", rc == 1 and "missing argument" in out, out)
+        rc, out = run("cli", "no-such")
+        check("cli unknown action code", rc == 1 and "unknown action" in out, out)
+        no_arg = subprocess.run([os.path.join(HERE, "path_cli.exe")],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        check("cli no args usage", no_arg.returncode == 2 and
+              b"usage" in no_arg.stdout, no_arg.stdout.decode("utf-8", "replace"))
+    finally:
+        shutil.rmtree(fixture8, ignore_errors=True)
+
     # ---------------- stage 2 round 15: find / tree / du / list-detail ----------------
     fixture7 = tempfile.mkdtemp(prefix="pathwalk-")
     try:
