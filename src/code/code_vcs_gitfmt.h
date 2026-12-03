@@ -62,6 +62,15 @@ namespace n_code_vcs {
 		int git_ls_files(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int git_read_tree(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int git_write_tree(std::vector<std::string> &args, Ccode_vcs &vcs);
+		//P177 batch: gc/pack/unpack/verify/repack/pack-refs/submodule + help
+		int git_gc(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_pack(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_unpack(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_verify(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_repack(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_pack_refs(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_submodule(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_help(Ccode_vcs &vcs);
 	private:
 		int stderr_begin(int &saved_fd);
 		void stderr_end(int saved_fd);

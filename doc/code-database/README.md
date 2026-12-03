@@ -1,5 +1,5 @@
 # code 数据库 + C++ code 包：多语言代码智能总方案
-> **交付状态（P170，网络功能收口）**：code 包 **638/638** 断言、编译 0 warning（64 源，含 uri/socket/http/ftp 16 单元）；新增 `vcs export-bundle` 与 `vcs clone http(s)://|ftp://`（bundle+MANIFEST 协议，复用本地 clone 协议与 uri-coding 的网络包）；P167 增加 `--insecure`/`--user`/`--password`（https 自签名与 ftp 凭据）；P168 增加网络 `vcs fetch`（bundle 下载 + 共享 fetch_import 内核）；P169 增加网络 `vcs push`（bundle 读-改-写 + http PUT/ftp STOR，含 Basic 认证/只读/非快进错误面）；P170 完成网络 `push --all/--tags` 并收口（transport 66/66，明确不支持项见 167）；capability **35 条（35 supported / 0 partial / 0 planned）**，`vcs_commands` 35 条并自动校验；文档 `01`–`173`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
+> **交付状态（P170，网络功能收口）**：code 包 **638/638** 断言、编译 0 warning（64 源，含 uri/socket/http/ftp 16 单元）；新增 `vcs export-bundle` 与 `vcs clone http(s)://|ftp://`（bundle+MANIFEST 协议，复用本地 clone 协议与 uri-coding 的网络包）；P167 增加 `--insecure`/`--user`/`--password`（https 自签名与 ftp 凭据）；P168 增加网络 `vcs fetch`（bundle 下载 + 共享 fetch_import 内核）；P169 增加网络 `vcs push`（bundle 读-改-写 + http PUT/ftp STOR，含 Basic 认证/只读/非快进错误面）；P170 完成网络 `push --all/--tags` 并收口（transport 66/66，明确不支持项见 167）；capability **35 条（35 supported / 0 partial / 0 planned）**，`vcs_commands` 35 条并自动校验；文档 `01`–`174`；file 包 60/12/39 无回归。一页交付清单见 [39-p37-delivery-archive.md](39-p37-delivery-archive.md)，入门见 [DEVELOPER-GUIDE.md](DEVELOPER-GUIDE.md)。
 
 
 > 目标：把 `database/code.sql`（MySQL 的 `code` 库）与 `src/code`（C++ 包）管理起来，
@@ -138,6 +138,7 @@
 | [171-p174-gitfmt-merge.md](171-p174-gitfmt-merge.md) | **P174 实现**：git 风格第 3 批 checkout/merge/cherry-pick/rebase，gitfmt 13/33，smoke 641 | 看 merge/checkout 格式 |
 | [172-p175-gitfmt-remote.md](172-p175-gitfmt-remote.md) | **P175 实现**：git 风格第 4 批 remote/fetch/push/clone/reflog/reset，gitfmt 19/33，smoke 641 | 看网络命令格式 |
 | [173-p176-gitfmt-plumbing.md](173-p176-gitfmt-plumbing.md) | **P176 实现**：git 风格第 5 批 hash-object/cat-file/rev-parse/ls-files/read-tree/write-tree，gitfmt 25/33，smoke 641 | 看底层对象命令格式 |
+| [174-p177-gitfmt-final.md](174-p177-gitfmt-final.md) | **P177 收口**：git 风格第 6 批（维护/子模块/help）+ 矩阵 33/33 全部匹配报告，smoke 641 | 看总报告 |
 | [code_v3_selfgen.sql](code_v3_selfgen.sql) | **v3 可执行 DDL**：28 表 + 范式/模式/惯用法/API/需求/蓝图/配方种子（总计 61 表） | DBA |
 | [prototype/selfgen.py](prototype/selfgen.py) | **G1 可运行原型**：知识 JSON → iwant 命令代码 → 结构校验 → C++11 编译（已 PASS） | 动手验证 |
 | `ai/kb/25-code-database-kb.md` | 知识库条目：事实、决策、路线图、查询速查 | 会话上下文 |

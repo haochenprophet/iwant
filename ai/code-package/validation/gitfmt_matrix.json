@@ -156,49 +156,49 @@
       "command": "gc",
       "git": "git gc",
       "batch": 6,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "pack",
       "git": "git pack",
       "batch": 6,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "unpack",
       "git": "git unpack",
       "batch": 6,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "verify",
       "git": "git fsck",
       "batch": 6,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "repack",
       "git": "git repack",
       "batch": 6,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "pack-refs",
       "git": "git pack-refs",
       "batch": 6,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "submodule",
       "git": "git submodule",
       "batch": 6,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "help",
       "git": "git help",
       "batch": 7,
-      "status": "pending"
+      "status": "done"
     }
   ]
 }

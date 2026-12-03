@@ -398,13 +398,45 @@ def main():
         go = out(run(["read-tree", "HEAD"], b5g, [GIT]))
         check("read-tree silent", vo.strip() == "" and go.strip() == "", vo + "\n---git---\n" + go)
 
+        # ---------------- batch 6: maintenance + submodule + help ----------------
+        m6v = os.path.join(work, "m6-vcs")
+        m6g = os.path.join(work, "m6-git")
+        os.makedirs(m6v)
+        os.makedirs(m6g)
+        run(["init", "."], m6v)
+        run(["init", "-q", "."], m6g, [GIT])
+        for repo, exe_list in ((m6v, None), (m6g, [GIT])):
+            with open(os.path.join(repo, "a.txt"), "w", encoding="utf-8") as f:
+                f.write("hello\n")
+            run(["add", "."], repo, exe_list)
+            run(["commit", "-m", "m6"], repo, exe_list)
+        for cmd, git_cmd in (("pack", None), ("verify", None), ("repack", None), ("gc", ["gc"])):
+            vo = out(run([cmd], m6v)) if git_cmd is None else out(run(["gc"], m6v))
+            check("maintenance silent " + cmd, vo.strip() == "", vo)
+        go = out(run(["gc"], m6g, [GIT]))
+        check("git gc silent reference", go.strip() == "", go)
+        check("pack writes container", os.path.isfile(os.path.join(m6v, ".code", "objects.pack")))
+        vo = out(run(["pack-refs"], m6v))
+        go = out(run(["pack-refs", "--all"], m6g, [GIT]))
+        check("pack-refs silent", vo.strip() == "" and go.strip() == "", vo + "\n---git---\n" + go)
+        vo = out(run(["unpack"], m6v))
+        check("unpack silent", vo.strip() == "", vo)
+        with open(os.path.join(m6v, ".gitmodules"), "w", encoding="utf-8") as f:
+            f.write('[submodule "alpha"]\n\tpath = libs/alpha\n\turl = https://example.com/alpha.git\n'
+                    '[submodule "beta"]\n\tpath = tools/beta\n\turl = ../beta.git\n')
+        vo = out(run(["submodule"], m6v))
+        check("submodule paths", sorted(vo.split()) == ["libs/alpha", "tools/beta"], vo)
+        vo = out(run(["help"], m6v))
+        vm = out(run(["--machine", "help"], m6v))
+        check("help output matches machine table", vo == vm and len(vo.splitlines()) > 20, vo[:200])
+
     finally:
         if not os.environ.get("IWANT_KEEP_TMP"):
             shutil.rmtree(work, ignore_errors=True)
     m = matrix()
     done = [i for i in m["items"] if i.get("status") == "done"]
     pending = [i for i in m["items"] if i.get("status") != "done"]
-    check("matrix done=25", len(done) == 25, str(len(done)))
+    check("matrix done=33", len(done) == 33 and len(pending) == 0, str(len(done)))
     print("gitfmt=ok commands=%d pending=%d matrix=%d" % (len(done), len(pending), len(m["items"]))
           if FAIL == 0 else
           "gitfmt=fail commands=%d pending=%d matrix=%d" % (len(done), len(pending), len(m["items"])))

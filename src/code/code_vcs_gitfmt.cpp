@@ -1567,5 +1567,128 @@ namespace n_code_vcs {
 		return 0;
 	}
 
+	int Ccode_vcs_gitfmt::git_gc(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.gc.cmd_gc(args, vcs);
+		rc = vcs.gc.cmd_gc(args, vcs);
+		capture_discard(saved_fd, path);
+		return rc;
+	}
+
+	int Ccode_vcs_gitfmt::git_pack(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.pack.cmd_pack(args, vcs);
+		rc = vcs.pack.cmd_pack(args, vcs);
+		capture_discard(saved_fd, path);
+		return rc;
+	}
+
+	int Ccode_vcs_gitfmt::git_unpack(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.pack.cmd_unpack(args, vcs);
+		rc = vcs.pack.cmd_unpack(args, vcs);
+		capture_discard(saved_fd, path);
+		return rc;
+	}
+
+	int Ccode_vcs_gitfmt::git_verify(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.pack.cmd_verify(args, vcs);
+		rc = vcs.pack.cmd_verify(args, vcs);
+		capture_discard(saved_fd, path);
+		return rc;
+	}
+
+	int Ccode_vcs_gitfmt::git_repack(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.pack.cmd_repack(args, vcs);
+		rc = vcs.pack.cmd_repack(args, vcs);
+		capture_discard(saved_fd, path);
+		return rc;
+	}
+
+	int Ccode_vcs_gitfmt::git_pack_refs(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.branch.cmd_pack_refs(args, vcs);
+		rc = vcs.branch.cmd_pack_refs(args, vcs);
+		capture_discard(saved_fd, path);
+		return rc;
+	}
+
+	int Ccode_vcs_gitfmt::git_submodule(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> lines;
+		std::string path;
+		std::string out;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.submodule.cmd_submodule(args, vcs);
+		rc = vcs.submodule.cmd_submodule(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		gitfmt_split_lines(out, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			if (lines[i].compare(0, 19, "vcs_submodule_line ") != 0) continue;
+			{
+				std::string rest = lines[i].substr(19);
+				size_t first = rest.find(' ');
+				size_t second = first == std::string::npos ? std::string::npos : rest.find(' ', first + 1);
+				std::string module_path = second == std::string::npos ? rest.substr(first + 1) : rest.substr(first + 1, second - first - 1);
+
+				printf("%s\n", module_path.c_str());
+			}
+		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_help(Ccode_vcs &vcs)
+	{
+		std::string path;
+		std::string out;
+		int saved_fd;
+		int rc;
+		bool saved_enabled = vcs.gitfmt.enabled;
+
+		vcs.gitfmt.enabled = false;//capture the machine usage table once
+		if (this->capture_begin(path, saved_fd) != 0)
+		{
+			vcs.gitfmt.enabled = saved_enabled;
+			return vcs.cmd_help();
+		}
+		rc = vcs.cmd_help();
+		capture_end(saved_fd, path, out);
+		vcs.gitfmt.enabled = saved_enabled;
+		if (rc != 0) return rc;
+		if (!out.empty()) fwrite(out.data(), 1, out.size(), stdout);
+		return 0;
+	}
+
 
 }

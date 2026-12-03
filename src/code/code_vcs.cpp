@@ -136,6 +136,8 @@ int Ccode_vcs::cmd_help()
 {
 	size_t i;
 
+	if (this->gitfmt.enabled) return this->gitfmt.git_help(*this);
+
 	for (i = 0; i < code_vcs_help_count; i++) printf("%s\n", code_vcs_help_lines[i]);
 	return 0;
 }
@@ -342,6 +344,7 @@ int Ccode_vcs::cmd_reset(std::vector<std::string> &args)
 //refs/HEAD/reflogs and prune of the unreachable loose object files)
 int Ccode_vcs::cmd_gc(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_gc(args, *this);
 	return this->gc.cmd_gc(args, *this);
 }
 
@@ -350,21 +353,25 @@ int Ccode_vcs::cmd_gc(std::vector<std::string> &args)
 //container, see code_vcs_pack.h; version 3 payloads are real zlib deflate streams)
 int Ccode_vcs::cmd_pack(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_pack(args, *this);
 	return this->pack.cmd_pack(args, *this);
 }
 
 int Ccode_vcs::cmd_unpack(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_unpack(args, *this);
 	return this->pack.cmd_unpack(args, *this);
 }
 
 int Ccode_vcs::cmd_verify(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_verify(args, *this);
 	return this->pack.cmd_verify(args, *this);
 }
 
 int Ccode_vcs::cmd_repack(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_repack(args, *this);
 	return this->pack.cmd_repack(args, *this);
 }
 
@@ -372,6 +379,7 @@ int Ccode_vcs::cmd_repack(std::vector<std::string> &args)
 //Ccode_vcs_branch worker; the command object keeps the dispatch entry point only
 int Ccode_vcs::cmd_pack_refs(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_pack_refs(args, *this);
 	return this->branch.cmd_pack_refs(args, *this);
 }
 
@@ -402,6 +410,7 @@ int Ccode_vcs::cmd_export_bundle(std::vector<std::string> &args)
 
 int Ccode_vcs::cmd_submodule(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_submodule(args, *this);
 	return this->submodule.cmd_submodule(args, *this);
 }
 
