@@ -22,6 +22,15 @@ GIT = shutil.which("git")
 PASS = 0
 FAIL = 0
 
+# CI runners have no git identity; both sides of the comparison must be able to
+# commit, so pin one when the environment does not provide it.
+for _key, _value in (("GIT_AUTHOR_NAME", "iwant-smoke"),
+                     ("GIT_AUTHOR_EMAIL", "smoke@example.com"),
+                     ("GIT_COMMITTER_NAME", "iwant-smoke"),
+                     ("GIT_COMMITTER_EMAIL", "smoke@example.com")):
+    if not os.environ.get(_key):
+        os.environ[_key] = _value
+
 
 def check(name, ok, detail=""):
     global PASS, FAIL
