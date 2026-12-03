@@ -86,6 +86,13 @@ namespace n_path {
 		// Unique (not yet existing) path under dir; prefix defaults to "path".
 		static int temp_path(const std::string &dir, const std::string &prefix,
 			std::string &out, std::string *err = nullptr);
+
+		// Round 13: delete actions.
+		static int remove_file(const std::string &path, std::string *err = nullptr);
+		static int remove_dir(const std::string &path, std::string *err = nullptr);
+		// Recursive delete. Refuses "", ".", "..", volume/UNC roots; depth cap 128;
+		// directory reparse points are removed themselves, never followed.
+		static int remove_tree(const std::string &path, std::string *err = nullptr);
 	};
 
 } // namespace n_path

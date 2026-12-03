@@ -79,3 +79,33 @@ SMOKE pass=448 fail=0
 actions_check=ok actions=52 words=62 errors=0
 ```
 矩阵：阶段 2 **17/50 done**。
+
+## 4. 第 13 轮：删（delete actions）
+
+| 动作 | API | 契约 | 验证 |
+| --- | --- | --- | --- |
+| `remove-file <file>` | `CpathFs::remove_file` | 缺失 → `not found`；目录路径 → `is a directory`；只读文件自动清属性后删除 | 3 例 |
+| `remove-dir <dir>` | `CpathFs::remove_dir` | 缺失 → `not found`；文件路径 → `not a directory`；非空 → `directory not empty` | 3 例 |
+| `remove-tree <dir>` | `CpathFs::remove_tree` | 递归删除；安全拒绝：空路径、`.`、`..`、当前工作目录、盘符根/UNC 根/`/`；深度上限 128；**目录重解析点（junction/symlink）只删链接本身，不跟随目标** | 4 例 + junction（可用时） |
+
+实现要点：
+- Windows 递归 `FindFirstFileW` + `DeleteFileW`/`RemoveDirectoryW`，只读文件先 `SetFileAttributesW(NORMAL)`；
+- POSIX 分支 `opendir/readdir/lstat/unlink/rmdir`，`S_ISLNK` 时 `unlink` 而不递归；
+- 顶层路径本身是 junction 时只 `RemoveDirectoryW` 删除链接；
+- 安全校验用词法绝对化 + `CpathParse` 根判定，不依赖外部命令。
+
+本轮修掉的三个真实缺陷：
+1. **递归删除重复删目录**：helper 递归返回时已经删除了子目录，父层又 `RemoveDirectoryW` 一次 →
+   `remove directory failed`；修复父层不再二次删除（Windows/POSIX 两分支同修）；
+2. `remove_tree(".")` 会先绝对化再判断，导致 “.” 保护失效 → 在入口显式拒绝 `.`/`..`；
+3. 额外加入**当前工作目录拒绝**保护（对比 `getcwd` 规范化结果）。
+
+验证说明（如实）：深度上限 128 是代码级保证；本机 fixture 未构造 130 层深树（Windows MAX_PATH 限制），
+junction 安全性在系统允许 `mklink /J` 时有运行时断言，否则打印 SKIP。
+
+```text
+[build] 0 warning
+SMOKE pass=460 fail=0
+actions_check=ok actions=55 words=68 errors=0
+```
+矩阵：阶段 2 **25/50 done**。

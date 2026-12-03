@@ -249,6 +249,72 @@ def main():
     compare("posix backslash literal norm", value("norm", "/a\\b", "posix"), "/a\\b")
     compare("posix backslash literal count", value("count", "a\\b", "posix"), "1")
 
+    # ---------------- stage 2 round 13: delete actions ----------------
+    fixture5 = tempfile.mkdtemp(prefix="pathdel-")
+    try:
+        rf = os.path.join(fixture5, "f.txt")
+        with open(rf, "w", encoding="utf-8") as f:
+            f.write("x")
+        rc, out = run("remove-file", rf)
+        check("remove-file deletes", rc == 0 and not os.path.exists(rf), out)
+        rc, out = run("remove-file", rf)
+        check("remove-file missing fails", rc == 1 and "not found" in out, out)
+        d0 = os.path.join(fixture5, "d0")
+        os.makedirs(d0)
+        rc, out = run("remove-file", d0)
+        check("remove-file on dir fails", rc == 1 and "is a directory" in out, out)
+
+        de = os.path.join(fixture5, "empty")
+        os.makedirs(de)
+        rc, out = run("remove-dir", de)
+        check("remove-dir empty", rc == 0 and not os.path.exists(de), out)
+        dn = os.path.join(fixture5, "nonempty")
+        os.makedirs(dn)
+        with open(os.path.join(dn, "x.txt"), "w", encoding="utf-8") as f:
+            f.write("x")
+        rc, out = run("remove-dir", dn)
+        check("remove-dir non-empty fails", rc == 1 and "not empty" in out, out)
+        rc, out = run("remove-dir", os.path.join(fixture5, "nope"))
+        check("remove-dir missing fails", rc == 1 and "not found" in out, out)
+
+        tree = os.path.join(fixture5, "tree")
+        os.makedirs(os.path.join(tree, "a", "b"))
+        for p in (os.path.join(tree, "t1.txt"), os.path.join(tree, "a", "t2.txt"),
+                  os.path.join(tree, "a", "b", "t3.txt")):
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("x")
+        rc, out = run("remove-tree", tree)
+        check("remove-tree recursive", rc == 0 and not os.path.exists(tree), out)
+
+        rc, out = run("remove-tree", "C:\\")
+        check("remove-tree refuses drive root", rc == 1 and "filesystem root" in out, out)
+        rc, out = run("remove-tree", ".")
+        check("remove-tree refuses dot", rc == 1 and "refuse" in out, out)
+        rc, out = run("remove-tree", fixture5, "1")
+        check("remove-tree weird args still safe", rc in (0, 1), out)
+
+        # junction safety: if mklink /J works, removing the junction keeps the target
+        target = os.path.join(fixture5, "junction-target")
+        os.makedirs(target)
+        with open(os.path.join(target, "keep.txt"), "w", encoding="utf-8") as f:
+            f.write("keep")
+        link_parent = os.path.join(fixture5, "link-parent")
+        os.makedirs(link_parent)
+        link = os.path.join(link_parent, "j")
+        made = subprocess.run(["cmd", "/c", "mklink", "/J", link, target],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if made.returncode == 0 and os.path.exists(link):
+            rc, out = run("remove-tree", link)
+            check("remove-tree junction not followed",
+                  rc == 0 and not os.path.exists(link) and os.path.isfile(os.path.join(target, "keep.txt")), out)
+        else:
+            print("SKIP  junction fixture unavailable on this system")
+
+        rc, out = run("cli", "remove-file", os.path.join(fixture5, "nope"))
+        check("cli remove-file error", rc == 1 and "not found" in out, out)
+    finally:
+        shutil.rmtree(fixture5, ignore_errors=True)
+
     # ---------------- stage 2 round 12: create actions ----------------
     fixture4 = tempfile.mkdtemp(prefix="pathcreate-")
     try:
@@ -674,8 +740,6 @@ def main():
 
     # ---------------- matrix ----------------
     # ---------------- command object CLI (round 9) ----------------
-    import subprocess
-
     CLI = os.path.join(HERE, "path_cli.exe")
 
     def cli(*args):

@@ -768,6 +768,196 @@ int CpathFs::temp_path(const std::string &dir, const std::string &prefix, std::s
 	return -1;
 }
 
+
+#if WINDOWS_OS
+	static int path_fs_rmtree_win(const std::wstring &dir, int depth, std::string *err)
+	{
+		std::wstring pattern = dir + L"\\*";
+		WIN32_FIND_DATAW ffd;
+		HANDLE hFind;
+
+		if (depth > 128) { if (err != nullptr) *err = "directory depth exceeds 128"; return -1; }
+		hFind = FindFirstFileW(pattern.c_str(), &ffd);
+		if (hFind == INVALID_HANDLE_VALUE) { if (err != nullptr) *err = "cannot enumerate directory"; return -1; }
+		do
+		{
+			std::wstring entry;
+
+			if (wcscmp(ffd.cFileName, L".") == 0 || wcscmp(ffd.cFileName, L"..") == 0) continue;
+			entry = dir + L"\\" + ffd.cFileName;
+			if (ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+			{
+				if (ffd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+				{
+					// Remove the junction/symlink itself, never recurse into its target.
+					if (!RemoveDirectoryW(entry.c_str())) { if (err != nullptr) *err = "remove reparse point failed"; FindClose(hFind); return -1; }
+					continue;
+				}
+				// the recursive call already removes the child directory itself
+				if (path_fs_rmtree_win(entry, depth + 1, err) != 0) { FindClose(hFind); return -1; }
+				continue;
+			}
+			if (ffd.dwFileAttributes & FILE_ATTRIBUTE_READONLY) SetFileAttributesW(entry.c_str(), FILE_ATTRIBUTE_NORMAL);
+			if (!DeleteFileW(entry.c_str())) { if (err != nullptr) *err = "delete file failed"; FindClose(hFind); return -1; }
+		} while (FindNextFileW(hFind, &ffd) != 0);
+		FindClose(hFind);
+		if (!RemoveDirectoryW(dir.c_str())) { if (err != nullptr) *err = "remove directory failed"; return -1; }
+		return 0;
+	}
+#else
+	static int path_fs_rmtree_posix(const std::string &dir, int depth, std::string *err)
+	{
+		DIR *d;
+		struct dirent *entry;
+		struct stat st;
+
+		if (depth > 128) { if (err != nullptr) *err = "directory depth exceeds 128"; return -1; }
+		if ((d = opendir(dir.c_str())) == nullptr) { if (err != nullptr) *err = "cannot enumerate directory"; return -1; }
+		while ((entry = readdir(d)) != nullptr)
+		{
+			std::string child;
+
+			if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
+			child = dir + "/" + entry->d_name;
+			if (lstat(child.c_str(), &st) != 0) { closedir(d); if (err != nullptr) *err = "lstat failed"; return -1; }
+			if (S_ISDIR(st.st_mode) && !S_ISLNK(st.st_mode))
+			{
+				// the recursive call already removes the child directory itself
+				if (path_fs_rmtree_posix(child, depth + 1, err) != 0) { closedir(d); return -1; }
+			}
+			else
+			{
+				if (unlink(child.c_str()) != 0) { closedir(d); if (err != nullptr) *err = "delete file failed"; return -1; }
+			}
+		}
+		closedir(d);
+		if (rmdir(dir.c_str()) != 0) { if (err != nullptr) *err = "remove directory failed"; return -1; }
+		return 0;
+	}
+#endif
+
+static bool path_fs_refuse_root(const std::string &abs, std::string *err)
+{
+	CpathParts parts;
+	std::string normalized = CpathParse::normalize(abs, path_fs_flavor());
+
+	if (normalized == "." || normalized == ".." || normalized.empty())
+	{
+		if (err != nullptr) *err = "refuse to remove current/relative root";
+		return true;
+	}
+	if (!CpathParse::split(abs, parts, path_fs_flavor())) return true;
+	if (parts.absolute && parts.comps.empty())
+	{
+		// C:\, \\server\share\, "/", "//"
+		if (err != nullptr) *err = "refuse to remove a filesystem root";
+		return true;
+	}
+	return false;
+}
+
+int CpathFs::remove_file(const std::string &path, std::string *err)
+{
+	if (err != nullptr) err->clear();
+	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+#if WINDOWS_OS
+	{
+		std::wstring w = path_fs_widen(path);
+		DWORD attr = GetFileAttributesW(w.c_str());
+
+		if (attr == INVALID_FILE_ATTRIBUTES) { if (err != nullptr) *err = "not found"; return -1; }
+		if (attr & FILE_ATTRIBUTE_DIRECTORY) { if (err != nullptr) *err = "is a directory"; return -1; }
+		if (attr & FILE_ATTRIBUTE_READONLY) SetFileAttributesW(w.c_str(), FILE_ATTRIBUTE_NORMAL);
+		if (!DeleteFileW(w.c_str())) { if (err != nullptr) *err = "delete file failed"; return -1; }
+		return 0;
+	}
+#else
+	{
+		struct stat st;
+
+		if (lstat(path.c_str(), &st) != 0) { if (err != nullptr) *err = "not found"; return -1; }
+		if (S_ISDIR(st.st_mode)) { if (err != nullptr) *err = "is a directory"; return -1; }
+		if (unlink(path.c_str()) != 0) { if (err != nullptr) *err = "delete file failed"; return -1; }
+		return 0;
+	}
+#endif
+}
+
+int CpathFs::remove_dir(const std::string &path, std::string *err)
+{
+	if (err != nullptr) err->clear();
+	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+#if WINDOWS_OS
+	{
+		std::wstring w = path_fs_widen(path);
+		DWORD attr = GetFileAttributesW(w.c_str());
+
+		if (attr == INVALID_FILE_ATTRIBUTES) { if (err != nullptr) *err = "not found"; return -1; }
+		if (!(attr & FILE_ATTRIBUTE_DIRECTORY)) { if (err != nullptr) *err = "not a directory"; return -1; }
+		if (!RemoveDirectoryW(w.c_str()))
+		{
+			if (err != nullptr) *err = (GetLastError() == ERROR_DIR_NOT_EMPTY) ? "directory not empty" : "remove directory failed";
+			return -1;
+		}
+		return 0;
+	}
+#else
+	{
+		struct stat st;
+
+		if (lstat(path.c_str(), &st) != 0) { if (err != nullptr) *err = "not found"; return -1; }
+		if (!S_ISDIR(st.st_mode)) { if (err != nullptr) *err = "not a directory"; return -1; }
+		if (rmdir(path.c_str()) != 0) { if (err != nullptr) *err = (errno == ENOTEMPTY) ? "directory not empty" : "remove directory failed"; return -1; }
+		return 0;
+	}
+#endif
+}
+
+int CpathFs::remove_tree(const std::string &path, std::string *err)
+{
+	std::string abs;
+
+	if (err != nullptr) err->clear();
+	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
+	if (path == "." || path == "..") { if (err != nullptr) *err = "refuse to remove current/relative root"; return -1; }
+	if (absolute(path, abs, nullptr) != 0) { if (err != nullptr) *err = "cannot absolutize path"; return -1; }
+	if (path_fs_refuse_root(abs, err)) return -1;
+	{
+		std::string cwd;
+
+		if (getcwd(cwd) == 0 &&
+			CpathParse::win_normcase(CpathParse::normalize(cwd, path_fs_flavor())) ==
+			CpathParse::win_normcase(CpathParse::normalize(abs, path_fs_flavor())))
+		{
+			if (err != nullptr) *err = "refuse to remove the working directory";
+			return -1;
+		}
+	}
+#if WINDOWS_OS
+	{
+		std::wstring w = path_fs_widen(abs);
+		DWORD attr = GetFileAttributesW(w.c_str());
+
+		if (attr == INVALID_FILE_ATTRIBUTES) { if (err != nullptr) *err = "not found"; return -1; }
+		if (!(attr & FILE_ATTRIBUTE_DIRECTORY)) { if (err != nullptr) *err = "not a directory"; return -1; }
+		if (attr & FILE_ATTRIBUTE_REPARSE_POINT)
+		{
+			if (!RemoveDirectoryW(w.c_str())) { if (err != nullptr) *err = "remove reparse point failed"; return -1; }
+			return 0;
+		}
+		return path_fs_rmtree_win(w, 0, err);
+	}
+#else
+	{
+		struct stat st;
+
+		if (lstat(abs.c_str(), &st) != 0) { if (err != nullptr) *err = "not found"; return -1; }
+		if (!S_ISDIR(st.st_mode) || S_ISLNK(st.st_mode)) { if (err != nullptr) *err = "not a directory"; return -1; }
+		return path_fs_rmtree_posix(abs, 0, err);
+	}
+#endif
+}
+
 #if PATH_FS_TEST
 #include <iostream>
 int main()

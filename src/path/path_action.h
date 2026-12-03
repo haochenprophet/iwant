@@ -18,6 +18,7 @@ namespace n_path {
 		list = 6,
 		help = 7,
 		create = 8,
+		remove = 9,
 	};
 
 	enum class PathAtcion : unsigned long long
@@ -77,6 +78,10 @@ namespace n_path {
 		touch = 1ull << 49,
 		create_empty = 1ull << 50,
 		temp_path = 1ull << 51,
+		// Stage 2: delete (round 13).
+		remove_file = 1ull << 52,
+		remove_dir = 1ull << 53,
+		remove_tree = 1ull << 54,
 	};
 
 } // namespace n_path
@@ -135,5 +140,8 @@ using namespace n_path;
 #define PATH_TOUCH_HELP "touch <file>: create empty or update times (content preserved)"
 #define PATH_CREATE_EMPTY_HELP "create-empty <file>: exclusive create (fails when it exists)"
 #define PATH_TEMP_HELP "temp-path <dir> [prefix]: print a unique non-existing path"
+#define PATH_REMOVE_FILE_HELP "remove-file <file>: delete one file"
+#define PATH_REMOVE_DIR_HELP "remove-dir <dir>: delete one empty directory"
+#define PATH_REMOVE_TREE_HELP "remove-tree <dir>: recursive delete (refuses root/dot, depth 128, no link follow)"
 
 #endif // PATH_ACTION_H

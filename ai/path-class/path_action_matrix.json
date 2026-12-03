@@ -127,56 +127,56 @@
       "round": 13,
       "group": "delete",
       "capability": "remove-file",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A019",
       "round": 13,
       "group": "delete",
       "capability": "remove-file missing error",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A020",
       "round": 13,
       "group": "delete",
       "capability": "remove-dir empty",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A021",
       "round": 13,
       "group": "delete",
       "capability": "remove-dir non-empty error",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A022",
       "round": 13,
       "group": "delete",
       "capability": "remove-tree recursive",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A023",
       "round": 13,
       "group": "delete",
       "capability": "remove-tree depth cap",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A024",
       "round": 13,
       "group": "delete",
       "capability": "remove-tree refuses root/drive",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A025",
       "round": 13,
       "group": "delete",
       "capability": "remove-tree does not follow links",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "A026",

@@ -209,6 +209,24 @@ int Cpath::do_action(void *a)
 		this->display();
 		return this->set_main_ret(0);
 	}
+	if (this->action == (ACTION_T)PathAtcion::remove_file ||
+		this->action == (ACTION_T)PathAtcion::remove_dir ||
+		this->action == (ACTION_T)PathAtcion::remove_tree)
+	{
+		std::string err;
+		int ret;
+
+		if (this->action == (ACTION_T)PathAtcion::remove_file) ret = CpathFs::remove_file(this->s_arg2, &err);
+		else if (this->action == (ACTION_T)PathAtcion::remove_dir) ret = CpathFs::remove_dir(this->s_arg2, &err);
+		else ret = CpathFs::remove_tree(this->s_arg2, &err);
+		if (ret != 0)
+		{
+			printf("error=%s\n", err.c_str());
+			return this->set_main_ret(-1);
+		}
+		printf("ok=%s\n", this->s_arg2.c_str());
+		return this->set_main_ret(0);
+	}
 	if (this->action == (ACTION_T)PathAtcion::mkdir || this->action == (ACTION_T)PathAtcion::mkdirs)
 	{
 		bool recursive = (this->action == (ACTION_T)PathAtcion::mkdirs);
