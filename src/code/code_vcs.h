@@ -20,6 +20,7 @@
 #include "code_vcs_diff.h"
 #include "code_vcs_pack.h"
 #include "code_vcs_gitpack.h"
+#include "code_vcs_transport.h"
 #include "code_vcs_submodule.h"
 #include <map>
 #include <string>
@@ -416,6 +417,7 @@ namespace n_code_vcs {
 		Ccode_vcs_pack pack;//pack/unpack/verify worker (P121)
 		Ccode_vcs_gitpack gitpack;//read-only git pack import worker (P126)
 		Ccode_vcs_submodule submodule;//read-only .gitmodules listing worker (P147)
+		Ccode_vcs_transport transport;//url bundle clone transport worker (P166)
 	public:
 		Ccode_vcs();
 		~Ccode_vcs();
@@ -458,6 +460,7 @@ namespace n_code_vcs {
 		int cmd_import_git(std::vector<std::string> &args);
 		int cmd_export_git(std::vector<std::string> &args);
 		int cmd_submodule(std::vector<std::string> &args);//submodule (thin: Ccode_vcs_submodule)
+		int cmd_export_bundle(std::vector<std::string> &args);//export-bundle <dir> (thin: Ccode_vcs_transport)
 		int cmd_help();
 	public://repository helpers (P135: Ccode_vcs_repo)
 		bool find_repo();//search cwd and its parents for a .code directory (thin: Ccode_vcs_repo::find_repo)

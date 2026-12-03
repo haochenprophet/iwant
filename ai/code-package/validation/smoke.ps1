@@ -2312,6 +2312,10 @@ Remove-Item $vcsRepo41 -Recurse -Force -ErrorAction SilentlyContinue
 Check 'vcs push file url' $vcsPushFileUrlOk $vcsPushFileUrlDetail
 Check 'vcs clone file url' $vcsCloneFileUrlOk $vcsCloneFileUrlDetail
 
+$transportOut = & python (Join-Path $repoRoot 'ai\code-package\validation\transport_smoke.py') 2>&1 | Out-String
+Check 'vcs transport http ftp clone' ($LASTEXITCODE -eq 0 -and $transportOut -match 'transport=ok') $transportOut
+
+
 
 
 

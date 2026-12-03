@@ -129,6 +129,9 @@ void Ccode_vcs_repo::sync_repo(Ccode_vcs &vcs)
 	vcs.gitpack.cwd = vcs.cwd;
 	vcs.gitpack.repo_root = vcs.repo_root;
 	vcs.gitpack.repo_dir = vcs.repo_dir;
+	vcs.transport.cwd = vcs.cwd;
+	vcs.transport.repo_root = vcs.repo_root;
+	vcs.transport.repo_dir = vcs.repo_dir;
 }
 
 int Ccode_vcs_repo::cmd_init(std::vector<std::string> &args, Ccode_vcs &vcs)

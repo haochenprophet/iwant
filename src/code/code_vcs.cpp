@@ -35,6 +35,9 @@ int Ccode_vcs::my_init(void *p)
 	this->diff.refs = &this->refs;
 	this->diff.tree = &this->tree;
 	this->submodule.odb = &this->odb;//P147: .gitmodules reader needs the shared file helper only
+	this->transport.odb = &this->odb;//P166: url clone downloads into the shared odb/refs/tree
+	this->transport.refs = &this->refs;
+	this->transport.tree = &this->tree;
 	this->odb.cwd.clear();
 	this->sync_repo();
 	return 0;
@@ -112,6 +115,7 @@ int Ccode_vcs::run(std::vector<std::string> &args)
 		else if (cmd == "pack-refs") ret = this->cmd_pack_refs(args);
 		else if (cmd == "import-git") ret = this->cmd_import_git(args);
 		else if (cmd == "export-git") ret = this->cmd_export_git(args);
+		else if (cmd == "export-bundle") ret = this->cmd_export_bundle(args);
 		else if (cmd == "submodule") ret = this->cmd_submodule(args);
 		else if (cmd == "help" || cmd == "-h" || cmd == "--help" || cmd == "/?") ret = this->cmd_help();
 		else
@@ -364,6 +368,11 @@ int Ccode_vcs::cmd_export_git(std::vector<std::string> &args)
 //P147: "submodule" is the read-only .gitmodules listing worker Ccode_vcs_submodule
 //(one vcs_submodule_line per [submodule "<name>"] section, then vcs_submodule=ok count=N);
 //the command object only delegates
+int Ccode_vcs::cmd_export_bundle(std::vector<std::string> &args)
+{
+	return this->transport.cmd_export_bundle(args, *this);
+}
+
 int Ccode_vcs::cmd_submodule(std::vector<std::string> &args)
 {
 	return this->submodule.cmd_submodule(args, *this);

@@ -1,6 +1,6 @@
 # build.ps1 — 用 Zig 自带 C++ 工具链编译 src/code 智能动作验证壳
 # -Out names the produced binary (default code_cli.exe; code_test.ps1 asks for code-test.exe)
-# P147: the 47 sources, the common flags and the include directories are dot-sourced from
+# P166: the 64 sources, the common flags and the include directories are dot-sourced from
 # sources.ps1, so build.ps1 and build_gen.ps1 never maintain two divergent copies
 param(
     [string]$Out = 'code_cli.exe'
@@ -22,6 +22,7 @@ foreach ($include in $commonIncludes) {
 }
 $arguments += @('-o', (Join-Path $here $Out))
 $arguments += $sources
+$arguments += @('-lws2_32', '-lsecur32', '-lcrypt32')
 
 & python -m ziglang @arguments
 if ($LASTEXITCODE -ne 0) { Write-Host '[build] FAILED'; exit 1 }

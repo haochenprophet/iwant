@@ -40,6 +40,23 @@ int Object::my_init(void *p)
 	return 0;
 }
 
+size_t Object::my_size()
+{
+	return sizeof(Object);
+}
+
+int Object::func(void *p)
+{
+	(void)p;
+	return 0;
+}
+
+int Object::get(void *p)
+{
+	(void)p;
+	return 0;
+}
+
 int Object::set_action_parameter(int argc, char* argv[])
 {
 	return 0;

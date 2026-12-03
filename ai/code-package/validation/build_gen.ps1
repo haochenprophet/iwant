@@ -1,5 +1,5 @@
 # build_gen.ps1 — B4 feasibility: compile the real Ccode with a GENERATED action table
-# P147: the 47 sources, the common flags and the include directories are dot-sourced from
+# P166: the 64 sources, the common flags and the include directories are dot-sourced from
 # sources.ps1, so build_gen.ps1 adds only the generated header dir and its define
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'sources.ps1')
@@ -23,6 +23,7 @@ foreach ($include in $commonIncludes) {
 }
 $arguments += @('-o', (Join-Path $here 'code_cli_gen.exe'))
 $arguments += $sources
+$arguments += @('-lws2_32', '-lsecur32', '-lcrypt32')
 
 & python -m ziglang @arguments
 if ($LASTEXITCODE -ne 0) { Write-Host '[build_gen] FAILED'; exit 1 }

@@ -1657,6 +1657,11 @@ int Ccode_vcs_remote::cmd_clone(std::vector<std::string> &args, Ccode_vcs &vcs)
 		return 1;
 	}
 	source = args[1];
+	if (source.find("http://") == 0 || source.find("https://") == 0 || source.find("ftp://") == 0)
+	{
+		//P166: network schemes are handled by the url transport before the local path resolution
+		return vcs.transport.cmd_clone_url(args, vcs);
+	}
 	{
 		std::string resolved;
 		std::string scheme;

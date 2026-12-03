@@ -86,14 +86,15 @@ python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DL
 python -m ziglang c++ -std=c++17 -O1 -o %TEMP%\trees_demo.exe doc\coding-mastery\demo\trees_demo.cpp
 %TEMP%\trees_demo.exe    # ALL PASS checks=18
 
-# code package full gates (P0-P165)
+# code package full gates (P0-P166)
 powershell -File ai/code-package/validation/build.ps1   # 0 warning
 powershell -File ai/code-package/validation/code_test.ps1  # code-test: pass=30 fail=0
 powershell -File ai/code-package/validation/build_gen.ps1  # generated action-table variant
-powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=637 fail=0
+powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=638 fail=0
 python ai/code-package/tools/test_kdb_sql_sync.py       # 7/7 OK
 python ai/code-package/tools/tools_check.py             # tools_check=ok checkers=18
-python ai/code-package/tools/help_consistency_check.py  # help_consistency=ok commands=35
+python ai/code-package/tools/help_consistency_check.py  # help_consistency=ok commands=36
+python ai/code-package/validation/transport_smoke.py    # transport=ok http+ftp clone e2e
 powershell -File ai/code-package/validation/diff.ps1 -Old <previous code_cli.exe>  # diff=ok steps=224
 # round flow: powershell -File ai/code-package/validation/gate.ps1 -ArchiveBaseline   # after a green round
 #             powershell -File ai/code-package/validation/gate.ps1 -SkipBuild -WithDiff   # next round uses archived baseline

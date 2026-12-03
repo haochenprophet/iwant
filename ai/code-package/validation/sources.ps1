@@ -1,6 +1,6 @@
 # sources.ps1 — P147: single source manifest of the code-package validation build
 # build.ps1 (real action table) and build_gen.ps1 (generated action table) both dot-source
-# this file, so the 47 translation units, the common compiler flags and the include
+# this file, so the 64 translation units, the common compiler flags and the include
 # directories are maintained once. Each caller keeps its own output name, and build_gen
 # keeps the generated header directory + -DCODE_ACTION_USE_GEN=1.
 # usage: . (Join-Path $PSScriptRoot 'sources.ps1')
@@ -11,8 +11,8 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $here = $PSScriptRoot
 
-# the validation shell links the local stubs, the real memory/file package and the 38
-# real src/code translation units: 47 translation units in total
+# the validation shell links the local stubs, the real memory/file package, the 38
+# real src/code translation units and the 16 uri/socket/http/ftp transport units: 64 in total
 $sources = @(
     (Join-Path $here 'stub_impl.cpp'),
     (Join-Path $here 'harness_main.cpp'),
@@ -60,13 +60,30 @@ $sources = @(
     (Join-Path $root 'src\code\code_vcs_work.cpp'),
     (Join-Path $root 'src\code\code_vcs_submodule.cpp'),
     (Join-Path $root 'src\code\code_vcs_help.cpp'),
-    (Join-Path $root 'src\code\code_vcs.cpp')
+    (Join-Path $root 'src\code\code_vcs_transport.cpp'),
+    (Join-Path $root 'src\code\code_vcs.cpp'),
+    (Join-Path $root 'src\socket\socket.cpp'),
+    (Join-Path $root 'src\socket\socket_stream.cpp'),
+    (Join-Path $root 'src\socket\socket_tls.cpp'),
+    (Join-Path $root 'src\socket\socket_util.cpp'),
+    (Join-Path $root 'src\uri\uri.cpp'),
+    (Join-Path $root 'src\uri\uri_codec.cpp'),
+    (Join-Path $root 'src\uri\uri_query.cpp'),
+    (Join-Path $root 'src\uri\url.cpp'),
+    (Join-Path $root 'src\http\http_message.cpp'),
+    (Join-Path $root 'src\http\http_parser.cpp'),
+    (Join-Path $root 'src\http\http_client.cpp'),
+    (Join-Path $root 'src\http\http_server.cpp'),
+    (Join-Path $root 'src\http\http.cpp'),
+    (Join-Path $root 'src\ftp\ftp_reply.cpp'),
+    (Join-Path $root 'src\ftp\ftp_client.cpp'),
+    (Join-Path $root 'src\ftp\ftp.cpp')
 )
 
 # a source added to or removed from src/code must update the count here as well; the
 # manifest fails fast instead of silently building an inconsistent binary
-if ($sources.Count -ne 47) {
-    throw ('sources.ps1: expected 47 translation units, found ' + $sources.Count)
+if ($sources.Count -ne 64) {
+    throw ('sources.ps1: expected 64 translation units, found ' + $sources.Count)
 }
 
 # common compiler arguments of both builds (-Wall -Wextra must stay warning free;
@@ -74,7 +91,8 @@ if ($sources.Count -ne 47) {
 $commonFlags = @(
     'c++', '-std=c++11', '-O1', '-g0', '-Wall', '-Wextra', '-Wno-unused-parameter',
     '-DWINDOWS_OS=1', '-DLINUX_OS=0', '-DFILE_TEST=0', '-DCODE_TEST=0',
-    '-DCODE_KNOWLEDGE_TEST=0', '-DCODE_LEXER_TEST=0', '-DCODE_PARSER_TEST=0'
+    '-DCODE_KNOWLEDGE_TEST=0', '-DCODE_LEXER_TEST=0', '-DCODE_PARSER_TEST=0',
+    '-DHTTP_TEST=0', '-DFTP_TEST=0', '-DURI_TEST=0'
 )
 
 # include directories of both builds; build_gen.ps1 prepends its generated table dir
