@@ -39,18 +39,6 @@ namespace n_code_vcs {
 		std::string path;
 	};
 
-//P167: clone options. --insecure disables https certificate verification (the net-class test
-//servers use a self-signed certificate); --user/--password override the ftp login and add an
-//http Basic Authorization header when the url carries no userinfo.
-struct code_vcs_transport_options
-{
-	bool insecure;
-	std::string user;
-	std::string pass;
-
-	code_vcs_transport_options() : insecure(false) {}
-};
-
 	static bool transport_is_digit(char c)
 	{
 		return c >= '0' && c <= '9';
@@ -503,198 +491,237 @@ struct code_vcs_transport_options
 		return 0;
 	}
 
-	int Ccode_vcs_transport::cmd_clone_url(std::vector<std::string> &args, Ccode_vcs &vcs)
+	int Ccode_vcs_transport::download_bundle(const std::string &source_url,
+	const code_vcs_transport_options &opt, const std::string &tmp_root,
+	unsigned long long &files, std::string &scheme)
+{
+	code_vcs_transport_url url;
+	std::vector<std::string> manifest_lines;
+	std::string tmp_code;
+	std::string tmp_file;
+	std::string manifest_url;
+	std::string body;
+	std::string err;
+	size_t i;
+	int rc;
+
+	files = 0;
+	scheme.clear();
+	if (!transport_parse_url(source_url, url))
 	{
-		std::vector<std::string> clone_args;
-		std::vector<std::string> manifest_lines;
-		std::vector<std::string> positional;
-		code_vcs_transport_options opt;
-		code_vcs_transport_url url;
-		std::string target;
-		std::string tmp_root;
-		std::string tmp_code;
-		std::string tmp_file;
-		std::string manifest_url;
-		std::string body;
-		std::string err;
-		std::string source_url;
-		unsigned long long files = 0;
-		size_t i;
-		size_t k;
-		int rc;
+		code_vcs_error("unsupported remote url: " + source_url);
+		return 1;
+	}
+	scheme = url.scheme;
+	transport_remove_tree(tmp_root);
+	tmp_code = code_vcs_join(tmp_root, ".code");
+	if (code_vcs_make_dirs(tmp_code) != 0)
+	{
+		code_vcs_error("can not create temporary directory: " + tmp_root);
+		return 1;
+	}
+	tmp_file = code_vcs_join(tmp_root, ".transport-fetch");
+	if (url.scheme == "ftp")
+	{
+		std::string remote_manifest = transport_ftp_path(url, CODE_VCS_TRANSPORT_MANIFEST);
 
-		for (k = 1; k < args.size(); ++k)
+		manifest_url = "ftp://" + url.host + "/" + remote_manifest;
+		rc = transport_ftp_get(url, opt, remote_manifest, tmp_file, body, err);
+	}
+	else
+	{
+		manifest_url = transport_base_url(url) + "/" + CODE_VCS_TRANSPORT_MANIFEST;
+		rc = transport_http_get(manifest_url, opt, body, err);
+	}
+	if (rc != 0)
+	{
+		if (err.find("cert") != std::string::npos || err.find("tls") != std::string::npos ||
+			err.find("TLS") != std::string::npos || err.find("verify") != std::string::npos)
 		{
-			const std::string &item = args[k];
-
-			if (item == "--insecure")
-			{
-				opt.insecure = true;
-				continue;
-			}
-			if (item == "--user" || item == "--password")
-			{
-				if (k + 1 >= args.size() || args[k + 1].empty())
-				{
-					code_vcs_error("missing value for option: " + item);
-					return 1;
-				}
-				if (item == "--user") opt.user = args[++k];
-				else opt.pass = args[++k];
-				continue;
-			}
-			if (!item.empty() && item[0] == '-')
-			{
-				code_vcs_error("unknown option: " + item);
-				return 1;
-			}
-			positional.push_back(item);
-		}
-		if (positional.size() != 2 || positional[0].empty() || positional[1].empty())
-		{
-			code_vcs_error("usage: clone [--insecure] [--user <u[:p]>] <url> <dir>");
-			return 1;
-		}
-		if (!opt.user.empty() && opt.pass.empty())
-		{
-			size_t colon = opt.user.find(':');
-
-			if (colon != std::string::npos)
-			{
-				opt.pass = opt.user.substr(colon + 1);
-				opt.user = opt.user.substr(0, colon);
-			}
-		}
-		source_url = positional[0];
-		if (!transport_parse_url(source_url, url))
-		{
-			code_vcs_error("unsupported remote url: " + source_url);
-			return 1;
-		}
-		target = positional[1];
-		if (!code_vcs_is_abs(target)) target = code_vcs_join(this->cwd, target);
-		target = code_vcs_normalize(target);
-		if (code_vcs_file_exists(target))
-		{
-			code_vcs_error("destination exists: " + target);
-			return 1;
-		}
-		if (code_vcs_dir_exists(target))
-		{
-			std::vector<std::string> names;
-			std::vector<int> is_dir;
-
-			if (code_vcs_list_dir(target, names, is_dir) != 0)
-			{
-				code_vcs_error("can not open destination: " + target);
-				return 1;
-			}
-			if (!names.empty())
-			{
-				code_vcs_error("destination directory not empty: " + target);
-				return 1;
-			}
-		}
-		tmp_root = target + ".vcsclone-tmp";
-		transport_remove_tree(tmp_root);
-		tmp_code = code_vcs_join(tmp_root, ".code");
-		if (code_vcs_make_dirs(tmp_code) != 0)
-		{
-			code_vcs_error("can not create temporary directory: " + tmp_root);
-			return 1;
-		}
-		tmp_file = code_vcs_join(tmp_root, ".transport-fetch");
-		if (url.scheme == "ftp")
-		{
-			std::string remote_manifest = transport_ftp_path(url, CODE_VCS_TRANSPORT_MANIFEST);
-
-			manifest_url = "ftp://" + url.host + "/" + remote_manifest;
-			rc = transport_ftp_get(url, opt, remote_manifest, tmp_file, body, err);
+			code_vcs_error("tls error: " + err + " (use --insecure for a self-signed server)");
 		}
 		else
 		{
-			manifest_url = transport_base_url(url) + "/" + CODE_VCS_TRANSPORT_MANIFEST;
-			rc = transport_http_get(manifest_url, opt, body, err);
+			code_vcs_error("remote bundle manifest not found: " + manifest_url + " (" + err + ")");
+			code_vcs_error("run vcs export-bundle <dir> on the served repository");
 		}
-		if (rc != 0)
-		{
-			if (err.find("cert") != std::string::npos || err.find("tls") != std::string::npos ||
-				err.find("TLS") != std::string::npos || err.find("verify") != std::string::npos)
-			{
-				code_vcs_error("tls error: " + err + " (use --insecure for a self-signed server)");
-			}
-			else
-			{
-				code_vcs_error("remote bundle manifest not found: " + manifest_url + " (" + err + ")");
-				code_vcs_error("run vcs export-bundle <dir> on the served repository");
-			}
-			transport_remove_tree(tmp_root);
-			return 1;
-		}
-		transport_split_manifest(body, manifest_lines);
-		if (manifest_lines.empty() || manifest_lines.size() > CODE_VCS_TRANSPORT_MAX_FILES)
-		{
-			code_vcs_error("empty or oversized remote bundle manifest: " + manifest_url);
-			transport_remove_tree(tmp_root);
-			return 1;
-		}
-		for (i = 0; i < manifest_lines.size(); ++i)
-		{
-			std::string rel = manifest_lines[i];
-			std::string full;
-
-			if (!transport_manifest_path_ok(rel))
-			{
-				code_vcs_error("invalid manifest entry: " + rel);
-				transport_remove_tree(tmp_root);
-				return 1;
-			}
-			if (url.scheme == "ftp") rc = transport_ftp_get(url, opt, transport_ftp_path(url, rel), tmp_file, body, err);
-			else rc = transport_http_get(transport_base_url(url) + "/" + rel, opt, body, err);
-			if (rc != 0)
-			{
-				code_vcs_error("can not fetch bundle file " + rel + ": " + err);
-				transport_remove_tree(tmp_root);
-				return 1;
-			}
-			full = code_vcs_join(tmp_code, rel);
-			if (code_vcs_make_dirs(code_vcs_parent(full)) != 0 || code_vcs_write_file(full, body.data(), body.size()) != 0)
-			{
-				code_vcs_error("can not write downloaded file: " + rel);
-				transport_remove_tree(tmp_root);
-				return 1;
-			}
-			++files;
-		}
-		if (files == 0)
-		{
-			code_vcs_error("remote bundle is empty: " + source_url);
-			transport_remove_tree(tmp_root);
-			return 1;
-		}
-		clone_args.push_back("clone");
-		clone_args.push_back(tmp_root);
-		clone_args.push_back(target);
-		rc = vcs.remote.cmd_clone(clone_args, vcs);
-		if (rc != 0)
-		{
-			transport_remove_tree(tmp_root);
-			transport_remove_tree(target);
-			return 1;
-		}
-		{
-			std::string config = code_vcs_join(vcs.repo_dir, "config");
-
-			if (code_vcs_config_set(config, "remote.origin.url", source_url) != 0)
-			{
-				code_vcs_warn("can not record remote.origin.url in " + config);
-			}
-		}
-		printf("vcs_clone_transport=ok url=%s files=%llu scheme=%s\n", source_url.c_str(),
-			files, url.scheme.c_str());
-		transport_remove_tree(tmp_root);
-		return 0;
+		return 1;
 	}
+	transport_split_manifest(body, manifest_lines);
+	if (manifest_lines.empty() || manifest_lines.size() > CODE_VCS_TRANSPORT_MAX_FILES)
+	{
+		code_vcs_error("empty or oversized remote bundle manifest: " + manifest_url);
+		return 1;
+	}
+	for (i = 0; i < manifest_lines.size(); ++i)
+	{
+		std::string rel = manifest_lines[i];
+		std::string full;
+
+		if (!transport_manifest_path_ok(rel))
+		{
+			code_vcs_error("invalid manifest entry: " + rel);
+			return 1;
+		}
+		if (url.scheme == "ftp") rc = transport_ftp_get(url, opt, transport_ftp_path(url, rel), tmp_file, body, err);
+		else rc = transport_http_get(transport_base_url(url) + "/" + rel, opt, body, err);
+		if (rc != 0)
+		{
+			code_vcs_error("can not fetch bundle file " + rel + ": " + err);
+			return 1;
+		}
+		full = code_vcs_join(tmp_code, rel);
+		if (code_vcs_make_dirs(code_vcs_parent(full)) != 0 || code_vcs_write_file(full, body.data(), body.size()) != 0)
+		{
+			code_vcs_error("can not write downloaded file: " + rel);
+			return 1;
+		}
+		++files;
+	}
+	if (files == 0)
+	{
+		code_vcs_error("remote bundle is empty: " + source_url);
+		return 1;
+	}
+	return 0;
+}
+
+int Ccode_vcs_transport::cmd_clone_url(std::vector<std::string> &args, Ccode_vcs &vcs)
+{
+	std::vector<std::string> clone_args;
+	std::vector<std::string> positional;
+	code_vcs_transport_options opt;
+	std::string target;
+	std::string tmp_root;
+	std::string source_url;
+	std::string scheme;
+	unsigned long long files = 0;
+	size_t k;
+	int rc;
+
+	for (k = 1; k < args.size(); ++k)
+	{
+		const std::string &item = args[k];
+
+		if (item == "--insecure")
+		{
+			opt.insecure = true;
+			continue;
+		}
+		if (item == "--user" || item == "--password")
+		{
+			if (k + 1 >= args.size() || args[k + 1].empty())
+			{
+				code_vcs_error("missing value for option: " + item);
+				return 1;
+			}
+			if (item == "--user") opt.user = args[++k];
+			else opt.pass = args[++k];
+			continue;
+		}
+		if (!item.empty() && item[0] == '-')
+		{
+			code_vcs_error("unknown option: " + item);
+			return 1;
+		}
+		positional.push_back(item);
+	}
+	if (positional.size() != 2 || positional[0].empty() || positional[1].empty())
+	{
+		code_vcs_error("usage: clone [--insecure] [--user <u[:p]>] <url> <dir>");
+		return 1;
+	}
+	if (!opt.user.empty() && opt.pass.empty())
+	{
+		size_t colon = opt.user.find(':');
+
+		if (colon != std::string::npos)
+		{
+			opt.pass = opt.user.substr(colon + 1);
+			opt.user = opt.user.substr(0, colon);
+		}
+	}
+	source_url = positional[0];
+	target = positional[1];
+	if (!code_vcs_is_abs(target)) target = code_vcs_join(this->cwd, target);
+	target = code_vcs_normalize(target);
+	if (code_vcs_file_exists(target))
+	{
+		code_vcs_error("destination exists: " + target);
+		return 1;
+	}
+	if (code_vcs_dir_exists(target))
+	{
+		std::vector<std::string> names;
+		std::vector<int> is_dir;
+
+		if (code_vcs_list_dir(target, names, is_dir) != 0)
+		{
+			code_vcs_error("can not open destination: " + target);
+			return 1;
+		}
+		if (!names.empty())
+		{
+			code_vcs_error("destination directory not empty: " + target);
+			return 1;
+		}
+	}
+	tmp_root = target + ".vcsclone-tmp";
+	if (download_bundle(source_url, opt, tmp_root, files, scheme) != 0)
+	{
+		transport_remove_tree(tmp_root);
+		return 1;
+	}
+	clone_args.push_back("clone");
+	clone_args.push_back(tmp_root);
+	clone_args.push_back(target);
+	rc = vcs.remote.cmd_clone(clone_args, vcs);
+	if (rc != 0)
+	{
+		transport_remove_tree(tmp_root);
+		transport_remove_tree(target);
+		return 1;
+	}
+	{
+		std::string config = code_vcs_join(vcs.repo_dir, "config");
+
+		if (code_vcs_config_set(config, "remote.origin.url", source_url) != 0)
+		{
+			code_vcs_warn("can not record remote.origin.url in " + config);
+		}
+	}
+	printf("vcs_clone_transport=ok url=%s files=%llu scheme=%s\n", source_url.c_str(),
+		files, scheme.c_str());
+	transport_remove_tree(tmp_root);
+	return 0;
+}
+
+int Ccode_vcs_transport::cmd_fetch_url(const std::string &name, const std::string &url,
+	const code_vcs_transport_options &opt, bool sync_tags, bool prune, Ccode_vcs &vcs)
+{
+	std::string tmp_root;
+	std::string scheme;
+	unsigned long long files = 0;
+	unsigned int heads = 0;
+	unsigned int objects = 0;
+	unsigned int tags = 0;
+	unsigned int pruned = 0;
+	int rc;
+
+	tmp_root = code_vcs_join(this->repo_dir, "net-fetch-tmp");
+	if (download_bundle(url, opt, tmp_root, files, scheme) != 0)
+	{
+		transport_remove_tree(tmp_root);
+		return 1;
+	}
+	rc = vcs.remote.fetch_import(name, code_vcs_join(tmp_root, ".code"), sync_tags, prune,
+		heads, objects, tags, pruned);
+	transport_remove_tree(tmp_root);
+	if (rc != 0) return 1;
+	printf("vcs_fetch_transport=ok remote=%s url=%s files=%llu scheme=%s heads=%u objects=%u tags=%u pruned=%u\n",
+		name.c_str(), url.c_str(), files, scheme.c_str(), heads, objects, tags, pruned);
+	return 0;
+}
 
 }
 

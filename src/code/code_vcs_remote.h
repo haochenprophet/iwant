@@ -151,6 +151,9 @@ namespace n_code_vcs {
 		int cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int cmd_push(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int cmd_clone(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int fetch_import(const std::string &name, const std::string &remote_code,
+			bool sync_tags, bool prune, unsigned int &heads_count, unsigned int &objects,
+			unsigned int &tags_written, unsigned int &pruned);
 	public://helpers
 		std::string config_path() const;
 		int find_remote(const std::string &name, std::string &url);

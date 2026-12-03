@@ -18,6 +18,17 @@ namespace n_code_vcs {
 
 	class Ccode_vcs;//command object, forward declared for the sub command entries
 
+	//P167: transport options (clone and network fetch). --insecure disables https certificate
+	//verification; --user/--password override the ftp login and add an http Basic header.
+	struct code_vcs_transport_options
+	{
+		bool insecure;
+		std::string user;
+		std::string pass;
+
+		code_vcs_transport_options() : insecure(false) {}
+	};
+
 	//Ccode_vcs_transport (P166): the url clone transport of the vcs engine.
 	//A repository is published with "vcs export-bundle <dir>", which copies the clone-visible
 	//part of <repo>/.code (HEAD, config, packed-refs, refs/**, objects/**, objects.pack,
@@ -53,6 +64,16 @@ namespace n_code_vcs {
 		//cmd_clone_url keeps the "clone <url> <dir>" args shape; Ccode_vcs_remote::cmd_clone
 		//delegates the http/https/ftp schemes here before its local path resolution
 		int cmd_clone_url(std::vector<std::string> &args, Ccode_vcs &vcs);
+		//P168: network fetch. The configured remote url is downloaded as a bundle into a
+		//temporary .code repository and imported by the local fetch_import core, so objects,
+		//refs/remotes/<name>/*, tags and --prune behave exactly like a local fetch.
+		int cmd_fetch_url(const std::string &name, const std::string &url,
+			const code_vcs_transport_options &opt, bool sync_tags, bool prune, Ccode_vcs &vcs);
+		//download_bundle is the shared read side of clone/fetch: parse the url, fetch MANIFEST
+		//and every listed file into <tmp_root>/.code; files = downloaded file count,
+		//scheme = http/https/ftp
+		int download_bundle(const std::string &source_url, const code_vcs_transport_options &opt,
+			const std::string &tmp_root, unsigned long long &files, std::string &scheme);
 	};
 }
 

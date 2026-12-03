@@ -1081,11 +1081,14 @@ int Ccode_vcs_remote::cmd_remote(std::vector<std::string> &args, Ccode_vcs &vcs)
 //refs keeps counting the remote heads plus tags read, "tags=T pruned=P" append the number of
 //synced tag refs (0 without --tags) and the number of deleted stale refs (0 without --prune;
 //the counter includes pruned tags, so it only grows for the new --tags --prune combination).
-int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
+//P168: import one remote tree into the local repository. The local protocol fetches from a
+//local .code directory; the url transport downloads the bundle into a temporary .code first and
+//calls the same routine, so object copying (P132 pack decoding), tracking refs, tag conflict
+//handling and --prune deletion are not duplicated.
+int Ccode_vcs_remote::fetch_import(const std::string &name, const std::string &remote_code,
+	bool sync_tags, bool prune, unsigned int &heads_count, unsigned int &objects,
+	unsigned int &tags_written, unsigned int &pruned)
 {
-	std::string name;
-	std::string url;
-	std::string remote_code;
 	std::map<std::string, std::string> heads;
 	std::map<std::string, std::string> tags;
 	std::map<std::string, std::string> tags_to_write;
@@ -1097,81 +1100,11 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 	unsigned int copied = 0;
 	unsigned int refs = 0;
 	unsigned int tags_synced = 0;
-	unsigned int pruned = 0;
-	bool sync_tags = false;
-	bool prune = false;
-	int located;
-	size_t i;
+	unsigned int pruned_local = 0;
 
-	for (i = 1; i < args.size(); ++i)
-	{
-		if (args[i] == "--tags")
-		{
-			sync_tags = true;
-		}
-		else if (args[i] == "--prune")
-		{
-			prune = true;
-		}
-		else if (!args[i].empty() && args[i][0] == '-')
-		{
-			code_vcs_error("unknown option: " + args[i]);
-			code_vcs_error("usage: fetch <remote> [--tags] [--prune]");
-			return 1;
-		}
-		else if (name.empty())
-		{
-			name = args[i];
-		}
-		else
-		{
-			code_vcs_error("usage: fetch <remote> [--tags] [--prune]");
-			return 1;
-		}
-	}
-	if (name.empty())
-	{
-		code_vcs_error("usage: fetch <remote> [--tags] [--prune]");
-		return 1;
-	}
-	if (!vcs.find_repo())
-	{
-		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
-		return 1;
-	}
-	if (!code_vcs_is_valid_remote_name(name))
-	{
-		code_vcs_error("unknown remote: " + name);
-		return 1;
-	}
-	if (this->find_remote(name, url) != 0) return 1;
-	{
-		std::string resolved;
-		std::string scheme;
-		int r = code_vcs_remote_resolve_url(url, this->repo_root, resolved, scheme);
-		if (r == 2)
-		{
-			code_vcs_error("unsupported remote url scheme: " + scheme + " (only local paths and file:// urls are supported)");
-			return 1;
-		}
-		if (r != 0)
-		{
-			code_vcs_error("invalid remote url: " + url);
-			return 1;
-		}
-		url = resolved;
-	}
-	located = code_vcs_remote_locate(url, remote_code);
-	if (located == 1)
-	{
-		code_vcs_error("remote repository not found: " + url);
-		return 1;
-	}
-	if (located != 0)
-	{
-		code_vcs_error("not a .code repository: " + url);
-		return 1;
-	}
+	remote_odb.repo_dir = remote_code;
+	(void)pruned;
+
 	remote_odb.repo_dir = remote_code;
 	//P130: the remote heads/tags enumeration is the shared loose+packed merge read (a remote
 	//folded by "pack-refs --prune" lists its branches/tags from .code/packed-refs)
@@ -1260,7 +1193,7 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 			if (this->refs->delete_ref(stale->first, found) != 0) return 1;
 			if (!found) continue;//removed concurrently: never count what was not deleted
 			printf("vcs_fetch_prune_line %s\n", stale->first.c_str());
-			++pruned;
+			++pruned_local;
 		}
 		if (sync_tags)
 		{
@@ -1276,13 +1209,155 @@ int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
 				if (this->refs->delete_ref(tag->first, found) != 0) return 1;
 				if (!found) continue;
 				printf("vcs_fetch_prune_line %s\n", tag->first.c_str());
-				++pruned;
+				++pruned_local;
 			}
 		}
 	}
 	refs = (unsigned int)(heads.size() + tags.size());
+	heads_count = (unsigned int)heads.size();
+	objects = copied;
+	tags_written = tags_synced;
+	pruned = pruned_local;
 	printf("vcs_fetch=ok remote=%s refs=%u objects=%u tags=%u pruned=%u\n", name.c_str(), refs,
 		copied, tags_synced, pruned);
+	(void)heads_count;
+	return 0;
+}
+
+int Ccode_vcs_remote::cmd_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
+{
+	std::string name;
+	std::string url;
+	std::string remote_code;
+	std::map<std::string, std::string> heads;
+	std::map<std::string, std::string> tags;
+	std::map<std::string, std::string> tags_to_write;
+	std::map<std::string, std::string>::const_iterator it;
+	std::vector<std::string> oids;
+	std::string ident_line;
+	code_vcs_ident ident;
+	Ccode_vcs_odb remote_odb;
+	unsigned int copied = 0;
+	unsigned int refs = 0;
+	unsigned int tags_synced = 0;
+	unsigned int pruned = 0;
+	bool sync_tags = false;
+	bool prune = false;
+	bool insecure = false;
+	std::string opt_user;
+	std::string opt_pass;
+	int located;
+	size_t i;
+
+	for (i = 1; i < args.size(); ++i)
+	{
+		if (args[i] == "--tags")
+		{
+			sync_tags = true;
+		}
+		else if (args[i] == "--prune")
+		{
+			prune = true;
+		}
+		else if (args[i] == "--insecure")
+		{
+			insecure = true;
+		}
+		else if (args[i] == "--user" || args[i] == "--password")
+		{
+			if (i + 1 >= args.size() || args[i + 1].empty())
+			{
+				code_vcs_error("missing value for option: " + args[i]);
+				return 1;
+			}
+			if (args[i] == "--user") opt_user = args[++i];
+			else opt_pass = args[++i];
+		}
+		else if (!args[i].empty() && args[i][0] == '-')
+		{
+			code_vcs_error("unknown option: " + args[i]);
+			code_vcs_error("usage: fetch <remote> [--tags] [--prune]");
+			return 1;
+		}
+		else if (name.empty())
+		{
+			name = args[i];
+		}
+		else
+		{
+			code_vcs_error("usage: fetch <remote> [--tags] [--prune]");
+			return 1;
+		}
+	}
+	if (name.empty())
+	{
+		code_vcs_error("usage: fetch <remote> [--tags] [--prune]");
+		return 1;
+	}
+	if (!vcs.find_repo())
+	{
+		code_vcs_error("not a repository (no .code directory from " + this->cwd + ")");
+		return 1;
+	}
+	if (!code_vcs_is_valid_remote_name(name))
+	{
+		code_vcs_error("unknown remote: " + name);
+		return 1;
+	}
+	if (this->find_remote(name, url) != 0) return 1;
+	if (url.find("http://") == 0 || url.find("https://") == 0 || url.find("ftp://") == 0)
+	{
+		//P168: the url transport downloads the bundle and reuses fetch_import
+		code_vcs_transport_options opt;
+
+		opt.insecure = insecure;
+		opt.user = opt_user;
+		opt.pass = opt_pass;
+		if (!opt.user.empty() && opt.pass.empty())
+		{
+			size_t colon = opt.user.find(':');
+
+			if (colon != std::string::npos)
+			{
+				opt.pass = opt.user.substr(colon + 1);
+				opt.user = opt.user.substr(0, colon);
+			}
+		}
+		return vcs.transport.cmd_fetch_url(name, url, opt, sync_tags, prune, vcs);
+	}
+	{
+		std::string resolved;
+		std::string scheme;
+		int r = code_vcs_remote_resolve_url(url, this->repo_root, resolved, scheme);
+		if (r == 2)
+		{
+			code_vcs_error("unsupported remote url scheme: " + scheme + " (only local paths and file:// urls are supported)");
+			return 1;
+		}
+		if (r != 0)
+		{
+			code_vcs_error("invalid remote url: " + url);
+			return 1;
+		}
+		url = resolved;
+	}
+	located = code_vcs_remote_locate(url, remote_code);
+	if (located == 1)
+	{
+		code_vcs_error("remote repository not found: " + url);
+		return 1;
+	}
+	if (located != 0)
+	{
+		code_vcs_error("not a .code repository: " + url);
+		return 1;
+	}
+	if (this->fetch_import(name, remote_code, sync_tags, prune, refs, copied, tags_synced,
+		pruned) != 0) return 1;
+	(void)refs;
+	(void)copied;
+	(void)tags_synced;
+	(void)pruned;
 	return 0;
 }
 

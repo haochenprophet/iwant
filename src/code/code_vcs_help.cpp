@@ -55,7 +55,7 @@ namespace n_code_vcs {
 		"  remote                  list remotes: vcs_remote_line <name> <path>, then vcs_remote=ok remotes=N",
 		"  remote add <name> <path|file://url>    record remote.<name>.url=<path> in .code/config (atomic write)",
 		"  remote remove <name>    drop a configured remote",
-		"  fetch <remote> [--tags] [--prune]  copy a local .code remote and update refs/remotes/<name>/<branch>",
+		"  fetch <remote> [--tags] [--prune] [--insecure] [--user u[:p]]  fetch a local or http(s)/ftp remote",
 		"                          --tags also syncs refs/tags/* (a conflicting local tag fails the command)",
 		"                          remote objects.pack objects are decoded to loose ones (no unpack needed)",
 		"                          --prune deletes the stale tracking refs (loose + packed-refs) the remote lost",

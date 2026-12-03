@@ -162,9 +162,6 @@ def main():
         r = run(["vcs", "clone", "http://127.0.0.1:%d/nobundle" % port, missing])
         out = text(r.stdout)
         check("http missing bundle fails", r.returncode == 1 and "manifest not found" in out, out)
-        http_proc.terminate()
-        http_proc.wait(timeout=5)
-        procs.remove(http_proc)
 
         # ---------------- https (self-signed; --insecure) ----------------
         cert, key = make_cert(work)
@@ -186,9 +183,6 @@ def main():
                 check("https insecure transport", "scheme=https" in out, out)
                 check("https insecure file", read_text(os.path.join(dest, "a.txt")) == "hello")
                 check("https insecure head", head_of(dest) == src_head)
-            https_proc.terminate()
-            https_proc.wait(timeout=5)
-            procs.remove(https_proc)
         else:
             check("https certificate fixture", False, "openssl not available")
 
@@ -210,9 +204,50 @@ def main():
             out = text(r.stdout)
             check("ftp clone user password", r.returncode == 0 and "vcs_clone=ok" in out, out)
             check("ftp clone user file", read_text(os.path.join(dest, "a.txt")) == "hello")
-        ftp_proc.terminate()
-        ftp_proc.wait(timeout=5)
-        procs.remove(ftp_proc)
+
+        # ---------------- fetch over the network (bundle diff import) ----------------
+        with open(os.path.join(src, "b.txt"), "w", encoding="utf-8") as f:
+            f.write("second")
+        run(["vcs", "add", "b.txt"], cwd=src)
+        run(["vcs", "commit", "-m", "two"], cwd=src)
+        run(["vcs", "tag", "v2"], cwd=src)
+        new_head = head_of(src)
+        check("source head advanced", bool(new_head) and new_head != src_head, new_head)
+        shutil.rmtree(bundle, ignore_errors=True)
+        r = run(["vcs", "export-bundle", bundle], cwd=src)
+        check("re-export bundle", r.returncode == 0, text(r.stdout))
+
+        def tracking_head(cwd):
+            r = run(["vcs", "rev-parse", "refs/remotes/origin/master"], cwd=cwd)
+            m = re.search(r"vcs_rev=([0-9a-f]{64})", text(r.stdout))
+            return m.group(1) if m else ""
+
+        http_clone = os.path.join(work, "clone-http")
+        r = run(["vcs", "fetch", "origin"], cwd=http_clone)
+        out = text(r.stdout)
+        check("http fetch", r.returncode == 0 and "vcs_fetch=ok" in out, out)
+        check("http fetch transport", "vcs_fetch_transport=ok" in out and "scheme=http" in out, out)
+        check("http fetch tracking", tracking_head(http_clone) == new_head, tracking_head(http_clone))
+        check("http fetch no checkout", head_of(http_clone) == src_head)
+        r = run(["vcs", "fetch", "origin", "--tags"], cwd=http_clone)
+        out = text(r.stdout)
+        check("http fetch tags", r.returncode == 0 and "vcs_fetch=ok" in out, out)
+        r = run(["vcs", "rev-parse", "refs/tags/v2"], cwd=http_clone)
+        check("http fetch tag ref", re.search(r"vcs_rev=" + new_head, text(r.stdout)) is not None,
+              text(r.stdout))
+
+        ftp_clone = os.path.join(work, "clone-ftp")
+        r = run(["vcs", "fetch", "origin"], cwd=ftp_clone)
+        out = text(r.stdout)
+        check("ftp fetch", r.returncode == 0 and "vcs_fetch_transport=ok" in out and "scheme=ftp" in out, out)
+        check("ftp fetch tracking", tracking_head(ftp_clone) == new_head)
+
+        https_clone = os.path.join(work, "clone-https")
+        if os.path.isdir(https_clone):
+            r = run(["vcs", "fetch", "--insecure", "origin"], cwd=https_clone)
+            out = text(r.stdout)
+            check("https fetch insecure", r.returncode == 0 and "scheme=https" in out, out)
+            check("https fetch tracking", tracking_head(https_clone) == new_head, tracking_head(https_clone))
 
         # ---------------- option errors ----------------
         r = run(["vcs", "clone", "--bogus", "http://127.0.0.1:1/x", os.path.join(work, "x")])
