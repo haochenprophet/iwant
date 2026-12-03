@@ -55,6 +55,16 @@ namespace n_code_vcs {
 		int git_clone(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int git_reflog(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int git_reset(std::vector<std::string> &args, Ccode_vcs &vcs);
+		//P176 batch: hash-object/cat-file/rev-parse/ls-files/read-tree/write-tree
+		int git_hash_object(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_cat_file(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_rev_parse(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_ls_files(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_read_tree(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_write_tree(std::vector<std::string> &args, Ccode_vcs &vcs);
+	private:
+		int stderr_begin(int &saved_fd);
+		void stderr_end(int saved_fd);
 	public://shared helpers for the later command batches
 		int capture_begin(std::string &path, int &saved_fd);
 		int capture_end(int saved_fd, const std::string &path, std::string &out);

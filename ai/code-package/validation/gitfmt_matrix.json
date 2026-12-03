@@ -120,37 +120,37 @@
       "command": "hash-object",
       "git": "git hash-object",
       "batch": 5,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "cat-file",
       "git": "git cat-file",
       "batch": 5,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "rev-parse",
       "git": "git rev-parse",
       "batch": 5,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "ls-files",
       "git": "git ls-files",
       "batch": 5,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "read-tree",
       "git": "git read-tree",
       "batch": 5,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "write-tree",
       "git": "git write-tree",
       "batch": 5,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "gc",

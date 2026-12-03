@@ -83,11 +83,20 @@ namespace n_code_vcs {
 	//"vcs_xxx=ok key=value key2=value" -> value of key (empty when absent)
 	static std::string gitfmt_field(const std::string &line, const char *key)
 	{
-		std::string needle = std::string(key) + "=";
+		std::string needle = std::string(" ") + key + "=";
 		size_t pos = line.find(needle);
 
-		if (pos == std::string::npos) return std::string();
-		pos += needle.size();
+		if (pos != std::string::npos)
+		{
+			pos += needle.size();
+		}
+		else
+		{
+			needle = std::string(key) + "=";
+			pos = line.find(needle);
+			if (pos != 0) return std::string();
+			pos += needle.size();
+		}
 		{
 			size_t end = line.find(' ', pos);
 
@@ -1345,6 +1354,216 @@ namespace n_code_vcs {
 			if (subject.empty()) printf("HEAD is now at %s\n", abbrev_oid(target).c_str());
 			else printf("HEAD is now at %s %s\n", abbrev_oid(target).c_str(), subject.c_str());
 		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::stderr_begin(int &saved_fd)
+	{
+		fflush(stderr);
+		saved_fd = CODE_VCS_GITFMT_DUP(2);
+		if (saved_fd < 0) return 1;
+#if WINDOWS_OS
+		if (freopen("NUL", "w", stderr) == nullptr)
+#else
+		if (freopen("/dev/null", "w", stderr) == nullptr)
+#endif
+		{
+			CODE_VCS_GITFMT_CLOSE(saved_fd);
+			return 1;
+		}
+		return 0;
+	}
+
+	void Ccode_vcs_gitfmt::stderr_end(int saved_fd)
+	{
+		fflush(stderr);
+		CODE_VCS_GITFMT_DUP2(saved_fd, 2);
+		CODE_VCS_GITFMT_CLOSE(saved_fd);
+	}
+
+	int Ccode_vcs_gitfmt::git_hash_object(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		std::string out;
+		std::string oid;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.object.cmd_hash_object(args, vcs);
+		rc = vcs.object.cmd_hash_object(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		oid = gitfmt_line_field(out, "vcs_hash=ok", "sha256");
+		printf("%s\n", oid.c_str());
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_cat_file(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		std::string out;
+		std::vector<std::string> lines;
+		size_t i;
+		int saved_fd;
+		int saved_err;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.object.cmd_cat_file(args, vcs);
+		this->stderr_begin(saved_err);
+		rc = vcs.object.cmd_cat_file(args, vcs);
+		capture_end(saved_fd, path, out);
+		this->stderr_end(saved_err);
+		if (rc != 0) return rc;
+		gitfmt_split_lines(out, lines);
+		if (gitfmt_has_arg(args, "-t"))
+		{
+			for (i = 0; i < lines.size(); ++i)
+			{
+				if (lines[i].compare(0, 9, "vcs_type=") == 0)
+				{
+					printf("%s\n", lines[i].substr(9).c_str());
+					return 0;
+				}
+			}
+			return 0;
+		}
+		if (gitfmt_has_arg(args, "-p"))
+		{
+			if (!out.empty()) fwrite(out.data(), 1, out.size(), stdout);
+			return 0;
+		}
+		for (i = 0; i < lines.size(); ++i)
+		{
+			if (lines[i].compare(0, 8, "vcs_cat=") == 0) continue;
+			printf("%s\n", lines[i].c_str());
+		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_rev_parse(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> machine_args;
+		std::string path;
+		std::string out;
+		std::string oid;
+		bool abbreviate = false;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		for (i = 0; i < args.size(); ++i)
+		{
+			if (args[i] == "--short") { abbreviate = true; continue; }
+			machine_args.push_back(args[i]);
+		}
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.rev.cmd_rev_parse(args, vcs);
+		rc = vcs.rev.cmd_rev_parse(machine_args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		oid = gitfmt_line_field(out, "vcs_rev=", "vcs_rev");
+		if (oid.empty())
+		{
+			std::vector<std::string> lines;
+
+			gitfmt_split_lines(out, lines);
+			for (i = 0; i < lines.size(); ++i)
+			{
+				if (lines[i].compare(0, 8, "vcs_rev=") == 0)
+				{
+					oid = lines[i].substr(8);
+					break;
+				}
+			}
+		}
+		printf("%s\n", abbreviate ? abbrev_oid(oid).c_str() : oid.c_str());
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_ls_files(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> lines;
+		std::string path;
+		std::string out;
+		bool stage_mode = false;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		{
+			std::vector<std::string> machine_args;
+
+			for (i = 0; i < args.size(); ++i)
+			{
+				if (args[i] == "--stage" || args[i] == "-s") { stage_mode = true; continue; }
+				machine_args.push_back(args[i]);
+			}
+			if (this->capture_begin(path, saved_fd) != 0) return vcs.repo.cmd_ls_files(args, vcs);
+			rc = vcs.repo.cmd_ls_files(machine_args, vcs);
+			capture_end(saved_fd, path, out);
+		}
+		if (rc != 0) return rc;
+		gitfmt_split_lines(out, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			if (lines[i].compare(0, 18, "vcs_ls_files_line ") != 0) continue;
+			{
+				std::vector<std::string> parts;
+				size_t begin = 18;
+				size_t pos;
+
+				while (begin <= lines[i].size())
+				{
+					pos = lines[i].find(' ', begin);
+					parts.push_back(lines[i].substr(begin, pos == std::string::npos ? std::string::npos : pos - begin));
+					if (pos == std::string::npos) break;
+					begin = pos + 1;
+				}
+				if (parts.size() < 2) continue;
+				if (stage_mode && parts.size() >= 4)
+				{
+					printf("%s %s %s\t%s\n", parts[0].c_str(), parts[1].c_str(), parts[2].c_str(),
+						parts[3].c_str());
+				}
+				else if (stage_mode)
+				{
+					printf("%s %s 0\t%s\n", parts[0].c_str(), parts[1].c_str(), parts[2].c_str());
+				}
+				else
+				{
+					printf("%s\n", parts[parts.size() - 1].c_str());
+				}
+			}
+		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_read_tree(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		std::string out;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.repo.cmd_read_tree(args, vcs);
+		rc = vcs.repo.cmd_read_tree(args, vcs);
+		capture_discard(saved_fd, path);
+		return rc;
+	}
+
+	int Ccode_vcs_gitfmt::git_write_tree(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		std::string out;
+		std::string tree;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.object.cmd_write_tree(args, vcs);
+		rc = vcs.object.cmd_write_tree(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		tree = gitfmt_line_field(out, "vcs_write_tree=ok", "tree");
+		printf("%s\n", tree.c_str());
 		return 0;
 	}
 

@@ -350,13 +350,61 @@ def main():
         check("clone output", vo.startswith("Cloning into '") and "done." in vo
               and go.startswith("Cloning into '") and "done." in go, vo + "\n---git---\n" + go)
 
+        # ---------------- batch 5: hash-object/cat-file/rev-parse/ls-files/read-tree/write-tree ----------------
+        b5v = os.path.join(work, "b5-vcs")
+        b5g = os.path.join(work, "b5-git")
+        os.makedirs(b5v)
+        os.makedirs(b5g)
+        run(["init", "."], b5v)
+        run(["init", "-q", "."], b5g, [GIT])
+        for repo, exe_list in ((b5v, None), (b5g, [GIT])):
+            for name, content in (("a.txt", "hello\n"), ("src/b.txt", "world\n")):
+                os.makedirs(os.path.join(repo, os.path.dirname(name)) or repo, exist_ok=True)
+                with open(os.path.join(repo, name), "w", encoding="utf-8") as f:
+                    f.write(content)
+            run(["add", "."], repo, exe_list)
+            run(["commit", "-m", "b5"], repo, exe_list)
+        vo = out(run(["hash-object", "a.txt"], b5v)).strip()
+        check("hash-object single hex", re.fullmatch(r"[0-9a-f]{64}", vo) is not None, vo)
+        vo = out(run(["hash-object", "a.txt"], b5g, [GIT])).strip()
+        check("hash-object git shape", re.fullmatch(r"[0-9a-f]{40}", vo) is not None, vo)
+        vo = out(run(["write-tree"], b5v)).strip()
+        go = out(run(["write-tree"], b5g, [GIT])).strip()
+        check("write-tree single hex", re.fullmatch(r"[0-9a-f]{64}", vo) is not None and
+              re.fullmatch(r"[0-9a-f]{40}", go) is not None, vo + " / " + go)
+        v_list = sorted(out(run(["ls-files"], b5v)).split())
+        g_list = sorted(out(run(["ls-files"], b5g, [GIT])).split())
+        check("ls-files paths", v_list == g_list, str(v_list) + " vs " + str(g_list))
+        v_stage = out(run(["ls-files", "--stage"], b5v)).splitlines()
+        g_stage = out(run(["ls-files", "--stage"], b5g, [GIT])).splitlines()
+        check("ls-files stage shape",
+              [line.split("\t")[-1] for line in v_stage if "\t" in line] ==
+              [line.split("\t")[-1] for line in g_stage if "\t" in line],
+              "\n".join(v_stage) + "\n---git---\n" + "\n".join(g_stage))
+        vo = out(run(["rev-parse", "HEAD"], b5v)).strip()
+        go = out(run(["rev-parse", "HEAD"], b5g, [GIT])).strip()
+        check("rev-parse single hex", re.fullmatch(r"[0-9a-f]{64}", vo) is not None and
+              re.fullmatch(r"[0-9a-f]{40}", go) is not None, vo + " / " + go)
+        vo = out(run(["rev-parse", "--short", "HEAD"], b5v)).strip()
+        check("rev-parse short", re.fullmatch(r"[0-9a-f]{7}", vo) is not None, vo)
+        vo = out(run(["cat-file", "-t", "HEAD"], b5v)).strip()
+        go = out(run(["cat-file", "-t", "HEAD"], b5g, [GIT])).strip()
+        check("cat-file type", vo == go == "commit", vo + " / " + go)
+        vo = out(run(["cat-file", "-p", "HEAD"], b5v))
+        go = out(run(["cat-file", "-p", "HEAD"], b5g, [GIT]))
+        check("cat-file payload", vo.startswith("tree ") and go.startswith("tree ") and
+              "iwant <iwant@localhost>" in vo, vo[:200] + "\n---git---\n" + go[:200])
+        vo = out(run(["read-tree"], b5v))
+        go = out(run(["read-tree", "HEAD"], b5g, [GIT]))
+        check("read-tree silent", vo.strip() == "" and go.strip() == "", vo + "\n---git---\n" + go)
+
     finally:
         if not os.environ.get("IWANT_KEEP_TMP"):
             shutil.rmtree(work, ignore_errors=True)
     m = matrix()
     done = [i for i in m["items"] if i.get("status") == "done"]
     pending = [i for i in m["items"] if i.get("status") != "done"]
-    check("matrix done=19", len(done) == 19, str(len(done)))
+    check("matrix done=25", len(done) == 25, str(len(done)))
     print("gitfmt=ok commands=%d pending=%d matrix=%d" % (len(done), len(pending), len(m["items"]))
           if FAIL == 0 else
           "gitfmt=fail commands=%d pending=%d matrix=%d" % (len(done), len(pending), len(m["items"])))

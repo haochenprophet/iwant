@@ -167,11 +167,13 @@ int Ccode_vcs::cmd_init(std::vector<std::string> &args)
 //line and exit code stays byte identical
 int Ccode_vcs::cmd_hash_object(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_hash_object(args, *this);
 	return this->object.cmd_hash_object(args, *this);
 }
 
 int Ccode_vcs::cmd_cat_file(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_cat_file(args, *this);
 	return this->object.cmd_cat_file(args, *this);
 }
 
@@ -179,6 +181,7 @@ int Ccode_vcs::cmd_cat_file(std::vector<std::string> &args)
 //in Ccode_vcs_refs::resolve_rev, so this entry point is a one line delegate
 int Ccode_vcs::cmd_rev_parse(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_rev_parse(args, *this);
 	return this->rev.cmd_rev_parse(args, *this);
 }
 
@@ -203,6 +206,7 @@ int Ccode_vcs::cmd_checkout(std::vector<std::string> &args)
 
 int Ccode_vcs::cmd_write_tree(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_write_tree(args, *this);
 	return this->object.cmd_write_tree(args, *this);
 }
 
@@ -307,6 +311,7 @@ int Ccode_vcs::cmd_clone(std::vector<std::string> &args)
 //resolution moved into Ccode_vcs_repo; the index bytes are still read by Ccode_vcs_index
 int Ccode_vcs::cmd_read_tree(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_read_tree(args, *this);
 	return this->repo.cmd_read_tree(args, *this);
 }
 
@@ -314,6 +319,7 @@ int Ccode_vcs::cmd_read_tree(std::vector<std::string> &args)
 //Ccode_vcs_index::read_index moved into Ccode_vcs_repo
 int Ccode_vcs::cmd_ls_files(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_ls_files(args, *this);
 	return this->repo.cmd_ls_files(args, *this);
 }
 
