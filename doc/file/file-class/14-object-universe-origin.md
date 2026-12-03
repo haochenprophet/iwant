@@ -103,17 +103,110 @@ Object 把“拥有”抽象为 `family`，于是**“我”可以动态长大**
 2. 名字/编号（id/uuid/name/alias）解决“指认”，时空坐标解决“定位”，关系与 family 解决“与他者的连接”。
 3. **拥有关系（family）与自身属性（字段）被彻底分离**——这是后续 `add` 机制与动态扩展的本体论前提。
 
-## 3. 迭代 2（待续）：Object 的公共功能清单
+## 3. 迭代 2：Object 的公共功能清单——统一协议，留出覆盖点
 
-> 下一迭代：从 `my_init/create/my_exit` 生命周期、`execute` 执行族、`deal_cmd` 六步动作分派、
-> `allot` 内存管理、`dispatch_cmd` 命令入口，逐个列出“公共能力”，并说明子类覆盖点在哪里。
+Object 的公共功能不是“工具箱”，而是五份**协议**：生命周期、执行、动作、内存、命令入口。
+每份协议在基类给出默认实现（多为 `-1`/`0` 的“什么都不做”），子类用 C++ 覆盖它，就完成了“个性化”。
+
+### 3.1 生命周期协议：my_init / create / my_exit / my_clear
+
+- 默认实现都是“无操作”：`my_init` 返回 `-1`（`object.cpp:1505-1511`）、`create` 返回 `-1`
+  （`object.cpp:1501-1504`）、`my_exit` 返回 `0`（`object.cpp:1513-1519`）、`my_clear` 返回 `0`
+  （`object.cpp:1521-1527`）；`clear()` 只是转发到 `my_clear()`（`object.cpp:1529-1532`）。
+- 构造期由基类 `Object::Object()` 负责“存在槽位”初始化（id/name/alias/family 等，
+  `object.cpp:92-136`），**不**调用 virtual `my_init`；派生类构造器自己调用 `this->my_init()`。
+  证据：`Cobject::Cobject() { this->my_init(); }`（`object.cpp:168-171`）、
+  `Cfile::Cfile() { this->my_init(); }`（`src/file/file.cpp:96-99`）。
+- 每个包的第一件事都是覆盖 `my_init` 写身份：`Ccode::my_init`（`src/code/code.cpp:16-32`）、
+  `Cfile::my_init`（`src/file/file.cpp:73-92`）、`Ccstdio::my_init`（`src/cstdio/cstdio.cpp:5-10`）。
+
+结论：生命周期是**两段式**——基类构造负责“存在”，派生类 `my_init` 负责“成为什么”。
+
+### 3.2 执行协议：execute 重载族 + ex_func 函数表
+
+`execute` 有十几组重载，本质是三条执行路径：
+
+1. **对象执行**：`execute()` 默认 `-1`（`object.cpp:488-494`）；`execute(Object*)` 转发到目标
+   （`object.cpp:496-500`）。
+2. **家族寻址执行**：`execute(Object* o, obj_name, fun_name, p, new_thread)`
+   遍历 `o->family`，按 `isMe(obj_name)` 找到对象后调用其 `execute(fun_name, p, new_thread)`；
+   若全家族都没命中，则回退到本对象 `ex_func` 里的 `runcmd`（`object.cpp:507-536`，回退见 `:534`）。
+   这就是“**一个对象可以命令它家族里的任意成员**”的最小闭环。
+3. **裸函数执行**：`execute(void*)` 转 `func()`（`object.cpp:546-549`）；`execute(MyFunc)` /
+   `execute(ObjectFunc)` 直接调用函数指针，`new_thread==true` 时 `std::thread(...).detach()`
+   （`object.cpp:574-591`）；`execute(fun_name)` 在 `this->ex_func` 表中按名查找并 `runMe`
+   （`object.cpp:607-621`）。
+
+`ex_func` 是对象私有的“函数库”，`add_ex_func(name, MyFunc)`（`object.cpp:351-356`）注册，
+基类构造器已预置 `objec_func`、`runcmd` 两个函数（`object.cpp:107-108`）。
+结论：执行协议的扩展点是 `ex_func` 表（运行时添加函数）与 `execute` 覆盖（编译期改语义）。
+
+### 3.3 动作协议：deal_cmd 六步 + 位图分派 + do_action 覆盖
+
+`deal_cmd(argc, argv, action, action_count, min_input)` 是项目唯一的“决策骨架”
+（`object.cpp:1579-1623`）：
+
+```text
+step1 检查输入下限        :1583-1588
+step2 保存 cmd.argc/argv  :1590-1592
+step3 解析 silent 开关     :1594-1595
+step4 查动作表得到 action :1597-1600
+step5 set_action_parameter:1602-1607   ← virtual，子类可自定义参数解析
+step6 do_action(action)   :1609-1610   ← virtual，子类实现动作
+```
+
+配套机制：
+- 动作位图 `ACTION_T action` + 动作表 `Action* action_table`（`object.h:184-187`），
+  `is_action()` 支持 16 种位关系（`object.cpp:975-993`），`deal_action()` 遍历表、位命中就分派
+  （`object.cpp:995-1006`）。
+- 动作表以全零行收尾：`is_action_end()`（`object.cpp:1024-1028`）；`action_help()` 打印帮助
+  （`object.cpp:1030-1041`）。
+- **覆盖点**：`set_action_parameter`（默认 0，`object.cpp:1008-1014`）与 `do_action`
+  （默认 0，`object.cpp:1016-1022`）都是 virtual（`object.h:387-388`）。包类覆盖这两个方法，
+  就把“公共的命令协议”变成了自己的命令集。
+
+### 3.4 内存协议：allot / delete_allot / buf_owner
+
+- `allot(size, void**)` 用 `new char[size]`，失败捕获异常返回 0（`object.cpp:623-653`）；
+- 扩容 `allot(old, addr, new, mem_cpy)`：只有变大才 `new`，需要时 `memcpy`，再释放旧块
+  （`object.cpp:655-677`）；
+- 对象自带 `buf` 与 `buf_owner`：`allot(size, buf_owner)` 先释放旧 `buf` 再分配，`buf_owner`
+  用来防止“别人释放我的内存”（`object.cpp:679-698`；字段见 `object.h:195-196`）。
+
+结论：内存协议把“谁分配、谁释放、释放谁的”用 `buf_owner` 表达，避免跨对象析构踩踏。
+
+### 3.5 命令入口协议：dispatch_cmd / dispatch_runme / runme / transfer
+
+- `dispatch_cmd(argc, argv)`（`object.cpp:1546-1577`）是程序真正入口：
+  1. `argc<2` 返回错误（`:1549`）；
+  2. `argv[1]=="runme"` 特殊走 `dispatch_runme(argv[2], ...)`（`:1550`，注释自称 “!!magical”）；
+  3. `isMe(argv[1])` 命中自己 → `deal_cmd(argc-1, &argv[1])`（`:1552-1559`）；
+  4. 否则若 `family` 非空，**逐个让家族成员递归 `dispatch_cmd`**（`:1561-1574`，见迭代 6）。
+- `dispatch_runme`（`object.cpp:1422-1442`）：先 `this->runme`，未命中再递归 family。
+- `runme(myname, p)`（`object.cpp:1449-1490`）是一张“文本名 → virtual 方法”的大分派表：
+  `"go"→go`、`"task"→task`、`"help"→help`、`"who"→who` … 40 余条；
+  因此任何对象都能被一个字符串调用其能力，且子类覆盖同名 virtual 即改变行为。
+- `transfer(myname, p, o)`（`object.cpp:1444-1448`）：把调用显式转交给另一个对象，
+  是“我就是你”的直接语法（详见迭代 7）。
+
+### 3.6 迭代 2 结论：公共功能即“可被覆盖的协议”
+
+| 协议 | 基类默认 | 子类覆盖点 | 动态扩展点 |
+| --- | --- | --- | --- |
+| 生命周期 | `my_init` 返回 -1 | 包类 `my_init` 写身份/初始化 | 构造后可再 `my_init` |
+| 执行 | `execute()` 返回 -1 | 覆盖 `execute`/`func` | `add_ex_func` 注入函数 |
+| 动作 | `do_action` 返回 0 | 覆盖 `do_action`/`set_action_parameter` | `set_action` 换动作表 |
+| 内存 | `allot` 通用堆分配 | 覆盖分配策略 | `buf_owner` 所有权标记 |
+| 命令 | `deal_cmd` 六步 | 覆盖第 5/6 步 | `dispatch_runme` 文本分派 |
+
+> 一句话：**Object 把“统一”做在协议上，把“独特”留给覆盖；把“组合”留给下一步的 add 机制。**
 
 ## 11. 进度表
 
 | 迭代 | 状态 | 落点 |
 | --- | --- | --- |
 | 1 现实→Object | ✅ 完成 | §2 |
-| 2 公共功能 | ⬜ 待做 | §3 |
+| 2 公共功能 | ✅ 完成 | §3 |
 | 3 addMe 双向链表 | ⬜ 待做 | §4 |
 | 4 add_objects 生成链 | ⬜ 待做 | §5 |
 | 5 覆盖机制 | ⬜ 待做 | §6 |
