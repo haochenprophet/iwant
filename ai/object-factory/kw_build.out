@@ -1,0 +1,7 @@
+zig.exe : In file included from E:\github\iwant\src\keywords\keyword.cpp:1:
+At E:\github\iwant\ai\object-factory\build_keywords.ps1:38 char:1
++ & $zig @args 2>&1 | Tee-Object -FilePath $log
++ ~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (In file include...\keyword.cpp:1::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

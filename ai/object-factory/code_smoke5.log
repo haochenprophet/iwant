@@ -1,0 +1,592 @@
+PASS  lang exit 0
+PASS  lang reports cpp17
+PASS  lang keywords=21
+PASS  lang operators=14
+PASS  tokenize exit 0
+PASS  tokenize keyword int
+PASS  tokenize identifier x
+PASS  tokenize operator *
+PASS  tokenize comment
+PASS  tokenize tokens=50
+PASS  parse exit 0
+PASS  parse Program root
+PASS  parse VarDecl int x
+PASS  parse precedence *
+PASS  parse If/While
+PASS  parse Return
+PASS  parse ast_nodes=35
+PASS  parse ast_stats line
+PASS  parse ast_stats VarDecl
+PASS  parse ast_stats Binary
+PASS  parse errors=0
+PASS  parse bad exit 1
+PASS  parse bad reports error
+PASS  parse bad errors=2
+PASS  lang missing kdb fails
+PASS  store exit 0
+PASS  store reports cpp17
+PASS  store keywords=21
+PASS  store db not configured
+PASS  store validation errors=0
+PASS  store export exit 0
+PASS  store export writes file
+PASS  store export printable path
+PASS  export has language line
+PASS  export has operator line
+PASS  export round-trip validates
+PASS  export kdb usable by lexer
+PASS  store missing kdb fails
+PASS  check good exit 0
+PASS  check good symbols=1
+PASS  check good sem_errors=0
+PASS  check bad exit 1
+PASS  check undeclared reported
+PASS  check duplicate reported
+PASS  check type_mismatch reported
+PASS  check sem_errors=3
+PASS  check missing source fails
+PASS  check missing kdb fails
+PASS  ir exit 0
+PASS  ir var line
+PASS  ir binop line
+PASS  ir if/while/return
+PASS  ir nodes reported
+PASS  gen cpp exit 0
+PASS  gen cpp writes file
+PASS  gen cpp main
+PASS  gen cpp var
+PASS  gen cpp if/while
+PASS  gen cpp return
+PASS  gen stats
+PASS  generated cpp compiles
+PASS  gen py exit 0
+PASS  gen py writes file
+PASS  gen py main
+PASS  gen py var
+PASS  gen py if/while
+PASS  gen py return
+PASS  generated py compiles
+PASS  gen unknown target fails
+PASS  verify cpp exit 0
+PASS  verify cpp pass
+PASS  verify cpp artifact
+PASS  verify py exit 0
+PASS  verify py pass
+PASS  verify semantic gate fails
+PASS  verify semantic reason
+PASS  verify unknown target fails
+PASS  verify bad compiler fails
+PASS  debug exit 0
+PASS  debug stages=6
+PASS  debug lex ok
+PASS  debug parse ok
+PASS  debug semantic ok
+PASS  debug ir ok
+PASS  debug gen ok
+PASS  debug verify ok
+PASS  debug trace file written
+PASS  trace file has 6 stages
+PASS  debug semantic fail exit 1
+PASS  debug semantic fail stage
+PASS  debug semantic fail result
+PASS  debug verify fail exit
+PASS  debug verify fail stage
+PASS  selfhost exit 0
+PASS  selfhost 10 words
+PASS  selfhost generated=10
+PASS  selfhost compiled=10
+PASS  selfhost writes header
+PASS  selfhost writes source
+PASS  selfhost header guard
+PASS  selfhost namespace
+PASS  selfhost class base
+PASS  selfhost my_init name
+PASS  selfhost my_init alias
+PASS  selfhost empty fails
+PASS  selfhost missing list fails
+PASS  repair normal exit 0
+PASS  repair normal pass attempts=1
+PASS  repair normal style=A
+PASS  repair artifact exists
+PASS  repair forced retry exit 0
+PASS  repair forced attempts=2
+PASS  repair forced style=B
+PASS  repair semantic fail
+PASS  repair unknown target fails
+PASS  actiongen exit 0
+PASS  actiongen 20 actions
+PASS  actiongen generated=3
+PASS  actiongen compiled ok
+PASS  actiongen writes header
+PASS  actiongen writes table
+PASS  actiongen writes check
+PASS  actiongen header BIT4
+PASS  actiongen header BIT14
+PASS  actiongen table word
+PASS  actiongen table count macro
+PASS  actiongen duplicate bit fails
+PASS  actiongen duplicate word fails
+PASS  actiongen empty spec fails
+PASS  actiongen missing spec fails
+PASS  kdb-sql sync tests pass
+PASS  functions parse exit 0
+PASS  functions FunctionDecl
+PASS  functions Param
+PASS  functions ast FunctionDecl
+PASS  functions ast Call
+PASS  functions Call
+PASS  functions Index
+PASS  functions parse errors=0
+PASS  functions check exit 0
+PASS  functions check sem_errors=0
+PASS  functions symbols>=5
+PASS  functions arity/undeclared fail
+PASS  sem stats arity count
+PASS  sem stats undeclared count
+PASS  functions ir func
+PASS  functions ir call/index
+PASS  functions gen cpp exit 0
+PASS  functions gen cpp add
+PASS  functions gen cpp call
+PASS  functions gen cpp array
+PASS  functions gen cpp compiles
+PASS  functions gen py exit 0
+PASS  functions gen py def
+PASS  functions gen py compiles
+PASS  functions verify cpp pass
+PASS  functions verify bad semantic fail
+PASS  scan exit 0
+PASS  scan files=3
+PASS  scan keywords counted
+PASS  scan identifiers counted
+PASS  scan numbers counted
+PASS  scan errors detected
+PASS  scan list written
+PASS  scan list has 3 files
+PASS  scan empty dir files=0
+PASS  scan missing dir fails
+PASS  scan unknown language fails
+PASS  build_gen variant ok
+PASS  build_gen exe exists
+PASS  build_gen lang works
+PASS  build_gen parse works
+PASS  action table diff ok
+PASS  store export-json exit 0
+PASS  store export-json writes file
+PASS  json has language
+PASS  json has keywords array
+PASS  json has operator precedence
+PASS  store import-json exit 0
+PASS  store import-json summary
+PASS  store import-json writes kdb
+PASS  imported kdb validates
+PASS  imported kdb keywords=21
+PASS  imported kdb operators=14
+PASS  store bad json fails
+PASS  store incomplete json rejected
+PASS  store duplicate operator rejected
+PASS  chain kdb->json export ok
+PASS  chain json->kdb import ok
+PASS  chain consistency kdb/json
+PASS  chain sql roundtrip ok
+PASS  chain mismatch detected
+PASS  python lang exit 0
+PASS  python lang=py
+PASS  python version py3.11
+PASS  python keywords>=30
+PASS  python tokenize exit 0
+PASS  python tokenize keyword def
+PASS  python tokenize keyword return
+PASS  python tokenize comment
+PASS  python tokenize identifier
+PASS  python tokenize indent token
+PASS  python tokenize dedent token
+PASS  python tokenize newline token
+PASS  python mixed indent error
+PASS  python inconsistent dedent error
+PASS  python scan exit 0
+PASS  python scan files=2
+PASS  python scan language=py
+PASS  lvalue parse exit 0
+PASS  lvalue Assign node
+PASS  lvalue Index node
+PASS  lvalue parse errors=0
+PASS  lvalue ArraySize node
+PASS  lvalue check exit 0
+PASS  lvalue check sem_errors=0
+PASS  lvalue ir assign
+PASS  lvalue ir index
+PASS  lvalue gen exit 0
+PASS  lvalue gen array assign
+PASS  lvalue gen var assign
+PASS  lvalue gen cpp compiles
+PASS  lvalue verify pass
+PASS  lvalue bad assign_function
+PASS  sem stats assign_function count
+PASS  lvalue bad undeclared
+PASS  for parse exit 0
+PASS  for AST node
+PASS  for parse errors=0
+PASS  for check exit 0
+PASS  for check sem_errors=0
+PASS  for ir node
+PASS  for gen cpp exit 0
+PASS  for gen cpp loop
+PASS  for gen cpp compiles
+PASS  for gen py exit 0
+PASS  for gen py while
+PASS  for gen py compiles
+PASS  for verify pass
+PASS  break parse exit 0
+PASS  break AST Break
+PASS  break AST Continue
+PASS  break parse errors=0
+PASS  break check exit 0
+PASS  break check sem_errors=0
+PASS  break ir break
+PASS  break ir continue
+PASS  break gen cpp exit 0
+PASS  break gen cpp break
+PASS  break gen cpp continue
+PASS  break gen cpp compiles
+PASS  break gen py exit 0
+PASS  break gen py keywords
+PASS  break gen py compiles
+PASS  break verify pass
+PASS  doc links ok
+PASS  dowhile parse exit 0
+PASS  dowhile AST node
+PASS  dowhile parse errors=0
+PASS  dowhile check exit 0
+PASS  dowhile check sem_errors=0
+PASS  dowhile ir node
+PASS  dowhile gen cpp exit 0
+PASS  dowhile gen cpp do
+PASS  dowhile gen cpp compiles
+PASS  dowhile gen py exit 0
+PASS  dowhile gen py while-true
+PASS  dowhile gen py compiles
+PASS  dowhile verify pass
+PASS  capability matrix ok
+PASS  python parse exit 0
+PASS  python parse def
+PASS  python parse param
+PASS  python parse If
+PASS  python parse While
+PASS  python parse ForIn
+PASS  python parse Return
+PASS  python parse errors=0
+PASS  python ir def
+PASS  python ir forin
+PASS  python ir while
+PASS  python bad parse exit 1
+PASS  python check exit 0
+PASS  python check sem_errors=0
+PASS  python undeclared detected
+PASS  python sem stats undeclared
+PASS  python gen py exit 0
+PASS  python gen py def
+PASS  python gen py forin
+PASS  python gen py compiles
+PASS  python verify py pass
+PASS  python gen cpp rejected
+PASS  python inline suite parse exit 0
+PASS  python inline suite errors=0
+PASS  python inline suite If
+PASS  python inline suite Return
+PASS  python multiline parse exit 0
+PASS  python multiline errors=0
+PASS  python multiline Call
+PASS  python multiline args
+PASS  python unclosed bracket error
+PASS  switch parse exit 0
+PASS  switch AST Switch
+PASS  switch AST Case
+PASS  switch AST Default
+PASS  switch parse errors=0
+PASS  switch check exit 0
+PASS  switch check sem_errors=0
+PASS  switch ir switch
+PASS  switch ir case
+PASS  switch gen cpp exit 0
+PASS  switch gen cpp content
+PASS  switch gen cpp compiles
+PASS  switch gen py rejected
+PASS  switch verify pass
+PASS  gen style 0 exit 0
+PASS  gen style 1 exit 0
+PASS  gen styles differ
+PASS  gen style 1 compiles
+PASS  gen bad style fails
+PASS  tokenize stats line
+PASS  tokenize stats no errors
+PASS  tokenize stats total matches
+PASS  tokenize stats python keywords
+PASS  tokenize stats python indent
+PASS  tokenize stats error count
+PASS  opt exit 0
+PASS  opt stats folded
+PASS  opt stats if_removed
+PASS  opt stats identities
+PASS  opt stats nodes reduced
+PASS  opt gen cpp exit 0
+PASS  opt gen cpp folded
+PASS  opt gen cpp no if
+PASS  opt gen cpp compiles
+PASS  deadcode opt exit 0
+PASS  deadcode dead_removed
+PASS  deadcode folded
+PASS  deadcode gen exit 0
+PASS  deadcode gen folded x
+PASS  deadcode gen unreachable removed
+PASS  deadcode gen compiles
+PASS  opt rules line
+PASS  opt rule mul_one
+PASS  opt rule add_zero
+PASS  opt rule if_const
+PASS  opt rule const_fold
+PASS  opt rule dead_after_term
+PASS  opt rules check ok
+PASS  opt filter const only
+PASS  opt unknown rule fails
+PASS  package class audit ok
+PASS  package class audit classes
+PASS  opt rules export ok
+PASS  opt rules export content
+PASS  opt rule file all enabled
+PASS  opt rule file filter
+PASS  opt rule file missing fails
+PASS  object platform guard check
+PASS  package profile import ok
+PASS  package profile rows
+PASS  package profile content
+PASS  tree cpp exit 0
+PASS  tree cpp stats
+PASS  tree cpp class node
+PASS  tree cpp function node
+PASS  tree cpp json file
+PASS  tree cpp json valid
+PASS  tree java stats
+PASS  tree php stats
+PASS  tree php dollar vars
+PASS  tree python stats
+PASS  tree missing file fails
+PASS  tree js stats
+PASS  tree js constructor
+PASS  tree go stats
+PASS  tree go type
+PASS  tree go field
+PASS  tree rust stats
+PASS  tree rust impl
+PASS  tree profile file js
+PASS  tree custom profile
+PASS  lang profile check ok
+PASS  tree find function
+PASS  tree find path
+PASS  tree find missing
+PASS  tree json schema path
+PASS  tree import ok
+PASS  tree import rows
+PASS  tree import content
+PASS  tree find contains
+PASS  tree stats check ok
+PASS  tree find max
+PASS  tree find json ok
+PASS  tree find json valid
+PASS  tree profile link ok
+PASS  tree profile link sql
+PASS  tree profile check ok
+PASS  help exit 0
+PASS  help lists tree
+PASS  help topics
+PASS  help tree usage
+PASS  help tree env
+PASS  help tree_find usage
+PASS  help unknown topic fails
+PASS  tree --help exit 0
+PASS  tree help exit 0
+PASS  tree_find -h exit 0
+PASS  tree no source shows help
+PASS  tree_find no kind shows help
+PASS  tree failure hint help
+PASS  help data general
+PASS  help data tree
+PASS  help data opt
+PASS  opt help
+PASS  scan help
+PASS  gen help
+PASS  verify help
+PASS  debug help
+PASS  help text check ok
+PASS  help json ok
+PASS  help json valid
+PASS  help all topics
+PASS  tree languages check ok
+PASS  parse ast positioned
+PASS  opt range default
+PASS  opt range filter
+PASS  opt range invalid
+PASS  tree opt tool ok
+PASS  tree opt tool no match
+PASS  parse class source ok
+PASS  tree opt class source ok
+PASS  tree js arrow
+PASS  tree go var
+PASS  tree python decorator
+PASS  tree query kind name
+PASS  tree query path
+PASS  tree query none
+PASS  opt run import ok
+PASS  opt run sql values
+PASS  opt run check ok
+PASS  parse class members
+PASS  parse class members decl
+PASS  tree constructor
+PASS  tree destructor
+PASS  opt trend ok
+PASS  tree query sql check ok
+PASS  opt trend no data
+PASS  opt cli range
+PASS  opt cli rules
+PASS  opt cli invalid range
+PASS  tree opt rules
+PASS  tree opt constructor
+PASS  tree js async arrow
+PASS  tree go grouped var
+PASS  opt flow ok
+PASS  opt flow constructor
+PASS  opt flow no match
+PASS  tree flow ok
+PASS  tree flow no match
+PASS  tree opt json ok
+PASS  tree opt json valid
+PASS  opt flow batch
+PASS  opt flow batch empty
+PASS  help opt-flow
+PASS  help tree-flow
+PASS  tree flow batch
+PASS  tree flow batch empty
+PASS  opt flow json ok
+PASS  opt flow json valid
+PASS  opt flow batch json
+PASS  tree batch profile
+PASS  tree batch profile sql
+PASS  tree batch profile empty
+PASS  sql lint ok
+PASS  sql schema check ok
+PASS  sqlite sim tree import
+PASS  sqlite sim opt run
+PASS  tree sql query kind
+PASS  tree sql query path
+PASS  tree sql query stats
+PASS  help tools topic
+PASS  tree flow query
+PASS  tools check ok
+PASS  tools check dynamic
+PASS  mysql smoke skipped
+PASS  parse pointer struct
+PASS  opt pointer struct
+PASS  tree sql query name
+PASS  tree sql query top
+PASS  opt rule proto
+PASS  tools check list
+PASS  parse enum decl
+PASS  tree enum decl
+PASS  tree enum kind
+PASS  parse typedef decl
+PASS  tree typedef kind
+PASS  mysql smoke isolate rewrite
+PASS  help vcs usage
+PASS  vcs init
+PASS  vcs hash-object
+PASS  vcs cat-file type
+PASS  vcs rev-parse unborn
+PASS  vcs rev-parse head
+PASS  vcs status untracked
+PASS  vcs add staged
+PASS  vcs write-tree
+PASS  vcs commit
+PASS  vcs rev-parse commit
+PASS  vcs log commits=1
+PASS  vcs status clean
+PASS  vcs status porcelain
+PASS  vcs diff worktree
+PASS  vcs status staged
+PASS  vcs diff cached
+PASS  vcs rev-list
+PASS  vcs rev-list max-count
+PASS  vcs branch list
+PASS  vcs branch create
+PASS  vcs tag lightweight
+PASS  vcs tag annotated
+PASS  vcs checkout switch
+PASS  vcs checkout dirty reject
+PASS  vcs merge three-way
+PASS  vcs merge parents
+PASS  vcs merge up-to-date
+PASS  vcs merge fast-forward
+PASS  vcs merge conflict
+PASS  vcs merge clean state
+PASS  vcs read-tree text
+PASS  vcs ls-files stage
+PASS  vcs read-tree corrupt
+PASS  vcs read-tree missing
+PASS  vcs merge conflict fail
+PASS  vcs conflict markers
+PASS  vcs conflict stages
+PASS  vcs commit merge guard
+PASS  vcs checkout merge guard
+PASS  vcs merge continue unmerged
+PASS  vcs merge abort
+PASS  vcs merge abort clean
+PASS  vcs merge re-conflict
+PASS  vcs merge continue ok
+PASS  vcs merge continue parents
+PASS  vcs merge continue cleanup
+PASS  vcs two-way markers default
+PASS  vcs diff3 markers
+PASS  vcs diff3 invalid style
+PASS  vcs help diff3
+PASS  vcs cherry-pick clean
+PASS  vcs rebase linear
+PASS  vcs rebase fast-forward
+PASS  vcs cherry-pick conflict
+PASS  vcs cherry-pick abort
+PASS  vcs rebase conflict
+PASS  vcs rebase abort
+PASS  vcs init bare
+PASS  vcs remote add list
+PASS  vcs push
+PASS  vcs fetch
+PASS  vcs clone
+PASS  vcs clone head
+PASS  vcs reflog entries
+PASS  vcs reset soft
+PASS  vcs reset mixed
+PASS  vcs reset hard
+PASS  vcs gc dry-run
+PASS  vcs gc prune
+PASS  vcs pack
+PASS  vcs cat-file from pack
+PASS  vcs verify pack
+PASS  vcs unpack
+PASS  vcs verify corrupt
+PASS  vcs push all
+PASS  vcs push tags
+PASS  vcs fetch tags
+PASS  vcs fetch prune
+PASS  vcs gc pack
+PASS  vcs gc pack readable
+PASS  vcs pack v2 verify
+PASS  vcs cat-file packed v2
+PASS  vcs repack
+PASS  vcs repack dry-run
+PASS  vcs repack drops unreachable
+PASS  vcs import-git non-repo
+PASS  vcs import-git bad pack
+PASS  vcs import-git bad option
+PASS  vcs export-git missing arg
+PASS  vcs export-git nonempty dir
+PASS  vcs export-git bad option
+
+code-cli: pass=590 fail=0

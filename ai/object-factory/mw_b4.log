@@ -1,0 +1,412 @@
+In file included from E:\github\iwant\src\text\text_line.cpp:1:
+E:\github\iwant\src\text/text_line.h:37:7: warning: 'n_text_line::Ctext_line::display' hides overloaded virtual functions [-Woverloaded-virtual]
+   37 |                 int display();
+      |                     ^
+E:\github\iwant\src/object/object.h:403:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 0)
+  403 |                 virtual int display(void *p=nullptr);
+      |                             ^
+E:\github\iwant\src/object/object.h:404:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 0)
+  404 |                 virtual int display(Object* o = nullptr);
+      |                             ^
+In file included from E:\github\iwant\src\text\text_split.cpp:1:
+In file included from E:\github\iwant\src\text/text_split.h:5:
+E:\github\iwant\src\text/text_line.h:37:7: warning: 'n_text_line::Ctext_line::display' hides overloaded virtual functions [-Woverloaded-virtual]
+   37 |                 int display();
+      |                     ^
+E:\github\iwant\src/object/object.h:403:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 0)
+  403 |                 virtual int display(void *p=nullptr);
+      |                             ^
+E:\github\iwant\src/object/object.h:404:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 0)
+  404 |                 virtual int display(Object* o = nullptr);
+      |                             ^
+E:\github\iwant\src\text\text_line.cpp:21:17: warning: comparison of integers of different signs: 'int' and 'size_t' (aka 'unsigned long long') [-Wsign-compare]
+   21 |         for (int n =0;n<this->size;n++)
+      |                       ~^~~~~~~~~~~
+In file included from E:\github\iwant\src\object\object.cpp:4:
+In file included from E:\github\iwant\ai\object-factory\miniworld_stub/global/g_code.i:6:
+E:\github\iwant\src/iwant/iwant.h:28:11: warning: 'n_iwant::Ciwant::who' hides overloaded virtual function [-Woverloaded-virtual]
+   28 |                 Object *who(void *p=nullptr)
+      |                         ^
+E:\github\iwant\src\object/object.h:392:20: note: hidden overloaded virtual function 'n_object::Object::who' declared here: different number of parameters (0 vs 1)
+  392 |                 virtual Object * who();//object introduces
+      |                                  ^
+1 warning generated.
+E:\github\iwant\src\object\object.cpp:1676:31: warning: '&&' within '||' [-Wlogical-op-parentheses]
+ 1676 |         if(!(str[0]=='_'||str[0]>='A'&&str[0]<='Z'||str[0]>='a'&&str[0]<='z')) return false;
+      |                         ~~~~~~~~~~~~~^~~~~~~~~~~~~
+E:\github\iwant\src\object\object.cpp:1676:31: note: place parentheses around the '&&' expression to silence this warning
+ 1676 |         if(!(str[0]=='_'||str[0]>='A'&&str[0]<='Z'||str[0]>='a'&&str[0]<='z')) return false;
+      |                                      ^            
+      |                           (                       )
+E:\github\iwant\src\object\object.cpp:1676:57: warning: '&&' within '||' [-Wlogical-op-parentheses]
+ 1676 |         if(!(str[0]=='_'||str[0]>='A'&&str[0]<='Z'||str[0]>='a'&&str[0]<='z')) return false;
+      |                                                   ~~~~~~~~~~~~~^~~~~~~~~~~~~
+E:\github\iwant\src\object\object.cpp:1676:57: note: place parentheses around the '&&' expression to silence this warning
+ 1676 |         if(!(str[0]=='_'||str[0]>='A'&&str[0]<='Z'||str[0]>='a'&&str[0]<='z')) return false;
+      |                                                                ^            
+      |                                                     (                       )
+E:\github\iwant\src\object\object.cpp:1679:32: warning: '&&' within '||' [-Wlogical-op-parentheses]
+ 1679 |                 if(!(str[n]=='_'||str[n]>='A'&&str[n]<='Z'||str[n]>='a'&&str[n]<='z'||str[n]>='0'&&str[n]<='9')) return false;
+      |                                 ~~~~~~~~~~~~~^~~~~~~~~~~~~
+E:\github\iwant\src\object\object.cpp:1679:32: note: place parentheses around the '&&' expression to silence this warning
+ 1679 |                 if(!(str[n]=='_'||str[n]>='A'&&str[n]<='Z'||str[n]>='a'&&str[n]<='z'||str[n]>='0'&&str[n]<='9')) return false;
+      |                                              ^            
+      |                                   (                       )
+E:\github\iwant\src\object\object.cpp:1679:58: warning: '&&' within '||' [-Wlogical-op-parentheses]
+ 1679 |                 if(!(str[n]=='_'||str[n]>='A'&&str[n]<='Z'||str[n]>='a'&&str[n]<='z'||str[n]>='0'&&str[n]<='9')) return false;
+      |                                                           ~~~~~~~~~~~~~^~~~~~~~~~~~~
+E:\github\iwant\src\object\object.cpp:1679:58: note: place parentheses around the '&&' expression to silence this warning
+ 1679 |                 if(!(str[n]=='_'||str[n]>='A'&&str[n]<='Z'||str[n]>='a'&&str[n]<='z'||str[n]>='0'&&str[n]<='9')) return false;
+      |                                                                        ^            
+      |                                                             (                       )
+E:\github\iwant\src\object\object.cpp:1679:84: warning: '&&' within '||' [-Wlogical-op-parentheses]
+ 1679 |                 if(!(str[n]=='_'||str[n]>='A'&&str[n]<='Z'||str[n]>='a'&&str[n]<='z'||str[n]>='0'&&str[n]<='9')) return false;
+      |                                                                                     ~~~~~~~~~~~~~^~~~~~~~~~~~~
+E:\github\iwant\src\object\object.cpp:1679:84: note: place parentheses around the '&&' expression to silence this warning
+ 1679 |                 if(!(str[n]=='_'||str[n]>='A'&&str[n]<='Z'||str[n]>='a'&&str[n]<='z'||str[n]>='0'&&str[n]<='9')) return false;
+      |                                                                                                  ^            
+      |                                                                                       (                       )
+2 warnings generated.
+E:\github\iwant\src\math\md5.cpp:37:23: warning: comparison of integers of different signs: 'int' and 'size_t' (aka 'unsigned long long') [-Wsign-compare]
+   37 |     for (int i = 0; i < input_len; ++i) {
+      |                     ~ ^ ~~~~~~~~~
+In file included from E:\github\iwant\src\build\build.cpp:2:
+E:\github\iwant\src\build/build_action.i:12:37: warning: missing field 'name' initializer [-Wmissing-field-initializers]
+   12 | { 0,0,EatcionRelation::none,nullptr },
+      |                                     ^
+1 warning generated.
+1 warning generated.
+6 warnings generated.
+E:\github\iwant\src\output\display.cpp:77:21: warning: comparison of integers of different signs: 'size_t' (aka 'unsigned long long') and 'int' [-Wsign-compare]
+   77 |                 for (i = 0,n=0; n < newline; n++,i+= data_type) { dispay_data((void *) & i, data_type);; dispay_space(space_count); }//display index 
+      |                                 ~ ^ ~~~~~~~
+E:\github\iwant\src\output\display.cpp:81:18: warning: comparison of integers of different signs: 'size_t' (aka 'unsigned long long') and 'int' [-Wsign-compare]
+   81 |                         for (i = 0; i < separate_count; i++) { printf("%02X", (int)i); dispay_space(space_count); }
+      |                                     ~ ^ ~~~~~~~~~~~~~~
+2 warnings generated.
+In file included from E:\github\iwant\src\path\path.cpp:1:
+E:\github\iwant\src\path/path.h:28:7: warning: 'n_path::Cpath::display' hides overloaded virtual function [-Woverloaded-virtual]
+   28 |                 int display();
+      |                     ^
+E:\github\iwant\src/object/object.h:404:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 0)
+  404 |                 virtual int display(Object* o = nullptr);
+      |                             ^
+In file included from E:\github\iwant\src\path\path.cpp:1:
+E:\github\iwant\src\path/path.h:29:7: warning: 'n_path::Cpath::execute' hides overloaded virtual functions [-Woverloaded-virtual]
+   29 |                 int execute(Object *o); //execute o->execute() 
+      |                     ^
+E:\github\iwant\src/object/object.h:316:15: note: hidden overloaded virtual function 'n_object::Object::execute' declared here: different number of parameters (2 vs 1)
+  316 |                 virtual int execute(void *p1,void *p2);//execute 
+      |                             ^
+E:\github\iwant\src/object/object.h:317:15: note: hidden overloaded virtual function 'n_object::Object::execute' declared here: different number of parameters (3 vs 1)
+  317 |                 virtual int execute(void *p1,void *p2,void *p3);//execute 
+      |                             ^
+E:\github\iwant\src\path\path.cpp:101:46: warning: comparison of integers of different signs: 'int' and 'size_t' (aka 'unsigned long long') [-Wsign-compare]
+  101 |         if (this->allot((int)size, (void**)&p_name) >= size)
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ^  ~~~~
+In file included from E:\github\iwant\src\file\fileAllot.cpp:2:
+E:\github\iwant\src\file/fileAllot.h:36:8: warning: 'n_fileAllot::CfileAllot::display' hides overloaded virtual functions [-Woverloaded-virtual]
+   36 |                 void display(CfileMem *p, bool binary = false);
+      |                      ^
+E:\github\iwant\src/object/object.h:403:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 2)
+  403 |                 virtual int display(void *p=nullptr);
+      |                             ^
+E:\github\iwant\src/object/object.h:404:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 2)
+  404 |                 virtual int display(Object* o = nullptr);
+      |                             ^
+In file included from E:\github\iwant\src\file\fileAllot.cpp:2:
+E:\github\iwant\src\file/fileAllot.h:37:8: warning: 'n_fileAllot::CfileAllot::display' hides overloaded virtual functions [-Woverloaded-virtual]
+   37 |                 void display(bool binary = false);
+      |                      ^
+E:\github\iwant\src/object/object.h:403:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: type mismatch at 1st parameter ('void *' vs 'bool')
+  403 |                 virtual int display(void *p=nullptr);
+      |                             ^
+E:\github\iwant\src/object/object.h:404:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: type mismatch at 1st parameter ('Object *' vs 'bool')
+  404 |                 virtual int display(Object* o = nullptr);
+      |                             ^
+In file included from E:\github\iwant\src\file\fileAllot.cpp:2:
+E:\github\iwant\src\file/fileAllot.h:38:8: warning: 'n_fileAllot::CfileAllot::display' hides overloaded virtual functions [-Woverloaded-virtual]
+   38 |                 void display(char *cp, size_t count, bool binary = false);
+      |                      ^
+E:\github\iwant\src/object/object.h:403:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 3)
+  403 |                 virtual int display(void *p=nullptr);
+      |                             ^
+E:\github\iwant\src/object/object.h:404:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 3)
+  404 |                 virtual int display(Object* o = nullptr);
+      |                             ^
+E:\github\iwant\src\file\fileAllot.cpp:83:29: warning: comparison of integers of different signs: 'size_t' (aka 'unsigned long long') and 'int' [-Wsign-compare]
+   83 |         if((p->file_size=fsize(fp))==EOF) return 1;//error 1
+      |             ~~~~~~~~~~~~~~~~~~~~~~ ^ ~~~
+4 warnings generated.
+3 warnings generated.
+In file included from E:\github\iwant\src\file\file.cpp:11:
+E:\github\iwant\src/path/path.h:28:7: warning: 'n_path::Cpath::display' hides overloaded virtual function [-Woverloaded-virtual]
+   28 |                 int display();
+      |                     ^
+E:\github\iwant\src/object/object.h:404:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 0)
+  404 |                 virtual int display(Object* o = nullptr);
+      |                             ^
+In file included from E:\github\iwant\src\file\file.cpp:11:
+E:\github\iwant\src/path/path.h:29:7: warning: 'n_path::Cpath::execute' hides overloaded virtual functions [-Woverloaded-virtual]
+   29 |                 int execute(Object *o); //execute o->execute() 
+      |                     ^
+E:\github\iwant\src/object/object.h:316:15: note: hidden overloaded virtual function 'n_object::Object::execute' declared here: different number of parameters (2 vs 1)
+  316 |                 virtual int execute(void *p1,void *p2);//execute 
+      |                             ^
+E:\github\iwant\src/object/object.h:317:15: note: hidden overloaded virtual function 'n_object::Object::execute' declared here: different number of parameters (3 vs 1)
+  317 |                 virtual int execute(void *p1,void *p2,void *p3);//execute 
+      |                             ^
+In file included from E:\github\iwant\src\file\file.cpp:12:
+E:\github\iwant\src/text/text_line.h:37:7: warning: 'n_text_line::Ctext_line::display' hides overloaded virtual functions [-Woverloaded-virtual]
+   37 |                 int display();
+      |                     ^
+E:\github\iwant\src/object/object.h:403:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 0)
+  403 |                 virtual int display(void *p=nullptr);
+      |                             ^
+E:\github\iwant\src/object/object.h:404:15: note: hidden overloaded virtual function 'n_object::Object::display' declared here: different number of parameters (1 vs 0)
+  404 |                 virtual int display(Object* o = nullptr);
+      |                             ^
+3 warnings generated.
+PASS factory creates Cobject
+PASS name set by my_init
+PASS class registry has Cobject + Crelation
+PASS payload parses
+PASS payload coord
+PASS payload time
+PASS second instance
+PASS add_relation ok
+PASS relation_count == 1
+PASS relation_of finds target
+PASS relation_of by type
+PASS type filter rejects
+PASS load_row creates
+PASS load_row name
+PASS load_row uuid
+PASS load_row action
+PASS load_row payload state
+PASS unknown class returns nullptr
+PASS factory creates Crelation
+PASS attach_rows attached 1
+PASS attach_rows missing 2 (bad target + bad type)
+PASS source has original + attached relation
+PASS attached relation readable
+PASS relation_source finds source
+PASS second Crelation
+[1] Crelation -> Cobject (code)
+PASS who_cmd prints reverse relation
+INSERT INTO organization (uuid,name,value_type,value_uuid,relationship,remark) VALUES ('00000000000000000000000000000006','Crelation','relation','00000000000000000000000000000007','code','Cobject');
+PASS to_sql emits INSERT
+PASS family fixtures
+PASS load_family attaches 2
+PASS load_family missing 1
+PASS parent family size 2
+PASS family order keeps c1 first
+PASS child registered in exist_family
+PASS order_children runtime
+PASS order_children order
+PASS chain fixtures
+PASS chain order 3
+PASS chain attach 3
+PASS chain no missing
+PASS chain family size 3
+PASS chain family order f1..f3
+PASS chain re-export order 3
+PASS chain re-export equals original order
+PASS missing middle attaches 2
+PASS missing middle counted 1
+PASS missing middle keeps first
+PASS export fixtures
+PASS export relations 1
+PASS export relation row shape
+PASS export family 2
+PASS family edge first
+PASS family edge last
+PASS reload relation 1
+PASS reload family 2
+PASS relations export round-trip
+PASS family export round-trip size
+PASS family edge round-trip
+PASS object row sql prefix
+PASS object row fields
+PASS full-list reload 2
+PASS full-list export 2
+PASS full-list size equal
+PASS full-list entry-by-entry equal
+PASS object row relation attached
+PASS factory creates Ctext
+PASS Ctext name
+PASS Ctext alias
+PASS Ctext payload round-trip
+PASS Ctext load_row
+PASS registry has object/iwant/relation/text
+PASS factory creates Cbuild
+PASS Cbuild identity
+PASS Cbuild payload round-trip
+PASS Cbuild load_row
+PASS factory creates Cbuild_makefile
+PASS worker identity
+PASS worker add_define
+PASS worker add_block
+PASS worker payload round-trip
+PASS worker load_row
+PASS deploy_car constructible
+PASS deploy_missile constructible
+PASS deploy_car identity
+PASS registry grew to 46+ (6 base + 40 deploy)
+PASS factory creates Ccrc
+PASS crc32 check vector
+PASS crc16_modbus check vector
+PASS crc8_maxim check vector
+PASS execute dispatch crc32
+Ccrc::execute() not found func_name : no_such
+PASS execute unknown returns -1
+PASS crc4_itu
+PASS crc5_itu
+PASS crc6_itu
+PASS crc7_mmc
+PASS crc8
+PASS crc8_itu
+PASS crc8_rohc
+PASS crc16_ibm
+PASS crc16_usb
+PASS crc16_ccitt
+PASS crc16_ccitt_false
+PASS crc16_x25
+PASS crc16_xmodem
+PASS crc16_dnp
+PASS crc32_mpeg_2
+PASS crc5_epc
+PASS crc5_usb
+PASS crc16_maxim
+PASS factory creates Cmd5
+PASS md5(abc) standard digest
+PASS md5(abc) one-shot result
+is_exist=1
+PASS is_exist finds README
+is_exist=0
+PASS is_exist missing returns 0
+PASS is_exist null returns -1
+E:\github\iwant\README.md size=3660
+PASS f_size README > 0
+PASS factory creates Csha
+PASS sha256(abc) standard digest
+PASS sha224(abc) standard digest
+PASS sha384(abc) standard digest
+PASS sha512(abc) standard digest
+PASS f_write bytes
+is_exist=1
+PASS written file exists
+E:\github\iwant\ai\object-factory\tmp_roundtrip_041.txt size=19
+PASS f_size matches
+PASS f_read ok
+PASS f_read size
+PASS f_read content equals write
+PASS rm deletes file
+is_exist=0
+PASS file gone
+PASS sha256(file) ok
+PASS read file into memory
+PASS sha256(file) == sha256(memory)
+PASS f_write_atomic ok
+is_exist=1
+PASS atomic file exists
+PASS atomic content equal
+PASS atomic cleanup
+PASS persist fixture
+PASS write object row
+PASS read back object row
+PASS write payload
+PASS read back payload
+PASS load_row rebuilds
+PASS rebuilt coord
+PASS rebuilt time
+PASS rebuilt action
+is_exist=0
+is_exist=0
+PASS persist cleanup
+PASS graph fixtures
+PASS graph write
+PASS graph read
+PASS graph text equal
+PASS graph parse
+PASS graph relation row
+PASS graph family rows
+PASS graph rebuild relation
+PASS graph rebuild family
+PASS graph re-export equal
+is_exist=0
+PASS graph cleanup
+PASS world fixtures
+PASS world write
+PASS world text equal
+PASS world parse
+PASS world record counts
+PASS world rebuild objects
+PASS world rebuild payload
+PASS world rebuild relation
+PASS world rebuild family
+PASS world re-export equal
+is_exist=0
+PASS world cleanup
+PASS multi-parent fixtures
+PASS multi-parent parse
+PASS multi-parent rebuild objects
+PASS multi-parent families rebuilt
+PASS multi-parent sizes
+PASS multi-parent order
+PASS duplicate parse
+PASS duplicate counted
+PASS duplicate first wins
+PASS duplicate first payload
+PASS relation duplicate counted
+PASS relation duplicates kept (multi-edge)
+PASS family duplicate counted
+PASS family dedupe removed 1
+PASS family dedupe size
+PASS family rebuilt after dedupe
+PASS no double attach
+PASS sql fixtures
+PASS sql dump has 3 inserts
+PASS sql object row A
+PASS sql relation row
+PASS sql write
+PASS sql text equal
+PASS every statement ends with semicolon
+is_exist=0
+PASS sql cleanup
+PASS backslash+quote escaped
+PASS class backslash escaped
+PASS newline escaped
+PASS no raw newline in statement
+PASS relation name escaped
+PASS relation uuid escaped
+PASS int value
+PASS real value
+PASS string value
+PASS empty string is false
+PASS bool value
+PASS none value
+PASS array empty
+PASS array items
+PASS string to int
+PASS int truthiness
+PASS context set
+PASS context get
+PASS push scope
+PASS declare in scope
+PASS get scoped
+PASS inner shadow via declare
+PASS outer restored
+PASS set writes through
+PASS outer changed by inner set
+PASS emit appends output
+PASS not stopped initially
+PASS 1+2=3
+PASS 6*7=42
+PASS 7/2=3 (int)
+PASS 10%3=1
+PASS 1+2.5=3.5
+PASS 1<2 true
+PASS "a"+"b"=ab
+PASS division by zero rejected
+checks=227 fail=0

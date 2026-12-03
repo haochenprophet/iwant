@@ -1,0 +1,112 @@
+PASS make if
+PASS if alias
+PASS if class
+PASS while class
+PASS return class
+PASS unknown alias kept
+PASS unknown uses generic class
+PASS null word returns null
+PASS statement keywords
+PASS gap keyword reports non-zero
+PASS gap count incremented
+PASS gap result string
+PASS if true executes
+PASS if true runs assign body
+PASS if result true
+PASS if false executes
+PASS if false skips body
+PASS if result false
+PASS write source
+PASS lex tokens
+PASS parse no errors
+PASS program has statements
+PASS keyword tree built
+PASS exec program
+PASS x == 3 from source
+PASS if source written
+PASS if knowledge
+PASS if lex
+PASS if parse
+PASS if tree
+PASS if exec
+PASS if true branch x==7
+PASS while source written
+PASS while knowledge
+PASS while lex
+PASS while parse
+PASS while tree
+PASS while exec
+PASS while loop i==3
+PASS cf source written
+PASS cf knowledge
+PASS cf lex
+PASS cf parse
+PASS cf tree
+PASS cf exec
+PASS else branch x==5
+PASS nested if a==3
+PASS while n==3
+PASS inner if m==42 (outer declared)
+PASS loop source written
+PASS loop knowledge
+PASS loop lex
+PASS loop parse
+PASS loop tree
+PASS loop exec
+PASS for sum s==6
+PASS break stops at k==3
+PASS continue loop c==5
+PASS continue skips t++ once
+PASS fn source written
+PASS fn knowledge
+PASS fn lex
+PASS fn parse
+PASS fn tree
+PASS fn exec
+PASS zero-arg f() == 3
+PASS g(2) == 3
+PASS rec source written
+PASS rec knowledge
+PASS rec lex
+PASS rec parse
+PASS rec tree
+PASS rec exec
+PASS fact(5) == 120
+PASS sw source written
+PASS sw knowledge
+PASS sw lex
+PASS sw parse
+PASS sw tree
+PASS sw exec
+PASS switch case 2 -> x==20
+PASS array index y==12
+PASS sum(100)==5050 (depth 100)
+PASS py source written
+PASS py knowledge
+PASS py lex
+PASS py parse
+PASS py tree (language carried)
+PASS py exec (default lang)
+PASS default lang loses py block var (documents gap)
+PASS py exec (language=py)
+PASS py if y==2 with language=py
+PASS py while i==3
+PASS exec_tree runs
+PASS exec_tree inherits py language
+PASS budget source written
+PASS budget lex
+PASS budget parse
+PASS budget tree
+PASS budget exceeded returns non-zero
+PASS no silent truncated result
+PASS if condition error propagates
+PASS while condition error propagates
+PASS binary operand error propagates
+PASS switch condition error propagates
+PASS raise source written
+PASS raise lex
+PASS raise parses
+PASS raise tree
+PASS raise fails at exec
+PASS raise error message
+checks=111 fail=0

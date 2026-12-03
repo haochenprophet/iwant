@@ -1,0 +1,1648 @@
+{
+  "total": 271,
+  "summary": {
+    "modifier": 143,
+    "gap": 55,
+    "type": 18,
+    "assert": 2,
+    "none": 16,
+    "noop": 5,
+    "function": 2,
+    "child": 6,
+    "enum": 3,
+    "literal": 6,
+    "for": 2,
+    "class": 10,
+    "if": 1,
+    "raise": 1,
+    "typedef": 1
+  },
+  "words": [
+    {
+      "file": "__CLASS__.cpp",
+      "word": "__CLASS__",
+      "helper": "modifier",
+      "class_name": "C__CLASS__"
+    },
+    {
+      "file": "__DIR__.cpp",
+      "word": "__DIR__",
+      "helper": "modifier",
+      "class_name": "C__DIR__"
+    },
+    {
+      "file": "__FILE__.cpp",
+      "word": "__FILE__",
+      "helper": "modifier",
+      "class_name": "C__FILE__"
+    },
+    {
+      "file": "__FUNCTION__.cpp",
+      "word": "__FUNCTION__",
+      "helper": "modifier",
+      "class_name": "C__FUNCTION__"
+    },
+    {
+      "file": "__LINE__.cpp",
+      "word": "__LINE__",
+      "helper": "modifier",
+      "class_name": "C__LINE__"
+    },
+    {
+      "file": "__METHOD__.cpp",
+      "word": "__METHOD__",
+      "helper": "modifier",
+      "class_name": "C__METHOD__"
+    },
+    {
+      "file": "__NAMESPACE__.cpp",
+      "word": "__NAMESPACE__",
+      "helper": "modifier",
+      "class_name": "C__NAMESPACE__"
+    },
+    {
+      "file": "__TRAIT__.cpp",
+      "word": "__TRAIT__",
+      "helper": "modifier",
+      "class_name": "C__TRAIT__"
+    },
+    {
+      "file": "__abstract.cpp",
+      "word": "__abstract",
+      "helper": "modifier",
+      "class_name": "C__abstract"
+    },
+    {
+      "file": "__alignof.cpp",
+      "word": "__alignof",
+      "helper": "modifier",
+      "class_name": "C__alignof"
+    },
+    {
+      "file": "__asm.cpp",
+      "word": "__asm",
+      "helper": "modifier",
+      "class_name": "C__asm"
+    },
+    {
+      "file": "__assume.cpp",
+      "word": "__assume",
+      "helper": "modifier",
+      "class_name": "C__assume"
+    },
+    {
+      "file": "__based.cpp",
+      "word": "__based",
+      "helper": "modifier",
+      "class_name": "C__based"
+    },
+    {
+      "file": "__box.cpp",
+      "word": "__box",
+      "helper": "modifier",
+      "class_name": "C__box"
+    },
+    {
+      "file": "__cdecl.cpp",
+      "word": "__cdecl",
+      "helper": "modifier",
+      "class_name": "C__cdecl"
+    },
+    {
+      "file": "__declspec.cpp",
+      "word": "__declspec",
+      "helper": "modifier",
+      "class_name": "C__declspec"
+    },
+    {
+      "file": "__delegate.cpp",
+      "word": "__delegate",
+      "helper": "modifier",
+      "class_name": "C__delegate"
+    },
+    {
+      "file": "__event.cpp",
+      "word": "__event",
+      "helper": "modifier",
+      "class_name": "C__event"
+    },
+    {
+      "file": "__except.cpp",
+      "word": "__except",
+      "helper": "modifier",
+      "class_name": "C__except"
+    },
+    {
+      "file": "__fastcall.cpp",
+      "word": "__fastcall",
+      "helper": "modifier",
+      "class_name": "C__fastcall"
+    },
+    {
+      "file": "__finally.cpp",
+      "word": "__finally",
+      "helper": "modifier",
+      "class_name": "C__finally"
+    },
+    {
+      "file": "__forceinline.cpp",
+      "word": "__forceinline",
+      "helper": "modifier",
+      "class_name": "C__forceinline"
+    },
+    {
+      "file": "__gc.cpp",
+      "word": "__gc",
+      "helper": "modifier",
+      "class_name": "C__gc"
+    },
+    {
+      "file": "__halt_compiler.cpp",
+      "word": "__halt_compiler",
+      "helper": "modifier",
+      "class_name": "C__halt_compiler"
+    },
+    {
+      "file": "__hook.cpp",
+      "word": "__hook",
+      "helper": "modifier",
+      "class_name": "C__hook"
+    },
+    {
+      "file": "__identifier.cpp",
+      "word": "__identifier",
+      "helper": "modifier",
+      "class_name": "C__identifier"
+    },
+    {
+      "file": "__if_exists.cpp",
+      "word": "__if_exists",
+      "helper": "modifier",
+      "class_name": "C__if_exists"
+    },
+    {
+      "file": "__if_not_exists.cpp",
+      "word": "__if_not_exists",
+      "helper": "modifier",
+      "class_name": "C__if_not_exists"
+    },
+    {
+      "file": "__inline.cpp",
+      "word": "__inline",
+      "helper": "modifier",
+      "class_name": "C__inline"
+    },
+    {
+      "file": "__int16.cpp",
+      "word": "__int16",
+      "helper": "modifier",
+      "class_name": "C__int16"
+    },
+    {
+      "file": "__int32.cpp",
+      "word": "__int32",
+      "helper": "modifier",
+      "class_name": "C__int32"
+    },
+    {
+      "file": "__int64.cpp",
+      "word": "__int64",
+      "helper": "modifier",
+      "class_name": "C__int64"
+    },
+    {
+      "file": "__int8.cpp",
+      "word": "__int8",
+      "helper": "modifier",
+      "class_name": "C__int8"
+    },
+    {
+      "file": "__interface.cpp",
+      "word": "__interface",
+      "helper": "modifier",
+      "class_name": "C__interface"
+    },
+    {
+      "file": "__leave.cpp",
+      "word": "__leave",
+      "helper": "modifier",
+      "class_name": "C__leave"
+    },
+    {
+      "file": "__m128.cpp",
+      "word": "__m128",
+      "helper": "modifier",
+      "class_name": "C__m128"
+    },
+    {
+      "file": "__m128d.cpp",
+      "word": "__m128d",
+      "helper": "modifier",
+      "class_name": "C__m128d"
+    },
+    {
+      "file": "__m128i.cpp",
+      "word": "__m128i",
+      "helper": "modifier",
+      "class_name": "C__m128i"
+    },
+    {
+      "file": "__m64.cpp",
+      "word": "__m64",
+      "helper": "modifier",
+      "class_name": "C__m64"
+    },
+    {
+      "file": "__multiple_inheritance.cpp",
+      "word": "__multiple_inheritance",
+      "helper": "modifier",
+      "class_name": "C__multiple_inheritance"
+    },
+    {
+      "file": "__nogc.cpp",
+      "word": "__nogc",
+      "helper": "modifier",
+      "class_name": "C__nogc"
+    },
+    {
+      "file": "__noop.cpp",
+      "word": "__noop",
+      "helper": "modifier",
+      "class_name": "C__noop"
+    },
+    {
+      "file": "__pin.cpp",
+      "word": "__pin",
+      "helper": "modifier",
+      "class_name": "C__pin"
+    },
+    {
+      "file": "__property.cpp",
+      "word": "__property",
+      "helper": "modifier",
+      "class_name": "C__property"
+    },
+    {
+      "file": "__raise.cpp",
+      "word": "__raise",
+      "helper": "modifier",
+      "class_name": "C__raise"
+    },
+    {
+      "file": "__sealed.cpp",
+      "word": "__sealed",
+      "helper": "modifier",
+      "class_name": "C__sealed"
+    },
+    {
+      "file": "__single_inheritance.cpp",
+      "word": "__single_inheritance",
+      "helper": "modifier",
+      "class_name": "C__single_inheritance"
+    },
+    {
+      "file": "__stdcall.cpp",
+      "word": "__stdcall",
+      "helper": "modifier",
+      "class_name": "C__stdcall"
+    },
+    {
+      "file": "__super.cpp",
+      "word": "__super",
+      "helper": "modifier",
+      "class_name": "C__super"
+    },
+    {
+      "file": "__thiscall.cpp",
+      "word": "__thiscall",
+      "helper": "modifier",
+      "class_name": "C__thiscall"
+    },
+    {
+      "file": "__try__except.cpp",
+      "word": "__try__except",
+      "helper": "modifier",
+      "class_name": "C__try__except"
+    },
+    {
+      "file": "__try__finally.cpp",
+      "word": "__try__finally",
+      "helper": "modifier",
+      "class_name": "C__try__finally"
+    },
+    {
+      "file": "__try_cast.cpp",
+      "word": "__try_cast",
+      "helper": "modifier",
+      "class_name": "C__try_cast"
+    },
+    {
+      "file": "__unaligned.cpp",
+      "word": "__unaligned",
+      "helper": "modifier",
+      "class_name": "C__unaligned"
+    },
+    {
+      "file": "__unhook.cpp",
+      "word": "__unhook",
+      "helper": "modifier",
+      "class_name": "C__unhook"
+    },
+    {
+      "file": "__uuidof.cpp",
+      "word": "__uuidof",
+      "helper": "modifier",
+      "class_name": "C__uuidof"
+    },
+    {
+      "file": "__value.cpp",
+      "word": "__value",
+      "helper": "modifier",
+      "class_name": "C__value"
+    },
+    {
+      "file": "__virtual_inheritance.cpp",
+      "word": "__virtual_inheritance",
+      "helper": "modifier",
+      "class_name": "C__virtual_inheritance"
+    },
+    {
+      "file": "__w64.cpp",
+      "word": "__w64",
+      "helper": "modifier",
+      "class_name": "C__w64"
+    },
+    {
+      "file": "__wchar_t.cpp",
+      "word": "__wchar_t",
+      "helper": "modifier",
+      "class_name": "C__wchar_t"
+    },
+    {
+      "file": "_define.cpp",
+      "word": "_define",
+      "helper": "modifier",
+      "class_name": "C_define"
+    },
+    {
+      "file": "_elif.cpp",
+      "word": "_elif",
+      "helper": "modifier",
+      "class_name": "C_elif"
+    },
+    {
+      "file": "_else.cpp",
+      "word": "_else",
+      "helper": "modifier",
+      "class_name": "C_else"
+    },
+    {
+      "file": "_endif.cpp",
+      "word": "_endif",
+      "helper": "gap",
+      "class_name": "C_endif"
+    },
+    {
+      "file": "_error.cpp",
+      "word": "_error",
+      "helper": "modifier",
+      "class_name": "C_error"
+    },
+    {
+      "file": "_if.cpp",
+      "word": "_if",
+      "helper": "gap",
+      "class_name": "C_if"
+    },
+    {
+      "file": "_ifdef.cpp",
+      "word": "_ifdef",
+      "helper": "modifier",
+      "class_name": "C_ifdef"
+    },
+    {
+      "file": "_ifndef.cpp",
+      "word": "_ifndef",
+      "helper": "gap",
+      "class_name": "C_ifndef"
+    },
+    {
+      "file": "_import.cpp",
+      "word": "_import",
+      "helper": "modifier",
+      "class_name": "C_import"
+    },
+    {
+      "file": "_include.cpp",
+      "word": "_include",
+      "helper": "modifier",
+      "class_name": "C_include"
+    },
+    {
+      "file": "_line.cpp",
+      "word": "_line",
+      "helper": "modifier",
+      "class_name": "C_line"
+    },
+    {
+      "file": "_pragma.cpp",
+      "word": "_pragma",
+      "helper": "modifier",
+      "class_name": "C_pragma"
+    },
+    {
+      "file": "_register.cpp",
+      "word": "_register",
+      "helper": "modifier",
+      "class_name": "Cregister"
+    },
+    {
+      "file": "_undef.cpp",
+      "word": "_undef",
+      "helper": "modifier",
+      "class_name": "C_undef"
+    },
+    {
+      "file": "_using.cpp",
+      "word": "_using",
+      "helper": "modifier",
+      "class_name": "C_using"
+    },
+    {
+      "file": "abstract.cpp",
+      "word": "abstract",
+      "helper": "modifier",
+      "class_name": "Cabstract"
+    },
+    {
+      "file": "alignas.cpp",
+      "word": "alignas",
+      "helper": "modifier",
+      "class_name": "Calignas"
+    },
+    {
+      "file": "alignof.cpp",
+      "word": "alignof",
+      "helper": "modifier",
+      "class_name": "Calignof"
+    },
+    {
+      "file": "and.cpp",
+      "word": "and",
+      "helper": "gap",
+      "class_name": "Cand"
+    },
+    {
+      "file": "and_eq.cpp",
+      "word": "and_eq",
+      "helper": "gap",
+      "class_name": "Cand_eq"
+    },
+    {
+      "file": "array.cpp",
+      "word": "array",
+      "helper": "type",
+      "class_name": "Carray"
+    },
+    {
+      "file": "as.cpp",
+      "word": "as",
+      "helper": "gap",
+      "class_name": "Cas"
+    },
+    {
+      "file": "asm.cpp",
+      "word": "asm",
+      "helper": "modifier",
+      "class_name": "Casm"
+    },
+    {
+      "file": "assert.cpp",
+      "word": "assert",
+      "helper": "assert",
+      "class_name": "Cassert"
+    },
+    {
+      "file": "atomic_cancel.cpp",
+      "word": "atomic_cancel",
+      "helper": "modifier",
+      "class_name": "Catomic_cancel"
+    },
+    {
+      "file": "atomic_commit.cpp",
+      "word": "atomic_commit",
+      "helper": "modifier",
+      "class_name": "Catomic_commit"
+    },
+    {
+      "file": "atomic_noexcept.cpp",
+      "word": "atomic_noexcept",
+      "helper": "modifier",
+      "class_name": "Catomic_noexcept"
+    },
+    {
+      "file": "auto.cpp",
+      "word": "auto",
+      "helper": "type",
+      "class_name": "Cauto"
+    },
+    {
+      "file": "bitand.cpp",
+      "word": "bitand",
+      "helper": "modifier",
+      "class_name": "Cbitand"
+    },
+    {
+      "file": "bitor.cpp",
+      "word": "bitor",
+      "helper": "modifier",
+      "class_name": "Cbitor"
+    },
+    {
+      "file": "bool.cpp",
+      "word": "bool",
+      "helper": "type",
+      "class_name": "Cbool"
+    },
+    {
+      "file": "boolean.cpp",
+      "word": "boolean",
+      "helper": "type",
+      "class_name": "Cboolean"
+    },
+    {
+      "file": "break.cpp",
+      "word": "break",
+      "helper": "none",
+      "class_name": "Cbreak"
+    },
+    {
+      "file": "byte.cpp",
+      "word": "byte",
+      "helper": "type",
+      "class_name": "Cbyte"
+    },
+    {
+      "file": "callable.cpp",
+      "word": "callable",
+      "helper": "gap",
+      "class_name": "Ccallable"
+    },
+    {
+      "file": "case.cpp",
+      "word": "case",
+      "helper": "noop",
+      "class_name": "Ccase"
+    },
+    {
+      "file": "catch.cpp",
+      "word": "catch",
+      "helper": "gap",
+      "class_name": "Ccatch"
+    },
+    {
+      "file": "char.cpp",
+      "word": "char",
+      "helper": "type",
+      "class_name": "Cchar"
+    },
+    {
+      "file": "char16_t.cpp",
+      "word": "char16_t",
+      "helper": "type",
+      "class_name": "Cchar16_t"
+    },
+    {
+      "file": "char32_t.cpp",
+      "word": "char32_t",
+      "helper": "type",
+      "class_name": "Cchar32_t"
+    },
+    {
+      "file": "clone.cpp",
+      "word": "clone",
+      "helper": "gap",
+      "class_name": "Cclone"
+    },
+    {
+      "file": "compl.cpp",
+      "word": "compl",
+      "helper": "modifier",
+      "class_name": "Ccompl"
+    },
+    {
+      "file": "concept.cpp",
+      "word": "concept",
+      "helper": "modifier",
+      "class_name": "Cconcept"
+    },
+    {
+      "file": "const.cpp",
+      "word": "const",
+      "helper": "modifier",
+      "class_name": "Cconst"
+    },
+    {
+      "file": "const_cast.cpp",
+      "word": "const_cast",
+      "helper": "modifier",
+      "class_name": "Cconst_cast"
+    },
+    {
+      "file": "constexpr.cpp",
+      "word": "constexpr",
+      "helper": "modifier",
+      "class_name": "Cconstexpr"
+    },
+    {
+      "file": "continue.cpp",
+      "word": "continue",
+      "helper": "none",
+      "class_name": "Ccontinue"
+    },
+    {
+      "file": "declare.cpp",
+      "word": "declare",
+      "helper": "gap",
+      "class_name": "Cdeclare"
+    },
+    {
+      "file": "decltype.cpp",
+      "word": "decltype",
+      "helper": "modifier",
+      "class_name": "Cdecltype"
+    },
+    {
+      "file": "def.cpp",
+      "word": "def",
+      "helper": "function",
+      "class_name": "Cdef"
+    },
+    {
+      "file": "default.cpp",
+      "word": "default",
+      "helper": "noop",
+      "class_name": "Cdefault"
+    },
+    {
+      "file": "del.cpp",
+      "word": "del",
+      "helper": "gap",
+      "class_name": "Cdel"
+    },
+    {
+      "file": "delegate.cpp",
+      "word": "delegate",
+      "helper": "modifier",
+      "class_name": "Cdelegate"
+    },
+    {
+      "file": "delete.cpp",
+      "word": "delete",
+      "helper": "gap",
+      "class_name": "Cdelete"
+    },
+    {
+      "file": "deprecated.cpp",
+      "word": "deprecated",
+      "helper": "modifier",
+      "class_name": "Cdeprecated"
+    },
+    {
+      "file": "dllexport.cpp",
+      "word": "dllexport",
+      "helper": "modifier",
+      "class_name": "Cdllexport"
+    },
+    {
+      "file": "dllimport.cpp",
+      "word": "dllimport",
+      "helper": "modifier",
+      "class_name": "Cdllimport"
+    },
+    {
+      "file": "do.cpp",
+      "word": "do",
+      "helper": "child",
+      "class_name": "Cdo"
+    },
+    {
+      "file": "double.cpp",
+      "word": "double",
+      "helper": "type",
+      "class_name": "Cdouble"
+    },
+    {
+      "file": "dynamic_cast.cpp",
+      "word": "dynamic_cast",
+      "helper": "modifier",
+      "class_name": "Cdynamic_cast"
+    },
+    {
+      "file": "elif.cpp",
+      "word": "elif",
+      "helper": "noop",
+      "class_name": "Celif"
+    },
+    {
+      "file": "else.cpp",
+      "word": "else",
+      "helper": "noop",
+      "class_name": "Celse"
+    },
+    {
+      "file": "elseif.cpp",
+      "word": "elseif",
+      "helper": "noop",
+      "class_name": "Celseif"
+    },
+    {
+      "file": "empty.cpp",
+      "word": "empty",
+      "helper": "gap",
+      "class_name": "Cempty"
+    },
+    {
+      "file": "end.cpp",
+      "word": "end",
+      "helper": "gap",
+      "class_name": "Cend"
+    },
+    {
+      "file": "enddeclare.cpp",
+      "word": "enddeclare",
+      "helper": "gap",
+      "class_name": "Cenddeclare"
+    },
+    {
+      "file": "endfor.cpp",
+      "word": "endfor",
+      "helper": "gap",
+      "class_name": "Cendfor"
+    },
+    {
+      "file": "endforeach.cpp",
+      "word": "endforeach",
+      "helper": "gap",
+      "class_name": "Cendforeach"
+    },
+    {
+      "file": "endif.cpp",
+      "word": "endif",
+      "helper": "gap",
+      "class_name": "Cendif"
+    },
+    {
+      "file": "endswitch.cpp",
+      "word": "endswitch",
+      "helper": "gap",
+      "class_name": "Cendswitch"
+    },
+    {
+      "file": "endwhile.cpp",
+      "word": "endwhile",
+      "helper": "gap",
+      "class_name": "Cendwhile"
+    },
+    {
+      "file": "enum.cpp",
+      "word": "enum",
+      "helper": "enum",
+      "class_name": "Cenum"
+    },
+    {
+      "file": "enum_class.cpp",
+      "word": "enum_class",
+      "helper": "enum",
+      "class_name": "Cenum_class"
+    },
+    {
+      "file": "enum_struct.cpp",
+      "word": "enum_struct",
+      "helper": "enum",
+      "class_name": "Cenum_struct"
+    },
+    {
+      "file": "eval.cpp",
+      "word": "eval",
+      "helper": "gap",
+      "class_name": "Ceval"
+    },
+    {
+      "file": "event.cpp",
+      "word": "event",
+      "helper": "modifier",
+      "class_name": "Cevent"
+    },
+    {
+      "file": "except.cpp",
+      "word": "except",
+      "helper": "gap",
+      "class_name": "Cexcept"
+    },
+    {
+      "file": "explicit.cpp",
+      "word": "explicit",
+      "helper": "modifier",
+      "class_name": "Cexplicit"
+    },
+    {
+      "file": "export.cpp",
+      "word": "export",
+      "helper": "modifier",
+      "class_name": "Cexport"
+    },
+    {
+      "file": "expressions.cpp",
+      "word": "expressions",
+      "helper": "gap",
+      "class_name": "Cexpressions"
+    },
+    {
+      "file": "extends.cpp",
+      "word": "extends",
+      "helper": "gap",
+      "class_name": "Cextends"
+    },
+    {
+      "file": "extern.cpp",
+      "word": "extern",
+      "helper": "modifier",
+      "class_name": "Cextern"
+    },
+    {
+      "file": "false.cpp",
+      "word": "false",
+      "helper": "literal",
+      "class_name": "Cfalse"
+    },
+    {
+      "file": "final.cpp",
+      "word": "final",
+      "helper": "modifier",
+      "class_name": "Cfinal"
+    },
+    {
+      "file": "finally.cpp",
+      "word": "finally",
+      "helper": "gap",
+      "class_name": "Cfinally"
+    },
+    {
+      "file": "float.cpp",
+      "word": "float",
+      "helper": "type",
+      "class_name": "Cfloat"
+    },
+    {
+      "file": "for.cpp",
+      "word": "for",
+      "helper": "child",
+      "class_name": "Cfor"
+    },
+    {
+      "file": "for_each_in.cpp",
+      "word": "for_each_in",
+      "helper": "for",
+      "class_name": "Cfor_each_in"
+    },
+    {
+      "file": "foreach.cpp",
+      "word": "foreach",
+      "helper": "for",
+      "class_name": "Cforeach"
+    },
+    {
+      "file": "friend.cpp",
+      "word": "friend",
+      "helper": "modifier",
+      "class_name": "Cfriend"
+    },
+    {
+      "file": "friend_as.cpp",
+      "word": "friend_as",
+      "helper": "modifier",
+      "class_name": "Cfriend_as"
+    },
+    {
+      "file": "from.cpp",
+      "word": "from",
+      "helper": "gap",
+      "class_name": "Cfrom"
+    },
+    {
+      "file": "function.cpp",
+      "word": "function",
+      "helper": "function",
+      "class_name": "Cfunction"
+    },
+    {
+      "file": "gcnew.cpp",
+      "word": "gcnew",
+      "helper": "modifier",
+      "class_name": "Cgcnew"
+    },
+    {
+      "file": "generic.cpp",
+      "word": "generic",
+      "helper": "gap",
+      "class_name": "Cgeneric"
+    },
+    {
+      "file": "global.cpp",
+      "word": "global",
+      "helper": "gap",
+      "class_name": "Cglobal"
+    },
+    {
+      "file": "goto.cpp",
+      "word": "goto",
+      "helper": "none",
+      "class_name": "Cgoto"
+    },
+    {
+      "file": "if.cpp",
+      "word": "if",
+      "helper": "child",
+      "class_name": "Cif"
+    },
+    {
+      "file": "implements.cpp",
+      "word": "implements",
+      "helper": "gap",
+      "class_name": "Cimplements"
+    },
+    {
+      "file": "import.cpp",
+      "word": "import",
+      "helper": "gap",
+      "class_name": "Cimport"
+    },
+    {
+      "file": "in.cpp",
+      "word": "in",
+      "helper": "gap",
+      "class_name": "Cin"
+    },
+    {
+      "file": "include.cpp",
+      "word": "include",
+      "helper": "modifier",
+      "class_name": "Cinclude"
+    },
+    {
+      "file": "include_once.cpp",
+      "word": "include_once",
+      "helper": "modifier",
+      "class_name": "Cinclude_once"
+    },
+    {
+      "file": "initonly.cpp",
+      "word": "initonly",
+      "helper": "modifier",
+      "class_name": "Cinitonly"
+    },
+    {
+      "file": "inline.cpp",
+      "word": "inline",
+      "helper": "modifier",
+      "class_name": "Cinline"
+    },
+    {
+      "file": "instanceof.cpp",
+      "word": "instanceof",
+      "helper": "gap",
+      "class_name": "Cinstanceof"
+    },
+    {
+      "file": "insteadof.cpp",
+      "word": "insteadof",
+      "helper": "gap",
+      "class_name": "Cinsteadof"
+    },
+    {
+      "file": "int.cpp",
+      "word": "int",
+      "helper": "type",
+      "class_name": "Cint"
+    },
+    {
+      "file": "interface.cpp",
+      "word": "interface",
+      "helper": "class",
+      "class_name": "Cinterface"
+    },
+    {
+      "file": "interface_class.cpp",
+      "word": "interface_class",
+      "helper": "class",
+      "class_name": "Cinterface_class"
+    },
+    {
+      "file": "interface_struct.cpp",
+      "word": "interface_struct",
+      "helper": "class",
+      "class_name": "Cinterface_struct"
+    },
+    {
+      "file": "interior_ptr.cpp",
+      "word": "interior_ptr",
+      "helper": "modifier",
+      "class_name": "Cinterior_ptr"
+    },
+    {
+      "file": "is.cpp",
+      "word": "is",
+      "helper": "gap",
+      "class_name": "Cis"
+    },
+    {
+      "file": "isset.cpp",
+      "word": "isset",
+      "helper": "gap",
+      "class_name": "Cisset"
+    },
+    {
+      "file": "k_uuid.cpp",
+      "word": "k_uuid",
+      "helper": "gap",
+      "class_name": "Cuuid"
+    },
+    {
+      "file": "keyword.cpp",
+      "word": "keyword",
+      "helper": "if",
+      "class_name": "Ckeyword"
+    },
+    {
+      "file": "keyword_context.cpp",
+      "word": "keyword_context",
+      "helper": "none",
+      "class_name": ""
+    },
+    {
+      "file": "keyword_exec.cpp",
+      "word": "keyword_exec",
+      "helper": "none",
+      "class_name": ""
+    },
+    {
+      "file": "keyword_node.cpp",
+      "word": "keyword_node",
+      "helper": "none",
+      "class_name": ""
+    },
+    {
+      "file": "keyword_scope.cpp",
+      "word": "keyword_scope",
+      "helper": "none",
+      "class_name": ""
+    },
+    {
+      "file": "keyword_sql.cpp",
+      "word": "keyword_sql",
+      "helper": "none",
+      "class_name": "Ckeyword_sql"
+    },
+    {
+      "file": "keyword_tree.cpp",
+      "word": "keyword_tree",
+      "helper": "none",
+      "class_name": "Ckeyword_tree"
+    },
+    {
+      "file": "keyword_value.cpp",
+      "word": "keyword_value",
+      "helper": "none",
+      "class_name": ""
+    },
+    {
+      "file": "keywords.cpp",
+      "word": "keywords",
+      "helper": "none",
+      "class_name": "Ckeywords"
+    },
+    {
+      "file": "keywords_action.cpp",
+      "word": "keywords_action",
+      "helper": "none",
+      "class_name": "Ckeywords_action"
+    },
+    {
+      "file": "lambda.cpp",
+      "word": "lambda",
+      "helper": "gap",
+      "class_name": "Clambda"
+    },
+    {
+      "file": "list.cpp",
+      "word": "list",
+      "helper": "gap",
+      "class_name": "Clist"
+    },
+    {
+      "file": "literal.cpp",
+      "word": "literal",
+      "helper": "gap",
+      "class_name": "Cliteral"
+    },
+    {
+      "file": "long.cpp",
+      "word": "long",
+      "helper": "type",
+      "class_name": "Clong"
+    },
+    {
+      "file": "module.cpp",
+      "word": "module",
+      "helper": "modifier",
+      "class_name": "Cmodule"
+    },
+    {
+      "file": "mutable.cpp",
+      "word": "mutable",
+      "helper": "modifier",
+      "class_name": "Cmutable"
+    },
+    {
+      "file": "naked.cpp",
+      "word": "naked",
+      "helper": "modifier",
+      "class_name": "Cnaked"
+    },
+    {
+      "file": "namespace.cpp",
+      "word": "namespace",
+      "helper": "modifier",
+      "class_name": "Cnamespace"
+    },
+    {
+      "file": "native.cpp",
+      "word": "native",
+      "helper": "modifier",
+      "class_name": "Cnative"
+    },
+    {
+      "file": "new.cpp",
+      "word": "new",
+      "helper": "gap",
+      "class_name": "Cnew"
+    },
+    {
+      "file": "new_noinline.cpp",
+      "word": "new_noinline",
+      "helper": "gap",
+      "class_name": "Cnew_noinline"
+    },
+    {
+      "file": "noexcept.cpp",
+      "word": "noexcept",
+      "helper": "modifier",
+      "class_name": "Cnoexcept"
+    },
+    {
+      "file": "none.cpp",
+      "word": "none",
+      "helper": "literal",
+      "class_name": "Cnone"
+    },
+    {
+      "file": "nonlocal.cpp",
+      "word": "nonlocal",
+      "helper": "gap",
+      "class_name": "Cnonlocal"
+    },
+    {
+      "file": "noreturn.cpp",
+      "word": "noreturn",
+      "helper": "gap",
+      "class_name": "Cnoreturn"
+    },
+    {
+      "file": "not.cpp",
+      "word": "not",
+      "helper": "gap",
+      "class_name": "Cnot"
+    },
+    {
+      "file": "not_eq.cpp",
+      "word": "not_eq",
+      "helper": "modifier",
+      "class_name": "Cnot_eq"
+    },
+    {
+      "file": "nothrow.cpp",
+      "word": "nothrow",
+      "helper": "modifier",
+      "class_name": "Cnothrow"
+    },
+    {
+      "file": "novtable.cpp",
+      "word": "novtable",
+      "helper": "modifier",
+      "class_name": "Cnovtable"
+    },
+    {
+      "file": "nullptr.cpp",
+      "word": "nullptr",
+      "helper": "literal",
+      "class_name": "Cnullptr"
+    },
+    {
+      "file": "or.cpp",
+      "word": "or",
+      "helper": "gap",
+      "class_name": "Cor"
+    },
+    {
+      "file": "or_eq.cpp",
+      "word": "or_eq",
+      "helper": "modifier",
+      "class_name": "Cor_eq"
+    },
+    {
+      "file": "package.cpp",
+      "word": "package",
+      "helper": "modifier",
+      "class_name": "Cpackage"
+    },
+    {
+      "file": "pass.cpp",
+      "word": "pass",
+      "helper": "none",
+      "class_name": "Cpass"
+    },
+    {
+      "file": "price.cpp",
+      "word": "price",
+      "helper": "gap",
+      "class_name": "Cprice"
+    },
+    {
+      "file": "print.cpp",
+      "word": "print",
+      "helper": "gap",
+      "class_name": "Cprint"
+    },
+    {
+      "file": "private.cpp",
+      "word": "private",
+      "helper": "modifier",
+      "class_name": "Cprivate"
+    },
+    {
+      "file": "property.cpp",
+      "word": "property",
+      "helper": "modifier",
+      "class_name": "Cproperty"
+    },
+    {
+      "file": "protected.cpp",
+      "word": "protected",
+      "helper": "modifier",
+      "class_name": "Cprotected"
+    },
+    {
+      "file": "public.cpp",
+      "word": "public",
+      "helper": "modifier",
+      "class_name": "Cpublic"
+    },
+    {
+      "file": "raise.cpp",
+      "word": "raise",
+      "helper": "raise",
+      "class_name": "Craise"
+    },
+    {
+      "file": "ref_class.cpp",
+      "word": "ref_class",
+      "helper": "class",
+      "class_name": "Cref_class"
+    },
+    {
+      "file": "ref_struct.cpp",
+      "word": "ref_struct",
+      "helper": "class",
+      "class_name": "Cref_struct"
+    },
+    {
+      "file": "reinterpret_cast.cpp",
+      "word": "reinterpret_cast",
+      "helper": "modifier",
+      "class_name": "Creinterpret_cast"
+    },
+    {
+      "file": "require.cpp",
+      "word": "require",
+      "helper": "modifier",
+      "class_name": "Crequire"
+    },
+    {
+      "file": "require_once.cpp",
+      "word": "require_once",
+      "helper": "modifier",
+      "class_name": "Crequire_once"
+    },
+    {
+      "file": "requires.cpp",
+      "word": "requires",
+      "helper": "modifier",
+      "class_name": "Crequires"
+    },
+    {
+      "file": "return.cpp",
+      "word": "return",
+      "helper": "none",
+      "class_name": "Creturn"
+    },
+    {
+      "file": "safecast.cpp",
+      "word": "safecast",
+      "helper": "gap",
+      "class_name": "Csafecast"
+    },
+    {
+      "file": "schedule.cpp",
+      "word": "schedule",
+      "helper": "gap",
+      "class_name": "Cschedule"
+    },
+    {
+      "file": "sealed.cpp",
+      "word": "sealed",
+      "helper": "modifier",
+      "class_name": "Csealed"
+    },
+    {
+      "file": "selectany.cpp",
+      "word": "selectany",
+      "helper": "modifier",
+      "class_name": "Cselectany"
+    },
+    {
+      "file": "short.cpp",
+      "word": "short",
+      "helper": "type",
+      "class_name": "Cshort"
+    },
+    {
+      "file": "signed.cpp",
+      "word": "signed",
+      "helper": "type",
+      "class_name": "Csigned"
+    },
+    {
+      "file": "sizeof.cpp",
+      "word": "sizeof",
+      "helper": "gap",
+      "class_name": "Csizeof"
+    },
+    {
+      "file": "static.cpp",
+      "word": "static",
+      "helper": "modifier",
+      "class_name": "Cstatic"
+    },
+    {
+      "file": "static_assert.cpp",
+      "word": "static_assert",
+      "helper": "assert",
+      "class_name": "Cstatic_assert"
+    },
+    {
+      "file": "static_cast.cpp",
+      "word": "static_cast",
+      "helper": "modifier",
+      "class_name": "Cstatic_cast"
+    },
+    {
+      "file": "strictfp.cpp",
+      "word": "strictfp",
+      "helper": "modifier",
+      "class_name": "Cstrictfp"
+    },
+    {
+      "file": "struct.cpp",
+      "word": "struct",
+      "helper": "class",
+      "class_name": "Cstruct"
+    },
+    {
+      "file": "super.cpp",
+      "word": "super",
+      "helper": "literal",
+      "class_name": "Csuper"
+    },
+    {
+      "file": "switch.cpp",
+      "word": "switch",
+      "helper": "none",
+      "class_name": "Cswitch"
+    },
+    {
+      "file": "synchronized.cpp",
+      "word": "synchronized",
+      "helper": "modifier",
+      "class_name": "Csynchronized"
+    },
+    {
+      "file": "template.cpp",
+      "word": "template",
+      "helper": "modifier",
+      "class_name": "Ctemplate"
+    },
+    {
+      "file": "this.cpp",
+      "word": "this",
+      "helper": "literal",
+      "class_name": "Cthis"
+    },
+    {
+      "file": "thread.cpp",
+      "word": "thread",
+      "helper": "gap",
+      "class_name": "Cthread"
+    },
+    {
+      "file": "thread_local.cpp",
+      "word": "thread_local",
+      "helper": "modifier",
+      "class_name": "Cthread_local"
+    },
+    {
+      "file": "throw.cpp",
+      "word": "throw",
+      "helper": "none",
+      "class_name": "Cthrow"
+    },
+    {
+      "file": "throws.cpp",
+      "word": "throws",
+      "helper": "gap",
+      "class_name": "Cthrows"
+    },
+    {
+      "file": "trait.cpp",
+      "word": "trait",
+      "helper": "class",
+      "class_name": "Ctrait"
+    },
+    {
+      "file": "transient.cpp",
+      "word": "transient",
+      "helper": "modifier",
+      "class_name": "Ctransient"
+    },
+    {
+      "file": "true.cpp",
+      "word": "true",
+      "helper": "literal",
+      "class_name": "Ctrue"
+    },
+    {
+      "file": "try.cpp",
+      "word": "try",
+      "helper": "child",
+      "class_name": "Ctry"
+    },
+    {
+      "file": "typedef.cpp",
+      "word": "typedef",
+      "helper": "typedef",
+      "class_name": "Ctypedef"
+    },
+    {
+      "file": "typeid.cpp",
+      "word": "typeid",
+      "helper": "modifier",
+      "class_name": "Ctypeid"
+    },
+    {
+      "file": "typename.cpp",
+      "word": "typename",
+      "helper": "modifier",
+      "class_name": "Ctypename"
+    },
+    {
+      "file": "union.cpp",
+      "word": "union",
+      "helper": "class",
+      "class_name": "Cunion"
+    },
+    {
+      "file": "unset.cpp",
+      "word": "unset",
+      "helper": "gap",
+      "class_name": "Cunset"
+    },
+    {
+      "file": "unsigned.cpp",
+      "word": "unsigned",
+      "helper": "type",
+      "class_name": "Cunsigned"
+    },
+    {
+      "file": "use.cpp",
+      "word": "use",
+      "helper": "modifier",
+      "class_name": "Cuse"
+    },
+    {
+      "file": "using.cpp",
+      "word": "using",
+      "helper": "modifier",
+      "class_name": "Cusing"
+    },
+    {
+      "file": "using_declaration.cpp",
+      "word": "using_declaration",
+      "helper": "modifier",
+      "class_name": "Cusing_declaration"
+    },
+    {
+      "file": "using_directive.cpp",
+      "word": "using_directive",
+      "helper": "modifier",
+      "class_name": "Cusing_directive"
+    },
+    {
+      "file": "value_class.cpp",
+      "word": "value_class",
+      "helper": "class",
+      "class_name": "Cvalue_class"
+    },
+    {
+      "file": "value_struct.cpp",
+      "word": "value_struct",
+      "helper": "class",
+      "class_name": "Cvalue_struct"
+    },
+    {
+      "file": "var.cpp",
+      "word": "var",
+      "helper": "type",
+      "class_name": "Cvar"
+    },
+    {
+      "file": "virtual.cpp",
+      "word": "virtual",
+      "helper": "modifier",
+      "class_name": "Cvirtual"
+    },
+    {
+      "file": "void.cpp",
+      "word": "void",
+      "helper": "type",
+      "class_name": "Cvoid"
+    },
+    {
+      "file": "volatile.cpp",
+      "word": "volatile",
+      "helper": "modifier",
+      "class_name": "Cvolatile"
+    },
+    {
+      "file": "wchar_t.cpp",
+      "word": "wchar_t",
+      "helper": "type",
+      "class_name": "Cwchar_t"
+    },
+    {
+      "file": "while.cpp",
+      "word": "while",
+      "helper": "child",
+      "class_name": "Cwhile"
+    },
+    {
+      "file": "with.cpp",
+      "word": "with",
+      "helper": "child",
+      "class_name": "Cwith"
+    },
+    {
+      "file": "xml.cpp",
+      "word": "xml",
+      "helper": "gap",
+      "class_name": "Cxml"
+    },
+    {
+      "file": "xor.cpp",
+      "word": "xor",
+      "helper": "modifier",
+      "class_name": "Cxor"
+    },
+    {
+      "file": "xor_eq.cpp",
+      "word": "xor_eq",
+      "helper": "modifier",
+      "class_name": "Cxor_eq"
+    },
+    {
+      "file": "yield.cpp",
+      "word": "yield",
+      "helper": "gap",
+      "class_name": "Cyield"
+    }
+  ]
+}

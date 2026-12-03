@@ -120,6 +120,7 @@ powershell -File ai/file-class/validation/security.ps1    # 12/12
 cmd /c "doc/file/file-class/demo/test_file.bat nopause"   # 39/39
 # 3) 静态一致性
 python ai/file-class/tools/file_action_check.py           # errors=0
+python ai/file-class/tools/action_table_style.py          # 9 张表 errors=0（表内无 #：HELP 宏在 _action.h；锚点/6 字段/word 不重复）
 python ai/file-class/tools/kb_check.py check              # errors=0
 python ai/file-class/tools/command_catalog.py check       # errors=0
 # 4) POSIX 分支

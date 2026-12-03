@@ -1,0 +1,557 @@
+{
+  "classes": 3136,
+  "nouns": 2631,
+  "verbs": 505,
+  "top": [
+    {
+      "cls": "Cstock_db",
+      "pkg": "stock",
+      "verbs": 109,
+      "total": 112,
+      "names": [
+        "verify_id_second",
+        "verify_id_first",
+        "verify_id_cmd"
+      ]
+    },
+    {
+      "cls": "CcodeParser",
+      "pkg": "code",
+      "verbs": 52,
+      "total": 55,
+      "names": [
+        "peek",
+        "accept_punct",
+        "accept_word"
+      ]
+    },
+    {
+      "cls": "Ccode_vcs",
+      "pkg": "code",
+      "verbs": 38,
+      "total": 41,
+      "names": [
+        "sync_repo",
+        "run",
+        "cmd_help"
+      ]
+    },
+    {
+      "cls": "Ccode",
+      "pkg": "code",
+      "verbs": 32,
+      "total": 35,
+      "names": [
+        "init_file",
+        "set_package_action",
+        "create_action"
+      ]
+    },
+    {
+      "cls": "Cfile",
+      "pkg": "file",
+      "verbs": 32,
+      "total": 35,
+      "names": [
+        "is_exist",
+        "f_append",
+        "f_size"
+      ]
+    },
+    {
+      "cls": "Ccode_tree",
+      "pkg": "code",
+      "verbs": 27,
+      "total": 30,
+      "names": [
+        "is_word",
+        "in_list",
+        "is_type"
+      ]
+    },
+    {
+      "cls": "Cmy_sql",
+      "pkg": "my_sql",
+      "verbs": 25,
+      "total": 28,
+      "names": [
+        "connect",
+        "query",
+        "get"
+      ]
+    },
+    {
+      "cls": "Ccrc",
+      "pkg": "math",
+      "verbs": 22,
+      "total": 25,
+      "names": [
+        "execute",
+        "crc4_itu",
+        "crc5_epc"
+      ]
+    },
+    {
+      "cls": "Cgpio",
+      "pkg": "hardware",
+      "verbs": 22,
+      "total": 25,
+      "names": [
+        "get_native",
+        "set_to_native",
+        "set_gpio_owner"
+      ]
+    },
+    {
+      "cls": "Ckeyword_exec",
+      "pkg": "keywords",
+      "verbs": 19,
+      "total": 21,
+      "names": [
+        "as_node",
+        "node_child_count",
+        "node_child"
+      ]
+    },
+    {
+      "cls": "Csql_parser",
+      "pkg": "?",
+      "verbs": 19,
+      "total": 19,
+      "names": [
+        "column_value",
+        "emit_value",
+        "emit_row"
+      ]
+    },
+    {
+      "cls": "Csha",
+      "pkg": "math",
+      "verbs": 19,
+      "total": 22,
+      "names": [
+        "display",
+        "sha224",
+        "sha256"
+      ]
+    },
+    {
+      "cls": "Ccode_vcs_odb",
+      "pkg": "code",
+      "verbs": 17,
+      "total": 20,
+      "names": [
+        "object_path",
+        "has_object",
+        "read_file"
+      ]
+    },
+    {
+      "cls": "Cvalue",
+      "pkg": "keywords",
+      "verbs": 17,
+      "total": 19,
+      "names": [
+        "make_string",
+        "make_none",
+        "make_int"
+      ]
+    },
+    {
+      "cls": "Cget",
+      "pkg": "algorithm",
+      "verbs": 15,
+      "total": 18,
+      "names": [
+        "getValue",
+        "getValueTo",
+        "getString"
+      ]
+    },
+    {
+      "cls": "Ccode_vcs_refs",
+      "pkg": "code",
+      "verbs": 15,
+      "total": 18,
+      "names": [
+        "ref_path",
+        "resolve_rev",
+        "read_head"
+      ]
+    },
+    {
+      "cls": "Ccode_vcs_tree",
+      "pkg": "code",
+      "verbs": 15,
+      "total": 18,
+      "names": [
+        "load_index",
+        "save_index",
+        "rel_from_root"
+      ]
+    },
+    {
+      "cls": "Crelation",
+      "pkg": "?",
+      "verbs": 15,
+      "total": 18,
+      "names": [
+        "type_name",
+        "type_from_name",
+        "attach_rows"
+      ]
+    },
+    {
+      "cls": "Ccontext",
+      "pkg": "keywords",
+      "verbs": 13,
+      "total": 15,
+      "names": [
+        "push_scope",
+        "pop_scope",
+        "declare"
+      ]
+    },
+    {
+      "cls": "CcodeOptimize",
+      "pkg": "code",
+      "verbs": 12,
+      "total": 15,
+      "names": [
+        "load_rules",
+        "load_rules_file",
+        "rule_on"
+      ]
+    },
+    {
+      "cls": "Ccmos",
+      "pkg": "hardware",
+      "verbs": 12,
+      "total": 15,
+      "names": [
+        "read",
+        "write",
+        "and_cmd"
+      ]
+    },
+    {
+      "cls": "Csocket",
+      "pkg": "socket",
+      "verbs": 12,
+      "total": 14,
+      "names": [
+        "s_socket",
+        "s_connect",
+        "s_bind"
+      ]
+    },
+    {
+      "cls": "CcodeActionGen",
+      "pkg": "code",
+      "verbs": 11,
+      "total": 14,
+      "names": [
+        "exists",
+        "make_dir",
+        "load_spec"
+      ]
+    },
+    {
+      "cls": "CcodeGen",
+      "pkg": "code",
+      "verbs": 11,
+      "total": 14,
+      "names": [
+        "indent",
+        "expr",
+        "expr_prec"
+      ]
+    },
+    {
+      "cls": "Chardware_rw",
+      "pkg": "?",
+      "verbs": 11,
+      "total": 12,
+      "names": [
+        "isMe",
+        "set",
+        "delay"
+      ]
+    },
+    {
+      "cls": "Ckeywords",
+      "pkg": "keywords",
+      "verbs": 11,
+      "total": 14,
+      "names": [
+        "detect_lang",
+        "default_kdb",
+        "run_file"
+      ]
+    },
+    {
+      "cls": "Ctimer",
+      "pkg": "time",
+      "verbs": 10,
+      "total": 11,
+      "names": [
+        "func",
+        "t_clock",
+        "t_difftime"
+      ]
+    },
+    {
+      "cls": "Ccode_vcs_commit",
+      "pkg": "code",
+      "verbs": 9,
+      "total": 12,
+      "names": [
+        "parse_commit",
+        "read_commit_files",
+        "build_commit_payload"
+      ]
+    },
+    {
+      "cls": "Ccode_vcs_merge",
+      "pkg": "code",
+      "verbs": 9,
+      "total": 12,
+      "names": [
+        "merge_file_content",
+        "merge_files",
+        "conflict_state_write"
+      ]
+    },
+    {
+      "cls": "CfileMeta",
+      "pkg": "file",
+      "verbs": 9,
+      "total": 12,
+      "names": [
+        "stat",
+        "type",
+        "times"
+      ]
+    },
+    {
+      "cls": "CioHwRw",
+      "pkg": "hardware",
+      "verbs": 9,
+      "total": 12,
+      "names": [
+        "delay",
+        "byte_read",
+        "word_read"
+      ]
+    },
+    {
+      "cls": "Ctask",
+      "pkg": "task",
+      "verbs": 9,
+      "total": 11,
+      "names": [
+        "t_break",
+        "t_continue",
+        "t_stop"
+      ]
+    },
+    {
+      "cls": "CfileText",
+      "pkg": "file",
+      "verbs": 8,
+      "total": 11,
+      "names": [
+        "find_bytes",
+        "head",
+        "tail"
+      ]
+    },
+    {
+      "cls": "Cregister_hw",
+      "pkg": "hardware",
+      "verbs": 8,
+      "total": 11,
+      "names": [
+        "read",
+        "write",
+        "read_write"
+      ]
+    },
+    {
+      "cls": "Cmd5",
+      "pkg": "math",
+      "verbs": 8,
+      "total": 11,
+      "names": [
+        "init",
+        "update",
+        "finalize"
+      ]
+    },
+    {
+      "cls": "CcodeSelfGen",
+      "pkg": "code",
+      "verbs": 7,
+      "total": 10,
+      "names": [
+        "exists",
+        "make_dir",
+        "load_words"
+      ]
+    },
+    {
+      "cls": "CcodeStore",
+      "pkg": "code",
+      "verbs": 7,
+      "total": 10,
+      "names": [
+        "load",
+        "validate",
+        "export_kdb"
+      ]
+    },
+    {
+      "cls": "Ccode_vcs_index",
+      "pkg": "code",
+      "verbs": 7,
+      "total": 10,
+      "names": [
+        "default_index_path",
+        "read_file",
+        "read_binary_index"
+      ]
+    },
+    {
+      "cls": "Ccode_vcs_pack",
+      "pkg": "code",
+      "verbs": 7,
+      "total": 10,
+      "names": [
+        "inflate_zlib",
+        "pack_path",
+        "index_path"
+      ]
+    },
+    {
+      "cls": "Cpath",
+      "pkg": "path",
+      "verbs": 7,
+      "total": 9,
+      "names": [
+        "list",
+        "push_back",
+        "list_s"
+      ]
+    },
+    {
+      "cls": "CfileDir",
+      "pkg": "file",
+      "verbs": 7,
+      "total": 10,
+      "names": [
+        "match",
+        "mkdir",
+        "rmdir"
+      ]
+    },
+    {
+      "cls": "CfilePath",
+      "pkg": "file",
+      "verbs": 7,
+      "total": 10,
+      "names": [
+        "basename",
+        "dirname",
+        "ext"
+      ]
+    },
+    {
+      "cls": "Cquestion",
+      "pkg": "stock",
+      "verbs": 7,
+      "total": 10,
+      "names": [
+        "q_dir_value",
+        "q_type",
+        "get_depend"
+      ]
+    },
+    {
+      "cls": "Cbrackets",
+      "pkg": "symbol",
+      "verbs": 7,
+      "total": 10,
+      "names": [
+        "isHalf",
+        "detectL",
+        "detectR"
+      ]
+    },
+    {
+      "cls": "Creplace",
+      "pkg": "algorithm",
+      "verbs": 6,
+      "total": 9,
+      "names": [
+        "analyze",
+        "build_map",
+        "replace"
+      ]
+    },
+    {
+      "cls": "CcodeScan",
+      "pkg": "code",
+      "verbs": 6,
+      "total": 9,
+      "names": [
+        "known_language",
+        "match_ext",
+        "scan_file"
+      ]
+    },
+    {
+      "cls": "CcodeSemantic",
+      "pkg": "code",
+      "verbs": 6,
+      "total": 9,
+      "names": [
+        "is_type_word",
+        "error_at",
+        "py_is_builtin"
+      ]
+    },
+    {
+      "cls": "Ccode_vcs_remote",
+      "pkg": "code",
+      "verbs": 6,
+      "total": 9,
+      "names": [
+        "config_path",
+        "find_remote",
+        "cmd_remote"
+      ]
+    },
+    {
+      "cls": "CfileAllot",
+      "pkg": "file",
+      "verbs": 6,
+      "total": 9,
+      "names": [
+        "freeMe",
+        "clear",
+        "allot"
+      ]
+    },
+    {
+      "cls": "CmyMemory",
+      "pkg": "memory",
+      "verbs": 6,
+      "total": 9,
+      "names": [
+        "begin",
+        "end",
+        "allot"
+      ]
+    }
+  ]
+}

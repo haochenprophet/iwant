@@ -1,0 +1,41 @@
+PASS make if
+PASS if alias
+PASS if class
+PASS while class
+PASS return class
+PASS unknown alias kept
+PASS unknown uses generic class
+PASS null word returns null
+PASS statement keywords
+PASS gap keyword reports non-zero
+PASS gap count incremented
+PASS gap result string
+PASS if true executes
+PASS if true runs assign body
+PASS if result true
+PASS if false executes
+PASS if false skips body
+PASS if result false
+PASS write source
+PASS lex tokens
+PASS parse no errors
+PASS program has statements
+PASS keyword tree built
+PASS exec program
+PASS x == 3 from source
+PASS if source written
+PASS if lex
+error:1:15 expected ';' after expression (near '{')
+error:1:31 expected ';' after expression (near '{')
+FAIL if parse
+PASS if tree
+PASS if exec
+FAIL if true branch x==7
+PASS while source written
+PASS while lex
+error:1:22 expected ';' after expression (near '{')
+FAIL while parse
+PASS while tree
+PASS while exec
+FAIL while loop i==3
+checks=37 fail=4

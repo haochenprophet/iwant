@@ -1,0 +1,8 @@
+E:\github\iwant\src\code\code_vcs_gitpack.cpp:3097:25: error: out-of-line definition of 'cmd_export_git' does not match any declaration in 'n_code_vcs::Ccode_vcs_gitpack'
+ 3097 |         int Ccode_vcs_gitpack::cmd_export_git(std::vector<std::string> &args,
+      |                                ^~~~~~~~~~~~~~
+E:\github\iwant\src\code/code_vcs_gitpack.h:76:8: note: Ccode_vcs_gitpack defined here
+   76 |         class Ccode_vcs_gitpack : public Object
+      |               ^~~~~~~~~~~~~~~~~
+1 error generated.
+[build] FAILED

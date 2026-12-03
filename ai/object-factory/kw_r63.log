@@ -1,0 +1,10 @@
+zig.exe : E:\github\iwant\ai\object-factory\keywords_table_test.cpp:104:3: error: unknown type name 'Cfile'
+At E:\github\iwant\ai\object-factory\build_keywords.ps1:39 char:1
++ & $zig @args 2>&1 | Tee-Object -FilePath $log
++ ~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (E:\github\iwant...pe name 'Cfile':String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  104 |                 Cfile sf;
+      |                 ^
+1 error generated.

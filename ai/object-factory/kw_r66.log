@@ -1,0 +1,60 @@
+PASS make if
+PASS if alias
+PASS if class
+PASS while class
+PASS return class
+PASS unknown alias kept
+PASS unknown uses generic class
+PASS null word returns null
+PASS statement keywords
+PASS gap keyword reports non-zero
+PASS gap count incremented
+PASS gap result string
+PASS if true executes
+PASS if true runs assign body
+PASS if result true
+PASS if false executes
+PASS if false skips body
+PASS if result false
+PASS write source
+PASS lex tokens
+PASS parse no errors
+PASS program has statements
+PASS keyword tree built
+PASS exec program
+PASS x == 3 from source
+PASS if source written
+PASS if knowledge
+PASS if lex
+PASS if parse
+PASS if tree
+PASS if exec
+PASS if true branch x==7
+PASS while source written
+PASS while knowledge
+PASS while lex
+PASS while parse
+PASS while tree
+PASS while exec
+PASS while loop i==3
+PASS cf source written
+PASS cf knowledge
+PASS cf lex
+PASS cf parse
+PASS cf tree
+PASS cf exec
+PASS else branch x==5
+PASS nested if a==3
+PASS while n==3
+PASS inner if m==42 (outer declared)
+PASS loop source written
+PASS loop knowledge
+PASS loop lex
+PASS loop parse
+PASS loop tree
+PASS loop exec
+PASS for sum s==6
+PASS break stops at k==3
+PASS continue loop c==5
+PASS continue skips t++ once
+checks=59 fail=0

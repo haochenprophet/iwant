@@ -1,0 +1,19 @@
+PASS make if
+PASS if alias
+PASS if class
+PASS while class
+PASS return class
+PASS unknown alias kept
+PASS unknown uses generic class
+PASS null word returns null
+PASS statement keywords
+PASS gap keyword reports non-zero
+PASS gap count incremented
+PASS gap result string
+PASS if true executes
+PASS if true runs assign body
+PASS if result true
+PASS if false executes
+PASS if false skips body
+PASS if result false
+checks=18 fail=0

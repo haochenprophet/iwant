@@ -1,0 +1,20 @@
+zig.exe : lld-link: error: undefined symbol: n_file::Cfile::Cfile()
+At E:\github\iwant\ai\object-factory\build_keywords.ps1:39 char:1
++ & $zig @args 2>&1 | Tee-Object -FilePath $log
++ ~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (lld-link: error...:Cfile::Cfile():String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+>>> referenced by E:\github\iwant\ai\object-factory\keywords_table_test.cpp:105
+>>>               C:\Users\PC\AppData\Local\zig\o\76d564402a95c6549a105cacfc86dd61\keywords_table_test.obj:(main)
+lld-link: error: undefined symbol: n_file::Cfile::f_write(char*, void*, unsigned long long)
+>>> referenced by E:\github\iwant\ai\object-factory\keywords_table_test.cpp:106
+>>>               C:\Users\PC\AppData\Local\zig\o\76d564402a95c6549a105cacfc86dd61\keywords_table_test.obj:(main)
+lld-link: error: undefined symbol: n_file::Cfile::rm(char*)
+>>> referenced by E:\github\iwant\ai\object-factory\keywords_table_test.cpp:124
+>>>               C:\Users\PC\AppData\Local\zig\o\76d564402a95c6549a105cacfc86dd61\keywords_table_test.obj:(main)
+lld-link: error: undefined symbol: n_file::Cfile::~Cfile()
+>>> referenced by E:\github\iwant\ai\object-factory\keywords_table_test.cpp:125
+>>>               C:\Users\PC\AppData\Local\zig\o\76d564402a95c6549a105cacfc86dd61\keywords_table_test.obj:(main)
+>>> referenced by E:\github\iwant\ai\object-factory\keywords_table_test.cpp:125
+>>>               C:\Users\PC\AppData\Local\zig\o\76d564402a95c6549a105cacfc86dd61\keywords_table_test.obj:(main)

@@ -1,0 +1,1366 @@
+{
+  "loop": "object-cosmos",
+  "version": 1,
+  "round": 83,
+  "updated": "2026-12-02T06:05:00+08:00",
+  "cadence": "goal-driven (no timer)",
+  "history": [
+    {
+      "n": 1,
+      "date": "2026-12-01",
+      "title": "七条公理、一次证伪与游戏引擎映射",
+      "conclusion": "名词宇宙（L1）；先补 Tick/Transform/Relation/Serialize"
+    },
+    {
+      "n": 2,
+      "date": "2026-12-01",
+      "title": "关系为什么是死的",
+      "conclusion": "关系 L1.5；修 ObjectRelation ctor+赋值"
+    },
+    {
+      "n": 3,
+      "date": "2026-12-01",
+      "title": "序列化的三重缺口",
+      "conclusion": "表只能存快照；缺类名/类工厂"
+    },
+    {
+      "n": 4,
+      "date": "2026-12-01",
+      "title": "类工厂",
+      "conclusion": "create_by_name + 注册宏落地"
+    },
+    {
+      "n": 5,
+      "date": "2026-12-01",
+      "title": "修 B1 + 注册推广",
+      "conclusion": "恢复 header-only Ciwant；6 包注册"
+    },
+    {
+      "n": 6,
+      "date": "2026-12-01",
+      "title": "关系 L1.5→L2",
+      "conclusion": "relation_of/relation_count + Crelation 命令对象"
+    },
+    {
+      "n": 7,
+      "date": "2026-12-01",
+      "title": "反向查询 L2→L3",
+      "conclusion": "子树反向；全库不可达"
+    },
+    {
+      "n": 8,
+      "date": "2026-12-01",
+      "title": "关系落库",
+      "conclusion": "relation_insert_sql；7/7"
+    },
+    {
+      "n": 9,
+      "date": "2026-12-01",
+      "title": "表结构 v2",
+      "conclusion": "class_name/action/payload；8/8"
+    },
+    {
+      "n": 10,
+      "date": "2026-12-01",
+      "title": "JSON writer",
+      "conclusion": "纯函数 writer；10/10"
+    },
+    {
+      "n": 11,
+      "date": "2026-12-01",
+      "title": "JSON parser",
+      "conclusion": "递归下降 + round-trip；23/23"
+    },
+    {
+      "n": 12,
+      "date": "2026-12-01",
+      "title": "payload 组装",
+      "conclusion": "object_payload + Object::payload()；10/10"
+    },
+    {
+      "n": 13,
+      "date": "2026-12-01",
+      "title": "loader",
+      "conclusion": "payload_parse 10/10 + load_row 编译"
+    },
+    {
+      "n": 14,
+      "date": "2026-12-01",
+      "title": "关系行加载",
+      "conclusion": "relation_row 9/9 + attach_rows 编译"
+    },
+    {
+      "n": 15,
+      "date": "2026-12-01",
+      "title": "族谱加载",
+      "conclusion": "order_children 6/6 + load_family 编译"
+    },
+    {
+      "n": 16,
+      "date": "2026-12-01",
+      "title": "数据层闭环：写→读→再写",
+      "conclusion": "e2e 12/12；三层端到端分层；误覆盖已恢复（R21）"
+    },
+    {
+      "n": 17,
+      "date": "2026-12-01",
+      "title": "最小世界：运行态第一次跑通",
+      "conclusion": "只链接 object.cpp，4 个外部符号打桩，17/17 PASS；根自足、重量在世界"
+    },
+    {
+      "n": 18,
+      "date": "2026-12-01",
+      "title": "关系运行态：行→挂回→反向→SQL",
+      "conclusion": "relation.cpp 进最小世界零新桩，26/26 PASS、0 warning；发现 B4（Object 无虚析构）"
+    },
+    {
+      "n": 19,
+      "date": "2026-12-01",
+      "title": "族谱运行态：顺序、挂接与双向登记",
+      "conclusion": "load_family + order_children 运行验证 34/34 PASS、0 warning；family/exist_family 双向登记确认"
+    },
+    {
+      "n": 20,
+      "date": "2026-12-01",
+      "title": "B4 审计：潜在还是现行",
+      "conclusion": "16 处真实 delete 全部经确切类型，无基类指针删除；B4 判定潜在，新增 R25"
+    },
+    {
+      "n": 21,
+      "date": "2026-12-01",
+      "title": "族谱合并链：排序→挂接→再导出",
+      "conclusion": "合并链 45/45 PASS、0 warning；导出再排序与原顺序相等；缺中间节点保持顺序并计数"
+    },
+    {
+      "n": 22,
+      "date": "2026-12-01",
+      "title": "写侧收口：导出→加载→再导出",
+      "conclusion": "object_export.h 三导出函数；关系/族谱往返相等，55/55 PASS、0 warning；对象行 class_name 待补"
+    },
+    {
+      "n": 23,
+      "date": "2026-12-01",
+      "title": "对象行与族谱全表",
+      "conclusion": "export_object_sql + 族谱全表逐项相等，62/62 PASS、0 warning；R28 类名不进对象"
+    },
+    {
+      "n": 24,
+      "date": "2026-12-01",
+      "title": "注册面扩张：10→15",
+      "conclusion": "5 个包加注册全部编译 exit 0；注册 15/3117；R29 成本在链接闭包"
+    },
+    {
+      "n": 25,
+      "date": "2026-12-01",
+      "title": "里程碑盘点：人口、关节、记忆",
+      "conclusion": "census 实测 99 包/3,133 类/15 注册(0.48%)；断言真值 64（动态计数）；机制不缺，缺人口（R30）"
+    },
+    {
+      "n": 26,
+      "date": "2026-12-01",
+      "title": "Ctext 运行化：身份壳与能力壳",
+      "conclusion": "零链接闭包，70/70 PASS；主类只是门面，能力在 worker（R31）"
+    },
+    {
+      "n": 27,
+      "date": "2026-12-01",
+      "title": "Cbuild 运行化：动作表为什么零成本",
+      "conclusion": "16 行主类 + 头文件动作表，零闭包，74/74 PASS；动作表是数据不是代码（R32）"
+    },
+    {
+      "n": 28,
+      "date": "2026-12-01",
+      "title": "Worker 运行化：编译面不等于链接面",
+      "conclusion": "build_makefile include 整张总头但零新增符号，80/80 PASS；行为级断言（R33）"
+    },
+    {
+      "n": 29,
+      "date": "2026-12-01",
+      "title": "跨包闭包：能力包成本实测",
+      "conclusion": "collect_file→Cfile 拉出 60 个未定义符号、6 个包；探针脚本落地（R34）"
+    },
+    {
+      "n": 30,
+      "date": "2026-12-01",
+      "title": "引用溯源与勘误：孤岛的边只有四条",
+      "conclusion": "勘误 Round 029 口径；Cstock_db 117 全为自引用；真实跨包边 4 条（R35）"
+    },
+    {
+      "n": 31,
+      "date": "2026-12-01",
+      "title": "世界连接图：26 包有边、73 孤岛",
+      "conclusion": "dep_graph.js 全量普查：3,146 类、29 条边、26 包参与、最大权重 4；file 是唯一港口（R36）"
+    },
+    {
+      "n": 32,
+      "date": "2026-12-01",
+      "title": "孤岛抽样：两个口径，一个真孤岛",
+      "conclusion": "类孤岛 74、include 孤岛 1（deploy）；73 个类孤岛仍有 include 边；依赖分三层（R37）"
+    },
+    {
+      "n": 33,
+      "date": "2026-12-01",
+      "title": "deploy 自足世界：零依赖因为零行为",
+      "conclusion": "80 文件/2,080 行/40 类全为身份壳、0 动作、0 注册；自足≠完整（R38）"
+    },
+    {
+      "n": 34,
+      "date": "2026-12-01",
+      "title": "机械化注册：40 个类，一次脚本",
+      "conclusion": "幂等脚本批量注册 deploy 40 类；15→55（1.75%）；编译 40/40、运行 84/84（R39）"
+    },
+    {
+      "n": 35,
+      "date": "2026-12-01",
+      "title": "名词与动词：84% 的类只会说名字",
+      "conclusion": "3,136 个有实现类中 2,631 名词（83.9%）；动词集中在 keywords/code/math；R40"
+    },
+    {
+      "n": 36,
+      "date": "2026-12-01",
+      "title": "动词可运行：Ccrc 算出了标准向量",
+      "conclusion": "Ccrc 进最小世界，CRC-32/16/8 三条标准向量命中，90/90 PASS；R41"
+    },
+    {
+      "n": 37,
+      "date": "2026-12-01",
+      "title": "CRC 向量矩阵：15 个变体零偏差",
+      "conclusion": "15/15 标准向量命中，累计 18/21 变体；105/105 PASS；R42"
+    },
+    {
+      "n": 38,
+      "date": "2026-12-01",
+      "title": "CRC 收口与 MD5 验证：SHA 被 file 包污染",
+      "conclusion": "CRC 21/21 全过、MD5 标准摘要命中，111/111 PASS；发现 B6；R43"
+    },
+    {
+      "n": 39,
+      "date": "2026-12-01",
+      "title": "file 包闭包闭合：60 → 0",
+      "conclusion": "25 源文件、0 未定义、115/115 PASS；真实文件系统断言；R44"
+    },
+    {
+      "n": 40,
+      "date": "2026-12-01",
+      "title": "SHA 收口：math 包三件套全部可验证",
+      "conclusion": "SHA 224/256/384/512 四条标准摘要全中，120/120 PASS；math 成为首个外部验证包；R45"
+    },
+    {
+      "n": 41,
+      "date": "2026-12-01",
+      "title": "文件读写往返：返回码之外还要内容相等",
+      "conclusion": "写→读→比对→删除全链路，128/128 PASS；file 包升级为 stat+读写；R46"
+    },
+    {
+      "n": 42,
+      "date": "2026-12-01",
+      "title": "文件版与内存版：便利重载的交叉验证",
+      "conclusion": "sha256(file)==sha256(memory)、原子写内容相等，135/135 PASS；R47"
+    },
+    {
+      "n": 43,
+      "date": "2026-12-01",
+      "title": "对象落盘：数据库之前的最后一公里",
+      "conclusion": "对象行 + payload 经磁盘往返，load_row 重建全对，145/145 PASS；R48"
+    },
+    {
+      "n": 44,
+      "date": "2026-12-01",
+      "title": "图落盘：关系与族谱的行文本",
+      "conclusion": "R/F 行格式 + 解析器，磁盘往返/重建/再导出全等，156/156 PASS；抓到解析器字段数 bug；R49"
+    },
+    {
+      "n": 45,
+      "date": "2026-12-01",
+      "title": "世界快照：3 对象 + 边存盘再回来",
+      "conclusion": "O/R/P 快照，重建全部对象/关系/族谱，167/167 PASS；R50"
+    },
+    {
+      "n": 46,
+      "date": "2026-12-01",
+      "title": "多父族谱与重复 uuid：显式语义",
+      "conclusion": "多父分组恢复正确、重复 uuid 首个胜出+计数，177/177 PASS；R51"
+    },
+    {
+      "n": 47,
+      "date": "2026-12-01",
+      "title": "重复边语义：多重边与树边的分道",
+      "conclusion": "关系重复保留+计数、族谱去重+计数，184/184 PASS；R52"
+    },
+    {
+      "n": 48,
+      "date": "2026-12-01",
+      "title": "世界 SQL 脚本：数据库之前的可执行形态",
+      "conclusion": "3 条 INSERT、字段正确、往返相等、分号结尾，192/192 PASS；R53"
+    },
+    {
+      "n": 49,
+      "date": "2026-12-01",
+      "title": "SQL 转义安全：反斜杠是真正的后门",
+      "conclusion": "修复反斜杠未转义注入风险；198/198 PASS、纯测试 7/7+8/8；R54"
+    },
+    {
+      "n": 50,
+      "date": "2026-12-01",
+      "title": "注入语料回归与五十轮回望",
+      "conclusion": "解码器逆函数验证 12 条注入串 × 2 函数，38/38 PASS；里程碑：58 注册（1.85%）、198+123 断言；R55"
+    },
+    {
+      "n": 51,
+      "date": "2026-12-01",
+      "title": "keywords 抽样：先跑值层",
+      "conclusion": "Cvalue 零依赖接入，值语义 10 条断言，208/208 PASS；R56"
+    },
+    {
+      "n": 52,
+      "date": "2026-12-01",
+      "title": "执行环境：作用域是写穿不是遮蔽",
+      "conclusion": "5 个引擎文件闭合，执行环境 11 条断言，219/219 PASS；R57"
+    },
+    {
+      "n": 53,
+      "date": "2026-12-01",
+      "title": "最小求值：解释器算出了 1+2",
+      "conclusion": "手工 AST 驱动 eval，8 条表达式断言，227/227 PASS；R58"
+    },
+    {
+      "n": 54,
+      "date": "2026-12-01",
+      "title": "词表绑定：270 个关键字能按名取到",
+      "conclusion": "make_keyword 返回 Cif/Cwhile/Creturn；未知词降级，8/8 PASS；独立词表门禁 284 TU；R59"
+    },
+    {
+      "n": 55,
+      "date": "2026-12-01",
+      "title": "语句层首执行：if 是真的，print 是空壳",
+      "conclusion": "if 真/假分支正确、print 为 gap；词表门禁 18/18 PASS；分类：6 控制流 / 55 gap；R60"
+    },
+    {
+      "n": 56,
+      "date": "2026-12-01",
+      "title": "B7 修复：一行 using 与缓存陷阱",
+      "conclusion": "using Object::execute; 修复遮蔽（0 warning）；271 词分类 JSON；缓存掩盖警告教训；R61"
+    },
+    {
+      "n": 56,
+      "date": "2026-12-01",
+      "title": "using 批量修复与二义陷阱",
+      "conclusion": "7 处 using 修遮蔽，path.h 因默认参数二义回退；主门禁 227/227、剩余 3 条警告；R62/R63"
+    },
+    {
+      "n": 57,
+      "date": "2026-12-01",
+      "title": "干净警告基线：28 条，分四类",
+      "conclusion": "清整缓存全量重建：28 warnings、227/227；分类账本 + 清理顺序；R64"
+    },
+    {
+      "n": 58,
+      "date": "2026-12-01",
+      "title": "B4 修复：虚析构一行，delete 警告归零",
+      "conclusion": "virtual ~Object() 生效；keyword_node 单 TU 0 warning；227/227、18/18；剩 23 条；R65"
+    },
+    {
+      "n": 59,
+      "date": "2026-12-01",
+      "title": "警告清理：23 → 7，全是遮蔽",
+      "conclusion": "逻辑括号/sign-compare 全清；227/227；剩 7 条 overloaded-virtual；R66"
+    },
+    {
+      "n": 60,
+      "date": "2026-12-01",
+      "title": "遮蔽清理：7 → 3，最后两条是 API 决策",
+      "conclusion": "重命名/using/显式实参三手法；剩 2 处零参 display 需决策；227/227；R67"
+    },
+    {
+      "n": 61,
+      "date": "2026-12-01",
+      "title": "警告治理：零新增 + 白名单",
+      "conclusion": "干净基线 5 行/2 位置（B9）；锚点补字段；warn_gate 白名单门禁 exit 0；R68"
+    },
+    {
+      "n": 62,
+      "date": "2026-12-01",
+      "title": "B6 销账：删掉死重载，math 不再依赖 file",
+      "conclusion": "删 4 个文件重载，闭包 4→0；CfileHash 与 Csha 双实现互证；R69"
+    },
+    {
+      "n": 63,
+      "date": "2026-12-01",
+      "title": "解析器：从源码到变量，全链打通",
+      "conclusion": "lexer→parser→keyword_tree→exec，x==3；词表门禁 25/25；解释器三件套齐；R70"
+    },
+    {
+      "n": 64,
+      "date": "2026-12-01",
+      "title": "源码级控制流：if/while 全链通过",
+      "conclusion": "知识文件驱动；if→x==7、while→i==3；词表门禁 39/39；G68 缺生产知识文件；R71"
+    },
+    {
+      "n": 65,
+      "date": "2026-12-01",
+      "title": "else/嵌套/块作用域：C 语义是真的",
+      "conclusion": "else x==5、嵌套 a==3、while n==3；块作用域确认；词表门禁 49/49；R72"
+    },
+    {
+      "n": 66,
+      "date": "2026-12-01",
+      "title": "for/break/continue：最小 C 子集成形",
+      "conclusion": "s==6、k==3、c==5、t==4；词表门禁 59/59；语言=知识文件+对象组合；R73"
+    },
+    {
+      "n": 67,
+      "date": "2026-12-01",
+      "title": "知识文件产品化：交付物即测试输入",
+      "conclusion": "doc/interpret/ 知识文件+子集文档；门禁加载交付物 59/59；R74"
+    },
+    {
+      "n": 68,
+      "date": "2026-12-01",
+      "title": "函数与 return：从表达式到可调用单元",
+      "conclusion": "f()==3、g(2)==3；词表门禁 67/67；子集文档同步；R75"
+    },
+    {
+      "n": 69,
+      "date": "2026-12-01",
+      "title": "递归：调用栈能自我嵌套",
+      "conclusion": "fact(5)==120；词表门禁 74/74；深度预算未测；R76"
+    },
+    {
+      "n": 70,
+      "date": "2026-12-01",
+      "title": "switch / 数组 / 深递归：子集再扩三项",
+      "conclusion": "case2→20、数组和 12、sum(100)=5050；门禁 83/83；预算 256/1e6；R77"
+    },
+    {
+      "n": 71,
+      "date": "2026-12-01",
+      "title": "子集收尾与 B9 决策：白名单也是一种债",
+      "conclusion": "未支持清单进文档；B9 白名单带理由/复核日期；warn_gate 0 新增；R78"
+    },
+    {
+      "n": 72,
+      "date": "2026-12-01",
+      "title": "Python 分支：缩进语义可用，但语言开关要显式设",
+      "conclusion": "py if y==2、while i==3；默认语言静默丢块变量；门禁 93/93；R79"
+    },
+    {
+      "n": 73,
+      "date": "2026-12-01",
+      "title": "语言自动接线：让树携带语义",
+      "conclusion": "exec_tree 继承树语言；y==2 无需手动；门禁 95/95；R80"
+    },
+    {
+      "n": 74,
+      "date": "2026-12-01",
+      "title": "预算超限：一次静默算错的修复（B10）",
+      "conclusion": "sum(300) 原 rc=0 少 1035；return 掩盖 error；修复后 rc=1；门禁 101/101；R81"
+    },
+    {
+      "n": 75,
+      "date": "2026-12-01",
+      "title": "错误传播审计：四条坏输入，四种构造",
+      "conclusion": "if/while/switch/binary 均传播；raise 解析缺口 G83；门禁 105/105；R82"
+    },
+    {
+      "n": 76,
+      "date": "2026-12-01",
+      "title": "raise：从解析缺口到\"错误只标记不上报\"（B11）",
+      "conclusion": "raise 共用 Throw；Cthrow 改为 keyword_exec_raise；门禁 111/111；R83"
+    },
+    {
+      "n": 77,
+      "date": "2026-12-01",
+      "title": "错误上报审计：270 个文件，0 处旁路",
+      "conclusion": "error 唯一置位点；error_gate 静态门禁 0 命中；111 条不变；R84"
+    },
+    {
+      "n": 78,
+      "date": "2026-12-01",
+      "title": "全量回归：四道门禁与能力矩阵",
+      "conclusion": "227/111/0new/0旁路 全绿；能力矩阵进 doc/interpret/02；R85"
+    },
+    {
+      "n": 79,
+      "date": "2026-12-01",
+      "title": "统计刷新：210 与 227 的口径之争",
+      "conclusion": "99/3133/58 无漂移；静态 210 vs 运行时 227（循环）；口径表进文档；R86"
+    },
+    {
+      "n": 80,
+      "date": "2026-12-01",
+      "title": "多参数函数：顺序也会说话",
+      "conclusion": "add(2,3)=5、sum3=6、sub(9,4)=5、sub(4,9)=-5；门禁 120/120；R87"
+    },
+    {
+      "n": 81,
+      "date": "2026-12-01",
+      "title": "跨包回归：改共享解析器，跑消费者的门禁",
+      "conclusion": "code 包 build ok、smoke 587/587；共享代码要跑消费者；R88"
+    },
+    {
+      "n": 82,
+      "date": "2026-12-01",
+      "title": "默认参数：从语法到填参的三处改动",
+      "conclusion": "inc(1)=3、inc(1,10)=11；词表 129/129；code 590/590；R89"
+    },
+    {
+      "n": 83,
+      "date": "2026-12-01",
+      "title": "指针只有\"名字\"，assert 才真能跑",
+      "conclusion": "指针仅类型文本；assert 双形态可用；词表 139/139、code 590/590；R90"
+    }
+  ],
+  "next_focus": [
+    "结构体字段访问评估",
+    "类方法调用评估",
+    "G8 DB 后置"
+  ],
+  "rules": [
+    "R1 断言必须落到 path:line，否则标注需实测",
+    "R2 评价一个域用四级成熟度",
+    "R3 只有名词称'已命名'，有运算称'已实现'，能自证称'已闭环'",
+    "R4 游戏引擎需求先分'规则层/表现层'",
+    "R5 每轮只推一个横切命题",
+    "R6 L1.5 骨架级",
+    "R7 序列化 = 类型 + 状态 + 图",
+    "R8 生成物会先于逻辑阻断构建",
+    "R9 生成物不可再生时，修被引用方",
+    "R10 关系四级：写→读→反向→持久",
+    "R11 反向查询的边界 = 名册的边界",
+    "R12 持久化先纯函数",
+    "R13 表结构变更与映射函数同轮提交",
+    "R14 输出先于解析",
+    "R15 往返测试是数据格式的唯一验收标准",
+    "R16 payload 只写可重建字段",
+    "R17 loader 三步分离",
+    "R18 加载失败要可计数",
+    "R19 族谱重建三防",
+    "R20 数据层闭环判据：写→读→再写稳定 + 计数守恒 + 顺序守恒",
+    "R21 禁止空内容覆盖：覆盖前备份，改动用 edit + 锚点",
+    "R22 最小世界 = 未定义符号集合：先列符号、逐个打桩；能链接即依赖闭合",
+    "R23 真实缺陷先记账 Bn 再排独立轮次修；禁止 -Wno- 掩盖",
+    "R24 加载器不排序：顺序由 order_children 决定，load_family 只按输入挂接并计数",
+    "R25 禁止 delete Object*：删除必须经确切类型；需多态删除时先加 virtual ~Object()",
+    "R26 族谱链必须往返：排序->挂接->再导出->顺序相等",
+    "R27 写侧与读侧共用同一行结构；导出->加载->再导出相等才算收口",
+    "R28 类名不进对象：class_name 由调用方/注册表提供，禁止从 name 猜",
+    "R29 注册的成本在链接闭包，不在宏：编译通过只完成一半",
+    "R30 能力盘点用三张表：人口/关节/记忆；机制不缺时瓶颈在人口与链接成本",
+    "R31 主类多是身份壳：运行化主类 != 运行化包；能力在同级 worker",
+    "R32 动作表是头文件数据：注册主类不引入链接成本；成本只在 worker 实现",
+    "R33 编译面 != 链接面：include 不增加链接成本，调用才增加",
+    "R34 能力包成本 = 未定义符号集合；继承重类等于继承整条依赖链",
+    "R35 度量口径要先自证：包外引用按定义所在的包目录判定，不能按类名子串",
+    "R36 图谱统计三要素：严格定义、按类去重、按包聚合",
+    "R37 依赖有三层：类引用、非类符号、头文件；孤岛判定至少双口径",
+    "R38 自足 != 完整：零依赖可能因为零行为",
+    "R39 机械化注册可行：幂等脚本 + 编译门 + 运行抽样；剩余成本全在能力实现",
+    "R40 成熟度看动词不看名词：名词 84% 是作者风格；能力集中在动词类与动词包",
+    "R41 动词验证用外部标准向量：计算类必须对权威 check 值",
+    "R42 无缺陷也要报覆盖矩阵：测了什么/没测什么，未覆盖不得默认正确",
+    "R43 便利重载会拖入重包：计算与 I/O 必须分层",
+    "R44 闭包靠逐轮收缩：每轮只补当前缺失的类",
+    "R45 算法族要成组验证：同一输入多种摘要/宽度同时命中才算可信",
+    "R46 IO 往返以内容相等验收：返回码只证明没报错",
+    "R47 文件版必须与内存版交叉验证",
+    "R48 落盘验收做双检：文本往返 + 重建字段",
+    "R49 行文本必须写出器/解析器同测",
+    "R50 恢复顺序：先名册、再关系、后族谱",
+    "R51 重复键语义必须显式定义并测试：首个胜出 + 计数",
+    "R52 重复边按语义分流：多重边保留，树边去重",
+    "R53 无 DB 时只验可执行形态：执行结果标注需实测",
+    "R54 转义按目标引擎规则：MySQL 反斜杠是转义符，单引号加倍不够",
+    "R55 转义用逆函数证明：decode(escape(s)) == s",
+    "R56 解释器分层验证：词表壳 -> 值层 -> 执行层",
+    "R57 变量语义读实现不靠猜：set 写穿、declare 遮蔽",
+    "R58 求值按 kind 分派，不依赖词表：表达式层与语句层分开验证",
+    "R59 词表降级要保留证据：未知词保留原词与 unknown 标记",
+    "R60 词数不等于能力：按真实现/占位/gap 分类统计；语句失败向上传播",
+    "R61 using 修复遮蔽不改签名；头文件变更让缓存失效暴露隐藏警告",
+    "R62 using 可能引入默认参数二义：冲突则回退在调用点修",
+    "R63 警告基线依赖编译缓存：报 0 warning 前必须清缓存重建",
+    "R64 基线三固定：空缓存整目录、固定标志、全量源",
+    "R65 警告修复用单 TU -Wall 验证；门禁关 -Wall 后其 0 warning 不算证据",
+    "R66 警告修复分三类：加括号、统一类型、API 边界强转并注释",
+    "R67 遮蔽修复优先级：自有新类重命名 > 无参数 using > 调用点实参；公开旧 API 不轻易改名",
+    "R68 警告治理=零新增+白名单+到期复核；白名单项必须可解释",
+    "R69 迁移前确认替代实现存在；删死重载优于新增依赖；跨包实现可互证",
+    "R70 端到端链验证：源码->词法->语法->结构->执行->变量，每层独立断言",
+    "R71 解析器知识驱动：关键字/优先级来自知识文件，缺文件只解析表达式",
+    "R72 测试按语言作用域语义写：C 块内首次赋值是块局部",
+    "R73 子集要有验收表：未测语法不得声称支持；循环测试要能自然终止",
+    "R74 交付物即测试输入：doc/ 配置被门禁直接加载",
+    "R75 函数验证四段：定义/调用/参数/return 每段单独断言",
+    "R76 递归可运行 != 无限递归：记录深度/步数预算与超限行为",
+    "R77 运行预算写进文档：max_depth/max_steps 是边界，测试留余量",
+    "R78 白名单=决策记录：bug id、理由、复核日期、负责人",
+    "R79 语言开关要显式传递：解析器与执行器各有 language，不设会静默错语义",
+    "R80 语义跟着数据走：语言挂树上、执行器继承，手动设置仅逃生门",
+    "R81 错误不能被正常控制流覆盖：return/break 前先查求值结果",
+    "R82 错误传播逐构造断言：坏输入->非0，且确认失败层级",
+    "R83 错误上报三要素：控制流、非 0 返回码、消息",
+    "R84 错误只能经 error() 上报，静态门禁防旁路",
+    "R85 能力矩阵=证据索引：每行给出门禁/探针与轮次，未验证不列",
+    "R86 度量要写口径：静态调用点 vs 运行时次数",
+    "R87 多参数要测顺序敏感：用减法/除法区分绑定",
+    "R88 改共享包必须跑消费者门禁",
+    "R89 并发构建会互相污染：失败先查残留进程，单实例重跑",
+    "R90 声明 != 语义：支持矩阵以执行结果为证据"
+  ],
+  "backups": [
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round015.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round016.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round017.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round019.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round020.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round021.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round022.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round023.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round024.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round025.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round026.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round027.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round028.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round029.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round030.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round031.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round032.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round033.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round034.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round035.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round036.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round037.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round038.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round039.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round040.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round041.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round042.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round043.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round044.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round045.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round046.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round047.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round048.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round049.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round050.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round051.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round052.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round053.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round054.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round055.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round056.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round057.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round058.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round059.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round060.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round061.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round062.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round063.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round064.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round065.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round066.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round067.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round068.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round069.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round070.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round071.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round072.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round073.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round074.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round075.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round076.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round077.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round078.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round079.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round080.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round081.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round082.md",
+    "ai/loop/object-cosmos/backup/30-object-cosmos.round083.md"
+  ],
+  "code_landed": {
+    "round4": [
+      "ObjectRelation ctor; factory API"
+    ],
+    "round5": [
+      "iwant.h",
+      "6 packages REGISTER"
+    ],
+    "round6": [
+      "relation_of/count",
+      "Crelation"
+    ],
+    "round7": [
+      "relation_source",
+      "who_cmd"
+    ],
+    "round8": [
+      "relation_sql.h",
+      "7/7"
+    ],
+    "round9": [
+      "organization_v2.sql",
+      "object_row.h",
+      "8/8"
+    ],
+    "round10": [
+      "object_json writer",
+      "10/10"
+    ],
+    "round11": [
+      "json parser",
+      "23/23"
+    ],
+    "round12": [
+      "object_payload",
+      "Object::payload",
+      "10/10"
+    ],
+    "round13": [
+      "json_member",
+      "payload_parse",
+      "load_row",
+      "10/10"
+    ],
+    "round14": [
+      "relation_row.h",
+      "attach_rows",
+      "9/9"
+    ],
+    "round15": [
+      "object_family.h",
+      "load_family",
+      "6/6"
+    ],
+    "round16": [
+      "ai/object-factory/e2e_roundtrip_test.cpp",
+      "12/12"
+    ],
+    "round17": [
+      "ai/object-factory/miniworld_stub/global/g_code.i",
+      "ai/object-factory/miniworld_stub.cpp",
+      "ai/object-factory/miniworld_test.cpp",
+      "ai/object-factory/build_miniworld.ps1",
+      "runtime 17/17 PASS"
+    ],
+    "round18": [
+      "ai/object-factory/miniworld_test.cpp: 26 checks (attach_rows/reverse/who_cmd/to_sql)",
+      "ai/object-factory/build_miniworld.ps1: + relation.cpp",
+      "runtime 26/26 PASS, 0 warning"
+    ],
+    "round19": [
+      "ai/object-factory/miniworld_test.cpp: 34 checks (load_family + order_children runtime)",
+      "runtime 34/34 PASS, 0 warning"
+    ],
+    "round20": [
+      "ai/kb/30-object-cosmos.md: Round 020 audit",
+      "no src change (audit only)"
+    ],
+    "round21": [
+      "ai/object-factory/miniworld_test.cpp: 45 checks (+11 merge chain)",
+      "runtime 45/45 PASS, 0 warning"
+    ],
+    "round22": [
+      "src/object/object_export.h: export_relations/export_family/export_object_state",
+      "src/relation/relation_row.h: relation_type_name",
+      "ai/object-factory/miniworld_test.cpp: 55 checks",
+      "runtime 55/55 PASS, 0 warning"
+    ],
+    "round23": [
+      "src/object/object_export.h: export_object_sql",
+      "ai/object-factory/miniworld_test.cpp: 62 checks",
+      "runtime 62/62 PASS, 0 warning"
+    ],
+    "round24": [
+      "src/build/build.cpp: REGISTER(Cbuild)",
+      "src/build/build_makefile.cpp: REGISTER(Cbuild_makefile)",
+      "src/text/text.cpp: REGISTER(Ctext)",
+      "src/memory/myMemory.cpp: REGISTER(CmyMemory)",
+      "src/output/display.cpp: REGISTER(Cdisplay)",
+      "all 5 compile exit 0; total registrations 15"
+    ],
+    "round25": [
+      "ai/object-factory/census.ps1",
+      "miniworld dynamic assertion counter",
+      "64/64 PASS, 0 warning"
+    ],
+    "round26": [
+      "src/text/text.cpp already registered (Round 024)",
+      "ai/object-factory/build_miniworld.ps1: + text.cpp",
+      "miniworld_test.cpp: 70 checks",
+      "runtime 70/70 PASS, 0 warning"
+    ],
+    "round27": [
+      "ai/object-factory/build_miniworld.ps1: + build.cpp",
+      "miniworld_test.cpp: 74 checks",
+      "runtime 74/74 PASS, 0 warning"
+    ],
+    "round28": [
+      "ai/object-factory/build_miniworld.ps1: + build_makefile.cpp",
+      "miniworld_test.cpp: 80 checks (worker behavior)",
+      "runtime 80/80 PASS, 0 warning"
+    ],
+    "round29": [
+      "ai/object-factory/probe_closure.ps1",
+      "measurement: 60 undefined symbols for collect_file+Cfile+path"
+    ],
+    "round30": [
+      "no src change (measurement + errata)",
+      "corrected cross-package census method"
+    ],
+    "round31": [
+      "ai/object-factory/dep_graph.js",
+      "ai/object-factory/dependency_edges.json"
+    ],
+    "round32": [
+      "measurement only: include-level island census",
+      "no src change"
+    ],
+    "round33": [
+      "analysis only: deploy structure census"
+    ],
+    "round34": [
+      "ai/object-factory/register_batch.ps1",
+      "src/deploy/*.cpp: 40 REGISTER_OBJECT_CLASS",
+      "build_miniworld.ps1: + deploy sources",
+      "miniworld 84/84 PASS, 0 warning"
+    ],
+    "round35": [
+      "ai/object-factory/verb_noun.json",
+      "measurement only"
+    ],
+    "round36": [
+      "src/math/crc.cpp: REGISTER_OBJECT_CLASS(Ccrc)",
+      "build_miniworld.ps1: + math/crc.cpp",
+      "miniworld_test.cpp: 90 checks (CRC vectors)",
+      "runtime 90/90 PASS, 0 warning"
+    ],
+    "round37": [
+      "miniworld_test.cpp: +15 CRC vector checks, 105 total",
+      "runtime 105/105 PASS"
+    ],
+    "round38": [
+      "src/math/md5.cpp: REGISTER(Cmd5)",
+      "src/math/sha.cpp: REGISTER(Csha)",
+      "build_miniworld.ps1: + md5.cpp (sha skipped, blocked)",
+      "miniworld 111/111 PASS"
+    ],
+    "round39": [
+      "ai/object-factory/build_miniworld.ps1: rewritten with explicit 25-source list",
+      "miniworld_test.cpp: file runtime assertions",
+      "closure 60 -> 0, runtime 115/115 PASS"
+    ],
+    "round40": [
+      "build_miniworld.ps1: + sha.cpp",
+      "miniworld_test.cpp: +5 SHA digests, 120 total",
+      "runtime 120/120 PASS"
+    ],
+    "round41": [
+      "miniworld_test.cpp: +8 file round-trip checks, 128 total",
+      "runtime 128/128 PASS"
+    ],
+    "round42": [
+      "miniworld_test.cpp: +7 checks (sha cross-check + atomic), 135 total",
+      "runtime 135/135 PASS"
+    ],
+    "round43": [
+      "miniworld_test.cpp: +10 persistence checks, 145 total",
+      "runtime 145/145 PASS"
+    ],
+    "round44": [
+      "src/object/object_rows_text.h",
+      "miniworld_test.cpp: +11 graph checks, 156 total",
+      "runtime 156/156 PASS"
+    ],
+    "round45": [
+      "src/object/object_snapshot.h",
+      "miniworld_test.cpp: +11 snapshot checks, 167 total",
+      "runtime 167/167 PASS"
+    ],
+    "round46": [
+      "src/object/object_snapshot.h: duplicate_uuid_count",
+      "miniworld_test.cpp: +10 checks, 177 total",
+      "runtime 177/177 PASS"
+    ],
+    "round47": [
+      "src/object/object_snapshot.h: duplicate_relation_count / duplicate_family_edge_count / dedupe_family_rows",
+      "miniworld_test.cpp: +7 checks, 184 total",
+      "runtime 184/184 PASS"
+    ],
+    "round48": [
+      "miniworld_test.cpp: +8 SQL dump checks, 192 total",
+      "runtime 192/192 PASS"
+    ],
+    "round49": [
+      "src/object/object_row.h: escape backslash/control",
+      "src/relation/relation_sql.h: same",
+      "miniworld_test.cpp: +6 checks, 198 total"
+    ],
+    "round50": [
+      "ai/object-factory/sql_injection_test.cpp (38 checks)",
+      "runtime 38/38 PASS"
+    ],
+    "round51": [
+      "build_miniworld.ps1: + keyword_value.cpp",
+      "miniworld_test.cpp: +10 value checks, 208 total",
+      "runtime 208/208 PASS"
+    ],
+    "round52": [
+      "build_miniworld.ps1: + 5 keywords engine files",
+      "miniworld_test.cpp: +11 context checks, 219 total",
+      "runtime 219/219 PASS"
+    ],
+    "round53": [
+      "miniworld_test.cpp: +8 AST eval checks, 227 total",
+      "runtime 227/227 PASS"
+    ],
+    "round54": [
+      "ai/object-factory/keywords_table_test.cpp",
+      "ai/object-factory/build_keywords.ps1",
+      "keyword gate 8/8 PASS (284 TUs)"
+    ],
+    "round55": [
+      "keywords_table_test.cpp: +10 statement checks (18 total)",
+      "build_keywords.ps1: log file",
+      "keyword gate 18/18 PASS"
+    ],
+    "round56": [
+      "src/keywords/keyword.h: using Object::execute",
+      "src/build/build_makefile.h, src/math/{crc,md5,sha}.h, src/file/file.h: using unhide",
+      "src/path/path.h: using reverted (ambiguity)",
+      "ai/object-factory/keyword_classification.json",
+      "miniworld 227/227 PASS"
+    ],
+    "round57": [
+      "clean rebuild baseline: 28 warnings / 227 checks",
+      "keyword.h using restored",
+      "ai/object-factory/mw_clean.log"
+    ],
+    "round58": [
+      "src/object/object.h: virtual ~Object()",
+      "keyword_node single TU 0 warnings",
+      "miniworld 227/227",
+      "keyword gate 18/18"
+    ],
+    "round59": [
+      "src/object/object.cpp: parens + null guard",
+      "src/math/md5.cpp, src/text/text_line.cpp: size_t loop vars",
+      "src/output/display.cpp: size_t casts",
+      "src/file/fileAllot.cpp: (size_t)EOF",
+      "src/path/path.cpp: (size_t)allot x2",
+      "miniworld 227/227, warnings 7"
+    ],
+    "round60": [
+      "src/iwant/iwant.h: who -> who_am_i",
+      "src/file/fileAllot.h: using Object::display; call site display(false)",
+      "src/path/path.h: using Object::execute",
+      "miniworld 227/227, 3 warning lines"
+    ],
+    "round61": [
+      "src/build/build_action.i: anchor 6 fields",
+      "ai/object-factory/warning_baseline.json",
+      "ai/object-factory/warn_gate.ps1",
+      "clean build 5 warnings/2 unique, 227 checks"
+    ],
+    "round62": [
+      "src/math/sha.cpp: removed 4 file overloads + file.h include",
+      "src/math/sha.h: removed declarations",
+      "miniworld test: CfileHash vs Csha cross-implementation check",
+      "miniworld 227/227"
+    ],
+    "round63": [
+      "keywords_table_test.cpp: source->AST->exec pipeline (7 checks, 25 total)",
+      "keyword gate 25/25 PASS"
+    ],
+    "round64": [
+      "ai/object-factory/knowledge_c_min.txt",
+      "keywords_table_test.cpp: +12 control-flow checks (39 total)",
+      "keyword gate 39/39 PASS"
+    ],
+    "round65": [
+      "keywords_table_test.cpp: +10 control-flow checks (49 total)",
+      "keyword gate 49/49 PASS"
+    ],
+    "round66": [
+      "keywords_table_test.cpp: +10 loop checks (59 total)",
+      "keyword gate 59/59 PASS"
+    ],
+    "round67": [
+      "doc/interpret/knowledge/c_min.kw",
+      "doc/interpret/01-mini-c-subset.md",
+      "keywords_table_test.cpp: paths -> doc/interpret/knowledge/c_min.kw",
+      "keyword gate 59/59 PASS"
+    ],
+    "round68": [
+      "keywords_table_test.cpp: +8 function checks (67 total)",
+      "doc/interpret/01-mini-c-subset.md updated",
+      "keyword gate 67/67 PASS"
+    ],
+    "round69": [
+      "keywords_table_test.cpp: +7 recursion checks (74 total)",
+      "doc subset updated",
+      "keyword gate 74/74 PASS"
+    ],
+    "round70": [
+      "doc/interpret/knowledge/c_min.kw: +switch/case/default",
+      "keywords_table_test.cpp: +8 checks (83 total)",
+      "doc subset budget table",
+      "keyword gate 83/83 PASS"
+    ],
+    "round71": [
+      "doc/interpret/01-mini-c-subset.md: unsupported list",
+      "ai/object-factory/warning_baseline.json: B9 decision + review_by",
+      "warn_gate 0 new"
+    ],
+    "round72": [
+      "doc/interpret/knowledge/py_min.kw",
+      "keywords_table_test.cpp: py branch + language gap checks (93 total)",
+      "doc subset python section",
+      "keyword gate 93/93 PASS"
+    ],
+    "round73": [
+      "src/keywords/keyword_tree.h/.cpp: language + build overload",
+      "src/keywords/keyword_exec.h/.cpp: exec_tree",
+      "keywords_table_test.cpp: +2 checks (95 total)",
+      "doc subset python section updated"
+    ],
+    "round74": [
+      "src/keywords/return.cpp: early return on eval error",
+      "src/keywords/keyword.cpp: keyword_exec_return same",
+      "ai/object-factory/budget_probe.cpp + build_budget.ps1",
+      "keywords_table_test.cpp: +6 budget checks (101 total)"
+    ],
+    "round75": [
+      "keywords_table_test.cpp: +4 error propagation checks + helper (105 total)",
+      "doc unsupported list + raise gap"
+    ],
+    "round76": [
+      "src/code/code_parser.cpp: raise shares Throw",
+      "src/keywords/throw.cpp: delegate keyword_exec_raise",
+      "doc/interpret/knowledge/c_min.kw: + raise/throw",
+      "keywords_table_test.cpp: +6 raise checks (111 total)"
+    ],
+    "round77": [
+      "ai/object-factory/error_gate.ps1",
+      "error gate 270 files / 0 hits / exit 0"
+    ],
+    "round78": [
+      "doc/interpret/02-capability-matrix.md",
+      "all four gates green"
+    ],
+    "round79": [
+      "ai/object-factory/census.ps1: count matches per line",
+      "doc/interpret/02-capability-matrix.md: stats section"
+    ],
+    "round80": [
+      "keywords_table_test.cpp: +9 multi-param checks (120 total)",
+      "doc subset multi-param status"
+    ],
+    "round81": [
+      "verified code package build + smoke (587/587) after parser change"
+    ],
+    "round82": [
+      "src/code/code_parser.cpp: default param expression",
+      "src/keywords/keyword_scope.h: Cfunction.defaults",
+      "src/keywords/keyword_context.*: define_function overload",
+      "src/keywords/keyword_exec.cpp: call_function fills defaults",
+      "keywords_table_test.cpp: +9 checks (129 total)"
+    ],
+    "round83": [
+      "src/code/code_parser.cpp: Assert branch",
+      "src/keywords/keyword_tree.cpp: Assert -> assert",
+      "doc/interpret/knowledge/c_min.kw: keyword assert",
+      "keywords_table_test.cpp: +8 assert checks (139 total)"
+    ]
+  },
+  "defects": [
+    {
+      "id": "B4",
+      "title": "Object has virtual functions but no virtual destructor",
+      "evidence": "-Wdelete-non-virtual-dtor; 16 real delete sites audited",
+      "status": "fixed: virtual ~Object() (verified single TU -Wall 0 warning)"
+    },
+    {
+      "id": "B6",
+      "title": "sha.cpp file overloads depend on Cfile, binding math to the file package",
+      "evidence": "4 undefined symbols; stubbing Cfile pulls vtable + CmyMemory",
+      "status": "fixed: removed 4 dead file overloads; file hashing via CfileHash; closure 4->0"
+    },
+    {
+      "id": "B7",
+      "title": "Ckeyword::execute hides Object::execute overloads",
+      "evidence": "-Woverloaded-virtual in keyword gate",
+      "status": "fixed: using Object::execute (keyword.h)"
+    },
+    {
+      "id": "B8",
+      "title": "clean warning baseline 28 (pre-fix)",
+      "evidence": "ai/object-factory/mw_clean.log",
+      "status": "mostly resolved: 28 -> 3 warning lines; remainder tracked as B9"
+    },
+    {
+      "id": "B9",
+      "title": "zero-arg display() hides Object::display(Object* = nullptr) in Cpath/Ctext_line",
+      "evidence": "path.h:28, text_line.h:37",
+      "status": "accepted in whitelist; review_by 2026-12-31; rename needs product decision",
+      "review_by": "2026-12-31"
+    },
+    {
+      "id": "B10",
+      "title": "return masked ControlFlow::error, producing silent wrong results past max_depth",
+      "evidence": "budget_probe: depth300 rc0 z=44115 vs 45150",
+      "status": "fixed: early return rc in Creturn/kw_exec_return"
+    },
+    {
+      "id": "B11",
+      "title": "Cthrow::execute set ControlFlow::error but returned 0 with no message",
+      "evidence": "raise gate rc=0 no message",
+      "status": "fixed: delegate to keyword_exec_raise"
+    }
+  ],
+  "census": {
+    "packages": 99,
+    "classes": 3133,
+    "my_init": 3083,
+    "registered": 58,
+    "coverage_pct": 1.85,
+    "dep_edges": 30,
+    "miniworld_static": 210,
+    "miniworld_runtime": 227
+  },
+  "dependency_graph": {
+    "classes": 3146,
+    "edges": 29,
+    "packages_with_edges": 26,
+    "packages_total": 99,
+    "max_edge_weight": 4,
+    "top_hubs": [
+      "file:8",
+      "code:4",
+      "object:3",
+      "path:3"
+    ]
+  },
+  "islands": {
+    "class_level": 74,
+    "include_level": 1,
+    "true_island": "deploy",
+    "class_islands_with_includes": 73
+  },
+  "deploy": {
+    "files": 80,
+    "lines": 2080,
+    "classes": 40,
+    "actions": 0,
+    "registered": 0
+  },
+  "registry": {
+    "total": 55,
+    "coverage_pct": 1.75,
+    "newly_registered": "deploy x40"
+  },
+  "verb_noun": {
+    "classes_with_impl": 3136,
+    "nouns": 2631,
+    "verbs": 505,
+    "noun_pct": 83.9,
+    "top_verb_classes": [
+      "Cstock_db:109",
+      "CcodeParser:52",
+      "Ccode_vcs:38",
+      "Ccode:32",
+      "Cfile:32"
+    ]
+  },
+  "crc_matrix": {
+    "variants_total": 21,
+    "verified": 21,
+    "pass": 21,
+    "remaining": []
+  },
+  "md5": {
+    "verified": true,
+    "vector": "md5(abc)=900150983cd24fb0d6963f7d28e17f72"
+  },
+  "sha": {
+    "status": "verified 4 variants"
+  },
+  "file_closure": {
+    "sources": 25,
+    "undefined_before": 60,
+    "undefined_after": 0,
+    "runtime_assertions": 115
+  },
+  "math_verified": {
+    "crc": "21/21",
+    "md5": "abc",
+    "sha": "224/256/384/512",
+    "status": "externally verified"
+  },
+  "file_io": {
+    "write_read_delete": "verified",
+    "content_equal": true,
+    "assertions": 128
+  },
+  "file_overload": {
+    "sha_file_vs_memory": "equal",
+    "atomic_write": "verified",
+    "assertions": 135
+  },
+  "persistence": {
+    "object_row_disk": "verified",
+    "payload_disk": "verified",
+    "rebuild": "verified",
+    "db": "not connected"
+  },
+  "graph_persistence": {
+    "format": "R|uuid|type|target ; F|uuid|next",
+    "roundtrip": "verified",
+    "rebuild": "verified",
+    "assertions": 156
+  },
+  "world_snapshot": {
+    "format": "O/R/P",
+    "objects": 3,
+    "relations": 1,
+    "family_edges": 2,
+    "roundtrip": "equal",
+    "assertions": 167
+  },
+  "snapshot_semantics": {
+    "multi_parent": "verified",
+    "duplicate_uuid": "first wins + counted",
+    "assertions": 177
+  },
+  "duplicate_edges": {
+    "relations": "keep + count (multi-edge)",
+    "family": "dedupe + count (tree)",
+    "assertions": 184
+  },
+  "sql_dump": {
+    "statements": 3,
+    "roundtrip": "equal",
+    "semicolons": true,
+    "executed": false
+  },
+  "security": {
+    "sql_escape_backslash": "fixed",
+    "tests": "198",
+    "pure_regressions": [
+      "7/7",
+      "8/8"
+    ]
+  },
+  "milestone_50": {
+    "rounds": 50,
+    "kb_kb": 192,
+    "rules": 55,
+    "miniworld": 198,
+    "pure": 123,
+    "packages": 99,
+    "classes": 3133,
+    "registered": 58,
+    "coverage_pct": 1.85,
+    "defects": [
+      "B4",
+      "B6"
+    ]
+  },
+  "keywords": {
+    "value": "verified",
+    "context": "verified",
+    "eval": "verified",
+    "table": "verified",
+    "statement": "verified (if)",
+    "parser": "verified (source -> AST)",
+    "control_flow": "verified (if/else/while/for/break/continue)",
+    "gate_assertions": 139,
+    "scope_semantics": "C block-scoped; Python function-scoped",
+    "subset": "assignment/expr/if/else/while/for/break/continue/blocks",
+    "functions": "verified (definition/call/param/return)",
+    "recursion": "verified (fact(5)==120)",
+    "switch_array": "verified",
+    "budget": {
+      "max_depth": 256,
+      "max_steps": 1000000
+    },
+    "python": "verified (if/while; exec.language=py required)",
+    "language_wiring": "verified (exec_tree inherits tree.language)",
+    "budget_error": "verified (depth 300 -> rc!=0, no result)",
+    "error_audit": "verified (if/while/for/do/switch/binary)",
+    "raise": "verified (parse + exec error)",
+    "multi_param": "verified (2-3 params, order-sensitive)",
+    "default_params": "verified (fill+override+missing error)",
+    "assert": "verified (both forms + message)",
+    "pointers": "NOT supported (type text only)"
+  },
+  "keyword_gate": {
+    "sources": 284,
+    "assertions": 18,
+    "log": "ai/object-factory/keywords_table_test.log"
+  },
+  "keyword_classification": "ai/object-factory/keyword_classification.json",
+  "warnings": {
+    "clean_baseline": 28,
+    "final_clean_lines": 5,
+    "unique_positions": 2,
+    "whitelist": [
+      "src/path/path.h:28 Cpath::display",
+      "src/text/text_line.h:37 Ctext_line::display"
+    ],
+    "gate": "ai/object-factory/warn_gate.ps1",
+    "baseline_file": "ai/object-factory/warning_baseline.json",
+    "assertions": 227
+  },
+  "gaps": [
+    {
+      "id": "G68",
+      "title": "production knowledge file missing",
+      "note": "mini file at ai/object-factory/knowledge_c_min.txt"
+    },
+    {
+      "id": "G81",
+      "title": "exec language not auto-wired from knowledge/tree",
+      "note": "silent C semantics when exec.language empty",
+      "status": "fixed: exec_tree inherits tree.language"
+    },
+    {
+      "id": "G83",
+      "title": "raise statement parse unsupported (parse error before exec)",
+      "note": "raise 1; -> error: expected ';'",
+      "status": "fixed: raise parses via Throw node"
+    },
+    {
+      "id": "G79",
+      "title": "pointers/structs/classes lack address-field model",
+      "note": "no & or * deref in exec"
+    }
+  ],
+  "deliverables": {
+    "knowledge": "doc/interpret/knowledge/c_min.kw",
+    "subset_doc": "doc/interpret/01-mini-c-subset.md",
+    "gate": "ai/object-factory/build_keywords.ps1",
+    "capability_matrix": "doc/interpret/02-capability-matrix.md"
+  },
+  "gates": {
+    "miniworld": {
+      "script": "ai/object-factory/build_miniworld.ps1",
+      "result": "227/227"
+    },
+    "keywords": {
+      "script": "ai/object-factory/build_keywords.ps1",
+      "result": "111/111"
+    },
+    "warnings": {
+      "script": "ai/object-factory/warn_gate.ps1",
+      "result": "0 new / 2 whitelist"
+    },
+    "errors": {
+      "script": "ai/object-factory/error_gate.ps1",
+      "result": "270 files / 0 bypass"
+    },
+    "code_smoke": {
+      "script": "ai/code-package/validation/smoke.ps1",
+      "result": "pass=590 fail=0"
+    }
+  }
+}

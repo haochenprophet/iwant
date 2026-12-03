@@ -1,0 +1,2046 @@
+# 30 万物皆 Object：宇宙论推演（活文档）
+
+> **这是什么**：一个持续增长的推演记录。每轮回答一个关于"万物皆 Object"的具体命题：
+> 观察（度量）→ 推演（公理）→ 映射（代码）→ 缺口 → 结论（可执行）。
+> **不是什么**：不是 `16-object.md`（内核规格）、不是 `22-iwant-thought-system.md`（手稿还原）、
+> 不是 `24-package-worldview-map.md`（101 包地图）。这三篇是"事实/还原/分类"；本篇是**逐轮新增的判断**。
+> **协议**：`ai/loop/object-cosmos/README.md`；**状态**：`ai/loop/object-cosmos/STATE.json`；**技能**：`ai/skills/iwant-object-cosmos/SKILL.md`。
+
+---
+
+## 轮次索引
+
+| 轮 | 日期 | 命题 | 一句话结论 |
+| ---: | --- | --- | --- |
+| 001 | 2026-12-01 | 七条公理 + 对"实现所有科学"的证伪 + 游戏引擎映射 | 当前是**名词宇宙（L1）**，不是规律宇宙；万能化先补 Tick/Transform/Relation/Serialize |
+| 002 | 2026-12-01 | 关系为什么是死的：Orelation 三重空转 | 关系是 **L1.5 骨架**（有类型有容器，零写入/零读取/零持久）；先补 3 行 ctor + 查询 API + 落库 |
+| 003 | 2026-12-01 | 序列化的三重缺口：类型、状态、图 | 表只能存快照：缺类名/类工厂（可寻址仅 62/3117≈2%）、缺 action/坐标/时间三槽、list 与单值树不兼容 |
+| 004 | 2026-12-01 | 类工厂：从 62 个实例到可按名构造 | 已实现 create_by_name + 注册宏（3 类，0.1%），object.cpp 编译通过；但被 g_iwant 等 3 个漂移项阻断 |
+| 005 | 2026-12-01 | 修 B1 + 注册推广：可构造类 3→10 | 恢复 header-only Ciwant 修掉 B1/B2（3067 include 全命中）；6 个命令包注册；7 个 TU 编译门全绿 |
+| 006 | 2026-12-01 | 关系从 L1.5 抬到 L2：读点 + 命令对象 | 新增 relation_of/relation_count；Crelation 成为命令对象（add/list/find/clear/help）；object/relation 编译门 exit 0；反向与持久仍缺 |
+| 007 | 2026-12-01 | 反向查询：L2→L3，与名册的边界 | 子树反向查询（relation_source + who）；达到局部 L3；结论：没有实例名册，全库语义只能退化为子树扫描 |
+| 008 | 2026-12-01 | 关系落库：先纯函数，再适配器 | relation_insert_sql 纯函数 + sql 动作；**运行时 7/7 PASS**；落库后将由数据库提供全局反向查询，绕开名册缺失 |
+| 009 | 2026-12-01 | 表结构 v2：补类型与状态列 | organization 加 class_name/action/payload（迁移脚本）；object_insert_sql 纯函数 **运行时 8/8 PASS**；缺 loader 与 DB 适配 |
+| 010 | 2026-12-01 | 最小 JSON writer | 无第三方依赖的纯函数 writer（8 接口），**运行时 10/10 PASS**；格式被测试锁死；parser 留给下一轮 |
+| 011 | 2026-12-01 | JSON parser 与往返 | 递归下降解析器 + `dump(parse(x))==x`；**运行时 23/23 PASS**；格式层闭环，对象层（G14/G11）未接 |
+| 012 | 2026-12-01 | payload 组装：只写可重建状态 | `object_payload` 纯函数 + `Object::payload()`；**运行时 10/10 PASS**、object.cpp exit 0；payload 只含 coord/time/action |
+| 013 | 2026-12-01 | loader：从行回到对象 | 拆分 `payload_parse`（纯，**10/10 PASS**）与 `Object::load_row`（编译 exit 0）；未知类 nullptr、坏 payload 默认值 |
+| 014 | 2026-12-01 | 关系行加载：过滤、解析、挂回 | `relation_row.h` 纯过滤 **9/9 PASS**；`attach_rows` 编译 exit 0；缺目标/坏类型计数（R18） |
+| 015 | 2026-12-01 | 族谱加载：从兄弟链恢复顺序 | `object_family.h` 顺序重建 **6/6 PASS**（防环/断链）；`Object::load_family` 编译 exit 0 |
+| 016 | 2026-12-01 | 数据层闭环：写→读→再写 | 纯数据整链集成 **12/12 PASS**；三类端到端分层明确（数据契约 ✅ / 运行装配 ❌ / DB ❌）；记录一次误覆盖与恢复（R21） |
+| 017 | 2026-12-01 | 最小世界：运行态第一次跑通 | 只链接 object.cpp（4 个外部符号打桩），**17/17 PASS**；根自足、重量在世界；新增 build_miniworld.ps1 |
+| 018 | 2026-12-01 | 关系运行态：行→挂回→反向→SQL | relation.cpp 进最小世界（**0 新桩**），**26/26 PASS、0 warning**；发现 B4（Object 无虚析构） |
+| 019 | 2026-12-01 | 族谱运行态：顺序、挂接与双向登记 | load_family + order_children 运行验证，**34/34 PASS、0 warning**；确认 family/exist_family 双向登记 |
+| 020 | 2026-12-01 | B4 审计：潜在还是现行 | 16 处真实 delete 全部经确切类型，**无基类指针删除**；B4 判定潜在，新增 R25 防误用 |
+
+---
+
+## Round 001 · 七条公理、一次证伪与游戏引擎映射
+
+### 1.1 观察：先把"宇宙"数清楚
+
+| 指标 | 数值 | 来源 |
+| --- | ---: | --- |
+| 包（存在域） | 101 | `src/` 目录数 |
+| 类（名词） | 3,117 | `05-modules.md` 实测 |
+| 全局注册对象（"活着的"） | 62 | `src/global/g_code.i` |
+| 有动作表的命令对象 | **8 个包**（build/code/file/cmos/interpret/main/my_sql/stock） | `*_action.i` 实测 |
+| 实现 `deal_cmd` 的派生类 | 7 个（class/code/file/cmos/main/my_sql/stock） | grep `::deal_cmd` 实测 |
+| 有 `*_g_code.i` 的包 | 7（cstdio/cstdlib/ctime/ctype/math/message/operator） | 同上 |
+| 词条型类（只有 name/alias） | 约 1,396 / 1,475 | `22` 与 `24` 的统计 |
+
+本轮新测的包级类数（节选）：
+
+```
+instruction 951   keywords 263   sql 185   security 181   satellite 168
+car 163           code 102       ocean 96  sensor 87      operator 77
+math 67           message 59     radar 58  spaceport 57   home 54
+cstdio 50         earth 50       cstdlib 37  ctype 33      hardware 28
+life 27           airplane 24    money 22  warship 22     rocket 19
+mars 16           algorithm 13   text 10   tree 5         time 5
+file 8            object 16      class 1   main 1         path 1
+```
+
+**行为抽样**（判定"有没有运算"）：随机取 5 个域包各 1 个类，全部 32 行、无分支无循环：
+
+| 文件 | 行数 | 是否含运算 |
+| --- | ---: | --- |
+| `sensor/sensor_temperature.cpp` | 32 | 否 |
+| `satellite/satellite_power.cpp` | 32 | 否 |
+| `life/life_birth.cpp` | 32 | 否 |
+| `mars/mars_weather.cpp` | 32 | 否 |
+| `car/car_engine.cpp` | 32 | 否 |
+
+**引擎原语探测**（本轮新增测量）：
+
+| 原语 | 命中文件数 | 说明 |
+| --- | ---: | --- |
+| scene | 0 | 无场景概念 |
+| render / draw / canvas | 0 | 无渲染 |
+| collision | 0 | 无碰撞 |
+| physics 包 | 不存在 | 无物理包 |
+| camera | 10 | 全是域名词（car_camera、satellite_camera…），无投影 |
+| audio / sound / music | 26 | 多为域名词（car_audio）与空钩子 |
+| timer / tick / clock | 12 | `time` 包与 `timer`/`clock` 词条，无统一帧循环 |
+
+**结构原语抽查**：`tree/tree_node.cpp` 的 `traversal` 只遍历一层子节点、不递归、且 `node_count` 恒为 0（函数返回 0）——"树"有形状，没有遍历。
+
+---
+
+### 1.2 推演：从"万物皆 Object"推出七条公理
+
+| # | 公理 | 内容 | 代码证据 |
+| --- | --- | --- | --- |
+| A1 | **同一性** | 存在即有身份；一名多址 | `object.cpp:89-103`（id 自增、uuid、name/alias）；`object.cpp:268-293`（isMe 按 name/alias/id 匹配） |
+| A2 | **时空性** | 存在即占据时间与空间 | `object.h:132-152`（Otime 三槽、Orange 三值）；`object.h:172`（Osetting 三重继承） |
+| A3 | **组成性** | 整体由部分构成，且双向登记 | `object.cpp:216-233`（addMe → family / exist_family） |
+| A4 | **作用性** | 行为 = 条件系统下的动作选择 | `action_type.h:7-23`（15 种关系）；`object.cpp:1470-1504`（deal_cmd 六步） |
+| A5 | **记忆性** | 对象记得"我拥有谁、我在谁那里、我走过哪" | `object.cpp:302-334`（my_mem/exist_list）；`object.h:230`（obj_track 按时间记录） |
+| A6 | **生成性** | 物由词生成，程序能生成自己 | `object.cpp:1392`（create 虚函数）；`class.cpp:40-49`（模板替换）；`temp_def.h:7-10` |
+| A7 | **全联性** | 宇宙是一张可枚举的名单 | `global/g_code.i`（62 个 g_ 实例）；`global/g_code_func.i`（add_objects 全挂载） |
+
+**推演链**：A1 给"谁是它"，A2 给"它在何时何地"，A3 给"它属于谁"，A4 给"它能做什么"，
+A5 给"它记得什么"，A6 给"它从哪来"，A7 给"它在宇宙中的编号"。
+——这七条合起来正好是 `Osetting` 的字段集合。**代码不是对哲学的比喻，而是哲学的直接编码。**
+
+与 `22` 的手稿 30 条对应：A1↔15/22，A2↔17/28，A3↔1/10/30，A4↔4/12/14/26，A5↔21/28，A6↔3/20，A7↔16。
+
+---
+
+### 1.3 证伪：它"实现了所有科学"吗？
+
+**判据**（本轮提出，写入技能库）：一个域"被实现"需同时满足
+1. **名词**：有稳定的类；
+2. **关系**：类之间有可写的关系（不是只挂在 family 上）；
+3. **运算**：有真正的算法（分支/循环/数值）；
+4. **闭环**：能自我验证（测试、反馈、误差修正）。
+
+| 域 | 名词 | 关系 | 运算 | 闭环 | 定级 | 证据 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 数学 | ✅ 67 类 | ⚠️ | ✅ crc/md5/sha 有实现 | ⚠️ 有测试 main | **L3** | `math/crc.cpp`、`math/md5.cpp`、`math/sha.cpp` |
+| 算法/文本 | ✅ 13+10 类 | ⚠️ | ✅ KMP/replace/insert/diff | ⚠️ | **L3** | `algorithm/search.cpp`、`text/text_line.cpp` |
+| 文件系统 | ✅ 8 类 72 动作 | ✅ | ✅ 读写/比较/差异 | ✅ 有 gate | **L4（局部）** | `file/`（见 `21-file-class-playbook.md`） |
+| 语言（C/SQL/指令） | ✅ 951+263+185+77 | ❌ | ❌ 无解析 | ❌ | **L2** | 词条类；生成器只能"造类" |
+| 物理 | ⚠️ 无 physics 包 | ❌ | ❌ | ❌ | **L1** | `object/move.h:48,60`（go() 返回 -1） |
+| 天文/地球/海洋 | ✅ 168+50+96 | ❌ | ❌ | ❌ | **L1** | 抽样 32 行无逻辑 |
+| 生物/生命 | ✅ 27 | ❌ | ❌ | ❌ | **L1** | `life/life_birth.cpp` |
+| 医学/传感 | ✅ 87 | ❌ | ❌ | ❌ | **L1** | `sensor/sensor_temperature.cpp` |
+| 工程/硬件 | ✅ 28+38+40 | ❌ | ❌ | ❌ | **L1** | 词条 |
+| 社会/经济 | ✅ 22+2+2 | ❌ | ❌ | ❌ | **L1** | money/organization/company |
+| 自然语言文化 | ⚠️ dictionary 空壳 | ❌ | ❌ | ❌ | **L0** | `dictionary/` |
+| 游戏 | ❌ | ❌ | ❌ | ❌ | **L0** | scene/render/collision = 0 |
+
+**结论（可证伪）**：
+> 本库目前实现的是**"存在的名词学"（ontology of names）**，不是"科学"。
+> 它把"实体"这一维做到了 3,117 个，把"规律"这一维留在了动作表之外。
+
+这不是否定构思。用公式表达：
+
+```
+万能 = 名词 × 关系 × 运算 × 闭环
+当前：名词 ≈ 满分，关系 ≈ 骨架，运算 ≈ 局部（math/algorithm/text/file），闭环 ≈ 仅 file
+```
+
+作者选的是"先铺满名词，再逐域加规律"的路线；本轮的贡献是把**完成度**量化，避免把"命名"误当"实现"。
+
+---
+
+### 1.4 游戏引擎：12 个子系统的映射
+
+| 子系统 | 本库对应 | 现状 | 最小补法 |
+| --- | --- | --- | --- |
+| 场景图 | `family / exist_family` | 有结构，无遍历（tree_node 只走一层） | 修 `Ctree` 递归 + 变换矩阵 |
+| 时钟/帧循环 | `Otime` + `delay_clock` | 有三槽，无 tick/frame/delta；delay 是忙等 | 新增 `tick(dt)` 与调度器 |
+| 物理 | `Omove / Cvelocity` | 字段齐（velocity/acceleration/angle），`go()` 返回 -1 | 实现积分与碰撞 |
+| 碰撞 | 无 | 0 | 新增 `Ccollider` + AABB |
+| 渲染 | `display`（文本/十六进制） | 无图元 | 新增 `Crender` 接口，后端另接 |
+| 相机 | car_camera 等名词 | 无投影 | 变换矩阵 + 视锥 |
+| 资源 | uuid + `file` | 有 id 与读文件，无资产管理 | 资源表 + 引用计数 |
+| 输入 | `input`（eye/nose/mouth） | 感官槽，无事件队列 | 事件队列 + 映射 |
+| 音频 | `audio()` 钩子 | 空 | 接口先行 |
+| 脚本 | `code/class` 生成器 | 可当 DSL 雏形 | 生成"世界定义"而非类 |
+| 网络 | `socket/http` | 封装有，同步无 | 帧同步协议 |
+| 序列化 | 无 | 缺口 | Object ↔ organization 表 |
+
+**结论**：用本库直接做游戏引擎，缺的不是名词而是**运算与调度**；
+但它有别的引擎没有的东西——**万物同根 + 自我生成**。因此正确定位是：
+**规则层 / 世界定义 DSL**（iwant），表现层交给成熟引擎（Unity/Godot/自研渲染器）。
+
+---
+
+### 1.5 万能化的四个横切能力（本轮结论）
+
+| # | 能力 | 为什么是横切 | 最小落点 |
+| --- | --- | --- | --- |
+| T1 | **Tick** 时间推进 | 没有 tick，一切"过程"都无法发生；Otime 只有静态三槽 | `Object::tick(double dt)` 虚函数 + `Cworld::step(dt)` 遍历 family |
+| T2 | **Transform** 空间变换 | Orange/Ocoord 只有量，无父子传播与矩阵 | `Ocoord` 扩展 4x4；`Object::transform()` 从父到子传播 |
+| T3 | **Relation** 可写关系 | `Orelation` 只有结构，全库无写入点（22 号文档已指出） | 修 `add_relation`（当前 ObjectRelation 未初始化）+ 关系落 organization 表 |
+| T4 | **Serialize** 状态持久化 | 没有序列化，宇宙只能是"进程内"的 | Object ↔ `organization` 行（uuid/parents/firstchild/nextsibling 已有 schema） |
+
+四者顺序：**T3 → T4 → T1 → T2**（先有关系与持久化，"世界"才存得住；再谈推进与空间）。
+
+---
+
+### 1.6 本轮新增规则（已同步到技能库）
+
+| 规则 | 内容 |
+| --- | --- |
+| R1 | 断言必须落到 `path:line`，否则标"需实测" |
+| R2 | 评价一个域用四级成熟度（命名/关系/运算/闭环），不看包数量 |
+| R3 | 只有名词称"已命名"，有运算称"已实现"，能自证称"已闭环" |
+| R4 | 游戏引擎类需求先分"规则层/表现层"，本库只适合规则层 |
+| R5 | 每轮只推一个横切命题 |
+
+---
+
+### 1.7 证据清单
+
+```
+src/object/object.h:132-152     Otime / Orange
+src/object/object.h:172         Osetting : Ouuid, Otime, Orange
+src/object/object.h:230         obj_track
+src/object/object.cpp:89-103    Object 构造：id/uuid/name/alias
+src/object/object.cpp:216-233   addMe / add_global_objects
+src/object/object.cpp:268-293   isMe
+src/object/object.cpp:302-334   my_mem / exist_list
+src/object/object.cpp:1392      create()
+src/object/object.cpp:1470-1504 deal_cmd 六步
+src/object/move.h:48,60         go() 返回 -1
+src/action/action_type.h:7-23   15 种关系
+src/class/class.cpp:40-49       模板替换
+src/template/temp_def.h:7-10    CLASS_H_TEMP / CLASS_CPP_TEMP
+src/global/g_code.i             62 个全局对象
+src/tree/tree_node.cpp          traversal 只走一层且返回 0
+src/sensor/sensor_temperature.cpp   32 行无逻辑
+src/satellite/satellite_power.cpp   32 行无逻辑
+src/life/life_birth.cpp             32 行无逻辑
+src/mars/mars_weather.cpp           32 行无逻辑
+src/car/car_engine.cpp              32 行无逻辑
+```
+
+---
+
+### 1.8 下一轮候选（写入 STATE.next_focus）
+
+1. **T3 Relation**：`Orelation` 的结构是什么？为什么全库没有写入点？最小补法是什么？（优先）
+2. **T4 Serialize**：`organization` 表与 `Object` 的字段映射表，缺哪些列？
+3. **T1 Tick**：`delay_clock` 的忙等能否改成帧调度？
+4. **A3 组成**：family 是扁平列表，"树"如何从 family 推导？
+
+---
+
+## Round 002 · 关系为什么是死的：Orelation 的三重空转
+
+> 日期：2026-12-01 ｜ 命题：`Orelation` 有结构却没有写入点，为什么？最小补法是什么？
+> 承接：Round 001 的 T3；对应公理 A3（组成）与 A5（记忆）之间的空档。
+
+### 2.1 观察（本轮实测）
+
+| 指标 | 数值 | 证据 |
+| --- | ---: | --- |
+| relation 包文件 | 3 | `relation.h` / `relation.cpp` / `relation_class.h` |
+| relation 包类 | 1（`Crelation`） | `relation_class.h:7` |
+| relation 包动作表 | 0 | 无 `relation_action.i` |
+| `deal_cmd` | 0 | 全包 grep 无 |
+| `Orelation` 字段 | 2（type / parameter） | `relation.h:48-52` |
+| `RelationType` 取值 | 7（none + 6） | `relation.h:6-14` |
+| `HumanRelation` | 9 | `relation.h:16-27` |
+| `MathRelation` | 3 | `relation.h:29-34` |
+| `CodeRelation` | 5 | `relation.h:36-43` |
+| `add_relation` 定义 | 1 | `object.cpp:181-194` |
+| `add_relation` 调用点 | **0** | 全库 grep 只有声明与定义 |
+| `l_relation` 使用 | 4 处，全在 add/clear | `object.h:237`、`object.cpp:186,202,204,211` |
+| `ObjectRelation` 构造函数 | **无** | `object.h:154-160` |
+| 数据库关系列 | `relationship varchar(45)` | `organization.sql:49` |
+
+**关键代码 1**：`ObjectRelation` 只有两个指针，且没有构造函数：
+
+```cpp
+class ObjectRelation
+{
+public:
+	void * obj;          // 目标对象
+	Orelation * relation;// 关系（类型 + 参数）
+};
+```
+
+**关键代码 2**：`add_relation` 分配了它，却从未给两个字段赋值：
+
+```cpp
+ObjectRelation * obj_r = new ObjectRelation();
+this->l_relation.push_back(obj_r);
+// 入参 o 与 r 校验了，却没有 obj_r->obj = o; obj_r->relation = r;
+```
+
+（`object.cpp:181-194`）
+
+### 2.2 推演：family 与 relation 是两种"存在方式"
+
+- **A3 组成**：整体—部分，默认双向（`addMe` 同时写 `family` 与 `exist_family`，`object.cpp:216-233`）。回答"谁由谁构成"。
+- **relation**：有向关联，带类型（时间/人际/逻辑/数学/代码/位置），回答"谁与谁有何关系"。
+- 代码现状：relation 复用了 Object 的容器思路（`l_relation`），但只做了"容器"，没做"语义"：
+  - 无类型校验：`RelationType` 从未被读取；
+  - 无反向索引：A→B 无法反查 B→A；
+  - 无查询 API：只有 add / clear；
+  - 无持久化：数据库有列，代码无映射。
+
+因此 relation 不是"实现了但没用"，而是"**声明了、装了容器、却没有任何一条通路**"——这在成熟度上比 L1（只命名）多一点，比 L2（可写关系）少一点。
+
+### 2.3 证伪：三重空转
+
+| 层 | 声称 | 实际 | 证据 |
+| --- | --- | --- | --- |
+| 类型层 | 6 类关系 + 17 个子类型（9+3+5） | 定义后无人读取 | `relation.h:6-43` |
+| 存储层 | `l_relation` 保存关系 | 只 new/delete，字段不写 | `object.cpp:181-214` |
+| 访问层 | `add_relation` / `clear_relation` | **0 个调用点** | 全库 grep |
+| 持久层 | `organization.relationship` | 无代码映射 | `organization.sql:49` |
+| 生命周期 | `Orelation` 由谁持有 | 只存裸指针，栈对象会悬空 | `add_relation` 不接管 |
+
+**定级：L1.5（骨架级）**——有类型、有槽位，但没有可用的写 / 读 / 持久通路。
+这也是本轮新增规则 R6 的理由：把"有骨架无通路"单列一级，避免与 L2 混淆。
+
+### 2.4 缺口与最小补法
+
+| # | 缺口 | 现状 | 最小补法 | 规模 |
+| --- | --- | --- | --- | --- |
+| G1 | 写点坏 | `ObjectRelation` 未初始化 | 加构造函数；`add_relation` 里赋值 obj/relation | 3 行 |
+| G2 | 无查询 | 只有 add/clear | 加 `Orelation *relation_of(Object *o, RelationType t)` | 约 15 行 |
+| G3 | 无反向 | 单向链表 | 目标侧 `l_reverse_relation`，或查询时扫全库 | 约 10 行 |
+| G4 | 无持久 | 数据库列闲置 | 一行 = (uuid, relationship=类型名, value_uuid=目标 uuid) | 依赖 T4 |
+| G5 | 所有权不明 | 只存裸指针 | 约定"关系由调用方持有"或 clone 一份 | 设计决定 |
+
+**把 `Crelation` 命令化的最小方案**（与 file/code 同一协议）：
+
+```cpp
+enum class RelationAtcion { none = 0, add = BIT0, list = BIT1, find = BIT2, clear = BIT3, help = BIT4 };
+// relation add <target> <type>   argv[2]=目标名, argv[3]=RelationType 名
+// relation list                打印 uuid / 类型 / 目标
+// relation find <type>         按类型过滤
+```
+
+### 2.5 结论（可执行）
+
+1. **先修写点**：给 `ObjectRelation` 加 ctor，`add_relation` 里 `p->obj = o; p->relation = r;`——3 行，救活唯一入口。
+2. **再加读点**：`relation_of()` 作为 A5（记忆）的查询接口；没有读点的写入等于没写。
+3. **关系落库**：`organization` 一行表达一条关系（`uuid + relationship + value_uuid`），与 Round 003 的 T4 一并做。
+
+### 2.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R6 | 新增 **L1.5 骨架级**：有类型/有容器，但无写、无读、无持久 → 不算 L2 |
+
+### 2.7 证据清单
+
+```
+src/relation/relation.h:6-14        RelationType（6 类 + none）
+src/relation/relation.h:16-43       HumanRelation 9 / MathRelation 3 / CodeRelation 5
+src/relation/relation.h:45-57       Orelation（ctor + set）
+src/relation/relation_class.h:7     Crelation（空壳）
+src/object/object.h:154-160         ObjectRelation（无 ctor）
+src/object/object.h:237             l_relation
+src/object/object.h:253             add_relation 声明
+src/object/object.cpp:181-194       add_relation 定义（未赋值）
+src/object/object.cpp:196-214       clear_relation
+src/object/object.cpp:216-233       addMe（对照：双向登记）
+database/organization.sql:49        relationship 列
+```
+
+### 2.8 下一轮
+
+**T4 Serialize**：`Object` ↔ `organization` 的字段映射表缺哪些列？
+（uuid / parents / firstchild / nextsibling / relationship 已存在，缺"对象值 → 列值"的类型映射与写入时机。）
+
+---
+
+## Round 003 · 序列化的三重缺口：类型、状态、图
+
+> 日期：2026-12-01 ｜ 命题：Object ↔ organization 表的映射缺哪些列？缺的只是列吗？
+> 承接：Round 001 的 T4；Round 002 的 G4（关系落库）。
+
+### 3.1 观察（本轮实测）
+
+| 指标 | 数值 | 证据 |
+| --- | ---: | --- |
+| organization 表列数 | 23 | `organization.sql:27-53` |
+| Osetting 自身字段 | 59 | `object.h:175-243` |
+| 含继承的总字段（uuid/时间/空间） | 约 72 | `object.h:172-243` |
+| 全局可寻址对象 | 62 | `global/g_code.i` |
+| 全库类数 | 3,117 | `05-modules.md` |
+| 可寻址比例 | **约 2.0%** | 62 / 3117 |
+| 类工厂（名字→新对象） | **不存在** | 全库 grep 无 create_by_name / factory |
+
+表结构（23 列）：
+`idorganization, uuid, node, type, parents, child, firstchild, nextsibling, name, value_type, value_uuid, value_url, value, result, feedback, time, status, priority, author, location, remark, relationship`
+
+### 3.2 推演：序列化 = 类型 + 状态 + 图
+
+按七公理拆解"把对象存进表"到底要存什么：
+
+| 层 | 对应公理 | 要存的内容 | 表里有没有 |
+| --- | --- | --- | --- |
+| **类型** | A1（同一性）+ A6（生成性） | 重建时需要知道 `new C<pkg>` 哪个类 | ❌ 没有 `class_name`；`type` 是 root/leaf（树角色） |
+| **状态** | A2（时空）+ A5（记忆） | 时间三槽、空间三值、action、value/status、坐标 | ⚠️ 只有 `time` 单值、`value` 200 字符、`location` 45 字符；无 action / 无三槽 / 无 xyz |
+| **图** | A3（组成）+ A7（全联） | family（子列表）、parents（多父）、relation（有向多值） | ⚠️ `firstchild/nextsibling` 只能表示**有序单父树**；`parents` 单值；`relationship` 单值 |
+
+**关键判断**：缺的不是几列，而是**三条通路各缺一环**——
+
+1. **类型环**：没有"类名→实例"的工厂。表里也没有类名列。即使把数据全存进去，也 `new` 不出对象。
+2. **状态环**：`action`（64 位运行态）、`coord`（x/y/z）、`Otime` 的 start/end 在表里无位置；`status` 是 `Udata`（联合体），列却是 `varchar(45)`，没有类型标签就无法还原。
+3. **图环**：内存里 `family` 是 `std::list<void*>`（无序、可多父），表里是 `firstchild/nextsibling`（有序、单父）。**结构模型不一致**，不是加列能解决的。
+
+### 3.3 证伪：10 个关键映射的实际状态
+
+| # | Object | organization | 结论 |
+| --- | --- | --- | --- |
+| 1 | `uuid` | `uuid varchar(45)` | ✅ 唯一严格匹配 |
+| 2 | `name`（C+文件名） | `name varchar(45)` | ⚠️ 长度可能截断，且 name 含实例后缀 |
+| 3 | `id`（进程内自增） | `idorganization int AI` | ❌ 重启归零，不能做主键；主键应只用 uuid |
+| 4 | `priority`（long long） | `priority int(11)` | ⚠️ 范围收窄 |
+| 5 | `status`（Udata） | `status varchar(45)` | ❌ 联合体无类型标签，无法还原 |
+| 6 | `value`（int） | `value varchar(200)` | ⚠️ 类型倒置 |
+| 7 | `coord{x,y,z}`（double×3） | `location varchar(45)` | ❌ 三维坐标塞进 45 字符字符串 |
+| 8 | `Otime.start/at/end` | `time datetime` | ❌ 三槽只存一个 |
+| 9 | `action`（ACTION_T 64 位） | 无 | ❌ 运行态无法恢复 |
+| 10 | `family`（list） / `l_relation` | `firstchild/nextsibling` / `relationship` | ⚠️ 列表→单值；多关系丢失 |
+
+**结论**：严格可用 1 列（uuid），语义可近似约 6 列，**其余 60 余个字段没有落点**；更严重的是缺少
+"类名"与"类工厂"这一对，导致**表只能存快照，不能重建世界**。
+
+### 3.4 缺口与最小补法
+
+| # | 缺口 | 现状 | 最小补法 | 依赖 |
+| --- | --- | --- | --- | --- |
+| S1 | 无类工厂 | 名字→实例不存在；可寻址仅 62/3117（2%） | 在 Object 加 `create_by_name(name)`：查注册表 → 首次出现时 `new`；配合 `Caction::register_table` 的模式建 `class_registry` | 需先做"类注册"（子集即可起步） |
+| S2 | 无类型列 | `type` 是 root/leaf | 加 `class_name varchar(64)`；或复用 `value_type` 存类名 | 改表 |
+| S3 | 状态列不足 | 无 action / 无 xyz / 无三槽 | 加 `action bigint unsigned`、`coord_x/y/z double`、`time_start/time_end datetime`；或加 `payload json` 兜底 | 改表 |
+| S4 | 图模型不一致 | list → 单值树 | 子节点顺序：用 `nextsibling` 遍历顺序 = list 顺序；多父：加 `parent_uuid` 行（一对多行）而非单列 | 改表 + 写入器 |
+| S5 | 无写入器 | `Cmy_sql` 只有通用 execute | 新增 `Cobject_db`（worker）：`save(Object*) / load(uuid) / save_tree` | 依赖 S1-S4 |
+
+**建议优先级**：先做 **S1 类工厂**（不改表，能立刻把"重建"从 0 变成 2%），再做 S2/S3（改表），最后 S4/S5。
+S1 的验证很简单：`Object *o = Object::create_by_name("Ccar");` 能否拿到一个可用实例。
+
+### 3.5 结论（可执行）
+
+1. **先建类工厂**：`create_by_name` + 注册表；把 `g_code.i` 的 62 个对象作为第一批可反序列化类型（2% 起步，可测）。
+2. **表加三列**：`class_name`、`action`、`payload json`（xyz/时间三槽/长文本先放 payload，避免频繁改表）。
+3. **图用行表达**：一条关系/一条父子各存一行（uuid + parents + relationship + nextsibling），不要试图在单行里装下列表。
+
+### 3.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R7 | 序列化 = **类型 + 状态 + 图**；缺任一项只能存快照，不能重建世界 |
+
+### 3.7 证据清单
+
+```
+database/organization.sql:27-53      23 列（含 uuid/name/value/status/priority/firstchild/nextsibling/relationship）
+src/object/object.h:172-243          Osetting 字段（59 个）
+src/object/object.h:222-223          family / exist_family（std::list<void*>）
+src/object/object.h:237              l_relation
+src/object/object.h:200              Ocoord
+src/object/object.h:132-152          Otime / Orange
+src/global/g_code.i                  62 个全局对象
+src/my_sql/my_sql.h                  Cmy_sql：只有通用 query/execute，无对象映射
+```
+
+### 3.8 下一轮
+
+**T1 Tick**：`delay_clock`（`object.cpp:841`）是忙等；在没有 tick 的情况下，
+"序列化出来的世界"仍然是静态的——下一步讨论时间推进，或先做 S1 类工厂的最小实现。
+
+---
+
+## Round 004 · 类工厂：把"可寻址"从 62 个实例变成"可按名构造"
+
+> 日期：2026-12-01 ｜ 命题：S1 类工厂能否落地？落地后"世界可重建"的比例是多少？
+> 本轮开始**同时产出代码**：不只推演，还实现了 S1 骨架与 G1 关系写入修复。
+
+### 4.1 观察（实现 + 编译门）
+
+**代码改动（3 个文件 + 1 个宏）**
+
+| 文件 | 改动 | 目的 |
+| --- | --- | --- |
+| `src/object/object.h` | `ObjectRelation` 增加构造函数；`Object` 增加 `ObjectCreate`/`register_class`/`create_by_name`/`class_count` | 修 G1 写点；开工厂入口 |
+| `src/object/object.cpp` | `add_relation` 实际赋值 `obj/relation`；实现工厂（函数内静态 map）；`REGISTER_OBJECT_CLASS(Cobject)` | 打通写点；注册第一个类 |
+| `src/object/object_def.h` | `REGISTER_OBJECT_CLASS(cls)` 宏 | 一行注册（opt-in） |
+| `src/relation/relation.cpp` | `REGISTER_OBJECT_CLASS(Crelation)` | 关系对象可按名构造 |
+| `src/action/action.cpp` | `REGISTER_OBJECT_CLASS(Caction)` | 动作对象可按名构造 |
+
+**编译门结果（zig clang 0.17.1，-Wall -Wextra，WINDOWS 目标）**
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| API 探针 | 编译 `ai/object-factory/factory_probe.cpp`（真实 object.h + uuid 桩） | **exit 0，0 warning** |
+| 真实实现 | 编译 `src/object/object.cpp -c` | **exit 0**（使用 3 个测试桩，见下） |
+| 运行时 | 链接并执行 | **未做**（object.cpp 依赖整个对象世界）→ 需实测 |
+
+三个测试桩（仅用于验证，不改仓库）：
+1. `stub/mysql.h`：完整 `MYSQL` 结构体（否则 `my_sql.h` 字段类型不完整）；
+2. `stub/all/all_h_include.h`：把 3,072 行里的反斜杠换成斜杠，并剔除 1 条失效项；
+3. `stub/global/g_code.i` / `g_code_func.i`：剔除 `g_iwant` 一行。
+
+**编译过程中暴露的三个阻断项（新发现）**
+
+| # | 阻断 | 证据 | 影响 |
+| --- | --- | --- | --- |
+| B1 | `src/iwant/` 为空，但注册表仍声明 `Ciwant g_iwant ;` | `global/g_code.i:31`；目录 0 文件 | **object.cpp 无法直接编译** |
+| B2 | 总头引用不存在的 `iwant/iwant.h` | `all/all_h_include.h` 第 1,529 行；3,067 条中 1 条失效 | 总头编译失败（P2 之外的第二个问题） |
+| B3 | `path.h:22` 在非 UNICODE 构建下与第 18 行重复（`DIR_T` = `char`） | `path/path.h:18,22` | 非 UNICODE 工具链编译失败 |
+
+### 4.2 推演：工厂是 A6 的反向操作
+
+- A6（生成性）：**类 → 文本**（`CLASS_H_TEMP` + `[tag]`）。
+- 工厂：**名 → 类 → 实例**（`create_by_name("Cfile")`）。
+- 二者合起来才是闭环：能生成，也能重建。缺工厂时，62 个全局对象只是"活着的东西"，不是"可复制的东西"。
+- 工厂不改变生命周期与所有权：它只提供"构造入口"，不接管对象；销毁仍由调用方负责（这也是为什么探针里不 `delete`：Object 析构非虚，见 13-defects S1-1）。
+
+### 4.3 证伪：能力增长了多少？
+
+| 能力 | 本轮之前 | 本轮之后 | 证据 |
+| --- | --- | --- | --- |
+| 按名构造 | 不存在 | 3 个类（Cobject/Crelation/Caction） | `REGISTER_OBJECT_CLASS` |
+| 可寻址对象 | 62 个实例 | 62 + 3 个构造器 | `class_count()` |
+| 反序列化重建 | 0 | 3 / 3,117 ≈ **0.1%** | 同上 |
+| 关系写入 | 存野指针 | 存真实 obj/relation | `object.cpp` add_relation |
+
+**结论**：骨架已通，覆盖仍 <1%。工厂的价值不在数字，而在于它把"重建"从**不可能**变成**可扩展**。
+
+### 4.4 缺口
+
+| # | 缺口 | 最小补法 |
+| --- | --- | --- |
+| B1 | 构建被 g_iwant 阻断 | 删除 `g_code.i:31` 与 `g_code_func.i` 对应行（或恢复 src/iwant） |
+| C1 | 注册覆盖太小 | 给 8 个命令包（file/class/main/code/my_sql/stock/cmos/interpret）各加一行宏 |
+| C2 | 无读点 | `relation_of()` 仍未实现（Round 002 G2） |
+| C3 | 无运行时验证 | 需要一个可链接的最小世界：给 `object.cpp` 提供 `g_code` 桩，或把工厂移到独立 TU |
+
+### 4.5 结论（可执行）
+
+1. **先修 B1**：删两条 `g_iwant` 引用——否则 object 包在当前 HEAD 上不可编译，工厂无法进入任何构建。
+2. **推广注册**：8 个命令包各加 `REGISTER_OBJECT_CLASS`（每行一行，零侵入）。
+3. **再做读点**：`relation_of()` + `Crelation` 命令化（Round 002 的 G2/G3）。
+
+### 4.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R8 | **生成物会先于逻辑阻断构建**：每轮动手前先跑一次最小编译门；失败先判是"源码错"还是"生成物漂移" |
+
+### 4.7 证据清单
+
+```
+src/object/object.h:154-161      ObjectRelation + 构造函数
+src/object/object.h:272-280      工厂 API
+src/object/object_def.h           REGISTER_OBJECT_CLASS
+src/object/object.cpp:181-194     add_relation（已赋值）
+src/object/object.cpp             class_map/register_class/create_by_name/class_count
+src/relation/relation.cpp         REGISTER_OBJECT_CLASS(Crelation)
+src/action/action.cpp             REGISTER_OBJECT_CLASS(Caction)
+src/global/g_code.i:31            Ciwant g_iwant（B1）
+src/all/all_h_include.h:1529      iwant/iwant.h（B2）
+src/path/path.h:18,22             非 UNICODE 重复声明（B3）
+ai/object-factory/factory_probe.cpp   编译门探针（exit 0）
+ai/object-factory/stub/           仅用于验证的桩（mysql/all_h_include/g_code）
+```
+
+### 4.8 下一轮
+
+**B1 清障 + C1 推广注册**：先让 object 包能正常编译，再把工厂覆盖到 8 个命令包；
+随后回到 C2（`relation_of` 读点）。
+
+---
+
+## Round 005 · 修 B1 + 注册推广：可构造类从 3 到 10
+
+> 日期：2026-12-01 ｜ 命题：B1（g_iwant 悬空）怎么修？工厂能否覆盖全部命令包？
+> 本轮结论：恢复"被引用的最小实现"比修改生成物更安全；注册可线性扩展，已验证 7 个 TU 编译通过。
+
+### 5.1 观察
+
+**B1 溯源**
+
+| 事实 | 证据 |
+| --- | --- |
+| 删除提交 | `ed36e4f1 "1.delete src/iwant bin file ."` |
+| HEAD 中 src/iwant 为空 | `git ls-tree HEAD src/iwant` 无输出 |
+| 但注册表仍引用 | `global/g_code.i:31  Ciwant  g_iwant ;` |
+| 总头仍引用 | `all/all_h_include.h` 第 1,529 行 `iwant/iwant.h` |
+
+**修复**：新增 `src/iwant/iwant.h`，**纯头文件**（inline 构造/析构/`my_init`/`who`），不新增翻译单元、不改任何工程文件。
+同时在 `object.cpp` 注册 `Ciwant`。
+
+**修复后门禁**
+
+| 检查 | 结果 |
+| --- | --- |
+| `all_h_include.h` 引用命中率 | 3,067 / 3,067（**missing=0**，B2 消除） |
+| `object.cpp`（真实 g_code.i，无覆盖桩） | **exit 0** |
+| `class.cpp`（含注册宏） | exit 0 |
+| `main.cpp` | exit 0 |
+| `code.cpp` | exit 0 |
+| `my_sql.cpp` | exit 0（补桩后） |
+| `stock_db.cpp` | exit 0（补桩后） |
+| `cmos.cpp` | exit 0 |
+
+（编译器：zig clang 0.17.1，`-std=c++11 -Wall -Wextra -Wno-unused-parameter`，目标 Windows + `-DUNICODE`）
+
+**C1 注册推广**：6 个命令包各加一行 `REGISTER_OBJECT_CLASS`：
+`Cclass` / `Cmain` / `Ccode` / `Cmy_sql` / `Cstock_db` / `Ccmos`。
+
+**本轮跳过**：
+- `file`：其验证构建（`ai/file-class/validation/build.ps1`）用 **stub object.h** 编译 `file.cpp`，stub 里没有该宏，直接加会破坏既有 gate；
+- `interpret`：有 `interpret_action.i` 但**没有 interpret.cpp**，类定义位置待查。
+
+### 5.2 推演：A6 现在才是双向的
+
+| 方向 | 机制 | 状态 |
+| --- | --- | --- |
+| 类 → 文本 | `CLASS_H_TEMP` + `[tag]` 替换 | Round 001 已确认 |
+| 名 → 类 → 实例 | `REGISTER_OBJECT_CLASS` + `create_by_name` | **本轮打通** |
+
+B1 的教训：当"生成物"（g_code.i / all_h_include）与"源码"不一致时，世界连**编译**都过不了；
+而生成器（`Ccode`）当前会段错误（20-batch-codegen G5），**无法重新生成**。
+所以只能修被引用方——这是本轮新增规则 R9 的来源。
+
+### 5.3 证伪：覆盖增长了多少？
+
+| 指标 | Round 004 | Round 005 |
+| --- | ---: | ---: |
+| 可构造类 | 3 | **10** |
+| 覆盖全库 | 0.10% | **0.32%** |
+| 已注册命令包 | 3 | **6 / 8**（缺 file、interpret） |
+| object.cpp 可编译 | 需桩覆盖 | **真实注册表即可** |
+
+**结论**：机制已通，覆盖仍 <1%；但增长方式是"每包一行"，可以线性铺到全部包。
+
+### 5.4 缺口
+
+| # | 缺口 | 最小补法 |
+| --- | --- | --- |
+| W1 | file 未注册（与 stub gate 冲突） | 在 `ai/file-class/validation/stub/object/object.h` 加 no-op 宏，再给 file.cpp 加一行 |
+| W2 | interpret 类位置未知 | grep 类定义；若 header-only 则直接注册 |
+| W3 | 运行时链接未验证 | 需要可链接的最小世界（或把工厂拆独立 TU） |
+| W4 | 关系读点未做 | Round 002 的 G2：`relation_of()` |
+
+### 5.5 结论（可执行）
+
+1. 下一轮做 **C2**：`relation_of()` 读点 + `Crelation` 命令化（Round 002 遗留的 G2/G3）。
+2. W1 与 W2 各是一行级修补，排在 C2 之后。
+3. W3 只有在需要"跑起来"时才做，避免为验证引入过多桩。
+
+### 5.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R9 | 生成物不可再生（生成器坏了）时，**修被引用方的最小实现**，不要手改生成物；保持生成链单向 |
+
+### 5.7 证据清单
+
+```
+src/iwant/iwant.h                 新增（header-only Ciwant）
+src/object/object.cpp             REGISTER_OBJECT_CLASS(Cobject)/(Ciwant)
+src/class/class.cpp               注册 Cclass
+src/main/main.cpp                 注册 Cmain
+src/code/code.cpp                 注册 Ccode
+src/my_sql/my_sql.cpp             注册 Cmy_sql
+src/stock/stock_db.cpp            注册 Cstock_db
+src/hardware/cmos.cpp             注册 Ccmos
+src/global/g_code.i:31            g_iwant（已可解析）
+src/all/all_h_include.h:1529      iwant/iwant.h（已存在）
+ai/object-factory/stub/           验证桩（mysql 完整类型、all_h_include 正斜杠）
+```
+
+### 5.8 下一轮
+
+**C2 关系读点**：在 `Object` 上补 `relation_of()`，并让 `Crelation` 成为命令对象
+（`relation add/list/find/clear`），把 Round 002 的 L1.5 抬到 L2。
+
+---
+
+## Round 006 · 关系从 L1.5 抬到 L2：读点 + 命令对象
+
+> 日期：2026-12-01 ｜ 命题：补齐 relation_of 读点并把 Crelation 做成命令对象，关系能否脱离"骨架级"？
+> 结论：能到 **L2（可写可读）**；但反向查询与持久仍缺，不能称完整关系系统。
+
+### 6.1 观察（本轮实现）
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/object/object.h` | 新增 `relation_of(void *obj, RelationType t)`、`relation_count()` |
+| `src/object/object.cpp` | 实现上述两个读接口：遍历 `l_relation`，校验 `obj`/类型 |
+| `src/relation/relation_action.h` | 新文件：`RelationAtcionClass` + `RelationAtcion`（add/list/find/clear/help，BITn） |
+| `src/relation/relation_action.i` | 新文件：5 条 HELP 宏 + `Action relation_action[]` + COUNT |
+| `src/relation/relation_class.h` | `Crelation` 升级：参数槽 `s_target/s_type/owned` + 5 个动作 + 六步协议 |
+| `src/relation/relation.cpp` | 实现动作与协议；`owned` 负责释放自行分配的 `Orelation` |
+
+**语义**：
+- `relation add <target> <type>`：在自身 `family` 中按 name/alias 找目标；找不到报错；禁止自指。
+- `relation list` / `find <type>`：读 `l_relation` 并打印 `源 -> 目标 (类型)`。
+- `relation clear`：先释放 `owned`，再 `clear_relation()`，避免只删节点不删关系。
+- 类型：`time/human/logic/mathematics/code/positional`（对应 `relation.h` 的 6 类）。
+
+**编译门（zig clang 0.17.1，`-Wall -Wextra`）**
+
+| TU | 结果 |
+| --- | --- |
+| `object.cpp` | **exit 0** |
+| `relation.cpp` | **exit 0** |
+
+运行时：未链接（`object.obj` 依赖 `g_code.i` 的 62 个全局对象，需要整个世界）→ **需实测**。
+
+### 6.2 推演：L1.5 → L2 的判据
+
+Round 002 给关系定的 L1.5 是"有类型、有容器，无写、无读、无持久"。本轮补了两项：
+
+| 能力 | 判据 | 本轮状态 |
+| --- | --- | --- |
+| 写 | 能把"源-目标-类型"存进去 | ✅ `add_relation` 赋值 + `Crelation::add` |
+| 读 | 能按目标/类型查回来 | ✅ `relation_of` / `relation_count` / list / find |
+| 反向 | 能从目标查到源 | ❌ 无索引，需全库扫描 |
+| 持久 | 能写进表再读回 | ❌ `organization.relationship` 仍闲置 |
+
+按 Round 002 的 R6：满足"写 + 读"即达 **L2**；反向与持久属于 L3/L4。
+
+### 6.3 证伪：接口是否真的可用？
+
+| 断言 | 检验方式 | 结果 |
+| --- | --- | --- |
+| 读接口不依赖私有数据 | 声明在 `Object` 公有区，实现只读 `l_relation` | ✅ 编译通过 |
+| 命令对象符合仓库协议 | 六步 `deal_cmd` + 动作表 + HELP 宏 | ✅ 与 file/code 同构 |
+| 所有权不泄漏 | `owned` 在 `~Crelation` 与 `clear` 中释放 | ✅ 已实现（需运行时验证） |
+| 自指/缺目标被拒绝 | `add` 中 `target==this` 与 `nullptr` 分支 | ✅ |
+
+### 6.4 缺口
+
+| # | 缺口 | 说明 | 最小补法 |
+| --- | --- | --- | --- |
+| G3 | 反向查询 | 只能 A→B；B 不知道谁指向自己 | 目标侧 `l_reverse_relation` 或全局扫描 |
+| G4 | 持久化 | 表列闲置 | 与 S2/S3 合并：一行一条关系 |
+| G5 | `parameter` 语义 | `Orelation::parameter` 从未使用 | 定义权重/条件/时间窗（与 A2/A4 关联） |
+| W3 | 运行时未验证 | 只到编译门 | 需要可链接最小世界 |
+
+### 6.5 结论（可执行）
+
+1. **下一轮做 G3**：先实现"扫描式反向查询"（`exist_relation(obj, type)`），再考虑索引；不改表即可用。
+2. **G4 与序列化合并**：`organization` 一行表达一条关系（uuid + relationship + value_uuid），等 S2/S3。
+3. **G5 先定语义**：`parameter` 建议指向 `Cparameter`（已有类），承载权重/条件；否则保持 nullptr 并在注释里标明未用。
+
+### 6.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R10 | 关系系统四级：**写 → 读 → 反向 → 持久**；只满足前两级称 L2，不称"关系完成" |
+
+### 6.7 证据清单
+
+```
+src/object/object.h:255-257          add_relation / relation_of / relation_count
+src/object/object.cpp:181-232        add_relation 与读接口
+src/relation/relation_action.h/.i    动作表（5 条）
+src/relation/relation_class.h        Crelation 参数槽与动作
+src/relation/relation.cpp            动作实现（add/list/find/clear/help）+ 六步
+src/relation/relation.h:6-43         6 类关系 + 17 个子类型
+database/organization.sql:49         relationship（G4 待用）
+```
+
+### 6.8 下一轮
+
+**G3 反向查询**：`exist_relation(Object *from, RelationType t)` 与 `who_relation(Object *target)`，
+先用全库扫描（O(n)）跑通语义，再评估索引；同时决定 `parameter` 的语义（G5）。
+
+---
+
+## Round 007 · 反向查询：L2 → L3，以及"没有全报名册"的代价
+
+> 日期：2026-12-01 ｜ 命题：G3 反向查询怎么做？做出来是否等于"全库可查"？
+> 结论：子树内可反向（达到 L3），但**全库不可达**——反向查询的边界 = 名册的边界。
+
+### 7.1 观察
+
+**先说清一个硬约束**：全库没有"实例名册"。搜到的只有三种结构：
+
+| 结构 | 内容 | 能否做反向查询 |
+| --- | --- | --- |
+| `Object::class_map()` | 名 → **构造器**（不持有实例） | ❌ |
+| `Object::family` / `exist_family` | 父子树（持实例指针） | ✅ 但仅限子树 |
+| `Object::exist_list` | 内存归属反向表（非关系） | ❌ |
+
+因此反向查询只能递归 `family`。根对象若调过 `add_global_objects()`，其 family 挂 62 个全局对象
+（`g_code_func.i` 中 63 条 `addMe`），所以"从根扫一遍"约等于"扫全部已注册对象"。
+
+**本轮实现**
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/object/object.h` | `relation_source(target, t, out, depth=0)`、`relation_source(target, t)` |
+| `src/object/object.cpp` | 递归扫描：先查自身 `l_relation`，再下钻 `family`；深度上限 128 防环 |
+| `src/relation/relation_action.h/.i` | 新增 `who = BIT5` 动作与 HELP |
+| `src/relation/relation_class.h/.cpp` | `who_cmd()`：解析 `target [type]`，调用反向查询并打印 |
+
+**实现中修掉的两个自身缺陷**
+
+| 缺陷 | 现象 | 修法 |
+| --- | --- | --- |
+| 动作方法遮蔽基类 | `int Crelation::who(void*)` 遮蔽 `Object::who()`（-Woverloaded-virtual） | 改名 `who_cmd()` |
+| 动作表锚点字段不全 | `-Wmissing-field-initializers` | 锚点补成 6 字段 `{0,0,none,nullptr,nullptr,nullptr}` |
+
+**编译门**：`object.cpp` exit 0、`relation.cpp` exit 0（zig clang 0.17.1，`-Wall -Wextra`，与 relation 相关的警告已清零）。
+运行时仍未链接（需整个世界）→ **需实测**。
+
+### 7.2 推演：方向的代价
+
+- 正向：`A->l_relation` 里存 `(B, type)`，查询 O(1) 命中（`relation_of`）。
+- 反向：B 没有"谁指向我"的索引，只能问"谁的表里有我"。
+- 有索引时反向也是 O(1)；无索引时是 O(名册大小)。本轮选择了无索引 + 子树扫描。
+
+由此得到一条结构性判断：
+
+```
+正向查询的成本 = 关系的数量
+反向查询的成本 = 名册的大小
+```
+
+所以"全联"（A7）不只是哲学口号——**没有名册，就没有真正的反向关系**。
+
+### 7.3 证伪：L3 是"局部 L3"
+
+| 能力 | Round 006 | Round 007 |
+| --- | --- | --- |
+| 写 | ✅ | ✅ |
+| 读（正向） | ✅ | ✅ |
+| 反向 | ❌ | ✅ **仅子树内** |
+| 持久 | ❌ | ❌ |
+| 覆盖面 | — | 62 个已注册对象（约 2%），未入 family 的 3,000+ 类不可查 |
+
+按 R10（写→读→反向→持久），本轮达到 **L3**；但因名册缺失，只能称 **"局部 L3"**。
+
+### 7.4 缺口
+
+| # | 缺口 | 影响 | 可能补法 |
+| --- | --- | --- | --- |
+| G6 | 无实例名册 | 反向只能扫子树；跨树不可查 | 构造/析构时登记 `map<uuid, Object*>`（需处理生命周期与并发） |
+| G4 | 无持久 | 重启即失忆 | 下一轮：`organization` 一行一条关系 |
+| G7 | 反向 O(n) | 大子树慢 | 目标侧 `l_reverse_relation`（写时维护） |
+
+### 7.5 结论（可执行）
+
+1. **不引入全局名册**（代价：生命周期/并发/悬空指针），把反向查询明确限定为**子树语义**，在接口注释与文档中写清。
+2. **下一轮做 G4 持久化**：关系落 `organization`（一行一条），既补持久，也天然获得"全局可查"（查表），绕开 G6。
+3. G7 索引留到有性能证据时再做。
+
+### 7.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R11 | **反向查询的边界 = 名册的边界**；没有全局名册，"全库"语义只能退化为子树扫描 |
+
+### 7.7 证据清单
+
+```
+src/object/object.h:255-260          relation_of / relation_count / relation_source（两个重载）
+src/object/object.cpp                relation_source 递归实现（深度上限 128）
+src/relation/relation_action.h       who = BIT5
+src/relation/relation_action.i       6 字段锚点 + who 行
+src/relation/relation_class.h        who_cmd 声明（避免遮蔽 Object::who）
+src/relation/relation.cpp            who_cmd 实现
+src/global/g_code_func.i             63 条 addMe（全局可扫范围）
+```
+
+### 7.8 下一轮
+
+**G4 持久化**：设计 `organization` 的关系行（`uuid + relationship + value_uuid + parents`），
+先写"关系落库"的纯函数（不依赖 MySQL 运行），再用 `Cmy_sql` 接入；顺带解决 G6 的全局查询。
+
+---
+
+## Round 008 · 关系落库：先纯函数，再适配器（第一次运行验证）
+
+> 日期：2026-12-01 ｜ 命题：G4 持久化怎么做，才能在不启动 MySQL 的前提下先验证？
+> 结论：把"关系 → SQL 行"做成**无 Object 依赖的纯函数**，先跑通字符串级验证，再谈 DB 接入。
+
+### 8.1 观察
+
+**行模型**（organization 表，23 列）——一条关系一行：
+
+| 列 | 取值 | 说明 |
+| --- | --- | --- |
+| `uuid` | 源对象 uuid | 同一源的多条关系 → 多行 |
+| `name` | 源对象 name | 便于人工排查 |
+| `value_type` | `'relation'` | 与普通节点区分 |
+| `value_uuid` | 目标对象 uuid | 反向查询的索引列 |
+| `relationship` | `time/human/logic/mathematics/code/positional` | 关系类型 |
+| `remark` | 目标对象 name | 可读性 |
+
+**本轮实现**
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/relation/relation_sql.h` | 新文件：`sql_escape`（`'`→`''`）+ `relation_insert_sql`（纯 `std::string`，无 Object 依赖） |
+| `src/relation/relation_action.h/.i` | 新增 `sql = BIT6` 动作与 HELP |
+| `src/relation/relation_class.h/.cpp` | `to_sql()`：遍历 `l_relation`，逐条打印 INSERT |
+
+**验证（本循环第一次"运行"级验证）**
+
+| 门 | 方式 | 结果 |
+| --- | --- | --- |
+| 编译 | `relation.cpp -c`（zig clang，-Wall -Wextra） | **exit 0** |
+| 运行 | `ai/object-factory/relation_sql_test.cpp`（7 条断言） | **7/7 PASS，exit 0** |
+
+测试覆盖：单引号转义、纯文本透传、行形状（`VALUES ('U1','Ccar','relation','U2','code','Cwheel')`）、INSERT 前缀、uuid/name 转义、nullptr 字段归一为空串。
+
+**过程中的一次自伤**：用普通模板写代码时，`printf("%s\n")` 里的 `\n` 被展开成真实换行，导致 `relation.cpp` 编译失败（expected expression）。改为 raw 写法后修复——这条已写入教训：**用模板生成代码必须 raw**。
+
+### 8.2 推演：为什么纯函数优先
+
+- DB 适配需要 MySQL 客户端 + 服务，验证成本高；而"关系 → 行"本质是**纯字符串变换**。
+- 纯函数可以独立编译、独立运行（本轮 7/7），先证明"行模型 + 转义"正确，再让适配器只负责"把字符串发出去"。
+- 这也符合 `AGENTS.md` 的分层：数据/映射先行，C++ worker 只执行。
+
+### 8.3 证伪：落库是否解决 G6（全局查询）？
+
+| 问题 | 落库前 | 落库后 |
+| --- | --- | --- |
+| 反向查询 | 只能扫子树（R11） | `SELECT ... WHERE value_uuid=?` → 天然全局 |
+| 重启后关系 | 丢失 | 保留 |
+| 跨进程 | 不可见 | 可见 |
+
+**结论**：G4 一旦接上适配器，G6 的"全局性"由数据库提供，**不需要**引入危险的实例名册。
+
+### 8.4 缺口
+
+| # | 缺口 | 影响 | 下一步 |
+| --- | --- | --- | --- |
+| G8 | 适配器未接 | SQL 只打印不执行 | `relation save` 调 `Cmy_sql::execute` |
+| G9 | 表缺 `class_name/action` | 对象本身仍不能重建（S2/S3） | 加列 + 写映射 |
+| G10 | `parameter` 未落库 | 关系语义只有类型 | 定 `parameter` 语义后再加列 |
+
+### 8.5 结论（可执行）
+
+1. **下一轮接 `Cmy_sql`**：新增 `relation save`（dry-run 打印 / `--exec` 真写），复用本轮纯函数。
+2. **同期补表列** `class_name`、`action`、`payload`，为 S2/S3 做准备。
+3. `parameter` 的落库（G10）延后到语义确定之后，避免加"空列"。
+
+### 8.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R12 | **持久化先纯函数**：能在无 DB 环境下运行验证的映射先做，适配器只负责 I/O |
+
+### 8.7 证据清单
+
+```
+src/relation/relation_sql.h            sql_escape + relation_insert_sql（纯函数）
+src/relation/relation_action.h/.i      sql = BIT6
+src/relation/relation_class.h          to_sql 声明
+src/relation/relation.cpp              to_sql 实现
+ai/object-factory/relation_sql_test.cpp  7 条运行时断言（7/7 PASS）
+database/organization.sql:27-53        行模型对应的列
+```
+
+### 8.8 下一轮
+
+**G8 适配器**：`Crelation::save` 用 `Cmy_sql` 执行 INSERT（先 `--dry-run` 打印，再 `--exec` 真写）；
+同时评估 `organization` 是否需要 `class_name` / `action` 两列（S2/S3 前置）。
+
+---
+
+## Round 009 · 表结构 v2：给"重建"补上类型与状态列
+
+> 日期：2026-12-01 ｜ 命题：G8（DB 适配）能否在本环境验证？不能的话先做什么？
+> 结论：G8 需要运行中的 MySQL（本环境没有），按可验证优先先做 S2/S3——**表结构 + 纯映射函数**，运行时 8/8 通过。
+
+### 9.1 观察
+
+**为什么改做 S2/S3**：G8 的验收标准是"SQL 真的写进库"，需要 MySQL 服务与客户端；当前环境只有源码。
+继续写适配器只能"编译通过但无法运行"，违反 R12 的"可运行验证优先"。因此本轮先补**表结构**与**映射函数**。
+
+**本轮实现**
+
+| 文件 | 内容 |
+| --- | --- |
+| `database/organization_v2.sql` | 迁移脚本：`class_name varchar(64)`、`action bigint unsigned`、`payload json`（不重写原 dump） |
+| `src/object/object_row.h` | 纯函数：`row_escape`、`null_or_quote`、`object_insert_sql(uuid,name,class_name,action,payload)` |
+| `ai/object-factory/object_row_test.cpp` | 运行时测试 8 条断言 |
+
+**验证**
+
+| 门 | 方式 | 结果 |
+| --- | --- | --- |
+| 编译 | zig clang `-Wall -Wextra -O1` | **exit 0** |
+| 运行 | 8 条断言（行形状、转义、NULL、action=0/最大值、payload 引号） | **8/8 PASS，exit 0** |
+
+关系行**不需要**新列：复用 `value_type='relation'`、`relationship`、`value_uuid`（Round 008 已定）。
+
+### 9.2 推演：列名与缺口的对应
+
+| Round 003 的缺口 | 本轮补的列 | 说明 |
+| --- | --- | --- |
+| 无类名（S2） | `class_name` | 重建时 `create_by_name` 需要它 |
+| 无 action（S3） | `action` | 64 位运行态，存 `bigint unsigned` |
+| 坐标/时间三槽/列表无位置（S3） | `payload`（JSON） | 用一列收纳"非关系状态"，避免每加一个字段就改表 |
+
+**设计选择**：payload 用 JSON 而不是继续加列，是为 schema 演进留余地；
+代价是 loader 需要一个最小 JSON 读写器（仓库无第三方 JSON 库，见 G12）。
+
+### 9.3 证伪：够不够"重建"？
+
+| 重建所需 | 现在有 | 结论 |
+| --- | --- | --- |
+| 类型 | `class_name` + 10 个已注册类 | ✅ 类型入口有，覆盖 0.32% |
+| 状态 | `action` + `payload` | ✅ 列有，payload 格式待定（G12） |
+| 图 | `firstchild/nextsibling` + 关系行 | ✅ 结构有，读写器待做（G11） |
+| 读回 | 无 loader | ❌ G11 |
+
+→ **列齐了，读写器还缺**：这是"表结构先行、适配器后置"的正确顺序。
+
+### 9.4 缺口
+
+| # | 缺口 | 影响 | 下一步 |
+| --- | --- | --- | --- |
+| G8 | DB 适配 | SQL 只能打印/存文件 | 有 MySQL 运行环境时再做 |
+| G11 | loader | 无法从行重建对象 | SELECT → `create_by_name` → 填字段 |
+| G12 | payload 格式 | 无 JSON 库 | 实现最小 JSON writer（纯函数，可离线测） |
+| G13 | 无版本列 | schema 演进无标记 | 可选 `schema_version` |
+
+### 9.5 结论（可执行）
+
+1. **下一轮做 G12**：最小 JSON writer（纯函数，覆盖字符串/数字/数组/对象），先离线测通。
+2. 然后 G11：loader 只支持 10 个已注册类，先跑通"行 → 对象 → 再序列化"的往返。
+3. G8（真写库）留到有 MySQL 运行环境，避免"不可验证的代码"。
+
+### 9.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R13 | **表结构变更必须与映射函数同轮提交**，且映射函数要能离线运行验证 |
+
+### 9.7 证据清单
+
+```
+database/organization.sql:27-53        原表 23 列
+database/organization_v2.sql           新增三列（class_name/action/payload）
+src/object/object_row.h                纯函数行构造
+ai/object-factory/object_row_test.cpp  8/8 运行时断言
+src/relation/relation_sql.h            关系行（Round 008，无需新列）
+```
+
+### 9.8 下一轮
+
+**G12 最小 JSON writer**：`json_escape` / `json_object` / `json_array`（纯函数），
+为 `payload` 组装 `{ "coord":{...}, "time":{...}, "action":... }` 打底；离线运行测试。
+
+---
+
+## Round 010 · 最小 JSON writer：给 payload 一个可测的格式
+
+> 日期：2026-12-01 ｜ 命题：payload 列需要一个 JSON，但仓库没有 JSON 库，怎么补而不引依赖？
+> 结论：自己写**纯函数 writer**，先用 10 条运行时断言把格式锁死；解析器下一轮再写。
+
+### 10.1 观察
+
+| 事实 | 证据 |
+| --- | --- |
+| 仓库无第三方 JSON 库 | `json.hpp/rapidjson/nlohmann` 命中 **0** |
+| 已有 "json" 提及 | 124 处，多为词条（关键字/文件类型），非解析器 |
+| 本轮新增 | `src/object/object_json.h`（纯函数，无 Object 依赖） |
+| 运行时测试 | `ai/object-factory/object_json_test.cpp`：**10/10 PASS，exit 0** |
+
+**接口**：`json_escape`、`json_quote`、`json_number`、`json_double`、`json_bool`、`json_kv`、`json_object`、`json_array`。
+
+**格式约定（被测试锁死）**：
+
+| 规则 | 例子 |
+| --- | --- |
+| 引号/反斜杠/换行转义 | `a"b` → `\"a\\\"b\"` |
+| 控制字符 | `0x01` → `\\u0001` |
+| UTF-8 | 原样透传（不转义） |
+| 整数 | `%lld`（负数保留符号） |
+| 浮点 | `%.17g`（可往返） |
+| 对象/数组 | 平铺、逗号分隔、键序即插入序 |
+
+### 10.2 推演：为什么自己写
+
+1. **零依赖**是本仓库的既有风格（连 MySQL 都只是头文件桩 + 动态库）；
+2. 引第三方要同时改 VS 工程与 Makefile，成本高于 80 行纯函数；
+3. payload 只需要"平铺对象 + 数组 + 标量"，不需要完整 JSON 语义。
+
+**顺序选择**：先写"输出"并锁格式，再写"解析"。
+理由：输出是契约（写进库的数据长什么样），解析必须服从它；反过来先写解析器容易写出"自己发明语法"。
+
+### 10.3 证伪：够用吗？
+
+| 能力 | 状态 | 证据 |
+| --- | --- | --- |
+| 写字符串（含转义） | ✅ | 5 条断言 |
+| 写数字/布尔 | ✅ | 3 条断言 |
+| 写对象/数组 | ✅ | 2 条断言 |
+| 读回（parser） | ❌ G12b | 下一轮 |
+| 从 Object 组装 payload | ❌ G14 | 需要 Object 链接 |
+
+结论：**写的一半已可验证**；读的一半是下一轮命题。
+
+### 10.4 缺口
+
+| # | 缺口 | 影响 | 下一步 |
+| --- | --- | --- | --- |
+| G12b | 无 parser | loader 无法读 payload | Round 011：递归下降解析 + round-trip |
+| G14 | 无 Object→payload 组装 | 落库时 payload 为空 | 组合 `coord/Otime/action` 到 JSON |
+| G11 | 无 loader | 行不能变回对象 | 依赖 G12b + factory |
+| G8 | 无 DB 适配 | 只能生成 SQL | 等 MySQL 环境 |
+
+### 10.5 结论（可执行）
+
+1. **Round 011 写 parser**：字符串/数字/布尔/对象/数组，配套 round-trip 测试（`write→parse→write` 相等）。
+2. 然后 **G14**：`object_payload()` 把 `coord/Otime/action` 组装成 JSON（需要链接 Object，先做纯函数版再挂接）。
+3. loader 放在 parser 与 factory 之后。
+
+### 10.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R14 | **输出先于解析**：先固定写出格式并用测试锁死，再写解析器；round-trip 必须可测 |
+
+### 10.7 证据清单
+
+```
+src/object/object_json.h               writer（8 个纯函数）
+ai/object-factory/object_json_test.cpp 10/10 运行时断言
+database/organization_v2.sql           payload json 列（Round 009）
+src/object/object_row.h                行构造（payload 形参）
+```
+
+### 10.8 下一轮
+
+**G12b parser**：`json_parse(const std::string&)` → 简易值树（字符串/数字/布尔/对象/数组），
+并与 writer 做 round-trip；通过后，payload 才具备"写得进、读得回"的闭环。
+
+---
+
+## Round 011 · JSON parser 与往返：payload 具备"写得进、读得回"
+
+> 日期：2026-12-01 ｜ 命题：G12b 解析器怎么补？补完后 payload 缺什么？
+> 结论：解析器 23/23 通过；**格式层闭环完成**，但"对象层"（Object↔JSON）仍缺（G14/G11）。
+
+### 11.1 观察
+
+在同一头文件 `src/object/object_json.h` 上扩展：
+
+| 新增 | 内容 |
+| --- | --- |
+| `JsonType` / `JsonValue` | null/bool/number/string/array/object 六型值树 |
+| `JsonParser` | 递归下降：对象、数组、字符串（`\u` 与代理对）、数字（strtod）、字面量 |
+| `json_parse` | 入口：解析整串，尾随垃圾即失败 |
+| `json_dump` | 值树 → 文本；整数按整数输出，浮点 `%.17g` |
+
+**运行时测试**（`ai/object-factory/object_json_test.cpp`）：**23/23 PASS，exit 0**
+（writer 10 条 + parser/round-trip 13 条，含 5 条错误用例：空串、截断对象、尾逗号、尾随垃圾、未闭合字符串）
+
+### 11.2 推演：R14 的落地方式
+
+Round 010 先锁死写出格式，本轮解析器**服从**该格式，验收标准是：
+
+```
+dump(parse(x)) == x      （对规范输入）
+```
+
+这就是 round-trip。它同时约束了两侧：writer 不能随意改格式，parser 不能"自己发明语法"。
+
+**两个设计决定**：
+
+1. **重复键保留**（用 `vector<pair>` 而不是 `map`）——JSON 规范允许重复键，语义（取首个/末个）交给使用方，解析器不偷偷合并；
+2. **失败用布尔返回**，不抛异常——与仓库"返回码"传统一致，也便于 C 风格调用。
+
+### 11.3 证伪：payload 到底闭环了吗？
+
+| 能力 | 状态 | 证据 |
+| --- | --- | --- |
+| 值 → JSON 文本 | ✅ | 10 条 writer 断言 |
+| JSON 文本 → 值树 | ✅ | 13 条 parser 断言 |
+| Object → JSON | ❌ G14 | 需要 coord/Otime/action 组装 |
+| JSON → Object 字段 | ❌ G11 | 需要字段映射表 |
+| 行 → 对象 | ❌ G11 | 需要 factory 联动 |
+
+**结论**：**格式层闭环，对象层未接**。payload 现在只是"一段可读写的字符串"，还不是"对象的状态"。
+
+### 11.4 缺口与下一步
+
+| # | 缺口 | 最小补法 |
+| --- | --- | --- |
+| G14 | 无 Object→payload | 先做**参数版**纯函数 `payload_json(coord, time, action)`（可离线测），再挂到 Object |
+| G11 | 无 loader | 行→JSON→字段映射表 + `create_by_name`；先支持 10 个已注册类 |
+| G8 | 无 DB 适配 | 有 MySQL 运行时再做 |
+
+### 11.5 结论（可执行）
+
+1. **Round 012 做 G14**：`payload_json` 参数版（纯函数 + round-trip 测试），再接 `Object::payload()`。
+2. 然后 G11 loader：把行里的 `payload` 解析回 coord/time/action（本轮 parser 正好可用）。
+3. DB 适配保持最后。
+
+### 11.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R15 | **往返测试是数据格式的唯一验收标准**：`dump(parse(x)) == x`；解析器不得擅自合并重复键 |
+
+### 11.7 证据清单
+
+```
+src/object/object_json.h               writer + JsonValue + JsonParser + json_parse + json_dump
+ai/object-factory/object_json_test.cpp 23/23 运行时断言
+src/object/object_row.h                payload 形参（待组装）
+database/organization_v2.sql           payload json 列
+```
+
+### 11.8 下一轮
+
+**G14 payload 组装**：`payload_json(coord_x, coord_y, coord_z, start, at, end, action)` 参数版，
+输出 `{"coord":{...},"time":{...},"action":N}`；用 round-trip 验证，然后接 `Object::payload()`。
+
+---
+
+## Round 012 · payload 组装：只写"可重建"的状态
+
+> 日期：2026-12-01 ｜ 命题：Object 的状态怎么装进 payload JSON？
+> 结论：只写 coord/time/action 三类可重建字段；指针、缓存、容器地址一律不写。
+
+### 12.1 观察
+
+**新增**
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/object/object_payload.h` | 纯函数 `object_payload(x,y,z,start,at,end,action)` → 固定顺序 JSON |
+| `src/object/object.h/.cpp` | `std::string Object::payload()`：取 `coord/Otime/action` 调纯函数 |
+
+**payload 形状**：
+
+```json
+{"coord":{"x":1,"y":2,"z":3},"time":{"start":10,"at":20,"end":30},"action":5}
+```
+
+**验证**
+
+| 门 | 方式 | 结果 |
+| --- | --- | --- |
+| 纯函数运行 | `object_payload_test.cpp`（10 条断言） | **10/10 PASS，exit 0** |
+| Object 挂接编译 | `object.cpp -c`（-Wall -Wextra） | **exit 0** |
+
+测试覆盖：精确字符串、解析回读（`coord.x/time.at/action`）、`dump(parse(dump(v)))` 稳定、负浮点、`action = 2^64-1`。
+
+### 12.2 推演：为什么只写这三类
+
+**判据**：payload 里的每个字段，必须能在**另一个进程**里独立重建对象语义。
+
+| 字段 | 写不写 | 理由 |
+| --- | --- | --- |
+| `coord{x,y,z}` | ✅ | 空间位置可重建 |
+| `Otime start/at/end` | ✅ | 生命周期可重建（三槽） |
+| `action` | ✅ | 运行态动作位可恢复 |
+| 指针/缓冲区 `buf/cin_buf/my_mem` | ❌ | 跨进程无意义，且会暴露地址 |
+| 容器内容 `family/l_relation` | ❌ | 关系已单独成行（Round 008）；族谱用 firstchild/nextsibling |
+| 模板/语法 `temp/syntax/s_tag` | ❌ | 生成期状态，运行期可再生 |
+| `cmd{argc,argv}` | ❌ | 一次调用的临时参数 |
+
+### 12.3 证伪：payload 覆盖了多少状态？
+
+| 类别 | 字段数（约） | payload 覆盖 |
+| --- | ---: | --- |
+| 身份（uuid/name/alias/package） | 4 | 0（在行其他列） |
+| 时空（coord/time/range） | 7 | 6（range 未写） |
+| 动作 | 1 | 1 |
+| 运行/缓存/指针 | 30+ | 0（按设计不写） |
+| 模板/语法 | 5 | 0 |
+
+**结论**：payload 只覆盖"可重建的状态"，这是**正确的少**；不是遗漏。
+身份在行上、关系在关系行上、族谱在树列上——**一列一职责**。
+
+### 12.4 缺口
+
+| # | 缺口 | 影响 | 下一步 |
+| --- | --- | --- | --- |
+| G11 | loader 未做 | 行+payload 不能变回对象 | 下一轮：行解析 → `create_by_name` → 填 coord/time/action |
+| G14b | `Orange` 三值未进 payload | 空间范围丢失 | 需要时加 `range` 键（先不做） |
+| G11b | 列表/关系未进 payload | 需读关系行 | 关系已行化，loader 分两步查 |
+
+### 12.5 结论（可执行）
+
+1. **Round 013 做 G11 loader**：`Object *load_row(uuid,name,class_name,action,payload)`：
+   - 用 `create_by_name(class_name)` 建实例；
+   - 用 `json_parse(payload)` 填 coord/time；
+   - 关系从关系行二次查询（依赖 G8 或内存态）。
+2. Orange 范围、列表暂不写 payload（YAGNI），需要时再加键。
+3. DB 适配继续押后。
+
+### 12.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R16 | **payload 只写可重建字段**：指针、缓存、地址、容器句柄一律不写；身份/关系/族谱各走各的列 |
+
+### 12.7 证据清单
+
+```
+src/object/object_payload.h            object_payload（纯函数，10/10 运行断言）
+src/object/object.h                    Object::payload 声明
+src/object/object.cpp                  Object::payload 实现（coord/Otime/action）
+src/object/object_json.h               writer/parser（Round 010/011）
+database/organization_v2.sql           payload json 列
+```
+
+### 12.8 下一轮
+
+**G11 loader**：`load_row(...)` — 行字段 + payload → 对象实例（先支持 10 个已注册类），
+并用"行→对象→再序列化"的往返验证；关系行在第二步接。
+
+---
+
+## Round 013 · loader：从行回到对象
+
+> 日期：2026-12-01 ｜ 命题：G11 loader 怎么拆，才能既有可运行的一半、又有可编译的另一半？
+> 结论：拆成"纯解析 `payload_parse`"与"装配 `Object::load_row`"；前者 10/10 运行通过，后者编译通过。
+
+### 13.1 观察
+
+**新增/修改**
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/object/object_json.h` | `json_member(obj,key)` 辅助函数 |
+| `src/object/object_payload.h` | `PayloadState` + `payload_parse(text, st)`（纯函数） |
+| `src/object/object.h/.cpp` | `static Object *Object::load_row(class_name,name,uuid,action,payload)` |
+
+**loader 三步**
+
+```
+1. Object::create_by_name(class_name)   // 工厂（Round 004）
+     未知类 -> 返回 nullptr（由调用方决定降级）
+2. 填行字段：name / uuid / action
+3. payload_parse(payload) -> coord / start_time / at_time / end_time
+     payload 坏 -> 保留默认值（不阻断构造）
+```
+
+**验证**
+
+| 门 | 方式 | 结果 |
+| --- | --- | --- |
+| 纯解析运行 | `object_payload_parse_test.cpp`（10 条断言） | **10/10 PASS，exit 0** |
+| 装配编译 | `object.cpp -c`（-Wall -Wextra） | **exit 0** |
+
+测试覆盖：完整往返（coord/time/action）、部分 payload（缺 coord 默认 0）、坏输入（`{`、`1`、空串）全部拒绝。
+
+### 13.2 推演：为什么把"解析"和"装配"分开
+
+| 方案 | 可运行性 | 依赖 |
+| --- | --- | --- |
+| 全放 `load_row` | ❌ 需要链接整个世界 | Object + 全部类 |
+| 拆出 `payload_parse` | ✅ 纯函数可离线跑 | 仅 `object_json.h` |
+| 装配层只做"调用 + 赋值" | 编译可验证 | factory + payload_parse |
+
+这与 R12（先纯函数）一致：**能运行验证的部分先剥离出来**，装配层只做不可离线的少量工作。
+
+### 13.3 证伪：loader 真的能重建吗？
+
+| 重建要素 | 现在 | 结论 |
+| --- | --- | --- |
+| 类型 | `class_name → create_by_name` | ✅ 但仅 10 个已注册类（0.32%） |
+| 身份 | name/uuid 直接赋值 | ✅ 行字段 |
+| 状态 | action + coord/time | ✅ payload_parse 验证 |
+| 关系 | 未接 | ❌ G11b |
+| 族谱 | 未接 | ❌ 需要 firstchild/nextsibling 解析 |
+
+**边界**：仅能重建"已注册的 10 类 + 行上的身份/状态"；关系与族谱是下一步。
+
+### 13.4 缺口
+
+| # | 缺口 | 影响 | 下一步 |
+| --- | --- | --- | --- |
+| G11b | 关系行未加载 | 重建后关系丢失 | 按 `value_uuid` 二次查询并 `add_relation` |
+| G11c | 族谱未加载 | family 为空 | 用 firstchild/nextsibling 建链 |
+| G17 | 注册面太小 | 3117 类只有 10 类可重建 | 扩注册（每包一行）或批量宏 |
+| G8 | 无 DB 读 | 只能内存态 | 等 MySQL |
+
+### 13.5 结论（可执行）
+
+1. **下一轮做 G11b**：`load_relations` —— 从关系行集合里找 `uuid = 本对象` 的行，建 `Orelation` 并 `add_relation`。
+2. 然后 G11c 族谱；G17 注册扩展按"包"推进。
+3. 失败策略固化：未知类 → nullptr；坏 payload → 默认值；两者都不抛异常。
+
+### 13.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R17 | **loader 三步分离**：建实例 → 填行字段 → 填 payload；未知类返回 nullptr，坏 payload 降级为默认值，不抛异常 |
+
+### 13.7 证据清单
+
+```
+src/object/object_json.h              json_member
+src/object/object_payload.h           PayloadState + payload_parse
+src/object/object.h                   Object::load_row 声明
+src/object/object.cpp                 load_row 实现（create_by_name + 赋值 + payload_parse）
+ai/object-factory/object_payload_parse_test.cpp  10/10 运行时断言
+```
+
+### 13.8 下一轮
+
+**G11b 关系行加载**：`Object::load_relations(const std::list<RelationRow>&)`，
+把 `(uuid, relationship, value_uuid)` 行挂回对象；仍先做纯函数式的行过滤 + 编译门。
+
+---
+
+## Round 014 · 关系行加载：过滤、解析、挂回
+
+> 日期：2026-12-01 ｜ 命题：G11b 关系行怎么加载？失败如何处理？
+> 结论：拆成"纯过滤（可运行）"+"装配挂回（编译验证）"；缺失目标**计数**而非静默。
+
+### 14.1 观察
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/relation/relation_row.h` | `RelationRow{uuid,type,value_uuid}`、`relation_type_from_name`、`filter_relation_rows`（纯函数） |
+| `src/relation/relation_class.h/.cpp` | `Crelation::attach_rows(source, rows, by_uuid, missing)` |
+
+**加载三步**：
+
+```
+1. filter_relation_rows(rows, source->uuid)   // 只看属于本对象的行；空目标跳过
+2. by_uuid.find(value_uuid)                  // 目标对象解析（uuid -> 实例）
+3. new Orelation(type) + source->add_relation // 挂回；缺目标/坏类型计入 missing
+```
+
+**验证**
+
+| 门 | 方式 | 结果 |
+| --- | --- | --- |
+| 纯过滤运行 | `relation_row_test.cpp`（9 条断言） | **9/9 PASS，exit 0** |
+| 装配编译 | `relation.cpp -c`（-Wall -Wextra） | **exit 0** |
+
+测试覆盖：按源过滤、空目标跳过、顺序保持、无匹配、空源、类型名解析（time/positional/未知/null）。
+
+### 14.2 推演：为什么"过滤"必须先成纯函数
+
+| 关注点 | 放在哪 | 理由 |
+| --- | --- | --- |
+| "哪些行属于我" | 纯函数 | 规则简单、可穷举测试 |
+| "目标是谁" | 装配层 | 需要 uuid→实例映射（运行态） |
+| "失败了怎么办" | 装配层 | 计数 missing，不中断整体 |
+
+同 R12/R17：**先剥离可判定部分，装配层只做不可离线的解析与赋值**。
+
+### 14.3 证伪：能重建关系吗？
+
+| 要素 | 状态 |
+| --- | --- |
+| 行 → 源过滤 | ✅ 9/9 运行验证 |
+| 类型名 → RelationType | ✅ 运行验证 |
+| 目标解析 | ✅ 编译（缺目标计数） |
+| 挂回 `add_relation` | ✅ 复用 Round 004 修复后的写点 |
+| 端到端往返（写行→读行→挂回） | ❌ 需 DB 或内存行集 + 链接世界 |
+
+**边界**：过滤层可信；装配层只到编译级。
+
+### 14.4 缺口
+
+| # | 缺口 | 下一步 |
+| --- | --- | --- |
+| G11c | 族谱（firstchild/nextsibling）未加载 | 下一轮 |
+| G17 | 注册面 10/3117 | 按包扩注册 |
+| G8 | 无 DB 读 | 有 MySQL 环境再做 |
+| G18 | 关系行端到端往返 | 用内存行集 + 10 类做一次"伪 DB"往返 |
+
+### 14.5 结论（可执行）
+
+1. **下一轮 G11c 族谱**：`load_family(parent, children_uuids, by_uuid)`——同样是"纯解析 + 装配"。
+2. G18 端到端往返可以排在族谱之后，用内存行集模拟数据库。
+3. 失败策略延续：缺目标计数、坏类型计数、不抛异常。
+
+### 14.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R18 | **加载失败要可计数**：缺失目标/未知类型计入 `missing`，禁止静默跳过 |
+
+### 14.7 证据清单
+
+```
+src/relation/relation_row.h           RelationRow + filter + type_from_name（纯函数）
+src/relation/relation_class.h         attach_rows 声明
+src/relation/relation.cpp             attach_rows 实现（filter -> by_uuid -> add_relation）
+ai/object-factory/relation_row_test.cpp  9/9 运行时断言
+src/object/object.cpp:181             add_relation（Round 004 修复后的写点）
+```
+
+### 14.8 下一轮
+
+**G11c 族谱加载**：`Crelation 之外` 的装配（family 属于 Object），
+先写"children uuid 列表 → family 顺序"的纯规则，再挂 `addMe`。
+
+---
+
+## Round 015 · 族谱加载：从兄弟链恢复顺序
+
+> 日期：2026-12-01 ｜ 命题：G11c 族谱怎么从 firstchild/nextsibling 恢复？
+> 结论：先按兄弟链重建顺序（纯函数，6/6 通过），再 `addMe` 挂回；必须防环、防断链、防重复。
+
+### 15.1 观察
+
+| 文件 | 内容 |
+| --- | --- |
+| `src/object/object_family.h` | `FamilyRow{uuid,nextsibling}` + `order_children(first_uuid, rows, out)`（纯函数） |
+| `src/object/object.h/.cpp` | `Object::load_family(child_uuids, by_uuid, missing)` |
+
+**重建两步**：
+
+```
+1. order_children(firstchild, rows)  // 沿 nextsibling 走，visited 去重，环即停
+2. load_family(uuids, by_uuid)       // 逐个 addMe；缺目标计入 missing（R18）
+```
+
+**验证**
+
+| 门 | 方式 | 结果 |
+| --- | --- | --- |
+| 顺序重建运行 | `object_family_test.cpp`（6 条断言） | **6/6 PASS，exit 0** |
+| 挂回编译 | `object.cpp -c`（-Wall -Wextra） | **exit 0** |
+
+测试覆盖：三节点链、断链（只剩首节点）、环（A→B→A 停在第 2 个）、空 first、null first。
+
+### 15.2 推演：为什么族谱比关系更难
+
+| 维度 | 关系 | 族谱 |
+| --- | --- | --- |
+| 存储 | 一行一条（扁平集合） | `firstchild/nextsibling`（链表） |
+| 顺序 | 无顺序语义 | **顺序就是语义** |
+| 失败 | 缺目标计数 | 断链/环/重复都会改变形状 |
+
+所以族谱加载的核心不是"挂上去"，而是**先恢复顺序**；顺序错了，族谱就等于错了。
+
+### 15.3 证伪：顺序规则可靠吗？
+
+| 场景 | 规则 | 测试结果 |
+| --- | --- | --- |
+| 正常链 | 跟 nextsibling 走 | ✅ 3 节点顺序正确 |
+| 断链 | 找不到节点即停 | ✅ 只输出首节点 |
+| 环 | visited 命中即停 | ✅ 2 节点后停止 |
+| 重复 uuid | map 覆盖（后者生效） | ⚠️ 未测试；语义未定义 |
+| 空 first | 返回 0 | ✅ |
+
+**未定义处**：重复 uuid 的行会互相覆盖（map 语义）。下一轮若需要，改为"检测到重复即计入 `missing` 并保留首个"。
+
+### 15.4 缺口
+
+| # | 缺口 | 下一步 |
+| --- | --- | --- |
+| G11d | 重复 uuid 语义 | 明确"首个胜出 + 计数" |
+| G18 | 端到端往返未做 | 内存行集模拟 DB，串起 load_row + attach + load_family |
+| G17 | 注册面 10/3117 | 按包扩注册 |
+| G8 | 无 DB | 有 MySQL 再做 |
+
+### 15.5 结论（可执行）
+
+1. **下一轮 G18**：内存行集端到端往返——构造 3 个对象 + 关系 + 族谱，写出"行"，再读回重建，比对 payload/关系数/族谱顺序。
+2. G11d 重复语义在 G18 里顺带定义（首个胜出 + missing 计数）。
+3. G17/G8 继续后置。
+
+### 15.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R19 | **族谱重建三防**：防环、防断链、防重复；顺序由 `nextsibling` 唯一决定，visited 去重 |
+
+### 15.7 证据清单
+
+```
+src/object/object_family.h            FamilyRow + order_children（纯函数）
+src/object/object.h                   Object::load_family 声明
+src/object/object.cpp                 load_family 实现（addMe + missing）
+ai/object-factory/object_family_test.cpp  6/6 运行时断言
+src/object/object.cpp:216             addMe（双向登记）
+```
+
+### 15.8 下一轮
+
+**G18 端到端往返**：内存行集（object rows + relation rows + family rows）→ 重建 → 再导出，
+断言 payload / 关系数 / 族谱顺序一致；这是"序列化闭环"的第一次整链验证。
+
+---
+
+## Round 016 · 数据层闭环：写 → 读 → 再写
+
+> 日期：2026-12-01 ｜ 命题：G18 端到端往返能做到哪一步？
+> 结论：**纯数据层闭环成立**（12/12）；运行态装配与 DB 仍未闭环——这是两种不同的"端到端"。
+
+### 16.1 观察
+
+**新增**：ai/object-factory/e2e_roundtrip_test.cpp（不新增生产代码，纯集成验证）
+
+覆盖四段管道：
+
+| 段 | 验证内容 | 断言 |
+| --- | --- | --- |
+| 对象状态 | object_payload → payload_parse → object_payload 稳定 | 4 |
+| 关系 | 行过滤（4 条属于 A）→ 目标解析 → 缺失计数（2） | 4 |
+| 族谱 | order_children 三节点顺序 | 2 |
+| 再导出 | 只导出可挂接行 → 数量/顺序保持 | 2 |
+
+**运行时结果**：**12/12 PASS，exit 0**。
+
+### 16.2 推演：端到端有三种，别混
+
+| 层次 | 输入 → 输出 | 状态 |
+| --- | --- | --- |
+| **数据契约**（本轮） | 字段/行 ↔ JSON/结构体 | ✅ 12/12 |
+| **运行装配** | 行 → load_row/attach_rows/load_family → 真对象 | ❌ 需链接世界 |
+| **持久化** | 行 ↔ MySQL | ❌ 无 DB 环境 |
+
+本轮证明的是第一层：**只要数据契约稳定，装配层与 DB 层可以分别替换**。
+反过来，若数据层不稳定，上面两层永远在漂移。
+
+### 16.3 证伪：闭环判据是什么？
+
+| 判据 | 本轮 | 说明 |
+| --- | --- | --- |
+| 写→读→再写 字节稳定 | ✅ | p1 == p2 |
+| 关系行数量守恒（过滤前后） | ✅ | 4 → 4 |
+| 挂接数 + 缺失数 = 过滤数 | ✅ | 2 + 2 = 4 |
+| 族谱顺序守恒 | ✅ | C1→C2→C3 |
+| 导出只含可挂接行 | ✅ | 2 行，顺序不变 |
+
+**这五条就是"数据层闭环"的定义**，已写成规则 R20。
+
+### 16.4 缺口（明确区分）
+
+| # | 缺口 | 属于哪层 | 下一步 |
+| --- | --- | --- | --- |
+| G18b | 运行态装配未验证 | 运行装配 | 构造最小世界：object.cpp + uuid 桩 + 空 g_code 桩 |
+| G17 | 注册面 10/3117 | 运行装配 | 按包扩注册 |
+| G8 | 无 DB 读写 | 持久化 | 有 MySQL 环境再做 |
+| G11d | 重复 uuid 语义 | 数据契约 | 首个胜出 + 计数 |
+### 16.5 结论（可执行）
+
+1. **下一轮 G18b**：尝试最小世界运行测试——用空 g_code 桩编译 object.cpp + uuid 桩，
+   在 main 里 create_by_name 出 Cobject、挂一条关系、导出 payload，验证运行态装配。
+2. 若链接受阻，退化为"装配层只做编译门"，并记录受阻点。
+3. G8/G17 继续后置。
+
+### 16.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R20 | **数据层闭环判据**：写→读→再写字节稳定；过滤数 = 挂接数 + 缺失数；顺序守恒；导出只含可挂接行 |
+| R21 | **禁止空内容覆盖**：任何 write 覆盖已有知识库前必须先备份；改动用 edit + 锚点 |
+
+### 16.7 证据清单
+
+```
+ai/object-factory/e2e_roundtrip_test.cpp   12/12 运行时断言
+src/object/object_payload.h                object_payload / payload_parse
+src/relation/relation_row.h                filter_relation_rows / relation_type_from_name
+src/object/object_family.h                 order_children
+src/object/object_json.h                   writer / parser（底层）
+```
+
+### 16.8 事故与恢复（诚实记录）
+
+本轮一次误操作把本文件写成 0 字节（write 传了空 content）。没有备份时，靠 DSH 的
+workspace capture 恢复：dsh-workspace-changes-4DNXo9/captures/2b7e6d80…（76,945 B，
+含 Round 001-015）；恢复后立即建立备份 ai/loop/object-cosmos/backup/30-object-cosmos.round015.md。
+
+**教训**：覆盖式写入是危险原语；知识库只允许"edit + 锚点追加"，写入前先备份。已固化为 R21。
+
+### 16.9 下一轮
+
+**G18b 最小世界**：空 g_code_func.i + uuid 桩 → 链接 object.cpp + 测试 main，
+验证 create_by_name / add_relation / payload 在**运行态**成立；
+这是从"数据契约"迈向"运行装配"的第一步。
+
+---
+
+## Round 017 · 最小世界：运行态第一次跑通
+
+> 日期：2026-12-01 ｜ 命题：G18b 能否不链接整个世界，直接运行 object.cpp？
+> 结论：能。链接闭包只有 **4 个外部符号**；真实 object.cpp 未改一行，**17/17 PASS**。
+
+### 17.1 观察：构建配方
+
+**目标**：只链接 `src/object/object.cpp`，用桩替代"世界"。
+
+| 符号/依赖 | 来源 | 桩法 |
+| --- | --- | --- |
+| `add_objects(Object*)` | `g_code_func.i`（挂 62 个全局） | 空 inline 定义 |
+| `Ouuid` 构造/`create_uuid` | `uuid.cpp`（平台 API） | 序号假 uuid |
+| `vtable for n_data::Udata` | `data.cpp` 的 `runme` 是 key function | 桩里定义 `Udata::runme` |
+| `runcmd` | `ex_func.cpp` | 返回 0 |
+
+**两个编译期坑（都已修）**：
+
+| 现象 | 根因 | 修法 |
+| --- | --- | --- |
+| `reference to 'Object' is ambiguous` | 桩里写 `class Object;`，而 object.h 已完整 | 桩不再前置声明 |
+| `unknown type name 'Ciwant'` | `object.cpp:1796` 有 `REGISTER_OBJECT_CLASS(Ciwant)` | 桩 `g_code.i` include `iwant/iwant.h` |
+
+**脚本**：`ai/object-factory/build_miniworld.ps1`（可重复门）
+**结果**：build exit 0，**17/17 PASS，exit 0**。
+
+### 17.2 运行态验证清单
+
+| 能力 | 断言 |
+| --- | --- |
+| 工厂 `create_by_name("Cobject")` | 非空、name 前缀、`class_count()>=1` |
+| payload | 解析回 coord/time 与写入一致 |
+| 关系写 | `add_relation` 返回 0 |
+| 关系读 | `relation_count==1`、`relation_of(b)` 非空、按类型可查 |
+| 类型过滤 | `relation_of(b, time)` 为 nullptr |
+| load_row | name/uuid/action/payload 全部恢复 |
+| 未知类 | 返回 nullptr |
+
+### 17.3 推演：根是自足的，重量在世界
+
+链接闭包只有 4 个符号，说明：
+
+```
+Object 核心（身份/时空/关系/序列化）不依赖任何包；
+"万物"只通过 add_objects() 一次性挂到根上。
+```
+
+**推论**：38 个包的复杂度不在 Object，而在"注册表 + 全局构造"。
+这也解释了 Round 005 的 B1：全局注册表一旦漂移，连根都编不过。
+
+### 17.4 证伪：这算"运行态"吗？
+
+| 项 | 状态 |
+| --- | --- |
+| 真实 `object.cpp` | ✅ 未改一行 |
+| 真实工厂/关系/payload/load_row | ✅ 运行验证 |
+| 全局对象表 | ❌ 空桩（62 → 0） |
+| 真 uuid | ❌ 序号假 uuid |
+| 信号/多线程 | ❌ 未测 |
+| 析构/内存 | 仅隐式验证（无崩溃） |
+
+**结论**：核心契约的运行态成立；"世界"为空，不能据此推断全局行为。
+
+### 17.5 缺口
+
+| # | 缺口 | 下一步 |
+| --- | --- | --- |
+| G18c | `relation.cpp` 未进最小世界（attach_rows 运行态） | Round 018 |
+| G18d | `load_family` 运行态 | Round 019 |
+| G17 | 注册面 10/3117 | 按包扩 |
+| G8 | DB | 有 MySQL 再做 |
+
+### 17.6 结论（可执行）
+
+1. **Round 018**：把 `relation.cpp` 拉进最小世界，运行 `attach_rows` 与 `who_cmd` 的反向查询。
+2. **Round 019**：`load_family` 运行态（族谱顺序 + 缺目标计数）。
+3. 保持 `build_miniworld.ps1` 作为每轮回归门（当前 17 条断言）。
+
+### 17.7 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R22 | **最小世界 = 未定义符号集合**：先列符号、再逐个用桩替代；能链接即依赖闭合 |
+
+### 17.8 证据清单
+
+```
+src/object/object.cpp                     未修改，直接参与链接
+ai/object-factory/miniworld_stub/global/g_code.i   空 add_objects + iwant.h
+ai/object-factory/miniworld_stub.cpp       Ouuid / runcmd / Udata::runme 桩
+ai/object-factory/miniworld_test.cpp       17 条运行时断言
+ai/object-factory/build_miniworld.ps1     可重复构建脚本
+```
+
+### 17.9 下一轮
+
+**G18c 关系运行态**：最小世界加入 `relation.cpp`（含 action 表头），
+运行 `Crelation::attach_rows`、`who_cmd`，验证"行 → 关系 → 反向查询"整链。
+
+---
+
+## Round 018 · 关系运行态：行 → 挂回 → 反向 → SQL
+
+> 日期：2026-12-01 ｜ 命题：G18c 把 relation.cpp 拉进最小世界，关系链路能否运行？
+> 结论：能，且**不需要任何新桩**（action 表是头文件）；26/26 PASS，0 warning。顺带发现 B4。
+
+### 18.1 观察
+
+| 项 | 结果 |
+| --- | --- |
+| 新增链接 | `src/relation/relation.cpp` |
+| 新桩需求 | **0**（`relation_action.h/.i`、`action_type.h`、`bits_def.h` 均为头文件） |
+| 编译 | exit 0，**0 warning** |
+| 运行 | **26/26 PASS，exit 0** |
+
+**新增运行时断言（Round 018）**：
+
+| 能力 | 断言 |
+| --- | --- |
+| `attach_rows` | 挂接 1 条、缺失 2 条（目标不存在 + 类型非法） |
+| 源对象关系数 | 原有 1 + 挂接 1 = 2 |
+| 挂接后可读 | `relation_of(b, code)` 非空 |
+| 反向查询 | `relation_source(b, code)` 返回源对象 |
+| `who_cmd` | 打印 `[1] Crelation -> Cobject (code)`，返回 0 |
+| `to_sql` | 打印一条 INSERT，返回 0 |
+
+### 18.2 一次测试自伤：uuid 必须与行一致
+
+首跑有 3 条失败：`attach_rows` 挂接 0、缺失 0。根因是测试里 `a->uuid` 是自动生成的序号，
+而行里写的是 `U-A`，`filter_relation_rows` 自然过滤为空。
+
+**修法**：测试中显式 `a->uuid="U-A"; b->uuid="U-B"`。
+**教训**：过滤层依赖"行与对象共享同一身份"这一真实不变量；测试数据不满足时，
+失败表现为**静默为空**而不是报错——这正是 R18（失败要可计数）要防的形态。
+
+### 18.3 发现 B4：Object 有虚函数，没有虚析构
+
+编译警告（首版测试用 `delete`）：
+
+```
+warning: delete called on non-final 'Crelation' that has virtual functions
+         but non-virtual destructor [-Wdelete-non-virtual-dtor]
+```
+
+**影响**：通过基类指针 `Object*` 删除派生对象是未定义行为；当前代码里是否存在这种删除，
+需要审计（本轮未做）。**本轮不修**——改 `virtual ~Object()` 会改变 vtable 布局，影响面大。
+
+**处置**：测试改用 `clear()`（记录为故意泄漏），B4 进入待办；**不允许用 -Wno- 掩盖**。
+
+### 18.4 证伪：关系链路运行到什么程度？
+
+| 环节 | 状态 |
+| --- | --- |
+| 行过滤（按源 uuid） | ✅ 运行 |
+| 目标解析（uuid → 实例） | ✅ 运行 |
+| 类型解析（名字 → RelationType） | ✅ 运行 |
+| 挂回 `add_relation` | ✅ 运行 |
+| 反向查询 `relation_source` | ✅ 运行 |
+| 命令层 `who_cmd / to_sql` | ✅ 运行（打印） |
+| 真数据库读写 | ❌ G8 |
+| 族谱加载运行态 | ❌ G18d |
+
+### 18.5 缺口
+
+| # | 缺口 | 下一步 |
+| --- | --- | --- |
+| B4 | Object 无虚析构 | 审计 `delete` 调用点，评估是否加 virtual dtor |
+| G18d | `load_family` 运行态 | Round 019 |
+| G17 | 注册面 10/3117 | 按包扩 |
+| G8 | DB | 有 MySQL 再做 |
+
+### 18.6 结论（可执行）
+
+1. **Round 019**：`load_family` 运行态——族谱顺序 + 缺目标计数，仍用最小世界。
+2. **B4 独立轮**：先 `grep -rn "delete " src/` 审计，再决定是否改 `virtual ~Object()`。
+3. 最小世界脚本已加入 `relation.cpp`，成为 26 条断言的回归门。
+
+### 18.7 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R23 | **真实缺陷先记账（Bn），再排独立轮次修**；禁止用 `-Wno-` 掩盖已知缺陷 |
+
+### 18.8 证据清单
+
+```
+src/relation/relation.cpp                 未修改，参与最小世界链接
+src/relation/relation_action.h/.i         action 表（头文件，无链接依赖）
+ai/object-factory/miniworld_test.cpp      26 条运行时断言
+ai/object-factory/build_miniworld.ps1     已加入 relation.cpp
+```
+
+### 18.9 下一轮
+
+**G18d 族谱运行态**：最小世界运行 `load_family`（order_children + addMe + missing），
+验证"族谱行 → 顺序 → 父子双向登记"整链。
+
+---
+
+## Round 019 · 族谱运行态：顺序、挂接与双向登记
+
+> 日期：2026-12-01 ｜ 命题：G18d 族谱加载在运行态是否成立？
+> 结论：成立。**34/34 PASS、0 warning**；父子双向登记、顺序保持、缺目标计数全部验证。
+
+### 19.1 观察
+
+最小世界测试新增 8 条断言（总 34 条）：
+
+| 能力 | 断言 |
+| --- | --- |
+| `load_family` | 挂接 2 个、缺失 1 个（`C-9` 不存在） |
+| 族谱大小 | `parent->family.size()==2` |
+| 顺序 | `family.front()` 是 `C-1` |
+| 双向登记 | `c1->exist_family.size()==1`（`addMe` 回填） |
+| `order_children` 运行态 | 链 `C-1→C-2→C-3` 得 3 |
+| 顺序形状 | 首 `C-1`、尾 `C-3` |
+
+**结果**：build exit 0、**0 warning**、**34/34 PASS、exit 0**。
+
+### 19.2 推演：加载器只"按单挂接"，不"排序"
+
+`load_family` 接收的是**已排好序**的 uuid 列表；顺序由 `order_children`（兄弟链）决定。
+两件事被刻意分开：
+
+| 职责 | 函数 | 依据 |
+| --- | --- | --- |
+| 决定顺序 | `order_children` | `firstchild/nextsibling` 链 |
+| 按序挂接 | `load_family` | 输入列表 + uuid→实例映射 |
+
+**好处**：排序规则可单独穷举测试（Round 015 的 6 条）；挂接只做"逐个 `addMe` + 计数"。
+**代价**：调用方必须先排序再挂接，两步不能省。
+
+### 19.3 证伪：双向登记真的发生吗？
+
+| 检查 | 结果 |
+| --- | --- |
+| `parent->family` 含 2 个子 | ✅ |
+| `c1->exist_family` 含父 | ✅ 1 条 |
+| 顺序 = 输入顺序 | ✅ |
+| 缺目标不挂接、计入 missing | ✅ |
+
+若 `addMe` 只做单向登记，`exist_family` 会是 0——断言会立刻失败。这说明 Round 001 的
+"family/exist_family 组合"在运行态是**双向**的，不是只有父→子。
+
+### 19.4 缺口
+
+| # | 缺口 | 下一步 |
+| --- | --- | --- |
+| G18e | "行 → order_children → load_family"未串成一条链 | 下一轮可合并 |
+| B4 | Object 无虚析构 | 审计 `delete` 调用点 |
+| G17 | 注册面 10/3117 | 按包扩 |
+| G8 | DB | 有 MySQL 再做 |
+
+### 19.5 结论（可执行）
+
+1. **B4 独立轮**：`grep -rn "delete " src/` 审计，统计"经基类指针删除"的调用点，再决定是否加 `virtual ~Object()`。
+2. G18e 合并链测试可作为 B4 之后的收尾。
+3. 最小世界门更新为 34 条断言，继续作为回归门。
+
+### 19.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R24 | **加载器不排序**：顺序由 `order_children` 决定，`load_family` 只按输入顺序挂接并计数 |
+
+### 19.7 证据清单
+
+```
+src/object/object.cpp                    addMe / load_family（未修改）
+src/object/object_family.h               order_children（未修改）
+ai/object-factory/miniworld_test.cpp     34 条运行时断言
+ai/object-factory/build_miniworld.ps1    可重复门
+```
+
+### 19.8 下一轮
+
+**B4 审计**：统计 `src/` 中 `delete` 的形态（经基类 / 经派生类 / 容器），
+给出"是否必须加 virtual dtor"的结论与最小补丁；若确认安全，则改为 `clear()` 或显式类型删除。
+
+---
+
+## Round 020 · B4 审计：虚析构是"潜在"还是"正在发生"
+
+> 日期：2026-12-01 ｜ 命题：Object 无虚析构（B4），现有代码里真的有人在通过基类指针删除吗？
+> 结论：**没有**。16 处真实 `delete` 全部经确切类型；B4 是潜在风险，不是现行 bug。
+
+### 20.1 观察：从 49 条命中筛到 16 处真实删除
+
+`grep -rn "delete" src/` 命中 49 行，其中大量是文档/关键字字符串/注释
+（`delete/modify`、`KeywordKind::delete_`、`parse_delete` 等）。真实删除 16 处：
+
+| 位置 | 被删类型 | 判定 |
+| --- | --- | --- |
+| `object.cpp:208` | `ObjectRelation *` | 非多态，✅ |
+| `object.cpp:688` | `char[]` | ✅ |
+| `relation.cpp:166` | `Orelation *` | 非多态，✅ |
+| `task.cpp:79` | `Ctask *` | 确切派生类型 ✅ |
+| `keyword_tree.cpp:48,64` | `Ckeyword_node *` | 确切派生类型 ✅ |
+| `keyword_node.cpp:17` | `Ckeyword_node *`（vector 元素） | ✅ |
+| `keyword_node.cpp:21` | `Ckeyword *` | ✅ |
+| `keyword_exec.cpp:630,640` | `Ckeyword_exec *` | ✅ |
+| `keyword_context.cpp:34,60` | `Cscope *`（非 Object） | ✅ |
+| `keyword_context.cpp:42,91` | `Cfunction *`（非 Object） | ✅ |
+| `keyword_sql.cpp:190` | `Csql_table *`（非 Object） | ✅ |
+| `keywords.cpp:261` | `Ckeyword *` | ✅ |
+| `myMemory.cpp:76` | `char[]` | ✅ |
+| `md5.cpp:179` | `char[]` | ✅ |
+
+### 20.2 推演：警告与未定义行为是两件事
+
+编译器的 `-Wdelete-non-virtual-dtor` 是**保守检查**：只要类有多态 + 非虚析构就警告，
+即使删除点的静态类型恰好等于动态类型（此时行为是定义的）。
+
+真正的 UB 只有一种情形：
+
+```
+Object *p = new Cxxx();   // 静态类型是基类
+delete p;                 // 派生析构不执行 -> UB
+```
+
+审计结果是：**这种形态在 src/ 中一处都没有**。因此 B4 的准确表述是：
+
+| 问题 | 答案 |
+| --- | --- |
+| 现在有 UB 吗？ | 没有 |
+| 将来可能吗？ | 会——只要有人写 `Object *p = ...; delete p;` |
+| 需要立刻改吗？ | 不需要；但应加规则防住 |
+
+### 20.3 证伪：为什么不在本轮加 `virtual ~Object()`
+
+| 方案 | 收益 | 代价 |
+| --- | --- | --- |
+| 加 `virtual ~Object()` | 彻底消除 UB 可能 | 改变 vtable 布局，全部 3117 类需重编；属 ABI 级变更 |
+| 只加规则/注释 | 零风险 | 依赖人守规矩 |
+| 本轮结论 | **先加规则**，虚析构留作独立 ABI 变更 | — |
+
+补充证据：本轮最小世界测试里的 `delete` 曾触发该警告，但删除点静态类型是 `Crelation*`，
+**行为仍是定义的**——这恰好说明"警告 ≠ 现行 bug"。
+
+### 20.4 缺口与后续
+
+| # | 事项 | 状态 |
+| --- | --- | --- |
+| B4 | 无虚析构 | **审计完成：潜在**；规则 R25 防现行误用 |
+| B4-fix | `virtual ~Object()` | 建议独立变更（全量重编 + 回归） |
+| G18e | 行→排序→挂接合并链 | 待做 |
+| G17/G8 | 注册面 / DB | 后置 |
+
+### 20.5 结论（可执行）
+
+1. **不改代码**：审计未发现基类指针删除，改动收益不抵 ABI 风险。
+2. 新增规则 **R25**：禁止 `delete Object*`；删除必须经确切类型；确需多态删除先改虚析构。
+3. B4 在 STATE 中标记为 `audited-latent`，保留到"虚析构 ABI 变更"专项。
+4. 下一轮回到功能线：G18e 合并链（行 → `order_children` → `load_family`）。
+
+### 20.6 本轮新增规则
+
+| 规则 | 内容 |
+| --- | --- |
+| R25 | **禁止 delete Object***：删除必须经确切类型；需要多态删除时先加 `virtual ~Object()` |
+
+### 20.7 证据清单
+
+```
+src/object/object.h                     Object 声明（无 virtual ~）
+src/keywords/keyword_tree.h:18          Ckeyword_node *root
+src/keywords/keyword_node.h:25-27       kids / keyword 成员类型
+src/keywords/keyword_sql.cpp:185        map<string, Csql_table*>
+src/task/task.cpp:75                    Ctask *t
+grep 结果                               49 命中 / 16 处真实删除
+```
+
+### 20.8 下一轮
+
+**G18e 合并链**：把"族谱行 → `order_children` → `load_family` → 父子双向登记"串成一条运行测试，
+验证两步衔接处的顺序与计数不丢。
+
+---
+
+## 附录：本循环的写作约定
+
+- 每轮新增一节 `## Round NNN · 标题`，并在顶部索引加一行。
+- 轮内固定六小节：观察 / 推演 / 证伪或映射 / 缺口 / 结论 / 证据。
+- 结论必须是**可执行**的（改哪个文件、加哪个类、补哪张表）。
+- 与 `16`/`22`/`24` 重复的内容不写；只写"此前没有的判断"。

@@ -1,0 +1,36 @@
+{
+  "created": "2026-12-01",
+  "flags": [
+    "-Wall",
+    "-Wextra",
+    "-Wno-unused-parameter",
+    "-O1",
+    "-std=c++11"
+  ],
+  "policy": "zero new warnings; whitelist below is accepted debt (B9)",
+  "whitelist": [
+    {
+      "file": "src/path/path.h",
+      "line": 28,
+      "symbol": "n_path::Cpath::display",
+      "kind": "-Woverloaded-virtual",
+      "bug": "B9",
+      "review_by": "2026-12-31"
+    },
+    {
+      "file": "src/text/text_line.h",
+      "line": 37,
+      "symbol": "n_text_line::Ctext_line::display",
+      "kind": "-Woverloaded-virtual",
+      "bug": "B9",
+      "review_by": "2026-12-31"
+    }
+  ],
+  "decision": {
+    "item": "B9",
+    "decision": "accept in whitelist until public API rename is approved",
+    "reason": "Cpath/Ctext_line are public classes; rename is a breaking change requiring product decision",
+    "review_by": "2026-12-31",
+    "owner": "project owner"
+  }
+}
