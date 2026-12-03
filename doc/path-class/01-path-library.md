@@ -323,3 +323,33 @@ actions_check=ok actions=36 words=46 errors=0
 ## 4. 后续
 
 全部轮次完成（见 §13 终态）。
+
+## 14. Cpath 运算符重载（纯路径运算）
+
+设计原则：**运算符只做路径文本运算，不触碰文件系统**（创建/删除/重命名请用 `CpathFs` 动作或 CLI）。
+左操作数是“原路径”，右操作数是“修改后路径/分量”。
+
+| 运算符 | 语义 | 示例 |
+| --- | --- | --- |
+| `Cpath + Cpath/string/char*` | **创建**：左侧原路径与右侧路径文本按纯拼接规则合并（`CpathParse::join`，不解析 `..`） | `"C:\\a" + "b"` → `C:\\a\\b`；`"" + "x"` → `x` |
+| `+=` | 就地创建（路径文本被替换为合并结果） | `a += "sub"` |
+| `Cpath - Cpath/string/char*` | **删除**：从左侧路径末尾删除与右侧匹配的**尾部分量序列**；不匹配则原样返回（幂等） | `"C:\\a\\sub" - "sub"` → `C:\\a`；`"C:\\a\\b\\c" - "b\\c"` → `C:\\a` |
+| `-=` | 就地删除 | `a -= "sub"` |
+| `= path_text` | **修改**：用右侧路径文本替换左侧（路径字符串修改，不做 rename） | `a = "C:\\new"` |
+| `= const Cpath&` | 拷贝赋值：只复制路径文本与规则标志，**不复制 name_list 列表分配**（避免双释放） | `a = b` |
+| `path_text()` | 返回当前路径文本（等价 `s_url`） | |
+
+实现要点：
+- 运算复用 `CpathParse::split/join/equal/separator`，因此 Windows/POSIX 分隔符、盘符/UNC 根、
+  `AUTO` 探测与既有解析层完全一致；`win_rules/posix_rules/ci_rules` 会从左侧对象继承；
+- `-` 的尾匹配在 Windows 下大小写不敏感（`win_normcase`），POSIX 精确；
+- 拷贝构造/赋值不复制 `name_list`（该列表持有 `allot` 分配的缓冲区），避免隐式拷贝导致的双重释放；
+- 运算符返回 `Cpath` 值对象，链式 `a + b + c` 天然可用。
+
+smoke 覆盖 16 例：`+`（6 种盘符/POSIX/空路径/占位规则 + 链式）、`-`（Windows/POSIX/不匹配）、
+`=`（文本替换与拷贝赋值）。
+
+```text
+[build] 0 warning
+SMOKE pass=506 fail=0
+```

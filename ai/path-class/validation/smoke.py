@@ -898,6 +898,32 @@ def main():
     compare("sep posix untouched", value("sep", "/a\\b", "/", "posix"), "/a\\b")
 
     # ---------------- matrix ----------------
+    # ---------------- Cpath operator overloads (pure path algebra) ----------------
+    add_cases = [
+        (("C:\\a", "b"), "C:\\a\\b"),
+        (("C:\\a\\", "x"), "C:\\a\\x"),
+        (("", "x"), "x"),
+        (("/a", "b"), "/a/b"),
+        (("/a", "/b"), "/b"),
+        (("C:\\a", "..\\b"), "C:\\a\\..\\b"),
+    ]
+    for args, want in add_cases:
+        compare("op+ %r" % (args,), value("opadd", *args), want)
+    compare("op+ chained", value("opchain", "C:\\a", "b", "c"), "C:\\a\\b\\c")
+
+    sub_cases = [
+        (("C:\\a\\sub", "sub"), "C:\\a"),
+        (("C:\\a\\b\\c", "b\\c"), "C:\\a"),
+        (("C:\\a\\b", "x"), "C:\\a\\b"),
+        (("/a/b", "b"), "/a"),
+        (("/a", "a"), "/"),
+    ]
+    for args, want in sub_cases:
+        compare("op- %r" % (args,), value("opsub", *args), want)
+
+    compare("op= replaces text", value("opset", "C:\\old", "C:\\new"), "C:\\new")
+    compare("op= copy assignment", value("opcopy", "C:\\old", "C:\\new"), "C:\\new")
+
     # ---------------- command object CLI (round 9) ----------------
     CLI = os.path.join(HERE, "path_cli.exe")
 

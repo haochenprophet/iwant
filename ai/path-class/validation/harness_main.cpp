@@ -78,6 +78,33 @@ int main(int argc, char *argv[])
 				return ret < 0 ? 1 : ret;
 			}
 		}
+		if (action == "opadd" || action == "opsub" || action == "opset" || action == "opchain" || action == "opcopy")
+		{
+			Cpath a;
+			Cpath r;
+
+			if (argc < 4 && action != "opset") return 2;
+			a = path;
+			if (action == "opadd") { a += argv[3]; printf("%s\n", a.path_text().c_str()); return 0; }
+			if (action == "opsub") { a -= argv[3]; printf("%s\n", a.path_text().c_str()); return 0; }
+			if (action == "opset") { a = argv[3]; printf("%s\n", a.path_text().c_str()); return 0; }
+			if (action == "opchain")
+			{
+				if (argc < 5) return 2;
+				r = a + argv[3] + argv[4];
+				printf("%s\n", r.path_text().c_str());
+				return 0;
+			}
+			{
+				Cpath b;
+
+				if (argc < 4) return 2;
+				b = argv[3];
+				a = b;
+				printf("%s\n", a.path_text().c_str());
+				return 0;
+			}
+		}
 		if (action == "match" || action == "matchpath")
 		{
 			bool ci = false;

@@ -14,7 +14,32 @@ namespace n_path {
 		NAME_LIST name_list;
 	public:
 		Cpath();
+		Cpath(const Cpath &other);
 		~Cpath();
+
+		// Pure path algebra operators (no filesystem side effects):
+		//   +  create: join the left (original) path with the right path text
+		//   -  delete: strip a matching trailing component sequence from the left path
+		//   =  modify: replace the path text (left original -> right modified text)
+		Cpath &operator=(const Cpath &other);
+		Cpath &operator=(const std::string &path_text);
+		Cpath &operator=(const char *path_text);
+
+		Cpath operator+(const Cpath &other) const;
+		Cpath operator+(const std::string &other) const;
+		Cpath operator+(const char *other) const;
+		Cpath &operator+=(const Cpath &other);
+		Cpath &operator+=(const std::string &other);
+		Cpath &operator+=(const char *other);
+
+		Cpath operator-(const Cpath &other) const;
+		Cpath operator-(const std::string &other) const;
+		Cpath operator-(const char *other) const;
+		Cpath &operator-=(const Cpath &other);
+		Cpath &operator-=(const std::string &other);
+		Cpath &operator-=(const char *other);
+
+		std::string path_text() const { return this->s_url; }
 		int push_back (dir_t * dir_name, file_t * file_name, int display = 0);
 		int list(DIR_T *dir_name,DIR_T *term=nullptr,int display=1,int to_list=1,int recursive=0);//get list to name_list
 		int list(string *dir_name, string *term = nullptr, int display = 1, int to_list = 1, int recursive = 0);//get list to name_list

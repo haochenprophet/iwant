@@ -23,6 +23,174 @@ Cpath::Cpath()
 	this->arg_count = 0;
 }
 
+Cpath::Cpath(const Cpath &other)
+{
+	this->s_url = other.s_url;
+	this->s_term = other.s_term;
+	this->win_rules = other.win_rules;
+	this->posix_rules = other.posix_rules;
+	this->ci_rules = other.ci_rules;
+}
+
+Cpath &Cpath::operator=(const Cpath &other)
+{
+	if (this == &other) return *this;
+	this->my_clear();
+	this->s_url = other.s_url;
+	this->s_term = other.s_term;
+	this->win_rules = other.win_rules;
+	this->posix_rules = other.posix_rules;
+	this->ci_rules = other.ci_rules;
+	return *this;
+}
+
+Cpath &Cpath::operator=(const std::string &path_text)
+{
+	this->my_clear();
+	this->s_url = path_text;
+	return *this;
+}
+
+Cpath &Cpath::operator=(const char *path_text)
+{
+	this->my_clear();
+	this->s_url = (path_text != nullptr) ? path_text : "";
+	return *this;
+}
+
+static PathFlavor path_op_flavor(const Cpath &lhs)
+{
+	if (lhs.posix_rules) return PathFlavor::posix;
+	if (lhs.win_rules) return PathFlavor::windows;
+	return PathFlavor::auto_detect;
+}
+
+static std::string path_op_join(const Cpath &lhs, const std::string &right)
+{
+	PathFlavor f = path_op_flavor(lhs);
+
+	if (lhs.s_url.empty()) return right;
+	if (right.empty()) return lhs.s_url;
+	return CpathParse::join(lhs.s_url, right, f);
+}
+
+static std::string path_op_strip(const Cpath &lhs, const std::string &right)
+{
+	PathFlavor f = path_op_flavor(lhs);
+	CpathParts bp;
+	CpathParts sp;
+	std::vector<std::string> comps;
+	char sep;
+	std::string out;
+	size_t keep;
+	bool match = true;
+
+	if (lhs.s_url.empty() || right.empty()) return lhs.s_url;
+	if (f == PathFlavor::auto_detect) f = CpathParse::detect(lhs.s_url);
+	if (!CpathParse::split(lhs.s_url, bp, f) || !CpathParse::split(right, sp, f)) return lhs.s_url;
+	if (sp.comps.empty() || sp.absolute) return CpathParse::equal(lhs.s_url, right, f) ? std::string() : lhs.s_url;
+	if (bp.comps.size() < sp.comps.size()) return lhs.s_url;
+	keep = bp.comps.size() - sp.comps.size();
+	for (size_t i = 0; i < sp.comps.size(); ++i)
+	{
+		const std::string &a = bp.comps[keep + i];
+		const std::string &b = sp.comps[i];
+
+		if (f == PathFlavor::windows)
+		{
+			if (CpathParse::win_normcase(a) != CpathParse::win_normcase(b)) { match = false; break; }
+		}
+		else if (a != b) { match = false; break; }
+	}
+	if (!match) return lhs.s_url;
+	for (size_t i = 0; i < keep; ++i) comps.push_back(bp.comps[i]);
+	if (comps.empty()) return bp.root;
+	sep = CpathParse::separator(f);
+	out = bp.root;
+	for (size_t i = 0; i < comps.size(); ++i)
+	{
+		if (!out.empty() && out[out.size() - 1] != sep) out.push_back(sep);
+		out += comps[i];
+	}
+	return out;
+}
+
+Cpath Cpath::operator+(const Cpath &other) const
+{
+	Cpath out(*this);
+
+	out.s_url = path_op_join(*this, other.s_url);
+	return out;
+}
+
+Cpath Cpath::operator+(const std::string &other) const
+{
+	Cpath out(*this);
+
+	out.s_url = path_op_join(*this, other);
+	return out;
+}
+
+Cpath Cpath::operator+(const char *other) const
+{
+	return this->operator+(std::string(other != nullptr ? other : ""));
+}
+
+Cpath &Cpath::operator+=(const Cpath &other)
+{
+	this->s_url = path_op_join(*this, other.s_url);
+	return *this;
+}
+
+Cpath &Cpath::operator+=(const std::string &other)
+{
+	this->s_url = path_op_join(*this, other);
+	return *this;
+}
+
+Cpath &Cpath::operator+=(const char *other)
+{
+	return this->operator+=(std::string(other != nullptr ? other : ""));
+}
+
+Cpath Cpath::operator-(const Cpath &other) const
+{
+	Cpath out(*this);
+
+	out.s_url = path_op_strip(*this, other.s_url);
+	return out;
+}
+
+Cpath Cpath::operator-(const std::string &other) const
+{
+	Cpath out(*this);
+
+	out.s_url = path_op_strip(*this, other);
+	return out;
+}
+
+Cpath Cpath::operator-(const char *other) const
+{
+	return this->operator-(std::string(other != nullptr ? other : ""));
+}
+
+Cpath &Cpath::operator-=(const Cpath &other)
+{
+	this->s_url = path_op_strip(*this, other.s_url);
+	return *this;
+}
+
+Cpath &Cpath::operator-=(const std::string &other)
+{
+	this->s_url = path_op_strip(*this, other);
+	return *this;
+}
+
+Cpath &Cpath::operator-=(const char *other)
+{
+	return this->operator-=(std::string(other != nullptr ? other : ""));
+}
+
 Cpath::~Cpath()
 {
 #if PATH_TEST
