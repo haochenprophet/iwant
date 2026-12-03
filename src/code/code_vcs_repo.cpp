@@ -357,6 +357,13 @@ int Ccode_vcs_repo::add_path(const std::string &arg, std::map<std::string, std::
 	}
 	if (is_dir) return vcs.tree.walk_add(full, rel, 0, changes);
 	ret = vcs.tree.add_file(full, rel, changes);
+	if (ret == 2)
+	{
+		//explicit "add <file>": the user named this exact path, so an oversized
+		//file stays an error (the recursive walk is the one that skips).
+		code_vcs_error("file too large (max 64 MiB): " + rel);
+		return 1;
+	}
 	return ret;
 }
 

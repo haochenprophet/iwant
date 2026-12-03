@@ -311,7 +311,7 @@ log             R2 待实现   父链历史查询
 | 符号链接/重解析点 | 支持 | R1 遍历**跳过**（[code_vcs.cpp:427-479](../../src/code/code_vcs.cpp)） | 明确不支持，错误/警告可读 |
 | 忽略规则 | `.gitignore`/`.git/info/exclude` | 无（只跳过 `.code`） | R8 起再议 `check-ignore` + `.codeignore` |
 | 权限/时间戳 | stat cache | R1 无 | R2 index v2 stat 可全零（每次全量 hash）；真实 stat 后续 |
-| 对象上限 | 无硬限制 | **单文件 64 MiB**、路径 4096、深度 128（R1 常量） | 文档标注；超限报错不静默 |
+| 对象上限 | 无硬限制 | **单文件 64 MiB**、路径 4096、深度 128（R1 常量） | 文档标注；目录 `add` 跳过超限文件并警告，显式 `add <file>` 报错（P172） |
 | 并发 | lock/ref 事务 | R1 无 lock（临时文件+rename） | **R2** index/ref 用 `<file>.lock` 独占创建 + CAS + rename（§9.3.4） |
 
 ### 3.10 小结：code 包缺什么
@@ -501,6 +501,8 @@ log             R2 待实现   父链历史查询
 1. 路径：工作区路径 ≤ 4096；拒绝绝对路径/`..` 逃逸出仓库根（checkout/restore/archive 必须
    规范化为仓库相对路径后再拼接；R1 已有 `code_vcs_normalize`）。
 2. 尺寸：单文件 ≤ 64 MiB（R1）；对象头 ≤ 64 字节；索引/ref 读取带上限（R1 `MAX_REF`）。
+   超限时目录 `add` 跳过并输出 `file too large, skipped: <path>`（其余文件照常入索引），
+   显式 `add <file>` 报 `file too large (max 64 MiB)` 并退出 1（P172）。
 3. 写：同目录独占临时文件 + `fflush`/`fclose`/`rename` 全检查；失败清理；不 `system()/popen()`。
 4. 读：`fwrite`/`fflush`/`fclose` 结果全检查；短读=错误（R1 `read_file` 已处理）。
 5. 目录：深度上限 128；不跟随符号链接/重解析点（R1 已实现）。

@@ -2315,6 +2315,22 @@ Check 'vcs clone file url' $vcsCloneFileUrlOk $vcsCloneFileUrlDetail
 $transportOut = & python (Join-Path $repoRoot 'ai\code-package\validation\transport_smoke.py') 2>&1 | Out-String
 Check 'vcs transport http ftp clone' ($LASTEXITCODE -eq 0 -and $transportOut -match 'transport=ok') $transportOut
 
+$vcsRepoBig = Join-Path $env:TEMP ('vcsrepo_big_' + [guid]::NewGuid().ToString('N').Substring(0,6))
+New-Item -ItemType Directory -Path $vcsRepoBig | Out-Null
+Push-Location $vcsRepoBig
+$r = Run @('vcs', 'init', '.')
+Set-Content -Path 'a.txt' -Value 'small' -NoNewline
+$vcsBigFile = Join-Path $vcsRepoBig 'big.bin'
+$vcsBigStream = [IO.File]::Create($vcsBigFile)
+$vcsBigStream.SetLength(68157440)
+$vcsBigStream.Close()
+$r = Run @('vcs', 'add', '.')
+Check 'vcs add dir skips oversized' ($r.Code -eq 0 -and $r.Out -match 'vcs_add=ok added=1' -and $r.Out -match 'file too large, skipped: big\.bin') $r.Out
+$r = Run @('vcs', 'add', 'big.bin')
+Check 'vcs add explicit oversized fails' ($r.Code -ne 0 -and $r.Out -match 'file too large \(max 64 MiB\): big\.bin') "$($r.Code) $($r.Out)"
+Pop-Location
+Remove-Item $vcsRepoBig -Recurse -Force -ErrorAction SilentlyContinue
+
 
 
 

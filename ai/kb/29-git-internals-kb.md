@@ -446,7 +446,7 @@ struct VcsIndex
 | refs | 只读解析；无写、无锁、无 reflog、无 packed-refs；HEAD 符号引用只读 | `code_vcs.cpp:981-1028`；`code_vcs.h:21` |
 | 状态 | 只做 index×工作区（`??`/`M`）；无 HEAD tree、无删除、无 staged | `code_vcs.cpp:1103-1206` |
 | 接线 | R1 接线已落工作区（`vcs = BIT20`、`actions.kdb` 20 行、smoke 新增 VCS 断言；构建/断言数以 Lead 回填为准） | 103 §0/§6.2（校正轮状态） |
-| 边界 | 单文件 64 MiB、路径 4096、深度 128、对象头 64 字节、ref 4096、不跟随链接 | `code_vcs.cpp:22-27/430-478` |
+| 边界 | 单文件 64 MiB（**目录 add 跳过并警告 `file too large, skipped`，显式 `add <file>` 仍报错**）、路径 4096、深度 128、对象头 64 字节、ref 4096、不跟随链接 | `code_vcs_tree.cpp:495-501/568-581`、`code_vcs_repo.cpp:358-367` |
 | 代码量 | 1221 行；测试 main 仅 `WHERE_I`，无断言 | `code_vcs.cpp:1208-1221` |
 
 ### 3.2 `Ccode_vcs` 的定位与动作接线
@@ -894,7 +894,7 @@ payload    cat-file -p 的原字节            stdout（Windows 二进制模式�
 | commit/tag | tree/parent/object 的 hex 长度正确；ident 行可解析；message 长度驱动（可含 0x00 仅限恶意输入，拒绝为佳） |
 | index | 版本/计数/条目边界/padding/name_len/trailer 全校验；path 拒绝绝对/`..`/超长；小写未知扩展拒绝 |
 | ref | 白名单命名空间；拒绝 `..`、`~`、`^`、`:`、`?`、`*`、`[`、`\`、控制字符、空段、`.lock` 结尾、`.` 开头段 |
-| 工作区 | 不跟随 symlink/junction/reparse；深度 ≤128；路径 ≤4096；单文件 ≤64 MiB；跳过 `.code`/`.git` |
+| 工作区 | 不跟随 symlink/junction/reparse；深度 ≤128；路径 ≤4096；单文件 ≤64 MiB（目录 add 跳过超限文件，显式 add 报错）；跳过 `.code`/`.git` |
 | 内存 | 读对象前先查尺寸上限；不整读未知大小文件；所有计数用 `uint64` 防溢出 |
 
 ### 4.11 CLI 接线与门禁（实现轮执行）

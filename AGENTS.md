@@ -91,7 +91,7 @@ powershell -File ai/code-package/validation/build.ps1   # 0 warning
 powershell -File ai/code-package/validation/build_vcs.ps1  # standalone code_vcs.exe
 powershell -File ai/code-package/validation/code_test.ps1  # code-test: pass=30 fail=0
 powershell -File ai/code-package/validation/build_gen.ps1  # generated action-table variant
-powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=638 fail=0
+powershell -File ai/code-package/validation/smoke.ps1   # code-cli: pass=640 fail=0
 python ai/code-package/tools/test_kdb_sql_sync.py       # 7/7 OK
 python ai/code-package/tools/tools_check.py             # tools_check=ok checkers=18
 python ai/code-package/tools/help_consistency_check.py  # help_consistency=ok commands=36

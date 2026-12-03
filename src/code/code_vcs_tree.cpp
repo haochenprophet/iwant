@@ -493,11 +493,7 @@ int Ccode_vcs_tree::add_file(const std::string &full, const std::string &rel,
 		return 1;
 	}
 	ret = this->odb->read_file(full, payload, CODE_VCS_MAX_FILE);
-	if (ret == 1)
-	{
-		code_vcs_error("file too large (max 64 MiB): " + rel);
-		return 1;
-	}
+	if (ret == 1) return 2;//2: oversized, the caller decides skip (walk) or error (explicit add)
 	if (ret != 0)
 	{
 		code_vcs_error("can not read file: " + rel);
@@ -569,7 +565,20 @@ static int code_vcs_tree_walk_add(Ccode_vcs_tree &tree, const std::string &dir,
 			if (gitlinks.find(child_rel) != gitlinks.end()) continue;//P148: gitlink, never entered
 			if (code_vcs_tree_walk_add(tree, full, child_rel, depth + 1, gitlinks, changes) != 0) return 1;
 		}
-		else if (tree.add_file(full, child_rel, changes) != 0) return 1;
+		else
+		{
+			int add_ret = tree.add_file(full, child_rel, changes);
+
+			if (add_ret == 2)
+			{
+				//P172: a directory add never aborts on one oversized file; it is
+				//skipped exactly like the status/commit walk (walk_worktree), so
+				//"add ." still stages every other path.
+				code_vcs_warn("file too large, skipped: " + child_rel);
+				continue;
+			}
+			if (add_ret != 0) return 1;
+		}
 	}
 	return 0;
 }
