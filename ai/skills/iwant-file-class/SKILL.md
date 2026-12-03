@@ -91,6 +91,7 @@ description: 处理 iwant 的 file 包（src/file）或任何"文件操作、CLI
 | 命令扩充/CLI 设计（124 条命令、14 族） | `10-command-catalog.md`（数据 `data/commands.json`） |
 | 已实现 29 条命令与 12 处修复、验证方式 | `11-implementation-log.md`、`ai/file-class/validation/` |
 | 命令行逐条帮助（72 条、退出码、默认值） | `12-cli-reference.md`；可直接跑 `doc/file/file-class/demo/test_file.bat` |
+| 思维起点（10 迭代研究） | `doc/file/file-class/14-object-universe-origin.md` |
 | 永久约束 / 验证门禁 / 提交规范 | 仓库根 `AGENTS.md`；会话规程 `ai/kb/21-file-class-playbook.md` |
 | 作者思维体系 / 会思考的代码 / 世界观地图 | `ai/kb/22-iwant-thought-system.md`、`ai/kb/23-thinking-code-blueprint.md`、`ai/kb/24-package-worldview-map.md` |
 | 排期、指标、PR 拆分 | `08-optimization-roadmap.md` |
