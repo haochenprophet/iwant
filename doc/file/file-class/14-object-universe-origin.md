@@ -672,6 +672,127 @@ bool operator==(Object *o)         { return this->uuid == o->uuid; }       // uu
 4. 身份可被重写（name/uuid 可 load、where 可覆盖），但生命周期不被身份保证——
    “我是谁”与“我还活着”在 Object 里是两件事。
 
+## 9. 迭代 8：关系网——“你中有我”的第二张图
+
+迭代 3-6 讲的 family 是**组成关系**（我拥有谁、谁能被我调度）；本迭代讲的 `l_relation` 是
+**语义关系**（我与谁是什么关系）。两张图叠加，才构成“你中有我，我中有你”的完整图景。
+
+### 9.1 关系的第一性设计：类型 + 参数
+
+`Orelation`（`src/relation/relation.h:48-60`）只有两个字段：
+
+```cpp
+class Orelation {
+public:
+    RelationType type;   // 关系类型（时间/人际/逻辑/数学/代码/位置）
+    void * parameter;    // 关系数据（可指向 Cparameter、对象、任意数据）
+    int set(void* p, RelationType t=RelationType::none);
+};
+```
+
+`RelationType` 一级枚举有 7 个值：`none/time/human/logic/mathematics/code/positional`
+（`relation.h:6-15`）。`parameter` 是 `void*`，把“关系的内容”留给使用者解释。
+
+> 诚实说明：`HumanRelation`（朋友/家庭/组织/敌人/主仆…）、`MathRelation`（交/并/补）、
+> `CodeRelation`（树/依赖/调用/成员/友元）三套二级枚举已经声明（`relation.h:19-44`），
+> 但 `Orelation` 只存一级 `type`，二级语义没有接进存储结构——**词汇先行，结构未落**。
+
+### 9.2 存储结构：一端是引用，另一端是“人质”
+
+```cpp
+class ObjectRelation {          // object.h:154-162
+public:
+    void * obj;                 // 目标对象指针
+    Orelation * relation;       // 关系对象指针
+};
+typedef std::list<ObjectRelation *> LIST_OBJ_RELATION;  // object.h:162
+```
+
+每个 `Object` 通过 `Osetting::l_relation` 持有自己**发出**的关系列表（`object.h:239`）。
+`add_relation(target, r)` 用 `new ObjectRelation(target, r)` 包装后入表（`object.cpp:183-196`），
+只做空指针检查，不查重、不校验类型、不建立反向索引。
+
+关系是**单向**的：A 的 `l_relation` 里有 B，不代表 B 的 `l_relation` 里有 A；
+“反向查询”靠遍历实现（见 9.4）。
+
+### 9.3 两层所有权：ObjectRelation 归 Object，Orelation 归创建者
+
+这是对象宇宙里少见的“双层所有权”设计，必须分清：
+
+| 层 | 谁分配 | 谁释放 | 证据 |
+| --- | --- | --- | --- |
+| `ObjectRelation` 包装 | `add_relation` 内 `new` | `Object::clear_relation()` 逐个 `delete` | `object.cpp:187`、`:198-218` |
+| `Orelation` 本体 | 创建者（如 `Crelation::new_relation` 内 `new`，并记入 `owned`） | 创建者（`Crelation::clear()` 删除 `owned`） | `relation.cpp:102-106`、`:164-168` |
+
+`Crelation::~Crelation()` 先 `this->clear()` 再让基类析构释放 `ObjectRelation`
+（`relation.cpp:16-18`，注释写明顺序原因）——**先释放关系本体，再释放包装**，
+避免 `ObjectRelation::relation` 成为悬垂指针。
+
+### 9.4 查询：正查、计数、反查
+
+- `relation_of(target, type)`：线性扫 `l_relation`，返回第一个匹配的 `Orelation*`
+  （`object.cpp:218-231`）；参数可为 `nullptr`/`none` 当通配。
+- `relation_count()`：直接返回 `l_relation.size()`（`:232-235`），是**发出关系数**，不含收到数。
+- `relation_source(target, type, out, depth)`：**反向查询**（`:237-263`）——
+  ① 扫自己的 `l_relation`，若某关系的目标 == target，把自己加入结果（每个源只算一次，
+  `break` 见 `:258`）；② 递归自己的 `family` 找更多源；③ **深度上限 128**
+  （`:239` `if (depth > 128) return 0;`，注释 “family can be cyclic”）。
+  这正是迭代 3 提到的环风险——关系反查加了保险，`dispatch_cmd` 没加。
+- `relation_source(target, type)`：上面函数的便捷版，取第一个源（`:264-270`）。
+
+反查的复杂度是 O(子树大小)，因为**没有反向索引**：B 想知道“谁指着我”，只能从根往下扫。
+这是“你中有我”的代价——关系可反查，但反查不是常数时间。
+
+### 9.5 关系命令：Crelation 包如何用这套结构
+
+`Crelation`（`src/relation/relation.cpp`）把关系变成命令行能力：
+
+1. `find_target()`：在**自己的 family** 里按 `isMe(s_target)` 找目标（`relation.cpp:88-100`）——
+   先有组合（family），才能建立语义关系；目标不在家族内就报错；
+2. `new_relation(type)`：`new Orelation` 并记入 `owned`（`:102-106`）；
+3. `add()`：解析类型名 → 找目标 → 拒绝自关系（`target == this`，`:117`）→
+   `add_relation` → 非 silent 时打印 `relation: 源 -> 目标 (类型)`（`:110-125`）；
+4. `list()`：遍历自己的 `l_relation`，打印每条关系的目标与类型（`:127-140`）。
+
+结论：**关系是“先组合、后关联”**——先在 family 里拥有对方，再在 relation 里标注语义。
+没有 family 这条关系命令连目标都找不到。
+
+### 9.6 序列化：关系行 (uuid, type, value_uuid)
+
+`object_export.h:22-37` 的 `export_relations(src, out)` 把 `l_relation` 导出成
+`RelationRow{src.uuid, relation_type_name(type), target.uuid}`；类型名互转在
+`src/relation/relation_row.h:28-47`（`relation_type_name` / `relation_type_from_name`）。
+重建方向可参考 `Crelation::load_relations`（`relation.cpp:55-86`）：按 uuid 找回对象，
+`new_relation` 后 `add_relation`。这类设计保证：**关系可以离开进程、以数据形式存在**。
+
+### 9.7 深度思考：两张图的区别就是“你”的两种地位
+
+| 维度 | family（组成） | l_relation（语义） |
+| --- | --- | --- |
+| 语义 | 我拥有你，你是我的部分 | 我与你是某种关系，你仍是“他者” |
+| 方向 | 双向登记（family/exist_family） | 单向（A→B ≠ B→A） |
+| 调度 | 沿 family 可递归认领命令 | 不参与调度，只参与查询 |
+| 所有权 | 引用（不删对象） | 双层所有权（包装/本体分离） |
+| 查询 | 线性遍历 | 正查 O(n)、反查 O(子树) |
+| 环风险 | 无环检测（危险） | 反查有 128 深度上限（安全） |
+
+更深一层：
+- **family 让“你”成为“我”的一部分（我是你）**；
+- **relation 让“你”保持为“我”之外的存在（你中有我，但你仍是你）**；
+- 两者叠加，对象才能既“由他者构成”，又“与他者关联”——这是现实里“关系”与“构成”
+  两种本体论在代码里的分工。
+
+风险清单：关系不去重、不校验语义（`parameter` 无类型）、不自动对称、无反向索引；
+二级关系枚举（Human/Math/Code）未接入存储。使用关系网前要接受这些“手工管理”成本。
+
+### 9.8 迭代 8 结论
+
+1. 关系 = 一级类型 + `void*` 参数，`ObjectRelation` 包装后进入对象的 `l_relation`；
+2. 双层所有权：包装归 Object（`clear_relation`），本体归创建者（`Crelation::owned`），析构顺序有讲究；
+3. 查询三件套：`relation_of` 正查、`relation_count` 计数、`relation_source` 反查（深度 128 保护）；
+4. 关系必须先有 family（目标从家族里找），即“先拥有、后关联”；
+5. 两张图分工：family 是“我是你”，relation 是“你中有我”——前者调度，后者查询。
+
 ## 11. 进度表
 
 | 迭代 | 状态 | 落点 |
@@ -683,7 +804,7 @@ bool operator==(Object *o)         { return this->uuid == o->uuid; }       // uu
 | 5 覆盖机制 | ✅ 完成 | §6 |
 | 6 递归调度 | ✅ 完成 | §7 |
 | 7 身份/别名 | ✅ 完成 | §8 |
-| 8 关系网 | ⬜ 待做 | §9 |
+| 8 关系网 | ✅ 完成 | §9 |
 | 9 持久化重建 | ⬜ 待做 | §10 |
 | 10 收口与接入 file-class | ⬜ 待做 | §11-§12 |
 
