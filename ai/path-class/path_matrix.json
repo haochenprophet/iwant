@@ -77,70 +77,70 @@
       "round": 2,
       "group": "normalize",
       "capability": "dot segments . and ..",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P012",
       "round": 2,
       "group": "normalize",
       "capability": "duplicate separators",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P013",
       "round": 2,
       "group": "normalize",
       "capability": "trailing separator policy",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P014",
       "round": 2,
       "group": "normalize",
       "capability": "windows drive-root clamp",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P015",
       "round": 2,
       "group": "normalize",
       "capability": "windows UNC clamp",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P016",
       "round": 2,
       "group": "normalize",
       "capability": "posix double-slash root",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P017",
       "round": 2,
       "group": "join",
       "capability": "windows join",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P018",
       "round": 2,
       "group": "join",
       "capability": "posix join",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P019",
       "round": 2,
       "group": "relative",
       "capability": "windows relative",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P020",
       "round": 2,
       "group": "relative",
       "capability": "posix relative",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P021",

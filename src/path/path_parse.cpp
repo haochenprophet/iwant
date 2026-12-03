@@ -35,6 +35,7 @@ namespace n_path {
 		unc = false;
 		if (s.compare(0, 4, "\\\\?\\") == 0) { extended = true; pos = 4; }
 		else if (s.compare(0, 4, "\\\\.\\") == 0) { extended = true; pos = 4; }
+		if (s.compare(pos, 4, "UNC\\") == 0) { unc = true; return pos; }
 		if (s.compare(pos, 2, "\\\\") == 0) { unc = true; return pos; }
 		if (s.size() >= pos + 2 && s[pos + 1] == ':' &&
 			((s[pos] >= 'A' && s[pos] <= 'Z') || (s[pos] >= 'a' && s[pos] <= 'z')))
@@ -178,17 +179,17 @@ bool CpathParse::split(const std::string &path, CpathParts &out, PathFlavor f)
 		if (unc)
 		{
 			// "\\?\UNC\server\share\rest" or "\\server\share\rest"
-			size_t start = (s.compare(pos, 4, "UNC\\") == 0) ? pos + 4 : pos;
+			bool ext_unc = (s.compare(pos, 4, "UNC\\") == 0);
+			size_t server_start = ext_unc ? pos + 4 : pos + 2;
 			size_t server_end;
 			size_t share_end;
 			std::string server;
 			std::string share;
 
-			if (s.compare(start, 2, "\\\\") != 0) return false;
-			server_end = s.find('\\', start + 2);
+			server_end = s.find('\\', server_start);
 			if (server_end == std::string::npos) return false;
 			share_end = s.find('\\', server_end + 1);
-			server = s.substr(start + 2, server_end - start - 2);
+			server = s.substr(server_start, server_end - server_start);
 			share = s.substr(server_end + 1, share_end == std::string::npos ?
 				std::string::npos : share_end - server_end - 1);
 			if (server.empty() || share.empty()) return false;
@@ -398,6 +399,199 @@ std::string CpathParse::stem(const std::string &path)
 
 	if (e.empty()) return base;
 	return base.substr(0, base.size() - e.size());
+}
+
+
+namespace n_path {
+
+	static void path_resolve_comps(const std::vector<std::string> &raw, bool absolute,
+		std::vector<std::string> &out)
+	{
+		out.clear();
+		for (size_t i = 0; i < raw.size(); ++i)
+		{
+			const std::string &item = raw[i];
+
+			if (item.empty() || item == ".") continue;
+			if (item == "..")
+			{
+				if (!out.empty() && out.back() != "..") out.pop_back();
+				else if (!absolute) out.push_back("..");
+				continue;
+			}
+			out.push_back(item);
+		}
+	}
+
+	static std::string path_join_comps(const std::vector<std::string> &comps, char sep)
+	{
+		std::string out;
+
+		for (size_t i = 0; i < comps.size(); ++i)
+		{
+			if (i) out.push_back(sep);
+			out += comps[i];
+		}
+		return out;
+	}
+
+} // namespace n_path
+
+std::string CpathParse::normalize(const std::string &path, PathFlavor f, bool keep_trailing)
+{
+	CpathParts parts;
+	std::vector<std::string> raw;
+	std::vector<std::string> comps;
+	std::string root;
+	char sep;
+	bool absolute;
+	std::string out;
+
+	if (path.empty()) return std::string(".");
+	if (f == PathFlavor::auto_detect) f = detect(path);
+	sep = separator(f);
+	absolute = is_absolute(path, f);
+	if (!split(path, parts, f)) return path;
+
+	if (f == PathFlavor::windows)
+	{
+		std::string s = path_win_sep(path);
+		size_t pos = 0;
+		bool extended = false;
+		bool unc = false;
+		size_t dlen = 0;
+		std::string prefix;
+
+		pos = path_win_prefix(s, dlen, extended, unc);
+		prefix = s.substr(0, pos);
+		if (unc)
+		{
+			size_t server_start;
+			size_t server_end;
+			size_t share_end;
+			std::string base_prefix;
+
+			if (s.compare(pos, 4, "UNC\\") == 0)
+			{
+				server_start = pos + 4;
+				base_prefix = prefix + "UNC\\";
+			}
+			else
+			{
+				server_start = pos + 2;
+				base_prefix = "\\\\";
+			}
+			server_end = s.find('\\', server_start);
+			if (server_end != std::string::npos)
+			{
+				share_end = s.find('\\', server_end + 1);
+				root = base_prefix + s.substr(server_start, server_end - server_start) + "\\" +
+					s.substr(server_end + 1, share_end == std::string::npos ?
+						std::string::npos : share_end - server_end - 1) + "\\";
+				if (share_end != std::string::npos) path_split_comps(s.substr(share_end + 1), '\\', raw);
+			}
+		}
+		else if (dlen == 2)
+		{
+			std::string drive = s.substr(pos, 2);
+
+			if (s.size() > pos + 2 && s[pos + 2] == '\\')
+			{
+				root = (extended ? prefix : "") + drive + "\\";
+				path_split_comps(s.substr(pos + 3), '\\', raw);
+			}
+			else
+			{
+				std::string rest = s.substr(pos + 2);
+
+				root = (extended ? prefix : "") + drive;
+				path_split_comps(rest, '\\', raw);
+			}
+		}
+		else if (pos < s.size() && s[pos] == '\\')
+		{
+			root = (extended ? prefix : "") + "\\";
+			path_split_comps(s.substr(pos + 1), '\\', raw);
+		}
+		else
+		{
+			path_split_comps(s.substr(pos), '\\', raw);
+		}
+	}
+	else
+	{
+		root = parts.root;
+		if (root == "//") path_split_comps(path.substr(2), '/', raw);
+		else if (root == "/") path_split_comps(path.substr(1), '/', raw);
+		else path_split_comps(path, '/', raw);
+	}
+
+	path_resolve_comps(raw, absolute, comps);
+	out = root + path_join_comps(comps, sep);
+	if (out.empty()) return std::string(".");
+	if (keep_trailing && !comps.empty() && (out[out.size() - 1] != sep)) out.push_back(sep);
+	return out;
+}
+
+std::string CpathParse::join(const std::string &base, const std::string &ref, PathFlavor f)
+{
+	char sep;
+	CpathParts ref_parts;
+	CpathParts base_parts;
+	std::string drive;
+
+	if (f == PathFlavor::auto_detect) f = base.empty() ? detect(ref) : detect(base);
+	sep = separator(f);
+	if (ref.empty())
+	{
+		if (base.empty()) return std::string();
+		if (base[base.size() - 1] == sep || (f == PathFlavor::windows && base[base.size() - 1] == '/'))
+			return base;
+		return base + sep;
+	}
+	if (f == PathFlavor::posix)
+	{
+		if (ref[0] == '/') return ref;
+		if (base.empty()) return ref;
+		if (base[base.size() - 1] == '/') return base + ref;
+		return base + sep + ref;
+	}
+	// windows: drive-qualified ref wins; rooted ref keeps the base drive
+	split(ref, ref_parts, f);
+	if (!ref_parts.root.empty() && ref_parts.has_drive) return ref;
+	if (!ref_parts.root.empty() && !ref_parts.has_drive && !base.empty())
+	{
+		split(base, base_parts, f);
+		drive = base_parts.drive;
+		return drive + ref;
+	}
+	if (!ref_parts.root.empty()) return ref;
+	if (base.empty()) return ref;
+	if (base[base.size() - 1] == sep || base[base.size() - 1] == '/') return base + ref;
+	return base + sep + ref;
+}
+
+std::string CpathParse::relative(const std::string &target, const std::string &base, PathFlavor f)
+{
+	CpathParts tp;
+	CpathParts bp;
+	std::vector<std::string> out;
+	char sep;
+	size_t common = 0;
+
+	if (target.empty()) return std::string();
+	if (f == PathFlavor::auto_detect) f = detect(target);
+	sep = separator(f);
+	if (!split(target, tp, f) || !split(base, bp, f)) return normalize(target, f);
+	if (f == PathFlavor::windows && tp.drive != bp.drive) return normalize(target, f);
+	if (tp.unc != bp.unc || tp.unc_server != bp.unc_server || tp.unc_share != bp.unc_share)
+		return normalize(target, f);
+	while (common < tp.comps.size() && common < bp.comps.size() &&
+		tp.comps[common] == bp.comps[common]) ++common;
+	for (size_t i = common; i < bp.comps.size(); ++i) out.push_back("..");
+	for (size_t i = common; i < tp.comps.size(); ++i) out.push_back(tp.comps[i]);
+	if (out.empty()) return std::string(".");
+	return path_join_comps(out, sep);
 }
 
 #if PATH_PARSE_TEST

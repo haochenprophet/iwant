@@ -94,6 +94,39 @@ def main():
         compare("posix ext " + path, value("ext", path), ext)
         compare("posix stem " + path, value("stem", path), stem)
 
+    # ---------------- normalize (round 2) ----------------
+    win_norm = ["C:\\a\\..\\b", "C:/a//b", "C:\\a\\..\\..\\b",
+                "\\\\server\\share\\..\\x", "\\\\?\\C:\\a\\..\\b",
+                "\\\\?\\UNC\\server\\share\\a\\..\\b", "a\\..\\b", "..\\a",
+                "C:\\a\\\\", "\\a\\\\..\\b", "C:a\\..\\b", "C:\\", "\\", ".", "a\\..\\\\"]
+    for path in win_norm:
+        compare("norm win " + path, value("norm", path, "windows"), ntpath.normpath(path))
+    pos_norm = ["/a/../b", "/a//b", "//a/../b", "///a", "a/../b", "../a", "/a/./b/", "/..", "a//", "/", "//", ".", "a/.."]
+    for path in pos_norm:
+        compare("norm posix " + path, value("norm", path, "posix"), posixpath.normpath(path))
+
+    # ---------------- join (round 2) ----------------
+    win_join = [("C:\\a", "b"), ("C:\\a", "..\\b"), ("a", "b"), ("C:\\a", "b/c"),
+                ("a\\b", "c"), ("C:\\a", "\\x"), ("C:\\a", "D:\\x"), ("C:\\a", "")]
+    for base, ref in win_join:
+        compare("join win %r + %r" % (base, ref), value("join", base, ref, "windows"),
+                ntpath.join(base, ref))
+    pos_join = [("/a", "b"), ("a", "b"), ("/a", "/b"), ("a/b", "c"), ("a/", "b"), ("/a", "")]
+    for base, ref in pos_join:
+        compare("join posix %r + %r" % (base, ref), value("join", base, ref, "posix"),
+                posixpath.join(base, ref))
+
+    # ---------------- relative (round 2) ----------------
+    win_rel = [("C:\\a\\b", "C:\\a"), ("C:\\a", "C:\\a\\b"),
+               ("C:\\a\\b\\c", "C:\\a\\d"), ("C:\\a\\b", "C:\\a\\b")]
+    for target, base in win_rel:
+        compare("rel win %r <- %r" % (target, base), value("relpath", target, base, "windows"),
+                ntpath.relpath(target, base))
+    pos_rel = [("/a/b", "/a"), ("/a", "/a/b"), ("a/b", "a/c"), ("/a/b", "/a/b")]
+    for target, base in pos_rel:
+        compare("rel posix %r <- %r" % (target, base), value("relpath", target, base, "posix"),
+                posixpath.relpath(target, base))
+
     # ---------------- roots / components (our contract) ----------------
     root_cases = {
         "C:\\a\\b": "C:\\",

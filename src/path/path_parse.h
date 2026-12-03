@@ -76,6 +76,13 @@ namespace n_path {
 		static std::string basename(const std::string &path);
 		static std::string ext(const std::string &path);
 		static std::string stem(const std::string &path);
+		// Lexical transformation (no filesystem access).
+		static std::string normalize(const std::string &path,
+			PathFlavor f = PathFlavor::auto_detect, bool keep_trailing = false);
+		static std::string join(const std::string &base, const std::string &ref,
+			PathFlavor f = PathFlavor::auto_detect);
+		static std::string relative(const std::string &target, const std::string &base,
+			PathFlavor f = PathFlavor::auto_detect);
 	};
 
 } // namespace n_path

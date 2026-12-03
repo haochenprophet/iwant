@@ -47,7 +47,35 @@ SMOKE pass=137 fail=0
 - POSIX 用例 9 条路径 × 5 项与 `posixpath` 逐项相等；
 - detect/root/components/split/separator 为显式契约表（文档即契约）。
 
+
+## 5. 第 2 轮：normalize / join / relative
+
+新增三个静态 API（`src/path/path_parse.cpp`，本轮 +约 200 行）：
+
+| API | 语义 | 与参照库的关系 |
+| --- | --- | --- |
+| `normalize(path, flavor, keep_trailing)` | 合法化：折叠重复分隔符、解析 `.`/`..`、Windows 根上 `..` 夹紧、UNC/扩展前缀保留、POSIX `//` 根保留 | 与 `ntpath.normpath` / `posixpath.normpath` 逐项相同（除下方已声明的差异） |
+| `join(base, ref, flavor)` | 纯拼接：不解析点段、不折叠分隔符；ref 绝对则返回 ref；Windows rooted ref 继承 base 盘符 | 与 `ntpath.join` / `posixpath.join` 逐项相同 |
+| `relative(target, base, flavor)` | 计算 base→target 的相对路径；同位置返回 `.`；盘符/UNC 不同返回 target 规范化结果 | 与 `ntpath.relpath` / `posixpath.relpath` 逐项相同 |
+
+关键契约（有意选择，写死为测试）：
+1. **join 不 normalize**：`ntpath.join("C:\\a", "..\\b")` 是 `C:\\a\\..\\b`，
+   `join` 必须原样拼接；需要规范化时显式再调 `normalize`（避免“隐式规范化”造成的两套语义）；
+2. **normalize 保留 Windows 分隔符风格之外的规范形态**：Windows 输出统一 `\\`，POSIX 只认 `/`；
+3. **POSIX 双斜杠根**：`normalize("//a/../b") == "//b"`（`posixpath` 同）；
+4. **Windows 扩展 UNC**：`\\?\UNC\server\share\a\..\b` → `\\?\UNC\server\share\b`，
+   前缀与 UNC 结构原样保留；普通 UNC 根同 `ntpath`；
+5. **相对路径的 `..` 不夹紧**：`normalize("a/../..") == ".."`，绝对路径才在根处夹紧。
+
+对照验证：Windows 15 例 norm + 8 例 join + 4 例 relpath 与 `ntpath` 相等；
+POSIX 13 例 norm + 6 例 join + 4 例 relpath 与 `posixpath` 相等。
+
+```text
+[build] 0 warning
+SMOKE pass=196 fail=0
+```
+
 ## 4. 后续
 
-轮 2 起按矩阵推进：normalize/join/relative → Windows 专项 → POSIX 专项 → URL/URI → FTP/HTTP
-→ 文件系统解析 → 通配匹配与旧 `Cpath` 修复 → 动作表/CLI → 全量收口。
+轮 3 起按矩阵推进：Windows 专项 → POSIX 专项 → URL/URI → FTP/HTTP → 文件系统解析
+→ 通配匹配与旧 `Cpath` 修复 → 动作表/CLI → 全量收口。

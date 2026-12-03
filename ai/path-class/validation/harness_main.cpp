@@ -54,6 +54,29 @@ int main(int argc, char *argv[])
 		if (action == "basename") { printf("%s\n", CpathParse::basename(path).c_str()); return 0; }
 		if (action == "ext") { printf("%s\n", CpathParse::ext(path).c_str()); return 0; }
 		if (action == "stem") { printf("%s\n", CpathParse::stem(path).c_str()); return 0; }
+		if (action == "norm")
+		{
+			PathFlavor flavor = PathFlavor::auto_detect;
+			if (argc > 3) { if (0 == strcmp(argv[3], "windows")) flavor = PathFlavor::windows; else if (0 == strcmp(argv[3], "posix")) flavor = PathFlavor::posix; }
+			printf("%s\n", CpathParse::normalize(path, flavor).c_str());
+			return 0;
+		}
+		if (action == "join")
+		{
+			PathFlavor flavor = PathFlavor::auto_detect;
+			if (argc < 4) return 2;
+			if (argc > 4) { if (0 == strcmp(argv[4], "windows")) flavor = PathFlavor::windows; else if (0 == strcmp(argv[4], "posix")) flavor = PathFlavor::posix; }
+			printf("%s\n", CpathParse::join(path, argv[3], flavor).c_str());
+			return 0;
+		}
+		if (action == "relpath")
+		{
+			PathFlavor flavor = PathFlavor::auto_detect;
+			if (argc < 4) return 2;
+			if (argc > 4) { if (0 == strcmp(argv[4], "windows")) flavor = PathFlavor::windows; else if (0 == strcmp(argv[4], "posix")) flavor = PathFlavor::posix; }
+			printf("%s\n", CpathParse::relative(path, argv[3], flavor).c_str());
+			return 0;
+		}
 		if (action == "sep")
 		{
 			char sep = (argc > 3 && argv[3][0] == '/') ? '/' : '\\';
