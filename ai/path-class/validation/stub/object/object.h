@@ -17,6 +17,8 @@
 #include "action/action_type.h"
 
 using std::string;
+using std::wstring;
+#include <string>
 using std::endl;
 
 union Udata
@@ -42,6 +44,9 @@ namespace n_object {
 		string name;
 		string alias;
 		string s_term;
+		string s_url;
+		wstring ws_url;
+		wstring ws_term;
 		int silent;
 		int error;
 		int main_return_value;
@@ -61,6 +66,13 @@ namespace n_object {
 		virtual int set_action_parameter(int argc, char* argv[]);
 		virtual int do_action(void *a=nullptr);
 		virtual int deal_cmd(int argc, char *argv[]);
+		virtual int execute(void *p = nullptr);
+		virtual int display(void *p = nullptr);
+		int allot(int size, void **o_addr);
+		int delete_allot(void **addr);
+		wstring s_ws(string *sp);
+		string ws_s(wstring *ws);
+		wstring wc_s(wchar_t *wc);
 		int set_main_ret(int ret);
 		int action_help(Action *a, int count);
 		ACTION_T get_action(Action *a, int count, char *name);

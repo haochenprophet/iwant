@@ -102,3 +102,53 @@ int Object::get_cmd(int argc, char *argv[], char *cmd)
 	}
 	return -1;
 }
+
+int Object::execute(void *p)
+{
+	return 0;
+}
+
+int Object::display(void *p)
+{
+	return 0;
+}
+
+int Object::allot(int size, void **o_addr)
+{
+	if (o_addr == nullptr || size <= 0) return 0;
+	*o_addr = new char[(size_t)size];
+	return size;
+}
+
+int Object::delete_allot(void **addr)
+{
+	if (addr != nullptr && *addr != nullptr)
+	{
+		delete[] (char *)(*addr);
+		*addr = nullptr;
+	}
+	return 0;
+}
+
+wstring Object::s_ws(string *sp)
+{
+	wstring out;
+
+	if (sp == nullptr) return out;
+	out.assign(sp->begin(), sp->end());
+	return out;
+}
+
+string Object::ws_s(wstring *ws)
+{
+	string out;
+
+	if (ws == nullptr) return out;
+	out.assign(ws->begin(), ws->end());
+	return out;
+}
+
+wstring Object::wc_s(wchar_t *wc)
+{
+	return wstring(wc ? wc : L"");
+}

@@ -12,6 +12,9 @@ import urllib.parse as up
 import shutil
 import subprocess
 import sys
+import tempfile
+import shutil
+import fnmatch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXE = os.path.join(HERE, "path_test.exe")
@@ -246,10 +249,61 @@ def main():
     compare("posix backslash literal norm", value("norm", "/a\\b", "posix"), "/a\\b")
     compare("posix backslash literal count", value("count", "a\\b", "posix"), "1")
 
-    # ---------------- filesystem resolution (round 7) ----------------
-    import tempfile
-    import shutil
+    # ---------------- glob matching + legacy list fixes (round 8) ----------------
+    for pattern, text in (("*.txt", "a.txt"), ("*", ".hidden"), ("a?c", "abc"),
+                          ("*.cpp", "x"), ("a*b*c", "aXXbYYc"), ("?", "a"),
+                          ("a*", "a")):
+        compare("glob match %r %r" % (pattern, text),
+                value("match", pattern, text), "1" if fnmatch.fnmatchcase(text, pattern) else "0")
+    compare("glob ci", value("match", "*.TXT", "a.txt", "ci"), "1")
 
+    match_path_cases = [
+        ("src/**/*.cpp", "src/a/b/c.cpp", "windows", 1),
+        ("**/*.txt", "x/y/z.txt", "windows", 1),
+        ("a/**/b", "a/b", "windows", 1),
+        ("a/**", "a/b/c", "windows", 1),
+        ("a/*", "a/b/c", "windows", 0),
+        ("C:/src/**/*.h", "C:\\src\\inc\\x.h", "windows", 1),
+        ("src/**", "src/a/b", "posix", 1),
+        ("a/*.txt", "a/b.txt", "posix", 1),
+    ]
+    for pattern, text, flavor, want in match_path_cases:
+        compare("glob path %r %r" % (pattern, text),
+                value("matchpath", pattern, text, flavor), str(want))
+    compare("glob path ci", value("matchpath", "A/**/B", "a/x/b", "windows", "ci"), "1")
+
+    ext_cases = [
+        ("a.txt", ".txt,.md", 1), ("a.md", "txt;md", 1), ("a.cpp", ".txt,.md", 0),
+        ("a.TXT", ".txt", 1), ("noext", ".txt", 0),
+    ]
+    for path, exts, want in ext_cases:
+        compare("ext %r %r" % (path, exts), value("hasext", path, exts), str(want))
+
+    fixture2 = tempfile.mkdtemp(prefix="pathlist-")
+    try:
+        os.makedirs(os.path.join(fixture2, "sub"))
+        for name in ("a.txt", "b.md", ".hidden.txt", os.path.join("sub", "c.txt")):
+            with open(os.path.join(fixture2, name), "w", encoding="utf-8") as f:
+                f.write("x")
+
+        def listed(*args):
+            rc, out = run("list", *args)
+            names = []
+            for line in out.splitlines():
+                line = line.strip()
+                if not line or line.startswith("error="):
+                    continue
+                names.append(os.path.basename(line))
+            return sorted(names)
+
+        compare("list all files", listed(fixture2), sorted(["a.txt", "b.md", ".hidden.txt"]))
+        compare("list term filter", listed(fixture2, ".txt"), sorted(["a.txt", ".hidden.txt"]))
+        compare("list recursive", listed(fixture2, ".txt", "1"),
+                sorted(["a.txt", ".hidden.txt", "c.txt"]))
+    finally:
+        shutil.rmtree(fixture2, ignore_errors=True)
+
+    # ---------------- filesystem resolution (round 7) ----------------
     fixture = tempfile.mkdtemp(prefix="pathfs-")
     try:
         os.makedirs(os.path.join(fixture, "sub"))

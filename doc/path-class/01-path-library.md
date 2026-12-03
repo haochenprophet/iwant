@@ -213,6 +213,38 @@ SMOKE pass=377 fail=0
 ```
 矩阵：67/87 done。
 
+
+## 11. 第 8 轮：通配匹配 + 旧 `Cpath::list` 三处缺陷修复
+
+### 11.1 新增 `CpathMatch`
+
+| API | 语义 | 验证 |
+| --- | --- | --- |
+| `match(pattern, text, ci)` | `*`/`?` 单字符串匹配（无分隔符语义） | 与 Python `fnmatch.fnmatchcase` 逐例相等 |
+| `match_path(pattern, path, windows, ci)` | 组件感知匹配；`**` 跨零到多个组件 | 契约表：`src/**/*.cpp`、`**/*.txt`、`a/**/b`、`a/*` 不跨层、盘符/大小写 |
+| `has_extension(path, exts)` | 扩展名集合过滤（`,`/`;`/空格分隔，大小写不敏感） | `.txt,.md`、`txt;md`、无扩展、大写 5 例 |
+| `filter(paths, pattern, ...)` | 批量匹配（供 list/glob 复用） | 由 match_path 组合 |
+
+### 11.2 旧 `Cpath` 修复（`src/path/path.cpp` 重写）
+
+| 缺陷 | 修复 |
+| --- | --- |
+| `term` 必须非空（`if (!term) return -1`） | `term` 可为 `nullptr`/空串 → 匹配所有；`list(string*/wstring*/char*)` 同步放开 |
+| 递归判断用 `strcmp((char*)".", ...)`、目录项未跳过 | 统一先跳过 `.`/`..`，再按文件属性递归/收集 |
+| Windows 分支 `MAX_PATH`+`StringCchLength` 限制、`TCHAR` 重复声明 | 改用 `std::wstring` + `FindFirstFileW` 动态路径；验证构建显式 `-DUNICODE` |
+| `my_clear` 用 `delete[] DIR_T*` 释放 `new char[]` 缓冲（类型不匹配 UB） | 改为 `this->delete_allot((void**)&i)`，与 `allot` 成对 |
+| 目录不进入 `name_list`（旧行为） | 保留旧行为：目录只遍历不收集，文件按 `term` 子串过滤后进 `name_list` |
+
+验证工程把**真实 `src/path/path.cpp`** 接入构建（新增最小 `stub/os/os.h` 绕开 MySQL 依赖）：
+`list` 用临时目录 fixture 对照文件集合（含隐藏文件、`term` 子串、递归）3 例；`match`/`matchpath`/`hasext`
+共 24 例。
+
+```text
+[build] 0 warning
+SMOKE pass=402 fail=0
+```
+矩阵：75/87 done。
+
 ## 4. 后续
 
-轮 8 起按矩阵推进：通配匹配与旧 `Cpath` 修复 → 动作表/CLI → 全量收口。
+轮 9 起按矩阵推进：动作表/CLI → 全量收口。

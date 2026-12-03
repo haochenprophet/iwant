@@ -16,6 +16,8 @@ $sources = @(
     (Join-Path $root 'src\path\path_parse.cpp'),
     (Join-Path $root 'src\path\path_url.cpp'),
     (Join-Path $root 'src\path\path_fs.cpp'),
+    (Join-Path $root 'src\path\path_match.cpp'),
+    (Join-Path $root 'src\path\path.cpp'),
     (Join-Path $root 'src\uri\uri_codec.cpp'),
     (Join-Path $root 'src\uri\uri_query.cpp'),
     (Join-Path $root 'src\uri\uri.cpp'),
@@ -23,7 +25,7 @@ $sources = @(
 )
 $arguments = @(
     'c++', '-std=c++11', '-O1', '-g0', '-Wall', '-Wextra', '-Wno-unused-parameter',
-    '-DWINDOWS_OS=1', '-DLINUX_OS=0',
+    '-DWINDOWS_OS=1', '-DLINUX_OS=0', '-DUNICODE', '-D_UNICODE',
     '-I', (Join-Path $here 'stub'),
     '-I', (Join-Path $root 'src'),
     '-o', $out

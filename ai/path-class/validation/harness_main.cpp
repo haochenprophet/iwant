@@ -3,6 +3,8 @@
 #include "path/path_parse.h"
 #include "path/path_url.h"
 #include "path/path_fs.h"
+#include "path/path_match.h"
+#include "path/path.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -65,6 +67,50 @@ int main(int argc, char *argv[])
 		if (action == "basename") { printf("%s\n", CpathParse::basename(path).c_str()); return 0; }
 		if (action == "ext") { printf("%s\n", CpathParse::ext(path).c_str()); return 0; }
 		if (action == "stem") { printf("%s\n", CpathParse::stem(path).c_str()); return 0; }
+		if (action == "match" || action == "matchpath")
+		{
+			bool ci = false;
+			bool windows = true;
+			std::string text;
+
+			if (action == "match")
+			{
+				if (argc < 4) return 2;
+				text = argv[3];
+				if (argc > 4 && 0 == strcmp(argv[4], "ci")) ci = true;
+				printf("%d\n", CpathMatch::match(path, text, ci) ? 1 : 0);
+				return 0;
+			}
+			if (argc < 4) return 2;
+			text = argv[3];
+			if (argc > 4 && 0 == strcmp(argv[4], "posix")) windows = false;
+			if (argc > 5 && 0 == strcmp(argv[5], "ci")) ci = true;
+			printf("%d\n", CpathMatch::match_path(path, text, windows, ci) ? 1 : 0);
+			return 0;
+		}
+		if (action == "hasext")
+		{
+			if (argc < 4) return 2;
+			printf("%d\n", CpathMatch::has_extension(path, argv[3]) ? 1 : 0);
+			return 0;
+		}
+		if (action == "list")
+		{
+			std::string dir = path;
+			std::string term;
+			bool has_term = (argc > 3 && argv[3][0] != 0);
+			int recursive = (argc > 4) ? atoi(argv[4]) : 0;
+			Cpath p;
+
+			if (has_term) term = argv[3];
+			if (p.list(&dir, has_term ? &term : nullptr, 0, 1, recursive) != 0)
+			{
+				printf("error=list\n");
+				return 1;
+			}
+			p.display();
+			return 0;
+		}
 		if (action == "cwd") { std::string out; printf("%d\n", CpathFs::getcwd(out)); printf("%s\n", out.c_str()); return 0; }
 		if (action == "home") { printf("%s\n", CpathFs::home_dir().c_str()); return 0; }
 		if (action == "temp") { printf("%s\n", CpathFs::temp_dir().c_str()); return 0; }

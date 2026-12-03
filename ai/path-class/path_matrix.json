@@ -476,56 +476,56 @@
       "round": 8,
       "group": "match",
       "capability": "glob *",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P069",
       "round": 8,
       "group": "match",
       "capability": "glob ?",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P070",
       "round": 8,
       "group": "match",
       "capability": "glob **",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P071",
       "round": 8,
       "group": "match",
       "capability": "extension set filter",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P072",
       "round": 8,
       "group": "match",
       "capability": "list recursion fix",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P073",
       "round": 8,
       "group": "match",
       "capability": "term empty fix",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P074",
       "round": 8,
       "group": "match",
       "capability": "hidden file policy",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P075",
       "round": 8,
       "group": "match",
       "capability": "case-insensitive glob",
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": "P076",
