@@ -308,13 +308,55 @@ def main():
         run(["merge", "--abort"], v)
         run(["merge", "--abort"], g, [GIT])
 
+        # ---------------- batch 4: remote / clone / push / fetch / reflog / reset ----------------
+        net_v = os.path.join(work, "net-vcs")
+        net_g = os.path.join(work, "net-git")
+        run(["clone", v, net_v], work)
+        run(["clone", g, net_g], work, [GIT])
+        rem_v = os.path.join(work, "remote-vcs")
+        rem_g = os.path.join(work, "remote-git.git")
+        run(["init", "--bare", rem_g], work, [GIT])
+        vo = out(run(["remote", "add", "net", rem_v], net_v))
+        go = out(run(["remote", "add", "net", rem_g], net_g, [GIT]))
+        check("remote add silent", vo.strip() == "" and go.strip() == "", vo + go)
+        vo = out(run(["remote"], net_v))
+        check("remote list", "net" in vo.split(), vo)
+        vo = out(run(["remote", "-v"], net_v))
+        check("remote verbose", "(fetch)" in vo and "(push)" in vo and "net" in vo, vo)
+        vo = out(run(["push", "net", "master"], net_v))
+        go = out(run(["push", "net", "master"], net_g, [GIT]))
+        check("push new branch", "To " in vo and "-> master" in vo
+              and "To " in go and "-> master" in go, vo + "\n---git---\n" + go)
+        vo = out(run(["push", "net", "master"], net_v))
+        go = out(run(["push", "net", "master"], net_g, [GIT]))
+        check("push up-to-date", "Everything up-to-date" in vo and "Everything up-to-date" in go,
+              vo + "\n---git---\n" + go)
+        vo = out(run(["fetch", "net"], net_v))
+        go = out(run(["fetch", "net"], net_g, [GIT]))
+        v_from = "From " in vo
+        g_from = "From " in go
+        check("fetch output category", v_from == g_from, vo + "\n---git---\n" + go)
+        vo = out(run(["reflog"], net_v))
+        check("reflog shape", all(re.match(r"^[0-9a-f]{7,64} HEAD@\{\d+\}: .+$", line)
+                                 for line in vo.splitlines() if line.strip()), vo)
+        run(["commit", "--allow-empty", "-m", "second?"], net_v)
+        vo = out(run(["reset", "--hard", "HEAD"], net_v))
+        go = out(run(["reset", "--hard", "HEAD"], net_g, [GIT]))
+        check("reset hard message", "HEAD is now at " in vo and "HEAD is now at " in go,
+              vo + "\n---git---\n" + go)
+        # clone output shape (fresh destinations)
+        vo = out(run(["clone", v, os.path.join(work, "clone-vcs2")], work))
+        go = out(run(["clone", g, os.path.join(work, "clone-git2")], work, [GIT]))
+        check("clone output", vo.startswith("Cloning into '") and "done." in vo
+              and go.startswith("Cloning into '") and "done." in go, vo + "\n---git---\n" + go)
+
     finally:
         if not os.environ.get("IWANT_KEEP_TMP"):
             shutil.rmtree(work, ignore_errors=True)
     m = matrix()
     done = [i for i in m["items"] if i.get("status") == "done"]
     pending = [i for i in m["items"] if i.get("status") != "done"]
-    check("matrix done=13", len(done) == 13, str(len(done)))
+    check("matrix done=19", len(done) == 19, str(len(done)))
     print("gitfmt=ok commands=%d pending=%d matrix=%d" % (len(done), len(pending), len(m["items"]))
           if FAIL == 0 else
           "gitfmt=fail commands=%d pending=%d matrix=%d" % (len(done), len(pending), len(m["items"])))

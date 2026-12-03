@@ -1030,4 +1030,323 @@ namespace n_code_vcs {
 	}
 
 
+	//"remote.<name>.url=<value>" from <repo>/.code/config (empty when absent)
+	std::string Ccode_vcs_gitfmt::gitfmt_remote_url(const std::string &name)
+	{
+		std::string path;
+		std::string text;
+		std::string needle = "remote." + name + ".url=";
+		size_t pos;
+
+		if (!this->odb || this->repo_dir.empty()) return std::string();
+		path = code_vcs_join(this->repo_dir, "config");
+		if (this->odb->read_text(path, text, 65536) != 0) return std::string();
+		pos = text.find(needle);
+		if (pos == std::string::npos) return std::string();
+		pos += needle.size();
+		{
+			size_t end = text.find('\n', pos);
+			std::string value = text.substr(pos, end == std::string::npos ? std::string::npos : end - pos);
+
+			code_vcs_trim(value);
+			return value;
+		}
+	}
+
+	int Ccode_vcs_gitfmt::git_remote(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> lines;
+		std::string path;
+		std::string out;
+		bool verbose = gitfmt_has_arg(args, "-v") || gitfmt_has_arg(args, "--verbose");
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		if (args.size() > 1 && !verbose)
+		{
+			//add/remove: git prints nothing on success
+			if (this->capture_begin(path, saved_fd) != 0) return vcs.remote.cmd_remote(args, vcs);
+			rc = vcs.remote.cmd_remote(args, vcs);
+			capture_discard(saved_fd, path);
+			return rc;
+		}
+		{
+			std::vector<std::string> machine_args;
+
+			machine_args.push_back("remote");
+			if (this->capture_begin(path, saved_fd) != 0) return vcs.remote.cmd_remote(args, vcs);
+			rc = vcs.remote.cmd_remote(machine_args, vcs);
+			capture_end(saved_fd, path, out);
+		}
+		if (rc != 0) return rc;
+		gitfmt_split_lines(out, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			if (lines[i].compare(0, 16, "vcs_remote_line ") != 0) continue;
+			{
+				std::string rest = lines[i].substr(16);
+				size_t space = rest.find(' ');
+				std::string name = rest.substr(0, space);
+				std::string url = space == std::string::npos ? std::string() : rest.substr(space + 1);
+
+				if (verbose)
+				{
+					printf("%s\t%s (fetch)\n", name.c_str(), url.c_str());
+					printf("%s\t%s (push)\n", name.c_str(), url.c_str());
+				}
+				else
+				{
+					printf("%s\n", name.c_str());
+				}
+			}
+		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_clone(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		std::string out;
+		std::string dir;
+		int saved_fd;
+		int rc;
+
+		if (args.size() >= 3) dir = args[args.size() - 1];
+		printf("Cloning into '%s'...\n", dir.c_str());
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.remote.cmd_clone(args, vcs);
+		rc = vcs.remote.cmd_clone(args, vcs);
+		capture_discard(saved_fd, path);
+		if (rc != 0) return rc;
+		printf("done.\n");
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_fetch(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::map<std::string, std::string> before;
+		std::map<std::string, std::string> after;
+		std::map<std::string, std::string> tags_before;
+		std::map<std::string, std::string> tags_after;
+		std::map<std::string, std::string>::const_iterator it;
+		std::vector<std::string> prune_lines;
+		std::vector<std::string> out_lines;
+		std::string name;
+		std::string url;
+		std::string path;
+		std::string out;
+		std::string objects;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		for (i = 1; i < args.size(); ++i)
+		{
+			if (!args[i].empty() && args[i][0] == '-') continue;
+			name = args[i];
+			break;
+		}
+		vcs.find_repo();
+		if (!name.empty())
+		{
+			this->refs->list_refs("refs/remotes/" + name, before);
+			this->refs->list_refs("refs/tags", tags_before);
+			url = this->gitfmt_remote_url(name);
+		}
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.remote.cmd_fetch(args, vcs);
+		rc = vcs.remote.cmd_fetch(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		if (name.empty()) return 0;
+		this->refs->list_refs("refs/remotes/" + name, after);
+		this->refs->list_refs("refs/tags", tags_after);
+		gitfmt_paths_after(out, "vcs_fetch_prune_line ", prune_lines);
+		objects = gitfmt_line_field(out, "vcs_fetch=ok", "objects");
+		//git fetch stays silent when the remote brings nothing new
+		if (!prune_lines.empty() || (objects != "0" && !objects.empty()))
+		{
+			out_lines.push_back("From " + url);
+		}
+		for (it = after.begin(); it != after.end(); ++it)
+		{
+			std::string branch = it->first.substr(it->first.rfind('/') + 1);
+			std::map<std::string, std::string>::const_iterator old = before.find(it->first);
+
+			if (old == before.end())
+			{
+				out_lines.push_back(" * [new branch]      " + branch + " -> " + name + "/" + branch);
+			}
+			else if (old->second != it->second)
+			{
+				out_lines.push_back("   " + abbrev_oid(old->second) + ".." + abbrev_oid(it->second) +
+					"  " + branch + " -> " + name + "/" + branch);
+			}
+		}
+		for (it = tags_after.begin(); it != tags_after.end(); ++it)
+		{
+			if (tags_before.find(it->first) == tags_before.end())
+			{
+				out_lines.push_back(" * [new tag]         " + it->first + " -> " + it->first);
+			}
+		}
+		for (i = 0; i < prune_lines.size(); ++i)
+		{
+			out_lines.push_back(" - [deleted]         (none)     -> " + prune_lines[i]);
+		}
+		for (i = 0; i < out_lines.size(); ++i) printf("%s\n", out_lines[i].c_str());
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_push(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> ref_lines;
+		std::string name;
+		std::string url;
+		std::string path;
+		std::string out;
+		std::string branch;
+		std::string from;
+		std::string to;
+		size_t i;
+		int saved_fd;
+		int rc;
+		bool printed = false;
+
+		for (i = 1; i < args.size(); ++i)
+		{
+			if (!args[i].empty() && args[i][0] == '-') continue;
+			name = args[i];
+			if (i + 1 < args.size() && args[i + 1][0] != '-') branch = args[i + 1];
+			break;
+		}
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.remote.cmd_push(args, vcs);
+		rc = vcs.remote.cmd_push(args, vcs);
+		capture_end(saved_fd, path, out);
+		vcs.find_repo();
+		url = this->gitfmt_remote_url(name);
+		printf("To %s\n", url.c_str());
+		gitfmt_split_lines(out, ref_lines);
+		for (i = 0; i < ref_lines.size(); ++i)
+		{
+			const std::string &line = ref_lines[i];
+
+			if (line.compare(0, 19, "vcs_push_ref=ok branch") == 0 || line.compare(0, 18, "vcs_push_ref=ok tag") == 0)
+			{
+				std::string item = gitfmt_field(line, "branch");
+				std::string from_oid = gitfmt_field(line, "from");
+				std::string to_oid = gitfmt_field(line, "to");
+
+				if (item.empty()) item = gitfmt_field(line, "tag");
+				if (from_oid == "none" || from_oid.empty())
+				{
+					printf(" * [new branch]      %s -> %s\n", item.c_str(), item.c_str());
+				}
+				else if (from_oid != to_oid)
+				{
+					printf("   %s..%s  %s -> %s\n", abbrev_oid(from_oid).c_str(),
+						abbrev_oid(to_oid).c_str(), item.c_str(), item.c_str());
+				}
+				printed = true;
+			}
+			else if (line.compare(0, 9, "vcs_push=") == 0)
+			{
+				from = gitfmt_field(line, "from");
+				to = gitfmt_field(line, "to");
+				if (!branch.empty() && from == to)
+				{
+					printf("Everything up-to-date\n");
+					printed = true;
+					continue;
+				}
+				if (!branch.empty() && (from == "none" || from.empty()))
+				{
+					printf(" * [new branch]      %s -> %s\n", branch.c_str(), branch.c_str());
+					printed = true;
+				}
+				else if (!branch.empty() && from != to)
+				{
+					printf("   %s..%s  %s -> %s\n", abbrev_oid(from).c_str(),
+						abbrev_oid(to).c_str(), branch.c_str(), branch.c_str());
+					printed = true;
+				}
+			}
+		}
+		if (!printed && rc == 0 && branch.empty()) return 0;
+		return rc;
+	}
+
+	int Ccode_vcs_gitfmt::git_reflog(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::vector<std::string> lines;
+		std::string path;
+		std::string out;
+		unsigned int index = 0;
+		size_t i;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.history.cmd_reflog(args, vcs);
+		rc = vcs.history.cmd_reflog(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		gitfmt_split_lines(out, lines);
+		for (i = 0; i < lines.size(); ++i)
+		{
+			if (lines[i].compare(0, 16, "vcs_reflog_line ") != 0) continue;
+			{
+				std::string rest = lines[i].substr(16);
+				std::vector<std::string> parts;
+				size_t begin = 0;
+				size_t pos;
+				std::string new_oid;
+				std::string message;
+
+				while (begin <= rest.size())
+				{
+					pos = rest.find(' ', begin);
+					parts.push_back(rest.substr(begin, pos == std::string::npos ? std::string::npos : pos - begin));
+					if (pos == std::string::npos) break;
+					begin = pos + 1;
+				}
+				if (parts.size() < 2) continue;
+				new_oid = parts[1];
+				{
+					size_t msg_pos = rest.find(" +0800 ");
+					if (msg_pos == std::string::npos) msg_pos = rest.find(" +0000 ");
+					if (msg_pos == std::string::npos) continue;
+					message = rest.substr(msg_pos + 7);
+				}
+				printf("%s HEAD@{%u}: %s\n", abbrev_oid(new_oid).c_str(), index, message.c_str());
+				++index;
+			}
+		}
+		return 0;
+	}
+
+	int Ccode_vcs_gitfmt::git_reset(std::vector<std::string> &args, Ccode_vcs &vcs)
+	{
+		std::string path;
+		std::string out;
+		std::string mode;
+		std::string target;
+		std::string subject;
+		int saved_fd;
+		int rc;
+
+		if (this->capture_begin(path, saved_fd) != 0) return vcs.history.cmd_reset(args, vcs);
+		rc = vcs.history.cmd_reset(args, vcs);
+		capture_end(saved_fd, path, out);
+		if (rc != 0) return rc;
+		mode = gitfmt_line_field(out, "vcs_reset=ok", "mode");
+		target = gitfmt_line_field(out, "vcs_reset=ok", "target");
+		if (mode == "hard")
+		{
+			subject = gitfmt_subject_of(vcs, target);
+			if (subject.empty()) printf("HEAD is now at %s\n", abbrev_oid(target).c_str());
+			else printf("HEAD is now at %s %s\n", abbrev_oid(target).c_str(), subject.c_str());
+		}
+		return 0;
+	}
+
+
 }

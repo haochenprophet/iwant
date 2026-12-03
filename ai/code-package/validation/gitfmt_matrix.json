@@ -84,37 +84,37 @@
       "command": "remote",
       "git": "git remote",
       "batch": 4,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "fetch",
       "git": "git fetch",
       "batch": 4,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "push",
       "git": "git push",
       "batch": 4,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "clone",
       "git": "git clone",
       "batch": 4,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "reflog",
       "git": "git reflog",
       "batch": 4,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "reset",
       "git": "git reset",
       "batch": 4,
-      "status": "pending"
+      "status": "done"
     },
     {
       "command": "hash-object",

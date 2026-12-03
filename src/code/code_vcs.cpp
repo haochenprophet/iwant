@@ -281,21 +281,25 @@ int Ccode_vcs::cmd_rebase(std::vector<std::string> &args)
 //the command object only delegates, so the existing commands and their guards stay unchanged
 int Ccode_vcs::cmd_remote(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_remote(args, *this);
 	return this->remote.cmd_remote(args, *this);
 }
 
 int Ccode_vcs::cmd_fetch(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_fetch(args, *this);
 	return this->remote.cmd_fetch(args, *this);
 }
 
 int Ccode_vcs::cmd_push(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_push(args, *this);
 	return this->remote.cmd_push(args, *this);
 }
 
 int Ccode_vcs::cmd_clone(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_clone(args, *this);
 	return this->remote.cmd_clone(args, *this);
 }
 
@@ -318,11 +322,13 @@ int Ccode_vcs::cmd_ls_files(std::vector<std::string> &args)
 //only, so every output line, stderr line and exit code stays unchanged
 int Ccode_vcs::cmd_reflog(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_reflog(args, *this);
 	return this->history.cmd_reflog(args, *this);
 }
 
 int Ccode_vcs::cmd_reset(std::vector<std::string> &args)
 {
+	if (this->gitfmt.enabled) return this->gitfmt.git_reset(args, *this);
 	return this->history.cmd_reset(args, *this);
 }
 

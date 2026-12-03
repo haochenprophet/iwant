@@ -48,12 +48,20 @@ namespace n_code_vcs {
 		int git_merge(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int git_cherry_pick(std::vector<std::string> &args, Ccode_vcs &vcs);
 		int git_rebase(std::vector<std::string> &args, Ccode_vcs &vcs);
+		//P175 batch: remote/fetch/push/clone/reflog/reset
+		int git_remote(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_fetch(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_push(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_clone(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_reflog(std::vector<std::string> &args, Ccode_vcs &vcs);
+		int git_reset(std::vector<std::string> &args, Ccode_vcs &vcs);
 	public://shared helpers for the later command batches
 		int capture_begin(std::string &path, int &saved_fd);
 		int capture_end(int saved_fd, const std::string &path, std::string &out);
 		void capture_discard(int saved_fd, const std::string &path);
 		std::string abbrev_oid(const std::string &oid) const;
 		std::string gitfmt_subject_of(Ccode_vcs &vcs, const std::string &oid);
+		std::string gitfmt_remote_url(const std::string &name);
 		bool read_head_branch(std::string &branch, bool &unborn) const;
 	};
 }
