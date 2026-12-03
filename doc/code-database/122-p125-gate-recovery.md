@@ -20,7 +20,7 @@
 > **证据（文档轮只读实测，2026-12-01 07:18–07:26）**：`git log --oneline -3` → `bc38bb1c` / `ca8fe4d5` /
 > `9910038c`；`git status --porcelain -uall` 文档轮观测 **102 → 110** 条（19 修改 + 83→91 未跟踪）；
 > 三态隔离编译（`%TEMP%`）复核"无宏失败 → 有宏警告 → 有 unused 属性 0/0"；
-> [build.log](../../ai/code-package/validation/build.log) 与 `code_cli.exe` 时间戳；
+> `build.log` 与 `code_cli.exe` 时间戳；
 > `smoke.ps1` 独立复跑 **pass=584 fail=0**。
 > **输出契约**：P0–P124 冻结的全部 `code` 包行为、**584 条断言**、**38 源**列表、**24 个** `vcs_*` 文件
 > （15,027 行）、30 个业务子命令 + `vcs help` 66 行、capability **35 条** **全部不变**；
@@ -47,7 +47,7 @@
    `-Wunused-variable`（HEAD 版 stub 实测 1 条）；`__attribute__((unused))` 把它压到 **0 warning**。
    三态对照见表 §3.1。
 5. **`build.ps1` 0 error / 0 warning**：`[build] ok: ...\code_cli.exe`
-   （[build.log](../../ai/code-package/validation/build.log) 仅 1 行，2026-12-01 07:18:51），
+   （`build.log` 仅 1 行，2026-12-01 07:18:51），
    `code_cli.exe` **1,809,920 B**（07:18:50）；harness 冒烟命令 `lang` 退出 0（§3.2）。
 6. **`smoke.ps1` pass=584 fail=0**：584 = 脚本中行首 `Check` 调用条数（汇总行
    [smoke.ps1:1693](../../ai/code-package/validation/smoke.ps1)），与 P124 冻结数**逐条一致**——
@@ -239,7 +239,7 @@ python -m ziglang c++ -std=c++11 -c -O1 -Wall -Wextra -Wno-unused-parameter `
 | 证据 | 值 |
 | --- | --- |
 | 命令 | `powershell -File ai/code-package/validation/build.ps1` |
-| 输出 | `[build] ok: E:\github\iwant\ai\code-package\validation\code_cli.exe`（[build.log](../../ai/code-package/validation/build.log) 仅 1 行） |
+| 输出 | `[build] ok: E:\github\iwant\ai\code-package\validation\code_cli.exe`（`build.log` 仅 1 行） |
 | 时间戳 | `build.log` 2026-12-01 **07:18:51**；`code_cli.exe` **07:18:50** |
 | 产物 | `code_cli.exe` **1,809,920 B**；`code_cli.pdb` 6,516,736 B |
 | 编译 flags | `-std=c++11 -O1 -Wall -Wextra -Wno-unused-parameter`（[build.ps1:56](../../ai/code-package/validation/build.ps1)）→ 0 warning 门禁成立 |
@@ -446,7 +446,7 @@ python ai/code-package/tools/doc_links_check.py
 | 未提交路径 | Lead 快照 **581**；文档轮 `-uall` **102→110**（19 M + 83→91 ??） | `git status --porcelain -uall` |
 | 失败诊断 | `code.cpp:8:1: error: unknown type name 'REGISTER_OBJECT_CLASS'` | `%TEMP%` 隔离编译（`9910038c` 版 stub） |
 | 修复后单 TU | errors=0 / warnings=0 | `%TEMP%` 隔离编译（工作区 stub） |
-| `build.ps1` | 0 error / 0 warning（单行 `[build] ok`） | [build.log](../../ai/code-package/validation/build.log) 07:18:51 |
+| `build.ps1` | 0 error / 0 warning（单行 `[build] ok`） | `build.log` 07:18:51 |
 | `smoke.ps1` | **pass=584 fail=0**，vcs 85 全绿，exit 0 | `%TEMP%\p125_smoke.log` 07:25:53 |
 | capability | 35/35/0/0 | `capability_check.py` |
 | 编码 | stub 首行 BOM + GBK 乱码（仅注释） | `git diff` + 首字节 `EF BB BF` |

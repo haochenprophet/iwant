@@ -120,7 +120,7 @@ def make_cert(work):
 
 def main():
     work = tempfile.mkdtemp(prefix="vcs-transport-",
-                            dir=os.environ.get("IWANT_TMP", os.path.join(ROOT, "..", "iwant_tmp")))
+                            dir=os.environ.get("IWANT_TMP") or None)
     procs = []
     try:
         src = os.path.join(work, "src")

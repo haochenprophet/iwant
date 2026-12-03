@@ -68,7 +68,7 @@ def main():
         print("gitfmt=fail reason=code_vcs.exe not found (run build_vcs.ps1)")
         return 1
     work = tempfile.mkdtemp(prefix="vcs-gitfmt-",
-                            dir=os.environ.get("IWANT_TMP", os.path.join(ROOT, "..", "iwant_tmp")))
+                            dir=os.environ.get("IWANT_TMP") or None)
     try:
         v = os.path.join(work, "vcs")
         g = os.path.join(work, "git")
