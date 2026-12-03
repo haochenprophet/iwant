@@ -465,6 +465,121 @@ Object::add_global_objects()    { this->add_global_objects(this); } // object.cp
 4. 动作表把字符串映射成位，但包类普遍绕过 `deal_action` 直接写 `do_action` 分支——
    简单直接，代价是新增动作需五处同改（半开闭）。
 
+## 7. 迭代 6：递归调度——一条命令如何被整棵家族树接住
+
+迭代 3-5 讲的是“怎么长”（add）与“怎么改”（override）。本迭代讲“**怎么找**”：命令进入对象后，
+如何沿着 family 一路下沉，直到某个对象认领它。这是“任意类可以调用任意类”的运行时通路。
+
+### 7.1 dispatch_cmd：三步路由
+
+`Object::dispatch_cmd(argc, argv)`（`object.cpp:1546-1577`）的逻辑只有三段：
+
+```text
+① argc<2            → 返回错误（:1549）
+② argv[1]=="runme"  → dispatch_runme(argv[2], &cmd)   // 特殊通道（:1550）
+③ isMe(argv[1])     → this->deal_cmd(argc-1, &argv[1]) // 自己认领（:1552-1559）
+④ 否则 family 非空  → 对每个成员 o 递归 o->dispatch_cmd(argc, argv)（:1561-1574）
+⑤ 全都没接住         → 返回 -1（:1576）
+```
+
+注意两个细节：
+- 递归时 **argv 原样传递**（`o->dispatch_cmd(argc, argv)`，`:1571`），所以每个成员看到的是
+  同一条命令词；谁认领谁执行，不会逐层改写命令。
+- 递归**没有 visited 集合、没有深度上限**（`:1561-1574`）。迭代 3 说过 `addMe(this)` 合法，
+  所以“自己挂自己”会让这条递归无限展开——这是“我就是你”最危险的用法。
+
+### 7.2 dispatch_runme：先问自己，再问家族
+
+`Object::dispatch_runme(myname, p)`（`object.cpp:1422-1442`）：
+
+```text
+ret = this->runme(myname, p);
+if (ret != -1) return ret;      // 自己认领就结束
+if (family.empty()) return -2;  // 空家族：明确返回 -2
+遍历 family：递归 dispatch_runme；ret != -1 就返回（:1437-1439）
+```
+
+返回值是三态语义的细化：`-1` 表示“没找到/不处理”，`-2` 表示“家族为空”，其余为处理结果。
+这与“命令下行”不同：`dispatch_cmd` 用 `deal_cmd` 认领，`dispatch_runme` 用 `runme` 认领。
+
+### 7.3 runme：文本名 → virtual 方法的大分派表
+
+`Object::runme(void *myname, void *p)`（`object.cpp:1449-1498`）是 40 余条字符串比较：
+
+```cpp
+if (strcmp(myname,"go")==0) return this->go(p);
+if (strcmp(myname,"task")==0) return this->task(p);
+if (strcmp(myname,"help")==0) return this->help(p);
+...
+if (strcmp(myname,"execute")==0) { if (p) return this->execute(p); else return this->execute(); }
+if (strcmp(myname,"system")==0) { if (p) return system((char*)p); AT_LINE; return -1; }
+return -1;  // 不认识的动词
+```
+
+因此任何对象都能被一个**字符串**调用其能力（`help`/`task`/`past`/`future`/`secure`/`system`…），
+而子类覆盖同名 virtual 就改变该词的语义。
+
+实测：`runme` **没有任何包级覆盖**（全仓库 4 处 `::runme(` 中 3 处属于 `Udata`/`Cmyfunc`/
+`Ctree_func` 等其它类，另 1 处是 `Object` 定义）。这意味着：
+> 想给所有对象新增一个文本动词，必须改 `Object::runme` 本身——这条扩展轴是关闭的。
+
+### 7.4 transfer：显式转交（“我就是你”的直接语法）
+
+`Object::transfer(myname, p, o)`（`object.cpp:1444-1448`）：
+
+```cpp
+if (o) return o->runme(myname, p);  // 有目标：目标执行
+return this->runme(myname, p);      // 无目标：自己执行
+```
+
+它是唯一一个“把调用权显式交给另一个对象”的 API；`transfer` 本身 virtual，但**0 处包级覆盖**
+（全仓库唯一命中是定义本身）。结论：接口在，使用面还没打开。
+
+### 7.5 跨类执行的活样本：Ccode ↔ Cpath 的回调
+
+代码生成器 `Ccode::create_cmd`（`src/code/code.cpp:232-247`）里有一行被注释标为
+“Cross-class execute method”：
+
+```cpp
+p.s_url = argv[argc];
+p.list_s(0);
+p.execute((Object *)this);   // code.cpp:246：Ccode 把自己交给 Cpath
+```
+
+`Cpath::execute(Object *o)`（`src/path/path.cpp:274-286`）的覆盖实现是：
+
+```cpp
+for (it = name_list.begin(); it != name_list.end(); ++it) {
+    ...
+    ret = o->execute((void*)*it);   // path.cpp:282：用传入对象的 execute 回调整它
+    if (ret != 0) break;
+}
+```
+
+于是形成闭环：**Ccode 把 `this` 交给 Cpath → Cpath 用 `o->execute((void*)word)` 回调 Ccode →
+Object::execute(void*) 转发到 `Ccode::func`（`code.cpp:109-117`）→ `create_action` 生成代码**
+（`code.cpp:75-107`）。两个不同类没有继承关系，却通过 `execute(Object*)`/`execute(void*)`
+互相调用对方的 virtual——这正是“我就是你，你中有我”在运行时的具体形态。
+
+### 7.6 现实检查：递归路由在测试路径里没有被走到
+
+- `dispatch_cmd` 全仓库只有一个调用点：`src/code/code.cpp:973`，位于 `#if CODE_TEST` 的测试 main；
+- 验证 harness 直接调用 `c.deal_cmd(argc, argv)`（`ai/code-package/validation/harness_main.cpp:16`），
+  根本不经过 `dispatch_cmd`/`dispatch_runme`。
+
+所以今天的 `code_cli.exe` 走的是“单对象 deal_cmd”，不是“家族树递归认领”。
+递归调度是**已实现但未被生产入口使用**的能力（与迭代 4 的 add_objects 处境相同）。
+这解释了为什么“任意类扩展任意类”在文档里成立、在日常执行里却感受不到：缺的不是机制，是入口。
+
+### 7.7 迭代 6 结论
+
+1. 对象宇宙有三张调度网：**命令网**（`dispatch_cmd`→`deal_cmd`）、**文本动词网**
+   （`runme`→virtual）、**显式转交**（`transfer`→`runme`）；
+2. 前两张网都能沿 family 递归，“任意类认领任意命令”理论成立；
+3. 三张网都有“半开闭”问题：`runme`/`transfer` 无包级覆盖、`dispatch_cmd` 无生产入口；
+4. 递归无环检测 + 允许自引用 = 灵活但危险的组合，使用前必须保证 family 是树/无环；
+5. 真正跨类互调的活样本是 `Ccode ↔ Cpath` 的 `execute(Object*)` 回调，而不是 `dispatch_cmd`。
+
 ## 11. 进度表
 
 | 迭代 | 状态 | 落点 |
@@ -474,7 +589,7 @@ Object::add_global_objects()    { this->add_global_objects(this); } // object.cp
 | 3 addMe 双向链表 | ✅ 完成 | §4 |
 | 4 add_objects 生成链 | ✅ 完成 | §5 |
 | 5 覆盖机制 | ✅ 完成 | §6 |
-| 6 递归调度 | ⬜ 待做 | §7 |
+| 6 递归调度 | ✅ 完成 | §7 |
 | 7 身份/别名 | ⬜ 待做 | §8 |
 | 8 关系网 | ⬜ 待做 | §9 |
 | 9 持久化重建 | ⬜ 待做 | §10 |
