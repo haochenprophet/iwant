@@ -368,6 +368,103 @@ Object::add_global_objects()    { this->add_global_objects(this); } // object.cp
 4. `Object` 通过 `#include "global/g_code.i"` 与全宇宙强耦合——简单，但决定了“挂载必须由
    根对象发起、且只需一次”的启动模型。
 
+## 6. 迭代 5：覆盖机制——61 个 virtual 动词，子类只改写自己那一个
+
+“公共功能”之所以能被覆盖而不破坏统一性，靠的是两件事：**虚函数面**（行为词汇表）与
+**动作表**（把命令行字符串映射成位）。本迭代把这两件事拆开看。
+
+### 6.1 虚函数面：Object 预置了 61 个“可覆盖动词”
+
+`object.h:387-446` 连续声明了 **61 个 `virtual` 方法**（实测 `Select-String '^\s*virtual '` 计数），
+按语义可分四组：
+
+| 组 | 代表方法 | 默认实现 |
+| --- | --- | --- |
+| 生命周期 | `my_init`、`create`、`my_exit`、`my_clear`、`deal_cmd` | -1 / 0（无操作） |
+| 执行 | `execute` 重载、`func`、`runme`、`transfer` | -1 或转交 |
+| 动作/显示 | `set_action_parameter`、`do_action`、`display`、`help`、`deploy` | 0 / 打印 |
+| 领域语义（预留） | `url/style/image/audio/video/get/ui/vray/event/task/transaction/commit/interrupt/callback/exception/message/feedback/past/rollback/previous/future/next/reservation/current/condition/depend/environment/context/secure/go/different/question/before_object/after_object/copy` | 多为 -1 或 0 |
+
+这不是“面向对象教科书式的接口”，而是一张**行为词汇表**：作者先把现实里“对象可能做的事”命名成
+动词（看/听/问/回滚/预约/安全/上下文…），默认什么都不做，谁需要谁覆盖。
+
+### 6.2 最核心的覆盖点：do_action
+
+`Object::do_action(void*)` 默认直接返回 0（`object.cpp:1016-1022`）。包类把它覆盖成
+“位值 → 具体成员函数”的分派表：
+
+- `Cfile::do_action`（`src/file/file.cpp:794-860+`）：30 余条 `if (this->action == (ACTION_T)FileAtcion::xxx)`
+  分派 `cat/copy/create/rm/rn/exist/size/merge/replace/compare/different/insert/checksum/crc/md5/
+  find/list/swap/write/append/truncate/touch/stat/type…`；
+- `Ccode::do_action`（`src/code/code.cpp:668-689`）：18 条 `else if` 分派
+  `lang/tokenize/parse/store/check/ir/gen/verify/debug/selfhost/repair/actiongen/scan/opt/tree/tree_find/vcs`；
+- 其余真实覆盖：`Curi::do_action`（`src/uri/uri.cpp:951`）、`Chttp::do_action`（`http.cpp:455`）、
+  `Cftp::do_action`（`ftp.cpp:408`）、`Csmtp::do_action`（`smtp.cpp:372`）、`Cmy_sql::do_action`
+  （`my_sql.cpp:499`）、`Cstock_db`（`stock_db.cpp:1078`）、`Crelation`（`relation.cpp:251`）、
+  `Ckeywords`（`keywords.cpp:291`）、`Cmain`（`main.cpp:61`）。
+
+模式统一：**先比较 `this->action` 位，再调用成员函数，最后 `set_main_ret(...)` 把结果交回 main**。
+覆盖不改变“动作协议”（`deal_cmd` 六步），只改变“动作做什么”。
+
+### 6.3 参数解析的覆盖点：set_action_parameter
+
+`Object::set_action_parameter` 默认 0（`object.cpp:1008-1014`）；7 个包覆盖它把 `argv` 解析成
+自己的字段：`Cfile`（`file.cpp:878`）、`Curi`（`uri.cpp:816`）、`Chttp`（`http.cpp:271`）、
+`Cftp`（`ftp.cpp:314`）、`Csmtp`（`smtp.cpp:258`）、`Crelation`（`relation.cpp:226`）、
+`Ccmos`（`cmos.cpp:166`）。
+
+对应 `deal_cmd` step5（`object.cpp:1602-1607`）：参数解析失败即打印 action_help 并返回 -1，
+所以覆盖参数解析器就同时获得了“自己的用法错误处理”。
+
+### 6.4 deal_cmd 的覆盖：两种风格
+
+全仓库 15 个类覆盖了 `deal_cmd(int, char**)`。代表两种风格：
+
+1. **复用六步骨架**：`Cfile::deal_cmd`（`file.cpp:1227-1262`）把基类六步手动展开——
+   检查输入、存 `cmd`、silent、用 `file_action` 表查动作、`set_action_parameter`、`do_action`。
+   形状与 `Object::deal_cmd(argc,argv,action,count,min)`（`object.cpp:1579-1623`）完全同构，
+   只是把手写动作表 `file_action` 传进去。
+2. **整体重写入口**：`Ccode::deal_cmd`（`code.cpp:690+`）先处理 `help`/`--json`，再把
+   `vcs` 的剩余参数塞进 `s_args` 后直接 `do_action()`，绕开通用六步——因为 code 包有
+   子命令树，需要自己的路由。
+
+结论：覆盖 `deal_cmd` 是“换掉协议的第一行”，但只要保持 `return` 语义与 `set_main_ret`，
+外部调用者看不出差异。
+
+### 6.5 动作表：把字符串变成位
+
+- `ACTION_T` 是 `unsigned long long`（`src/action/action_type.h:4`），位 0 保留给 none；
+- `Action` 行包含 `action_class`、位值 `t`、关系 `r`、`action` 指针、名字、帮助
+  （`action_type.h:34-45`）；
+- 表以全零行收尾：`is_action_end()` 判断 `t==0 && action_class==0 && name==nullptr`
+  （`object.cpp:1024-1028`）；
+- `get_action()` 线性扫描找到名字对应位（`object.cpp:1043-1064`）；
+- `is_action()` 支持 16 种关系（等/大于/位与/位或…，`object.cpp:975-993`）；
+- `deal_action()` 遍历表，位命中就调用 `do_action(a[i].action)`（`object.cpp:995-1006`）——
+  这是“数据驱动分派”的入口，但包类普遍选择自己覆盖 `do_action` 而不是用 `deal_action`。
+- 表来自 `*_action.i`（如 `src/file/file_action.i:8+`、`src/code/code_action.i`），
+  一个翻译单元包含一次（`file_action.i:5` 注释）。
+
+### 6.6 覆盖机制的两条定律与一个代价
+
+**定律 1：覆盖不改变协议**——返回值仍是 `<0 不做/失败、==0 成功、>0 结果/失败`；`do_action`
+必须自己 `set_main_ret` 才能让 main 拿到退出码；`deal_cmd` 覆盖仍要保证 help/错误路径可用。
+
+**定律 2：覆盖是局部替换**——基类默认“什么都不做”（-1/0），子类只覆写自己关心的动词；
+未覆盖的动词保持安全无操作。因此“给任意类增加能力”= 覆写对应 virtual，不需要修改基类。
+
+**代价：动作**新增**仍是半开闭**——`do_action` 用 `if/else if` 链而非查表函数指针，新增一个动作要同时改：
+枚举（`*Atcion`）、动作表行（`*_action.i`）、`do_action` 分支、帮助文本、测试。也就是：
+> 对“覆盖”开放，对“新增动作”仍需改类。
+
+### 6.7 迭代 5 结论
+
+1. `Object` 的行为扩展靠 61 个 virtual 动词，默认无操作；
+2. 包类通过覆盖 `do_action`（13 处）与 `set_action_parameter`（7 处）实现各自命令集；
+3. `deal_cmd` 有“复用六步”与“整体重写”两种覆盖风格，`Cfile` 属前者、`Ccode` 属后者；
+4. 动作表把字符串映射成位，但包类普遍绕过 `deal_action` 直接写 `do_action` 分支——
+   简单直接，代价是新增动作需五处同改（半开闭）。
+
 ## 11. 进度表
 
 | 迭代 | 状态 | 落点 |
@@ -376,7 +473,7 @@ Object::add_global_objects()    { this->add_global_objects(this); } // object.cp
 | 2 公共功能 | ✅ 完成 | §3 |
 | 3 addMe 双向链表 | ✅ 完成 | §4 |
 | 4 add_objects 生成链 | ✅ 完成 | §5 |
-| 5 覆盖机制 | ⬜ 待做 | §6 |
+| 5 覆盖机制 | ✅ 完成 | §6 |
 | 6 递归调度 | ⬜ 待做 | §7 |
 | 7 身份/别名 | ⬜ 待做 | §8 |
 | 8 关系网 | ⬜ 待做 | §9 |
