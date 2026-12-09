@@ -3,7 +3,7 @@
 > 性质：理解型 KB（地图层）。配套技能：`ai/skills/iwant-code-comprehension/SKILL.md`；
 > 方法论：`ai/kb/35-accumulation-thinking.md`；机器数据：`ai/kb/codebase-map.json`
 > 由 `python ai/tools/codebase_survey.py` 生成（勿手改 JSON）。
-> 基线：`5302802a`（2026-12 时点）；数字随代码增长，读本文前先看 JSON 的 `revision`。
+> 基线：以 `git rev-parse --short HEAD` 为准；规模数字随时增长，精确值看 JSON（由脚本生成，不含易变字段）。
 
 ## 0. 快速事实（生成于 `codebase-map.json`）
 
