@@ -21,7 +21,7 @@ src/string/*.exe
 src/string/*.dll
 batch/*.exe
 batch/*.dll
-iwant
+/iwant
 src/hardware/hardware
 sample-code/bmc/c_data_to_html/.vs/
 sample-code/bmc/c_data_to_html/x64/

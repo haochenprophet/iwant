@@ -55,11 +55,14 @@
 | [32-uri-rfc3986.md](32-uri-rfc3986.md) | **URI / RFC 3986 知识库**：`Curi` 模型、parse/normalize/resolve、百分号编码、query、9 动作、40 条 §5.4 向量、安全偏差 | 改 URL / 做 URL 安全评审 |
 | [33-socket-net-stack.md](33-socket-net-stack.md) | **socket + HTTP/FTP/SMTP 技术栈**：`CnetStream` 契约、SChannel/OpenSSL、协议 framing、CLI、36 项 smoke、已知限制 | 改网络包 / 排 TLS/协议故障 |
 | [34-repo-maintenance.md](34-repo-maintenance.md) | **仓库维护规则（AI 自主执行）**：五条第一性原理、30 秒巡检、入库/忽略判定树、提交五步、门禁顺序、分支/标签/推送、安全红线、报告格式、维护日志模板 | 每次仓库维护/多 agent 协作前必读 |
+| [35-accumulation-thinking.md](35-accumulation-thinking.md) | **时空积分思维（第一性原理）**：大系统 = 时间线×空间内正确数据/算法/功能/动作增量的积分；七步法、正确性过滤器、账本/停止条件、iwant 实证与反模式 | 规划大改造/循环任务/复盘 |
+| [36-code-comprehension-map.md](36-code-comprehension-map.md) | **全代码理解地图**：101 包/6357 文件/419 动作行/2735 类的空间地图，186 tags 的时间地图，235 篇 doc/验证工程的证据地图，包解剖七件套、30 分钟读包 SOP、理解矩阵与陷阱 | 读懂全部代码/接手陌生包 |
 | [codegen-catalog.json](codegen-catalog.json) | 生成机制机器可读目录（方言/命令/模板/脚本统计/实测结果） | 工具化/比对 |
 | [13-defects.md](13-defects.md) | **C++ 缺陷审计**：35 个问题（10 严重/12 逻辑/6 资源并发/7 设计），带行号与修复建议 | 要修 bug、做代码评审 |
 | [14-cli-roadmap.md](14-cli-roadmap.md) | **CLI 化路线图**：现状体检、5 项能力目标、10 个维度差距、分阶段计划与验收 | 要把它做成命令行工具 |
 | [15-cli-construction.md](15-cli-construction.md) | **按 Cfile 协议实现 class/command/action 的 CLI**：七件套协议、四个命令对象、用法与自检 | 要动手写 CLI 代码 |
 | [graph.json](graph.json) | 包→职责、注册关系、依赖图（机器可读） | 程序化使用 |
+| [codebase-map.json](codebase-map.json) | 全库规模机器可读快照（包名/文件/行/类/动作表/文档/技能/验证工程/tag），由 `ai/tools/codebase_survey.py` 生成 | 需要精确数字或程序化核对 |
 
 ## 按目标的阅读路径
 
@@ -69,6 +72,7 @@
 - **要编译/跑 CLI**：06 → 10
 - **要碰数据库**：07 → 03（`Osetting` 字段含义）
 - **要排查"某类为什么没被创建"**：02（注册链）→ 04 → 10
+- **想读懂全部代码/建立全库心智模型**：36 → 35 → 技能 `ai/skills/iwant-code-comprehension` 与 `iwant-accumulation-thinking`
 
 ## 与 `ai/` 既有豆包产物的关系
 

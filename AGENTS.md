@@ -46,6 +46,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Machine-readable data | `doc/file/file-class/data/*.json|csv` (regenerate, never hand-edit) |
 | Runnable self-test | `doc/file/file-class/demo/file.exe` + `test_file.bat` |
 | Repository maintenance rules (AI autonomous hygiene) | `ai/kb/34-repo-maintenance.md`; gate `python ai/tools/check_hygiene.py` |
+| Whole-code comprehension + systemic thinking | `ai/kb/36-code-comprehension-map.md`, `ai/kb/35-accumulation-thinking.md`; skills `ai/skills/iwant-code-comprehension`, `iwant-accumulation-thinking`; machine map `ai/kb/codebase-map.json` |
 
 ## 4. Work protocol
 
@@ -77,6 +78,7 @@ python ai/file-class/tools/file_action_check.py            # enum/table/dispatch
 python ai/file-class/tools/kb_check.py check               # 300 items: errors=0
 python ai/file-class/tools/command_catalog.py check        # 124 commands: errors=0
 python ai/tools/check_hygiene.py                           # repo hygiene: errors=0
+python ai/tools/codebase_survey.py --check                # codebase-map=ok (packages/files/actions)
 
 # POSIX branch compiles (not run)
 python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DLINUX_OS=1 \
