@@ -118,7 +118,7 @@ def main():
               (data["space"]["src_packages"], data["space"]["cpp_h_files"],
                data["space"]["action_rows"]))
         return 0
-    OUT.write_text(text, encoding="utf-8")
+    OUT.write_bytes(text.encode("utf-8"))
     print("codebase-map written: %s" % OUT.relative_to(ROOT))
     print("packages=%d files=%d lines=%d class_decls=%d action_rows=%d docs=%d tags=%d" % (
         data["space"]["src_packages"], data["space"]["cpp_h_files"],
