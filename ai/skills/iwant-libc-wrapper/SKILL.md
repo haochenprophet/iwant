@@ -28,7 +28,7 @@ description: 在 iwant 中维护 cstdio/cstdlib/ctime/ctype 等 C 标准库包�
 | ctime | 10 类 |
 | ctype | 32 类，全部窄/宽套壳 |
 | string | 22 类，本轮全部补 `_c` |
-| 合并测试 | `CSTD pass=37 fail=0` |
+| 合并测试 | `CSTD pass=38 fail=0` |
 
 ## 心智模型
 
@@ -63,7 +63,7 @@ description: 在 iwant 中维护 cstdio/cstdlib/ctime/ctype 等 C 标准库包�
    powershell -File ai/cstdio-class/validation/build.ps1
    & ai/cstdio-class/validation/cstdio_test.exe          # CSTDIO pass=91 fail=0
    powershell -File ai/cstdio-class/validation/build_all.ps1
-   powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=37 fail=0
+   powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=38 fail=0
    ```
 9. 0 warning 后再提交。
 

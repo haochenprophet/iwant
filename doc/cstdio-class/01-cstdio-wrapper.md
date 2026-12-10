@@ -64,7 +64,7 @@ powershell -File ai/cstdio-class/validation/build.ps1   # 0 warning
 
 # 多包合并测试（cstdio/cstdlib/ctime/ctype/string）
 powershell -File ai/cstdio-class/validation/build_all.ps1  # 0 warning
-powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=37 fail=0
+powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=38 fail=0
 ```
 
 `smoke_all` 覆盖：

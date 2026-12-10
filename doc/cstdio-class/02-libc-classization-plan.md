@@ -312,7 +312,7 @@ Priority = (CoverageGain × UsageFrequency × CorrectnessImpact)
 2. 新增 `Cstring` 主类 + `string_all_h_include.h` + `string_g_code.i` + `string_g_code_func.i`。**已完成（包内）**
 3. 修复 `cosh_h` → `cosh_c`；五个 math 方法补 `static`。**已完成**
 4. 建立 aliases 清单（从 `my_init` 提取），检测重名/缺 `_c`。**已完成** → `ai/cstdio-class/libc_aliases.json`
-5. 验收：`<string.h>` 22 函数全部有包装；构建 0 warning；原生对照测试通过。**已完成：CSTD pass=37 fail=0，其中 string 全覆盖**
+5. 验收：`<string.h>` 22 函数全部有包装；构建 0 warning；原生对照测试通过。**已完成：CSTD pass=38 fail=0，其中 string 全覆盖**
 6. 未完成：`Cstring`/`Ccstdio` 等接入全局装载链表并做幂等。
 
 ### Phase 1（覆盖 C 标准头）

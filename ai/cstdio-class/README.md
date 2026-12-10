@@ -26,7 +26,7 @@
 powershell -File ai/cstdio-class/validation/build.ps1
 & ai/cstdio-class/validation/cstdio_test.exe
 
-# 多包合并套件（37 断言：cstdio/cstdlib/ctime/ctype/string）
+# 多包合并套件（38 断言：cstdio/cstdlib/ctime/ctype/string）
 powershell -File ai/cstdio-class/validation/build_all.ps1
 powershell -File ai/cstdio-class/validation/smoke_all.ps1
 
@@ -40,9 +40,9 @@ python ai/cstdio-class/tools/alias_inventory.py --check
 validation/
   build.ps1 / smoke? 只用 build.ps1 + cstdio_test.exe
   build_all.ps1       # cstdio+cstdlib+ctime+ctype -> cstd_all_test.exe
-  smoke_all.ps1       # cstd_all_test.exe -> smoke: pass=37 fail=0
+  smoke_all.ps1       # cstd_all_test.exe -> smoke: pass=38 fail=0
   harness_main.cpp    # cstdio 91 条原生对照
-  harness_all.cpp     # 多包 37 条原生对照
+  harness_all.cpp     # 多包 38 条原生对照
   stub/ + stub_impl.cpp
 ```
 

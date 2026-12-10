@@ -277,6 +277,12 @@ int main()
 			Cmemchr::memchr_c(buf, 'b', 3) == buf + 1);
 	}
 	{
+		char src[8] = "abc";
+		char dst[8] = "";
+		Cmemmove::memmove_c(dst, src, 4);
+		check("string memmove", strcmp(dst, "abc") == 0);
+	}
+	{
 		char text[64] = "a,b,c";
 		char copy[64];
 		strcpy(copy, text);
