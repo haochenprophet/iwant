@@ -2,6 +2,8 @@
 
 > 包源码：`src/cstdio`、`src/cstdlib`、`src/ctime`、`src/ctype`
 > 设计文档：[doc/cstdio-class/01-cstdio-wrapper.md](../../doc/cstdio-class/01-cstdio-wrapper.md)
+> glibc 2.44 知识库：[ai/kb/39-glibc-kb.md](../kb/39-glibc-kb.md)
+> 开发技能：[ai/skills/iwant-libc-wrapper/SKILL.md](../skills/iwant-libc-wrapper/SKILL.md)
 > 能力矩阵：[cstdio](cstdio_matrix.json) / [cstdlib](../cstdlib-class/cstdlib_matrix.json) / [ctime](../ctime-class/ctime_matrix.json) / [ctype](../ctype-class/ctype_matrix.json)
 
 ## 状态

@@ -1,5 +1,7 @@
 # cstdio 包与 C 标准库包装族
 
+> glibc 2.44 内部知识库：[ai/kb/39-glibc-kb.md](../../ai/kb/39-glibc-kb.md)
+> 开发技能：[ai/skills/iwant-libc-wrapper/SKILL.md](../../ai/skills/iwant-libc-wrapper/SKILL.md)
 > 范围：`src/cstdio`、`src/cstdlib`、`src/ctime`、`src/ctype`。每个 C 库函数对应一个 `C<name> : public Object`，并提供 `static <name>_c(...)` 套壳入口；测试直接调用原生 C 库做对照。
 
 ## 1. 当前规模
