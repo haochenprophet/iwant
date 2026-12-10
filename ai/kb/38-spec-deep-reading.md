@@ -33,14 +33,16 @@ PDF → spec_deepread.py 按 PDF 大纲（顶层章节）抽取
 | 1 | IPMI 2.0 rev1.1 | 644 | 66 | 66 | P1–P644 全 | ✅ 完成 |
 | 3 | UEFI 2.6 | 2706 | 136 | 136 | P1–P2706 全 | ✅ 完成 |
 | 16 | ARM GIC v2 | 214 | 14 | 14 | P1–P214 全 | ✅ 完成 |
-| — | E:\spec 既有 32 本（ACPI/UEFI2.9/PCIe Base/eSPI/AST…） | 14,375 | — | 0 | 未开始 | 规划中（目标扩展项） |
+| 102 | ACPI 6.5（本地） | 1126 | 48 | 48 | P1–P1126 全 | ✅ 完成 |
+| — | E:\spec 既有 32 本（ACPI/UEFI2.9/PCIe Base/eSPI/AST…） | 14,375 | — | 48 | 1/32 本完成 | 🚧 进行中 |
 
-**网页抓取的 8 本规格书全部精读完成：4,050 页 / 259 章 / 259 篇笔记**（Round 1: LPC/NCSI/BCM/PCIe4/SMBus；Round 2: IPMI 2.0；Round 3: ARM GIC v2；Round 4–6: UEFI 2.6）。下一阶段：扩展 E:\spec 既有本地 32 本。
+**已完成：网页 8 本规格书（4,050 页 / 259 篇）+ 本地 ACPI 6.5（1,126 页 / 48 篇）= 5,176 页 / 307 篇精读笔记**（Round 1–6）。下一阶段：继续扩展本地规格书（eSPI/SMBIOS/SMBus3.1/HD Audio 等）。
 
 ## 3. 本轮精读笔记入口
 
 | SPEC | 笔记目录 | 关键内容（摘） |
 | --- | --- | --- |
+| ACPI 6.5（本地） | [spec-notes/102-acpi-spec-6-5-aug29-pdf](spec-notes/102-acpi-spec-6-5-aug29-pdf/) | 21 章 + 附录 A–C：ACPI 概念/硬件/软件编程模型、表与命名空间、设备配置、电源/性能/热管理、EC/SMBus/PCC/APEI、ASL/AML、数据表（DSDT/SSDT/FADT/MADT 等） |
 | UEFI 2.6 | [spec-notes/003-uefi2-6](spec-notes/003-uefi2-6/) | 全部 36 章 + 附录 A–R：启动管理、System Table、GPT、Boot/Runtime Services、协议/句柄/驱动模型、Device Path、存储（Block/Disk/ATA/NVMe/SD/RAM Disk）、PCI/SCSI/iSCSI、USB、Debug/压缩、ACPI/Unicode/EBC、FMP、PXE/HTTP/DNS/UDP/TFTP/Secure Boot/HII/安全技术/指针设备/错误记录等 |
 | ARM GIC v2 | [spec-notes/016-arm-gic](spec-notes/016-arm-gic/) | Distributor/CPU Interface、中断状态机与优先级、SGI/PPI/SPI、编程模型寄存器、虚拟化（GICH/GICV）、附录伪代码/寄存器名/修订/术语 |
 | IPMI 2.0 | [spec-notes/001-ipmi2-0](spec-notes/001-ipmi2-0/) | BMC/传感器/SEL/SDR/FRU、IPMB/KCS/SMIC/BT/SSIF、LAN/RMCP+/RAKP、SOL/PEF、命令与子功能大全、ACPI/PCI 定位 |
@@ -67,13 +69,12 @@ python ai/tools/spec_deepread.py --notes     # 页覆盖 + 笔记存在性/厚�
 python ai/tools/spec_deepread.py --list      # 查看已抽取/待抽取的 spec
 ```
 
-当前结果（见 §2）：8 本网页规格书全部 `COVERAGE ... OK`（UEFI 136/136 章）；总计 259 篇笔记（约 4.0 MB 文本）。
+当前结果（见 §2）：网页 8 本 + ACPI 6.5 全部 `COVERAGE ... OK`；总计 307 篇笔记（约 5.7 MB 文本）。
 
 ## 6. 后续轮次
 
-1. **Round 6**：本地规格书第一批（ACPI 6.5、UEFI 2.9 part 1、PCIe Base 4.0）→ `spec-notes/1xx-*`；
-2. **Round 7**：第二批（PCIe Base 5.0、eSPI、SMBIOS 3.6、SMBus 3.1、HD Audio、NCT6796）；
-3. **Round 8**：第三批（AST2600、AST2500 等）并收口覆盖统计。
+1. **Round 7**：eSPI R1.5（151p）、SMBIOS 3.6（169p）、SMBus 3.1（85p）、HD Audio（225p）→ `spec-notes/10x-*`/`12x-*`；
+2. **Round 8**：UEFI 2.9（2540p）或 AST2600/AST2500 局部精读，并收口覆盖统计。
 
 > 本地 32 本共 14,375 页，按每轮约 1,000 页的精读能力，3 轮无法覆盖全部；优先完成与 iwant 直接相关的 8–10 本，其余如实列入未覆盖清单。
 
@@ -93,5 +94,5 @@ Get-Content ai/kb/spec-notes/020-ncsi/ch010-p0049-0088.md
 
 - 图、位图表格、扫描页无法用 pypdf 抽取，只能保留标题/碎片并标注"未确认"；
 - 笔记由阅读代理生成后仅做覆盖与厚度校验，未做人工逐条复核；
-- "全部精读"包含目标页 → 网页抓取的 8/8 本已完成；本地既有 32 本按 §6 排期继续（3 轮内无法全部覆盖，将如实报告）；
+- "全部精读"包含目标页 → 网页 8/8 本 + 本地 1/32 本（ACPI 6.5）已完成；本地其余 31 本按 §6 排期继续（3 轮内无法全部覆盖，将如实报告）；
 - 不允许用摘要替代规范原文做合规/安全结论。
