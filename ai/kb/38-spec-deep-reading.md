@@ -31,17 +31,17 @@ PDF → spec_deepread.py 按 PDF 大纲（顶层章节）抽取
 | 37 | PCIe 4.0 Electrical Previews | 46 | 3 | 3 | P1–P46 全 | ✅ 完成 |
 | 39 | SMBus 2.0 | 59 | 9 | 9 | P1–P59 全 | ✅ 完成 |
 | 1 | IPMI 2.0 rev1.1 | 644 | 66 | 66 | P1–P644 全 | ✅ 完成 |
-| 3 | UEFI 2.6 | 2706 | 136 | 37 | P1–P740（part 1/3） | 🚧 进行中（37/136 章） |
+| 3 | UEFI 2.6 | 2706 | 136 | 85 | P1–P1700（part 1–2/3） | 🚧 进行中（85/136 章） |
 | 16 | ARM GIC v2 | 214 | 14 | 14 | P1–P214 全 | ✅ 完成 |
 | — | E:\spec 既有 32 本（ACPI/UEFI2.9/PCIe Base/eSPI/AST…） | 14,375 | — | 0 | 未开始 | 规划中（目标扩展项） |
 
-**当前完成：7 本整本 + UEFI 2.6 第一部分（P1–P740 / 37 章）/ 2,084 页 / 160 章 / 160 篇笔记**（Round 1: LPC/NCSI/BCM/PCIe4/SMBus；Round 2: IPMI 2.0；Round 3: ARM GIC v2；Round 4: UEFI 2.6 part 1）。
+**当前完成：7 本整本 + UEFI 2.6 前两部分（P1–P1700 / 85 章）/ 3,044 页 / 208 章 / 208 篇笔记**（Round 1: LPC/NCSI/BCM/PCIe4/SMBus；Round 2: IPMI 2.0；Round 3: ARM GIC v2；Round 4–5: UEFI 2.6 part 1–2）。
 
 ## 3. 本轮精读笔记入口
 
 | SPEC | 笔记目录 | 关键内容（摘） |
 | --- | --- | --- |
-| UEFI 2.6（进行中） | [spec-notes/003-uefi2-6](spec-notes/003-uefi2-6/) | P1–P740：总目录/引言、启动管理（Boot####/BootOrder）、EFI System Table、GPT、Boot/Runtime Services、协议机制（Handle/Protocol/Driver Model）、Device Path 文本、驱动模型协议、Block/ATA/NVMe/SD 存储协议、PCI 总线开头 |
+| UEFI 2.6（进行中） | [spec-notes/003-uefi2-6](spec-notes/003-uefi2-6/) | P1–P1700：启动管理、EFI System Table、GPT、Boot/Runtime Services、协议/句柄、Device Path、驱动模型、Block/Disk/ATA/NVMe/SD/RAM Disk、PCI Root Bridge/PCI 驱动模型、SCSI/iSCSI、USB 主机与 IO、Debug/压缩、ACPI/Unicode/EBC、FMP、PXE/HTTP Boot、TCP/IP/IPsec/FTP/TLS/ARP 网络栈 |
 | ARM GIC v2 | [spec-notes/016-arm-gic](spec-notes/016-arm-gic/) | Distributor/CPU Interface、中断状态机与优先级、SGI/PPI/SPI、编程模型寄存器、虚拟化（GICH/GICV）、附录伪代码/寄存器名/修订/术语 |
 | IPMI 2.0 | [spec-notes/001-ipmi2-0](spec-notes/001-ipmi2-0/) | BMC/传感器/SEL/SDR/FRU、IPMB/KCS/SMIC/BT/SSIF、LAN/RMCP+/RAKP、SOL/PEF、命令与子功能大全、ACPI/PCI 定位 |
 | LPC | [spec-notes/010-lpc](spec-notes/010-lpc/) | LPC 协议与周期、LDRQ#、CLKRUN#/LPCPD#、复位、电气、I/O 解码表、FIFO 带宽估算 |
@@ -67,13 +67,13 @@ python ai/tools/spec_deepread.py --notes     # 页覆盖 + 笔记存在性/厚�
 python ai/tools/spec_deepread.py --list      # 查看已抽取/待抽取的 spec
 ```
 
-当前结果（见 §2）：已完成的 7 本整本 + UEFI 已写章节均通过覆盖/结构校验；总计 160 篇笔记（约 2.5 MB 文本）。
+当前结果（见 §2）：已完成的 7 本整本 + UEFI 已写章节均通过覆盖/结构校验；总计 208 篇笔记（约 3.2 MB 文本）。
 
 ## 6. 后续轮次
 
 1. **Round 3**：ARM GIC v2（214 页/14 章）→ `spec-notes/016-arm-gic/`；
-2. **Round 4–6**：UEFI 2.6（2706 页/136 章，分 3 轮）→ `spec-notes/003-uefi2-6/`；
-3. **Round 7–8**：按同标准扩展 E:\spec 既有规格书（ACPI 6.5、UEFI 2.9、PCIe Base 4.0/5.0、eSPI、
+2. **Round 5**：UEFI 2.6 剩余 part 3（P1701–P2706 / 51 章）→ `spec-notes/003-uefi2-6/`；
+3. **Round 6–8**：按同标准扩展 E:\spec 既有规格书（ACPI 6.5、UEFI 2.9、PCIe Base 4.0/5.0、eSPI、
    SMBIOS 3.6、SMBus 3.1、HD Audio、AST2600/AST2500、NCT6796 等，优先与 iwant 相关的 8–10 本）。
 
 ## 7. 使用方式
@@ -92,5 +92,5 @@ Get-Content ai/kb/spec-notes/020-ncsi/ch010-p0049-0088.md
 
 - 图、位图表格、扫描页无法用 pypdf 抽取，只能保留标题/碎片并标注"未确认"；
 - 笔记由阅读代理生成后仅做覆盖与厚度校验，未做人工逐条复核；
-- "全部精读"包含目标页 → 当前 5/8 本；IPMI/UEFI/GIC 与既有本地 32 本按 §6 排期继续；
+- "全部精读"包含目标页 → 当前 7/8 本整本 + UEFI 85/136 章；本地既有 32 本按 §6 排期继续；
 - 不允许用摘要替代规范原文做合规/安全结论。
