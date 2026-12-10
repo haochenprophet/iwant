@@ -5,6 +5,7 @@
       "apache2",
       "c++",
       "car",
+      "class-class",
       "code-database",
       "codeOfAssembly",
       "coding-mastery",
@@ -43,7 +44,7 @@
       "warship",
       "xml"
     ],
-    "doc_markdown": 238,
+    "doc_markdown": 239,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -87,6 +88,7 @@
       "39-glibc-kb.md",
       "40-iwant-selfgen.md",
       "41-codegen-macros.md",
+      "42-src-deep-study.md",
       "README.md"
     ],
     "skills": [
@@ -112,7 +114,7 @@
     "action_rows": 419,
     "action_tables": 14,
     "cpp_h_files": 6520,
-    "cpp_h_lines": 213842,
+    "cpp_h_lines": 214157,
     "deal_cmd_overrides": 16,
     "do_action_overrides": 14,
     "object_class_declarations": 2812,
@@ -229,6 +231,7 @@
   },
   "verification": {
     "build_ps1": [
+      "ai/class-class/validation/build.ps1",
       "ai/code-package/validation/build.ps1",
       "ai/cstdio-class/validation/build.ps1",
       "ai/file-class/validation/build.ps1",

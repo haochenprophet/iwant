@@ -1,0 +1,6 @@
+class_test.exe
+class_gen.exe
+*.o
+*.obj
+*.pdb
+*.ilk

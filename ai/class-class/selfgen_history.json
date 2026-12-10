@@ -1,0 +1,66 @@
+{
+  "generator": "ai/tools/selfgen_engine_loop.py",
+  "engine": "src/class/Cclass::create_spec (real C++)",
+  "stages": [
+    {
+      "stage": 1,
+      "name": "fields",
+      "specs": [
+        "selfgen_stage1.spec"
+      ],
+      "generate_rc": 0,
+      "generate_log": "is_exist=0\nis_exist=0\ngenerated=selfgen_box.h/selfgen_box.cpp\n",
+      "build": "ok",
+      "run": "ok",
+      "pass": 2,
+      "fail": 0,
+      "run_log": "PASS  box size\nPASS  box alias\nSELFGEN pass=2 fail=0\n"
+    },
+    {
+      "stage": 2,
+      "name": "methods",
+      "specs": [
+        "selfgen_stage1.spec",
+        "selfgen_stage2.spec"
+      ],
+      "generate_rc": 0,
+      "generate_log": "is_exist=0\nis_exist=0\ngenerated=selfgen_box.h/selfgen_box.cpp\nis_exist=0\nis_exist=0\ngenerated=selfgen_time.h/selfgen_time.cpp\n",
+      "build": "ok",
+      "run": "ok",
+      "pass": 2,
+      "fail": 0,
+      "run_log": "PASS  box size\nPASS  time advance\nSELFGEN pass=2 fail=0\n"
+    },
+    {
+      "stage": 3,
+      "name": "inline-bodies",
+      "specs": [
+        "selfgen_stage1.spec",
+        "selfgen_stage2.spec",
+        "selfgen_stage3.spec"
+      ],
+      "generate_rc": 0,
+      "generate_log": "is_exist=0\nis_exist=0\ngenerated=selfgen_box.h/selfgen_box.cpp\nis_exist=0\nis_exist=0\ngenerated=selfgen_time.h/selfgen_time.cpp\nis_exist=0\nis_exist=0\ngenerated=selfgen_task.h/selfgen_task.cpp\n",
+      "build": "ok",
+      "run": "ok",
+      "pass": 3,
+      "fail": 0,
+      "run_log": "PASS  box size\nPASS  time advance\nPASS  task score\nSELFGEN pass=3 fail=0\n"
+    },
+    {
+      "stage": 4,
+      "name": "edge-cases",
+      "specs": [
+        "selfgen_stage4.spec"
+      ],
+      "generate_rc": 0,
+      "generate_log": "is_exist=0\nis_exist=0\ngenerated=selfgen_edge.h/selfgen_edge.cpp\n",
+      "build": "ok",
+      "run": "ok",
+      "pass": 3,
+      "fail": 0,
+      "run_log": "PASS  edge size\nPASS  edge alias\nPASS  edge default arg\nSELFGEN pass=3 fail=0\n"
+    }
+  ],
+  "iterations": 4
+}

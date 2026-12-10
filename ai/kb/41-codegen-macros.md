@@ -174,6 +174,7 @@ int Cclass::deal_cmd(int argc, char *argv[])
 - 语法：`CLASS_SYNTAX`（src/syntax/syntax_def.h）
   `[template_spec] class [decl_spec] tag[:base_list] { [member_list] [func_list] }[declarators];`
 - **关键缺口**：`member_list/func_list/base_list/decl_spec` 只声明、未填充；`create` 只替换 tag。
+  **2026-12-10 已补**：`Cclass::create_spec` 实现 spec 解析与类体生成，见 §6 与 `doc/class-class/01-class-template-engine.md`。
   即"类体成员/方法/基类"是 name-first 占位设计，尚未实现；`code class tree` 只生成空类骨架。
 - `Cmain::create_main_cmd`（main.cpp:30）把 `MAIN_TEMP` 追加到 `<tag>.cpp`，用
   `is_exist_func(f_name,"main")` 去重；`Cmain::deal_cmd` 走 `main_action.i` 的 `create_main` 位。
