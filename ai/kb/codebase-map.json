@@ -42,7 +42,7 @@
       "warship",
       "xml"
     ],
-    "doc_markdown": 236,
+    "doc_markdown": 237,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -83,6 +83,7 @@
       "36-code-comprehension-map.md",
       "37-spec-library.md",
       "38-spec-deep-reading.md",
+      "39-glibc-kb.md",
       "README.md"
     ],
     "skills": [
@@ -94,6 +95,7 @@
       "iwant-codegen",
       "iwant-coding-mastery",
       "iwant-file-class",
+      "iwant-libc-wrapper",
       "iwant-net-stack",
       "iwant-object-cosmos",
       "iwant-package",
@@ -106,11 +108,11 @@
   "space": {
     "action_rows": 419,
     "action_tables": 14,
-    "cpp_h_files": 6421,
-    "cpp_h_lines": 209850,
+    "cpp_h_files": 6493,
+    "cpp_h_lines": 213051,
     "deal_cmd_overrides": 16,
     "do_action_overrides": 14,
-    "object_class_declarations": 2767,
+    "object_class_declarations": 2800,
     "package_names": [
       "action",
       "airplane",
@@ -155,6 +157,7 @@
       "iwant",
       "key_value",
       "keywords",
+      "libc",
       "life",
       "locate",
       "main",
@@ -212,9 +215,10 @@
       "uuid",
       "wait",
       "warning",
-      "warship"
+      "warship",
+      "wchar"
     ],
-    "src_packages": 101
+    "src_packages": 103
   },
   "time": {
     "last_tag": "v2024.05.16",
@@ -226,7 +230,9 @@
       "ai/cstdio-class/validation/build.ps1",
       "ai/file-class/validation/build.ps1",
       "ai/interpret/validation/build.ps1",
+      "ai/libc-class/validation/build.ps1",
       "ai/net-class/validation/build.ps1",
+      "ai/object-expression/validation/build.ps1",
       "ai/path-class/validation/build.ps1"
     ],
     "smoke_py": [
