@@ -28,21 +28,21 @@ description: SPEC 知识栈使用技能：red-arrows.cn 规格书已抓取到 E:
 
 | 主题 | SPEC（`E:\spec\files\`） | 先看章节 | 相关包/目录 |
 | --- | --- | --- | --- |
-| 服务器带外管理/传感器/SEL/FRU | `01-ipmi2-0.pdf`（644 页） | 1.7 总览、5 消息、7 IPMB、9 KCS、12 SSIF、13 LAN | `src/intel-x86`、`src/hardware`、`src/company` |
-| 固件/OS 接口/启动 | `03-uefi2-6.pdf`（2706 页） | 3 Boot Manager、4 System Table、6/7 Services、9 Device Path、10 Driver Model | `src/os`、`src/main`、`src/intel-x86` |
-| 低引脚总线/EC/SuperIO/TPM | `10-lpc.pdf`（54 页） | I/O 周期、Firmware Memory 周期 | `src/hardware`、`src/intel-x86` |
+| 服务器带外管理/传感器/SEL/FRU | `01-ipmi2-0.pdf`（644 页） | 1.7 总览、5 消息、7 IPMB、9 KCS、12 SSIF、13 LAN | `src/hardware`、`src/os`、`src/company`（x86 文档 `ai/kb/28`） |
+| 固件/OS 接口/启动 | `03-uefi2-6.pdf`（2706 页） | 3 Boot Manager、4 System Table、6/7 Services、9 Device Path、10 Driver Model | `src/os`、`src/main`、`src/hardware` |
+| 低引脚总线/EC/SuperIO/TPM | `10-lpc.pdf`（54 页） | I/O 周期、Firmware Memory 周期 | `src/hardware`（io/register_hw/i2c/gpio） |
 | ARM 中断控制器 | `16-arm-gic.pdf`（214 页） | 2 Partitioning、3 优先级、4 编程模型、5 虚拟化 | `src/hardware`、ARM 实验 |
 | 带外网卡（BMC↔NIC） | `20-ncsi.pdf`（122 页） | 5 总览、6 状态机、7 仲裁、8 报文、9 定时 | `ai/net-class`、`src/hardware` |
 | 树莓派 BCM2835 外设 | `36-bcm2835-arm-peripherals.pdf`（205 页） | GPIO/UART/I2C/SPI/DMA/IRQ | `src/hardware`、`src/car` |
-| PCIe 4.0 电气 | `37-pcie4-0-electrical-previews.pdf`（46 页） | 16 GT/s、均衡、抖动/眼图 | `src/pcie`、`src/intel-x86` |
-| SMBus/PMBus/SPD | `39-smbus2-0.pdf`（59 页） | Layer 1/2/3、PEC、ARP | `src/hardware`、`src/intel-x86` |
-| USB / SMBIOS / I2C（门户） | `04-usb-spec.html`、`06-smbios.html`、`09-i2c-bus.html` | 首页导航 | `src/hardware`、`src/intel-x86` |
+| PCIe 4.0 电气 | `37-pcie4-0-electrical-previews.pdf`（46 页） | 16 GT/s、均衡、抖动/眼图 | `src/hardware/pcie.*`、`src/os` |
+| SMBus/PMBus/SPD | `39-smbus2-0.pdf`（59 页） | Layer 1/2/3、PEC、ARP | `src/hardware`（io/register_hw/i2c/gpio） |
+| USB / SMBIOS / I2C（门户） | `04-usb-spec.html`、`06-smbios.html`、`09-i2c-bus.html` | 首页导航 | `src/hardware`（io/register_hw/i2c/gpio） |
 | ACPI 完整规范（本地更好） | `E:\spec\ACPI_Spec_6_5_Aug29.pdf`（1126 页） | 全文章节 | `src/os`、`src/intel-x86` |
 | UEFI 2.9（更新版） | `E:\spec\UEFI_Spec_2_9_2021_03_18.pdf`（2540 页） | Boot/Runtime/Protocols | `src/os`、`src/main` |
-| PCIe Base 4.0/5.0 | `E:\spec\PCI_Express_Base_4.0r1.0_*.pdf` / `PCI_Express_Base_5.0r0.9-*.pdf` | 全文 | `src/pcie`、`src/intel-x86` |
+| PCIe Base 4.0/5.0 | `E:\spec\PCI_Express_Base_4.0r1.0_*.pdf` / `PCI_Express_Base_5.0r0.9-*.pdf` | 全文 | `src/hardware/pcie.*`、`src/os` |
 | eSPI 完整规范 | `E:\spec\espi_base_specification R1-5.pdf`（151 页） | 全文 | `src/hardware` |
 | SMBIOS 3.6 / SMBus 3.1 / HD Audio | `SMBIOS-DSP0134_3.6.0.pdf` / `SMBus_3_1_20180319.pdf` / `high-definition-audio-specification.pdf` | 全文 | `src/hardware` |
-| ASPEED BMC / SuperIO | `AST2600v11.pdf`、`ast2500v16.pdf`、`NCT6796D_Datasheet_V0_6.pdf` | datasheet 章节 | `src/intel-x86`、`src/hardware` |
+| ASPEED BMC / SuperIO | `AST2600v11.pdf`、`ast2500v16.pdf`、`NCT6796D_Datasheet_V0_6.pdf` | datasheet 章节 | `src/hardware`（i2c/register_hw） |
 
 **跳过学习但保留 URL**：ACPI、PCIe（pcisig）、AHCI/SATA/EHCI/HDMI/HDA/PECI/TPM、SPD/DDR4、SMASH、eSPI、
 C++/Python/GNU make/bitbake/yocto/nginx/opencv/Linux 文档等——见 `catalog.json`；
@@ -69,6 +69,11 @@ python ai/tools/spec_learn.py          # 重新抽取目录/首页（需要 pypd
 
 `FETCH_INDICES`：只抓硬件/固件 PDF 的索引（1,3,10,16,20,35,36,37,38,39）；
 `SKIP_LEARNED`：跳过学习但保留 URL 的索引集合。
+
+## 仓库路径核实
+
+`src/intel-x86`、`src/pcie` **不是**仓库包目录；x86 资料在 `ai/intel-x86/`/`ai/kb/28-intel-x86.md`，
+PCIe 实现在 `src/hardware/pcie.*`。精读笔记索引：`ai/kb/38-spec-deep-reading.md`。
 
 ## 限制（必须记住）
 

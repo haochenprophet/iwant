@@ -47,7 +47,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Runnable self-test | `doc/file/file-class/demo/file.exe` + `test_file.bat` |
 | Repository maintenance rules (AI autonomous hygiene) | `ai/kb/34-repo-maintenance.md`; gate `python ai/tools/check_hygiene.py` |
 | Whole-code comprehension + systemic thinking | `ai/kb/36-code-comprehension-map.md`, `ai/kb/35-accumulation-thinking.md`; skills `ai/skills/iwant-code-comprehension`, `iwant-accumulation-thinking`; machine map `ai/kb/codebase-map.json` |
-| Hardware/firmware SPEC knowledge stack (local capture) | `ai/kb/37-spec-library.md`; skill `ai/skills/iwant-spec-library`; files at `E:\spec` (`catalog.json`/`learn.json`); tools `ai/tools/spec_fetch.py`, `spec_learn.py` |
+| Hardware/firmware SPEC knowledge stack (local capture + deep reading) | `ai/kb/37-spec-library.md`, `ai/kb/38-spec-deep-reading.md`; notes `ai/kb/spec-notes/`; skill `ai/skills/iwant-spec-library`; files at `E:\spec`; tools `ai/tools/spec_fetch.py`, `spec_learn.py`, `spec_deepread.py` |
 
 ## 4. Work protocol
 

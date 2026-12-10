@@ -51,7 +51,7 @@
 - **结构**：第 1 章总览；2 逻辑设备类型；3 BMC；4 卫星控制器；5 消息接口；6 消息接口总述；
   7 IPMB；8 ICMB；9 KCS；10 SMIC；11 BT；12 SSIF（SMBus）；13 LAN（RMCP+）；14 串口/Modem；
   后续含 SOL、PEF、用户/会话、看门狗等。
-- **与 iwant 的关系**：`src/intel-x86`（BMC/IPMI 相关建模）、`src/hardware`、`src/company`（服务器域）；
+- **与 iwant 的关系**：`src/hardware`（register_hw/io/network）、`src/os`、`src/company`（服务器域）；x86 知识文档在 `ai/kb/28-intel-x86.md`；
   做带外管理/传感器模拟时优先查第 5/7/9/12/13 章与 SDR/SEL 格式。
 
 ### [03] UEFI 2.6（2706 页）
@@ -60,14 +60,14 @@
 - **结构**：1 Introduction；2 Overview；3 Boot Manager；4 EFI System Table；5 GPT 磁盘布局；
   6 Boot Services；7 Runtime Services；8 EFI Loaded Image 协议；9 Device Path 协议；10 Driver Model；
   之后是大量协议章节（约 30+ 章）+ 表/图索引。
-- **与 iwant 的关系**：`src/os`、`src/main`、`src/intel-x86`、`src/hardware`；
+- **与 iwant 的关系**：`src/os`、`src/main`、`src/hardware`；x86 文档在 `ai/kb/28-intel-x86.md`；
   涉及启动链/固件接口/设备路径时查第 3、5、6、7、9、10 章。
 
 ### [10] LPC 1.1（54 页）
 
 - **是什么**：Intel 低引脚数总线规范（2002 rev1.1），ISA 的低引脚替代；固件、EC、SuperIO、TPM 常用。
 - **结构**：LPC 信号/协议、I/O 周期、Memory 周期、DMA 周期、Firmware Memory 周期、即插即用配置。
-- **与 iwant 的关系**：`src/hardware`（板级驱动）、`src/intel-x86`；做 EC/BMC 侧 LPC 访问或端口模拟时参考。
+- **与 iwant 的关系**：`src/hardware`（io/register_hw/bus，板级驱动）；x86 文档在 `ai/kb/28-intel-x86.md`；做 EC/BMC 侧 LPC 访问或端口模拟时参考。
 
 ### [16] ARM GIC v2（214 页）
 
@@ -96,7 +96,7 @@
 
 - **是什么**：PCIe 4.0（16 GT/s）电气层预览材料，非完整规范。
 - **结构**：16 GT/s 通道损耗、均衡、抖动/眼图、封装与信道影响（幻灯片）。
-- **与 iwant 的关系**：`src/pcie` 包、`src/intel-x86`；做高速串行链路/电气参数建模时参考；
+- **与 iwant 的关系**：`src/hardware/pcie.*`、`src/os`；x86 文档在 `ai/kb/28-intel-x86.md`；做高速串行链路/电气参数建模时参考；
   注意它只是 preview，不能当完整 PCIe 4.0 电气规范使用。
 
 ### [39] SMBus 2.0（59 页，2000）
@@ -105,7 +105,7 @@
 - **结构**：总览/术语；Layer 1 电气（低功耗/高功耗 DC、AC）；Layer 2 数据链路（位传输、
   START/STOP、仲裁、时钟同步、传输格式）；Layer 3 网络层（协议：Quick/WD、Send/Receive Byte、
   Write/Read Byte/Word/Block、PEC）；ARP、超时。
-- **与 iwant 的关系**：`src/hardware`（SPD/PMBus/温度/电压监控）、`src/intel-x86`；
+- **与 iwant 的关系**：`src/hardware`（i2c/register_hw）、`src/sensor`（电压/温度监控）；
   做 SMBus/PMBus 访问或 PEC/ARP 实现时查第 1–3 层与协议章。
 
 ## 3. 跳过学习清单（33 项）
@@ -126,13 +126,13 @@
 
 | spec | 主要相关包/目录 | 典型任务 |
 | --- | --- | --- |
-| IPMI 2.0 | `src/intel-x86`、`src/hardware`、`src/company` | BMC/传感器/SEL/FRU 建模、带外命令 |
-| UEFI 2.6 | `src/os`、`src/main`、`src/intel-x86` | 启动链、EFI 协议、设备路径 |
-| LPC 1.1 | `src/hardware`、`src/intel-x86` | EC/SuperIO/TPM、端口周期 |
+| IPMI 2.0 | `src/hardware`、`src/os`、`src/company`（x86 文档 `ai/kb/28`） | BMC/传感器/SEL/FRU 建模、带外命令 |
+| UEFI 2.6 | `src/os`、`src/main`、`src/hardware` | 启动链、EFI 协议、设备路径 |
+| LPC 1.1 | `src/hardware`（io/register_hw） | EC/SuperIO/TPM、端口周期 |
 | ARM GIC v2 | `src/hardware`、ARM/BCM 实验 | 中断控制器、虚拟化 |
 | NCSI | `ai/net-class`、`src/hardware` | 带外网卡报文/仲裁 |
 | BCM2835 | `src/hardware`、`src/car` 等 | GPIO/I2C/SPI/DMA 时序 |
-| PCIe4 Electrical | `src/pcie`、`src/intel-x86` | 高速链路电气/眼图 |
+| PCIe4 Electrical | `src/hardware/pcie.*`、`src/os` | 高速链路电气/眼图 |
 | SMBus 2.0 | `src/hardware`、`src/intel-x86` | SPD/PMBus、PEC、ARP |
 
 ## 5. 知识栈使用法
@@ -184,3 +184,8 @@ python -m pip install pypdf cryptography --target E:\github\iwant_tmp\pydeps
 - 2 个死链未取得文件：[35] huawei NB-IoT（404）、[38] freescale user guide（DNS 失效）；
 - PCIe4 材料是 electrical previews，不是完整规范；
 - 本 KB 是"索引 + 学习入口"，不是规范替代品；关键设计必须回原文核对。
+
+## 8. 仓库路径核实（2026-12-10）
+
+`src/intel-x86` 与 `src/pcie` **不是**本仓库的包目录：x86 资料在 `ai/intel-x86/` 与 `ai/kb/28-intel-x86.md`；
+PCIe 类实现在 `src/hardware/pcie.h`/`pcie.cpp`。§2/§4 的映射已按此修正；精读笔记在 `ai/kb/spec-notes/`（索引 `ai/kb/38-spec-deep-reading.md`）。
