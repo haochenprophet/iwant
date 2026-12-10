@@ -32,15 +32,16 @@ PDF → spec_deepread.py 按 PDF 大纲（顶层章节）抽取
 | 39 | SMBus 2.0 | 59 | 9 | 9 | P1–P59 全 | ✅ 完成 |
 | 1 | IPMI 2.0 rev1.1 | 644 | 66 | 66 | P1–P644 全 | ✅ 完成 |
 | 3 | UEFI 2.6 | 2706 | 136 | 0 | 抽取完成 | ⏳ 下一轮 |
-| 16 | ARM GIC v2 | 214 | 14 | 0 | 抽取完成 | ⏳ 下一轮 |
+| 16 | ARM GIC v2 | 214 | 14 | 14 | P1–P214 全 | ✅ 完成 |
 | — | E:\spec 既有 32 本（ACPI/UEFI2.9/PCIe Base/eSPI/AST…） | 14,375 | — | 0 | 未开始 | 规划中（目标扩展项） |
 
-**当前完成：6 本 / 1,130 页 / 109 章 / 109 篇笔记，覆盖校验通过**（Round 1: LPC/NCSI/BCM/PCIe4/SMBus；Round 2: IPMI 2.0）。
+**当前完成：7 本 / 1,344 页 / 123 章 / 123 篇笔记，覆盖校验通过**（Round 1: LPC/NCSI/BCM/PCIe4/SMBus；Round 2: IPMI 2.0；Round 3: ARM GIC v2）。
 
 ## 3. 本轮精读笔记入口
 
 | SPEC | 笔记目录 | 关键内容（摘） |
 | --- | --- | --- |
+| ARM GIC v2 | [spec-notes/016-arm-gic](spec-notes/016-arm-gic/) | Distributor/CPU Interface、中断状态机与优先级、SGI/PPI/SPI、编程模型寄存器、虚拟化（GICH/GICV）、附录伪代码/寄存器名/修订/术语 |
 | IPMI 2.0 | [spec-notes/001-ipmi2-0](spec-notes/001-ipmi2-0/) | BMC/传感器/SEL/SDR/FRU、IPMB/KCS/SMIC/BT/SSIF、LAN/RMCP+/RAKP、SOL/PEF、命令与子功能大全、ACPI/PCI 定位 |
 | LPC | [spec-notes/010-lpc](spec-notes/010-lpc/) | LPC 协议与周期、LDRQ#、CLKRUN#/LPCPD#、复位、电气、I/O 解码表、FIFO 带宽估算 |
 | NCSI | [spec-notes/020-ncsi](spec-notes/020-ncsi/) | 拓扑/状态机、多包仲裁与 di-bit 编码、28 条命令与包格式、校验和/错误码、电气与 RMII 差异 |
@@ -65,7 +66,7 @@ python ai/tools/spec_deepread.py --notes     # 页覆盖 + 笔记存在性/厚�
 python ai/tools/spec_deepread.py --list      # 查看已抽取/待抽取的 spec
 ```
 
-当前结果（见 §2）：6 本都是 `COVERAGE ... OK`；总计 109 篇笔记（约 1.5 MB 文本）。
+当前结果（见 §2）：7 本都是 `COVERAGE ... OK`；总计 123 篇笔记（约 1.8 MB 文本）。
 
 ## 6. 后续轮次
 
