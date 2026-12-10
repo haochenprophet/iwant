@@ -11,6 +11,11 @@ Cstdin::Cstdin()
 	this->my_init();
 }
 
+FILE* Cstdin::stdin_c(void)
+{
+	return stdin;
+}
+
 Cstdin::~Cstdin()
 {
 

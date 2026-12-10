@@ -48,6 +48,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Repository maintenance rules (AI autonomous hygiene) | `ai/kb/34-repo-maintenance.md`; gate `python ai/tools/check_hygiene.py` |
 | Whole-code comprehension + systemic thinking | `ai/kb/36-code-comprehension-map.md`, `ai/kb/35-accumulation-thinking.md`; skills `ai/skills/iwant-code-comprehension`, `iwant-accumulation-thinking`; machine map `ai/kb/codebase-map.json` |
 | Hardware/firmware SPEC knowledge stack (local capture + deep reading) | `ai/kb/37-spec-library.md`, `ai/kb/38-spec-deep-reading.md`; notes `ai/kb/spec-notes/`; skill `ai/skills/iwant-spec-library`; files at `E:\spec`; tools `ai/tools/spec_fetch.py`, `spec_learn.py`, `spec_deepread.py` |
+| C stdio wrapper package (cstdio) | `doc/cstdio-class/01-cstdio-wrapper.md`; matrix `ai/cstdio-class/cstdio_matrix.json`; validation `ai/cstdio-class/validation` (81 wrappers, 91 assertions) |
 
 ## 4. Work protocol
 
@@ -107,6 +108,9 @@ powershell -File ai/code-package/validation/diff.ps1 -Old <previous code_cli.exe
 
 # path class package (10-round loop, matrix 87/87)
 powershell -File ai/path-class/validation/build.ps1      # path_test.exe + path_cli.exe, 0 warning
+# cstdio package (C stdio wrappers)
+powershell -File ai/cstdio-class/validation/build.ps1    # cstdio_test.exe, 0 warning
+& ai/cstdio-class/validation/cstdio_test.exe             # CSTDIO pass=91 fail=0
 python ai/path-class/validation/smoke.py                 # SMOKE pass=492 fail=0 (stage1+2)
 python ai/path-class/validation/actions_check.py         # actions_check=ok actions=64 words=81
 

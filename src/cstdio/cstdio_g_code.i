@@ -52,5 +52,37 @@
 	Cvsnprintf  g_vsnprintf ;
 	Cvsprintf  g_vsprintf ;
 	Cvsscanf  g_vsscanf ;
+	Cfgetwc g_fgetwc ;
+	Cfgetws g_fgetws ;
+	Cfputwc g_fputwc ;
+	Cfputws g_fputws ;
+	Cfwide g_fwide ;
+	Cfwprintf g_fwprintf ;
+	Cfwscanf g_fwscanf ;
+	Cgetwc g_getwc ;
+	Cgetwchar g_getwchar ;
+	Cputwc g_putwc ;
+	Cputwchar g_putwchar ;
+	Cswprintf g_swprintf ;
+	Cswscanf g_swscanf ;
+	Cungetwc g_ungetwc ;
+	Cvfwprintf g_vfwprintf ;
+	Cvfwscanf g_vfwscanf ;
+	Cvswprintf g_vswprintf ;
+	Cvswscanf g_vswscanf ;
+	Cvwprintf g_vwprintf ;
+	Cvwscanf g_vwscanf ;
+	Cwprintf g_wprintf ;
+	Cwscanf g_wscanf ;
+	Casprintf g_asprintf ;
+	Cfdopen g_fdopen ;
+	Cfileno g_fileno ;
+	Cgetdelim g_getdelim ;
+	Cgetline g_getline ;
+	Cgetw g_getw ;
+	Cputw g_putw ;
+	Csetbuffer g_setbuffer ;
+	Csetlinebuf g_setlinebuf ;
+	Cvasprintf g_vasprintf ;
 	#include "cstdio_g_code_func.i"
 #endif

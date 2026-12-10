@@ -11,7 +11,7 @@ namespace n_putc {
 		~Cputc();
 		int my_init(void *p=nullptr);
 		size_t my_size() { return sizeof(Cputc); }
-		static int puts_c(const char* str);
+		static int putc_c(int character, FILE* stream);
 
 	};
 }

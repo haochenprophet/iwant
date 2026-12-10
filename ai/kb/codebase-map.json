@@ -8,6 +8,7 @@
       "code-database",
       "codeOfAssembly",
       "coding-mastery",
+      "cstdio-class",
       "directory",
       "eye",
       "file",
@@ -41,7 +42,7 @@
       "warship",
       "xml"
     ],
-    "doc_markdown": 235,
+    "doc_markdown": 236,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -105,11 +106,11 @@
   "space": {
     "action_rows": 419,
     "action_tables": 14,
-    "cpp_h_files": 6357,
-    "cpp_h_lines": 207729,
+    "cpp_h_files": 6421,
+    "cpp_h_lines": 209850,
     "deal_cmd_overrides": 16,
     "do_action_overrides": 14,
-    "object_class_declarations": 2735,
+    "object_class_declarations": 2767,
     "package_names": [
       "action",
       "airplane",
@@ -222,6 +223,7 @@
   "verification": {
     "build_ps1": [
       "ai/code-package/validation/build.ps1",
+      "ai/cstdio-class/validation/build.ps1",
       "ai/file-class/validation/build.ps1",
       "ai/interpret/validation/build.ps1",
       "ai/net-class/validation/build.ps1",

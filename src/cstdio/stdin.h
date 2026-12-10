@@ -11,6 +11,7 @@ namespace n_stdin {
 		~Cstdin();
 		int my_init(void *p=nullptr);
 		size_t my_size() {return sizeof(Cstdin); }
+		static FILE* stdin_c(void); //the C stream object
 	};
 }
 

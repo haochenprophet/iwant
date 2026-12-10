@@ -16,9 +16,9 @@ Cputc::~Cputc()
 
 }
 
-int Cputc::puts_c(const char* str)
+int Cputc::putc_c(int character, FILE* stream)
 {
-	return puts(str);
+	return putc(character, stream);
 }
 
 #ifndef PUTC_TEST

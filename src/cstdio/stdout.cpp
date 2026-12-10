@@ -11,6 +11,11 @@ Cstdout::Cstdout()
 	this->my_init();
 }
 
+FILE* Cstdout::stdout_c(void)
+{
+	return stdout;
+}
+
 Cstdout::~Cstdout()
 {
 

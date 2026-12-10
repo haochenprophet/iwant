@@ -1,0 +1,756 @@
+{
+  "version": 1,
+  "package": "cstdio",
+  "note": "C stdio wrappers: narrow C standard + wide C standard + common POSIX/glibc helpers",
+  "reference": "https://github.com/lattera/glibc/blob/master/libio/stdio.h",
+  "counts": {
+    "total": 81,
+    "narrow": 49,
+    "wide": 22,
+    "posix": 10,
+    "checked": 75,
+    "link_only": 6
+  },
+  "validation": {
+    "build": "ai/cstdio-class/validation/build.ps1",
+    "exe": "ai/cstdio-class/validation/cstdio_test.exe",
+    "assertions": 91
+  },
+  "items": [
+    {
+      "id": "001",
+      "file": "asprintf.cpp",
+      "function": "asprintf",
+      "class": "Casprintf",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "002",
+      "file": "clearerr.cpp",
+      "function": "clearerr",
+      "class": "Cclearerr",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "003",
+      "file": "fclose.cpp",
+      "function": "fclose",
+      "class": "Cfclose",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "004",
+      "file": "fdopen.cpp",
+      "function": "fdopen",
+      "class": "Cfdopen",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "005",
+      "file": "feof.cpp",
+      "function": "feof",
+      "class": "Cfeof",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "006",
+      "file": "ferror.cpp",
+      "function": "ferror",
+      "class": "Cferror",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "007",
+      "file": "fflush.cpp",
+      "function": "fflush",
+      "class": "Cfflush",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "008",
+      "file": "fgetc.cpp",
+      "function": "fgetc",
+      "class": "Cfgetc",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "009",
+      "file": "fgetpos.cpp",
+      "function": "fgetpos",
+      "class": "Cfgetpos",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "010",
+      "file": "fgets.cpp",
+      "function": "fgets",
+      "class": "Cfgets",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "011",
+      "file": "fgetwc.cpp",
+      "function": "fgetwc",
+      "class": "Cfgetwc",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "012",
+      "file": "fgetws.cpp",
+      "function": "fgetws",
+      "class": "Cfgetws",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "013",
+      "file": "fileno.cpp",
+      "function": "fileno",
+      "class": "Cfileno",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "014",
+      "file": "fopen.cpp",
+      "function": "fopen",
+      "class": "Cfopen",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "015",
+      "file": "fprintf.cpp",
+      "function": "fprintf",
+      "class": "Cfprintf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "016",
+      "file": "fputc.cpp",
+      "function": "fputc",
+      "class": "Cfputc",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "017",
+      "file": "fputs.cpp",
+      "function": "fputs",
+      "class": "Cfputs",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "018",
+      "file": "fputwc.cpp",
+      "function": "fputwc",
+      "class": "Cfputwc",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "019",
+      "file": "fputws.cpp",
+      "function": "fputws",
+      "class": "Cfputws",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "020",
+      "file": "fread.cpp",
+      "function": "fread",
+      "class": "Cfread",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "021",
+      "file": "freopen.cpp",
+      "function": "freopen",
+      "class": "Cfreopen",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "022",
+      "file": "fscanf.cpp",
+      "function": "fscanf",
+      "class": "Cfscanf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "023",
+      "file": "fseek.cpp",
+      "function": "fseek",
+      "class": "Cfseek",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "024",
+      "file": "fsetpos.cpp",
+      "function": "fsetpos",
+      "class": "Cfsetpos",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "025",
+      "file": "ftell.cpp",
+      "function": "ftell",
+      "class": "Cftell",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "026",
+      "file": "fwide.cpp",
+      "function": "fwide",
+      "class": "Cfwide",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "027",
+      "file": "fwprintf.cpp",
+      "function": "fwprintf",
+      "class": "Cfwprintf",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "028",
+      "file": "fwrite.cpp",
+      "function": "fwrite",
+      "class": "Cfwrite",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "029",
+      "file": "fwscanf.cpp",
+      "function": "fwscanf",
+      "class": "Cfwscanf",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "030",
+      "file": "getc.cpp",
+      "function": "getc",
+      "class": "Cgetc",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "031",
+      "file": "getchar.cpp",
+      "function": "getchar",
+      "class": "Cgetchar",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "032",
+      "file": "getdelim.cpp",
+      "function": "getdelim",
+      "class": "Cgetdelim",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "033",
+      "file": "getline.cpp",
+      "function": "getline",
+      "class": "Cgetline",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "034",
+      "file": "gets.cpp",
+      "function": "gets",
+      "class": "Cgets",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "035",
+      "file": "getw.cpp",
+      "function": "getw",
+      "class": "Cgetw",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "036",
+      "file": "getwc.cpp",
+      "function": "getwc",
+      "class": "Cgetwc",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "037",
+      "file": "getwchar.cpp",
+      "function": "getwchar",
+      "class": "Cgetwchar",
+      "category": "wide",
+      "status": "done",
+      "verify": "link-only"
+    },
+    {
+      "id": "038",
+      "file": "perror.cpp",
+      "function": "perror",
+      "class": "Cperror",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "039",
+      "file": "printf.cpp",
+      "function": "printf",
+      "class": "Cprintf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "040",
+      "file": "putc.cpp",
+      "function": "putc",
+      "class": "Cputc",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "041",
+      "file": "putchar.cpp",
+      "function": "putchar",
+      "class": "Cputchar",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "042",
+      "file": "puts.cpp",
+      "function": "puts",
+      "class": "Cputs",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "043",
+      "file": "putw.cpp",
+      "function": "putw",
+      "class": "Cputw",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "044",
+      "file": "putwc.cpp",
+      "function": "putwc",
+      "class": "Cputwc",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "045",
+      "file": "putwchar.cpp",
+      "function": "putwchar",
+      "class": "Cputwchar",
+      "category": "wide",
+      "status": "done",
+      "verify": "link-only"
+    },
+    {
+      "id": "046",
+      "file": "remove.cpp",
+      "function": "remove",
+      "class": "Cremove",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "047",
+      "file": "rename.cpp",
+      "function": "rename",
+      "class": "Crename",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "048",
+      "file": "rewind.cpp",
+      "function": "rewind",
+      "class": "Crewind",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "049",
+      "file": "scanf.cpp",
+      "function": "scanf",
+      "class": "Cscanf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "050",
+      "file": "setbuf.cpp",
+      "function": "setbuf",
+      "class": "Csetbuf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "051",
+      "file": "setbuffer.cpp",
+      "function": "setbuffer",
+      "class": "Csetbuffer",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "052",
+      "file": "setlinebuf.cpp",
+      "function": "setlinebuf",
+      "class": "Csetlinebuf",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "053",
+      "file": "setvbuf.cpp",
+      "function": "setvbuf",
+      "class": "Csetvbuf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "054",
+      "file": "snprintf.cpp",
+      "function": "snprintf",
+      "class": "Csnprintf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "055",
+      "file": "sprintf.cpp",
+      "function": "sprintf",
+      "class": "Csprintf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "056",
+      "file": "sscanf.cpp",
+      "function": "sscanf",
+      "class": "Csscanf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "057",
+      "file": "stderr.cpp",
+      "function": "stderr",
+      "class": "Cstderr",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "058",
+      "file": "stdin.cpp",
+      "function": "stdin",
+      "class": "Cstdin",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "059",
+      "file": "stdout.cpp",
+      "function": "stdout",
+      "class": "Cstdout",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "060",
+      "file": "swprintf.cpp",
+      "function": "swprintf",
+      "class": "Cswprintf",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "061",
+      "file": "swscanf.cpp",
+      "function": "swscanf",
+      "class": "Cswscanf",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "062",
+      "file": "tmpfile.cpp",
+      "function": "tmpfile",
+      "class": "Ctmpfile",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "063",
+      "file": "tmpnam.cpp",
+      "function": "tmpnam",
+      "class": "Ctmpnam",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "064",
+      "file": "ungetc.cpp",
+      "function": "ungetc",
+      "class": "Cungetc",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "065",
+      "file": "ungetwc.cpp",
+      "function": "ungetwc",
+      "class": "Cungetwc",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "066",
+      "file": "vasprintf.cpp",
+      "function": "vasprintf",
+      "class": "Cvasprintf",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "067",
+      "file": "vfprintf.cpp",
+      "function": "vfprintf",
+      "class": "Cvfprintf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "068",
+      "file": "vfscanf.cpp",
+      "function": "vfscanf",
+      "class": "Cvfscanf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "069",
+      "file": "vfwprintf.cpp",
+      "function": "vfwprintf",
+      "class": "Cvfwprintf",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "070",
+      "file": "vfwscanf.cpp",
+      "function": "vfwscanf",
+      "class": "Cvfwscanf",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "071",
+      "file": "vprintf.cpp",
+      "function": "vprintf",
+      "class": "Cvprintf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "072",
+      "file": "vscanf.cpp",
+      "function": "vscanf",
+      "class": "Cvscanf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "073",
+      "file": "vsnprintf.cpp",
+      "function": "vsnprintf",
+      "class": "Cvsnprintf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "074",
+      "file": "vsprintf.cpp",
+      "function": "vsprintf",
+      "class": "Cvsprintf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "075",
+      "file": "vsscanf.cpp",
+      "function": "vsscanf",
+      "class": "Cvsscanf",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "076",
+      "file": "vswprintf.cpp",
+      "function": "vswprintf",
+      "class": "Cvswprintf",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "077",
+      "file": "vswscanf.cpp",
+      "function": "vswscanf",
+      "class": "Cvswscanf",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "078",
+      "file": "vwprintf.cpp",
+      "function": "vwprintf",
+      "class": "Cvwprintf",
+      "category": "wide",
+      "status": "done",
+      "verify": "link-only"
+    },
+    {
+      "id": "079",
+      "file": "vwscanf.cpp",
+      "function": "vwscanf",
+      "class": "Cvwscanf",
+      "category": "wide",
+      "status": "done",
+      "verify": "link-only"
+    },
+    {
+      "id": "080",
+      "file": "wprintf.cpp",
+      "function": "wprintf",
+      "class": "Cwprintf",
+      "category": "wide",
+      "status": "done",
+      "verify": "link-only"
+    },
+    {
+      "id": "081",
+      "file": "wscanf.cpp",
+      "function": "wscanf",
+      "class": "Cwscanf",
+      "category": "wide",
+      "status": "done",
+      "verify": "link-only"
+    }
+  ],
+  "final": {
+    "status": "done",
+    "build_warnings": 0,
+    "pass": 91,
+    "fail": 0
+  }
+}

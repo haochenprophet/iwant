@@ -11,6 +11,11 @@ Cstderr::Cstderr()
 	this->my_init();
 }
 
+FILE* Cstderr::stderr_c(void)
+{
+	return stderr;
+}
+
 Cstderr::~Cstderr()
 {
 

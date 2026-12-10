@@ -53,5 +53,37 @@ void cstdio_add_objects(Object *p)
 	p->addMe(g_vsprintf.where());
 	p->addMe(g_vsscanf.where());
 
+	p->addMe(g_fgetwc.where());
+	p->addMe(g_fgetws.where());
+	p->addMe(g_fputwc.where());
+	p->addMe(g_fputws.where());
+	p->addMe(g_fwide.where());
+	p->addMe(g_fwprintf.where());
+	p->addMe(g_fwscanf.where());
+	p->addMe(g_getwc.where());
+	p->addMe(g_getwchar.where());
+	p->addMe(g_putwc.where());
+	p->addMe(g_putwchar.where());
+	p->addMe(g_swprintf.where());
+	p->addMe(g_swscanf.where());
+	p->addMe(g_ungetwc.where());
+	p->addMe(g_vfwprintf.where());
+	p->addMe(g_vfwscanf.where());
+	p->addMe(g_vswprintf.where());
+	p->addMe(g_vswscanf.where());
+	p->addMe(g_vwprintf.where());
+	p->addMe(g_vwscanf.where());
+	p->addMe(g_wprintf.where());
+	p->addMe(g_wscanf.where());
+	p->addMe(g_asprintf.where());
+	p->addMe(g_fdopen.where());
+	p->addMe(g_fileno.where());
+	p->addMe(g_getdelim.where());
+	p->addMe(g_getline.where());
+	p->addMe(g_getw.where());
+	p->addMe(g_putw.where());
+	p->addMe(g_setbuffer.where());
+	p->addMe(g_setlinebuf.where());
+	p->addMe(g_vasprintf.where());
 }
 #endif

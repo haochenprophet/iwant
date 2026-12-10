@@ -11,6 +11,7 @@ namespace n_stdout {
 		~Cstdout();
 		int my_init(void *p=nullptr);
 		size_t my_size() {return sizeof(Cstdout); }
+		static FILE* stdout_c(void); //the C stream object
 	};
 }
 
