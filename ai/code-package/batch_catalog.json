@@ -1,0 +1,674 @@
+{
+  "note": "parsed from batch/*.bat (legacy code.exe manifests)",
+  "scripts": {
+    "airplane.bat": {
+      "classes": 24,
+      "mains": 24,
+      "class_names": [
+        "airplane",
+        "airplane_nose",
+        "airplane_flight_deck",
+        "airplane_under_carriage",
+        "airplane_engine",
+        "airplane_slat",
+        "airplane_cowling",
+        "airplane_hold"
+      ]
+    },
+    "algorithm.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "algorithm"
+      ]
+    },
+    "build_makefile.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "build_makefile"
+      ]
+    },
+    "car.bat": {
+      "classes": 164,
+      "mains": 164,
+      "class_names": [
+        "car",
+        "car_os",
+        "car_ai",
+        "car_device",
+        "car_driver",
+        "car_steer",
+        "car_body",
+        "car_door"
+      ]
+    },
+    "cmos.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "cmos"
+      ]
+    },
+    "code.bat": {
+      "classes": 66,
+      "mains": 66,
+      "class_names": [
+        "code_tree",
+        "code_db",
+        "code_main",
+        "code_package",
+        "code_file",
+        "code_namespace",
+        "code_class",
+        "code_command"
+      ]
+    },
+    "collect.bat": {
+      "classes": 2,
+      "mains": 2,
+      "class_names": [
+        "collect",
+        "collect_file"
+      ]
+    },
+    "command.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "command"
+      ]
+    },
+    "compare.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "compare"
+      ]
+    },
+    "control.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "control"
+      ]
+    },
+    "copy.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "copy"
+      ]
+    },
+    "crc.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "crc"
+      ]
+    },
+    "cstdio.bat": {
+      "classes": 50,
+      "mains": 50,
+      "class_names": [
+        "remove",
+        "rename",
+        "tmpfile",
+        "tmpnam",
+        "fclose",
+        "fflush",
+        "fopen",
+        "freopen"
+      ]
+    },
+    "cstdlib.bat": {
+      "classes": 36,
+      "mains": 36,
+      "class_names": [
+        "atof",
+        "atoi",
+        "atol",
+        "atoll",
+        "strtod",
+        "strtof",
+        "strtol",
+        "strtold"
+      ]
+    },
+    "ctime.bat": {
+      "classes": 10,
+      "mains": 10,
+      "class_names": [
+        "clock",
+        "difftime",
+        "mktime",
+        "time",
+        "asctime",
+        "ctime",
+        "gmtime",
+        "localtime"
+      ]
+    },
+    "ctype.bat": {
+      "classes": 33,
+      "mains": 33,
+      "class_names": [
+        "isalnum",
+        "isalpha",
+        "isblank",
+        "iscntrl",
+        "isdigit",
+        "isgraph",
+        "islower",
+        "isprint"
+      ]
+    },
+    "database.bat": {
+      "classes": 2,
+      "mains": 2,
+      "class_names": [
+        "database",
+        "tree_db"
+      ]
+    },
+    "deploy.bat": {
+      "classes": 40,
+      "mains": 40,
+      "class_names": [
+        "deploy",
+        "deploy_object",
+        "deploy_list",
+        "deploy_tree",
+        "deploy_code",
+        "deploy_file",
+        "deploy_device",
+        "deploy_makefile"
+      ]
+    },
+    "div_c.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "div_c"
+      ]
+    },
+    "earth.bat": {
+      "classes": 50,
+      "mains": 50,
+      "class_names": [
+        "earth",
+        "earth_struct",
+        "earth_mountains",
+        "earth_rivers",
+        "earth_land",
+        "earth_lake",
+        "earth_ocean",
+        "earth_water"
+      ]
+    },
+    "engine.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "engine"
+      ]
+    },
+    "find.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "find"
+      ]
+    },
+    "fpclassify.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "fpclassify"
+      ]
+    },
+    "global.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "global_code"
+      ]
+    },
+    "gui.bat": {
+      "classes": 2,
+      "mains": 2,
+      "class_names": [
+        "gui",
+        "gui_qt"
+      ]
+    },
+    "hardware.bat": {
+      "classes": 24,
+      "mains": 24,
+      "class_names": [
+        "hardware",
+        "device",
+        "driver",
+        "protocol",
+        "bus",
+        "io",
+        "memory",
+        "cpu"
+      ]
+    },
+    "home.bat": {
+      "classes": 53,
+      "mains": 53,
+      "class_names": [
+        "home_struct",
+        "home_back",
+        "home_go",
+        "home_cook",
+        "home_air",
+        "home_water",
+        "home_power",
+        "home_location"
+      ]
+    },
+    "insert.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "insert"
+      ]
+    },
+    "key_value.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "key_value"
+      ]
+    },
+    "life.bat": {
+      "classes": 27,
+      "mains": 27,
+      "class_names": [
+        "life",
+        "life_eat",
+        "life_dress",
+        "life_live",
+        "life_walk",
+        "life_shop",
+        "life_sport",
+        "life_amuse"
+      ]
+    },
+    "locate.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "locate"
+      ]
+    },
+    "mars.bat": {
+      "classes": 16,
+      "mains": 16,
+      "class_names": [
+        "mars",
+        "mars_location",
+        "mars_temperature",
+        "mars_weather",
+        "mars_water",
+        "mars_energy",
+        "mars_image",
+        "mars_audio"
+      ]
+    },
+    "materiel.bat": {
+      "classes": 38,
+      "mains": 38,
+      "class_names": [
+        "materiel",
+        "materiel_db",
+        "materiel_mysql",
+        "materiel_create",
+        "materiel_delete",
+        "materiel_select",
+        "materiel_update",
+        "materiel_statistics"
+      ]
+    },
+    "math.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "cmath"
+      ]
+    },
+    "md5.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "md5"
+      ]
+    },
+    "message.bat": {
+      "classes": 59,
+      "mains": 59,
+      "class_names": [
+        "message",
+        "message_db",
+        "text_message",
+        "audio_message",
+        "video_message",
+        "url_message",
+        "file_message",
+        "location_message"
+      ]
+    },
+    "money.bat": {
+      "classes": 22,
+      "mains": 22,
+      "class_names": [
+        "money",
+        "money_digital",
+        "money_id",
+        "money_amount",
+        "money_date",
+        "money_status",
+        "money_value",
+        "money_size"
+      ]
+    },
+    "ocean.bat": {
+      "classes": 96,
+      "mains": 96,
+      "class_names": [
+        "ocean",
+        "ocean_magnetic",
+        "ocean_altitude",
+        "ocean_depth",
+        "ocean_humidness",
+        "ocean_temperature",
+        "ocean_salinity",
+        "ocean_density"
+      ]
+    },
+    "openssl.bat": {
+      "classes": 2,
+      "mains": 2,
+      "class_names": [
+        "openssl",
+        "openssl_sha"
+      ]
+    },
+    "operator.bat": {
+      "classes": 77,
+      "mains": 77,
+      "class_names": [
+        "operator",
+        "scope_operator",
+        "expression_grouping",
+        "function_call",
+        "value_construction",
+        "array_subscript",
+        "indirect_member_operator",
+        "direct_member_operator"
+      ]
+    },
+    "organization.bat": {
+      "classes": 2,
+      "mains": 2,
+      "class_names": [
+        "organization",
+        "organization_db"
+      ]
+    },
+    "pcie.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "pcie_class_code"
+      ]
+    },
+    "power.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "power"
+      ]
+    },
+    "radar.bat": {
+      "classes": 58,
+      "mains": 58,
+      "class_names": [
+        "radar",
+        "radar_id",
+        "radar_name",
+        "radar_type",
+        "radar_system",
+        "radar_hardware",
+        "radar_software",
+        "radar_time"
+      ]
+    },
+    "recognition.bat": {
+      "classes": 3,
+      "mains": 3,
+      "class_names": [
+        "recognition",
+        "recognition_tab",
+        "recognition_intel_gpio"
+      ]
+    },
+    "replace.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "replace"
+      ]
+    },
+    "rocket.bat": {
+      "classes": 19,
+      "mains": 19,
+      "class_names": [
+        "rocket",
+        "rocket_struct",
+        "rocket_head",
+        "rocket_tail",
+        "rocket_engine",
+        "rocket_stern_room",
+        "rocket_guide",
+        "rocket_cowling"
+      ]
+    },
+    "rsa.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "rsa"
+      ]
+    },
+    "satellite.bat": {
+      "classes": 169,
+      "mains": 169,
+      "class_names": [
+        "satellite",
+        "satellite_phy",
+        "satellite_antenna",
+        "satellite_laser",
+        "satellite_wireless",
+        "satellite_radio",
+        "satellite_os",
+        "satellite_ai"
+      ]
+    },
+    "security.bat": {
+      "classes": 181,
+      "mains": 181,
+      "class_names": [
+        "security",
+        "security_system",
+        "security_policy",
+        "security_people",
+        "security_who",
+        "security_where",
+        "security_when",
+        "security_which"
+      ]
+    },
+    "sensor.bat": {
+      "classes": 87,
+      "mains": 93,
+      "class_names": [
+        "sensor",
+        "sensor_id",
+        "sensor_name",
+        "sensor_type",
+        "sensor_system",
+        "sensor_hardware",
+        "sensor_software",
+        "sensor_time"
+      ]
+    },
+    "setbuf.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "setbuf"
+      ]
+    },
+    "sha.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "sha"
+      ]
+    },
+    "signbit.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "signbit"
+      ]
+    },
+    "size.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "size"
+      ]
+    },
+    "spaceport.bat": {
+      "classes": 57,
+      "mains": 57,
+      "class_names": [
+        "spaceport",
+        "spaceport_struct",
+        "spaceport_back",
+        "spaceport_go",
+        "spaceport_cook",
+        "spaceport_air",
+        "spaceport_oxygen",
+        "spaceport_nitrogen"
+      ]
+    },
+    "status.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "status"
+      ]
+    },
+    "stdin_err_out.bat": {
+      "classes": 3,
+      "mains": 3,
+      "class_names": [
+        "stderr",
+        "stdin",
+        "stdout"
+      ]
+    },
+    "string.bat": {
+      "classes": 22,
+      "mains": 22,
+      "class_names": [
+        "memcpy",
+        "memmove",
+        "strcpy",
+        "strncpy",
+        "strcat",
+        "strncat",
+        "memcmp",
+        "strcmp"
+      ]
+    },
+    "sum.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "sum"
+      ]
+    },
+    "template.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "template"
+      ]
+    },
+    "text.bat": {
+      "classes": 8,
+      "mains": 8,
+      "class_names": [
+        "text",
+        "text_split",
+        "text_line",
+        "text_attribute",
+        "text_type",
+        "text_status",
+        "text_action",
+        "text_encode"
+      ]
+    },
+    "timeline.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "timeline"
+      ]
+    },
+    "timepoint.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "timepoint"
+      ]
+    },
+    "timetree.bat": {
+      "classes": 1,
+      "mains": 1,
+      "class_names": [
+        "timetree"
+      ]
+    },
+    "tree.bat": {
+      "classes": 3,
+      "mains": 3,
+      "class_names": [
+        "tree",
+        "tree_node",
+        "tree_func"
+      ]
+    },
+    "warship.bat": {
+      "classes": 22,
+      "mains": 22,
+      "class_names": [
+        "warship",
+        "warship_sonar",
+        "warship_torpedo",
+        "warship_artillery",
+        "warship_guided_missile",
+        "warship_helicopter",
+        "warship_communication",
+        "warship_radio"
+      ]
+    }
+  }
+}

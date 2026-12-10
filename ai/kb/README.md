@@ -60,6 +60,7 @@
 | [37-spec-library.md](37-spec-library.md) | **SPEC 知识库**：抓取 red-arrows.cn 46 个规格条目（11 个文件/8 PDF 已学习，33 个已知项跳过、2 个死链），含 IPMI/UEFI/LPC/GIC/NCSI/BCM2835/PCIe4/SMBus 的章节与 iwant 包映射、检索命令与限制 | 做硬件/固件/带外管理任务前 |
 | [38-spec-deep-reading.md](38-spec-deep-reading.md) | **SPEC 逐章精读索引与验收**：LPC/NCSI/BCM2835/PCIe4/SMBus 已 486 页/43 章全覆盖（笔记 `ai/kb/spec-notes/`），IPMI/UEFI/GIC 与既有本地规格书排期；含精读口径、验收命令与限制 | 查规格细节/引用条文前 |
 | [40-iwant-selfgen.md](40-iwant-selfgen.md) | **batch × code class 自动生成代码**：legacy `code class/main` 清单与 `code.exe` 实测、Ccode 现代流水线（lexer→parser→semantic→IR→gen→verify→repair/selfhost/actiongen）、`iwant.bat` + `iwant_selfgen.py` 三阶段自迭代（16/32/33 断言）、L0–L4 能力分层与 P1–P5 自我迭代强化方案、护栏与局限 | 做代码生成/自举/自迭代前 |
+| [41-codegen-macros.md](41-codegen-macros.md) | **batch × code class × GLOBAL_* 宏彻底整理**：67 份清单/1559 类盘点、`code.exe` 统一调度（`class`→Cclass、`main`→Cmain、`code`→Ccode）、Cclass 真实模板逻辑与未实现的 member/func/base 扩展点、GLOBAL_* 公式与 11 个 g_code 家族、新增 `code_generate.h` 宏族 + `code_macro_gen.py`（13 文件/8 断言） | 改生成器/扩展模板前 |
 | [codegen-catalog.json](codegen-catalog.json) | 生成机制机器可读目录（方言/命令/模板/脚本统计/实测结果） | 工具化/比对 |
 | [13-defects.md](13-defects.md) | **C++ 缺陷审计**：35 个问题（10 严重/12 逻辑/6 资源并发/7 设计），带行号与修复建议 | 要修 bug、做代码评审 |
 | [14-cli-roadmap.md](14-cli-roadmap.md) | **CLI 化路线图**：现状体检、5 项能力目标、10 个维度差距、分阶段计划与验收 | 要把它做成命令行工具 |

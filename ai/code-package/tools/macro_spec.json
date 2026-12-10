@@ -1,0 +1,67 @@
+{
+  "package": "macrodemo",
+  "note": "demo spec for src/code/code_generate.h macro formulas",
+  "classes": [
+    {
+      "name": "macrodemo_goal",
+      "base": "Object",
+      "fields": [
+        {
+          "type": "double",
+          "name": "weight",
+          "default": "1.5"
+        },
+        {
+          "type": "std::string",
+          "name": "title",
+          "default": "\"goal\""
+        }
+      ],
+      "methods": [
+        {
+          "ret": "int",
+          "name": "score",
+          "params": "int k",
+          "body": "return k * (int)this->weight;",
+          "test_args": [
+            "2"
+          ],
+          "expect": "2"
+        }
+      ]
+    },
+    {
+      "name": "macrodemo_time",
+      "base": "Object",
+      "fields": [
+        {
+          "type": "long long",
+          "name": "tick",
+          "default": "0"
+        }
+      ],
+      "methods": [
+        {
+          "ret": "long long",
+          "name": "advance",
+          "params": "long long delta",
+          "body": "this->tick += delta;\n\treturn this->tick;",
+          "test_args": [
+            "5"
+          ],
+          "expect": "5"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "word": "start",
+      "help": "start the macrodemo loop"
+    },
+    {
+      "word": "stop",
+      "help": "stop the macrodemo loop"
+    }
+  ]
+}

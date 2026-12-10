@@ -1,0 +1,47 @@
+{
+  "generator": "ai/tools/code_macro_gen.py",
+  "formulas": "src/code/code_generate.h",
+  "package": "macrodemo",
+  "classes": [
+    "macrodemo_goal",
+    "macrodemo_time"
+  ],
+  "fields": 3,
+  "methods": 2,
+  "actions": 2,
+  "files": [
+    "Makefile",
+    "macrodemo_action.cpp",
+    "macrodemo_action.h",
+    "macrodemo_action.i",
+    "macrodemo_all_h_include.h",
+    "macrodemo_g_code.h",
+    "macrodemo_g_code.i",
+    "macrodemo_g_code_func.i",
+    "macrodemo_goal.cpp",
+    "macrodemo_goal.h",
+    "macrodemo_test.cpp",
+    "macrodemo_time.cpp",
+    "macrodemo_time.h"
+  ],
+  "validation": {
+    "build": "ok",
+    "run": "PASS  macrodemo_goal size\nPASS  macrodemo_goal alias\nPASS  macrodemo_goal.score\nPASS  macrodemo_time size\nPASS  macrodemo_time alias\nPASS  macrodemo_time.advance\nPASS  action start\nPASS  action stop\nMACROGEN pass=8 fail=0\n",
+    "run_rc": 0
+  },
+  "hashes": {
+    "Makefile": "d298a148d688",
+    "macrodemo_action.cpp": "b434422432ce",
+    "macrodemo_action.h": "2cb212d2bc44",
+    "macrodemo_action.i": "04d195bca5a7",
+    "macrodemo_all_h_include.h": "acd773939c5a",
+    "macrodemo_g_code.h": "cd4ab2cacbca",
+    "macrodemo_g_code.i": "623eb0b8b250",
+    "macrodemo_g_code_func.i": "8ff86af5edce",
+    "macrodemo_goal.cpp": "2fdbc19001c1",
+    "macrodemo_goal.h": "120088ab16ad",
+    "macrodemo_test.cpp": "1a14ebfc59d2",
+    "macrodemo_time.cpp": "817b6c7dbd4c",
+    "macrodemo_time.h": "1b1acf0fc464"
+  }
+}

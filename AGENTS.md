@@ -50,6 +50,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Hardware/firmware SPEC knowledge stack (local capture + deep reading) | `ai/kb/37-spec-library.md`, `ai/kb/38-spec-deep-reading.md`; notes `ai/kb/spec-notes/`; skill `ai/skills/iwant-spec-library`; files at `E:\spec`; tools `ai/tools/spec_fetch.py`, `spec_learn.py`, `spec_deepread.py` |
 | C stdio wrapper package (cstdio) | `doc/cstdio-class/01-cstdio-wrapper.md`; matrix `ai/cstdio-class/cstdio_matrix.json`; validation `ai/cstdio-class/validation` (81 wrappers, 91 assertions) |
 | iwant class library + self-generation pipeline | `doc/iwant-class/01-iwant-class-library.md`, `ai/kb/40-iwant-selfgen.md`; generator `ai/tools/iwant_selfgen.py`; batch `batch/iwant.bat`, `batch/iwant_loop.bat`; validation `ai/iwant-class/validation`; generated package `src/iwant` |
+| batch × code class × GLOBAL_* macro generation | `ai/kb/41-codegen-macros.md`, `ai/kb/40-iwant-selfgen.md`; engine `src/class/Cclass` + `src/main/Cmain` + `src/code/Ccode`; formulas `src/template/temp_def.h`, `src/code/code.h`, `src/code/code_generate.h`; catalog `ai/code-package/batch_catalog.json`; generator `ai/tools/code_macro_gen.py` |
 
 ## 4. Work protocol
 
@@ -118,6 +119,7 @@ cmd /c batch\iwant.bat                                  # generate src/iwant + c
 cmd /c batch\iwant_loop.bat                             # 3-stage self-iteration 16/32/33
 powershell -File ai/iwant-class/validation/build.ps1 -Stage 3
 & ai/iwant-class/validation/iwant_test.exe               # IWANT pass=33 fail=0
+python ai/tools/code_macro_gen.py --out %TEMP%\macro_demo --build  # MACROGEN pass=8 fail=0
 python ai/path-class/validation/smoke.py                 # SMOKE pass=492 fail=0 (stage1+2)
 python ai/path-class/validation/actions_check.py         # actions_check=ok actions=64 words=81
 

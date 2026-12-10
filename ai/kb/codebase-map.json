@@ -86,6 +86,7 @@
       "38-spec-deep-reading.md",
       "39-glibc-kb.md",
       "40-iwant-selfgen.md",
+      "41-codegen-macros.md",
       "README.md"
     ],
     "skills": [
@@ -110,8 +111,8 @@
   "space": {
     "action_rows": 419,
     "action_tables": 14,
-    "cpp_h_files": 6519,
-    "cpp_h_lines": 213782,
+    "cpp_h_files": 6520,
+    "cpp_h_lines": 213842,
     "deal_cmd_overrides": 16,
     "do_action_overrides": 14,
     "object_class_declarations": 2812,
