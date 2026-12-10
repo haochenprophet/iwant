@@ -11,9 +11,9 @@ namespace n_nextafter {
 		~Cnextafter();
 		int my_init(void *p=nullptr);
 		size_t my_size() { return sizeof(Cnextafter); }
-		double nextafter_c(double x, double y);
-		float nextafterf_c(float x, float y);
-		long double nextafterl_c(long double x, long double y);
+		static double nextafter_c(double x, double y);
+		static float nextafterf_c(float x, float y);
+		static long double nextafterl_c(long double x, long double y);
 
 	};
 }

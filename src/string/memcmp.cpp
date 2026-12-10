@@ -16,6 +16,11 @@ Cmemcmp::~Cmemcmp()
 
 }
 
+int Cmemcmp::memcmp_c(const void* s1, const void* s2, size_t n)
+{
+	return memcmp(s1, s2, n);
+}
+
 #ifndef MEMCMP_TEST
 #define MEMCMP_TEST 0//1
 #endif

@@ -15,7 +15,7 @@ Ccosh::~Ccosh()
 {
 
 }
-double Ccosh::cosh_h(double x)
+double Ccosh::cosh_c(double x)
 {
 	return cosh(x);
 }

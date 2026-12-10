@@ -16,6 +16,11 @@ Cstrncat::~Cstrncat()
 
 }
 
+char* Cstrncat::strncat_c(char* dest, const char* src, size_t n)
+{
+	return strncat(dest, src, n);
+}
+
 #ifndef STRNCAT_TEST
 #define STRNCAT_TEST 0//1
 #endif

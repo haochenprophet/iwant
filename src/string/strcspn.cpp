@@ -16,6 +16,11 @@ Cstrcspn::~Cstrcspn()
 
 }
 
+size_t Cstrcspn::strcspn_c(const char* s, const char* reject)
+{
+	return strcspn(s, reject);
+}
+
 #ifndef STRCSPN_TEST
 #define STRCSPN_TEST 0//1
 #endif

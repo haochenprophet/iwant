@@ -16,6 +16,11 @@ Cstrxfrm::~Cstrxfrm()
 
 }
 
+size_t Cstrxfrm::strxfrm_c(char* dest, const char* src, size_t n)
+{
+	return strxfrm(dest, src, n);
+}
+
 #ifndef STRXFRM_TEST
 #define STRXFRM_TEST 0//1
 #endif

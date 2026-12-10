@@ -16,6 +16,11 @@ Cstrchr::~Cstrchr()
 
 }
 
+char* Cstrchr::strchr_c(const char* s, int c)
+{
+	return const_cast<char*>(strchr(s, c));
+}
+
 #ifndef STRCHR_TEST
 #define STRCHR_TEST 0//1
 #endif

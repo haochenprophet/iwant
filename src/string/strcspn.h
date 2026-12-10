@@ -2,6 +2,7 @@
 #define STRCSPN_H
 
 #include "object/object.h"
+#include <string.h>
 
 namespace n_strcspn {
 	class Cstrcspn :public Object
@@ -10,6 +11,7 @@ namespace n_strcspn {
 		Cstrcspn();
 		~Cstrcspn();
 		int my_init(void *p=nullptr);
+		static size_t strcspn_c(const char* s, const char* reject);
 	};
 }
 

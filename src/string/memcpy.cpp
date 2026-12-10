@@ -16,6 +16,11 @@ Cmemcpy::~Cmemcpy()
 
 }
 
+void* Cmemcpy::memcpy_c(void* dest, const void* src, size_t n)
+{
+	return memcpy(dest, src, n);
+}
+
 #ifndef MEMCPY_TEST
 #define MEMCPY_TEST 0//1
 #endif

@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "scope": "ISO C17 + selected C23/POSIX/glibc functions; excludes kernel syscalls and GPL implementation code",
+  "packages": [
+    {
+      "package": "cstdio",
+      "classes": 88,
+      "callable": 88,
+      "status": "complete-standard",
+      "matrix": "ai/cstdio-class/cstdio_matrix.json"
+    },
+    {
+      "package": "cstdlib",
+      "classes": 39,
+      "callable": 39,
+      "status": "complete-standard",
+      "matrix": "ai/cstdlib-class/cstdlib_matrix.json"
+    },
+    {
+      "package": "ctime",
+      "classes": 10,
+      "callable": 10,
+      "status": "complete-standard",
+      "matrix": "ai/ctime-class/ctime_matrix.json"
+    },
+    {
+      "package": "ctype",
+      "classes": 32,
+      "callable": 32,
+      "status": "complete-standard",
+      "matrix": "ai/ctype-class/ctype_matrix.json"
+    },
+    {
+      "package": "string",
+      "classes": 22,
+      "callable": 22,
+      "status": "complete-standard",
+      "matrix": "ai/string-class/string_matrix.json"
+    },
+    {
+      "package": "math",
+      "classes": 67,
+      "callable": 61,
+      "status": "mostly-wrapped",
+      "matrix": null,
+      "notes": "61 函数类全部有 _c；6 个工具/主类无 _c"
+    }
+  ],
+  "missing_families": [
+    {
+      "header": "wchar.h",
+      "declarations": 108,
+      "examples": [
+        "wcslen",
+        "wcscpy",
+        "mbrtowc",
+        "wcrtomb",
+        "wprintf",
+        "wcsftime"
+      ],
+      "priority": "P1"
+    },
+    {
+      "header": "locale.h",
+      "declarations": 6,
+      "examples": [
+        "setlocale",
+        "localeconv",
+        "newlocale",
+        "uselocale"
+      ],
+      "priority": "P1"
+    },
+    {
+      "header": "signal.h",
+      "declarations": 38,
+      "examples": [
+        "signal",
+        "raise",
+        "sigaction",
+        "sigprocmask",
+        "sigemptyset"
+      ],
+      "priority": "P1",
+      "notes": "ISO C subset: signal/raise; rest POSIX/GNU"
+    },
+    {
+      "header": "setjmp.h",
+      "declarations": 5,
+      "examples": [
+        "setjmp",
+        "longjmp",
+        "sigsetjmp",
+        "siglongjmp"
+      ],
+      "priority": "P1"
+    },
+    {
+      "header": "inttypes.h",
+      "declarations": 7,
+      "examples": [
+        "imaxabs",
+        "imaxdiv",
+        "strtoimax",
+        "strtoumax",
+        "wcstoimax",
+        "wcstoumax"
+      ],
+      "priority": "P1"
+    },
+    {
+      "header": "fenv.h",
+      "declarations": 18,
+      "examples": [
+        "feclearexcept",
+        "feraiseexcept",
+        "fegetround",
+        "fesetround",
+        "fegetenv"
+      ],
+      "priority": "P2"
+    },
+    {
+      "header": "complex.h",
+      "declarations_estimate": 50,
+      "examples": [
+        "cabs",
+        "cacos",
+        "cexp",
+        "cpow",
+        "csqrt",
+        "creal",
+        "cimag"
+      ],
+      "priority": "P2"
+    },
+    {
+      "header": "threads.h",
+      "declarations": 27,
+      "examples": [
+        "thrd_create",
+        "mtx_lock",
+        "cnd_wait",
+        "tss_create"
+      ],
+      "priority": "P2"
+    },
+    {
+      "header": "uchar.h",
+      "declarations": 6,
+      "examples": [
+        "mbrtoc16",
+        "c16rtomb",
+        "mbrtoc32",
+        "c32rtomb"
+      ],
+      "priority": "P2"
+    },
+    {
+      "header": "string.h (POSIX extras)",
+      "declarations_estimate": 12,
+      "examples": [
+        "strdup",
+        "strndup",
+        "strtok_r",
+        "strerror_r",
+        "strsignal",
+        "memccpy",
+        "stpcpy",
+        "stpncpy",
+        "strsep",
+        "strcasestr"
+      ],
+      "priority": "P2"
+    },
+    {
+      "header": "stdio.h (POSIX extras)",
+      "declarations_estimate": 15,
+      "examples": [
+        "popen",
+        "pclose",
+        "fmemopen",
+        "open_memstream",
+        "fopencookie",
+        "ctermid",
+        "fcloseall",
+        "tempnam",
+        "*_unlocked"
+      ],
+      "priority": "P2"
+    },
+    {
+      "header": "stdlib.h (C11/POSIX extras)",
+      "declarations_estimate": 20,
+      "examples": [
+        "aligned_alloc",
+        "qsort_r",
+        "setenv",
+        "putenv",
+        "unsetenv",
+        "random",
+        "arc4random",
+        "strtol_l"
+      ],
+      "priority": "P2"
+    },
+    {
+      "header": "time.h (C23/POSIX extras)",
+      "declarations_estimate": 10,
+      "examples": [
+        "timespec_getres",
+        "clock_gettime",
+        "nanosleep",
+        "strftime_l",
+        "getdate"
+      ],
+      "priority": "P2"
+    }
+  ],
+  "blocking_architecture": [
+    "package masters cstdio/cstdlib have add_global_objects, but no caller; ctime/ctype/math lack loaders",
+    "global g_code.i adds top-level package objects only, not their function children",
+    "static *_c functions are not callable through Object*; no signature/thunk registry",
+    "name/alias lookup is linear isMe; no exact alias map/trie, no collision policy",
+    "variadic printf/scanf and qsort callbacks need format/callback-aware dispatch"
+  ],
+  "next_phase": "P0: fill string wrappers, recursive package loading, typed registry skeleton, then P1 header families",
+  "alias_inventory": {
+    "entries": 260,
+    "missing_static": 10,
+    "missing_static_by_package": {
+      "cstdio": 1,
+      "cstdlib": 1,
+      "ctype": 1,
+      "string": 1,
+      "math": 6
+    },
+    "duplicate_aliases": {
+      "abs": [
+        "cstdlib/Cabs",
+        "math/Cabs"
+      ]
+    },
+    "source": "ai/cstdio-class/libc_aliases.json",
+    "note": "remaining non-callable entries are package masters/utility classes only"
+  }
+}

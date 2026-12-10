@@ -16,6 +16,11 @@ Cstrcmp::~Cstrcmp()
 
 }
 
+int Cstrcmp::strcmp_c(const char* s1, const char* s2)
+{
+	return strcmp(s1, s2);
+}
+
 #ifndef STRCMP_TEST
 #define STRCMP_TEST 0//1
 #endif

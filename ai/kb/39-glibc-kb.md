@@ -143,6 +143,18 @@
 - `aligned_alloc` 尚未包装；`free` 配对语义需要额外设计。
 - `popen/pclose` 受仓库安全规则限制未包装；`fmemopen/open_memstream/fopencookie`、`tempnam/ctermid/fcloseall`、`*_unlocked` 仍在边界清单。
 
+## 6.5 从 wrapper 到“全 libc 可识别/可调用”
+
+当前 wrapper 只是“C++ 可直接调用的类”，离“文本识别 + 调用”还差四层，详见 [doc/cstdio-class/02-libc-classization-plan.md](../../doc/cstdio-class/02-libc-classization-plan.md)：
+
+- 覆盖：`src/string` 22 个类已补 `_c`；`wchar/locale/signal/setjmp/inttypes/fenv/complex/threads/uchar` 尚无包。
+- 组合：`Ccstdio/Ccstdlib::add_global_objects` 无调用者；`src/global/g_code.i` 未加入 cstdio/cstdlib/ctime/ctype/string；`Object::add_global_objects()` 只加载顶层包对象。
+- 调用：`static *_c` 不能通过 `Object*` 调用；缺签名/重载/可变参数/回调元数据。
+- 识别：`Object::isMe` 是线性 `name/alias` 比较，没有别名索引、最长匹配、调用解析。
+
+实测数据：六包 **260** 个别名，**10** 个无 static 入口（全是主类/工具类），`abs` 在 cstdlib/math 重名。数据文件：
+[libc_aliases.json](../../ai/cstdio-class/libc_aliases.json)、[libc_coverage.json](../../ai/cstdio-class/libc_coverage.json)。
+
 ## 7. 测试知识（可直接借鉴）
 
 - stdio：`libio/tst-fseek.c`、`tst-ftell-*`、`stdio-common/tst-printf*`、`tst-scanf*`、`tst-fopenloc*`、`tst-fmemopen*`。

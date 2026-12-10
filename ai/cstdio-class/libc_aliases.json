@@ -1,0 +1,2937 @@
+{
+  "version": 1,
+  "scope": "static alias inventory from my_init",
+  "entries": [
+    {
+      "package": "cstdio",
+      "file": "asprintf.cpp",
+      "class": "Casprintf",
+      "name": "Casprintf",
+      "alias": "asprintf",
+      "callable": true,
+      "methods": [
+        "asprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "clearerr.cpp",
+      "class": "Cclearerr",
+      "name": "Cclearerr",
+      "alias": "clearerr",
+      "callable": true,
+      "methods": [
+        "clearerr_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "cstdio.cpp",
+      "class": "Ccstdio",
+      "name": "Ccstdio",
+      "alias": "cstdio",
+      "callable": false,
+      "methods": []
+    },
+    {
+      "package": "cstdio",
+      "file": "dprintf.cpp",
+      "class": "Cdprintf",
+      "name": "Cdprintf",
+      "alias": "dprintf",
+      "callable": true,
+      "methods": [
+        "dprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fclose.cpp",
+      "class": "Cfclose",
+      "name": "Cfclose",
+      "alias": "fclose",
+      "callable": true,
+      "methods": [
+        "fclose_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fdopen.cpp",
+      "class": "Cfdopen",
+      "name": "Cfdopen",
+      "alias": "fdopen",
+      "callable": true,
+      "methods": [
+        "fdopen_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "feof.cpp",
+      "class": "Cfeof",
+      "name": "Cfeof",
+      "alias": "feof",
+      "callable": true,
+      "methods": [
+        "feof_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "ferror.cpp",
+      "class": "Cferror",
+      "name": "Cferror",
+      "alias": "ferror",
+      "callable": true,
+      "methods": [
+        "ferror_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fflush.cpp",
+      "class": "Cfflush",
+      "name": "Cfflush",
+      "alias": "fflush",
+      "callable": true,
+      "methods": [
+        "fflush_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fgetc.cpp",
+      "class": "Cfgetc",
+      "name": "Cfgetc",
+      "alias": "fgetc",
+      "callable": true,
+      "methods": [
+        "fgetc_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fgetpos.cpp",
+      "class": "Cfgetpos",
+      "name": "Cfgetpos",
+      "alias": "fgetpos",
+      "callable": true,
+      "methods": [
+        "fgetpos_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fgets.cpp",
+      "class": "Cfgets",
+      "name": "Cfgets",
+      "alias": "fgets",
+      "callable": true,
+      "methods": [
+        "fgets_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fgetwc.cpp",
+      "class": "Cfgetwc",
+      "name": "Cfgetwc",
+      "alias": "fgetwc",
+      "callable": true,
+      "methods": [
+        "fgetwc_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fgetws.cpp",
+      "class": "Cfgetws",
+      "name": "Cfgetws",
+      "alias": "fgetws",
+      "callable": true,
+      "methods": [
+        "fgetws_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fileno.cpp",
+      "class": "Cfileno",
+      "name": "Cfileno",
+      "alias": "fileno",
+      "callable": true,
+      "methods": [
+        "fileno_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "flockfile.cpp",
+      "class": "Cflockfile",
+      "name": "Cflockfile",
+      "alias": "flockfile",
+      "callable": true,
+      "methods": [
+        "flockfile_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fopen.cpp",
+      "class": "Cfopen",
+      "name": "Cfopen",
+      "alias": "fopen",
+      "callable": true,
+      "methods": [
+        "fopen_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fprintf.cpp",
+      "class": "Cfprintf",
+      "name": "Cfprintf",
+      "alias": "fprintf",
+      "callable": true,
+      "methods": [
+        "fprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fputc.cpp",
+      "class": "Cfputc",
+      "name": "Cfputc",
+      "alias": "fputc",
+      "callable": true,
+      "methods": [
+        "fputc_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fputs.cpp",
+      "class": "Cfputs",
+      "name": "Cfputs",
+      "alias": "fputs",
+      "callable": true,
+      "methods": [
+        "fputs_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fputwc.cpp",
+      "class": "Cfputwc",
+      "name": "Cfputwc",
+      "alias": "fputwc",
+      "callable": true,
+      "methods": [
+        "fputwc_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fputws.cpp",
+      "class": "Cfputws",
+      "name": "Cfputws",
+      "alias": "fputws",
+      "callable": true,
+      "methods": [
+        "fputws_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fread.cpp",
+      "class": "Cfread",
+      "name": "Cfread",
+      "alias": "fread",
+      "callable": true,
+      "methods": [
+        "fread_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "freopen.cpp",
+      "class": "Cfreopen",
+      "name": "Cfreopen",
+      "alias": "freopen",
+      "callable": true,
+      "methods": [
+        "freopen_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fscanf.cpp",
+      "class": "Cfscanf",
+      "name": "Cfscanf",
+      "alias": "fscanf",
+      "callable": true,
+      "methods": [
+        "fscanf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fseek.cpp",
+      "class": "Cfseek",
+      "name": "Cfseek",
+      "alias": "fseek",
+      "callable": true,
+      "methods": [
+        "fseek_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fseeko.cpp",
+      "class": "Cfseeko",
+      "name": "Cfseeko",
+      "alias": "fseeko",
+      "callable": true,
+      "methods": [
+        "fseeko_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fsetpos.cpp",
+      "class": "Cfsetpos",
+      "name": "Cfsetpos",
+      "alias": "fsetpos",
+      "callable": true,
+      "methods": [
+        "fsetpos_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "ftell.cpp",
+      "class": "Cftell",
+      "name": "Cftell",
+      "alias": "ftell",
+      "callable": true,
+      "methods": [
+        "ftell_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "ftello.cpp",
+      "class": "Cftello",
+      "name": "Cftello",
+      "alias": "ftello",
+      "callable": true,
+      "methods": [
+        "ftello_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "ftrylockfile.cpp",
+      "class": "Cftrylockfile",
+      "name": "Cftrylockfile",
+      "alias": "ftrylockfile",
+      "callable": true,
+      "methods": [
+        "ftrylockfile_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "funlockfile.cpp",
+      "class": "Cfunlockfile",
+      "name": "Cfunlockfile",
+      "alias": "funlockfile",
+      "callable": true,
+      "methods": [
+        "funlockfile_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fwide.cpp",
+      "class": "Cfwide",
+      "name": "Cfwide",
+      "alias": "fwide",
+      "callable": true,
+      "methods": [
+        "fwide_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fwprintf.cpp",
+      "class": "Cfwprintf",
+      "name": "Cfwprintf",
+      "alias": "fwprintf",
+      "callable": true,
+      "methods": [
+        "fwprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fwrite.cpp",
+      "class": "Cfwrite",
+      "name": "Cfwrite",
+      "alias": "fwrite",
+      "callable": true,
+      "methods": [
+        "fwrite_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "fwscanf.cpp",
+      "class": "Cfwscanf",
+      "name": "Cfwscanf",
+      "alias": "fwscanf",
+      "callable": true,
+      "methods": [
+        "fwscanf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "getc.cpp",
+      "class": "Cgetc",
+      "name": "Cgetc",
+      "alias": "getc",
+      "callable": true,
+      "methods": [
+        "getc_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "getchar.cpp",
+      "class": "Cgetchar",
+      "name": "Cgetchar",
+      "alias": "getchar",
+      "callable": true,
+      "methods": [
+        "getchar_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "getdelim.cpp",
+      "class": "Cgetdelim",
+      "name": "Cgetdelim",
+      "alias": "getdelim",
+      "callable": true,
+      "methods": [
+        "getdelim_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "getline.cpp",
+      "class": "Cgetline",
+      "name": "Cgetline",
+      "alias": "getline",
+      "callable": true,
+      "methods": [
+        "getline_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "gets.cpp",
+      "class": "Cgets",
+      "name": "Cgets",
+      "alias": "gets",
+      "callable": true,
+      "methods": [
+        "gets_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "getw.cpp",
+      "class": "Cgetw",
+      "name": "Cgetw",
+      "alias": "getw",
+      "callable": true,
+      "methods": [
+        "getw_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "getwc.cpp",
+      "class": "Cgetwc",
+      "name": "Cgetwc",
+      "alias": "getwc",
+      "callable": true,
+      "methods": [
+        "getwc_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "getwchar.cpp",
+      "class": "Cgetwchar",
+      "name": "Cgetwchar",
+      "alias": "getwchar",
+      "callable": true,
+      "methods": [
+        "getwchar_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "perror.cpp",
+      "class": "Cperror",
+      "name": "Cperror",
+      "alias": "perror",
+      "callable": true,
+      "methods": [
+        "perror_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "printf.cpp",
+      "class": "Cprintf",
+      "name": "Cprintf",
+      "alias": "printf",
+      "callable": true,
+      "methods": [
+        "printf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "putc.cpp",
+      "class": "Cputc",
+      "name": "Cputc",
+      "alias": "putc",
+      "callable": true,
+      "methods": [
+        "putc_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "putchar.cpp",
+      "class": "Cputchar",
+      "name": "Cputchar",
+      "alias": "putchar",
+      "callable": true,
+      "methods": [
+        "putchar_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "puts.cpp",
+      "class": "Cputs",
+      "name": "Cputs",
+      "alias": "puts",
+      "callable": true,
+      "methods": [
+        "puts_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "putw.cpp",
+      "class": "Cputw",
+      "name": "Cputw",
+      "alias": "putw",
+      "callable": true,
+      "methods": [
+        "putw_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "putwc.cpp",
+      "class": "Cputwc",
+      "name": "Cputwc",
+      "alias": "putwc",
+      "callable": true,
+      "methods": [
+        "putwc_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "putwchar.cpp",
+      "class": "Cputwchar",
+      "name": "Cputwchar",
+      "alias": "putwchar",
+      "callable": true,
+      "methods": [
+        "putwchar_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "remove.cpp",
+      "class": "Cremove",
+      "name": "Cremove",
+      "alias": "remove",
+      "callable": true,
+      "methods": [
+        "remove_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "rename.cpp",
+      "class": "Crename",
+      "name": "Crename",
+      "alias": "rename",
+      "callable": true,
+      "methods": [
+        "rename_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "rewind.cpp",
+      "class": "Crewind",
+      "name": "Crewind",
+      "alias": "rewind",
+      "callable": true,
+      "methods": [
+        "rewind_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "scanf.cpp",
+      "class": "Cscanf",
+      "name": "Cscanf",
+      "alias": "scanf",
+      "callable": true,
+      "methods": [
+        "scanf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "setbuf.cpp",
+      "class": "Csetbuf",
+      "name": "Csetbuf",
+      "alias": "setbuf",
+      "callable": true,
+      "methods": [
+        "setbuf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "setbuffer.cpp",
+      "class": "Csetbuffer",
+      "name": "Csetbuffer",
+      "alias": "setbuffer",
+      "callable": true,
+      "methods": [
+        "setbuffer_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "setlinebuf.cpp",
+      "class": "Csetlinebuf",
+      "name": "Csetlinebuf",
+      "alias": "setlinebuf",
+      "callable": true,
+      "methods": [
+        "setlinebuf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "setvbuf.cpp",
+      "class": "Csetvbuf",
+      "name": "Csetvbuf",
+      "alias": "setvbuf",
+      "callable": true,
+      "methods": [
+        "setvbuf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "snprintf.cpp",
+      "class": "Csnprintf",
+      "name": "Csnprintf",
+      "alias": "snprintf",
+      "callable": true,
+      "methods": [
+        "snprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "sprintf.cpp",
+      "class": "Csprintf",
+      "name": "Csprintf",
+      "alias": "sprintf",
+      "callable": true,
+      "methods": [
+        "sprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "sscanf.cpp",
+      "class": "Csscanf",
+      "name": "Csscanf",
+      "alias": "sscanf",
+      "callable": true,
+      "methods": [
+        "sscanf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "stderr.cpp",
+      "class": "Cstderr",
+      "name": "Cstderr",
+      "alias": "stderr",
+      "callable": true,
+      "methods": [
+        "stderr_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "stdin.cpp",
+      "class": "Cstdin",
+      "name": "Cstdin",
+      "alias": "stdin",
+      "callable": true,
+      "methods": [
+        "stdin_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "stdout.cpp",
+      "class": "Cstdout",
+      "name": "Cstdout",
+      "alias": "stdout",
+      "callable": true,
+      "methods": [
+        "stdout_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "swprintf.cpp",
+      "class": "Cswprintf",
+      "name": "Cswprintf",
+      "alias": "swprintf",
+      "callable": true,
+      "methods": [
+        "swprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "swscanf.cpp",
+      "class": "Cswscanf",
+      "name": "Cswscanf",
+      "alias": "swscanf",
+      "callable": true,
+      "methods": [
+        "swscanf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "tmpfile.cpp",
+      "class": "Ctmpfile",
+      "name": "Ctmpfile",
+      "alias": "tmpfile",
+      "callable": true,
+      "methods": [
+        "tmpfile_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "tmpnam.cpp",
+      "class": "Ctmpnam",
+      "name": "Ctmpnam",
+      "alias": "tmpnam",
+      "callable": true,
+      "methods": [
+        "tmpnam_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "ungetc.cpp",
+      "class": "Cungetc",
+      "name": "Cungetc",
+      "alias": "ungetc",
+      "callable": true,
+      "methods": [
+        "ungetc_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "ungetwc.cpp",
+      "class": "Cungetwc",
+      "name": "Cungetwc",
+      "alias": "ungetwc",
+      "callable": true,
+      "methods": [
+        "ungetwc_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vasprintf.cpp",
+      "class": "Cvasprintf",
+      "name": "Cvasprintf",
+      "alias": "vasprintf",
+      "callable": true,
+      "methods": [
+        "vasprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vdprintf.cpp",
+      "class": "Cvdprintf",
+      "name": "Cvdprintf",
+      "alias": "vdprintf",
+      "callable": true,
+      "methods": [
+        "vdprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vfprintf.cpp",
+      "class": "Cvfprintf",
+      "name": "Cvfprintf",
+      "alias": "vfprintf",
+      "callable": true,
+      "methods": [
+        "vfprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vfscanf.cpp",
+      "class": "Cvfscanf",
+      "name": "Cvfscanf",
+      "alias": "vfscanf",
+      "callable": true,
+      "methods": [
+        "vfscanf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vfwprintf.cpp",
+      "class": "Cvfwprintf",
+      "name": "Cvfwprintf",
+      "alias": "vfwprintf",
+      "callable": true,
+      "methods": [
+        "vfwprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vfwscanf.cpp",
+      "class": "Cvfwscanf",
+      "name": "Cvfwscanf",
+      "alias": "vfwscanf",
+      "callable": true,
+      "methods": [
+        "vfwscanf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vprintf.cpp",
+      "class": "Cvprintf",
+      "name": "Cvprintf",
+      "alias": "vprintf",
+      "callable": true,
+      "methods": [
+        "vprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vscanf.cpp",
+      "class": "Cvscanf",
+      "name": "Cvscanf",
+      "alias": "vscanf",
+      "callable": true,
+      "methods": [
+        "vscanf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vsnprintf.cpp",
+      "class": "Cvsnprintf",
+      "name": "Cvsnprintf",
+      "alias": "vsnprintf",
+      "callable": true,
+      "methods": [
+        "vsnprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vsprintf.cpp",
+      "class": "Cvsprintf",
+      "name": "Cvsprintf",
+      "alias": "vsprintf",
+      "callable": true,
+      "methods": [
+        "vsprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vsscanf.cpp",
+      "class": "Cvsscanf",
+      "name": "Cvsscanf",
+      "alias": "vsscanf",
+      "callable": true,
+      "methods": [
+        "vsscanf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vswprintf.cpp",
+      "class": "Cvswprintf",
+      "name": "Cvswprintf",
+      "alias": "vswprintf",
+      "callable": true,
+      "methods": [
+        "vswprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vswscanf.cpp",
+      "class": "Cvswscanf",
+      "name": "Cvswscanf",
+      "alias": "vswscanf",
+      "callable": true,
+      "methods": [
+        "vswscanf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vwprintf.cpp",
+      "class": "Cvwprintf",
+      "name": "Cvwprintf",
+      "alias": "vwprintf",
+      "callable": true,
+      "methods": [
+        "vwprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "vwscanf.cpp",
+      "class": "Cvwscanf",
+      "name": "Cvwscanf",
+      "alias": "vwscanf",
+      "callable": true,
+      "methods": [
+        "vwscanf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "wprintf.cpp",
+      "class": "Cwprintf",
+      "name": "Cwprintf",
+      "alias": "wprintf",
+      "callable": true,
+      "methods": [
+        "wprintf_c"
+      ]
+    },
+    {
+      "package": "cstdio",
+      "file": "wscanf.cpp",
+      "class": "Cwscanf",
+      "name": "Cwscanf",
+      "alias": "wscanf",
+      "callable": true,
+      "methods": [
+        "wscanf_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "_Exit.cpp",
+      "class": "C_Exit",
+      "name": "C_Exit",
+      "alias": "_Exit",
+      "callable": true,
+      "methods": [
+        "_Exit_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "abort.cpp",
+      "class": "Cabort",
+      "name": "Cabort",
+      "alias": "abort",
+      "callable": true,
+      "methods": [
+        "abort_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "abs.cpp",
+      "class": "Cabs",
+      "name": "Cabs",
+      "alias": "abs",
+      "callable": true,
+      "methods": [
+        "abs_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "at_quick_exit.cpp",
+      "class": "Cat_quick_exit",
+      "name": "Cat_quick_exit",
+      "alias": "at_quick_exit",
+      "callable": true,
+      "methods": [
+        "at_quick_exit_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "atexit.cpp",
+      "class": "Catexit",
+      "name": "Catexit",
+      "alias": "atexit",
+      "callable": true,
+      "methods": [
+        "atexit_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "atof.cpp",
+      "class": "Catof",
+      "name": "Catof",
+      "alias": "atof",
+      "callable": true,
+      "methods": [
+        "atof_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "atoi.cpp",
+      "class": "Catoi",
+      "name": "Catoi",
+      "alias": "atoi",
+      "callable": true,
+      "methods": [
+        "atoi_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "atol.cpp",
+      "class": "Catol",
+      "name": "Catol",
+      "alias": "atol",
+      "callable": true,
+      "methods": [
+        "atol_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "atoll.cpp",
+      "class": "Catoll",
+      "name": "Catoll",
+      "alias": "atoll",
+      "callable": true,
+      "methods": [
+        "atoll_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "bsearch.cpp",
+      "class": "Cbsearch",
+      "name": "Cbsearch",
+      "alias": "bsearch",
+      "callable": true,
+      "methods": [
+        "bsearch_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "calloc.cpp",
+      "class": "Ccalloc",
+      "name": "Ccalloc",
+      "alias": "calloc",
+      "callable": true,
+      "methods": [
+        "calloc_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "cstdlib.cpp",
+      "class": "Ccstdlib",
+      "name": "Ccstdlib",
+      "alias": "cstdlib",
+      "callable": false,
+      "methods": []
+    },
+    {
+      "package": "cstdlib",
+      "file": "div_c.cpp",
+      "class": "Cdiv_c",
+      "name": "Cdiv",
+      "alias": "div",
+      "callable": true,
+      "methods": [
+        "div_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "exit.cpp",
+      "class": "Cexit",
+      "name": "Cexit",
+      "alias": "exit",
+      "callable": true,
+      "methods": [
+        "exit_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "free.cpp",
+      "class": "Cfree",
+      "name": "Cfree",
+      "alias": "free",
+      "callable": true,
+      "methods": [
+        "free_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "getenv.cpp",
+      "class": "Cgetenv",
+      "name": "Cgetenv",
+      "alias": "getenv",
+      "callable": true,
+      "methods": [
+        "getenv_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "labs.cpp",
+      "class": "Clabs",
+      "name": "Clabs",
+      "alias": "labs",
+      "callable": true,
+      "methods": [
+        "labs_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "ldiv.cpp",
+      "class": "Cldiv",
+      "name": "Cldiv",
+      "alias": "ldiv",
+      "callable": true,
+      "methods": [
+        "ldiv_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "llabs.cpp",
+      "class": "Cllabs",
+      "name": "Cllabs",
+      "alias": "llabs",
+      "callable": true,
+      "methods": [
+        "llabs_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "lldiv.cpp",
+      "class": "Clldiv",
+      "name": "Clldiv",
+      "alias": "lldiv",
+      "callable": true,
+      "methods": [
+        "lldiv_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "malloc.cpp",
+      "class": "Cmalloc",
+      "name": "Cmalloc",
+      "alias": "malloc",
+      "callable": true,
+      "methods": [
+        "malloc_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "mblen.cpp",
+      "class": "Cmblen",
+      "name": "Cmblen",
+      "alias": "mblen",
+      "callable": true,
+      "methods": [
+        "mblen_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "mbstowcs.cpp",
+      "class": "Cmbstowcs",
+      "name": "Cmbstowcs",
+      "alias": "mbstowcs",
+      "callable": true,
+      "methods": [
+        "mbstowcs_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "mbtowc.cpp",
+      "class": "Cmbtowc",
+      "name": "Cmbtowc",
+      "alias": "mbtowc",
+      "callable": true,
+      "methods": [
+        "mbtowc_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "qsort.cpp",
+      "class": "Cqsort",
+      "name": "Cqsort",
+      "alias": "qsort",
+      "callable": true,
+      "methods": [
+        "qsort_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "quick_exit.cpp",
+      "class": "Cquick_exit",
+      "name": "Cquick_exit",
+      "alias": "quick_exit",
+      "callable": true,
+      "methods": [
+        "quick_exit_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "rand.cpp",
+      "class": "Crand",
+      "name": "Crand",
+      "alias": "rand",
+      "callable": true,
+      "methods": [
+        "rand_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "realloc.cpp",
+      "class": "Crealloc",
+      "name": "Crealloc",
+      "alias": "realloc",
+      "callable": true,
+      "methods": [
+        "realloc_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "srand.cpp",
+      "class": "Csrand",
+      "name": "Csrand",
+      "alias": "srand",
+      "callable": true,
+      "methods": [
+        "srand_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "strtod.cpp",
+      "class": "Cstrtod",
+      "name": "Cstrtod",
+      "alias": "strtod",
+      "callable": true,
+      "methods": [
+        "strtod_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "strtof.cpp",
+      "class": "Cstrtof",
+      "name": "Cstrtof",
+      "alias": "strtof",
+      "callable": true,
+      "methods": [
+        "strtof_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "strtol.cpp",
+      "class": "Cstrtol",
+      "name": "Cstrtol",
+      "alias": "strtol",
+      "callable": true,
+      "methods": [
+        "strtol_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "strtold.cpp",
+      "class": "Cstrtold",
+      "name": "Cstrtold",
+      "alias": "strtold",
+      "callable": true,
+      "methods": [
+        "strtold_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "strtoll.cpp",
+      "class": "Cstrtoll",
+      "name": "Cstrtoll",
+      "alias": "strtoll",
+      "callable": true,
+      "methods": [
+        "strtoll_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "strtoul.cpp",
+      "class": "Cstrtoul",
+      "name": "Cstrtoul",
+      "alias": "strtoul",
+      "callable": true,
+      "methods": [
+        "strtoul_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "strtoull.cpp",
+      "class": "Cstrtoull",
+      "name": "Cstrtoull",
+      "alias": "strtoull",
+      "callable": true,
+      "methods": [
+        "strtoull_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "system.cpp",
+      "class": "Csystem",
+      "name": "Csystem",
+      "alias": "system",
+      "callable": true,
+      "methods": [
+        "system_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "wcstombs.cpp",
+      "class": "Cwcstombs",
+      "name": "Cwcstombs",
+      "alias": "wcstombs",
+      "callable": true,
+      "methods": [
+        "wcstombs_c"
+      ]
+    },
+    {
+      "package": "cstdlib",
+      "file": "wctomb.cpp",
+      "class": "Cwctomb",
+      "name": "Cwctomb",
+      "alias": "wctomb",
+      "callable": true,
+      "methods": [
+        "wctomb_c"
+      ]
+    },
+    {
+      "package": "ctime",
+      "file": "asctime.cpp",
+      "class": "Casctime",
+      "name": "Casctime",
+      "alias": "asctime",
+      "callable": true,
+      "methods": [
+        "asctime_c"
+      ]
+    },
+    {
+      "package": "ctime",
+      "file": "clock.cpp",
+      "class": "Cclock",
+      "name": "Cclock",
+      "alias": "clock",
+      "callable": true,
+      "methods": [
+        "clock_c"
+      ]
+    },
+    {
+      "package": "ctime",
+      "file": "ctime.cpp",
+      "class": "Cctime",
+      "name": "Cctime",
+      "alias": "ctime",
+      "callable": true,
+      "methods": [
+        "ctime_c"
+      ]
+    },
+    {
+      "package": "ctime",
+      "file": "difftime.cpp",
+      "class": "Cdifftime",
+      "name": "Cdifftime",
+      "alias": "difftime",
+      "callable": true,
+      "methods": [
+        "difftime_c"
+      ]
+    },
+    {
+      "package": "ctime",
+      "file": "gmtime.cpp",
+      "class": "Cgmtime",
+      "name": "Cgmtime",
+      "alias": "gmtime",
+      "callable": true,
+      "methods": [
+        "gmtime_c"
+      ]
+    },
+    {
+      "package": "ctime",
+      "file": "localtime.cpp",
+      "class": "Clocaltime",
+      "name": "Clocaltime",
+      "alias": "localtime",
+      "callable": true,
+      "methods": [
+        "localtime_c"
+      ]
+    },
+    {
+      "package": "ctime",
+      "file": "mktime.cpp",
+      "class": "Cmktime",
+      "name": "Cmktime",
+      "alias": "mktime",
+      "callable": true,
+      "methods": [
+        "mktime_c"
+      ]
+    },
+    {
+      "package": "ctime",
+      "file": "strftime.cpp",
+      "class": "Cstrftime",
+      "name": "Cstrftime",
+      "alias": "strftime",
+      "callable": true,
+      "methods": [
+        "strftime_c"
+      ]
+    },
+    {
+      "package": "ctime",
+      "file": "time.cpp",
+      "class": "Ctime",
+      "name": "Ctime",
+      "alias": "time",
+      "callable": true,
+      "methods": [
+        "time_c"
+      ]
+    },
+    {
+      "package": "ctime",
+      "file": "timespec_get.cpp",
+      "class": "Ctimespec_get",
+      "name": "Ctimespec_get",
+      "alias": "timespec_get",
+      "callable": true,
+      "methods": [
+        "timespec_get_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "ctype.cpp",
+      "class": "Cctype",
+      "name": "Cctype",
+      "alias": "ctype",
+      "callable": false,
+      "methods": []
+    },
+    {
+      "package": "ctype",
+      "file": "isalnum.cpp",
+      "class": "Cisalnum",
+      "name": "Cisalnum",
+      "alias": "isalnum",
+      "callable": true,
+      "methods": [
+        "isalnum_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "isalpha.cpp",
+      "class": "Cisalpha",
+      "name": "Cisalpha",
+      "alias": "isalpha",
+      "callable": true,
+      "methods": [
+        "isalpha_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "isblank.cpp",
+      "class": "Cisblank",
+      "name": "Cisblank",
+      "alias": "isblank",
+      "callable": true,
+      "methods": [
+        "isblank_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iscntrl.cpp",
+      "class": "Ciscntrl",
+      "name": "Ciscntrl",
+      "alias": "iscntrl",
+      "callable": true,
+      "methods": [
+        "iscntrl_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "isdigit.cpp",
+      "class": "Cisdigit",
+      "name": "Cisdigit",
+      "alias": "isdigit",
+      "callable": true,
+      "methods": [
+        "isdigit_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "isgraph.cpp",
+      "class": "Cisgraph",
+      "name": "Cisgraph",
+      "alias": "isgraph",
+      "callable": true,
+      "methods": [
+        "isgraph_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "islower.cpp",
+      "class": "Cislower",
+      "name": "Cislower",
+      "alias": "islower",
+      "callable": true,
+      "methods": [
+        "islower_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "isprint.cpp",
+      "class": "Cisprint",
+      "name": "Cisprint",
+      "alias": "isprint",
+      "callable": true,
+      "methods": [
+        "isprint_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "ispunct.cpp",
+      "class": "Cispunct",
+      "name": "Cispunct",
+      "alias": "ispunct",
+      "callable": true,
+      "methods": [
+        "ispunct_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "isspace.cpp",
+      "class": "Cisspace",
+      "name": "Cisspace",
+      "alias": "isspace",
+      "callable": true,
+      "methods": [
+        "isspace_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "isupper.cpp",
+      "class": "Cisupper",
+      "name": "Cisupper",
+      "alias": "isupper",
+      "callable": true,
+      "methods": [
+        "isupper_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswalnum.cpp",
+      "class": "Ciswalnum",
+      "name": "Ciswalnum",
+      "alias": "iswalnum",
+      "callable": true,
+      "methods": [
+        "iswalnum_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswalpha.cpp",
+      "class": "Ciswalpha",
+      "name": "Ciswalpha",
+      "alias": "iswalpha",
+      "callable": true,
+      "methods": [
+        "iswalpha_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswblank.cpp",
+      "class": "Ciswblank",
+      "name": "Ciswblank",
+      "alias": "iswblank",
+      "callable": true,
+      "methods": [
+        "iswblank_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswcntrl.cpp",
+      "class": "Ciswcntrl",
+      "name": "Ciswcntrl",
+      "alias": "iswcntrl",
+      "callable": true,
+      "methods": [
+        "iswcntrl_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswctype.cpp",
+      "class": "Ciswctype",
+      "name": "Ciswctype",
+      "alias": "iswctype",
+      "callable": true,
+      "methods": [
+        "iswctype_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswdigit.cpp",
+      "class": "Ciswdigit",
+      "name": "Ciswdigit",
+      "alias": "iswdigit",
+      "callable": true,
+      "methods": [
+        "iswdigit_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswgraph.cpp",
+      "class": "Ciswgraph",
+      "name": "Ciswgraph",
+      "alias": "iswgraph",
+      "callable": true,
+      "methods": [
+        "iswgraph_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswlower.cpp",
+      "class": "Ciswlower",
+      "name": "Ciswlower",
+      "alias": "iswlower",
+      "callable": true,
+      "methods": [
+        "iswlower_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswprint.cpp",
+      "class": "Ciswprint",
+      "name": "Ciswprint",
+      "alias": "iswprint",
+      "callable": true,
+      "methods": [
+        "iswprint_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswpunct.cpp",
+      "class": "Ciswpunct",
+      "name": "Ciswpunct",
+      "alias": "iswpunct",
+      "callable": true,
+      "methods": [
+        "iswpunct_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswspace.cpp",
+      "class": "Ciswspace",
+      "name": "Ciswspace",
+      "alias": "iswspace",
+      "callable": true,
+      "methods": [
+        "iswspace_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswupper.cpp",
+      "class": "Ciswupper",
+      "name": "Ciswupper",
+      "alias": "iswupper",
+      "callable": true,
+      "methods": [
+        "iswupper_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "iswxdigit.cpp",
+      "class": "Ciswxdigit",
+      "name": "Ciswxdigit",
+      "alias": "iswxdigit",
+      "callable": true,
+      "methods": [
+        "iswxdigit_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "isxdigit.cpp",
+      "class": "Cisxdigit",
+      "name": "Cisxdigit",
+      "alias": "isxdigit",
+      "callable": true,
+      "methods": [
+        "isxdigit_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "tolower.cpp",
+      "class": "Ctolower",
+      "name": "Ctolower",
+      "alias": "tolower",
+      "callable": true,
+      "methods": [
+        "tolower_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "toupper.cpp",
+      "class": "Ctoupper",
+      "name": "Ctoupper",
+      "alias": "toupper",
+      "callable": true,
+      "methods": [
+        "toupper_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "towctrans.cpp",
+      "class": "Ctowctrans",
+      "name": "Ctowctrans",
+      "alias": "towctrans",
+      "callable": true,
+      "methods": [
+        "towctrans_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "towlower.cpp",
+      "class": "Ctowlower",
+      "name": "Ctowlower",
+      "alias": "towlower",
+      "callable": true,
+      "methods": [
+        "towlower_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "towupper.cpp",
+      "class": "Ctowupper",
+      "name": "Ctowupper",
+      "alias": "towupper",
+      "callable": true,
+      "methods": [
+        "towupper_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "wctrans.cpp",
+      "class": "Cwctrans",
+      "name": "Cwctrans",
+      "alias": "wctrans",
+      "callable": true,
+      "methods": [
+        "wctrans_c"
+      ]
+    },
+    {
+      "package": "ctype",
+      "file": "wctype.cpp",
+      "class": "Cwctype",
+      "name": "Cwctype",
+      "alias": "wctype",
+      "callable": true,
+      "methods": [
+        "wctype_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "cstring.cpp",
+      "class": "Cstring",
+      "name": "Cstring",
+      "alias": "string",
+      "callable": false,
+      "methods": []
+    },
+    {
+      "package": "string",
+      "file": "memchr.cpp",
+      "class": "Cmemchr",
+      "name": "Cmemchr",
+      "alias": "memchr",
+      "callable": true,
+      "methods": [
+        "memchr_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "memcmp.cpp",
+      "class": "Cmemcmp",
+      "name": "Cmemcmp",
+      "alias": "memcmp",
+      "callable": true,
+      "methods": [
+        "memcmp_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "memcpy.cpp",
+      "class": "Cmemcpy",
+      "name": "Cmemcpy",
+      "alias": "memcpy",
+      "callable": true,
+      "methods": [
+        "memcpy_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "memmove.cpp",
+      "class": "Cmemmove",
+      "name": "Cmemmove",
+      "alias": "memmove",
+      "callable": true,
+      "methods": [
+        "memmove_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "memset.cpp",
+      "class": "Cmemset",
+      "name": "Cmemset",
+      "alias": "memset",
+      "callable": true,
+      "methods": [
+        "memset_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strcat.cpp",
+      "class": "Cstrcat",
+      "name": "Cstrcat",
+      "alias": "strcat",
+      "callable": true,
+      "methods": [
+        "strcat_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strchr.cpp",
+      "class": "Cstrchr",
+      "name": "Cstrchr",
+      "alias": "strchr",
+      "callable": true,
+      "methods": [
+        "strchr_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strcmp.cpp",
+      "class": "Cstrcmp",
+      "name": "Cstrcmp",
+      "alias": "strcmp",
+      "callable": true,
+      "methods": [
+        "strcmp_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strcoll.cpp",
+      "class": "Cstrcoll",
+      "name": "Cstrcoll",
+      "alias": "strcoll",
+      "callable": true,
+      "methods": [
+        "strcoll_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strcpy.cpp",
+      "class": "Cstrcpy",
+      "name": "Cstrcpy",
+      "alias": "strcpy",
+      "callable": true,
+      "methods": [
+        "strcpy_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strcspn.cpp",
+      "class": "Cstrcspn",
+      "name": "Cstrcspn",
+      "alias": "strcspn",
+      "callable": true,
+      "methods": [
+        "strcspn_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strerror.cpp",
+      "class": "Cstrerror",
+      "name": "Cstrerror",
+      "alias": "strerror",
+      "callable": true,
+      "methods": [
+        "strerror_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strlen.cpp",
+      "class": "Cstrlen",
+      "name": "Cstrlen",
+      "alias": "strlen",
+      "callable": true,
+      "methods": [
+        "strlen_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strncat.cpp",
+      "class": "Cstrncat",
+      "name": "Cstrncat",
+      "alias": "strncat",
+      "callable": true,
+      "methods": [
+        "strncat_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strncmp.cpp",
+      "class": "Cstrncmp",
+      "name": "Cstrncmp",
+      "alias": "strncmp",
+      "callable": true,
+      "methods": [
+        "strncmp_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strncpy.cpp",
+      "class": "Cstrncpy",
+      "name": "Cstrncpy",
+      "alias": "strncpy",
+      "callable": true,
+      "methods": [
+        "strncpy_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strpbrk.cpp",
+      "class": "Cstrpbrk",
+      "name": "Cstrpbrk",
+      "alias": "strpbrk",
+      "callable": true,
+      "methods": [
+        "strpbrk_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strrchr.cpp",
+      "class": "Cstrrchr",
+      "name": "Cstrrchr",
+      "alias": "strrchr",
+      "callable": true,
+      "methods": [
+        "strrchr_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strspn.cpp",
+      "class": "Cstrspn",
+      "name": "Cstrspn",
+      "alias": "strspn",
+      "callable": true,
+      "methods": [
+        "strspn_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strstr.cpp",
+      "class": "Cstrstr",
+      "name": "Cstrstr",
+      "alias": "strstr",
+      "callable": true,
+      "methods": [
+        "strstr_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strtok.cpp",
+      "class": "Cstrtok",
+      "name": "Cstrtok",
+      "alias": "strtok",
+      "callable": true,
+      "methods": [
+        "strtok_c"
+      ]
+    },
+    {
+      "package": "string",
+      "file": "strxfrm.cpp",
+      "class": "Cstrxfrm",
+      "name": "Cstrxfrm",
+      "alias": "strxfrm",
+      "callable": true,
+      "methods": [
+        "strxfrm_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "abs.cpp",
+      "class": "Cabs",
+      "name": "Cabs",
+      "alias": "abs",
+      "callable": true,
+      "methods": [
+        "abs_c",
+        "abs_c",
+        "abs_c",
+        "abs_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "acos.cpp",
+      "class": "Cacos",
+      "name": "Cacos",
+      "alias": "acos",
+      "callable": true,
+      "methods": [
+        "acos_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "acosh.cpp",
+      "class": "Cacosh",
+      "name": "Cacosh",
+      "alias": "acosh",
+      "callable": true,
+      "methods": [
+        "acosh_c",
+        "acoshf_c",
+        "acoshl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "asin.cpp",
+      "class": "Casin",
+      "name": "Casin",
+      "alias": "asin",
+      "callable": true,
+      "methods": [
+        "asin_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "asinh.cpp",
+      "class": "Casinh",
+      "name": "Casinh",
+      "alias": "asinh",
+      "callable": true,
+      "methods": [
+        "asinh_c",
+        "asinhf_c",
+        "asinhl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "atan.cpp",
+      "class": "Catan",
+      "name": "Catan",
+      "alias": "atan",
+      "callable": true,
+      "methods": [
+        "atan_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "atan2.cpp",
+      "class": "Catan2",
+      "name": "Catan2",
+      "alias": "atan2",
+      "callable": true,
+      "methods": [
+        "atan2_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "atanh.cpp",
+      "class": "Catanh",
+      "name": "Catanh",
+      "alias": "atanh",
+      "callable": true,
+      "methods": [
+        "atanh_c",
+        "atanhf_c",
+        "atanhl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "cbrt.cpp",
+      "class": "Ccbrt",
+      "name": "Ccbrt",
+      "alias": "cbrt",
+      "callable": true,
+      "methods": [
+        "cbrt_c",
+        "cbrtf_c",
+        "cbrtl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "ceil.cpp",
+      "class": "Cceil",
+      "name": "Cceil",
+      "alias": "ceil",
+      "callable": true,
+      "methods": [
+        "ceil_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "cmath.cpp",
+      "class": "Ccmath",
+      "name": "Ccmath",
+      "alias": "cmath",
+      "callable": false,
+      "methods": []
+    },
+    {
+      "package": "math",
+      "file": "copysign.cpp",
+      "class": "Ccopysign",
+      "name": "Ccopysign",
+      "alias": "copysign",
+      "callable": true,
+      "methods": [
+        "copysign_c",
+        "copysignf_c",
+        "copysignl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "cos.cpp",
+      "class": "Ccos",
+      "name": "Ccos",
+      "alias": "cos",
+      "callable": true,
+      "methods": [
+        "cos_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "cosh.cpp",
+      "class": "Ccosh",
+      "name": "Ccosh",
+      "alias": "cosh",
+      "callable": true,
+      "methods": [
+        "cosh_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "crc.cpp",
+      "class": "Ccrc",
+      "name": "Ccrc",
+      "alias": "crc",
+      "callable": false,
+      "methods": []
+    },
+    {
+      "package": "math",
+      "file": "erf.cpp",
+      "class": "Cerf",
+      "name": "Cerf",
+      "alias": "erf",
+      "callable": true,
+      "methods": [
+        "erf_c",
+        "erff_c",
+        "erfl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "erfc.cpp",
+      "class": "Cerfc",
+      "name": "Cerfc",
+      "alias": "erfc",
+      "callable": true,
+      "methods": [
+        "erfc_c",
+        "erfcf_c",
+        "erfcl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "exp.cpp",
+      "class": "Cexp",
+      "name": "Cexp",
+      "alias": "exp",
+      "callable": true,
+      "methods": [
+        "exp_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "exp2.cpp",
+      "class": "Cexp2",
+      "name": "Cexp2",
+      "alias": "exp2",
+      "callable": true,
+      "methods": [
+        "exp2_c",
+        "exp2f_c",
+        "exp2l_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "expm1.cpp",
+      "class": "Cexpm1",
+      "name": "Cexpm1",
+      "alias": "expm1",
+      "callable": true,
+      "methods": [
+        "expm1_c",
+        "expm1f_c",
+        "expm1l_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "fabs_.cpp",
+      "class": "Cfabs",
+      "name": "Cfabs",
+      "alias": "fabs",
+      "callable": true,
+      "methods": [
+        "fabs_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "fdim.cpp",
+      "class": "Cfdim",
+      "name": "Cfdim",
+      "alias": "fdim",
+      "callable": true,
+      "methods": [
+        "fdim_c",
+        "fdimf_c",
+        "fdiml_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "floor.cpp",
+      "class": "Cfloor",
+      "name": "Cfloor",
+      "alias": "floor",
+      "callable": true,
+      "methods": [
+        "floor_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "fma.cpp",
+      "class": "Cfma",
+      "name": "Cfma",
+      "alias": "fma",
+      "callable": true,
+      "methods": [
+        "fma_c",
+        "fmaf_c",
+        "fmal_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "fmax.cpp",
+      "class": "Cfmax",
+      "name": "Cfmax",
+      "alias": "fmax",
+      "callable": true,
+      "methods": [
+        "fmax_c",
+        "fmaxf_c",
+        "fmaxl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "fmin.cpp",
+      "class": "Cfmin",
+      "name": "Cfmin",
+      "alias": "fmin",
+      "callable": true,
+      "methods": [
+        "fmin_c",
+        "fminf_c",
+        "fminl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "fmod.cpp",
+      "class": "Cfmod",
+      "name": "Cfmod",
+      "alias": "fmod",
+      "callable": true,
+      "methods": [
+        "fmod_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "fpclassify.cpp",
+      "class": "Cfpclassify",
+      "name": "Cfpclassify",
+      "alias": "fpclassify",
+      "callable": true,
+      "methods": [
+        "fpclassify_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "frexp.cpp",
+      "class": "Cfrexp",
+      "name": "Cfrexp",
+      "alias": "frexp",
+      "callable": true,
+      "methods": [
+        "frexp_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "hypot.cpp",
+      "class": "Chypot",
+      "name": "Chypot",
+      "alias": "hypot",
+      "callable": true,
+      "methods": [
+        "hypot_c",
+        "hypotf_c",
+        "hypotl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "ilogb.cpp",
+      "class": "Cilogb",
+      "name": "Cilogb",
+      "alias": "ilogb",
+      "callable": true,
+      "methods": [
+        "ilogb_c",
+        "ilogbf_c",
+        "ilogbl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "ldexp.cpp",
+      "class": "Cldexp",
+      "name": "Cldexp",
+      "alias": "ldexp",
+      "callable": true,
+      "methods": [
+        "ldexp_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "lgamma.cpp",
+      "class": "Clgamma",
+      "name": "Clgamma",
+      "alias": "lgamma",
+      "callable": true,
+      "methods": [
+        "lgamma_c",
+        "lgammaf_c",
+        "lgammal_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "llrint.cpp",
+      "class": "Cllrint",
+      "name": "Cllrint",
+      "alias": "llrint",
+      "callable": true,
+      "methods": [
+        "llrint_c",
+        "llrintf_c",
+        "llrintl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "llround.cpp",
+      "class": "Cllround",
+      "name": "Cllround",
+      "alias": "llround",
+      "callable": true,
+      "methods": [
+        "llround_c",
+        "llroundf_c",
+        "llroundl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "log.cpp",
+      "class": "Clog",
+      "name": "Clog",
+      "alias": "log",
+      "callable": true,
+      "methods": [
+        "log_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "log10.cpp",
+      "class": "Clog10",
+      "name": "Clog10",
+      "alias": "log10",
+      "callable": true,
+      "methods": [
+        "log10_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "log1p.cpp",
+      "class": "Clog1p",
+      "name": "Clog1p",
+      "alias": "log1p",
+      "callable": true,
+      "methods": [
+        "log1p_c",
+        "log1pf_c",
+        "log1pl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "log2.cpp",
+      "class": "Clog2",
+      "name": "Clog2",
+      "alias": "log2",
+      "callable": true,
+      "methods": [
+        "log2_c",
+        "log2f_c",
+        "log2l_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "logb.cpp",
+      "class": "Clogb",
+      "name": "Clogb",
+      "alias": "logb",
+      "callable": true,
+      "methods": [
+        "logb_c",
+        "logbf_c",
+        "logbl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "lrint.cpp",
+      "class": "Clrint",
+      "name": "Clrint",
+      "alias": "lrint",
+      "callable": true,
+      "methods": [
+        "lrint_c",
+        "lrintf_c",
+        "lrintl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "lround.cpp",
+      "class": "Clround",
+      "name": "Clround",
+      "alias": "lround",
+      "callable": true,
+      "methods": [
+        "lround_c",
+        "lroundf_c",
+        "lroundl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "md5.cpp",
+      "class": "Cmd5",
+      "name": "Cmd5",
+      "alias": "md5",
+      "callable": false,
+      "methods": []
+    },
+    {
+      "package": "math",
+      "file": "modf.cpp",
+      "class": "Cmodf",
+      "name": "Cmodf",
+      "alias": "modf",
+      "callable": true,
+      "methods": [
+        "modf_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "nan.cpp",
+      "class": "Cnan",
+      "name": "Cnan",
+      "alias": "nan",
+      "callable": true,
+      "methods": [
+        "nan_c",
+        "nanf_c",
+        "nanl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "nearbyint.cpp",
+      "class": "Cnearbyint",
+      "name": "Cnearbyint",
+      "alias": "nearbyint",
+      "callable": true,
+      "methods": [
+        "nearbyint_c",
+        "nearbyintf_c",
+        "nearbyintl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "nextafter.cpp",
+      "class": "Cnextafter",
+      "name": "Cnextafter",
+      "alias": "nextafter",
+      "callable": true,
+      "methods": [
+        "nextafter_c",
+        "nextafterf_c",
+        "nextafterl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "nexttoward.cpp",
+      "class": "Cnexttoward",
+      "name": "Cnexttoward",
+      "alias": "nexttoward",
+      "callable": true,
+      "methods": [
+        "nexttoward_c",
+        "nexttowardf_c",
+        "nexttowardl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "pow.cpp",
+      "class": "Cpow",
+      "name": "Cpow",
+      "alias": "pow",
+      "callable": true,
+      "methods": [
+        "pow_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "remainder.cpp",
+      "class": "Cremainder",
+      "name": "Cremainder",
+      "alias": "remainder",
+      "callable": true,
+      "methods": [
+        "remainder_c",
+        "remainderf_c",
+        "remainderl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "remquo.cpp",
+      "class": "Cremquo",
+      "name": "Cremquo",
+      "alias": "remquo",
+      "callable": true,
+      "methods": [
+        "remquo_c",
+        "remquof_c",
+        "remquol_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "rint.cpp",
+      "class": "Crint",
+      "name": "Crint",
+      "alias": "rint",
+      "callable": true,
+      "methods": [
+        "rint_c",
+        "rintf_c",
+        "rintl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "round.cpp",
+      "class": "Cround",
+      "name": "Cround",
+      "alias": "round",
+      "callable": true,
+      "methods": [
+        "round_c",
+        "roundf_c",
+        "roundl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "rsa.cpp",
+      "class": "Crsa",
+      "name": "Crsa",
+      "alias": "rsa",
+      "callable": false,
+      "methods": []
+    },
+    {
+      "package": "math",
+      "file": "scalbln.cpp",
+      "class": "Cscalbln",
+      "name": "Cscalbln",
+      "alias": "scalbln",
+      "callable": true,
+      "methods": [
+        "scalbln_c",
+        "scalblnf_c",
+        "scalblnl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "scalbn.cpp",
+      "class": "Cscalbn",
+      "name": "Cscalbn",
+      "alias": "scalbn",
+      "callable": true,
+      "methods": [
+        "scalbn_c",
+        "scalbnf_c",
+        "scalbnl_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "sha.cpp",
+      "class": "Csha",
+      "name": "Csha",
+      "alias": "sha",
+      "callable": false,
+      "methods": []
+    },
+    {
+      "package": "math",
+      "file": "signbit.cpp",
+      "class": "Csignbit",
+      "name": "Csignbit",
+      "alias": "signbit",
+      "callable": true,
+      "methods": [
+        "signbit_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "sin.cpp",
+      "class": "Csin",
+      "name": "Csin",
+      "alias": "sin",
+      "callable": true,
+      "methods": [
+        "sin_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "sinh.cpp",
+      "class": "Csinh",
+      "name": "Csinh",
+      "alias": "sinh",
+      "callable": true,
+      "methods": [
+        "sinh_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "sqrt.cpp",
+      "class": "Csqrt",
+      "name": "Csqrt",
+      "alias": "sqrt",
+      "callable": true,
+      "methods": [
+        "sqrt_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "sum.cpp",
+      "class": "Csum",
+      "name": "Csum",
+      "alias": "sum",
+      "callable": false,
+      "methods": []
+    },
+    {
+      "package": "math",
+      "file": "tan.cpp",
+      "class": "Ctan",
+      "name": "Ctan",
+      "alias": "tan",
+      "callable": true,
+      "methods": [
+        "tan_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "tanh.cpp",
+      "class": "Ctanh",
+      "name": "Ctanh",
+      "alias": "tanh",
+      "callable": true,
+      "methods": [
+        "tanh_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "tgamma.cpp",
+      "class": "Ctgamma",
+      "name": "Ctgamma",
+      "alias": "tgamma",
+      "callable": true,
+      "methods": [
+        "tgamma_c",
+        "tgammaf_c",
+        "tgammal_c"
+      ]
+    },
+    {
+      "package": "math",
+      "file": "trunc.cpp",
+      "class": "Ctrunc",
+      "name": "Ctrunc",
+      "alias": "trunc",
+      "callable": true,
+      "methods": [
+        "trunc_c",
+        "truncf_c",
+        "truncl_c"
+      ]
+    }
+  ],
+  "missing_callable": [
+    "cstdio/Ccstdio",
+    "cstdlib/Ccstdlib",
+    "ctype/Cctype",
+    "string/Cstring",
+    "math/Ccmath",
+    "math/Ccrc",
+    "math/Cmd5",
+    "math/Crsa",
+    "math/Csha",
+    "math/Csum"
+  ],
+  "duplicate_aliases": {
+    "abs": [
+      "cstdlib/Cabs",
+      "math/Cabs"
+    ]
+  }
+}

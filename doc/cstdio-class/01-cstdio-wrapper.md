@@ -12,6 +12,8 @@
 | `cstdlib` | 39 | [cstdlib_matrix.json](../../ai/cstdlib-class/cstdlib_matrix.json) | 含新增 `abs`、`exit`、`div_c` 注册 |
 | `ctime` | 10 | [ctime_matrix.json](../../ai/ctime-class/ctime_matrix.json) | 含新增 `timespec_get` |
 | `ctype` | 32 | [ctype_matrix.json](../../ai/ctype-class/ctype_matrix.json) | 本轮补全全部窄/宽字符包装 |
+| `string` | 22 | [string_matrix.json](../../ai/string-class/string_matrix.json) | 本轮补全，待接入全局装载 |
+| `math` | 67 | 暂无矩阵 | 61 个函数类可调用，6 个工具/主类 |
 
 `cstdio` 原有 81 个包装（49 窄 + 22 宽 + 10 POSIX），本轮新增 7 个 POSIX/glibc 常用函数：`fseeko`、`ftello`、`dprintf`、`vdprintf`、`flockfile`、`funlockfile`、`ftrylockfile`。
 
@@ -60,9 +62,9 @@
 powershell -File ai/cstdio-class/validation/build.ps1   # 0 warning
 & ai/cstdio-class/validation/cstdio_test.exe            # CSTDIO pass=91 fail=0
 
-# 四包合并测试
+# 多包合并测试（cstdio/cstdlib/ctime/ctype/string）
 powershell -File ai/cstdio-class/validation/build_all.ps1  # 0 warning
-powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=27 fail=0
+powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=37 fail=0
 ```
 
 `smoke_all` 覆盖：
@@ -70,6 +72,7 @@ powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=27 fail=0
 - ctype 全部窄字符判断/转换（0..127）与宽字符判断/转换，以及 `wctype/wctrans`
 - cstdlib 核心：`abs/labs/llabs`、`atoi/atol/atoll`、`atof/strtod/strtof/strtold`、`strtol/strtoul/strtoll/strtoull`、`malloc/calloc/realloc/free`、`qsort/bsearch`、`div/ldiv/lldiv`、`rand/srand`、`getenv`、`mbtowc/wctomb`、`mblen/mbstowcs/wcstombs`
 - ctime：`time/clock/gmtime/localtime/mktime/strftime/asctime/ctime/difftime/timespec_get`
+- string：22 个 `<string.h>` 函数全部与原生 libc 对照
 - cstdio 新增：`fseeko/ftello`、`dprintf/vdprintf`、`flockfile` 家族
 
 原有 `cstdio_test.exe` 仍覆盖 75 个 cstdio 包装并与原生 libc 对照；6 个宽字符控制台函数只做链接级覆盖。

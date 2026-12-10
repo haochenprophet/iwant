@@ -16,6 +16,11 @@ Cstrpbrk::~Cstrpbrk()
 
 }
 
+char* Cstrpbrk::strpbrk_c(const char* s, const char* accept)
+{
+	return const_cast<char*>(strpbrk(s, accept));
+}
+
 #ifndef STRPBRK_TEST
 #define STRPBRK_TEST 0//1
 #endif

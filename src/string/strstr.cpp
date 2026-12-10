@@ -16,6 +16,11 @@ Cstrstr::~Cstrstr()
 
 }
 
+char* Cstrstr::strstr_c(const char* haystack, const char* needle)
+{
+	return const_cast<char*>(strstr(haystack, needle));
+}
+
 #ifndef STRSTR_TEST
 #define STRSTR_TEST 0//1
 #endif

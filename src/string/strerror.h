@@ -2,6 +2,7 @@
 #define STRERROR_H
 
 #include "object/object.h"
+#include <string.h>
 
 namespace n_strerror {
 	class Cstrerror :public Object
@@ -10,6 +11,7 @@ namespace n_strerror {
 		Cstrerror();
 		~Cstrerror();
 		int my_init(void *p=nullptr);
+		static char* strerror_c(int errnum);
 	};
 }
 

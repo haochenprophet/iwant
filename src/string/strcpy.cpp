@@ -16,6 +16,11 @@ Cstrcpy::~Cstrcpy()
 
 }
 
+char* Cstrcpy::strcpy_c(char* dest, const char* src)
+{
+	return strcpy(dest, src);
+}
+
 #ifndef STRCPY_TEST
 #define STRCPY_TEST 0//1
 #endif

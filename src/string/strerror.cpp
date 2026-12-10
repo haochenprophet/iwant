@@ -16,6 +16,11 @@ Cstrerror::~Cstrerror()
 
 }
 
+char* Cstrerror::strerror_c(int errnum)
+{
+	return strerror(errnum);
+}
+
 #ifndef STRERROR_TEST
 #define STRERROR_TEST 0//1
 #endif

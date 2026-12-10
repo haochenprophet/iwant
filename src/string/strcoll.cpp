@@ -16,6 +16,11 @@ Cstrcoll::~Cstrcoll()
 
 }
 
+int Cstrcoll::strcoll_c(const char* s1, const char* s2)
+{
+	return strcoll(s1, s2);
+}
+
 #ifndef STRCOLL_TEST
 #define STRCOLL_TEST 0//1
 #endif

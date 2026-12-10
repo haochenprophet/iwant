@@ -16,6 +16,11 @@ Cmemset::~Cmemset()
 
 }
 
+void* Cmemset::memset_c(void* s, int c, size_t n)
+{
+	return memset(s, c, n);
+}
+
 #ifndef MEMSET_TEST
 #define MEMSET_TEST 0//1
 #endif

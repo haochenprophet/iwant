@@ -2,6 +2,7 @@
 #define STRCAT_H
 
 #include "object/object.h"
+#include <string.h>
 
 namespace n_strcat {
 	class Cstrcat :public Object
@@ -10,6 +11,7 @@ namespace n_strcat {
 		Cstrcat();
 		~Cstrcat();
 		int my_init(void *p=nullptr);
+		static char* strcat_c(char* dest, const char* src);
 	};
 }
 

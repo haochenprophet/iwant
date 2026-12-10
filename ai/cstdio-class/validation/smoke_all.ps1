@@ -1,4 +1,4 @@
-# Run the combined cstdio/cstdlib/ctime/ctype native-comparison harness.
+# Run the combined cstdio/cstdlib/ctime/ctype/string native-comparison harness.
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $exe = Join-Path $here 'cstd_all_test.exe'

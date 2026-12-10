@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "package": "string",
+  "counts": {
+    "total": 22,
+    "checked": 22
+  },
+  "items": [
+    {
+      "id": "001",
+      "file": "memchr.cpp",
+      "function": "memchr",
+      "class": "Cmemchr",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "002",
+      "file": "memcmp.cpp",
+      "function": "memcmp",
+      "class": "Cmemcmp",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "003",
+      "file": "memcpy.cpp",
+      "function": "memcpy",
+      "class": "Cmemcpy",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "004",
+      "file": "memmove.cpp",
+      "function": "memmove",
+      "class": "Cmemmove",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "005",
+      "file": "memset.cpp",
+      "function": "memset",
+      "class": "Cmemset",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "006",
+      "file": "strcat.cpp",
+      "function": "strcat",
+      "class": "Cstrcat",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "007",
+      "file": "strchr.cpp",
+      "function": "strchr",
+      "class": "Cstrchr",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "008",
+      "file": "strcmp.cpp",
+      "function": "strcmp",
+      "class": "Cstrcmp",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "009",
+      "file": "strcoll.cpp",
+      "function": "strcoll",
+      "class": "Cstrcoll",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "010",
+      "file": "strcpy.cpp",
+      "function": "strcpy",
+      "class": "Cstrcpy",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "011",
+      "file": "strcspn.cpp",
+      "function": "strcspn",
+      "class": "Cstrcspn",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "012",
+      "file": "strerror.cpp",
+      "function": "strerror",
+      "class": "Cstrerror",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "013",
+      "file": "strlen.cpp",
+      "function": "strlen",
+      "class": "Cstrlen",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "014",
+      "file": "strncat.cpp",
+      "function": "strncat",
+      "class": "Cstrncat",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "015",
+      "file": "strncmp.cpp",
+      "function": "strncmp",
+      "class": "Cstrncmp",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "016",
+      "file": "strncpy.cpp",
+      "function": "strncpy",
+      "class": "Cstrncpy",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "017",
+      "file": "strpbrk.cpp",
+      "function": "strpbrk",
+      "class": "Cstrpbrk",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "018",
+      "file": "strrchr.cpp",
+      "function": "strrchr",
+      "class": "Cstrrchr",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "019",
+      "file": "strspn.cpp",
+      "function": "strspn",
+      "class": "Cstrspn",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "020",
+      "file": "strstr.cpp",
+      "function": "strstr",
+      "class": "Cstrstr",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "021",
+      "file": "strtok.cpp",
+      "function": "strtok",
+      "class": "Cstrtok",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "022",
+      "file": "strxfrm.cpp",
+      "function": "strxfrm",
+      "class": "Cstrxfrm",
+      "header": "string.h",
+      "status": "done",
+      "verify": "checked"
+    }
+  ]
+}

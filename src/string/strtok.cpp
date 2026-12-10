@@ -16,6 +16,11 @@ Cstrtok::~Cstrtok()
 
 }
 
+char* Cstrtok::strtok_c(char* str, const char* delim)
+{
+	return strtok(str, delim);
+}
+
 #ifndef STRTOK_TEST
 #define STRTOK_TEST 0//1
 #endif

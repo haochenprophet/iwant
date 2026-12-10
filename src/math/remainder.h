@@ -11,9 +11,9 @@ namespace n_remainder {
 		~Cremainder();
 		int my_init(void *p=nullptr);
 		size_t my_size() { return sizeof(Cremainder); }
-		double remainder_c(double numer, double denom);
-		float remainderf_c(float numer, float denom);
-		long double remainderl_c(long double numer, long double denom);
+		static double remainder_c(double numer, double denom);
+		static float remainderf_c(float numer, float denom);
+		static long double remainderl_c(long double numer, long double denom);
 
 	};
 }

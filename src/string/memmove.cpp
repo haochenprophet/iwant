@@ -16,6 +16,11 @@ Cmemmove::~Cmemmove()
 
 }
 
+void* Cmemmove::memmove_c(void* dest, const void* src, size_t n)
+{
+	return memmove(dest, src, n);
+}
+
 #ifndef MEMMOVE_TEST
 #define MEMMOVE_TEST 0//1
 #endif

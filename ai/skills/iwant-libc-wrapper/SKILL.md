@@ -20,12 +20,15 @@ description: 在 iwant 中维护 cstdio/cstdlib/ctime/ctype 等 C 标准库包�
 | glibc 源码 | `E:\spec\glibc\glibc-2.44`（2.44 stable，2026-07-25） |
 | 压缩包 | `E:\spec\glibc\glibc-2.44.tar.xz`，SHA256 `37F600F2...429CC667` |
 | 知识库 | `ai/kb/39-glibc-kb.md`（架构/源码行号/语义/缺口） |
+| 类化目标 | `doc/cstdio-class/02-libc-classization-plan.md`（覆盖/组合/调用/识别四层） |
+| 覆盖数据 | `ai/cstdio-class/libc_coverage.json`、`libc_aliases.json` |
 | 设计文档 | `doc/cstdio-class/01-cstdio-wrapper.md` |
 | cstdio | 88 类（窄 49 + 宽 22 + POSIX 17），91 断言 |
 | cstdlib | 39 类 |
 | ctime | 10 类 |
 | ctype | 32 类，全部窄/宽套壳 |
-| 合并测试 | `CSTD pass=27 fail=0` |
+| string | 22 类，本轮全部补 `_c` |
+| 合并测试 | `CSTD pass=37 fail=0` |
 
 ## 心智模型
 
@@ -60,7 +63,7 @@ description: 在 iwant 中维护 cstdio/cstdlib/ctime/ctype 等 C 标准库包�
    powershell -File ai/cstdio-class/validation/build.ps1
    & ai/cstdio-class/validation/cstdio_test.exe          # CSTDIO pass=91 fail=0
    powershell -File ai/cstdio-class/validation/build_all.ps1
-   powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=27 fail=0
+   powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=37 fail=0
    ```
 9. 0 warning 后再提交。
 

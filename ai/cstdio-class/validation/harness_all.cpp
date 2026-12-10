@@ -21,6 +21,7 @@
 #include "cstdlib/cstdlib_all_h_include.h"
 #include "ctime/ctime_all_h_include.h"
 #include "ctype/ctype_all_h_include.h"
+#include "string/string_all_h_include.h"
 
 static int g_pass = 0;
 static int g_fail = 0;
@@ -253,6 +254,66 @@ int main()
 		int base = Ctimespec_get::timespec_get_c(&ts, TIME_UTC);
 		check("ctime timespec_get", base == TIME_UTC && ts.tv_sec > 0 && ts.tv_nsec >= 0 && ts.tv_nsec < 1000000000L);
 	}
+
+	// ---------------- string ----------------
+	{
+		char a[32] = "alpha";
+		char b[32] = "beta";
+		char c[64];
+		memset(c, 0, sizeof(c));
+		Cstrcpy::strcpy_c(c, a);
+		Cstrcat::strcat_c(c, b);
+		check("string strlen/strcpy/strcat", Cstrlen::strlen_c(c) == strlen(c) && strcmp(c, "alphabeta") == 0);
+		check("string strcmp/strncmp", Cstrcmp::strcmp_c(a, b) == strcmp(a, b) &&
+			Cstrncmp::strncmp_c(a, "alphax", 5) == strncmp(a, "alphax", 5));
+		check("string strchr/strstr", Cstrchr::strchr_c(c, 'b') == strchr(c, 'b') &&
+			Cstrstr::strstr_c(c, "beta") == strstr(c, "beta"));
+	}
+	{
+		char buf[16];
+		Cmemset::memset_c(buf, 'x', sizeof(buf));
+		Cmemcpy::memcpy_c(buf, "abc", 3);
+		check("string mem*", buf[0] == 'a' && buf[2] == 'c' && Cmemcmp::memcmp_c(buf, "abc", 3) == 0 &&
+			Cmemchr::memchr_c(buf, 'b', 3) == buf + 1);
+	}
+	{
+		char text[64] = "a,b,c";
+		char copy[64];
+		strcpy(copy, text);
+		char* t1 = Cstrtok::strtok_c(copy, ",");
+		char* t2 = Cstrtok::strtok_c(nullptr, ",");
+		check("string strtok", t1 && t2 && strcmp(t1, "a") == 0 && strcmp(t2, "b") == 0);
+	}
+	{
+		char dst[32];
+		char dst2[32];
+		memset(dst, 0, sizeof(dst));
+		memset(dst2, 0, sizeof(dst2));
+		Cstrncpy::strncpy_c(dst, "abc", 3);
+		Cstrncat::strncat_c(dst, "de", 2);
+		strncpy(dst2, "abc", 3);
+		strncat(dst2, "de", 2);
+		check("string strncpy/strncat", strcmp(dst, dst2) == 0);
+	}
+	{
+		const char* s = "abc123";
+		check("string strcspn/strspn", Cstrcspn::strcspn_c(s, "0123456789") == strcspn(s, "0123456789") &&
+			Cstrspn::strspn_c(s, "abc") == strspn(s, "abc"));
+	}
+	{
+		const char* s = "a/b/c";
+		check("string strpbrk/strrchr", Cstrpbrk::strpbrk_c(s, "/") == strpbrk(s, "/") &&
+			Cstrrchr::strrchr_c(s, '/') == strrchr(s, '/'));
+	}
+	{
+		char a[64];
+		char b[64];
+		size_t na = Cstrxfrm::strxfrm_c(a, "alpha", sizeof(a));
+		size_t nb = strxfrm(b, "alpha", sizeof(b));
+		check("string strxfrm/strcoll", na == nb && strcmp(a, b) == 0 &&
+			Cstrcoll::strcoll_c("alpha", "beta") == strcoll("alpha", "beta"));
+	}
+	check("string strerror", strcmp(Cstrerror::strerror_c(ENOENT), strerror(ENOENT)) == 0);
 
 	// ---------------- cstdio additions ----------------
 	{

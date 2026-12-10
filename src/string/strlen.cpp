@@ -16,6 +16,11 @@ Cstrlen::~Cstrlen()
 
 }
 
+size_t Cstrlen::strlen_c(const char* s)
+{
+	return strlen(s);
+}
+
 #ifndef STRLEN_TEST
 #define STRLEN_TEST 0//1
 #endif

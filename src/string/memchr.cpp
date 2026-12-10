@@ -16,6 +16,11 @@ Cmemchr::~Cmemchr()
 
 }
 
+void* Cmemchr::memchr_c(const void* s, int c, size_t n)
+{
+	return const_cast<void*>(memchr(s, c, n));
+}
+
 #ifndef MEMCHR_TEST
 #define MEMCHR_TEST 0//1
 #endif

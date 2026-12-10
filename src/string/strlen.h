@@ -2,6 +2,7 @@
 #define STRLEN_H
 
 #include "object/object.h"
+#include <string.h>
 
 namespace n_strlen {
 	class Cstrlen :public Object
@@ -10,6 +11,7 @@ namespace n_strlen {
 		Cstrlen();
 		~Cstrlen();
 		int my_init(void *p=nullptr);
+		static size_t strlen_c(const char* s);
 	};
 }
 

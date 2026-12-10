@@ -1,4 +1,4 @@
-# Build all four C standard wrapper packages against the minimal Object stub.
+# Build C standard wrapper packages (cstdio/cstdlib/ctime/ctype/string) against the minimal Object stub.
 $ErrorActionPreference = 'Stop'
 $root = 'E:\github\iwant'
 $deps = Join-Path $root 'ai\file-class\tools\deps'
@@ -11,7 +11,7 @@ if (-not (Test-Path (Join-Path $deps 'ziglang'))) {
 }
 $env:PYTHONPATH = $deps
 $sources = @()
-foreach ($pkg in @('cstdio', 'cstdlib', 'ctime', 'ctype')) {
+foreach ($pkg in @('cstdio', 'cstdlib', 'ctime', 'ctype', 'string')) {
     $sources += @(Get-ChildItem (Join-Path $root "src\$pkg") -Filter *.cpp | ForEach-Object { $_.FullName })
 }
 $flags = @(

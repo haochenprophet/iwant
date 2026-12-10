@@ -2,6 +2,7 @@
 #define MEMMOVE_H
 
 #include "object/object.h"
+#include <string.h>
 
 namespace n_memmove {
 	class Cmemmove :public Object
@@ -10,6 +11,7 @@ namespace n_memmove {
 		Cmemmove();
 		~Cmemmove();
 		int my_init(void *p=nullptr);
+		static void* memmove_c(void* dest, const void* src, size_t n);
 	};
 }
 
