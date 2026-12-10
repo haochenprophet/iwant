@@ -100,5 +100,10 @@ ai/**/artifacts/
 /*.pdb
 /*.o
 
+# libc call-layer validation
+ai/libc-class/validation/*.exe
+ai/libc-class/validation/*.pdb
+ai/libc-class/validation/*.log
+
 # duplicate combined SDM volume; the four split volumes are tracked
 doc/intel/*325462*.pdf

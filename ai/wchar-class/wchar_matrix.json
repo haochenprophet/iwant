@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "package": "wchar",
+  "counts": {
+    "total": 20,
+    "checked": 20,
+    "glibc_declarations": 108,
+    "scope": "core wide string/memory wrappers; wide I/O and mb conversion remaining"
+  },
+  "items": [
+    {
+      "id": "001",
+      "file": "wcscat.cpp",
+      "function": "wcscat",
+      "class": "Cwcscat",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "002",
+      "file": "wcschr.cpp",
+      "function": "wcschr",
+      "class": "Cwcschr",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "003",
+      "file": "wcscmp.cpp",
+      "function": "wcscmp",
+      "class": "Cwcscmp",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "004",
+      "file": "wcscoll.cpp",
+      "function": "wcscoll",
+      "class": "Cwcscoll",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "005",
+      "file": "wcscpy.cpp",
+      "function": "wcscpy",
+      "class": "Cwcscpy",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "006",
+      "file": "wcscspn.cpp",
+      "function": "wcscspn",
+      "class": "Cwcscspn",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "007",
+      "file": "wcslen.cpp",
+      "function": "wcslen",
+      "class": "Cwcslen",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "008",
+      "file": "wcsncat.cpp",
+      "function": "wcsncat",
+      "class": "Cwcsncat",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "009",
+      "file": "wcsncmp.cpp",
+      "function": "wcsncmp",
+      "class": "Cwcsncmp",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "010",
+      "file": "wcsncpy.cpp",
+      "function": "wcsncpy",
+      "class": "Cwcsncpy",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "011",
+      "file": "wcspbrk.cpp",
+      "function": "wcspbrk",
+      "class": "Cwcspbrk",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "012",
+      "file": "wcsrchr.cpp",
+      "function": "wcsrchr",
+      "class": "Cwcsrchr",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "013",
+      "file": "wcsspn.cpp",
+      "function": "wcsspn",
+      "class": "Cwcsspn",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "014",
+      "file": "wcsstr.cpp",
+      "function": "wcsstr",
+      "class": "Cwcsstr",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "015",
+      "file": "wcsxfrm.cpp",
+      "function": "wcsxfrm",
+      "class": "Cwcsxfrm",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "016",
+      "file": "wmemchr.cpp",
+      "function": "wmemchr",
+      "class": "Cwmemchr",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "017",
+      "file": "wmemcmp.cpp",
+      "function": "wmemcmp",
+      "class": "Cwmemcmp",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "018",
+      "file": "wmemcpy.cpp",
+      "function": "wmemcpy",
+      "class": "Cwmemcpy",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "019",
+      "file": "wmemmove.cpp",
+      "function": "wmemmove",
+      "class": "Cwmemmove",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    },
+    {
+      "id": "020",
+      "file": "wmemset.cpp",
+      "function": "wmemset",
+      "class": "Cwmemset",
+      "header": "wchar.h",
+      "status": "done",
+      "verify": "checked-core"
+    }
+  ]
+}

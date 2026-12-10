@@ -3,6 +3,12 @@
 void add_objects(Object *p)
 {
 	p->addMe(g_action.where());
+	p->addMe(g_cstdio.where());
+	p->addMe(g_cstdlib.where());
+	p->addMe(g_ctime.where());
+	p->addMe(g_ctype.where());
+	p->addMe(g_string.where());
+	p->addMe(g_wchar.where());
 	p->addMe(g_bits.where());
 	p->addMe(g_brackets.where());
 	p->addMe(g_build.where());
@@ -65,6 +71,15 @@ void add_objects(Object *p)
 	p->addMe(g_url.where());
 	p->addMe(g_uuid.where());
 	p->addMe(g_wait.where());
+
+	// Load every C-library package once. addMe() de-duplicates by pointer, so
+	// repeated Object::add_global_objects() calls stay idempotent.
+	g_cstdio.add_global_objects(p);
+	g_cstdlib.add_global_objects(p);
+	g_ctime.add_global_objects(p);
+	g_ctype.add_global_objects(p);
+	g_string.add_global_objects(p);
+	g_wchar.add_global_objects(p);
 
 }
 #endif

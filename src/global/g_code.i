@@ -2,6 +2,14 @@
 #define G_CODE_I
 	#include "all/all_h_include.h"
 
+	// Package masters are defined in their own translation units.
+	extern Ccstdio   g_cstdio;
+	extern Ccstdlib  g_cstdlib;
+	extern Cctime    g_ctime;
+	extern Cctype    g_ctype;
+	extern Cstring   g_string;
+	extern Cwchar    g_wchar;
+
 	Caction  g_action ;
 	Cbits  g_bits ;
 	Cbrackets  g_brackets ;

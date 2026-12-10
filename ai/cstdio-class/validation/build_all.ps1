@@ -11,7 +11,7 @@ if (-not (Test-Path (Join-Path $deps 'ziglang'))) {
 }
 $env:PYTHONPATH = $deps
 $sources = @()
-foreach ($pkg in @('cstdio', 'cstdlib', 'ctime', 'ctype', 'string')) {
+foreach ($pkg in @('cstdio', 'cstdlib', 'ctime', 'ctype', 'string', 'wchar')) {
     $sources += @(Get-ChildItem (Join-Path $root "src\$pkg") -Filter *.cpp | ForEach-Object { $_.FullName })
 }
 $flags = @(

@@ -38,12 +38,19 @@
       "matrix": "ai/string-class/string_matrix.json"
     },
     {
+      "package": "wchar",
+      "classes": 21,
+      "callable": 20,
+      "status": "core-20-of-108",
+      "matrix": "ai/wchar-class/wchar_matrix.json"
+    },
+    {
       "package": "math",
       "classes": 67,
       "callable": 61,
       "status": "mostly-wrapped",
       "matrix": null,
-      "notes": "61 函数类有 _c；6 个工具/主类；C23 待审计；sha.h 在最小桩下缺 uint8/uint64 typedef"
+      "notes": "61 callable function classes; 6 utility/master classes; C23 audit pending; sha.h missing uint8/uint64 typedef under the minimal stub"
     }
   ],
   "missing_families": [
@@ -58,7 +65,8 @@
         "wprintf",
         "wcsftime"
       ],
-      "priority": "P1"
+      "priority": "P1",
+      "status": "core-20/108"
     },
     {
       "header": "locale.h",
@@ -218,21 +226,22 @@
     }
   ],
   "blocking_architecture": [
-    "package masters cstdio/cstdlib have add_global_objects, but no caller; ctime/ctype/math lack loaders",
-    "global g_code.i adds top-level package objects only, not their function children",
-    "static *_c functions are not callable through Object*; no signature/thunk registry",
-    "name/alias lookup is linear isMe; no exact alias map/trie, no collision policy",
-    "variadic printf/scanf and qsort callbacks need format/callback-aware dispatch"
+    "package loaders for cstdio/cstdlib/ctime/ctype/string/wchar are wired and idempotent; math still not wired",
+    "full src/object build is blocked by a pre-existing src/path/path.h duplicate list(char*) overload (needs measurement/fix)",
+    "static *_c functions still need generated thunks for every symbol; only 4 sample signatures exist",
+    "name/alias lookup in Object::isMe is still linear; no alias index/trie",
+    "variadic printf/scanf, FILE*/malloc handles, and qsort callbacks need the full call bridge"
   ],
-  "next_phase": "P0: fill string wrappers, recursive package loading, typed registry skeleton, then P1 header families",
+  "next_phase": "P1: wchar package + full LibcRegistry generation; P2: alias index/AC and text scanner",
   "alias_inventory": {
-    "entries": 260,
-    "missing_static": 10,
+    "entries": 281,
+    "missing_static": 11,
     "missing_static_by_package": {
       "cstdio": 1,
       "cstdlib": 1,
       "ctype": 1,
       "string": 1,
+      "wchar": 1,
       "math": 6
     },
     "duplicate_aliases": {
@@ -243,5 +252,16 @@
     },
     "source": "ai/cstdio-class/libc_aliases.json",
     "note": "remaining non-callable entries are package masters/utility classes only"
+  },
+  "call_layer": {
+    "source": "src/libc",
+    "samples": [
+      "strlen",
+      "memcpy",
+      "printf",
+      "abs"
+    ],
+    "tests": "LIBC pass=6 fail=0",
+    "scope": "P1 sample; printf supports basic %d/%s/%f, no * width, no scanf yet"
   }
 }

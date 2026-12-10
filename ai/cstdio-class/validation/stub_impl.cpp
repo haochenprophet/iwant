@@ -156,7 +156,12 @@ wstring Object::wc_s(wchar_t *wc)
 // cstdio package registration hooks (minimal family bookkeeping).
 void Object::addMe(Object *o)
 {
-	(void)o;
+	if (o == nullptr) o = this;
+	for (std::list<Object *>::const_iterator it = this->family.begin(); it != this->family.end(); ++it)
+	{
+		if (*it == o) return;
+	}
+	this->family.push_back(o);
 }
 
 Object * Object::where()

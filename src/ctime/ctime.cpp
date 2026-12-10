@@ -1,4 +1,5 @@
 #include "ctime.h"
+#include "ctime_g_code.i"
 int Cctime::my_init(void *p)
 {
 	this->name = "Cctime";
@@ -19,6 +20,11 @@ Cctime::~Cctime()
 char* Cctime:: ctime_c(const time_t* timer)
 {
 	return ctime(timer);
+}
+
+void Cctime::add_global_objects(Object* p)
+{
+	ctime_add_objects(p);
 }
 
 #ifndef CTIME_TEST

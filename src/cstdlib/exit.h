@@ -5,13 +5,13 @@
 #include <stdlib.h>
 
 namespace n_exit {
-	class Cexit :public Object
+	class Cstdlib_exit :public Object
 	{
 	public:
-		Cexit();
-		~Cexit();
+		Cstdlib_exit();
+		~Cstdlib_exit();
 		int my_init(void *p=nullptr);
-		size_t my_size() { return sizeof(Cexit); }
+		size_t my_size() { return sizeof(Cstdlib_exit); }
 		static void exit_c(int status);
 	};
 }

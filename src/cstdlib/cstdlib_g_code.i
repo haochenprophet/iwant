@@ -14,7 +14,7 @@
 	Ccalloc  g_calloc ;
 	Ccstdlib  g_cstdlib ;
 	Cdiv_c  g_div_c ;
-	Cexit  g_exit ;
+	Cstdlib_exit  g_exit ;
 	Cfree  g_free ;
 	Cgetenv  g_getenv ;
 	Clabs  g_labs ;

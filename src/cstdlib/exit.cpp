@@ -1,21 +1,21 @@
 #include "exit.h"
-int Cexit::my_init(void *p)
+int Cstdlib_exit::my_init(void *p)
 {
-	this->name = "Cexit";
+	this->name = "Cstdlib_exit";
 	this->alias = "exit";
 	return 0;
 }
 
-Cexit::Cexit()
+Cstdlib_exit::Cstdlib_exit()
 {
 	this->my_init();
 }
 
-Cexit::~Cexit()
+Cstdlib_exit::~Cstdlib_exit()
 {
 }
 
-void Cexit::exit_c(int status)
+void Cstdlib_exit::exit_c(int status)
 {
 	exit(status);
 }

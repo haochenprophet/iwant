@@ -12,7 +12,8 @@
 | `cstdlib` | 39 | [cstdlib_matrix.json](../../ai/cstdlib-class/cstdlib_matrix.json) | 含新增 `abs`、`exit`、`div_c` 注册 |
 | `ctime` | 10 | [ctime_matrix.json](../../ai/ctime-class/ctime_matrix.json) | 含新增 `timespec_get` |
 | `ctype` | 32 | [ctype_matrix.json](../../ai/ctype-class/ctype_matrix.json) | 本轮补全全部窄/宽字符包装 |
-| `string` | 22 | [string_matrix.json](../../ai/string-class/string_matrix.json) | 本轮补全，待接入全局装载 |
+| `string` | 22 | [string_matrix.json](../../ai/string-class/string_matrix.json) | 本轮补全，已接入全局装载 |
+| `wchar` | 20/108 | [wchar_matrix.json](../../ai/wchar-class/wchar_matrix.json) | 核心宽字符串/内存切片 |
 | `math` | 67 | 暂无矩阵 | 61 个函数类可调用，6 个工具/主类 |
 
 `cstdio` 原有 81 个包装（49 窄 + 22 宽 + 10 POSIX），本轮新增 7 个 POSIX/glibc 常用函数：`fseeko`、`ftello`、`dprintf`、`vdprintf`、`flockfile`、`funlockfile`、`ftrylockfile`。
@@ -35,7 +36,7 @@
 
 - `cstdlib`
   - 新增 `Cabs::abs_c(int)`
-  - 新增 `Cexit::exit_c(int)`
+  - 新增 `Cstdlib_exit::exit_c(int)`（alias `exit`，避免与命令包 `Cexit` 冲突）
   - `atoll_c` 修正为静态方法
   - `Cdiv_c` 补入聚合头与 `cstdlib_add_objects()`
 - `ctime`
@@ -64,7 +65,7 @@ powershell -File ai/cstdio-class/validation/build.ps1   # 0 warning
 
 # 多包合并测试（cstdio/cstdlib/ctime/ctype/string）
 powershell -File ai/cstdio-class/validation/build_all.ps1  # 0 warning
-powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=38 fail=0
+powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=47 fail=0
 ```
 
 `smoke_all` 覆盖：

@@ -54,6 +54,7 @@ namespace n_object {
 		void *after;
 		Udata range_start;
 		Udata range_amount;
+		std::list<Object *> family;
 	public:
 		Object();
 		virtual ~Object();

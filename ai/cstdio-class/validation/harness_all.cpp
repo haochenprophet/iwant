@@ -22,6 +22,7 @@
 #include "ctime/ctime_all_h_include.h"
 #include "ctype/ctype_all_h_include.h"
 #include "string/string_all_h_include.h"
+#include "wchar/wchar_all_h_include.h"
 
 static int g_pass = 0;
 static int g_fail = 0;
@@ -320,6 +321,75 @@ int main()
 			Cstrcoll::strcoll_c("alpha", "beta") == strcoll("alpha", "beta"));
 	}
 	check("string strerror", strcmp(Cstrerror::strerror_c(ENOENT), strerror(ENOENT)) == 0);
+	{
+		Cstring cs;
+		Object home;
+		cs.add_global_objects(&home);
+		size_t once = home.family.size();
+		cs.add_global_objects(&home);
+		check("string package loader/idempotent", once == 23 && home.family.size() == once);
+	}
+	{
+		Ccstdio pkg;
+		Object home;
+		pkg.add_global_objects(&home);
+		size_t once = home.family.size();
+		pkg.add_global_objects(&home);
+		check("cstdio package loader/idempotent", once == 89 && home.family.size() == once);
+	}
+	{
+		Ccstdlib pkg;
+		Object home;
+		pkg.add_global_objects(&home);
+		size_t once = home.family.size();
+		pkg.add_global_objects(&home);
+		check("cstdlib package loader/idempotent", once == 39 && home.family.size() == once);
+	}
+	{
+		Cctime pkg;
+		Object home;
+		pkg.add_global_objects(&home);
+		size_t once = home.family.size();
+		pkg.add_global_objects(&home);
+		check("ctime package loader/idempotent", once == 10 && home.family.size() == once);
+	}
+	{
+		Cctype pkg;
+		Object home;
+		pkg.add_global_objects(&home);
+		size_t once = home.family.size();
+		pkg.add_global_objects(&home);
+		check("ctype package loader/idempotent", once == 33 && home.family.size() == once);
+	}
+
+	// ---------------- wchar ----------------
+	{
+		wchar_t a[32] = L"alpha";
+		wchar_t b[32] = L"beta";
+		wchar_t c[64] = L"";
+		Cwcscpy::wcscpy_c(c, a);
+		Cwcscat::wcscat_c(c, b);
+		check("wchar wcslen/wcscpy/wcscat", Cwcslen::wcslen_c(c) == wcslen(c) && wcscmp(c, L"alphabeta") == 0);
+		check("wchar wcscmp/wcschr/wcsstr", Cwcscmp::wcscmp_c(a, b) == wcscmp(a, b) &&
+			Cwcschr::wcschr_c(c, L'b') == wcschr(c, L'b') &&
+			Cwcsstr::wcsstr_c(c, L"beta") == wcsstr(c, L"beta"));
+	}
+	{
+		wchar_t src[8] = L"abc";
+		wchar_t dst[8] = L"";
+		Cwmemcpy::wmemcpy_c(dst, src, 4);
+		check("wchar wmem*", wcscmp(dst, L"abc") == 0 &&
+			Cwmemchr::wmemchr_c(dst, L'b', 3) == wmemchr(dst, L'b', 3) &&
+			Cwmemcmp::wmemcmp_c(dst, L"abc", 3) == 0);
+	}
+	{
+		Cwchar pkg;
+		Object home;
+		pkg.add_global_objects(&home);
+		size_t once = home.family.size();
+		pkg.add_global_objects(&home);
+		check("wchar package loader/idempotent", once == 21 && home.family.size() == once);
+	}
 
 	// ---------------- cstdio additions ----------------
 	{

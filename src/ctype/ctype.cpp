@@ -1,4 +1,5 @@
 #include "ctype.h"
+#include "ctype_g_code.i"
 int Cctype::my_init(void *p)
 {
 	this->name = "Cctype";
@@ -13,7 +14,11 @@ Cctype::Cctype()
 
 Cctype::~Cctype()
 {
+}
 
+void Cctype::add_global_objects(Object* p)
+{
+	ctype_add_objects(p);
 }
 
 #ifndef CTYPE_TEST

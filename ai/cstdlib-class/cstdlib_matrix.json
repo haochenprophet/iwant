@@ -127,7 +127,7 @@
       "id": "014",
       "file": "exit.cpp",
       "function": "exit",
-      "class": "Cexit",
+      "class": "Cstdlib_exit",
       "category": "standard",
       "status": "done",
       "verify": "checked"

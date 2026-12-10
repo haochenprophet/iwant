@@ -16,7 +16,7 @@ import re
 import sys
 from pathlib import Path
 
-PACKAGES = ("cstdio", "cstdlib", "ctime", "ctype", "string", "math")
+PACKAGES = ("cstdio", "cstdlib", "ctime", "ctype", "string", "wchar", "math")
 DEFAULT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_OUT = DEFAULT_ROOT / "ai" / "cstdio-class" / "libc_aliases.json"
 

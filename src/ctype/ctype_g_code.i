@@ -35,5 +35,5 @@
 	Ctowupper  g_towupper ;
 	Cwctrans  g_wctrans ;
 	Cwctype  g_wctype ;
-	#include "g_code_func.i"
+	#include "ctype_g_code_func.i"
 #endif

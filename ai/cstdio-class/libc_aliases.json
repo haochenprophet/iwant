@@ -1123,8 +1123,8 @@
     {
       "package": "cstdlib",
       "file": "exit.cpp",
-      "class": "Cexit",
-      "name": "Cexit",
+      "class": "Cstdlib_exit",
+      "name": "Cstdlib_exit",
       "alias": "exit",
       "callable": true,
       "methods": [
@@ -2129,6 +2129,235 @@
       ]
     },
     {
+      "package": "wchar",
+      "file": "cwchar.cpp",
+      "class": "Cwchar",
+      "name": "Cwchar",
+      "alias": "wchar",
+      "callable": false,
+      "methods": []
+    },
+    {
+      "package": "wchar",
+      "file": "wcscat.cpp",
+      "class": "Cwcscat",
+      "name": "Cwcscat",
+      "alias": "wcscat",
+      "callable": true,
+      "methods": [
+        "wcscat_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcschr.cpp",
+      "class": "Cwcschr",
+      "name": "Cwcschr",
+      "alias": "wcschr",
+      "callable": true,
+      "methods": [
+        "wcschr_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcscmp.cpp",
+      "class": "Cwcscmp",
+      "name": "Cwcscmp",
+      "alias": "wcscmp",
+      "callable": true,
+      "methods": [
+        "wcscmp_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcscoll.cpp",
+      "class": "Cwcscoll",
+      "name": "Cwcscoll",
+      "alias": "wcscoll",
+      "callable": true,
+      "methods": [
+        "wcscoll_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcscpy.cpp",
+      "class": "Cwcscpy",
+      "name": "Cwcscpy",
+      "alias": "wcscpy",
+      "callable": true,
+      "methods": [
+        "wcscpy_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcscspn.cpp",
+      "class": "Cwcscspn",
+      "name": "Cwcscspn",
+      "alias": "wcscspn",
+      "callable": true,
+      "methods": [
+        "wcscspn_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcslen.cpp",
+      "class": "Cwcslen",
+      "name": "Cwcslen",
+      "alias": "wcslen",
+      "callable": true,
+      "methods": [
+        "wcslen_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcsncat.cpp",
+      "class": "Cwcsncat",
+      "name": "Cwcsncat",
+      "alias": "wcsncat",
+      "callable": true,
+      "methods": [
+        "wcsncat_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcsncmp.cpp",
+      "class": "Cwcsncmp",
+      "name": "Cwcsncmp",
+      "alias": "wcsncmp",
+      "callable": true,
+      "methods": [
+        "wcsncmp_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcsncpy.cpp",
+      "class": "Cwcsncpy",
+      "name": "Cwcsncpy",
+      "alias": "wcsncpy",
+      "callable": true,
+      "methods": [
+        "wcsncpy_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcspbrk.cpp",
+      "class": "Cwcspbrk",
+      "name": "Cwcspbrk",
+      "alias": "wcspbrk",
+      "callable": true,
+      "methods": [
+        "wcspbrk_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcsrchr.cpp",
+      "class": "Cwcsrchr",
+      "name": "Cwcsrchr",
+      "alias": "wcsrchr",
+      "callable": true,
+      "methods": [
+        "wcsrchr_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcsspn.cpp",
+      "class": "Cwcsspn",
+      "name": "Cwcsspn",
+      "alias": "wcsspn",
+      "callable": true,
+      "methods": [
+        "wcsspn_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcsstr.cpp",
+      "class": "Cwcsstr",
+      "name": "Cwcsstr",
+      "alias": "wcsstr",
+      "callable": true,
+      "methods": [
+        "wcsstr_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wcsxfrm.cpp",
+      "class": "Cwcsxfrm",
+      "name": "Cwcsxfrm",
+      "alias": "wcsxfrm",
+      "callable": true,
+      "methods": [
+        "wcsxfrm_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wmemchr.cpp",
+      "class": "Cwmemchr",
+      "name": "Cwmemchr",
+      "alias": "wmemchr",
+      "callable": true,
+      "methods": [
+        "wmemchr_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wmemcmp.cpp",
+      "class": "Cwmemcmp",
+      "name": "Cwmemcmp",
+      "alias": "wmemcmp",
+      "callable": true,
+      "methods": [
+        "wmemcmp_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wmemcpy.cpp",
+      "class": "Cwmemcpy",
+      "name": "Cwmemcpy",
+      "alias": "wmemcpy",
+      "callable": true,
+      "methods": [
+        "wmemcpy_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wmemmove.cpp",
+      "class": "Cwmemmove",
+      "name": "Cwmemmove",
+      "alias": "wmemmove",
+      "callable": true,
+      "methods": [
+        "wmemmove_c"
+      ]
+    },
+    {
+      "package": "wchar",
+      "file": "wmemset.cpp",
+      "class": "Cwmemset",
+      "name": "Cwmemset",
+      "alias": "wmemset",
+      "callable": true,
+      "methods": [
+        "wmemset_c"
+      ]
+    },
+    {
       "package": "math",
       "file": "abs.cpp",
       "class": "Cabs",
@@ -2921,6 +3150,7 @@
     "cstdlib/Ccstdlib",
     "ctype/Cctype",
     "string/Cstring",
+    "wchar/Cwchar",
     "math/Ccmath",
     "math/Ccrc",
     "math/Cmd5",

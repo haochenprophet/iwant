@@ -271,6 +271,11 @@ Object *Object::relation_source(void *target, RelationType t)
 
 void Object::addMe(Object * o)
 {
+	void *key = o ? static_cast<void *>(o) : static_cast<void *>(this);
+	for (std::list<void *>::const_iterator it = this->family.begin(); it != this->family.end(); ++it)
+	{
+		if (*it == key) return;
+	}
 	if (o&&o!=this) {//other object address add to my family list
 		this->family.push_back(o);
 		o->exist_family.push_back(this);//notice other object exist in my family list

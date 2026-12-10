@@ -4,9 +4,10 @@
 > 设计文档：[doc/cstdio-class/01-cstdio-wrapper.md](../../doc/cstdio-class/01-cstdio-wrapper.md)
 > 类化目标：[doc/cstdio-class/02-libc-classization-plan.md](../../doc/cstdio-class/02-libc-classization-plan.md)
 > 覆盖/别名数据：[libc_coverage.json](libc_coverage.json) / [libc_aliases.json](libc_aliases.json)
+> 调用层样本：[ai/libc-class/README.md](../libc-class/README.md)
 > glibc 2.44 知识库：[ai/kb/39-glibc-kb.md](../kb/39-glibc-kb.md)
 > 开发技能：[ai/skills/iwant-libc-wrapper/SKILL.md](../skills/iwant-libc-wrapper/SKILL.md)
-> 能力矩阵：[cstdio](cstdio_matrix.json) / [cstdlib](../cstdlib-class/cstdlib_matrix.json) / [ctime](../ctime-class/ctime_matrix.json) / [ctype](../ctype-class/ctype_matrix.json) / [string](../string-class/string_matrix.json)
+> 能力矩阵：[cstdio](cstdio_matrix.json) / [cstdlib](../cstdlib-class/cstdlib_matrix.json) / [ctime](../ctime-class/ctime_matrix.json) / [ctype](../ctype-class/ctype_matrix.json) / [string](../string-class/string_matrix.json) / [wchar](../wchar-class/wchar_matrix.json)
 
 ## 状态
 
@@ -16,7 +17,8 @@
 | cstdlib | 39 | 39 checked |
 | ctime | 10 | 10 checked |
 | ctype | 32 | 32 checked |
-| string | 22 | 22 已补 `_c`，待接入全局装载 |
+| string | 22 | 22 已补 `_c`，已接入全局装载 |
+| wchar | 20/108 | 核心宽字符串/内存切片 |
 | math | 61 函数类 / 67 类 | 待审计 C23，6 个工具类 |
 
 ## 命令
@@ -26,11 +28,11 @@
 powershell -File ai/cstdio-class/validation/build.ps1
 & ai/cstdio-class/validation/cstdio_test.exe
 
-# 多包合并套件（38 断言：cstdio/cstdlib/ctime/ctype/string）
+# 多包合并套件（47 断言：cstdio/cstdlib/ctime/ctype/string/wchar）
 powershell -File ai/cstdio-class/validation/build_all.ps1
 powershell -File ai/cstdio-class/validation/smoke_all.ps1
 
-# 别名清单（260 条、10 缺 static、1 重名）
+# 别名清单（281 条、11 缺 static、1 重名）
 python ai/cstdio-class/tools/alias_inventory.py --check
 ```
 
@@ -40,9 +42,9 @@ python ai/cstdio-class/tools/alias_inventory.py --check
 validation/
   build.ps1 / smoke? 只用 build.ps1 + cstdio_test.exe
   build_all.ps1       # cstdio+cstdlib+ctime+ctype -> cstd_all_test.exe
-  smoke_all.ps1       # cstd_all_test.exe -> smoke: pass=38 fail=0
+  smoke_all.ps1       # cstd_all_test.exe -> smoke: pass=47 fail=0
   harness_main.cpp    # cstdio 91 条原生对照
-  harness_all.cpp     # 多包 38 条原生对照
+  harness_all.cpp     # 多包 47 条原生对照
   stub/ + stub_impl.cpp
 ```
 

@@ -1,6 +1,6 @@
 # libc 全函数类化与文本识别目标
 
-> 对象：`src/cstdio`、`src/cstdlib`、`src/ctime`、`src/ctype`、`src/string`、`src/math` 及后续 `wchar/locale/signal/...` 包。
+> 对象：`src/cstdio`、`src/cstdlib`、`src/ctime`、`src/ctype`、`src/string`、`src/wchar`、`src/libc`、`src/math` 及后续 `locale/signal/...` 包。
 > 参考实现：glibc 2.44（`E:\spec\glibc\glibc-2.44`）；知识库：[ai/kb/39-glibc-kb.md](../../ai/kb/39-glibc-kb.md)。
 > 目标不是“多写几个 wrapper”，而是建立 **类化 → 注册 → 索引 → 识别 → 调用** 的完整闭环。
 
@@ -8,7 +8,7 @@
 
 当前代码已经证明“一个 C 函数 = 一个 `C<name>` 类 + `static <name>_c`”是可行的，但离“全面识别 libc 全部函数并从文本/字符串调用”还差四层：
 
-1. **覆盖层**：`src/string` 的 22 个类全部是空壳（只有 `my_init`）；`wchar/locale/signal/setjmp/inttypes/fenv/complex/threads/uchar` 还没有包。
+1. **覆盖层**：`src/string` 原来 22 个类全是空壳，本轮已补；`wchar` 已做核心 20/108；`locale/signal/setjmp/inttypes/fenv/complex/threads/uchar` 还没有包。
 2. **组合层**：`add_global_objects()` 只有少数包有实现，而且没有调用者；`g_code.i` 只加入包主对象，没有递归导入包内函数对象。
 3. **可调用层**：`static <name>_c` 不能通过 `Object*` 调用；没有签名/重载/可变参数/回调元数据。
 4. **识别层**：`name/alias` 目前只用于 `isMe` 线性比较；没有别名索引、最长匹配、函数调用解析和参数编组。
@@ -44,7 +44,7 @@ void Object::addMe(Object *o) {
 
 它做的是“把对象地址加入 family 链表”，不是“把 B 的函数表注入 A”。`src/cstdio/cstdio_g_code_func.i:4` 的 `p->addMe(g_fopen.where())` 只是把 `g_fopen` 指针放进包/全局 family。
 
-`Object::add_global_objects()`（`src/object/object.cpp:281`）只是调用全局 `add_objects(p)`；全局 `src/global/g_code.i` 目前只列了顶层包对象（例如 `Cmath g_math`），**没有 cstdio/cstdlib/ctime/ctype/string 的包主对象**，更没有递归调用它们的 `add_global_objects`。
+`Object::add_global_objects()`（`src/object/object.cpp:281`）调用全局 `add_objects(p)`。本轮已把 cstdio/cstdlib/ctime/ctype/string/wchar 的包对象和 loader 接入 `src/global/g_code.i` / `g_code_func.i`；`addMe` 按指针去重，重复调用幂等。`math` 仍未接入。
 
 所以“A 类通过 add_objects 获得 B 包全部功能”这个设计意图，在当前实现中只完成了一半：
 - 有包主类 + 包内 `g_code_func.i`（如 `Ccstdio::add_global_objects`，`src/cstdio/cstdio.cpp:21`）；
@@ -84,14 +84,16 @@ void Object::addMe(Object *o) {
 
 | 包 | 包主类 | `add_global_objects` | 全局 `g_code.i` 是否加入 |
 | --- | --- | --- | --- |
-| cstdio | `Ccstdio`（`src/cstdio/cstdio.cpp:6`） | 有（`:21`） | 否 |
-| cstdlib | `Ccstdlib`（`src/cstdlib/cstdlib.cpp:6`） | 有（`:21`） | 否 |
-| ctime | `Cctime`（`src/ctime/ctime.cpp:4`） | 无 | 否 |
-| ctype | `Cctype`（`src/ctype/ctype.cpp:4`） | 无 | 否 |
-| string | **无主类** | 无 | 否 |
+| cstdio | `Ccstdio`（`src/cstdio/cstdio.cpp:6`） | 有（`:21`） | 是 |
+| cstdlib | `Ccstdlib`（`src/cstdlib/cstdlib.cpp:6`） | 有（`:21`） | 是 |
+| ctime | `Cctime`（`src/ctime/ctime.cpp:4`） | 有 | 是 |
+| ctype | `Cctype`（`src/ctype/ctype.cpp:4`） | 有 | 是 |
+| string | `Cstring`（`src/string/cstring.h`） | 有 | 是 |
 | math | `Cmath`（`src/math/_math.cpp:5`） | 无 | 只加入 `Cmath`（`src/global/g_code.i:36`） |
 
-`src/all/all_h_include.h:287` 起虽然包含了 cstdio 的每个头，但包含头文件 ≠ 调用 `add_global_objects`。全局 `g_code.i` 未加入 `g_cstdio`/`g_cstdlib`/`g_ctime`/`g_ctype`/`g_string`，所以默认 `Object::add_global_objects()` 不会得到这些函数对象。
+`Object::add_global_objects()` 现在会调用这六个包的装载器，`Object::addMe` 按指针去重，因此重复调用幂等。包内装载器已由 47 条合并测试覆盖（含每个包的 loader/idempotent 断言）；`math` 仍未接入全局装载。
+
+注意：`src/cstdlib/exit.h` 的类名从 `Cexit` 改为 `Cstdlib_exit`，避免与 `src/command/exit.h` 的 `Cexit` 冲突。
 
 ### 2.3 string 包：22 个空壳已补成包装
 
@@ -105,7 +107,7 @@ strncat strncmp strncpy strpbrk strrchr strspn strstr strtok strxfrm
 
 同时新增 `Cstring` 主类（`src/string/cstring.h`）、`string_all_h_include.h`、`string_g_code.i`、`string_g_code_func.i`，提供 `Cstring::add_global_objects(p)` 包装载入口。
 
-仍需完成：把 `Cstring`/`Ccstdio`/`Ccstdlib`/`Cctime`/`Cctype` 接入全局装载链表并做幂等去重；本次只完成包内装载入口，未改 `src/global/g_code.i`。
+这六个包已接入 `src/global/g_code.i` / `g_code_func.i`；`addMe` 去重，loader 幂等。
 
 ### 2.4 math 基本有包装，缺陷已修
 
@@ -120,7 +122,7 @@ strncat strncmp strncpy strpbrk strrchr strspn strstr strtok strxfrm
 
 从六包 `my_init` 自动抽取（`ai/cstdio-class/libc_aliases.json`）：
 
-- **260** 个 class/alias 条目；
+- **281** 个 class/alias 条目；
 - **10** 个没有 static `_c` 入口，全部是主类/工具类：
   - `Ccstdio/Ccstdlib/Cctype/Cstring/Cmath`（主类）
   - `Ccrc/Cmd5/Crsa/Csha/Csum`（非 libc 工具）
@@ -136,14 +138,15 @@ strncat strncmp strncpy strpbrk strrchr strspn strstr strtok strxfrm
 | cstdlib | 39 | 39 | C 标准基本完整（`aligned_alloc` 等边界除外） |
 | ctime | 10 | 10 | C 标准基本完整 |
 | ctype | 32 | 32 | 窄/宽分类与转换完整 |
-| string | 22 | 22 | 本轮已补 `_c`，待接入全局装载 |
+| string | 22 | 22 | 已补 `_c`，已接入全局装载 |
+| wchar | 20/108 | 20 | 核心宽字符串/内存切片已补 |
 | math | 67 | 61 | 61 函数类可调用；C23 待审计 |
 
 ### 2.7 数据资产
 
 - 覆盖矩阵：[cstdio](../../ai/cstdio-class/cstdio_matrix.json)、[cstdlib](../../ai/cstdlib-class/cstdlib_matrix.json)、[ctime](../../ai/ctime-class/ctime_matrix.json)、[ctype](../../ai/ctype-class/ctype_matrix.json)
 - 头族/缺口/阻塞项：[libc_coverage.json](../../ai/cstdio-class/libc_coverage.json)
-- 别名清单：[libc_aliases.json](../../ai/cstdio-class/libc_aliases.json)（260 条、10 缺 static、`abs` 重名）
+- 别名清单：[libc_aliases.json](../../ai/cstdio-class/libc_aliases.json)（281 条、11 缺 static、`abs` 重名）
 
 ## 3. 还需要实现哪些 libc 函数
 
@@ -154,15 +157,15 @@ strncat strncmp strncpy strpbrk strrchr strspn strstr strtok strxfrm
 | 头/包 | 缺口 | 说明 |
 | --- | --- | --- |
 | `<string.h>` | 22 个类已补 `_c` | `memchr/memcmp/memcpy/memmove/memset/str*` |
-| 包组合 | cstdio/cstdlib 装载器无调用者 | 需递归 `add_global_objects` + 幂等 |
+| 包组合 | **已完成** | cstdio/cstdlib/ctime/ctype/string 装载器接入全局 + 幂等 |
 | 别名索引 | 无 | `isMe` 线性扫描，不能支撑文本识别 |
-| 调用桥 | 无 | static `_c` 不能经 `Object*` 调用 |
+| 调用桥 | **样本已建** | `src/libc` 支持 strlen/memcpy/printf/abs |
 
 ### 3.2 C 标准头族缺口（P1）
 
 | 头 | 函数家族（示例） | 当前 |
 | --- | --- | --- |
-| `<wchar.h>` | `wcslen/wcscpy/wmemcpy/mbrtowc/wcrtomb/wprintf/wcsftime` | 无包，约 108 个声明 |
+| `<wchar.h>` | `wcslen/wcscpy/wmemcpy/mbrtowc/wcrtomb/wprintf/wcsftime` | **核心 20/108**：宽字符串/内存已补；宽 I/O、多字节转换待做 |
 | `<locale.h>` | `setlocale/localeconv/newlocale/uselocale` | 无包，6 个 |
 | `<signal.h>` | `signal/raise`（C）；`sigaction/sigprocmask/sigemptyset`（POSIX） | 无包，约 38 个声明 |
 | `<setjmp.h>` | `setjmp/longjmp`；`sigsetjmp/siglongjmp` | 无包，约 5 个 |
@@ -313,22 +316,22 @@ Priority = (CoverageGain × UsageFrequency × CorrectnessImpact)
 2. 新增 `Cstring` 主类 + `string_all_h_include.h` + `string_g_code.i` + `string_g_code_func.i`。**已完成（包内）**
 3. 修复 `cosh_h` → `cosh_c`；五个 math 方法补 `static`。**已完成**
 4. 建立 aliases 清单（从 `my_init` 提取），检测重名/缺 `_c`。**已完成** → `ai/cstdio-class/libc_aliases.json`
-5. 验收：`<string.h>` 22 函数全部有包装；构建 0 warning；原生对照测试通过。**已完成：CSTD pass=38 fail=0，其中 string 全覆盖**
-6. 未完成：`Cstring`/`Ccstdio` 等接入全局装载链表并做幂等。
+5. 验收：`<string.h>` 22 函数全部有包装；构建 0 warning；原生对照测试通过。**已完成：CSTD pass=47 fail=0，其中 string 全覆盖**
+6. `Cstring`/`Ccstdio`/`Ccstdlib`/`Cctime`/`Cctype`/`Cwchar` 接入全局装载链表并做幂等。**已完成；每个包的 loader 都有 47 条套件中的 idempotent 断言**
 
 ### Phase 1（覆盖 C 标准头）
 
-1. `wchar` 包（宽字符串/多字节/宽 I/O 按头归属拆分）。
+1. `wchar` 包（宽字符串/多字节/宽 I/O 按头归属拆分）。**核心 20 个宽字符串/内存函数已完成**；宽 I/O、`mbrtowc/wcrtomb`、`wcsftime` 待做。
 2. `locale/inttypes/fenv/setjmp/signal/uchar` 包。
 3. `complex`（先 double 版本，再 f/l）。
 4. `threads`（可先错误桩 + 显式 `[unsupported]`，不要假成功）。
 5. 验收：每个头有 matrix；每个函数有类/alias/签名状态；未实现显式标红。
 
-### Phase 2（组合与调用）
+### Phase 2（组合与调用）— 已启动
 
-1. 包装载表 + 幂等 `add_global_objects`。
-2. `LibcRegistry`、签名表、资源句柄、`errno`。
-3. 重载解析、变参 `printf/scanf` 适配。
+1. 包装载表 + 幂等 `add_global_objects`。**已完成**
+2. `LibcRegistry`、签名表、资源句柄、`errno`。**样本已完成**：`src/libc` 支持 strlen/memcpy/printf/abs，`LIBC pass=6 fail=0`
+3. 重载解析、变参 `printf/scanf` 适配。**部分完成**：abs 重载、printf 基础格式；完整 scanf/位置参数/资源句柄待做
 4. 验收：`Object::add_global_objects()` 后能按 alias 找到所有已装载函数；C++ 侧可按类型调用。
 
 ### Phase 3（文本/字符串识别）
@@ -349,8 +352,8 @@ Priority = (CoverageGain × UsageFrequency × CorrectnessImpact)
 ## 7. 立即可执行的下一步
 
 1. ~~先补 `src/string` 22 个包装~~ **已完成**。
-2. 把 cstdio/cstdlib/ctime/ctype/string/math 接入全局装载表（当前只有包内 `Cstring::add_global_objects`）。
+2. ~~把 cstdio/cstdlib/ctime/ctype/string 接入全局装载表~~ **已完成**；math 仍待接入。
 3. ~~用脚本从所有 `my_init` 抽取 `(class, name, alias, file)`~~ **已完成**：`libc_aliases.json`；`abs` 重名待治理。
-4. 设计 `LibcSignature` 最小字段，先覆盖 `strlen/memcpy/printf` 三个样本，验证调用桥可行，再批量生成。
+4. ~~设计 `LibcSignature` 最小字段，覆盖 `strlen/memcpy/printf` 三个样本~~ **已完成**：`src/libc` + `LIBC pass=6 fail=0`；下一步扩到全量函数和文本扫描。
 
 > 结论：当前不是“再补几个函数”的问题，而是“类化覆盖 + 包组合 + 可调用元数据 + 文本识别”四件事。P0 先把 string 空壳和装载链补上，P1 再扩 C 标准头，P2 才做全量文本调用。

@@ -16,7 +16,7 @@
 
 ```powershell
 powershell -File ai/cstdio-class/validation/build_all.ps1
-powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=38 fail=0
+powershell -File ai/cstdio-class/validation/smoke_all.ps1  # CSTD pass=47 fail=0
 ```
 
 注意：`Cstring` 已可聚合本包，但尚未接入 `src/global/g_code.i` 的全局装载链。

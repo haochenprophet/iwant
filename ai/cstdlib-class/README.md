@@ -8,7 +8,7 @@
 
 - `Catoll::atoll_c` 改为静态方法
 - `Cdiv_c` 补入 `cstdlib_all_h_include.h`、`cstdlib_g_code.i`、`cstdlib_g_code_func.i`
-- 新增 `Cabs`、`Cexit`
+- 新增 `Cabs`、`Cstdlib_exit`（alias `exit`，避免与 `command/exit.h` 的 `Cexit` 冲突）
 
 验证：
 

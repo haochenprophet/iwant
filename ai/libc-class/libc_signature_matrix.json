@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "package": "libc",
+  "scope": "P1 call-layer samples; not full libc",
+  "entries": [
+    {"alias": "strlen", "header": "string.h", "argc": 1, "variadic": false, "arg0": "string|bytes", "overloads": 1, "status": "tested"},
+    {"alias": "memcpy", "header": "string.h", "argc": 3, "variadic": false, "arg0": "bytes", "overloads": 1, "status": "tested"},
+    {"alias": "printf", "header": "stdio.h", "argc": 1, "variadic": true, "arg0": "string", "overloads": 1, "status": "tested-partial", "notes": "supports %d/%i/%u/%ld/%lld/%f/%g/%e/%s/%c/%%; no * width"},
+    {"alias": "abs", "header": "stdlib.h|math.h", "argc": 1, "variadic": false, "arg0": "int|real", "overloads": 2, "status": "tested"}
+  ],
+  "tests": {"command": "ai/libc-class/validation/libc_test.exe", "pass": 6, "fail": 0}
+}

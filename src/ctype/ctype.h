@@ -10,6 +10,7 @@ namespace n_ctype {
 		Cctype();
 		~Cctype();
 		int my_init(void *p=nullptr);
+		void add_global_objects(Object* p);
 	};
 }
 
