@@ -1,0 +1,298 @@
+{
+  "version": 1,
+  "package": "ctype",
+  "counts": {
+    "total": 32,
+    "checked": 32
+  },
+  "items": [
+    {
+      "id": "001",
+      "file": "isalnum.cpp",
+      "function": "isalnum",
+      "class": "Cisalnum",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "002",
+      "file": "isalpha.cpp",
+      "function": "isalpha",
+      "class": "Cisalpha",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "003",
+      "file": "isblank.cpp",
+      "function": "isblank",
+      "class": "Cisblank",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "004",
+      "file": "iscntrl.cpp",
+      "function": "iscntrl",
+      "class": "Ciscntrl",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "005",
+      "file": "isdigit.cpp",
+      "function": "isdigit",
+      "class": "Cisdigit",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "006",
+      "file": "isgraph.cpp",
+      "function": "isgraph",
+      "class": "Cisgraph",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "007",
+      "file": "islower.cpp",
+      "function": "islower",
+      "class": "Cislower",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "008",
+      "file": "isprint.cpp",
+      "function": "isprint",
+      "class": "Cisprint",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "009",
+      "file": "ispunct.cpp",
+      "function": "ispunct",
+      "class": "Cispunct",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "010",
+      "file": "isspace.cpp",
+      "function": "isspace",
+      "class": "Cisspace",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "011",
+      "file": "isupper.cpp",
+      "function": "isupper",
+      "class": "Cisupper",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "012",
+      "file": "iswalnum.cpp",
+      "function": "iswalnum",
+      "class": "Ciswalnum",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "013",
+      "file": "iswalpha.cpp",
+      "function": "iswalpha",
+      "class": "Ciswalpha",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "014",
+      "file": "iswblank.cpp",
+      "function": "iswblank",
+      "class": "Ciswblank",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "015",
+      "file": "iswcntrl.cpp",
+      "function": "iswcntrl",
+      "class": "Ciswcntrl",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "016",
+      "file": "iswctype.cpp",
+      "function": "iswctype",
+      "class": "Ciswctype",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "017",
+      "file": "iswdigit.cpp",
+      "function": "iswdigit",
+      "class": "Ciswdigit",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "018",
+      "file": "iswgraph.cpp",
+      "function": "iswgraph",
+      "class": "Ciswgraph",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "019",
+      "file": "iswlower.cpp",
+      "function": "iswlower",
+      "class": "Ciswlower",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "020",
+      "file": "iswprint.cpp",
+      "function": "iswprint",
+      "class": "Ciswprint",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "021",
+      "file": "iswpunct.cpp",
+      "function": "iswpunct",
+      "class": "Ciswpunct",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "022",
+      "file": "iswspace.cpp",
+      "function": "iswspace",
+      "class": "Ciswspace",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "023",
+      "file": "iswupper.cpp",
+      "function": "iswupper",
+      "class": "Ciswupper",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "024",
+      "file": "iswxdigit.cpp",
+      "function": "iswxdigit",
+      "class": "Ciswxdigit",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "025",
+      "file": "isxdigit.cpp",
+      "function": "isxdigit",
+      "class": "Cisxdigit",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "026",
+      "file": "tolower.cpp",
+      "function": "tolower",
+      "class": "Ctolower",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "027",
+      "file": "toupper.cpp",
+      "function": "toupper",
+      "class": "Ctoupper",
+      "category": "narrow",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "028",
+      "file": "towctrans.cpp",
+      "function": "towctrans",
+      "class": "Ctowctrans",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "029",
+      "file": "towlower.cpp",
+      "function": "towlower",
+      "class": "Ctowlower",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "030",
+      "file": "towupper.cpp",
+      "function": "towupper",
+      "class": "Ctowupper",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "031",
+      "file": "wctrans.cpp",
+      "function": "wctrans",
+      "class": "Cwctrans",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "032",
+      "file": "wctype.cpp",
+      "function": "wctype",
+      "class": "Cwctype",
+      "category": "wide",
+      "status": "done",
+      "verify": "checked"
+    }
+  ]
+}

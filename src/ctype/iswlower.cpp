@@ -16,6 +16,11 @@ Ciswlower::~Ciswlower()
 
 }
 
+int Ciswlower::iswlower_c(wint_t wc)
+{
+	return iswlower(wc);
+}
+
 #ifndef ISWLOWER_TEST
 #define ISWLOWER_TEST 0//1
 #endif

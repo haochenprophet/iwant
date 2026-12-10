@@ -3,6 +3,13 @@
 
 #include "asprintf.h"
 #include "clearerr.h"
+#include "dprintf.h"
+#include "flockfile.h"
+#include "fseeko.h"
+#include "ftello.h"
+#include "funlockfile.h"
+#include "ftrylockfile.h"
+#include "vdprintf.h"
 #include "cstdio.h"
 #include "fclose.h"
 #include "fdopen.h"

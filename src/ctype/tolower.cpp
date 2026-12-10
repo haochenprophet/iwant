@@ -16,6 +16,11 @@ Ctolower::~Ctolower()
 
 }
 
+int Ctolower::tolower_c(int ch)
+{
+	return tolower(ch);
+}
+
 #ifndef TOLOWER_TEST
 #define TOLOWER_TEST 0//1
 #endif

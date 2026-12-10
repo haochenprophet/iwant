@@ -16,6 +16,11 @@ Ciscntrl::~Ciscntrl()
 
 }
 
+int Ciscntrl::iscntrl_c(int ch)
+{
+	return iscntrl(ch);
+}
+
 #ifndef ISCNTRL_TEST
 #define ISCNTRL_TEST 0//1
 #endif

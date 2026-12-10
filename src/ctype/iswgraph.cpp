@@ -16,6 +16,11 @@ Ciswgraph::~Ciswgraph()
 
 }
 
+int Ciswgraph::iswgraph_c(wint_t wc)
+{
+	return iswgraph(wc);
+}
+
 #ifndef ISWGRAPH_TEST
 #define ISWGRAPH_TEST 0//1
 #endif

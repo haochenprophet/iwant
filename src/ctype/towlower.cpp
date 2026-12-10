@@ -16,6 +16,11 @@ Ctowlower::~Ctowlower()
 
 }
 
+wint_t Ctowlower::towlower_c(wint_t wc)
+{
+	return towlower(wc);
+}
+
 #ifndef TOWLOWER_TEST
 #define TOWLOWER_TEST 0//1
 #endif

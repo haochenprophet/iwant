@@ -16,6 +16,11 @@ Cispunct::~Cispunct()
 
 }
 
+int Cispunct::ispunct_c(int ch)
+{
+	return ispunct(ch);
+}
+
 #ifndef ISPUNCT_TEST
 #define ISPUNCT_TEST 0//1
 #endif

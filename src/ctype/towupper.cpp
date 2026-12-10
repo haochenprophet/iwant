@@ -16,6 +16,11 @@ Ctowupper::~Ctowupper()
 
 }
 
+wint_t Ctowupper::towupper_c(wint_t wc)
+{
+	return towupper(wc);
+}
+
 #ifndef TOWUPPER_TEST
 #define TOWUPPER_TEST 0//1
 #endif

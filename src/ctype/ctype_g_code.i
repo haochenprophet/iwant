@@ -2,7 +2,7 @@
 #define CTYPE_G_CODE_I
 	#include "ctype_all_h_include.h"
 
-//	Cctype  g_ctype ;
+	Cctype  g_ctype ;
 	Cisalnum  g_isalnum ;
 	Cisalpha  g_isalpha ;
 	Cisblank  g_isblank ;

@@ -16,6 +16,11 @@ Ciswupper::~Ciswupper()
 
 }
 
+int Ciswupper::iswupper_c(wint_t wc)
+{
+	return iswupper(wc);
+}
+
 #ifndef ISWUPPER_TEST
 #define ISWUPPER_TEST 0//1
 #endif

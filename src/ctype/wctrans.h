@@ -2,6 +2,7 @@
 #define WCTRANS_H
 
 #include "object/object.h"
+#include <wctype.h>
 
 namespace n_wctrans {
 	class Cwctrans :public Object
@@ -10,6 +11,7 @@ namespace n_wctrans {
 		Cwctrans();
 		~Cwctrans();
 		int my_init(void *p=nullptr);
+		static wctrans_t wctrans_c(const char* property);
 	};
 }
 

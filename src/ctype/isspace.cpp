@@ -16,6 +16,11 @@ Cisspace::~Cisspace()
 
 }
 
+int Cisspace::isspace_c(int ch)
+{
+	return isspace(ch);
+}
+
 #ifndef ISSPACE_TEST
 #define ISSPACE_TEST 0//1
 #endif

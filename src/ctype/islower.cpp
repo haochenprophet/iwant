@@ -16,6 +16,11 @@ Cislower::~Cislower()
 
 }
 
+int Cislower::islower_c(int ch)
+{
+	return islower(ch);
+}
+
 #ifndef ISLOWER_TEST
 #define ISLOWER_TEST 0//1
 #endif

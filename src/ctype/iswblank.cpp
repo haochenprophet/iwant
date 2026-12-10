@@ -16,6 +16,11 @@ Ciswblank::~Ciswblank()
 
 }
 
+int Ciswblank::iswblank_c(wint_t wc)
+{
+	return iswblank(wc);
+}
+
 #ifndef ISWBLANK_TEST
 #define ISWBLANK_TEST 0//1
 #endif

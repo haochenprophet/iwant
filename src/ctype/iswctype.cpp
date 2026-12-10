@@ -16,6 +16,11 @@ Ciswctype::~Ciswctype()
 
 }
 
+int Ciswctype::iswctype_c(wint_t wc, wctype_t desc)
+{
+	return iswctype(wc, desc);
+}
+
 #ifndef ISWCTYPE_TEST
 #define ISWCTYPE_TEST 0//1
 #endif

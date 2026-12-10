@@ -16,6 +16,11 @@ Cisprint::~Cisprint()
 
 }
 
+int Cisprint::isprint_c(int ch)
+{
+	return isprint(ch);
+}
+
 #ifndef ISPRINT_TEST
 #define ISPRINT_TEST 0//1
 #endif

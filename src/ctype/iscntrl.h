@@ -2,6 +2,7 @@
 #define ISCNTRL_H
 
 #include "object/object.h"
+#include <ctype.h>
 
 namespace n_iscntrl {
 	class Ciscntrl :public Object
@@ -10,6 +11,7 @@ namespace n_iscntrl {
 		Ciscntrl();
 		~Ciscntrl();
 		int my_init(void *p=nullptr);
+		static int iscntrl_c(int ch);
 	};
 }
 

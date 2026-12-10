@@ -4,11 +4,11 @@
   "note": "C stdio wrappers: narrow C standard + wide C standard + common POSIX/glibc helpers",
   "reference": "https://github.com/lattera/glibc/blob/master/libio/stdio.h",
   "counts": {
-    "total": 81,
+    "total": 88,
     "narrow": 49,
     "wide": 22,
-    "posix": 10,
-    "checked": 75,
+    "posix": 17,
+    "checked": 82,
     "link_only": 6
   },
   "validation": {
@@ -745,6 +745,69 @@
       "category": "wide",
       "status": "done",
       "verify": "link-only"
+    },
+    {
+      "id": "082",
+      "file": "fseeko.cpp",
+      "function": "fseeko",
+      "class": "Cfseeko",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "083",
+      "file": "ftello.cpp",
+      "function": "ftello",
+      "class": "Cftello",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "084",
+      "file": "dprintf.cpp",
+      "function": "dprintf",
+      "class": "Cdprintf",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "085",
+      "file": "vdprintf.cpp",
+      "function": "vdprintf",
+      "class": "Cvdprintf",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "086",
+      "file": "flockfile.cpp",
+      "function": "flockfile",
+      "class": "Cflockfile",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "087",
+      "file": "funlockfile.cpp",
+      "function": "funlockfile",
+      "class": "Cfunlockfile",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "088",
+      "file": "ftrylockfile.cpp",
+      "function": "ftrylockfile",
+      "class": "Cftrylockfile",
+      "category": "posix",
+      "status": "done",
+      "verify": "checked"
     }
   ],
   "final": {

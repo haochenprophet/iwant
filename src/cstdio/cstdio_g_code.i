@@ -3,6 +3,13 @@
 	#include "cstdio_all_h_include.h"
 
 	Cclearerr  g_clearerr ;
+	Cvdprintf  g_vdprintf ;
+	Cftrylockfile  g_ftrylockfile ;
+	Cfunlockfile  g_funlockfile ;
+	Cftello  g_ftello ;
+	Cfseeko  g_fseeko ;
+	Cflockfile  g_flockfile ;
+	Cdprintf  g_dprintf ;
 	Ccstdio  g_cstdio ;
 	Cfclose  g_fclose ;
 	Cfeof  g_feof ;

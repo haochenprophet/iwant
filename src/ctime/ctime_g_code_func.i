@@ -11,6 +11,7 @@ void ctime_add_objects(Object *p)
 	p->addMe(g_mktime.where());
 	p->addMe(g_strftime.where());
 	p->addMe(g_time.where());
+	p->addMe(g_timespec_get.where());
 
 }
 #endif

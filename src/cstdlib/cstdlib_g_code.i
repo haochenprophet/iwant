@@ -3,6 +3,7 @@
 	#include "cstdlib_all_h_include.h"
 
 	Cabort  g_abort ;
+	Cabs  g_abs ;
 	Catexit  g_atexit ;
 	Catof  g_atof ;
 	Catoi  g_atoi ;
@@ -12,6 +13,8 @@
 	Cbsearch  g_bsearch ;
 	Ccalloc  g_calloc ;
 	Ccstdlib  g_cstdlib ;
+	Cdiv_c  g_div_c ;
+	Cexit  g_exit ;
 	Cfree  g_free ;
 	Cgetenv  g_getenv ;
 	Clabs  g_labs ;

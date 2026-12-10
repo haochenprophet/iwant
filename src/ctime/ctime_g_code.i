@@ -11,5 +11,6 @@
 	Cmktime  g_mktime ;
 	Cstrftime  g_strftime ;
 	Ctime  g_time ;
+	Ctimespec_get  g_timespec_get ;
 	#include "g_code_func.i"
 #endif

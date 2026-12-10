@@ -2,6 +2,7 @@
 #define ISGRAPH_H
 
 #include "object/object.h"
+#include <ctype.h>
 
 namespace n_isgraph {
 	class Cisgraph :public Object
@@ -10,6 +11,7 @@ namespace n_isgraph {
 		Cisgraph();
 		~Cisgraph();
 		int my_init(void *p=nullptr);
+		static int isgraph_c(int ch);
 	};
 }
 

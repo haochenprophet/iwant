@@ -2,6 +2,7 @@
 #define ISLOWER_H
 
 #include "object/object.h"
+#include <ctype.h>
 
 namespace n_islower {
 	class Cislower :public Object
@@ -10,6 +11,7 @@ namespace n_islower {
 		Cislower();
 		~Cislower();
 		int my_init(void *p=nullptr);
+		static int islower_c(int ch);
 	};
 }
 

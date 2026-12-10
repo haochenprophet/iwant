@@ -16,6 +16,11 @@ Ciswspace::~Ciswspace()
 
 }
 
+int Ciswspace::iswspace_c(wint_t wc)
+{
+	return iswspace(wc);
+}
+
 #ifndef ISWSPACE_TEST
 #define ISWSPACE_TEST 0//1
 #endif

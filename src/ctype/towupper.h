@@ -2,6 +2,7 @@
 #define TOWUPPER_H
 
 #include "object/object.h"
+#include <wctype.h>
 
 namespace n_towupper {
 	class Ctowupper :public Object
@@ -10,6 +11,7 @@ namespace n_towupper {
 		Ctowupper();
 		~Ctowupper();
 		int my_init(void *p=nullptr);
+		static wint_t towupper_c(wint_t wc);
 	};
 }
 

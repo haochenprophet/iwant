@@ -16,6 +16,11 @@ Cwctrans::~Cwctrans()
 
 }
 
+wctrans_t Cwctrans::wctrans_c(const char* property)
+{
+	return wctrans(property);
+}
+
 #ifndef WCTRANS_TEST
 #define WCTRANS_TEST 0//1
 #endif

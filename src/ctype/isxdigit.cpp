@@ -16,6 +16,11 @@ Cisxdigit::~Cisxdigit()
 
 }
 
+int Cisxdigit::isxdigit_c(int ch)
+{
+	return isxdigit(ch);
+}
+
 #ifndef ISXDIGIT_TEST
 #define ISXDIGIT_TEST 0//1
 #endif

@@ -2,6 +2,7 @@
 #define TOLOWER_H
 
 #include "object/object.h"
+#include <ctype.h>
 
 namespace n_tolower {
 	class Ctolower :public Object
@@ -10,6 +11,7 @@ namespace n_tolower {
 		Ctolower();
 		~Ctolower();
 		int my_init(void *p=nullptr);
+		static int tolower_c(int ch);
 	};
 }
 

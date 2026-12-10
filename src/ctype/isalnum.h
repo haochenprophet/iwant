@@ -2,6 +2,7 @@
 #define ISALNUM_H
 
 #include "object/object.h"
+#include <ctype.h>
 
 namespace n_isalnum {
 	class Cisalnum :public Object
@@ -10,6 +11,7 @@ namespace n_isalnum {
 		Cisalnum();
 		~Cisalnum();
 		int my_init(void *p=nullptr);
+		static int isalnum_c(int ch);
 	};
 }
 

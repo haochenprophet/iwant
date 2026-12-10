@@ -2,6 +2,7 @@
 #define ISUPPER_H
 
 #include "object/object.h"
+#include <ctype.h>
 
 namespace n_isupper {
 	class Cisupper :public Object
@@ -10,6 +11,7 @@ namespace n_isupper {
 		Cisupper();
 		~Cisupper();
 		int my_init(void *p=nullptr);
+		static int isupper_c(int ch);
 	};
 }
 

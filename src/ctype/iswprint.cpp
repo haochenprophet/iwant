@@ -16,6 +16,11 @@ Ciswprint::~Ciswprint()
 
 }
 
+int Ciswprint::iswprint_c(wint_t wc)
+{
+	return iswprint(wc);
+}
+
 #ifndef ISWPRINT_TEST
 #define ISWPRINT_TEST 0//1
 #endif

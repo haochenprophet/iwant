@@ -16,6 +16,11 @@ Ciswalnum::~Ciswalnum()
 
 }
 
+int Ciswalnum::iswalnum_c(wint_t wc)
+{
+	return iswalnum(wc);
+}
+
 #ifndef ISWALNUM_TEST
 #define ISWALNUM_TEST 0//1
 #endif

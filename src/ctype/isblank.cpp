@@ -16,6 +16,11 @@ Cisblank::~Cisblank()
 
 }
 
+int Cisblank::isblank_c(int ch)
+{
+	return isblank(ch);
+}
+
 #ifndef ISBLANK_TEST
 #define ISBLANK_TEST 0//1
 #endif

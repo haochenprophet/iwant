@@ -16,6 +16,11 @@ Ctowctrans::~Ctowctrans()
 
 }
 
+wint_t Ctowctrans::towctrans_c(wint_t wc, wctrans_t desc)
+{
+	return towctrans(wc, desc);
+}
+
 #ifndef TOWCTRANS_TEST
 #define TOWCTRANS_TEST 0//1
 #endif

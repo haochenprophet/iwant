@@ -16,6 +16,11 @@ Cisdigit::~Cisdigit()
 
 }
 
+int Cisdigit::isdigit_c(int ch)
+{
+	return isdigit(ch);
+}
+
 #ifndef ISDIGIT_TEST
 #define ISDIGIT_TEST 0//1
 #endif

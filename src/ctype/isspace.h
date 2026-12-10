@@ -2,6 +2,7 @@
 #define ISSPACE_H
 
 #include "object/object.h"
+#include <ctype.h>
 
 namespace n_isspace {
 	class Cisspace :public Object
@@ -10,6 +11,7 @@ namespace n_isspace {
 		Cisspace();
 		~Cisspace();
 		int my_init(void *p=nullptr);
+		static int isspace_c(int ch);
 	};
 }
 

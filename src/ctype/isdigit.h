@@ -2,6 +2,7 @@
 #define ISDIGIT_H
 
 #include "object/object.h"
+#include <ctype.h>
 
 namespace n_isdigit {
 	class Cisdigit :public Object
@@ -10,6 +11,7 @@ namespace n_isdigit {
 		Cisdigit();
 		~Cisdigit();
 		int my_init(void *p=nullptr);
+		static int isdigit_c(int ch);
 	};
 }
 

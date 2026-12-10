@@ -1,0 +1,361 @@
+{
+  "version": 1,
+  "package": "cstdlib",
+  "counts": {
+    "total": 39,
+    "checked": 39
+  },
+  "items": [
+    {
+      "id": "001",
+      "file": "_Exit.cpp",
+      "function": "_Exit",
+      "class": "C_Exit",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "002",
+      "file": "abort.cpp",
+      "function": "abort",
+      "class": "Cabort",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "003",
+      "file": "abs.cpp",
+      "function": "abs",
+      "class": "Cabs",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "004",
+      "file": "at_quick_exit.cpp",
+      "function": "at_quick_exit",
+      "class": "Cat_quick_exit",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "005",
+      "file": "atexit.cpp",
+      "function": "atexit",
+      "class": "Catexit",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "006",
+      "file": "atof.cpp",
+      "function": "atof",
+      "class": "Catof",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "007",
+      "file": "atoi.cpp",
+      "function": "atoi",
+      "class": "Catoi",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "008",
+      "file": "atol.cpp",
+      "function": "atol",
+      "class": "Catol",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "009",
+      "file": "atoll.cpp",
+      "function": "atoll",
+      "class": "Catoll",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "010",
+      "file": "bsearch.cpp",
+      "function": "bsearch",
+      "class": "Cbsearch",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "011",
+      "file": "calloc.cpp",
+      "function": "calloc",
+      "class": "Ccalloc",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "012",
+      "file": "cstdlib.cpp",
+      "function": "cstdlib",
+      "class": "Ccstdlib",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "013",
+      "file": "div_c.cpp",
+      "function": "div",
+      "class": "Cdiv_c",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "014",
+      "file": "exit.cpp",
+      "function": "exit",
+      "class": "Cexit",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "015",
+      "file": "free.cpp",
+      "function": "free",
+      "class": "Cfree",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "016",
+      "file": "getenv.cpp",
+      "function": "getenv",
+      "class": "Cgetenv",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "017",
+      "file": "labs.cpp",
+      "function": "labs",
+      "class": "Clabs",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "018",
+      "file": "ldiv.cpp",
+      "function": "ldiv",
+      "class": "Cldiv",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "019",
+      "file": "llabs.cpp",
+      "function": "llabs",
+      "class": "Cllabs",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "020",
+      "file": "lldiv.cpp",
+      "function": "lldiv",
+      "class": "Clldiv",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "021",
+      "file": "malloc.cpp",
+      "function": "malloc",
+      "class": "Cmalloc",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "022",
+      "file": "mblen.cpp",
+      "function": "mblen",
+      "class": "Cmblen",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "023",
+      "file": "mbstowcs.cpp",
+      "function": "mbstowcs",
+      "class": "Cmbstowcs",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "024",
+      "file": "mbtowc.cpp",
+      "function": "mbtowc",
+      "class": "Cmbtowc",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "025",
+      "file": "qsort.cpp",
+      "function": "qsort",
+      "class": "Cqsort",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "026",
+      "file": "quick_exit.cpp",
+      "function": "quick_exit",
+      "class": "Cquick_exit",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "027",
+      "file": "rand.cpp",
+      "function": "rand",
+      "class": "Crand",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "028",
+      "file": "realloc.cpp",
+      "function": "realloc",
+      "class": "Crealloc",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "029",
+      "file": "srand.cpp",
+      "function": "srand",
+      "class": "Csrand",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "030",
+      "file": "strtod.cpp",
+      "function": "strtod",
+      "class": "Cstrtod",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "031",
+      "file": "strtof.cpp",
+      "function": "strtof",
+      "class": "Cstrtof",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "032",
+      "file": "strtol.cpp",
+      "function": "strtol",
+      "class": "Cstrtol",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "033",
+      "file": "strtold.cpp",
+      "function": "strtold",
+      "class": "Cstrtold",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "034",
+      "file": "strtoll.cpp",
+      "function": "strtoll",
+      "class": "Cstrtoll",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "035",
+      "file": "strtoul.cpp",
+      "function": "strtoul",
+      "class": "Cstrtoul",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "036",
+      "file": "strtoull.cpp",
+      "function": "strtoull",
+      "class": "Cstrtoull",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "037",
+      "file": "system.cpp",
+      "function": "system",
+      "class": "Csystem",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "038",
+      "file": "wcstombs.cpp",
+      "function": "wcstombs",
+      "class": "Cwcstombs",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    },
+    {
+      "id": "039",
+      "file": "wctomb.cpp",
+      "function": "wctomb",
+      "class": "Cwctomb",
+      "category": "standard",
+      "status": "done",
+      "verify": "checked"
+    }
+  ]
+}

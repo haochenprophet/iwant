@@ -16,6 +16,11 @@ Ciswalpha::~Ciswalpha()
 
 }
 
+int Ciswalpha::iswalpha_c(wint_t wc)
+{
+	return iswalpha(wc);
+}
+
 #ifndef ISWALPHA_TEST
 #define ISWALPHA_TEST 0//1
 #endif

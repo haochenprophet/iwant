@@ -3,6 +3,7 @@
 void cstdlib_add_objects(Object *p)
 {
 	p->addMe(g_abort.where());
+	p->addMe(g_abs.where());
 	p->addMe(g_atexit.where());
 	p->addMe(g_atof.where());
 	p->addMe(g_atoi.where());
@@ -12,6 +13,8 @@ void cstdlib_add_objects(Object *p)
 	p->addMe(g_bsearch.where());
 	p->addMe(g_calloc.where());
 	p->addMe(g_cstdlib.where());
+	p->addMe(g_div_c.where());
+	p->addMe(g_exit.where());
 	p->addMe(g_free.where());
 	p->addMe(g_getenv.where());
 	p->addMe(g_labs.where());

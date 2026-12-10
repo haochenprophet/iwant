@@ -3,6 +3,13 @@
 void cstdio_add_objects(Object *p)
 {
 	p->addMe(g_clearerr.where());
+	p->addMe(g_vdprintf.where());
+	p->addMe(g_ftrylockfile.where());
+	p->addMe(g_funlockfile.where());
+	p->addMe(g_ftello.where());
+	p->addMe(g_fseeko.where());
+	p->addMe(g_flockfile.where());
+	p->addMe(g_dprintf.where());
 	p->addMe(g_cstdio.where());
 	p->addMe(g_fclose.where());
 	p->addMe(g_feof.where());

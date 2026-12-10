@@ -16,6 +16,11 @@ Ciswcntrl::~Ciswcntrl()
 
 }
 
+int Ciswcntrl::iswcntrl_c(wint_t wc)
+{
+	return iswcntrl(wc);
+}
+
 #ifndef ISWCNTRL_TEST
 #define ISWCNTRL_TEST 0//1
 #endif

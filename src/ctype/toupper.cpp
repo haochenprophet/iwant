@@ -16,6 +16,11 @@ Ctoupper::~Ctoupper()
 
 }
 
+int Ctoupper::toupper_c(int ch)
+{
+	return toupper(ch);
+}
+
 #ifndef TOUPPER_TEST
 #define TOUPPER_TEST 0//1
 #endif

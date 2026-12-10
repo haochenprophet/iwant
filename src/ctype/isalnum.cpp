@@ -16,6 +16,11 @@ Cisalnum::~Cisalnum()
 
 }
 
+int Cisalnum::isalnum_c(int ch)
+{
+	return isalnum(ch);
+}
+
 #ifndef ISALNUM_TEST
 #define ISALNUM_TEST 0//1
 #endif

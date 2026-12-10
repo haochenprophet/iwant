@@ -16,6 +16,11 @@ Cisupper::~Cisupper()
 
 }
 
+int Cisupper::isupper_c(int ch)
+{
+	return isupper(ch);
+}
+
 #ifndef ISUPPER_TEST
 #define ISUPPER_TEST 0//1
 #endif

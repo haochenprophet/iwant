@@ -16,6 +16,11 @@ Ciswxdigit::~Ciswxdigit()
 
 }
 
+int Ciswxdigit::iswxdigit_c(wint_t wc)
+{
+	return iswxdigit(wc);
+}
+
 #ifndef ISWXDIGIT_TEST
 #define ISWXDIGIT_TEST 0//1
 #endif

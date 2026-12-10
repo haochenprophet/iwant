@@ -2,6 +2,7 @@
 #define ISXDIGIT_H
 
 #include "object/object.h"
+#include <ctype.h>
 
 namespace n_isxdigit {
 	class Cisxdigit :public Object
@@ -10,6 +11,7 @@ namespace n_isxdigit {
 		Cisxdigit();
 		~Cisxdigit();
 		int my_init(void *p=nullptr);
+		static int isxdigit_c(int ch);
 	};
 }
 

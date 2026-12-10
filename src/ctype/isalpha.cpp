@@ -16,6 +16,11 @@ Cisalpha::~Cisalpha()
 
 }
 
+int Cisalpha::isalpha_c(int ch)
+{
+	return isalpha(ch);
+}
+
 #ifndef ISALPHA_TEST
 #define ISALPHA_TEST 0//1
 #endif

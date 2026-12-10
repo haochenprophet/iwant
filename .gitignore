@@ -65,6 +65,11 @@ ai/interpret/validation/*.exe
 ai/interpret/validation/*.pdb
 ai/interpret/validation/*.log
 
+# C standard library wrapper validation harness outputs
+ai/cstdio-class/validation/*.exe
+ai/cstdio-class/validation/*.pdb
+ai/cstdio-class/validation/*.log
+
 # python cache
 ai/code-package/tools/__pycache__/
 

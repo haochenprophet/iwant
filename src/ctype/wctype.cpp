@@ -16,6 +16,11 @@ Cwctype::~Cwctype()
 
 }
 
+wctype_t Cwctype::wctype_c(const char* property)
+{
+	return wctype(property);
+}
+
 #ifndef WCTYPE_TEST
 #define WCTYPE_TEST 0//1
 #endif

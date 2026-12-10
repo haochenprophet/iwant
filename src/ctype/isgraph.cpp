@@ -16,6 +16,11 @@ Cisgraph::~Cisgraph()
 
 }
 
+int Cisgraph::isgraph_c(int ch)
+{
+	return isgraph(ch);
+}
+
 #ifndef ISGRAPH_TEST
 #define ISGRAPH_TEST 0//1
 #endif

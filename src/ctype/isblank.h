@@ -2,6 +2,7 @@
 #define ISBLANK_H
 
 #include "object/object.h"
+#include <ctype.h>
 
 namespace n_isblank {
 	class Cisblank :public Object
@@ -10,6 +11,7 @@ namespace n_isblank {
 		Cisblank();
 		~Cisblank();
 		int my_init(void *p=nullptr);
+		static int isblank_c(int ch);
 	};
 }
 
