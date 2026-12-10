@@ -113,7 +113,8 @@ strncat strncmp strncpy strpbrk strrchr strspn strstr strtok strxfrm
 - 61 个函数类有 `_c` 包装（含 `f/l` 变体）；6 个是工具/主类：`cmath/crc/md5/rsa/sha/sum`；
 - `Ccosh::cosh_h` 已改为 `cosh_c`；
 - `Clround/Cnextafter/Cremainder/Cremquo/Cscalbn` 的 `_c` 方法已补 `static`；
-- C23 新数学函数和部分 GNU 扩展未审计。
+- C23 新数学函数和部分 GNU 扩展未审计；
+- 构建边界：`src/math` 尚未纳入 `build_all.ps1`；最小 Object 桩下 `sha.h` 的 `uint8/uint64` 缺 typedef，先作为独立问题修。
 
 ### 2.5 alias 清单实测
 

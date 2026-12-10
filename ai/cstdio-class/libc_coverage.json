@@ -43,7 +43,7 @@
       "callable": 61,
       "status": "mostly-wrapped",
       "matrix": null,
-      "notes": "61 函数类全部有 _c；6 个工具/主类无 _c"
+      "notes": "61 函数类有 _c；6 个工具/主类；C23 待审计；sha.h 在最小桩下缺 uint8/uint64 typedef"
     }
   ],
   "missing_families": [
