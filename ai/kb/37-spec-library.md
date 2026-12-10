@@ -154,6 +154,28 @@ python -m pip install pypdf cryptography --target E:\github\iwant_tmp\pydeps
 
 `spec_fetch.py` 的 `FETCH_INDICES` / `SKIP_LEARNED` 决定抓取与跳过；`catalog.json` 是唯一事实源。
 
+
+## 5b. E:\spec 既有本地规格书（另一批资产）
+
+`E:\spec` 根目录原本就有一批规格书（非本页抓取）。本次用 pypdf 扫描生成 `E:\spec\inventory.json`：
+**32 本 PDF，合计 14,375 页**。它们与 §2 的 8 本互为补充，知识栈应按主题合并使用：
+
+| 主题 | 本地文件（`E:\spec\`） | 页数 | 说明 |
+| --- | --- | ---: | --- |
+| ACPI | `ACPI_Spec_6_5_Aug29.pdf`、`ACPI_Spec_6_3_A_Oct_6_2020.pdf` | 1126 / 1062 | 比跳过项更完整，优先用 6.5 |
+| UEFI | `UEFI_Spec_2_9_2021_03_18.pdf`（+ §2 的 2.6） | 2540 | 2.9 更新，做固件接口首选 |
+| PCIe | `PCI_Express_Base_4.0r1.0_September-27-2017-c.pdf`、`PCI_Express_Base_5.0r0.9-2018-10-18.pdf`、`PCI Express Base Specification Revision 3.0.pdf` | 1293 / 1745 / 860 | 基础规范；§2 的 37 只是 electrical previews |
+| eSPI | `espi_base_specification R1-5.pdf` | 151 | 跳过项 eSPI 的完整本地替代 |
+| SMBIOS | `SMBIOS-DSP0134_3.6.0.pdf` | 169 | DMTF DSP0134 3.6 |
+| SMBus | `SMBus_3_1_20180319.pdf`（+ §2 的 2.0） | 85 | 优先 3.1 |
+| HD Audio | `high-definition-audio-specification.pdf` | 225 | 跳过项 AudioCodec 的完整本地替代 |
+| BMC/服务器 SoC | `AST2600v11.pdf`、`ast2500v16.pdf`、`ast2500dg14.pdf` | 1574 / 833 / 175 | ASPEED BMC datasheet/编程指南 |
+| SuperIO/EC | `NCT6796D_Datasheet_V0_6.pdf`、`NCT3933U-TR-Nuvoton.pdf`、`W77E532_E532Aj.pdf` | 520 / 25 / 86 | 传感器/EC/串口芯片 |
+| 其他 | `PCI Hot-Plug 1.1`、`SigningUefiImages v1.31`、`Intel Server BIOS setup guide`、`NCSI-DSP0222`、`IPMI 2.0`（两版）、`eSPI`、`nasm.pdf`、`gcc-内联汇编` 等 | — | 参考/工具书 |
+
+使用建议：**本页抓取的 8 本只做目录级学习；E:\spec 根目录的完整 PDF 才是深读来源**。
+两者用 `E:\spec\catalog.json`（本页 46 项）与 `E:\spec\inventory.json`（既有本地 32 本）区分。
+
 ## 7. 限制（如实）
 
 - 8 本 PDF 只做了**目录级 + 首页 + 领域常识**的学习，没有逐章精读（UEFI 2706 页、IPMI 644 页尤甚）；

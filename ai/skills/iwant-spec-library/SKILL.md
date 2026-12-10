@@ -20,6 +20,7 @@ description: SPEC 知识栈使用技能：red-arrows.cn 规格书已抓取到 E:
 | 文件 | `E:\spec\files\NN-*.pdf/.html` | 11 个成功抓取（8 PDF） |
 | 机器目录 | `E:\spec\catalog.json` | 46 条目：状态/URL/大小/sha256/页数 |
 | 学习结果 | `E:\spec\learn.json`、`E:\spec\_learn\NN-*.txt` | 目录（最多 202 项）+ 首页正文 |
+| 既有本地书 | `E:\spec\inventory.json` | 根目录 32 本 PDF / 14,375 页（ACPI/UEFI/PCIe/eSPI/AST/NCT…） |
 | 仓库 KB | `ai/kb/37-spec-library.md` | 摘要+映射+限制 |
 | 工具 | `ai/tools/spec_fetch.py`、`ai/tools/spec_learn.py` | 抓取 / 抽取 |
 
@@ -36,6 +37,12 @@ description: SPEC 知识栈使用技能：red-arrows.cn 规格书已抓取到 E:
 | PCIe 4.0 电气 | `37-pcie4-0-electrical-previews.pdf`（46 页） | 16 GT/s、均衡、抖动/眼图 | `src/pcie`、`src/intel-x86` |
 | SMBus/PMBus/SPD | `39-smbus2-0.pdf`（59 页） | Layer 1/2/3、PEC、ARP | `src/hardware`、`src/intel-x86` |
 | USB / SMBIOS / I2C（门户） | `04-usb-spec.html`、`06-smbios.html`、`09-i2c-bus.html` | 首页导航 | `src/hardware`、`src/intel-x86` |
+| ACPI 完整规范（本地更好） | `E:\spec\ACPI_Spec_6_5_Aug29.pdf`（1126 页） | 全文章节 | `src/os`、`src/intel-x86` |
+| UEFI 2.9（更新版） | `E:\spec\UEFI_Spec_2_9_2021_03_18.pdf`（2540 页） | Boot/Runtime/Protocols | `src/os`、`src/main` |
+| PCIe Base 4.0/5.0 | `E:\spec\PCI_Express_Base_4.0r1.0_*.pdf` / `PCI_Express_Base_5.0r0.9-*.pdf` | 全文 | `src/pcie`、`src/intel-x86` |
+| eSPI 完整规范 | `E:\spec\espi_base_specification R1-5.pdf`（151 页） | 全文 | `src/hardware` |
+| SMBIOS 3.6 / SMBus 3.1 / HD Audio | `SMBIOS-DSP0134_3.6.0.pdf` / `SMBus_3_1_20180319.pdf` / `high-definition-audio-specification.pdf` | 全文 | `src/hardware` |
+| ASPEED BMC / SuperIO | `AST2600v11.pdf`、`ast2500v16.pdf`、`NCT6796D_Datasheet_V0_6.pdf` | datasheet 章节 | `src/intel-x86`、`src/hardware` |
 
 **跳过学习但保留 URL**：ACPI、PCIe（pcisig）、AHCI/SATA/EHCI/HDMI/HDA/PECI/TPM、SPD/DDR4、SMASH、eSPI、
 C++/Python/GNU make/bitbake/yocto/nginx/opencv/Linux 文档等——见 `catalog.json`；
