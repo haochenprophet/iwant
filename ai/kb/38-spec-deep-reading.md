@@ -30,17 +30,18 @@ PDF → spec_deepread.py 按 PDF 大纲（顶层章节）抽取
 | 36 | BCM2835 ARM Peripherals | 205 | 11 | 11 | P1–P205 全 | ✅ 完成 |
 | 37 | PCIe 4.0 Electrical Previews | 46 | 3 | 3 | P1–P46 全 | ✅ 完成 |
 | 39 | SMBus 2.0 | 59 | 9 | 9 | P1–P59 全 | ✅ 完成 |
-| 1 | IPMI 2.0 rev1.1 | 644 | 66 | 0 | 抽取完成 | ⏳ 下一轮 |
+| 1 | IPMI 2.0 rev1.1 | 644 | 66 | 66 | P1–P644 全 | ✅ 完成 |
 | 3 | UEFI 2.6 | 2706 | 136 | 0 | 抽取完成 | ⏳ 下一轮 |
 | 16 | ARM GIC v2 | 214 | 14 | 0 | 抽取完成 | ⏳ 下一轮 |
 | — | E:\spec 既有 32 本（ACPI/UEFI2.9/PCIe Base/eSPI/AST…） | 14,375 | — | 0 | 未开始 | 规划中（目标扩展项） |
 
-**本轮完成：5 本 / 486 页 / 43 章 / 43 篇笔记，覆盖校验通过。**
+**当前完成：6 本 / 1,130 页 / 109 章 / 109 篇笔记，覆盖校验通过**（Round 1: LPC/NCSI/BCM/PCIe4/SMBus；Round 2: IPMI 2.0）。
 
 ## 3. 本轮精读笔记入口
 
 | SPEC | 笔记目录 | 关键内容（摘） |
 | --- | --- | --- |
+| IPMI 2.0 | [spec-notes/001-ipmi2-0](spec-notes/001-ipmi2-0/) | BMC/传感器/SEL/SDR/FRU、IPMB/KCS/SMIC/BT/SSIF、LAN/RMCP+/RAKP、SOL/PEF、命令与子功能大全、ACPI/PCI 定位 |
 | LPC | [spec-notes/010-lpc](spec-notes/010-lpc/) | LPC 协议与周期、LDRQ#、CLKRUN#/LPCPD#、复位、电气、I/O 解码表、FIFO 带宽估算 |
 | NCSI | [spec-notes/020-ncsi](spec-notes/020-ncsi/) | 拓扑/状态机、多包仲裁与 di-bit 编码、28 条命令与包格式、校验和/错误码、电气与 RMII 差异 |
 | BCM2835 | [spec-notes/036-bcm2835-arm-peripherals](spec-notes/036-bcm2835-arm-peripherals/) | GPIO/时钟、DMA、EMMC、PWM、SPI/BSC、系统定时器、PL011 UART、ARM Timer/USB |
@@ -64,14 +65,13 @@ python ai/tools/spec_deepread.py --notes     # 页覆盖 + 笔记存在性/厚�
 python ai/tools/spec_deepread.py --list      # 查看已抽取/待抽取的 spec
 ```
 
-本轮结果（见 §2）：5 本都是 `COVERAGE ... OK`；总计 43 篇笔记（约 0.6 MB 文本）。
+当前结果（见 §2）：6 本都是 `COVERAGE ... OK`；总计 109 篇笔记（约 1.5 MB 文本）。
 
 ## 6. 后续轮次
 
-1. **Round 2**：IPMI 2.0（644 页/66 章）逐章精读 → `spec-notes/001-ipmi2-0/`；
-2. **Round 3–5**：UEFI 2.6（2706 页/136 章，分 3 轮）→ `spec-notes/003-uefi2-6/`；
-3. **Round 6**：ARM GIC v2（214 页/14 章）→ `spec-notes/016-arm-gic/`；
-4. **Round 7–8**：按同标准扩展 E:\spec 既有规格书（ACPI 6.5、UEFI 2.9、PCIe Base 4.0/5.0、eSPI、
+1. **Round 3**：ARM GIC v2（214 页/14 章）→ `spec-notes/016-arm-gic/`；
+2. **Round 4–6**：UEFI 2.6（2706 页/136 章，分 3 轮）→ `spec-notes/003-uefi2-6/`；
+3. **Round 7–8**：按同标准扩展 E:\spec 既有规格书（ACPI 6.5、UEFI 2.9、PCIe Base 4.0/5.0、eSPI、
    SMBIOS 3.6、SMBus 3.1、HD Audio、AST2600/AST2500、NCT6796 等，优先与 iwant 相关的 8–10 本）。
 
 ## 7. 使用方式
