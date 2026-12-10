@@ -112,12 +112,12 @@ Get-Content ai/kb/spec-notes/020-ncsi/ch010-p0049-0088.md
 
 | 状态 | 文件 | 页数 |
 | --- | --- | ---: |
+| ✅ 已精读 | `327432 espi_base_specification R1-5.pdf` | 151 |
 | ✅ 已精读 | `ACPI_Spec_6_5_Aug29.pdf` | 1126 |
 | ✅ 已精读 | `high-definition-audio-specification.pdf` | 225 |
 | ✅ 已精读 | `PCI_Express_Base_4.0r1.0_September-27-2017-c.pdf` | 1293 |
 | ✅ 已精读 | `SMBIOS-DSP0134_3.6.0.pdf` | 169 |
 | ✅ 已精读 | `SMBus_3_1_20180319.pdf` | 85 |
-| ⬜ 未覆盖 | `327432 espi_base_specification R1-5.pdf` | 151 |
 | ⬜ 未覆盖 | `ACPI_Spec_6_3_A_Oct_6_2020.pdf` | 1062 |
 | ⬜ 未覆盖 | `Aries_Application_Note-PCB_Layout_Guidance.pdf` | 13 |
 | ⬜ 未覆盖 | `ast2500dg14.pdf` | 175 |
@@ -145,4 +145,4 @@ Get-Content ai/kb/spec-notes/020-ncsi/ch010-p0049-0088.md
 | ⬜ 未覆盖 | `UEFI_Spec_2_9_2021_03_18.pdf` | 2540 |
 | ⬜ 未覆盖 | `W77E532_E532Aj.pdf` | 86 |
 
-统计：已精读 **6/32 本**（2898 页），未覆盖 **27 本**（约 11477 页）；网页抓取的 8 本全部完成。
+统计：已精读 **6/32 本**（3049 页），未覆盖 **26 本**（约 11326 页）；网页 8 本全部完成。
