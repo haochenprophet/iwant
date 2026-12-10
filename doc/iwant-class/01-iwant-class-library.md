@@ -6,7 +6,7 @@
 > 最后用 `ai/iwant-class/validation/` 编译并运行验证。
 > 知识库：`ai/kb/40-iwant-selfgen.md`。
 
-## 1. 类库结构（src/iwant，29 个文件）
+## 1. 类库结构（src/iwant，30 个文件）
 
 ```text
 src/iwant/

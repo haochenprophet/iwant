@@ -133,7 +133,7 @@ powershell -File ai/iwant-class/validation/build.ps1 -Stage 3
 & ai/iwant-class/validation/iwant_test.exe   # IWANT pass=33 fail=0
 ```
 
-实测：`src/iwant` 29 个文件；`iwant.bat` 端到端 `exit=0`，构建无 warning，
+实测：`src/iwant` 30 个文件；`iwant.bat` 端到端 `exit=0`，构建无 warning，
 `IWANT pass=33 fail=0`；`selfgen_history.json` 记录 3 轮全绿。
 
 ## 7. 局限（如实）
