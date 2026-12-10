@@ -426,6 +426,7 @@
     <ClCompile Include="..\..\..\src\net\net.cpp" />
     <ClCompile Include="..\..\..\src\object\move.cpp" />
     <ClCompile Include="..\..\..\src\object\object.cpp" />
+    <ClCompile Include="..\..\..\src\object\object_expr.cpp" />
     <ClCompile Include="..\..\..\src\os\os.cpp" />
     <ClCompile Include="..\..\..\src\output\cout.cpp" />
     <ClCompile Include="..\..\..\src\output\display.cpp" />

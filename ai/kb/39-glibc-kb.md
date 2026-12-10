@@ -150,7 +150,7 @@
 - 覆盖：`src/string` 22 个类已补 `_c`；`wchar` 核心 20/108；`locale/signal/setjmp/inttypes/fenv/complex/threads/uchar` 尚无包。
 - 组合：cstdio/cstdlib/ctime/ctype/string/wchar 的 loader 已接入 `Object::add_global_objects`，`addMe` 去重，重复调用幂等；`math` 未接入。
 - 调用：`src/libc` 已有 `LibcSignature + thunk` 样本（strlen/memcpy/printf/abs，`LIBC pass=6`）；全量 thunk 仍未生成。
-- 识别：`Object::isMe` 仍是线性比较；`src/libc` 的 alias 索引/AC 文本扫描未做。
+- 识别：`Object::isMe` 仍是线性比较；`Object::parse_call_expression/eval_call_expression` 已实现通用调用表达式解析（字符串/注释/嵌套/`$1`），AC 文本扫描和 report/execute 未做。
 
 实测数据：七包 **281** 个别名，**11** 个无 static 入口（全是主类/工具类），`abs` 在 cstdlib/math 重名。数据文件：
 [libc_aliases.json](../../ai/cstdio-class/libc_aliases.json)、[libc_coverage.json](../../ai/cstdio-class/libc_coverage.json)。

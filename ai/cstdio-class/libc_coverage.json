@@ -229,10 +229,10 @@
     "package loaders for cstdio/cstdlib/ctime/ctype/string/wchar are wired and idempotent; math still not wired",
     "full src/object build is blocked by a pre-existing src/path/path.h duplicate list(char*) overload (needs measurement/fix)",
     "static *_c functions still need generated thunks for every symbol; only 4 sample signatures exist",
-    "name/alias lookup in Object::isMe is still linear; no alias index/trie",
+    "Object::isMe is still linear; Aho-Corasick alias scanner and report/execute modes are not implemented",
     "variadic printf/scanf, FILE*/malloc handles, and qsort callbacks need the full call bridge"
   ],
-  "next_phase": "P1: wchar package + full LibcRegistry generation; P2: alias index/AC and text scanner",
+  "next_phase": "P2: alias hash/AC scanner + report/execute + allowlist; P1 remaining: full wchar and locale/signal families",
   "alias_inventory": {
     "entries": 281,
     "missing_static": 11,
@@ -262,6 +262,16 @@
       "abs"
     ],
     "tests": "LIBC pass=6 fail=0",
-    "scope": "P1 sample; printf supports basic %d/%s/%f, no * width, no scanf yet"
+    "scope": "P1 sample; printf supports basic %d/%s/%f, no * width, no scanf yet",
+    "expression_parser": {
+      "source": "src/object/object_expr.cpp",
+      "tests": "EXPR pass=17 fail=0",
+      "features": [
+        "nested calls",
+        "strings/comments",
+        "positional $1"
+      ],
+      "boundary": "no variables/arithmetic; printf %n$ not implemented"
+    }
   }
 }

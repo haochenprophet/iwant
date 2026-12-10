@@ -29,7 +29,8 @@ description: 在 iwant 中维护 cstdio/cstdlib/ctime/ctype 等 C 标准库包�
 | ctype | 32 类，全部窄/宽套壳 |
 | string | 22 类，全部补 `_c` |
 | wchar | 20/108 核心宽字符串/内存切片 |
-| libc 调用样本 | `src/libc`：strlen/memcpy/printf/abs，`LIBC pass=6` |
+| 调用样本 | `src/libc`：strlen/memcpy/printf/abs，`LIBC pass=6` |
+| 表达式解析 | `Object::parse_call_expression` / `eval_call_expression`，`EXPR pass=17` |
 | 合并测试 | `CSTD pass=47 fail=0` |
 
 ## 心智模型

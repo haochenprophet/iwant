@@ -10,6 +10,7 @@ $sources = @(
   'ai\object-factory\miniworld_test.cpp',
   'ai\object-factory\miniworld_stub.cpp',
   'src\object\object.cpp',
+  'src\object\object_expr.cpp',
   'src\relation\relation.cpp',
   'src\text\text.cpp',
   'src\text\text_line.cpp',

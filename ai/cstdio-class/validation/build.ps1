@@ -18,7 +18,8 @@ $flags = @(
     '-I', (Join-Path $root 'src')
 )
 $out = Join-Path $here 'cstdio_test.exe'
-$args = $flags + @('-o', $out, (Join-Path $here 'harness_main.cpp'), (Join-Path $here 'stub_impl.cpp')) + $sources
+$args = $flags + @('-o', $out, (Join-Path $here 'harness_main.cpp'), (Join-Path $here 'stub_impl.cpp'),
+    (Join-Path $root 'src\object\object_expr.cpp')) + $sources
 & python -m ziglang @args
 if ($LASTEXITCODE -ne 0) { Write-Host '[build] FAILED'; exit 1 }
 Write-Host ('[build] ok: ' + $out)

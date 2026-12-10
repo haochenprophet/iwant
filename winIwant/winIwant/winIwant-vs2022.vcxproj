@@ -2199,6 +2199,7 @@
     <ClCompile Include="..\..\src\node\node.cpp" />
     <ClCompile Include="..\..\src\object\move.cpp" />
     <ClCompile Include="..\..\src\object\object.cpp" />
+    <ClCompile Include="..\..\src\object\object_expr.cpp" />
     <ClCompile Include="..\..\src\ocean\ocean.cpp" />
     <ClCompile Include="..\..\src\ocean\ocean_about.cpp" />
     <ClCompile Include="..\..\src\ocean\ocean_action.cpp" />

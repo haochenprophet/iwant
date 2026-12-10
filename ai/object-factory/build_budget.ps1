@@ -33,6 +33,7 @@ $args = @(
   (Join-Path $root 'ai\object-factory\budget_probe.cpp'),
   (Join-Path $root 'ai\object-factory\miniworld_stub.cpp'),
   (Join-Path $root 'src\object\object.cpp'),
+  (Join-Path $root 'src\object\object_expr.cpp'),
   (Join-Path $root 'src\relation\relation.cpp')
 ) + $engine + $words + $code
 

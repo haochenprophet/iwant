@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "package": "object-expression",
+  "scope": "generic call expression parser and Object dispatch capability",
+  "api": [
+    "Object::parse_call_expression",
+    "Object::eval_call_expression",
+    "Object::can_call_expression",
+    "Object::invoke_call_expression"
+  ],
+  "features": [
+    "balanced parentheses and nested calls",
+    "single/double quoted strings and escapes",
+    "line and block comments",
+    "top-level comma argument splitting",
+    "$1/${1} positional arguments",
+    "trailing/unterminated/bare-identifier errors"
+  ],
+  "tests": {"command": "ai/object-expression/validation/object_expr_test.exe", "pass": 17, "fail": 0},
+  "boundary": "no variables/arithmetic/member access/array indexing; printf %n$ positional format not implemented"
+}

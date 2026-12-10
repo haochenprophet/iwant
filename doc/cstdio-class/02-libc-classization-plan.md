@@ -277,6 +277,25 @@ args := expr (',' expr)*
   - `--execute` / `--report`：执行或仅报告匹配；
 - 安全模式：默认拒绝 `system/popen`、文件写、路径穿越；预算限制调用数/深度/内存。
 
+### 4.6 Object 通用调用表达式解析器（已实现）
+
+`src/object/object_expr.h/.cpp` 把解析/求值能力放进 `Object`，任何子类自动继承：
+
+```cpp
+int parse_call_expression(...);
+int eval_call_expression(...);
+virtual bool can_call_expression(...);
+virtual int invoke_call_expression(...);
+```
+
+- 语法：`alias '(' [arg (',' arg)*] ')'`
+- 参数：字符串、数字、布尔、`null`、嵌套调用、`$1`/`${1}` 位置参数、分组括号
+- 注释：`//`、`/*...*/`
+- 错误：未闭合字符串/注释、缺 `)`、尾随垃圾、裸标识符、未知 alias
+- 可调用对象：重写两个虚函数即可；`Clibc` 作为 libc dispatcher 已接入。
+
+边界：没有变量、算术、成员访问、数组下标；`printf` 的 `%n$` 位置格式未做（当前“位置参数”是 `$1` 表达式占位）。
+
 ## 5. 时间、空间、正确、因素积分
 
 ### 5.1 评分公式
@@ -334,12 +353,12 @@ Priority = (CoverageGain × UsageFrequency × CorrectnessImpact)
 3. 重载解析、变参 `printf/scanf` 适配。**部分完成**：abs 重载、printf 基础格式；完整 scanf/位置参数/资源句柄待做
 4. 验收：`Object::add_global_objects()` 后能按 alias 找到所有已装载函数；C++ 侧可按类型调用。
 
-### Phase 3（文本/字符串识别）
+### Phase 3（文本/字符串识别）— 解析器核心已启动
 
-1. 别名索引（精确 + AC 子串模式）。
-2. 调用表达式解析（平衡括号/字符串/嵌套）。
-3. `report` / `execute` 两种模式。
-4. 安全白名单、预算、审计日志。
+1. 别名索引（精确 + AC 子串模式）。**未做**
+2. 调用表达式解析（平衡括号/字符串/嵌套）。**已完成**：`Object::parse_call_expression` / `eval_call_expression`
+3. `report` / `execute` 两种模式。**未做**
+4. 安全白名单、预算、审计日志。**未做**
 5. 验收：给定文本能稳定识别 `strlen/printf/fopen` 并调用安全子集；误报/漏报有测试。
 
 ### Phase 4（回归与加固）

@@ -201,3 +201,49 @@ Clibc::Clibc()
 Clibc::~Clibc()
 {
 }
+
+static LibcValue to_libc(const Cexpr_value &v)
+{
+	switch (v.type)
+	{
+	case cexpr_int: return LibcValue::makeInt(v.i);
+	case cexpr_real: return LibcValue::makeReal(v.r);
+	case cexpr_bool: return LibcValue::makeInt(v.b ? 1 : 0);
+	case cexpr_string: return LibcValue::makeString(v.s);
+	default: return LibcValue();
+	}
+}
+
+static Cexpr_value from_libc(const LibcValue &v)
+{
+	switch (v.type)
+	{
+	case libc_int: return Cexpr_value::makeInt(v.i);
+	case libc_uint: return Cexpr_value::makeInt((long long)v.u);
+	case libc_real: return Cexpr_value::makeReal(v.r);
+	case libc_string: return Cexpr_value::makeString(v.s);
+	default: return Cexpr_value();
+	}
+}
+
+bool Clibc::can_call_expression(const std::string &alias,
+	const std::vector<Cexpr_value> &args) const
+{
+	std::vector<LibcValue> values;
+	for (size_t i = 0; i < args.size(); ++i) values.push_back(to_libc(args[i]));
+	return this->registry.find(alias.c_str(), values) != nullptr;
+}
+
+int Clibc::invoke_call_expression(const std::string &alias,
+	const std::vector<Cexpr_value> &args, Cexpr_result &result)
+{
+	std::vector<LibcValue> values;
+	for (size_t i = 0; i < args.size(); ++i) values.push_back(to_libc(args[i]));
+	LibcResult lr;
+	int rc = this->registry.invoke(alias.c_str(), values, lr);
+	result.status = lr.status;
+	result.err = lr.err;
+	result.output = lr.output;
+	result.value = from_libc(lr.value);
+	return rc;
+}

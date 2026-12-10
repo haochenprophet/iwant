@@ -14,6 +14,7 @@
 #include <cstdint>
 
 #include "action/action_type.h"
+#include "object/object_expr.h"
 
 using std::string;
 using std::wstring;
@@ -54,7 +55,7 @@ namespace n_object {
 		void *after;
 		Udata range_start;
 		Udata range_amount;
-		std::list<Object *> family;
+		std::list<void *> family;
 	public:
 		Object();
 		virtual ~Object();
@@ -78,6 +79,14 @@ namespace n_object {
 		int get_cmd(int argc, char *argv[], char *cmd);
 		// cstdio package registration hooks
 		void addMe(Object *o=nullptr);
+		int parse_call_expression(const std::string &text, Cexpr_node &out,
+			std::string *error = nullptr) const;
+		int eval_call_expression(const std::string &text, Cexpr_result &result,
+			const std::vector<Cexpr_value> &positional = std::vector<Cexpr_value>());
+		virtual bool can_call_expression(const std::string &alias,
+			const std::vector<Cexpr_value> &args) const;
+		virtual int invoke_call_expression(const std::string &alias,
+			const std::vector<Cexpr_value> &args, Cexpr_result &result);
 		virtual Object *where();
 	};
 }

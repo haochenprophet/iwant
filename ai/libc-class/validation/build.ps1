@@ -12,6 +12,7 @@ if (-not (Test-Path (Join-Path $deps 'ziglang'))) {
 $env:PYTHONPATH = $deps
 
 $sources = @(
+    (Join-Path $root 'src\object\object_expr.cpp'),
     (Join-Path $root 'src\libc\libc.cpp'),
     (Join-Path $root 'src\cstdio\fwrite.cpp'),
     (Join-Path $root 'src\string\strlen.cpp'),

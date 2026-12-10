@@ -157,11 +157,12 @@ wstring Object::wc_s(wchar_t *wc)
 void Object::addMe(Object *o)
 {
 	if (o == nullptr) o = this;
-	for (std::list<Object *>::const_iterator it = this->family.begin(); it != this->family.end(); ++it)
+	void *key = static_cast<void *>(o);
+	for (std::list<void *>::const_iterator it = this->family.begin(); it != this->family.end(); ++it)
 	{
-		if (*it == o) return;
+		if (*it == key) return;
 	}
-	this->family.push_back(o);
+	this->family.push_back(key);
 }
 
 Object * Object::where()

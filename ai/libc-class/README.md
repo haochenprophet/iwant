@@ -43,7 +43,7 @@ powershell -File ai/libc-class/validation/build.ps1
 
 ## 下一步
 
-- 把 `ClibcRegistry` 接入 `Object::add_global_objects` 后的包 family，而不是只做独立 registry。
+- `Clibc` 已作为 `Object` 表达式 dispatcher：`root.addMe(&libc)` 后可执行 `strlen("x")`、`printf("%d", abs(-7))`；解析器见 [ai/object-expression/README.md](../object-expression/README.md)。
 - 扩展 `printf/scanf` 的完整格式/长度/`*` 宽度/位置参数。
 - 给 `FILE*`、malloc 指针、qsort 回调引入资源句柄。
 - 生成签名而不是手写；然后用文本扫描器（alias 哈希 + AC）调用。

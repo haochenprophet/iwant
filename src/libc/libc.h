@@ -10,8 +10,16 @@ namespace n_libc {
 	public:
 		Clibc();
 		~Clibc();
-		int my_init(void *p=nullptr);
-		size_t my_size() { return sizeof(Clibc); }
+		int my_init(void *p=nullptr) override;
+		size_t my_size() override { return sizeof(Clibc); }
+		ClibcRegistry &get_registry() { return this->registry; }
+		bool can_call_expression(const std::string &alias,
+			const std::vector<Cexpr_value> &args) const override;
+		int invoke_call_expression(const std::string &alias,
+			const std::vector<Cexpr_value> &args, Cexpr_result &result) override;
+
+	private:
+		ClibcRegistry registry;
 	};
 }
 

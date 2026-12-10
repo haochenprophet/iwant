@@ -5,6 +5,7 @@
 > 类化目标：[doc/cstdio-class/02-libc-classization-plan.md](../../doc/cstdio-class/02-libc-classization-plan.md)
 > 覆盖/别名数据：[libc_coverage.json](libc_coverage.json) / [libc_aliases.json](libc_aliases.json)
 > 调用层样本：[ai/libc-class/README.md](../libc-class/README.md)
+> 通用表达式解析器：[ai/object-expression/README.md](../object-expression/README.md)
 > glibc 2.44 知识库：[ai/kb/39-glibc-kb.md](../kb/39-glibc-kb.md)
 > 开发技能：[ai/skills/iwant-libc-wrapper/SKILL.md](../skills/iwant-libc-wrapper/SKILL.md)
 > 能力矩阵：[cstdio](cstdio_matrix.json) / [cstdlib](../cstdlib-class/cstdlib_matrix.json) / [ctime](../ctime-class/ctime_matrix.json) / [ctype](../ctype-class/ctype_matrix.json) / [string](../string-class/string_matrix.json) / [wchar](../wchar-class/wchar_matrix.json)

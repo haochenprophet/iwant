@@ -27,6 +27,7 @@
 #include "input/input.h"
 #include "move.h"
 #include "relation/relation.h"
+#include "object_expr.h"
 
 //using namespace std; //remove fixed std::bind  conflict socket bind
 using std::string;
@@ -261,6 +262,14 @@ namespace n_object {
 		void addMe(Object *o=nullptr);//add obj to family
 		void add_global_objects(Object *p); //call g_code_func.i-> void add_objects(Object *p)
 		void add_global_objects();
+		int parse_call_expression(const std::string &text, Cexpr_node &out,
+			std::string *error = nullptr) const;
+		int eval_call_expression(const std::string &text, Cexpr_result &result,
+			const std::vector<Cexpr_value> &positional = std::vector<Cexpr_value>());
+		virtual bool can_call_expression(const std::string &alias,
+			const std::vector<Cexpr_value> &args) const;
+		virtual int invoke_call_expression(const std::string &alias,
+			const std::vector<Cexpr_value> &args, Cexpr_result &result);
 		void removeMe(void * item); //from other class
 		void remove_exist_family();
 		int  sort_family(void *p=nullptr);//p point cmpare function : bool cmp_family(Object & first, Object & second)
