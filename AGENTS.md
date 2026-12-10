@@ -49,6 +49,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Whole-code comprehension + systemic thinking | `ai/kb/36-code-comprehension-map.md`, `ai/kb/35-accumulation-thinking.md`; skills `ai/skills/iwant-code-comprehension`, `iwant-accumulation-thinking`; machine map `ai/kb/codebase-map.json` |
 | Hardware/firmware SPEC knowledge stack (local capture + deep reading) | `ai/kb/37-spec-library.md`, `ai/kb/38-spec-deep-reading.md`; notes `ai/kb/spec-notes/`; skill `ai/skills/iwant-spec-library`; files at `E:\spec`; tools `ai/tools/spec_fetch.py`, `spec_learn.py`, `spec_deepread.py` |
 | C stdio wrapper package (cstdio) | `doc/cstdio-class/01-cstdio-wrapper.md`; matrix `ai/cstdio-class/cstdio_matrix.json`; validation `ai/cstdio-class/validation` (81 wrappers, 91 assertions) |
+| iwant class library + self-generation pipeline | `doc/iwant-class/01-iwant-class-library.md`, `ai/kb/40-iwant-selfgen.md`; generator `ai/tools/iwant_selfgen.py`; batch `batch/iwant.bat`, `batch/iwant_loop.bat`; validation `ai/iwant-class/validation`; generated package `src/iwant` |
 
 ## 4. Work protocol
 
@@ -111,6 +112,12 @@ powershell -File ai/path-class/validation/build.ps1      # path_test.exe + path_
 # cstdio package (C stdio wrappers)
 powershell -File ai/cstdio-class/validation/build.ps1    # cstdio_test.exe, 0 warning
 & ai/cstdio-class/validation/cstdio_test.exe             # CSTDIO pass=91 fail=0
+
+# iwant class library + self-generation (space-time integral model)
+cmd /c batch\iwant.bat                                  # generate src/iwant + compile + 33 assertions
+cmd /c batch\iwant_loop.bat                             # 3-stage self-iteration 16/32/33
+powershell -File ai/iwant-class/validation/build.ps1 -Stage 3
+& ai/iwant-class/validation/iwant_test.exe               # IWANT pass=33 fail=0
 python ai/path-class/validation/smoke.py                 # SMOKE pass=492 fail=0 (stage1+2)
 python ai/path-class/validation/actions_check.py         # actions_check=ok actions=64 words=81
 

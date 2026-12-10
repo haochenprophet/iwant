@@ -1,0 +1,5 @@
+iwant_test.exe
+*.o
+*.obj
+*.pdb
+*.ilk

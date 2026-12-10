@@ -18,6 +18,7 @@
       "http",
       "intel",
       "interpret",
+      "iwant-class",
       "make",
       "mars",
       "math",
@@ -42,7 +43,7 @@
       "warship",
       "xml"
     ],
-    "doc_markdown": 237,
+    "doc_markdown": 238,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -84,6 +85,7 @@
       "37-spec-library.md",
       "38-spec-deep-reading.md",
       "39-glibc-kb.md",
+      "40-iwant-selfgen.md",
       "README.md"
     ],
     "skills": [
@@ -108,11 +110,11 @@
   "space": {
     "action_rows": 419,
     "action_tables": 14,
-    "cpp_h_files": 6493,
-    "cpp_h_lines": 213051,
+    "cpp_h_files": 6519,
+    "cpp_h_lines": 213782,
     "deal_cmd_overrides": 16,
     "do_action_overrides": 14,
-    "object_class_declarations": 2800,
+    "object_class_declarations": 2812,
     "package_names": [
       "action",
       "airplane",
@@ -230,6 +232,7 @@
       "ai/cstdio-class/validation/build.ps1",
       "ai/file-class/validation/build.ps1",
       "ai/interpret/validation/build.ps1",
+      "ai/iwant-class/validation/build.ps1",
       "ai/libc-class/validation/build.ps1",
       "ai/net-class/validation/build.ps1",
       "ai/object-expression/validation/build.ps1",

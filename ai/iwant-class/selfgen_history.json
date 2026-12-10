@@ -1,0 +1,35 @@
+{
+  "generator": "ai/tools/iwant_selfgen.py",
+  "theory": "space-time integral",
+  "stages": [
+    {
+      "stage": 1,
+      "build": "ok",
+      "run": "ok",
+      "pass": 16,
+      "fail": 0,
+      "run_log": "PASS  goal class\nPASS  goal alias\nPASS  time alias\nPASS  space alias\nPASS  resource alias\nPASS  task alias\nPASS  action alias\nPASS  data alias\nPASS  algorithm alias\nPASS  function alias\nPASS  integral alias\nPASS  verify alias\nPASS  memory alias\nPASS  iwant alias\nPASS  iwant size\nPASS  iwant name\nIWANT pass=16 fail=0\n",
+      "name": "skeleton"
+    },
+    {
+      "stage": 2,
+      "build": "ok",
+      "run": "ok",
+      "pass": 32,
+      "fail": 0,
+      "run_log": "PASS  goal class\nPASS  goal alias\nPASS  time alias\nPASS  space alias\nPASS  resource alias\nPASS  task alias\nPASS  action alias\nPASS  data alias\nPASS  algorithm alias\nPASS  function alias\nPASS  integral alias\nPASS  verify alias\nPASS  memory alias\nPASS  iwant alias\nPASS  iwant size\nPASS  iwant name\nPASS  accumulate correct\nPASS  integral correct\nPASS  verified count\nPASS  accumulate incorrect\nPASS  incorrect filtered\nPASS  path keeps debt\nPASS  verify fixes debt\nPASS  verify recompute\nPASS  verify back\nPASS  verify back integral\nPASS  verify out of range\nPASS  iterate rounds\nPASS  iterate integral\nPASS  iterate counter\nPASS  summary\nPASS  reset\nIWANT pass=32 fail=0\n",
+      "name": "theory-api"
+    },
+    {
+      "stage": 3,
+      "build": "ok",
+      "run": "ok",
+      "pass": 33,
+      "fail": 0,
+      "run_log": "PASS  goal class\nPASS  goal alias\nPASS  time alias\nPASS  space alias\nPASS  resource alias\nPASS  task alias\nPASS  action alias\nPASS  data alias\nPASS  algorithm alias\nPASS  function alias\nPASS  integral alias\nPASS  verify alias\nPASS  memory alias\nPASS  iwant alias\nPASS  iwant size\nPASS  iwant name\nPASS  accumulate correct\nPASS  integral correct\nPASS  verified count\nPASS  accumulate incorrect\nPASS  incorrect filtered\nPASS  path keeps debt\nPASS  verify fixes debt\nPASS  verify recompute\nPASS  verify back\nPASS  verify back integral\nPASS  verify out of range\nPASS  iterate rounds\nPASS  iterate integral\nPASS  iterate counter\nPASS  summary\nPASS  reset\nPASS  registry call\nIWANT pass=33 fail=0\n",
+      "name": "registry"
+    }
+  ],
+  "iterations": 3,
+  "note": "generate -> build -> run -> iterate"
+}
