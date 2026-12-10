@@ -80,6 +80,7 @@
       "34-repo-maintenance.md",
       "35-accumulation-thinking.md",
       "36-code-comprehension-map.md",
+      "37-spec-library.md",
       "README.md"
     ],
     "skills": [
@@ -95,6 +96,7 @@
       "iwant-object-cosmos",
       "iwant-package",
       "iwant-readme",
+      "iwant-spec-library",
       "iwant-uri"
     ]
   },

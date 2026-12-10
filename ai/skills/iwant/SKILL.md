@@ -82,3 +82,6 @@ Get-ChildItem . -Recurse -File |
   （三张地图、包解剖七件套、能力端到端追踪、30 分钟读包 SOP、理解矩阵、陷阱清单）；
 - 配套 KB：`ai/kb/35-accumulation-thinking.md`、`ai/kb/36-code-comprehension-map.md`；
 - 全库规模机器快照：`ai/kb/codebase-map.json`（`python ai/tools/codebase_survey.py` 生成）。
+
+- 硬件/固件/带外管理（BMC/IPMI/UEFI/LPC/SMBus/PCIe/GIC/NCSI/BCM2835…）：加载
+  `ai/skills/iwant-spec-library/SKILL.md`；规格书在 `E:\spec`（目录 `ai/kb/37-spec-library.md`）。

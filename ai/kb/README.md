@@ -57,6 +57,7 @@
 | [34-repo-maintenance.md](34-repo-maintenance.md) | **仓库维护规则（AI 自主执行）**：五条第一性原理、30 秒巡检、入库/忽略判定树、提交五步、门禁顺序、分支/标签/推送、安全红线、报告格式、维护日志模板 | 每次仓库维护/多 agent 协作前必读 |
 | [35-accumulation-thinking.md](35-accumulation-thinking.md) | **时空积分思维（第一性原理）**：大系统 = 时间线×空间内正确数据/算法/功能/动作增量的积分；七步法、正确性过滤器、账本/停止条件、iwant 实证与反模式 | 规划大改造/循环任务/复盘 |
 | [36-code-comprehension-map.md](36-code-comprehension-map.md) | **全代码理解地图**：101 包/6357 文件/419 动作行/2735 类的空间地图，186 tags 的时间地图，235 篇 doc/验证工程的证据地图，包解剖七件套、30 分钟读包 SOP、理解矩阵与陷阱 | 读懂全部代码/接手陌生包 |
+| [37-spec-library.md](37-spec-library.md) | **SPEC 知识库**：抓取 red-arrows.cn 46 个规格条目（11 个文件/8 PDF 已学习，33 个已知项跳过、2 个死链），含 IPMI/UEFI/LPC/GIC/NCSI/BCM2835/PCIe4/SMBus 的章节与 iwant 包映射、检索命令与限制 | 做硬件/固件/带外管理任务前 |
 | [codegen-catalog.json](codegen-catalog.json) | 生成机制机器可读目录（方言/命令/模板/脚本统计/实测结果） | 工具化/比对 |
 | [13-defects.md](13-defects.md) | **C++ 缺陷审计**：35 个问题（10 严重/12 逻辑/6 资源并发/7 设计），带行号与修复建议 | 要修 bug、做代码评审 |
 | [14-cli-roadmap.md](14-cli-roadmap.md) | **CLI 化路线图**：现状体检、5 项能力目标、10 个维度差距、分阶段计划与验收 | 要把它做成命令行工具 |
@@ -73,6 +74,7 @@
 - **要碰数据库**：07 → 03（`Osetting` 字段含义）
 - **要排查"某类为什么没被创建"**：02（注册链）→ 04 → 10
 - **想读懂全部代码/建立全库心智模型**：36 → 35 → 技能 `ai/skills/iwant-code-comprehension` 与 `iwant-accumulation-thinking`
+- **做硬件/固件/带外管理任务**：37 → 技能 `ai/skills/iwant-spec-library` → `E:\spec\catalog.json`/`learn.json`
 
 ## 与 `ai/` 既有豆包产物的关系
 

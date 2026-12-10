@@ -47,6 +47,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Runnable self-test | `doc/file/file-class/demo/file.exe` + `test_file.bat` |
 | Repository maintenance rules (AI autonomous hygiene) | `ai/kb/34-repo-maintenance.md`; gate `python ai/tools/check_hygiene.py` |
 | Whole-code comprehension + systemic thinking | `ai/kb/36-code-comprehension-map.md`, `ai/kb/35-accumulation-thinking.md`; skills `ai/skills/iwant-code-comprehension`, `iwant-accumulation-thinking`; machine map `ai/kb/codebase-map.json` |
+| Hardware/firmware SPEC knowledge stack (local capture) | `ai/kb/37-spec-library.md`; skill `ai/skills/iwant-spec-library`; files at `E:\spec` (`catalog.json`/`learn.json`); tools `ai/tools/spec_fetch.py`, `spec_learn.py` |
 
 ## 4. Work protocol
 
@@ -79,6 +80,7 @@ python ai/file-class/tools/kb_check.py check               # 300 items: errors=0
 python ai/file-class/tools/command_catalog.py check        # 124 commands: errors=0
 python ai/tools/check_hygiene.py                           # repo hygiene: errors=0
 python ai/tools/codebase_survey.py --check                # codebase-map=ok (packages/files/actions)
+# SPEC knowledge stack: E:\spec (outside git); refresh: python ai/tools/spec_fetch.py && python ai/tools/spec_learn.py
 
 # POSIX branch compiles (not run)
 python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DLINUX_OS=1 \
