@@ -52,6 +52,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | iwant class library + self-generation pipeline | `doc/iwant-class/01-iwant-class-library.md`, `ai/kb/40-iwant-selfgen.md`; generator `ai/tools/iwant_selfgen.py`; batch `batch/iwant.bat`, `batch/iwant_loop.bat`; validation `ai/iwant-class/validation`; generated package `src/iwant` |
 | batch × code class × GLOBAL_* macro generation | `ai/kb/41-codegen-macros.md`, `ai/kb/40-iwant-selfgen.md`; engine `src/class/Cclass` + `src/main/Cmain` + `src/code/Ccode`; formulas `src/template/temp_def.h`, `src/code/code.h`, `src/code/code_generate.h`; catalog `ai/code-package/batch_catalog.json`; generator `ai/tools/code_macro_gen.py` |
 | Whole-src deep study (all 103 packages) | `ai/kb/42-src-deep-study.md`; details `ai/kb/src-study/01-core-object-model.md` … `05-package-map-and-verification.md` |
+| General algorithm library (algorithm) | `doc/algorithm-class/01-general-algorithm-library.md`, `ai/kb/43-algorithm-library.md`; matrix `ai/algorithm-class/algorithm_matrix.json`; validation `ai/algorithm-class/validation` (9 domains / 87 methods / 84 assertions) |
 | Class template engine + spec-driven generation | `doc/class-class/01-class-template-engine.md`; engine `src/class/class.cpp` (`Cclass::create_spec`) + `src/template/temp_def.h`; formulas `ai/template-library/template_formulas.json`; validation `ai/class-class/validation`; self-iteration `ai/tools/selfgen_engine_loop.py` |
 
 ## 4. Work protocol
@@ -127,6 +128,10 @@ powershell -File ai/class-class/validation/build.ps1     # class_test.exe + clas
 & ai/class-class/validation/class_test.exe                # CLASSGEN pass=13 fail=0
 python ai/tools/selfgen_engine_loop.py                    # 4 stages: pass 2/2/3/3
 python ai/tools/template_formula_catalog.py               # formulas=47
+# algorithm library (general algorithms)
+powershell -File ai/algorithm-class/validation/build.ps1   # 0 warning
+& ai/algorithm-class/validation/algorithm_test.exe         # ALGORITHM pass=84 fail=0
+python ai/tools/algorithm_matrix.py                        # domains=9 methods=87
 python ai/path-class/validation/smoke.py                 # SMOKE pass=492 fail=0 (stage1+2)
 python ai/path-class/validation/actions_check.py         # actions_check=ok actions=64 words=81
 

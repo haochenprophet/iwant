@@ -62,6 +62,7 @@
 | [40-iwant-selfgen.md](40-iwant-selfgen.md) | **batch × code class 自动生成代码**：legacy `code class/main` 清单与 `code.exe` 实测、Ccode 现代流水线（lexer→parser→semantic→IR→gen→verify→repair/selfhost/actiongen）、`iwant.bat` + `iwant_selfgen.py` 三阶段自迭代（16/32/33 断言）、L0–L4 能力分层与 P1–P5 自我迭代强化方案、护栏与局限 | 做代码生成/自举/自迭代前 |
 | [41-codegen-macros.md](41-codegen-macros.md) | **batch × code class × GLOBAL_* 宏彻底整理**：67 份清单/1559 类盘点、`code.exe` 统一调度（`class`→Cclass、`main`→Cmain、`code`→Ccode）、Cclass 真实模板逻辑与未实现的 member/func/base 扩展点、GLOBAL_* 公式与 11 个 g_code 家族、新增 `code_generate.h` 宏族 + `code_macro_gen.py`（13 文件/8 断言） | 改生成器/扩展模板前 |
 | [42-src-deep-study.md](42-src-deep-study.md) | **全库深读总纲**：103 包/6520 文件/214k 行/2812 类实测；内核六步与两条注册链 17 条缺陷、生成链真实归属、网络 5 包、硬件/数据真实后端、10 工程 1774 断言全绿；分域报告 `ai/kb/src-study/01–05`；对自迭代的结论与 P3–P5 计划 | 想真正理解全库/做生成器扩展前 |
+| [43-algorithm-library.md](43-algorithm-library.md) | **algorithm 通用算法库扩展**：9 域/87 静态方法/84 断言全绿（排序、位、数论、统计、字符串、DP、图、线代、AI/ML 基础）；矩阵 `ai/algorithm-class/algorithm_matrix.json`；文档 `doc/algorithm-class/01-general-algorithm-library.md`；时空积分入账方法与局限 | 给上层包选算法/扩展算法库前 |
 | [codegen-catalog.json](codegen-catalog.json) | 生成机制机器可读目录（方言/命令/模板/脚本统计/实测结果） | 工具化/比对 |
 | [13-defects.md](13-defects.md) | **C++ 缺陷审计**：35 个问题（10 严重/12 逻辑/6 资源并发/7 设计），带行号与修复建议 | 要修 bug、做代码评审 |
 | [14-cli-roadmap.md](14-cli-roadmap.md) | **CLI 化路线图**：现状体检、5 项能力目标、10 个维度差距、分阶段计划与验收 | 要把它做成命令行工具 |

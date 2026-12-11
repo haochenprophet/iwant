@@ -2,6 +2,7 @@
   "knowledge": {
     "doc_dirs": [
       "airplane",
+      "algorithm-class",
       "apache2",
       "c++",
       "car",
@@ -44,7 +45,7 @@
       "warship",
       "xml"
     ],
-    "doc_markdown": 239,
+    "doc_markdown": 240,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -89,6 +90,7 @@
       "40-iwant-selfgen.md",
       "41-codegen-macros.md",
       "42-src-deep-study.md",
+      "43-algorithm-library.md",
       "README.md"
     ],
     "skills": [
@@ -113,11 +115,11 @@
   "space": {
     "action_rows": 419,
     "action_tables": 14,
-    "cpp_h_files": 6520,
-    "cpp_h_lines": 214157,
+    "cpp_h_files": 6538,
+    "cpp_h_lines": 216735,
     "deal_cmd_overrides": 16,
     "do_action_overrides": 14,
-    "object_class_declarations": 2812,
+    "object_class_declarations": 2821,
     "package_names": [
       "action",
       "airplane",
@@ -231,6 +233,7 @@
   },
   "verification": {
     "build_ps1": [
+      "ai/algorithm-class/validation/build.ps1",
       "ai/class-class/validation/build.ps1",
       "ai/code-package/validation/build.ps1",
       "ai/cstdio-class/validation/build.ps1",
