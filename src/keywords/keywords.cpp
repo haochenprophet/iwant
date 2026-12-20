@@ -56,7 +56,11 @@ namespace n_keyword {
 			if (ext == ".py") return "py";
 			if (ext == ".java") return "java";
 			if (ext == ".php") return "php";
-			if (ext == ".js") return "js";
+			if (ext == ".js" || ext == ".mjs" || ext == ".cjs") return "js";
+			if (ext == ".ts" || ext == ".tsx") return "ts";
+			if (ext == ".cs") return "cs";
+			if (ext == ".go") return "go";
+			if (ext == ".rs") return "rs";
 			if (ext == ".sql") return "sql";
 		}
 		return "cpp";
@@ -66,10 +70,16 @@ namespace n_keyword {
 	{
 		const char *env = getenv("CODE_KDB");
 		if (env && env[0]) return std::string(env);
-		if (lang == "py" || lang == "python") return std::string("ai/code-package/validation/knowledge/py.kdb");
-		if (lang == "java") return std::string("ai/code-package/validation/knowledge/java.kdb");
-		if (lang == "php") return std::string("ai/code-package/validation/knowledge/php.kdb");
-		return std::string("ai/code-package/validation/knowledge/cpp.kdb");
+		if (lang == "py" || lang == "python") return std::string("ai/interpret/knowledge/py.kdb");
+		if (lang == "java") return std::string("ai/interpret/knowledge/java.kdb");
+		if (lang == "php") return std::string("ai/interpret/knowledge/php.kdb");
+		if (lang == "c") return std::string("ai/interpret/knowledge/c.kdb");
+		if (lang == "js" || lang == "javascript") return std::string("ai/interpret/knowledge/js.kdb");
+		if (lang == "ts" || lang == "typescript") return std::string("ai/interpret/knowledge/ts.kdb");
+		if (lang == "cs" || lang == "csharp") return std::string("ai/interpret/knowledge/cs.kdb");
+		if (lang == "go" || lang == "golang") return std::string("ai/interpret/knowledge/go.kdb");
+		if (lang == "rs" || lang == "rust") return std::string("ai/interpret/knowledge/rs.kdb");
+		return std::string("ai/interpret/knowledge/cpp.kdb");
 	}
 
 	int Ckeywords::run_file(const char *path, const char *lang, const char *kdb, int trace)
@@ -185,7 +195,9 @@ namespace n_keyword {
 		if (this->s_lang.empty()) this->s_lang = "cpp";
 		if (this->s_kdb.empty()) this->s_kdb = this->default_kdb(this->s_lang);
 		if (this->s_lang == "cpp" || this->s_lang == "c" ||
-			this->s_lang == "java" || this->s_lang == "php" || this->s_lang == "js")
+			this->s_lang == "java" || this->s_lang == "php" || this->s_lang == "js" ||
+			this->s_lang == "ts" || this->s_lang == "cs" || this->s_lang == "go" ||
+			this->s_lang == "rs")
 		{
 			if (source.find(';') == std::string::npos) source += ";\n";
 		}
@@ -267,21 +279,21 @@ namespace n_keyword {
 		{
 			int executable = types + control + literals + functions + classes;
 			int recognized = scanned - gaps;
-			printf("keywords version=0.2 keywords=261 recognized=%d executable=%d specifier=%d other=%d gap=%d status=%s\n",
-				recognized, executable, modifiers, other, gaps, gaps ? "partial" : "ready");
+			printf("keywords version=0.2 keywords=%d recognized=%d executable=%d specifier=%d other=%d gap=%d status=%s\n",
+				scanned, recognized, executable, modifiers, other, gaps, gaps ? "partial" : "ready");
 			printf("keywords keyword_categories type=%d control=%d literal=%d modifier=%d function=%d class=%d other=%d\n",
 				types, control, literals, modifiers, functions, classes, other);
 		}
 		if (!gap_words.empty()) printf("keywords gap_words=%s\n", gap_words.c_str());
 		printf("keywords actions=run,eval,trace,status\n");
-		printf("keywords languages=c,cpp,java,php,py,sql (profile-driven)\n");
+		printf("keywords languages=c,cpp,java,php,py,js,ts,cs,go,rs,sql (profile-driven)\n");
 		printf("keywords node_results=on keyword_results=on scope_chain=on\n");
 		return 0;
 	}
 
 	int Ckeywords::help(void *p)
 	{
-		printf("Usage: keywords <action> <source> [knowledge.kdb] [--lang c|cpp|java|php|py|sql] [--trace]\n");
+		printf("Usage: keywords <action> <source> [knowledge.kdb] [--lang c|cpp|java|php|py|js|ts|cs|go|rs|sql] [--trace]\n");
 		printf("Example: keywords run ai/interpret/validation/samples/cpp/fib.cpp --lang cpp\n");
 		printf("         keywords eval \"print(1+2)\" --lang py\n");
 		this->action_help(keywords_action, (int)KEYWORDS_ACTION_COUNT);

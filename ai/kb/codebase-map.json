@@ -45,7 +45,7 @@
       "warship",
       "xml"
     ],
-    "doc_markdown": 240,
+    "doc_markdown": 241,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -91,6 +91,7 @@
       "41-codegen-macros.md",
       "42-src-deep-study.md",
       "43-algorithm-library.md",
+      "44-keyword-language-package.md",
       "README.md"
     ],
     "skills": [
@@ -115,8 +116,8 @@
   "space": {
     "action_rows": 419,
     "action_tables": 14,
-    "cpp_h_files": 6538,
-    "cpp_h_lines": 216735,
+    "cpp_h_files": 6814,
+    "cpp_h_lines": 221596,
     "deal_cmd_overrides": 16,
     "do_action_overrides": 14,
     "object_class_declarations": 2821,
@@ -229,7 +230,7 @@
   },
   "time": {
     "last_tag": "v2024.05.16",
-    "tags": 186
+    "tags": 182
   },
   "verification": {
     "build_ps1": [

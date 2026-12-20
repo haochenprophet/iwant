@@ -244,12 +244,19 @@ Assert-Match 'eval-py' '(?m)^7\s*$' $r.Out
 Assert-Match 'eval-py-result' 'result=pass' $r.Out
 
 $r = Run-Cli @('status')
-Assert-Match 'status-keywords' 'keywords=261' $r.Out
+Assert-Match 'status-keywords' 'keywords=399' $r.Out
 Assert-Match 'status-final' 'status=ready' $r.Out
 Assert-Match 'status-gap' 'gap=0' $r.Out
 Assert-Match 'status-ready' 'status=ready' $r.Out
-Assert-Match 'status-languages' 'languages=c,cpp,java,php,py,sql' $r.Out
+Assert-Match 'status-languages' 'languages=c,cpp,java,php,py,js,ts,cs,go,rs,sql' $r.Out
 Assert-Exit 'status-exit' 0 $r.Code
+
+# 8b: multilingual keyword lexicon profiles (per-language kdb loaded by default_kdb)
+foreach ($langCode in @('c', 'cpp', 'java', 'php', 'py', 'js', 'ts', 'cs', 'go', 'rs')) {
+    $r = Run-Cli @('eval', '1+2', '--lang', $langCode)
+    Assert-Match ("lang-" + $langCode + "-result") 'result=pass' $r.Out
+    Assert-Exit ("lang-" + $langCode + "-exit") 0 $r.Code
+}
 
 $r = Run-Cli @('trace', (Join-Path $samples 'cpp\scope.cpp'), '--lang', 'cpp')
 Assert-Match 'trace-lines' '\[trace\] depth=0' $r.Out

@@ -8,7 +8,7 @@ import os
 import re
 import sys
 
-ROOT = r"E:\github\iwant"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 KW = os.path.join(ROOT, "src", "keywords")
 OUT = os.path.join(ROOT, "src", "keywords", "keywords_factory.inc")
 

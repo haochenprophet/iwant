@@ -1,7 +1,7 @@
 # interpret 包设计：用关键字对象解释代码树
 
-> 版本：2026-12-01　状态：C/C++/Java/PHP/Python/SQL 子集可运行，144/144 冒烟通过；code 包 635/635 回归通过。
-> 目标：让 `src/keywords` 的 261 个词条类不再是空壳，而是**解释器可调用的执行节点**；扫描器把源码变成代码树，解释器递归传递作用域/上下文，每个关键字/函数保存自己的结果。**主要功能全部位于 `src/keywords`**（不再有独立 `src/interpret` 包）。
+> 版本：2026-12-20　状态：C/C++/Java/PHP/Python/SQL 子集可运行，164/164 冒烟通过；code 包 635/635 回归通过；关键字包扩展为 10 语言 399 类。
+> 目标：让 `src/keywords` 的 399 个词条类不再是空壳，而是**解释器可调用的执行节点**；扫描器把源码变成代码树，解释器递归传递作用域/上下文，每个关键字/函数保存自己的结果。**主要功能全部位于 `src/keywords`**（不再有独立 `src/interpret` 包）。
 
 ---
 
@@ -35,22 +35,22 @@ source
 | `src/keywords/keyword_value.h/.cpp` | `Cvalue` | 运行时值：none/bool/int/real/string/array/object，深拷贝 |
 | `src/keywords/keyword_scope.h/.cpp` | `Cscope`、`Cfunction` | 词法作用域链、函数描述；`Cfunction::result/call_count` 保存函数独立结果 |
 | `src/keywords/keyword_context.h/.cpp` | `Ccontext` | 抽象执行上下文：作用域、控制流、结果、预算、AST 回调 |
-| `src/keywords/keyword.h/.cpp` | `Ckeyword`、`KeywordKind` | 261 个词条类的公共基类；分类、结果、类别 helper |
+| `src/keywords/keyword.h/.cpp` | `Ckeyword`、`KeywordKind` | 399 个词条类的公共基类；分类、结果、类别 helper |
 | `src/keywords/keywords.h/.cpp` | `Ckeywords` | 命令对象：run/eval/trace/status |
 | `src/keywords/keyword_node.h/.cpp` | `Ckeyword_node` | 代码树节点：kind/value/children/result/keyword |
 | `src/keywords/keyword_tree.h/.cpp` | `Ckeyword_tree` | 扫描结果 → 对象树；关键字工厂 |
 | `src/keywords/keyword_exec.h/.cpp` | `Ckeyword_exec` | AST 回调、表达式求值、函数调用、内建函数 |
 | `src/keywords/keyword_sql.h/.cpp` | `Ckeyword_sql` | SQL profile：内存表 + CREATE/INSERT/SELECT |
-| `src/keywords/keywords_factory.inc` | 生成物 | 261 个关键字类 → 工厂表 + 词表（工具生成） |
+| `src/keywords/keywords_factory.inc` | 生成物 | 399 个关键字类 → 工厂表 + 词表（工具生成） |
 
-`src/keywords` 的 261 个头文件已统一改为 `:public n_keyword::Ckeyword`，每个类都有自己的 `execute(n_keyword::Ccontext *ctx)` 入口；`if/while/do/for/switch/return/break/continue/pass` 在各自 `.cpp` 内直接操作 `Ccontext`，其余类别调用 `keyword.cpp` 的类别 helper。所有语义与运行时都在 `src/keywords`。
+`src/keywords` 的 399 个头文件已统一改为 `:public n_keyword::Ckeyword`，每个类都有自己的 `execute(n_keyword::Ccontext *ctx)` 入口；`if/while/do/for/switch/return/break/continue/pass` 在各自 `.cpp` 内直接操作 `Ccontext`，其余类别调用 `keyword.cpp` 的类别 helper。所有语义与运行时都在 `src/keywords`。
 
 ## 3. 关键字覆盖（`keywords status` 实测）
 
 | 指标 | 数量 | 说明 |
 | --- | ---: | --- |
-| 关键字类 | 261 | `src/keywords/*.h`（不含基类） |
-| 已识别 | 261 | 能解析到 `KeywordKind` 并执行/接受 |
+| 关键字类 | 399 | `src/keywords/*.h`（不含基类） |
+| 已识别 | 399 | 能解析到 `KeywordKind` 并执行/接受 |
 | 可执行语义 | 61 | type/control/literal/function/class 等真实分支 |
 | 说明符/修饰符 | 173 | `const/static/public/__declspec/...`、PHP `end*`、`#if/#ifndef/#endif` 标记 |
 | 其他 | 27 | `namespace/except/...` 已识别；`try/catch/finally/throw/goto/instanceof` 已执行 |
@@ -83,7 +83,7 @@ powershell -File ai/interpret/validation/build.ps1
 
 # 144 项行为断言
 powershell -File ai/interpret/validation/smoke.ps1
-# smoke: pass=144 fail=0
+# smoke: pass=164 fail=0
 
 # code 包回归（Python 钩子与 try/throw parser 改动均已回归）
 powershell -File ai/code-package/validation/build.ps1
@@ -108,7 +108,7 @@ keywords_cli.exe run ai/interpret/validation/samples/sql/demo.sql --lang sql
 # sql_columns=id|name / sql_row=3|c / sql_row=2|b / sql_rows=2 / result=pass
 
 keywords_cli.exe status
-# keywords version=0.2 keywords=261 recognized=261 executable=61 specifier=173 other=27 gap=0 status=ready
+# keywords version=0.2 keywords=399 recognized=399 executable=105 specifier=267 other=27 gap=0 status=ready
 ```
 
 ## 6. 对 `src/code` 的两处钩子
@@ -129,7 +129,7 @@ keywords_cli.exe status
 | P1 | PHP 语言 profile | `$` 变量/`echo`/`function`/class/foreach/替代语法已支持；补 interface/trait |
 | P1 | Python import | 需要 parser/模块系统扩展 |
 | P2 | Python yield/宏展开 | Python 生成器、`#include` 文件加载与完整宏替换；C-like/Python try/except/finally 与 C-like goto 已支持 |
-| P2 | 关键字元数据入库 | 按 AGENTS §10：词表/模板进 code 数据库，C++ 只执行；当前 261 类工厂是过渡形态 |
+| P2 | 关键字元数据入库 | 按 AGENTS §10：词表/模板进 code 数据库，C++ 只执行；当前 399 类工厂是过渡形态 |
 | P3 | 性能 | 目前 Cvalue 深拷贝 + 递归；大脚本需对象池/标记清除或引用计数 |
 
 ## 8. 设计约束说明
@@ -138,3 +138,16 @@ keywords_cli.exe status
 - 每个新 `.cpp` 末尾都有 `//#define <TAG>_TEST 0//1` + 受保护 `main`。
 - 所有新类使用 Tab、Allman、`this->`、`#if WINDOWS_OS/LINUX_OS`（当前运行时代码无平台分支）。
 - 未实现的语义一律 `[gap]` 输出并计入 `gaps`，不伪装成功。
+
+
+---
+
+## 8. 多语言关键字包（2026-12-20）
+
+- 规范数据：`ai/interpret/keyword_languages.json`（c/cpp/java/php/python/javascript/typescript/csharp/go/rust，10 语言 685 条/298 唯一）。
+- 词条类：`src/keywords` 共 399 个 word class（新增 138 个，冲突名按既有约定走 `k_` 前缀，例如 `k_class.h`/`CKclass`、`_`→`k_underscore`、`non-sealed`→`k_non_sealed`）。
+- 分类：`keyword.cpp` 的 type/modifier/literal 数组与 function/class 特例已补齐；`keywords_cli status` = `keywords=399 ... gap=0 status=ready`。
+- 知识文件：`ai/interpret/knowledge/<lang>.kdb`（10 份，由生成器从 JSON 生成；Python 的 `and/or/not/in/is` 保持 operator 行）。
+- 映射：`keywords.cpp::detect_lang` 支持 `.js/.mjs/.cjs/.ts/.tsx/.cs/.go/.rs` 等扩展名；`default_kdb` 按语言选择完整知识文件。
+- 验证：`python ai/interpret/tools/keyword_matrix.py --check`；`keywords_cli status`；现有 C/C++/Java/PHP/Python/SQL 样例回归保持通过。
+- 边界：JS/TS/C#/Go/Rust 目前是**关键字词汇 + 词法画像**覆盖（共享 C-like parser/executor），不是这些语言的完整解释器；SQL 由 `src/sql` + `Ckeyword_sql` 单独承担，不重复放进 `src/keywords`。

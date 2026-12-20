@@ -30,7 +30,11 @@ namespace n_keyword {
 		"unsigned", "signed", "auto", "wchar_t", "char16_t", "char32_t", "size_t",
 		"byte", "string", "String", "array", "var", "let", "Object",
 		"int8_t", "int16_t", "int32_t", "int64_t",
-		"uint8_t", "uint16_t", "uint32_t", "uint64_t", nullptr
+		"uint8_t", "uint16_t", "uint32_t", "uint64_t",
+		"_Bool", "_Complex", "_Imaginary", "_BitInt", "_Decimal32", "_Decimal64", "_Decimal128",
+		"char8_t", "decimal", "sbyte", "uint", "ulong", "ushort",
+		"number", "any", "unknown", "never", "bigint", "symbol", "object", "type", "dynamic",
+		nullptr
 	};
 
 	static const char *const modifier_words[] =
@@ -48,7 +52,18 @@ namespace n_keyword {
 		"interior_ptr", "multiple_inheritance", "single_inheritance", "virtual_inheritance",
 		"sealed", "abstract", "strictfp", "synchronized", "transient", "native",
 		"final", "package", "module", "use", "include", "require", "require_once",
-		"include_once", "using_declaration", "using_directive", "friend_as", nullptr
+		"include_once", "using_declaration", "using_directive", "friend_as",
+		"add", "alias", "ascending", "asserts", "base", "become", "box", "by",
+		"chan", "checked", "co_await", "co_return", "co_yield", "constructor",
+		"crate", "debugger", "defer", "descending", "dyn", "equals", "exports",
+		"fallthrough", "file", "fixed", "get", "go", "group", "impl", "implicit",
+		"infer", "init", "internal", "into", "join", "keyof", "lock", "loop",
+		"macro", "map", "match", "mod", "move", "mut", "non-sealed", "of", "on",
+		"open", "opens", "operator", "orderby", "out", "params", "partial",
+		"permits", "priv", "provides", "pub", "range", "ref", "remove", "required",
+		"restrict", "satisfies", "scoped", "select", "set", "stackalloc", "to",
+		"transitive", "typeof", "typeof_unqual", "unchecked", "unique", "unmanaged",
+		"unsafe", "unsized", "uses", "value", "when", "where", nullptr
 	};
 
 	static const char *const control_words[] =
@@ -59,7 +74,8 @@ namespace n_keyword {
 
 	static const char *const literal_words[] =
 	{
-		"true", "false", "nullptr", "none", "null", "NULL", "True", "False", "None", nullptr
+		"true", "false", "nullptr", "none", "null", "NULL", "True", "False", "None",
+		"Infinity", "NaN", "arguments", "undefined", "iota", "nil", "self", "Self", nullptr
 	};
 
 	static const char *const python_words[] =
@@ -72,8 +88,8 @@ namespace n_keyword {
 	KeywordKind keyword_kind_of(const char *word)
 	{
 		if (!word) return KeywordKind::gap_;
-		if (0 == strncmp(word, "__", 2) || 0 == strncmp(word, "_", 1)) return KeywordKind::modifier_;
 		if (in_words(word, type_words)) return KeywordKind::type_;
+		if (0 == strncmp(word, "__", 2) || 0 == strncmp(word, "_", 1)) return KeywordKind::modifier_;
 		if (0 == strcmp(word, "typedef")) return KeywordKind::typedef_;
 		if (in_words(word, modifier_words)) return KeywordKind::modifier_;
 		if (in_words(word, literal_words)) return KeywordKind::literal_;
@@ -85,6 +101,9 @@ namespace n_keyword {
 			0 == strcmp(word, "isset") || 0 == strcmp(word, "empty") ||
 			0 == strcmp(word, "unset")) return KeywordKind::function_;
 		if (0 == strcmp(word, "print") || 0 == strcmp(word, "echo")) return KeywordKind::function_;
+		if (0 == strcmp(word, "die") || 0 == strcmp(word, "exit") ||
+			0 == strcmp(word, "fn") || 0 == strcmp(word, "func") ||
+			0 == strcmp(word, "nameof")) return KeywordKind::function_;
 		if (0 == strcmp(word, "elseif")) return KeywordKind::elif_;
 		if (0 == strcmp(word, "enum_class") || 0 == strcmp(word, "enum_struct")) return KeywordKind::enum_;
 		if (0 == strcmp(word, "interface_class") || 0 == strcmp(word, "interface_struct") ||
@@ -120,7 +139,7 @@ namespace n_keyword {
 		if (0 == strcmp(word, "pass")) return KeywordKind::pass_;
 		if (0 == strcmp(word, "class") || 0 == strcmp(word, "struct") ||
 			0 == strcmp(word, "union") || 0 == strcmp(word, "interface") ||
-			0 == strcmp(word, "trait")) return KeywordKind::class_;
+			0 == strcmp(word, "trait") || 0 == strcmp(word, "record")) return KeywordKind::class_;
 		if (0 == strcmp(word, "enum")) return KeywordKind::enum_;
 		if (0 == strcmp(word, "namespace")) return KeywordKind::namespace_;
 		if (0 == strcmp(word, "try")) return KeywordKind::try_;

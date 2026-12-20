@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""keyword_matrix.py -- multilingual keyword coverage matrix for src/keywords.
+
+Reads the canonical language sets from ai/interpret/keyword_languages.json,
+scans src/keywords/*.cpp (class/name/alias), checks the generated factory and
+per-language knowledge files, and writes ai/interpret/keyword_matrix.json.
+
+Usage:
+  python ai/interpret/tools/keyword_matrix.py          # write matrix
+  python ai/interpret/tools/keyword_matrix.py --check  # verify matrix is current
+"""
+import json
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+KW = ROOT / "src" / "keywords"
+DATA = ROOT / "ai" / "interpret" / "keyword_languages.json"
+KNOWLEDGE = ROOT / "ai" / "interpret" / "knowledge"
+OUT = ROOT / "ai" / "interpret" / "keyword_matrix.json"
+
+
+def scan_classes():
+    classes = {}
+    for cpp in sorted(KW.glob("*.cpp")):
+        base = cpp.stem
+        if base.startswith(("keyword", "keywords")):
+            continue
+        text = cpp.read_text(encoding="utf-8", errors="replace")
+        alias_match = re.search(r'this->alias\s*=\s*"([^"]*)"', text)
+        if not alias_match:
+            continue
+        class_match = re.search(r"\b(C\w+)::my_init\s*\(", text)
+        header = KW / (base + ".h")
+        header_class = None
+        if header.exists():
+            hm = re.search(r"class\s+(C\w+)\s*:\s*public\s+n_keyword::Ckeyword",
+                           header.read_text(encoding="utf-8", errors="replace"))
+            if hm:
+                header_class = hm.group(1)
+        cls = class_match.group(1) if class_match else header_class
+        classes[alias_match.group(1)] = {
+            "class": cls,
+            "file": base + ".cpp",
+            "header": base + ".h",
+            "header_class_ok": header_class is not None and
+                               (class_match is None or header_class == class_match.group(1)),
+        }
+    return classes
+
+
+def scan_knowledge(path):
+    words = set()
+    if not path.exists():
+        return words, None
+    language = None
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if parts[0] == "language" and len(parts) > 1:
+            language = parts[1]
+        elif parts[0] in ("keyword", "operator") and len(parts) > 1:
+            words.add(parts[1])
+    return words, language
+
+
+def build_matrix():
+    data = json.loads(DATA.read_text(encoding="utf-8"))
+    classes = scan_classes()
+    factory = (KW / "keywords_factory.inc").read_text(encoding="utf-8", errors="replace")
+    factory_ok = {}
+    for alias in classes:
+        factory_ok[alias] = ('strcmp(word, "' + alias + '")') in factory
+    languages = []
+    alias_langs = {}
+    total_keywords = 0
+    total_missing = 0
+    total_knowledge_missing = 0
+    for lang in data["languages"]:
+        code = lang["code"]
+        words = lang["keywords"]
+        total_keywords += len(words)
+        missing = [w for w in words if w not in classes]
+        kpath = KNOWLEDGE / lang["knowledge_file"]
+        known_words, ktag = scan_knowledge(kpath)
+        k_missing = [w for w in words if w not in known_words]
+        for w in words:
+            alias_langs.setdefault(w, []).append(code)
+        total_missing += len(missing)
+        total_knowledge_missing += len(k_missing)
+        languages.append({
+            "code": code,
+            "name": lang["name"],
+            "standard": lang["standard"],
+            "keyword_count": len(words),
+            "covered": len(words) - len(missing),
+            "missing": missing,
+            "knowledge_file": lang["knowledge_file"],
+            "knowledge_language": ktag,
+            "knowledge_missing": k_missing,
+            "coverage": "complete" if not missing and not k_missing else "partial",
+        })
+    class_map = {}
+    for alias in sorted(classes):
+        item = classes[alias]
+        class_map[alias] = {
+            "class": item["class"],
+            "file": item["file"],
+            "languages": alias_langs.get(alias, []),
+        }
+    factory_missing = sorted(a for a, ok in factory_ok.items() if not ok)
+    bad_headers = sorted(a for a, item in classes.items() if not item["header_class_ok"])
+    unique_keywords = len(alias_langs)
+    summary = {
+        "languages": len(languages),
+        "keywords_total": total_keywords,
+        "unique_keywords": unique_keywords,
+        "keyword_classes": len(classes),
+        "missing": total_missing,
+        "knowledge_missing": total_knowledge_missing,
+        "factory_missing": len(factory_missing),
+        "bad_headers": len(bad_headers),
+        "status": "pass" if (total_missing == 0 and total_knowledge_missing == 0 and
+                              not factory_missing and not bad_headers) else "fail",
+    }
+    return {
+        "note": "generated by ai/interpret/tools/keyword_matrix.py; do not hand-edit",
+        "source": "ai/interpret/keyword_languages.json",
+        "languages": languages,
+        "classes": class_map,
+        "summary": summary,
+    }
+
+
+def main():
+    matrix = build_matrix()
+    text = json.dumps(matrix, ensure_ascii=False, indent=2) + "\n"
+    check = "--check" in sys.argv[1:]
+    if check:
+        current = OUT.read_text(encoding="utf-8", errors="replace") if OUT.exists() else ""
+        ok = current == text
+        summary = matrix["summary"]
+        print(f"keyword_matrix={summary['status']} languages={summary['languages']} "
+              f"keywords={summary['keywords_total']} unique={summary['unique_keywords']} "
+              f"classes={summary['keyword_classes']} missing={summary['missing']} "
+              f"knowledge_missing={summary['knowledge_missing']} "
+              f"factory_missing={summary['factory_missing']} stale={0 if ok else 1}")
+        if not ok:
+            print("keyword_matrix_error: stale; run python ai/interpret/tools/keyword_matrix.py",
+                  file=sys.stderr)
+        return 0 if ok and summary["status"] == "pass" else 1
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(text, encoding="utf-8", newline="\n")
+    summary = matrix["summary"]
+    print(f"keyword_matrix={summary['status']} languages={summary['languages']} "
+          f"keywords={summary['keywords_total']} unique={summary['unique_keywords']} "
+          f"classes={summary['keyword_classes']} missing={summary['missing']} "
+          f"knowledge_missing={summary['knowledge_missing']} "
+          f"factory_missing={summary['factory_missing']} -> {OUT.relative_to(ROOT)}")
+    return 0 if summary["status"] == "pass" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
