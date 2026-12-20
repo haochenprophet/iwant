@@ -91,8 +91,9 @@ request :Need C + + compiler
                    make main=COLLECT_FILE
   
 2. how to building in windows:
-	step 1: install vs 2015 or least .
-	step 2: using the vs 2015 open "winIwant.sln"
+	step 1: install VS 2022 (v143 toolset) or above.
+	step 2: open "winIwant/winIwant-vs2022.sln" (or "winIwant/winIwant.sln").
+	step 3: after adding/removing files under src/, run: python ai/tools/vs_project_sync.py
 
 [sample-code ] :
 1.The sample-code for learning, reference and testing purposes only,do not use for other purposes .

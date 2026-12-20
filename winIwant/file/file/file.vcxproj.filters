@@ -1155,6 +1155,24 @@
     <ClCompile Include="..\..\..\src\keywords\const.cpp">
       <Filter>keyword</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\src\file\fileDir.cpp">
+      <Filter>file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\file\fileHash.cpp">
+      <Filter>file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\file\fileMeta.cpp">
+      <Filter>file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\file\filePath.cpp">
+      <Filter>file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\file\fileText.cpp">
+      <Filter>file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\object\object_expr.cpp">
+      <Filter>object</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\src\file\file.h">
@@ -2212,6 +2230,21 @@
     </ClInclude>
     <ClInclude Include="..\..\..\src\keywords\const.h">
       <Filter>keyword</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\file\fileDir.h">
+      <Filter>file</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\file\fileHash.h">
+      <Filter>file</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\file\fileMeta.h">
+      <Filter>file</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\file\filePath.h">
+      <Filter>file</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\file\fileText.h">
+      <Filter>file</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

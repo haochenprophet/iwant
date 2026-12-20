@@ -41,6 +41,7 @@ jobs:
           python ai/code-package/tools/help_consistency_check.py
           python ai/tools/check_hygiene.py
           python ai/interpret/tools/keyword_matrix.py --check
+          python ai/tools/vs_project_sync.py --check
       - name: file package
         shell: pwsh
         run: |

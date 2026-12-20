@@ -43,9 +43,10 @@
       "txt_encode",
       "url",
       "warship",
+      "winIwant",
       "xml"
     ],
-    "doc_markdown": 241,
+    "doc_markdown": 242,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -92,6 +93,7 @@
       "42-src-deep-study.md",
       "43-algorithm-library.md",
       "44-keyword-language-package.md",
+      "45-vs-project-sync.md",
       "README.md"
     ],
     "skills": [

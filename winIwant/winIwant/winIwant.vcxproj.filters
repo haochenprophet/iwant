@@ -322,6 +322,12 @@
     <Filter Include="text">
       <UniqueIdentifier>{b70b7d8d-7f60-4ccc-87e5-a800d5286f42}</UniqueIdentifier>
     </Filter>
+    <Filter Include="libc">
+      <UniqueIdentifier>{11a0497c-6661-556f-aa12-ac2d8e0bba3b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="wchar">
+      <UniqueIdentifier>{82eab3b3-42ab-58c7-b7e0-99bd42d4d800}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\src\sql\sql_ADD.cpp">
@@ -9584,6 +9590,894 @@
     </ClCompile>
     <ClCompile Include="..\..\src\text\text_encode.cpp">
       <Filter>text</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\algorithm\bits.cpp">
+      <Filter>algorithm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\algorithm\dp.cpp">
+      <Filter>algorithm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\algorithm\graph.cpp">
+      <Filter>algorithm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\algorithm\matrix.cpp">
+      <Filter>algorithm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\algorithm\ml.cpp">
+      <Filter>algorithm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\algorithm\number.cpp">
+      <Filter>algorithm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\algorithm\sort.cpp">
+      <Filter>algorithm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\algorithm\statistics.cpp">
+      <Filter>algorithm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\algorithm\string_alg.cpp">
+      <Filter>algorithm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_actiongen.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_debug.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_gen.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_ir.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_knowledge.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_lexer.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_optimize.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_parser.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_proc.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_repair.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_scan.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_selfgen.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_semantic.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_store.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_branch.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_commit.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_diff.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_gc.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_gitfmt.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_gitpack.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_help.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_history.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_index.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_merge.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_object.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_odb.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_pack.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_refs.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_remote.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_repo.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_rev.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_status.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_submodule.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_transport.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_tree.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_vcs_work.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\code\code_verify.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\asprintf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\dprintf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\fdopen.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\fgetwc.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\fgetws.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\fileno.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\flockfile.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\fputwc.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\fputws.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\fseeko.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\ftello.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\ftrylockfile.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\funlockfile.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\fwide.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\fwprintf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\fwscanf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\getdelim.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\getline.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\getw.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\getwc.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\getwchar.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\putw.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\putwc.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\putwchar.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\setbuffer.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\setlinebuf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\swprintf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\swscanf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\ungetwc.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\vasprintf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\vdprintf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\vfwprintf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\vfwscanf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\vswprintf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\vswscanf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\vwprintf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\vwscanf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\wprintf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdio\wscanf.cpp">
+      <Filter>cstdio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdlib\abs.cpp">
+      <Filter>cstdlib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdlib\exit.cpp">
+      <Filter>cstdlib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\ctime\timespec_get.cpp">
+      <Filter>ctime</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\file\fileDir.cpp">
+      <Filter>file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\file\fileHash.cpp">
+      <Filter>file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\file\fileMeta.cpp">
+      <Filter>file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\file\filePath.cpp">
+      <Filter>file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\file\fileText.cpp">
+      <Filter>file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\ftp\ftp_client.cpp">
+      <Filter>ftp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\ftp\ftp_reply.cpp">
+      <Filter>ftp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\http\http_client.cpp">
+      <Filter>http</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\http\http_message.cpp">
+      <Filter>http</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\http\http_parser.cpp">
+      <Filter>http</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\http\http_server.cpp">
+      <Filter>http</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_action.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_algorithm.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_data.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_function.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_goal.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_integral.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_memory.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_resource.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_space.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_task.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_time.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\iwant\iwant_verify.cpp">
+      <Filter>iwant</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Alignas.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Alignof.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Atomic.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_BitInt.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Bool.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Complex.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Decimal128.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Decimal32.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Decimal64.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Generic.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Imaginary.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Noreturn.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Static_assert.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\_Thread_local.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\add.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\alias.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\any.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\arguments.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\ascending.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\asserts.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\async.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\await.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\base.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\become.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\bigint.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\box.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\by.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\chan.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\char8_t.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\checked.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\co_await.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\co_return.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\co_yield.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\consteval.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\constinit.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\constructor.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\crate.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\debugger.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\decimal.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\defer.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\descending.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\dyn.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\dynamic.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\equals.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\exports.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\fallthrough.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\fixed.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\fn.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\go.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\group.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\impl.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\implicit.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\infer.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\Infinity.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\init.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\internal.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\into.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\iota.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\join.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_class.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_die.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_echo.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_exit.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_False.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_file.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_func.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_get.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_move.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_non_sealed.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_None.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_number.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_object.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_operator.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_remove.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_Self.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_string.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_symbol.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_True.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_underscore.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_value.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keyof.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keyword_context.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keyword_exec.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keyword_node.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keyword_php.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keyword_preprocess.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keyword_scope.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keyword_sql.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keyword_tree.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keyword_value.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keywords.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\keywords_action.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\let.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\lock.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\loop.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\macro.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\map.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\match.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\mod.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\mut.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\nameof.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\NaN.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\never.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\nil.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\null.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\of.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\on.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\open.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\opens.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\orderby.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\out.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\override.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\params.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\partial.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\permits.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\priv.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\provides.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\pub.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\range.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\readonly.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\record.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\ref.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\required.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\restrict.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\satisfies.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\sbyte.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\scoped.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\select.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\self.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\set.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\stackalloc.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\to.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\transitive.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\type.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\typeof.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\typeof_unqual.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\uint.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\ulong.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\unchecked.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\undefined.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\unique.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\unknown.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\unmanaged.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\unsafe.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\unsized.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\uses.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\ushort.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\when.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\where.cpp">
+      <Filter>keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\libc\libc.cpp">
+      <Filter>libc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\object\object_expr.cpp">
+      <Filter>object</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\path\path_fs.cpp">
+      <Filter>path</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\path\path_match.cpp">
+      <Filter>path</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\path\path_parse.cpp">
+      <Filter>path</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\path\path_url.cpp">
+      <Filter>path</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\smtp\smtp_client.cpp">
+      <Filter>smtp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\smtp\smtp_message.cpp">
+      <Filter>smtp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\socket\socket_stream.cpp">
+      <Filter>socket</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\socket\socket_tls.cpp">
+      <Filter>socket</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\socket\socket_util.cpp">
+      <Filter>socket</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\string\cstring.cpp">
+      <Filter>string</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\uri\uri_codec.cpp">
+      <Filter>uri</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\uri\uri_query.cpp">
+      <Filter>uri</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\cwchar.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcscat.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcschr.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcscmp.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcscoll.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcscpy.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcscspn.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcslen.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcsncat.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcsncmp.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcsncpy.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcspbrk.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcsrchr.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcsspn.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcsstr.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wcsxfrm.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wmemchr.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wmemcmp.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wmemcpy.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wmemmove.cpp">
+      <Filter>wchar</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\wchar\wmemset.cpp">
+      <Filter>wchar</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -19379,6 +20273,963 @@
     <ClInclude Include="..\..\src\text\text_encode.h">
       <Filter>text</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\algorithm\bits.h">
+      <Filter>algorithm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\algorithm\dp.h">
+      <Filter>algorithm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\algorithm\graph.h">
+      <Filter>algorithm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\algorithm\matrix.h">
+      <Filter>algorithm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\algorithm\ml.h">
+      <Filter>algorithm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\algorithm\number.h">
+      <Filter>algorithm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\algorithm\sort.h">
+      <Filter>algorithm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\algorithm\statistics.h">
+      <Filter>algorithm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\algorithm\string_alg.h">
+      <Filter>algorithm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_actiongen.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_debug.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_gen.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_generate.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_ir.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_knowledge.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_lexer.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_optimize.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_parser.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_proc.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_repair.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_scan.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_selfgen.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_semantic.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_store.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_branch.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_commit.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_diff.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_gc.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_gitfmt.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_gitpack.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_help.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_history.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_index.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_merge.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_object.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_odb.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_pack.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_refs.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_remote.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_repo.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_rev.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_status.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_submodule.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_transport.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_tree.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_vcs_work.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\code\code_verify.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\asprintf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\dprintf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\fdopen.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\fgetwc.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\fgetws.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\fileno.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\flockfile.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\fputwc.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\fputws.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\fseeko.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\ftello.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\ftrylockfile.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\funlockfile.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\fwide.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\fwprintf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\fwscanf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\getdelim.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\getline.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\getw.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\getwc.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\getwchar.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\putw.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\putwc.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\putwchar.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\setbuffer.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\setlinebuf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\swprintf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\swscanf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\ungetwc.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\vasprintf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\vdprintf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\vfwprintf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\vfwscanf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\vswprintf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\vswscanf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\vwprintf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\vwscanf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\wprintf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdio\wscanf.h">
+      <Filter>cstdio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdlib\abs.h">
+      <Filter>cstdlib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\cstdlib\exit.h">
+      <Filter>cstdlib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\ctime\timespec_get.h">
+      <Filter>ctime</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\file\fileDir.h">
+      <Filter>file</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\file\fileHash.h">
+      <Filter>file</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\file\fileMeta.h">
+      <Filter>file</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\file\filePath.h">
+      <Filter>file</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\file\fileText.h">
+      <Filter>file</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\ftp\ftp_action.h">
+      <Filter>ftp</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\ftp\ftp_client.h">
+      <Filter>ftp</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\ftp\ftp_reply.h">
+      <Filter>ftp</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\global\g_code.h">
+      <Filter>global</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\http\http_action.h">
+      <Filter>http</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\http\http_client.h">
+      <Filter>http</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\http\http_message.h">
+      <Filter>http</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\http\http_parser.h">
+      <Filter>http</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\http\http_server.h">
+      <Filter>http</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_action.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_algorithm.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_all_h_include.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_data.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_function.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_goal.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_integral.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_memory.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_resource.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_space.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_task.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_time.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\iwant\iwant_verify.h">
+      <Filter>iwant</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Alignas.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Alignof.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Atomic.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_BitInt.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Bool.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Complex.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Decimal128.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Decimal32.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Decimal64.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Generic.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Imaginary.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Noreturn.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Static_assert.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\_Thread_local.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\add.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\alias.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\any.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\arguments.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\ascending.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\asserts.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\async.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\await.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\base.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\become.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\bigint.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\box.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\by.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\chan.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\char8_t.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\checked.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\co_await.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\co_return.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\co_yield.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\consteval.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\constinit.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\constructor.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\crate.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\debugger.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\decimal.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\defer.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\descending.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\dyn.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\dynamic.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\equals.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\exports.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\fallthrough.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\fixed.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\fn.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\go.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\group.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\impl.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\implicit.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\infer.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\Infinity.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\init.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\internal.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\into.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\iota.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\join.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_class.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_die.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_echo.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_exit.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_False.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_file.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_func.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_get.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_move.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_non_sealed.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_None.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_number.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_object.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_operator.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_remove.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_Self.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_string.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_symbol.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_True.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_underscore.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_value.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keyof.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keyword_context.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keyword_exec.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keyword_node.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keyword_php.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keyword_preprocess.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keyword_scope.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keyword_sql.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keyword_tree.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keyword_value.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keywords.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keywords_action.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\keywords_factory.inc">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\let.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\lock.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\loop.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\macro.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\map.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\match.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\mod.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\mut.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\nameof.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\NaN.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\never.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\nil.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\null.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\of.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\on.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\open.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\opens.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\orderby.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\out.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\override.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\params.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\partial.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\permits.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\priv.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\provides.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\pub.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\range.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\readonly.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\record.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\ref.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\required.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\restrict.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\satisfies.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\sbyte.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\scoped.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\select.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\self.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\set.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\stackalloc.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\to.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\transitive.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\type.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\typeof.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\typeof_unqual.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\uint.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\ulong.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\unchecked.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\undefined.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\unique.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\unknown.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\unmanaged.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\unsafe.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\unsized.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\uses.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\ushort.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\when.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\where.h">
+      <Filter>keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\libc\libc.h">
+      <Filter>libc</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\libc\libc_all_h_include.h">
+      <Filter>libc</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\libc\libc_registry.h">
+      <Filter>libc</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\object\object_export.h">
+      <Filter>object</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\object\object_expr.h">
+      <Filter>object</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\object\object_family.h">
+      <Filter>object</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\object\object_json.h">
+      <Filter>object</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\object\object_payload.h">
+      <Filter>object</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\object\object_row.h">
+      <Filter>object</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\object\object_rows_text.h">
+      <Filter>object</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\object\object_snapshot.h">
+      <Filter>object</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\path\path_action.h">
+      <Filter>path</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\path\path_fs.h">
+      <Filter>path</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\path\path_match.h">
+      <Filter>path</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\path\path_parse.h">
+      <Filter>path</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\path\path_url.h">
+      <Filter>path</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\relation\relation_action.h">
+      <Filter>relation</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\relation\relation_row.h">
+      <Filter>relation</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\relation\relation_sql.h">
+      <Filter>relation</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\smtp\smtp_action.h">
+      <Filter>smtp</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\smtp\smtp_client.h">
+      <Filter>smtp</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\smtp\smtp_message.h">
+      <Filter>smtp</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\socket\socket_stream.h">
+      <Filter>socket</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\socket\socket_tls.h">
+      <Filter>socket</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\socket\socket_util.h">
+      <Filter>socket</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\string\cstring.h">
+      <Filter>string</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\string\string_all_h_include.h">
+      <Filter>string</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\uri\uri_action.h">
+      <Filter>uri</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\uri\uri_codec.h">
+      <Filter>uri</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\uri\uri_query.h">
+      <Filter>uri</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\cwchar.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wchar_all_h_include.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcscat.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcschr.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcscmp.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcscoll.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcscpy.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcscspn.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcslen.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcsncat.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcsncmp.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcsncpy.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcspbrk.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcsrchr.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcsspn.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcsstr.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wcsxfrm.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wmemchr.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wmemcmp.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wmemcpy.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wmemmove.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wchar\wmemset.h">
+      <Filter>wchar</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />
@@ -19588,6 +21439,78 @@
     </None>
     <None Include="..\..\src\text\Makefile">
       <Filter>text</Filter>
+    </None>
+    <None Include="..\..\src\ftp\ftp_action.i">
+      <Filter>ftp</Filter>
+    </None>
+    <None Include="..\..\src\ftp\Makefile">
+      <Filter>ftp</Filter>
+    </None>
+    <None Include="..\..\src\global\g_code.i">
+      <Filter>global</Filter>
+    </None>
+    <None Include="..\..\src\global\g_code_func.i">
+      <Filter>global</Filter>
+    </None>
+    <None Include="..\..\src\http\http_action.i">
+      <Filter>http</Filter>
+    </None>
+    <None Include="..\..\src\http\Makefile">
+      <Filter>http</Filter>
+    </None>
+    <None Include="..\..\src\iwant\iwant_g_code.i">
+      <Filter>iwant</Filter>
+    </None>
+    <None Include="..\..\src\iwant\iwant_g_code_func.i">
+      <Filter>iwant</Filter>
+    </None>
+    <None Include="..\..\src\iwant\Makefile">
+      <Filter>iwant</Filter>
+    </None>
+    <None Include="..\..\src\keywords\keywords_action.i">
+      <Filter>keywords</Filter>
+    </None>
+    <None Include="..\..\src\libc\libc_g_code.i">
+      <Filter>libc</Filter>
+    </None>
+    <None Include="..\..\src\libc\libc_g_code_func.i">
+      <Filter>libc</Filter>
+    </None>
+    <None Include="..\..\src\path\path_action.i">
+      <Filter>path</Filter>
+    </None>
+    <None Include="..\..\src\relation\relation_action.i">
+      <Filter>relation</Filter>
+    </None>
+    <None Include="..\..\src\rocket\Makefile">
+      <Filter>rocket</Filter>
+    </None>
+    <None Include="..\..\src\smtp\Makefile">
+      <Filter>smtp</Filter>
+    </None>
+    <None Include="..\..\src\smtp\smtp_action.i">
+      <Filter>smtp</Filter>
+    </None>
+    <None Include="..\..\src\string\Makefile">
+      <Filter>string</Filter>
+    </None>
+    <None Include="..\..\src\string\string_g_code.i">
+      <Filter>string</Filter>
+    </None>
+    <None Include="..\..\src\string\string_g_code_func.i">
+      <Filter>string</Filter>
+    </None>
+    <None Include="..\..\src\uri\Makefile">
+      <Filter>uri</Filter>
+    </None>
+    <None Include="..\..\src\uri\uri_action.i">
+      <Filter>uri</Filter>
+    </None>
+    <None Include="..\..\src\wchar\wchar_g_code.i">
+      <Filter>wchar</Filter>
+    </None>
+    <None Include="..\..\src\wchar\wchar_g_code_func.i">
+      <Filter>wchar</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
