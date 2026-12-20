@@ -5,9 +5,16 @@ The two full-codebase projects (winIwant.vcxproj and winIwant-vs2022.vcxproj)
 must list every file under src/, with matching entries in their .filters files.
 The standalone file project (winIwant/file/file/file.vcxproj) only needs the
 src/file package; its filters must still match its project items.
+The check also guards duplicate include guards / namespace::class declarations
+and duplicate ClCompile object file names (case-insensitive on Windows).
+
+Filters mirror repository folders one-to-one (for example src/keywords becomes
+filter "src\\keywords", winIwant/openssl-3.2.1/... becomes "winIwant\\openssl-3.2.1\\...",
+and root-level files use filter "root"). Every project item lives in the filter
+of its own folder; the filters file is rebuilt deterministically from the project.
 
 Usage:
-  python ai/tools/vs_project_sync.py          # add missing entries, fix filters
+  python ai/tools/vs_project_sync.py          # add missing entries, rebuild filters
   python ai/tools/vs_project_sync.py --check  # verify everything is in sync
 """
 import argparse
@@ -20,6 +27,8 @@ import xml.etree.ElementTree as ET
 
 ROOT_DEFAULT = pathlib.Path(__file__).resolve().parents[2]
 BOM = b"\xef\xbb\xbf"
+ROOT_FILTER = "root"
+GROUP_TAG_ORDER = ("ClCompile", "ClInclude", "None", "Text", "ResourceCompile", "CustomBuild", "Library")
 
 MAIN_PROJECTS = [
     ("winIwant/winIwant/winIwant.vcxproj", "winIwant/winIwant/winIwant.vcxproj.filters"),
@@ -33,6 +42,8 @@ ITEM_TAGS = ("ClCompile", "ClInclude", "None", "Text", "ResourceCompile", "Custo
 ITEM_RE = re.compile(r'<(' + "|".join(ITEM_TAGS) + r')\s+Include="([^"]+)"')
 GROUP_RE = re.compile(r"<ItemGroup>(.*?)</ItemGroup>", re.S)
 FILTER_DEF_RE = re.compile(r'<Filter Include="([^"]+)">')
+FILTER_DEF_FULL_RE = re.compile(
+    r'<Filter Include="([^"]+)">\s*<UniqueIdentifier>([^<]+)</UniqueIdentifier>')
 TAG_RE = re.compile(r"<(" + "|".join(ITEM_TAGS) + r')\s+Include="')
 
 
@@ -95,22 +106,13 @@ def disk_src_files(root):
     return sorted(str(p.relative_to(root)) for p in (root / "src").rglob("*") if p.is_file())
 
 
-def filter_for(root, project_path, raw, tag):
+def filter_for(root, project_path, raw):
+    """Return the folder filter for an item: its directory, or 'root'."""
     rel = repo_rel(root, project_path, raw)
     if rel is None:
         return None
-    if rel.startswith("src/"):
-        parts = rel.split("/")
-        if len(parts) == 2:
-            return "src"
-        return parts[1]
-    if rel.startswith("winIwant/openssl-3.2.1/"):
-        return "openssl\\include"
-    if rel.startswith("winIwant/mysql-connector-c++/"):
-        return "include\\mysql"
-    if tag == "Library":
-        return "lib"
-    return None
+    folder = os.path.dirname(rel).replace("/", "\\")
+    return folder if folder else ROOT_FILTER
 
 
 def insert_into_group(text, tag, new_lines):
@@ -137,41 +139,6 @@ def insert_into_group(text, tag, new_lines):
     if pos < 0:
         pos = text.rfind("</Project>")
     return text[:pos] + block + text[pos:]
-
-
-def insert_filter_defs(text, filters):
-    if not filters:
-        return text
-    lines = []
-    for name in filters:
-        guid = uuid.uuid5(uuid.NAMESPACE_URL, "iwant-vs-filter/" + name)
-        lines.append('    <Filter Include="%s">' % name)
-        lines.append("      <UniqueIdentifier>{%s}</UniqueIdentifier>" % guid)
-        lines.append("    </Filter>")
-    for match in GROUP_RE.finditer(text):
-        body = match.group(1)
-        if "<Filter Include=" not in body:
-            continue
-        last_nl = body.rfind("\n")
-        joined = body[:last_nl] + "\n" + "\n".join(lines) + body[last_nl:]
-        return text[:match.start(1)] + joined + text[match.end(1):]
-    raise RuntimeError("filter definitions ItemGroup not found")
-
-
-def insert_filter_items(text, new_items):
-    """new_items: list of (tag, raw, filter_name)."""
-    by_tag = {}
-    for tag, raw, flt in new_items:
-        by_tag.setdefault(tag, []).append((raw, flt))
-    for tag, entries in by_tag.items():
-        entries = sorted(entries, key=lambda x: x[0].lower())
-        lines = []
-        for raw, flt in entries:
-            lines.append('    <%s Include="%s">' % (tag, raw))
-            lines.append("      <Filter>%s</Filter>" % flt)
-            lines.append("    </%s>" % tag)
-        text = insert_into_group(text, tag, lines)
-    return text
 
 
 def plan_project(root, project_path, full_src):
@@ -211,7 +178,7 @@ def apply_project(root, project_path, full_src):
 
 
 def parse_filter_entries(text):
-    """Return [(tag, raw, filter_or_None)] and list of (tag, raw) missing Filter."""
+    """Return [(tag, raw, filter_or_None)]."""
     entries = []
     for m in re.finditer(r"<(" + "|".join(ITEM_TAGS) + r')\s+Include="([^"]+)"\s*(/>|>(.*?)</\1>)', text, re.S):
         tag, raw, tail, body = m.group(1), m.group(2), m.group(3), m.group(4)
@@ -224,32 +191,57 @@ def parse_filter_entries(text):
     return entries
 
 
-def apply_filters(root, project_path, filters_path):
-    project_text = read_doc(project_path)["text"]
-    project_items = parse_items(project_text)
-    project_keys = [(tag, raw) for tag, raw in project_items]
-    doc = read_doc(filters_path)
-    text = doc["text"]
-    entries = parse_filter_entries(text)
-    present = {(tag, raw) for tag, raw, _ in entries}
-    defs = set(FILTER_DEF_RE.findall(text))
-    missing = [(tag, raw) for tag, raw in project_keys if (tag, raw) not in present]
-    new_items = []
-    need_defs = set()
-    for tag, raw in missing:
-        flt = filter_for(root, project_path, raw, tag)
+def build_filters_text(root, project_path, project_text, old_filters_text):
+    """Build the full .filters text: folders as filters, one item per folder."""
+    items = parse_items(project_text)
+    triples = []
+    used = set()
+    for tag, raw in items:
+        flt = filter_for(root, project_path, raw)
         if not flt:
             raise RuntimeError("cannot map filter for %s %s" % (tag, raw))
-        new_items.append((tag, raw, flt))
-        if flt not in defs:
-            need_defs.add(flt)
-    if new_items:
-        text = insert_filter_items(text, new_items)
-    if need_defs:
-        text = insert_filter_defs(text, sorted(need_defs))
-    doc["text"] = text
-    write_doc(filters_path, doc)
-    return len(new_items), sorted(need_defs)
+        triples.append((tag, raw, flt))
+        used.add(flt)
+
+    old_guids = {}
+    for m in FILTER_DEF_FULL_RE.finditer(old_filters_text or ""):
+        old_guids[m.group(1)] = m.group(2)
+    lines = ['<?xml version="1.0" encoding="utf-8"?>',
+             '<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">',
+             '  <ItemGroup>']
+    for name in sorted(used):
+        guid = old_guids.get(name)
+        if not guid:
+            guid = "{%s}" % uuid.uuid5(uuid.NAMESPACE_URL, "iwant-vs-filter/" + name)
+        lines.append('    <Filter Include="%s">' % name)
+        lines.append('      <UniqueIdentifier>%s</UniqueIdentifier>' % guid)
+        lines.append('    </Filter>')
+    lines.append('  </ItemGroup>')
+
+    for tag in GROUP_TAG_ORDER:
+        entries = [(raw, flt) for t, raw, flt in triples if t == tag]
+        if not entries:
+            continue
+        lines.append('  <ItemGroup>')
+        for raw, flt in entries:
+            lines.append('    <%s Include="%s">' % (tag, raw))
+            lines.append('      <Filter>%s</Filter>' % flt)
+            lines.append('    </%s>' % tag)
+        lines.append('  </ItemGroup>')
+    lines.append('</Project>')
+    return "\n".join(lines), len(used)
+
+
+def apply_filters(root, project_path, filters_path):
+    project_text = read_doc(project_path)["text"]
+    old_doc = read_doc(filters_path) if filters_path.exists() else None
+    old_text = old_doc["text"] if old_doc else ""
+    new_text, filter_count = build_filters_text(root, project_path, project_text, old_text)
+    changed = 0
+    if old_doc is None or old_doc["text"] != new_text:
+        write_doc(filters_path, {"bom": True, "eol": "\r\n", "trailing": False, "text": new_text})
+        changed = 1
+    return changed, filter_count
 
 
 def validate_xml(path):
@@ -259,9 +251,68 @@ def validate_xml(path):
     return True
 
 
+def cl_object_file_names(text):
+    """Return {raw: ObjectFileName or None} for block-style ClCompile items."""
+    result = {}
+    for m in re.finditer(r'<ClCompile\s+Include="([^"]+)"\s*>(.*?)</ClCompile>', text, re.S):
+        om = re.search(r"<ObjectFileName>([^<]+)</ObjectFileName>", m.group(2))
+        result[m.group(1)] = om.group(1).strip() if om else None
+    return result
+
+
+def effective_object_name(raw, meta):
+    base = pathlib.PurePosixPath(raw_posix(raw)).stem + ".obj"
+    if meta:
+        value = meta
+        for token in ("$(IntDir)", "%(RelativeDir)", "%(Filename)", "%(Extension)"):
+            value = value.replace(token, "")
+        value = value.strip("\\/").replace("\\", "/")
+        if value:
+            return value.lower()
+    return base.lower()
+
+
+def check_source_collisions(root):
+    """Check duplicate include guards and same namespace::class declarations."""
+    errors = []
+    guards = {}
+    class_map = {}
+    token_re = re.compile(r"namespace\s+(\w+)\s*\{|[Cc]lass\s+(C\w+)\s*(?::[^{]*)?\{|[{}]")
+    for header in sorted((root / "src").rglob("*.h")):
+        rel = str(header.relative_to(root))
+        text = header.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r"#\s*ifndef\s+(\w+)", text)
+        if m:
+            guards.setdefault(m.group(1), []).append(rel)
+        clean = re.sub(r"//[^\n]*", "", text)
+        clean = re.sub(r"/\*.*?\*/", "", clean, flags=re.S)
+        clean = re.sub(r'"(?:\\.|[^"\\])*"', '""', clean)
+        stack = []
+        for tm in token_re.finditer(clean):
+            tok = tm.group(0)
+            if tm.group(1) is not None:
+                stack.append(("ns", tm.group(1)))
+            elif tm.group(2) is not None:
+                ns = "::".join(name for kind, name in stack if kind == "ns")
+                class_map.setdefault((ns, tm.group(2)), []).append(rel)
+                stack.append(("class", None))
+            elif tok == "{":
+                stack.append(("other", None))
+            elif tok == "}" and stack:
+                stack.pop()
+    for guard, files in sorted(guards.items()):
+        if len(files) > 1:
+            errors.append("duplicate include guard %s: %s" % (guard, ", ".join(files)))
+    for (ns, cls), files in sorted(class_map.items()):
+        if len(files) > 1:
+            errors.append("duplicate class %s::%s: %s" % (ns, cls, ", ".join(files)))
+    return errors
+
+
 def check_root(root):
     errors = []
     stats = {}
+    errors.extend(check_source_collisions(root))
     for proj_rel, filt_rel in MAIN_PROJECTS + FILE_PROJECTS:
         project_path = root / proj_rel
         filters_path = root / filt_rel
@@ -276,12 +327,10 @@ def check_root(root):
         ftext = read_doc(filters_path)["text"]
         pitems = parse_items(ptext)
         fitems = parse_filter_entries(ftext)
-        fdefs = set(FILTER_DEF_RE.findall(ftext))
+        fdefs = FILTER_DEF_RE.findall(ftext)
+        fguids = [m.group(2) for m in FILTER_DEF_FULL_RE.finditer(ftext)]
         pset = {(tag, raw) for tag, raw in pitems}
         fset = {(tag, raw) for tag, raw, _ in fitems}
-        pcounts = {}
-        for tag, raw in pitems:
-            pcounts[tag] = pcounts.get(tag, 0) + 1
         for tag, raw in pitems:
             rel = repo_rel(root, project_path, raw)
             if rel is None or not (root / rel).exists():
@@ -312,24 +361,51 @@ def check_root(root):
                 if (rel, expected_src_tag(rel)) not in pset_rel:
                     errors.append("%s: src/file file not in project: %s" % (proj_rel, rel))
             stats[proj_rel] = {"items": len(pitems), "src_file": len(file_disk)}
+
+        expected_filters = {}
         for tag, raw in pitems:
-            if (tag, raw) not in fset:
-                errors.append("%s.filters: missing entry for %s %s" % (proj_rel, tag, raw))
-        for tag, raw in fset - pset:
-            errors.append("%s.filters: entry not in project: %s %s" % (filt_rel, tag, raw))
-        for tag, raw, flt in fitems:
-            rel = repo_rel(root, project_path, raw)
-            if rel and rel.startswith("src/"):
-                if not flt:
-                    errors.append("%s.filters: src item has no filter: %s" % (filt_rel, raw))
-                elif flt not in fdefs:
-                    errors.append("%s.filters: undefined filter %s" % (filt_rel, flt))
-        # duplicate project / filter entries
+            flt = filter_for(root, project_path, raw)
+            if not flt:
+                errors.append("%s: no folder filter for %s %s" % (proj_rel, tag, raw))
+            else:
+                expected_filters[(tag, raw)] = flt
+        actual_filters = {(tag, raw): flt for tag, raw, flt in fitems}
+        for key, flt in expected_filters.items():
+            if key not in actual_filters:
+                errors.append("%s.filters: missing entry for %s %s" % (filt_rel, key[0], key[1]))
+            elif actual_filters[key] != flt:
+                errors.append("%s.filters: wrong filter for %s %s: %r (expected %r)" % (
+                    filt_rel, key[0], key[1], actual_filters[key], flt))
+        for key in actual_filters:
+            if key not in expected_filters:
+                errors.append("%s.filters: entry not in project: %s %s" % (filt_rel, key[0], key[1]))
+        used_filters = set(expected_filters.values())
+        if len(fdefs) != len(set(fdefs)):
+            errors.append("%s.filters: duplicate filter definitions" % filt_rel)
+        if len(fguids) != len(set(fguids)):
+            errors.append("%s.filters: duplicate filter GUIDs" % filt_rel)
+        if set(fdefs) != used_filters:
+            missing_defs = sorted(used_filters - set(fdefs))
+            extra_defs = sorted(set(fdefs) - used_filters)
+            if missing_defs:
+                errors.append("%s.filters: missing filter definitions: %s" % (filt_rel, ", ".join(missing_defs)))
+            if extra_defs:
+                errors.append("%s.filters: unused filter definitions: %s" % (filt_rel, ", ".join(extra_defs)))
         if len(pset) != len(pitems):
             errors.append("%s: duplicate project items" % proj_rel)
         if len(fset) != len(fitems):
             errors.append("%s: duplicate filter items" % filt_rel)
-    # keep the two full projects byte-identical
+        meta_map = cl_object_file_names(ptext)
+        obj_map = {}
+        for tag, raw in pitems:
+            if tag != "ClCompile":
+                continue
+            obj = effective_object_name(raw, meta_map.get(raw))
+            if obj in obj_map:
+                errors.append("%s: duplicate object file name %r for %s and %s (set ObjectFileName)" % (
+                    proj_rel, obj, obj_map[obj], raw))
+            else:
+                obj_map[obj] = raw
     p1 = MAIN_PROJECTS[0]
     p2 = MAIN_PROJECTS[1]
     if (root / p1[0]).exists() and (root / p2[0]).exists():
@@ -344,12 +420,12 @@ def sync_root(root):
     report = {}
     for proj_rel, filt_rel in MAIN_PROJECTS:
         added = apply_project(root, root / proj_rel, full_src=True)
-        f_added, f_defs = apply_filters(root, root / proj_rel, root / filt_rel)
-        report[proj_rel] = {"added": added, "filters_added": f_added, "filters_defined": f_defs}
+        rebuilt, fcount = apply_filters(root, root / proj_rel, root / filt_rel)
+        report[proj_rel] = {"added": added, "filters_rebuilt": rebuilt, "filters": fcount}
     for proj_rel, filt_rel in FILE_PROJECTS:
         added = apply_project(root, root / proj_rel, full_src=False)
-        f_added, f_defs = apply_filters(root, root / proj_rel, root / filt_rel)
-        report[proj_rel] = {"added": added, "filters_added": f_added, "filters_defined": f_defs}
+        rebuilt, fcount = apply_filters(root, root / proj_rel, root / filt_rel)
+        report[proj_rel] = {"added": added, "filters_rebuilt": rebuilt, "filters": fcount}
     return report
 
 
@@ -370,12 +446,12 @@ def main():
                 print("... %d more errors" % (len(errors) - 50))
             print("vs_project_sync=fail errors=%d" % len(errors))
             return 1
-        print("vs_project_sync=ok projects=%d" % (len(stats)))
+        print("vs_project_sync=ok projects=%d" % len(stats))
         return 0
     report = sync_root(root)
     for proj_rel, st in report.items():
-        print("vs_project %s: added=%d filters_added=%d filters_defined=%s" % (
-            proj_rel, st["added"], st["filters_added"], ",".join(st["filters_defined"]) or "-"))
+        print("vs_project %s: added=%d filters_rebuilt=%d filters=%d" % (
+            proj_rel, st["added"], st["filters_rebuilt"], st["filters"]))
     errors, stats = check_root(root)
     if errors:
         for err in errors[:50]:

@@ -1,4 +1,5 @@
 #include "vswscanf.h"
+#include "fwide.h"
 #include <stdarg.h>
 #include <wchar.h>
 
@@ -30,7 +31,7 @@ int Cvswscanf::vswscanf_c(const wchar_t* s, const wchar_t* format, va_list arg)
 	if (s == nullptr || format == nullptr) return -1;
 	stream = tmpfile();
 	if (stream == nullptr) return -1;
-	fwide(stream, 1);
+	Cfwide::fwide_c(stream, 1);
 	if (fputws(s, stream) < 0) { fclose(stream); return -1; }
 	fflush(stream);
 	rewind(stream);

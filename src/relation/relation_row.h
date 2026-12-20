@@ -2,6 +2,7 @@
 #define RELATION_ROW_H
 
 #include "relation.h"
+#include <string.h>
 #include <string>
 #include <list>
 

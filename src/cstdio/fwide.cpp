@@ -21,7 +21,13 @@ Cfwide::~Cfwide()
 
 int Cfwide::fwide_c(FILE* stream, int mode)
 {
+#if WINDOWS_OS
+	//MSVCRT leaves fwide() unimplemented; mirror its stub contract without depending on the symbol
+	(void)stream;
+	return mode;
+#else
 	return fwide(stream, mode);
+#endif
 }
 
 #ifndef FWIDE_TEST

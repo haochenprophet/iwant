@@ -1,5 +1,5 @@
-#ifndef NOT_H
-#define NOT_H
+#ifndef KEYWORDS_NOT_H
+#define KEYWORDS_NOT_H
 
 #include "keyword.h"
 

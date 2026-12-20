@@ -1,5 +1,5 @@
-#ifndef TEMPLATE_H
-#define TEMPLATE_H
+#ifndef KEYWORDS_TEMPLATE_H
+#define KEYWORDS_TEMPLATE_H
 
 #include "keyword.h"
 

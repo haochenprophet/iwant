@@ -1,5 +1,5 @@
-#ifndef NAN_H
-#define NAN_H
+#ifndef KEYWORDS_NAN_H
+#define KEYWORDS_NAN_H
 
 #include "keyword.h"
 

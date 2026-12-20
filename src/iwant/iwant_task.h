@@ -1,5 +1,5 @@
-#ifndef IWANT_TASK_H
-#define IWANT_TASK_H
+#ifndef IWANT_IWANT_TASK_H
+#define IWANT_IWANT_TASK_H
 
 #include "object/object.h"
 

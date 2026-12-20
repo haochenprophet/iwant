@@ -1,10 +1,10 @@
-#ifndef ABS_H
-#define ABS_H
+#ifndef CSTDLIB_ABS_H
+#define CSTDLIB_ABS_H
 
 #include "object/object.h"
 #include <stdlib.h>
 
-namespace n_abs {
+namespace n_cstdlib_abs {
 	class Cabs :public Object
 	{
 	public:
@@ -16,6 +16,6 @@ namespace n_abs {
 	};
 }
 
-using namespace n_abs;
+using namespace n_cstdlib_abs;
 
 #endif

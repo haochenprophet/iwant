@@ -1,5 +1,5 @@
-#ifndef OR_H
-#define OR_H
+#ifndef KEYWORDS_OR_H
+#define KEYWORDS_OR_H
 
 #include "keyword.h"
 

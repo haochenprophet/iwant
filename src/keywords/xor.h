@@ -1,5 +1,5 @@
-#ifndef XOR_H
-#define XOR_H
+#ifndef KEYWORDS_XOR_H
+#define KEYWORDS_XOR_H
 
 #include "keyword.h"
 

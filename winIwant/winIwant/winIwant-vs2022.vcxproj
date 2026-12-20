@@ -102,13 +102,14 @@
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalOptions>/D WINDOWS_OS=1 /D CODE_TEST=1 /I "../mysql-connector-c/include" /I "..\..\src" /I "..\..\src\operator" /I "..\openssl-3.2.1/openssl-3/x64/include/" /D _CRT_SECURE_NO_WARNINGS %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>C:\OpenPower\Github\iwant\winIwant\mysql-connector-c++\include;C:\OpenPower\Github\iwant\winIwant\mysql-connector-c++\include\devapi;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/D WINDOWS_OS=1 /D CODE_TEST=1 /D _WIN32_WINNT=0x0601 /D WINVER=0x0601 /D NOMINMAX /I "../mysql-connector-c/include" /I "..\..\src" /I "..\..\src\operator" /I "..\openssl-3.2.1/openssl-3/x64/include/" /D _CRT_SECURE_NO_WARNINGS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>..\mysql-connector-c++\include;..\mysql-connector-c++\include\devapi;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>$(ProjectDir)..\mysql-connector-c\lib\libmysql.lib;Ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions> "Ws2_32.lib" "Mswsock.lib" "AdvApi32.lib"  "User32.lib" %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
@@ -138,7 +139,8 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalOptions>/D CODE_TEST=1 /D WINDOWS_OS=1  /I "../mysql-connector-c/include" /I "..\..\src" /I "..\..\operator" /I "..\openssl-3.2.1/openssl-3/x64/include/" /D _CRT_SECURE_NO_WARNINGS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/D CODE_TEST=1 /D WINDOWS_OS=1 /D _WIN32_WINNT=0x0601 /D WINVER=0x0601 /D NOMINMAX /I "../mysql-connector-c/include" /I "..\..\src" /I "..\..\src\operator" /I "..\openssl-3.2.1/openssl-3/x64/include/" /D _CRT_SECURE_NO_WARNINGS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>..\mysql-connector-c++\include;..\mysql-connector-c++\include\devapi;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
@@ -146,6 +148,7 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>$(ProjectDir)..\mysql-connector-c\lib\libmysql.lib;Ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions> "Ws2_32.lib" "Mswsock.lib" "AdvApi32.lib"  "User32.lib" %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
@@ -3238,7 +3241,9 @@
     <ClCompile Include="..\..\src\warship\warship_steer.cpp" />
     <ClCompile Include="..\..\src\warship\warship_torpedo.cpp" />
     <ClCompile Include="..\openssl-3.2.1\openssl-3\x64\include\openssl\applink.c" />
-    <ClCompile Include="..\..\src\algorithm\bits.cpp" />
+    <ClCompile Include="..\..\src\algorithm\bits.cpp">
+      <ObjectFileName>$(IntDir)algorithm_bits.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\src\algorithm\dp.cpp" />
     <ClCompile Include="..\..\src\algorithm\graph.cpp" />
     <ClCompile Include="..\..\src\algorithm\matrix.cpp" />
@@ -3324,8 +3329,12 @@
     <ClCompile Include="..\..\src\cstdio\vwscanf.cpp" />
     <ClCompile Include="..\..\src\cstdio\wprintf.cpp" />
     <ClCompile Include="..\..\src\cstdio\wscanf.cpp" />
-    <ClCompile Include="..\..\src\cstdlib\abs.cpp" />
-    <ClCompile Include="..\..\src\cstdlib\exit.cpp" />
+    <ClCompile Include="..\..\src\cstdlib\abs.cpp">
+      <ObjectFileName>$(IntDir)cstdlib_abs.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cstdlib\exit.cpp">
+      <ObjectFileName>$(IntDir)cstdlib_exit.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\src\ctime\timespec_get.cpp" />
     <ClCompile Include="..\..\src\file\fileDir.cpp" />
     <ClCompile Include="..\..\src\file\fileHash.cpp" />
@@ -3351,7 +3360,9 @@
     <ClCompile Include="..\..\src\iwant\iwant_time.cpp" />
     <ClCompile Include="..\..\src\iwant\iwant_verify.cpp" />
     <ClCompile Include="..\..\src\keywords\Infinity.cpp" />
-    <ClCompile Include="..\..\src\keywords\NaN.cpp" />
+    <ClCompile Include="..\..\src\keywords\NaN.cpp">
+      <ObjectFileName>$(IntDir)keywords_NaN.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\src\keywords\_Alignas.cpp" />
     <ClCompile Include="..\..\src\keywords\_Alignof.cpp" />
     <ClCompile Include="..\..\src\keywords\_Atomic.cpp" />
@@ -3366,7 +3377,9 @@
     <ClCompile Include="..\..\src\keywords\_Noreturn.cpp" />
     <ClCompile Include="..\..\src\keywords\_Static_assert.cpp" />
     <ClCompile Include="..\..\src\keywords\_Thread_local.cpp" />
-    <ClCompile Include="..\..\src\keywords\add.cpp" />
+    <ClCompile Include="..\..\src\keywords\add.cpp">
+      <ObjectFileName>$(IntDir)keywords_add.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\src\keywords\alias.cpp" />
     <ClCompile Include="..\..\src\keywords\any.cpp" />
     <ClCompile Include="..\..\src\keywords\arguments.cpp" />
@@ -3407,7 +3420,9 @@
     <ClCompile Include="..\..\src\keywords\infer.cpp" />
     <ClCompile Include="..\..\src\keywords\init.cpp" />
     <ClCompile Include="..\..\src\keywords\internal.cpp" />
-    <ClCompile Include="..\..\src\keywords\into.cpp" />
+    <ClCompile Include="..\..\src\keywords\into.cpp">
+      <ObjectFileName>$(IntDir)keywords_into.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\src\keywords\iota.cpp" />
     <ClCompile Include="..\..\src\keywords\join.cpp" />
     <ClCompile Include="..\..\src\keywords\k_False.cpp" />
@@ -3444,8 +3459,12 @@
     <ClCompile Include="..\..\src\keywords\keywords.cpp" />
     <ClCompile Include="..\..\src\keywords\keywords_action.cpp" />
     <ClCompile Include="..\..\src\keywords\let.cpp" />
-    <ClCompile Include="..\..\src\keywords\lock.cpp" />
-    <ClCompile Include="..\..\src\keywords\loop.cpp" />
+    <ClCompile Include="..\..\src\keywords\lock.cpp">
+      <ObjectFileName>$(IntDir)keywords_lock.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\loop.cpp">
+      <ObjectFileName>$(IntDir)keywords_loop.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\src\keywords\macro.cpp" />
     <ClCompile Include="..\..\src\keywords\map.cpp" />
     <ClCompile Include="..\..\src\keywords\match.cpp" />
@@ -3460,7 +3479,9 @@
     <ClCompile Include="..\..\src\keywords\open.cpp" />
     <ClCompile Include="..\..\src\keywords\opens.cpp" />
     <ClCompile Include="..\..\src\keywords\orderby.cpp" />
-    <ClCompile Include="..\..\src\keywords\out.cpp" />
+    <ClCompile Include="..\..\src\keywords\out.cpp">
+      <ObjectFileName>$(IntDir)keywords_out.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\src\keywords\override.cpp" />
     <ClCompile Include="..\..\src\keywords\params.cpp" />
     <ClCompile Include="..\..\src\keywords\partial.cpp" />

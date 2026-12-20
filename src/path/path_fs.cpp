@@ -5,12 +5,16 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <errno.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #if WINDOWS_OS
 #include <windows.h>
 #else
+#include <dirent.h>
+#include <fcntl.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
@@ -135,7 +139,7 @@ int CpathFs::getcwd(std::string &out)
 #else
 	char buf[PATH_MAX];
 
-	if (getcwd(buf, sizeof(buf)) == nullptr) return -1;
+	if (::getcwd(buf, sizeof(buf)) == nullptr) return -1;
 	out = buf;
 	return 0;
 #endif
@@ -517,7 +521,7 @@ int CpathFs::readlink(const std::string &path, std::string &out, std::string *er
 #else
 	{
 		char buf[4096];
-		ssize_t n = readlink(path.c_str(), buf, sizeof(buf) - 1);
+		ssize_t n = ::readlink(path.c_str(), buf, sizeof(buf) - 1);
 
 		if (n < 0) { if (err != nullptr) *err = "readlink failed"; return -1; }
 		out.assign(buf, (size_t)n);
@@ -990,12 +994,12 @@ int CpathFs::remove_tree(const std::string &path, std::string *err)
 
 
 #if WINDOWS_OS
-	static FILETIME path_fs_unix_filetime(long long unix)
+	static FILETIME path_fs_unix_filetime(long long unix_seconds)
 	{
 		ULARGE_INTEGER u;
 		FILETIME ft;
 
-		u.QuadPart = (unsigned long long)unix * 10000000ULL + 116444736000000000ULL;
+		u.QuadPart = (unsigned long long)unix_seconds * 10000000ULL + 116444736000000000ULL;
 		ft.dwLowDateTime = u.LowPart;
 		ft.dwHighDateTime = u.HighPart;
 		return ft;

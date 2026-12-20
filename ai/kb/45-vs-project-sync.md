@@ -2,39 +2,82 @@
 
 > 文档：[doc/winIwant/01-vs-project-sync.md](../doc/winIwant/01-vs-project-sync.md)
 > 工具：`ai/tools/vs_project_sync.py`；门禁：`python ai/tools/vs_project_sync.py --check`
-> 目标：Windows VS IDE 打开 `winIwant/winIwant.sln` 或 `winIwant/winIwant-vs2022.sln` 能看到 `src/` 全部源文件。
+> 目标：Windows VS IDE 打开 `winIwant/winIwant.sln` 或 `winIwant/winIwant-vs2022.sln` 后，
+> filters 与仓库文件夹一一对应，`src/` 全部文件在工程内且跨系统编译安全。
 
-## 1. 问题
+## 1. 项目与文件同步
 
-多轮开发后，`winIwant/winIwant/winIwant.vcxproj`（及字节一致的 `winIwant-vs2022.vcxproj`）只收录了
-6,270 个 `src/` 条目，缺 638 个近期新增/遗留文件（`keywords` 300、`cstdio` 78、`code` 77、`wchar` 45、
-`iwant` 27、`algorithm` 18、`file`/`http`/`path` 各 10 等）；`.filters` 还缺 `object_expr.cpp` 及
-`libc`/`wchar` filter 定义。`winIwant/file/file/file.vcxproj` 的 `.filters` 缺 11 条新 file 条目。
+- 主工程（`winIwant.vcxproj` 与字节一致的 `winIwant-vs2022.vcxproj`）：`src/` 6,270 → **6,908** 条目；
+  总条目 6,427 → **7,065**；`ClCompile` 3,383 / `ClInclude` 3,583 / `None` 94 / `Text` 1 / `Library` 4。
+  （6,270→6,908 与 file filters 709→720 在上一轮完成；本轮不增删源条目，只把 filters 改为文件夹镜像并做编译修正。）
+- 上一轮补 638 个 `src/` 文件：`keywords` 300、`cstdio` 78、`code` 77、`wchar` 45、`iwant` 28、`algorithm` 18、
+  `file` 10、`http` 11、`path` 10、`object` 8、`ftp` 7、`smtp` 7、`uri` 7、`libc` 6、`socket` 6、`string` 6、
+  `cstdlib` 4、`relation` 4、`global` 3、`ctime` 2、`rocket` 1；含 `.cpp`/`.h`/`.i`/`.inc`/`Makefile`。
+- `winIwant/file/file/file.vcxproj` 源列表保持 `Cfile` 独立依赖快照；`.filters` 条目 **720** 条（上一轮
+  由 709 补齐；本轮把旧 filter 名对齐文件夹，修正 25 条错位映射）。
 
-## 2. 结果
+## 2. filters 与文件夹一一对应
 
-- 主工程 `src/` 条目 6,270 → **6,908**（`ClCompile` 3,383 / `ClInclude` 3,583 / `None` 94，另有
-  `Text` 1 / `Library` 4；总计 7,065）；`filters` 同步到 7,065 条，新增 `libc`、`wchar` filter。
-- 主工程现有 38 个 `.i` 动作表（本次补 17 个）、54 个 `Makefile`（本次补 7 个）、
-  `keywords_factory.inc`（`ClInclude`）；并补齐 `file` 工程缺的 11 条 filters。
-- `winIwant.vcxproj` 与 `winIwant-vs2022.vcxproj`（及 filters）保持字节一致；两个 `.sln` 不需要改
-  （sln 只引用工程 GUID，不枚举源文件）。
-- `winIwant/file/file.sln` 是 `FILE_TEST=1` 的 Cfile 独立工程，源列表保持其依赖快照；本次保证
-  `src/file` 全覆盖并修正 filters，不并入全库。
-- 新增 `ai/tools/vs_project_sync.py`：幂等补条目；`--check` 校验源文件全覆盖、item 类型、
-  filters 双向一致、filter 定义、重复项、XML 可解析及两个主工程变体一致。
+filter 名 = 文件所在文件夹的仓库相对路径（`\` 分隔），每个条目放入其文件夹对应 filter：
 
-## 3. 验证
+- 主工程 **112** 个 filter：`root`（README）、`doc`（think.txt）、`src`（src/Makefile）、
+  `src\<pkg>` ×103、`winIwant\...` ×6（mysql-connector-c++ include/devapi/lib64、mysql-connector-c lib、
+  openssl include/lib）；filter 定义 109 → 112（上一轮 107 → 109 为补 libc/wchar）。
+- `file` 工程 **52** 个 filter：全部 `src\<pkg>`（其源列表内 52 个包）。
+- 修正旧 filter 错位：`file` 工程 `keyword`→`src\keywords`、`temp`→`src\template`、`sys`→`src\system`、
+  `syntak`→`src\syntax`、`url`→`src\uri`、`mysql`→`src\my_sql`；主工程旧 `include\mysql`/`openssl\include`/
+  `lib`/`openssl\libary` 等改为真实目录 filter。
+- `filters` 由工程条目确定性重建；写回保留 BOM/CRLF/末尾换行；主工程两份变体字节一致。
 
-本机（Linux，无 MSVC）实测：
+## 3. VS 编译安全推演与修复（Ubuntu 端，无 MSVC）
 
-```text
-python ai/tools/vs_project_sync.py --check
-vs_project winIwant/winIwant/winIwant.vcxproj: items=7065 src=6908
-vs_project winIwant/winIwant/winIwant-vs2022.vcxproj: items=7065 src=6908
-vs_project winIwant/file/file/file.vcxproj: items=720 src_file=17
-vs_project_sync=ok projects=3
-```
+### 3.1 工程配置
 
-并已用 `xml.etree.ElementTree` 解析全部 5 个工程/filters 文件；Windows MSVC 实际编译需在 Windows
-打开解决方案验证（本环境无 VS/MSVC）。后续新增/删除 `src/` 文件后先跑同步器再提交工程文件。
+- x64 Debug/Release 增加 `/D _WIN32_WINNT=0x0601 /D WINVER=0x0601 /D NOMINMAX`，使
+  `GetFinalPathNameByHandleW`/`CreateSymbolicLinkW`/`GetTickCount64` 等 Vista+ API 可见，并防 `windows.h`
+  `min/max` 宏污染。
+- 修正 Release|x64 `/I "..\..\operator"` 为 `/I "..\..\src\operator"`；Debug|x64 硬编码 `C:\OpenPower\...`
+  include 改为相对路径，Release|x64 补同样 mysql-connector-c++ include 路径。
+- 大小写不敏感重复 object 名冲突（MSVC 会产生 MSB8027/LNK4042 或覆盖目标文件）已用 `<ObjectFileName>` 消解：
+  `algorithm\bits`→`$(IntDir)algorithm_bits.obj`、`cstdlib\abs`→`cstdlib_abs.obj`、`cstdlib\exit`→
+  `cstdlib_exit.obj`、`keywords\NaN`→`keywords_NaN.obj`、`keywords\add/into/lock/loop/out`→
+  `keywords_<name>.obj`；`vs_project_sync.py --check` 会拒绝未消解的重名。
+- 库依赖核对：Winsock（socket.h pragma ws2_32）、SChannel/Crypt32（socket_tls.cpp pragma secur32/crypt32）、
+  `AdvApi32/User32/Mswsock` 已链接；x64 Link 增加 `AdditionalDependencies` 显式链接 `$(ProjectDir)..\mysql-connector-c\lib\libmysql.lib`
+  与 `Ole32.lib`（uuid.cpp 的 CoCreateGuid）；无其它新增库需求。`file` 工程 x64 配置也补
+  `_WIN32_WINNT`/`WINVER`/`NOMINMAX` 与 `Ole32.lib`（其源列表含 `uuid.cpp`/`socket.cpp`），
+  `MYSQL_LIB_SUPPORT=0` 保持不变。
+
+### 3.2 头文件与符号冲突
+
+- 清零 17 组重复 include guard：新 `keywords/*.h` 改 `KEYWORDS_*_H`；`cstdlib/abs.h`→`CSTDLIB_ABS_H`；
+  `algorithm/bits.h`→`ALGORITHM_BITS_H`；`ctime/ctime_g_code.h`→`CTIME_G_CODE_H`；
+  `iwant/iwant_task.h`→`IWANT_IWANT_TASK_H`。
+- 同命名空间同名类冲突：`cstdlib/abs` 的 `Cabs` 从 `n_abs` 移到 `n_cstdlib_abs`（避让 `math/abs` 的
+  `n_abs::Cabs`）；`algorithm/bits` 的 `Cbits` 从 `n_bits` 移到 `n_algorithm_bits`（避让 `bit/bits` 的
+  `n_bits::Cbits`）。保留类名 `Cabs`/`Cbits`，`algorithm` harness/matrix、`cstdlib_g_code.i` 不变。
+- 扫描结果：重复 guard 0、同 namespace::class 重复 0；不同命名空间同名类为既有 `Cfunction` 与上述 `Cabs`/`Cbits`。
+
+### 3.3 源文件修正
+
+- `src/path/path_fs.cpp`：POSIX 分支补 `<dirent.h>`/`<fcntl.h>`/`<errno.h>`/`<stdio.h>`；
+  `::getcwd`/`::readlink` 避免成员名遮蔽；`unix` 参数改名 `unix_seconds`。
+- `src/cstdio/fwide.cpp`：Windows 分支不依赖 MSVCRT `fwide`（返回 `mode`）；`swscanf.cpp`/`vswscanf.cpp`
+  Windows 分支改调 `Cfwide::fwide_c`。
+- `src/code/code_vcs_gitfmt.cpp`：`_fileno`/`fileno` 通过 `CODE_VCS_GITFMT_FILENO` 平台映射。
+- `src/relation/relation_row.h` 补 `<string.h>`；`src/global/g_code.h` 改包含 `object/object.h`；
+  `src/cstdlib/cstdlib_g_code.h` 改包含 `cstdlib_all_h_include.h`（原 `"all_h_include.h"` 在聚合头编译中
+  找不到）；318 个新增 `.h` 均可独立语法编译。
+
+### 3.4 验证与边界
+
+- 295 个新增 `.cpp` + 318 个新增 `.h`：Linux `g++ -std=gnu++11 -fsyntax-only` 全过；Windows 模拟（自建 `windows.h`/winsock/
+  schannel/CRT 声明桩 + `WINDOWS_OS=1` + `_WIN32_WINNT=0x0601` + `NOMINMAX`）`-fsyntax-only` 全过；
+  `-c` 目标文件符号审计：295 objects / 2,452 强符号 / 重复强符号 0；`nm -u` 确认 Windows 分支未引入
+  POSIX-only 未定义调用。
+- `object.cpp` 经 `global/g_code.i` → `all_h_include.h`（临时把反斜杠 include 转 `/`）在 Linux 语义下编译通过，
+  聚合头未被本轮 guard/class/include 修正破坏。
+- `python ai/tools/vs_project_sync.py --check` → `vs_project_sync=ok projects=3`；XML 全部可解析；门禁同时
+  检查重复 include guard、同 namespace::class 重复声明与重复 object 文件名。
+- 边界：非 MSVC 实机编译；需在 Windows 用 `Debug|x64` / `Release|x64` 实编确认。Win32(x86) 原配置缺宏/
+  include 且依赖 x64 库，不在保证范围；`file.sln` 仍为独立测试工程。

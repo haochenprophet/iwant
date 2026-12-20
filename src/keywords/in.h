@@ -1,5 +1,5 @@
-#ifndef IN_H
-#define IN_H
+#ifndef KEYWORDS_IN_H
+#define KEYWORDS_IN_H
 
 #include "keyword.h"
 

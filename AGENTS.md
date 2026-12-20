@@ -55,7 +55,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | General algorithm library (algorithm) | `doc/algorithm-class/01-general-algorithm-library.md`, `ai/kb/43-algorithm-library.md`; matrix `ai/algorithm-class/algorithm_matrix.json`; validation `ai/algorithm-class/validation` (9 domains / 87 methods / 84 assertions) |
 | Class template engine + spec-driven generation | `doc/class-class/01-class-template-engine.md`; engine `src/class/class.cpp` (`Cclass::create_spec`) + `src/template/temp_def.h`; formulas `ai/template-library/template_formulas.json`; validation `ai/class-class/validation`; self-iteration `ai/tools/selfgen_engine_loop.py` |
 | Multilingual keyword package (keywords) | `doc/interpret/03-keyword-language-package.md`, `ai/kb/44-keyword-language-package.md`; data `ai/interpret/keyword_languages.json`; matrix `ai/interpret/keyword_matrix.json`; generators `ai/interpret/tools/gen_keyword_languages.py`, `keyword_matrix.py`; validation `ai/interpret/validation` (10 languages / 399 word classes / 164 smoke assertions) |
-| Visual Studio projects (winIwant) | `doc/winIwant/01-vs-project-sync.md`, `ai/kb/45-vs-project-sync.md`; sync/gate `ai/tools/vs_project_sync.py`; projects `winIwant/winIwant/winIwant.vcxproj` + `.filters` and `winIwant-vs2022` copies (7065 items / 6908 `src/` files) |
+| Visual Studio projects (winIwant) | `doc/winIwant/01-vs-project-sync.md`, `ai/kb/45-vs-project-sync.md`; sync/gate `ai/tools/vs_project_sync.py`; projects `winIwant/winIwant/winIwant.vcxproj` + `.filters` and `winIwant-vs2022` copies (7065 items / 6908 `src/` files, folder-mirrored 112 filters) |
 
 ## 4. Work protocol
 
@@ -89,7 +89,7 @@ python ai/file-class/tools/command_catalog.py check        # 124 commands: error
 python ai/tools/check_hygiene.py                           # repo hygiene: errors=0
 python ai/tools/codebase_survey.py --check                # codebase-map=ok (packages/files/actions)
 python ai/interpret/tools/keyword_matrix.py --check       # keyword_matrix=pass (10 languages, missing=0)
-python ai/tools/vs_project_sync.py --check                 # vs_project_sync=ok (main projects cover all src files)
+python ai/tools/vs_project_sync.py --check                 # vs_project_sync=ok (src/filters/guards/object names)
 # SPEC knowledge stack: E:\spec (outside git); refresh: python ai/tools/spec_fetch.py && python ai/tools/spec_learn.py
 
 # POSIX branch compiles (not run)

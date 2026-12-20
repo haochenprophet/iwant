@@ -1,10 +1,10 @@
-#ifndef BITS_H
-#define BITS_H
+#ifndef ALGORITHM_BITS_H
+#define ALGORITHM_BITS_H
 
 #include "object/object.h"
 #include <cstdint>
 
-namespace n_bits {
+namespace n_algorithm_bits {
 	class Cbits :public Object
 	{
 	public:
@@ -25,6 +25,6 @@ namespace n_bits {
 	};
 }
 
-using namespace n_bits;
+using namespace n_algorithm_bits;
 
 #endif

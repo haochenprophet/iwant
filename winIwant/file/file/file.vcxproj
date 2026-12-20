@@ -105,12 +105,13 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalOptions>/D FILE_TEST=1 /D WINDOWS_OS=1 /D MYSQL_LIB_SUPPORT=0  /D _CRT_SECURE_NO_WARNINGS  /I "../../mysql-connector-c/include" /I "..\..\..\src" %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/D FILE_TEST=1 /D WINDOWS_OS=1 /D _WIN32_WINNT=0x0601 /D WINVER=0x0601 /D NOMINMAX /D MYSQL_LIB_SUPPORT=0  /D _CRT_SECURE_NO_WARNINGS  /I "../../mysql-connector-c/include" /I "..\..\..\src" %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>Ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -121,7 +122,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalOptions>/D FILE_TEST=1 /D WINDOWS_OS=1 /D MYSQL_LIB_SUPPORT=0  /D _CRT_SECURE_NO_WARNINGS  /I "../../mysql-connector-c/include" /I "..\..\..\src" %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/D FILE_TEST=1 /D WINDOWS_OS=1 /D _WIN32_WINNT=0x0601 /D WINVER=0x0601 /D NOMINMAX /D MYSQL_LIB_SUPPORT=0  /D _CRT_SECURE_NO_WARNINGS  /I "../../mysql-connector-c/include" /I "..\..\..\src" %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
@@ -129,6 +130,7 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>Ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>

@@ -10,11 +10,13 @@
 #define CODE_VCS_GITFMT_DUP(fd) _dup(fd)
 #define CODE_VCS_GITFMT_DUP2(src, dst) _dup2(src, dst)
 #define CODE_VCS_GITFMT_CLOSE(fd) _close(fd)
+#define CODE_VCS_GITFMT_FILENO(fp) _fileno(fp)
 #else
 #include <unistd.h>
 #define CODE_VCS_GITFMT_DUP(fd) dup(fd)
 #define CODE_VCS_GITFMT_DUP2(src, dst) dup2(src, dst)
 #define CODE_VCS_GITFMT_CLOSE(fd) close(fd)
+#define CODE_VCS_GITFMT_FILENO(fp) fileno(fp)
 #endif
 
 //Ccode_vcs_gitfmt (P172): capture the machine output of a command and print the same result in
@@ -158,8 +160,8 @@ namespace n_code_vcs {
 		if (!tmp_dir || !*tmp_dir) tmp_dir = this->cwd.c_str();
 		if (code_vcs_open_temp(tmp_dir, "gitfmt", path, &fp) != 0) return 1;
 		fflush(stdout);
-		saved_fd = CODE_VCS_GITFMT_DUP(fileno(stdout));
-		if (saved_fd < 0 || CODE_VCS_GITFMT_DUP2(fileno(fp), fileno(stdout)) < 0)
+		saved_fd = CODE_VCS_GITFMT_DUP(CODE_VCS_GITFMT_FILENO(stdout));
+		if (saved_fd < 0 || CODE_VCS_GITFMT_DUP2(CODE_VCS_GITFMT_FILENO(fp), CODE_VCS_GITFMT_FILENO(stdout)) < 0)
 		{
 			fclose(fp);
 			std::remove(path.c_str());
@@ -177,7 +179,7 @@ namespace n_code_vcs {
 		FILE *fp;
 
 		fflush(stdout);
-		CODE_VCS_GITFMT_DUP2(saved_fd, fileno(stdout));
+		CODE_VCS_GITFMT_DUP2(saved_fd, CODE_VCS_GITFMT_FILENO(stdout));
 		CODE_VCS_GITFMT_CLOSE(saved_fd);
 		out.clear();
 		fp = fopen(path.c_str(), "rb");
@@ -195,7 +197,7 @@ namespace n_code_vcs {
 	void Ccode_vcs_gitfmt::capture_discard(int saved_fd, const std::string &path)
 	{
 		fflush(stdout);
-		CODE_VCS_GITFMT_DUP2(saved_fd, fileno(stdout));
+		CODE_VCS_GITFMT_DUP2(saved_fd, CODE_VCS_GITFMT_FILENO(stdout));
 		CODE_VCS_GITFMT_CLOSE(saved_fd);
 		std::remove(path.c_str());
 	}

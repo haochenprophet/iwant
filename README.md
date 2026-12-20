@@ -92,7 +92,7 @@ request :Need C + + compiler
   
 2. how to building in windows:
 	step 1: install VS 2022 (v143 toolset) or above.
-	step 2: open "winIwant/winIwant-vs2022.sln" (or "winIwant/winIwant.sln").
+	step 2: open "winIwant/winIwant-vs2022.sln" (or "winIwant/winIwant.sln") and select Debug|x64 or Release|x64.
 	step 3: after adding/removing files under src/, run: python ai/tools/vs_project_sync.py
 
 [sample-code ] :

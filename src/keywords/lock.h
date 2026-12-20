@@ -1,5 +1,5 @@
-#ifndef LOCK_H
-#define LOCK_H
+#ifndef KEYWORDS_LOCK_H
+#define KEYWORDS_LOCK_H
 
 #include "keyword.h"
 
