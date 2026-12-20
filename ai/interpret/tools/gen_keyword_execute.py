@@ -15,7 +15,8 @@ import os
 import re
 import sys
 
-KW = r"E:\github\iwant\src\keywords"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+KW = os.path.join(ROOT, "src", "keywords")
 HEAD_RE = re.compile(
     r"(class\s+(C\w+)\s*:\s*public\s+n_keyword::Ckeyword\s*\{)(.*?)(\n\t\};)",
     re.S,

@@ -69,7 +69,8 @@ namespace n_object_payload {
 		if (act != nullptr && act->type == JsonType::number_)
 		{
 			st.has_action = true;
-			st.action = (unsigned long long)act->num;
+			if (act->is_uint) st.action = act->u;
+			else st.action = (unsigned long long)act->num;
 		}
 		return true;
 	}

@@ -310,7 +310,7 @@ int CfileMeta::is_dir(char *f_name)
 #endif
 }
 
-int CfileMeta::scan_du(char *dir, size_t *total, int depth)
+int CfileMeta::scan_du(char *dir, unsigned long long *total, int depth)
 {
 	char path[1024];
 	int len;
@@ -335,7 +335,7 @@ int CfileMeta::scan_du(char *dir, size_t *total, int depth)
 		len=snprintf(path,sizeof(path),"%s\\%s",dir,data.cFileName);
 		if(len<0||(size_t)len>=sizeof(path)) continue;
 		if(is_dir) this->scan_du(path,total,depth+1);
-		else *total+=(size_t)(((unsigned long long)data.nFileSizeHigh<<32)|data.nFileSizeLow);
+		else *total+=(((unsigned long long)data.nFileSizeHigh<<32)|data.nFileSizeLow);
 	}while(FindNextFileA(h,&data));
 	FindClose(h);
 	return 0;
@@ -355,22 +355,22 @@ int CfileMeta::scan_du(char *dir, size_t *total, int depth)
 		if(len<0||(size_t)len>=sizeof(path)) continue;
 		if(0!=::lstat(path,&st)) continue;
 		if(S_ISDIR(st.st_mode)) this->scan_du(path,total,depth+1);
-		else if(S_ISREG(st.st_mode)) *total+=(size_t)st.st_size;
+		else if(S_ISREG(st.st_mode)) *total+=(unsigned long long)st.st_size;
 	}
 	::closedir(d);
 	return 0;
 #endif
 }
 
-int CfileMeta::du(char *dir, size_t *total)
+int CfileMeta::du(char *dir, unsigned long long *total)
 {
-	size_t sum=0;
+	unsigned long long sum=0;
 	int ret;
 
 	if(!dir) return -1;
 	ret=this->scan_du(dir,&sum,0);
 	if(total) *total=sum;
-	printf("du=%llu\t%s\n",(unsigned long long)sum,dir);
+	printf("du=%llu\t%s\n",sum,dir);
 	return ret;
 }
 

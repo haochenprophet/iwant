@@ -25,7 +25,7 @@ CdataTypeToken data_type_token[]
 	{ UdataType::short_sp,(char*)"short[ \t]*[ \t]" },
 	{ UdataType::unsigned_short_usp,(char*)"unsigned[ \t]short[ \t]*[ \t]" },
 	{ UdataType::int_ip,(char*)"int[ \t]*[ \t]" },
-	{ UdataType::unsigned_int_uip,(char *)"unsigned[ \t]short[ \t]*[ \t]" },
+	{ UdataType::unsigned_int_uip,(char *)"unsigned[ \t]int[ \t]*[ \t]" },
 	{ UdataType::long_lp,(char*)"long[ \t]*[ \t]" },
 	{ UdataType::unsigned_long_ulp,(char*)"unsigned[ \t]long[ \t]*[ \t]" },
 	{ UdataType::long_long_llp,(char*)"long[ \t]long[ \t]*[ \t]" },

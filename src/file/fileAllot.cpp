@@ -1,6 +1,15 @@
 
 #include "fileAllot.h"
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#if WINDOWS_OS
+#include <io.h>
+#else
+#include <sys/types.h>
+#endif
+
 CfileMem::CfileMem()
 {
 	this->clear();
@@ -76,16 +85,35 @@ int CfileAllot::allot(FILE *fp)
 	return this->allot(fp,&this->file_m);
 }
 
+static int file_allot_seek(FILE *fp, long long offset, int origin)
+{
+#if WINDOWS_OS
+	return _fseeki64(fp, offset, origin);
+#else
+	return fseeko(fp, (off_t)offset, origin);
+#endif
+}
+
+static long long file_allot_tell(FILE *fp)
+{
+#if WINDOWS_OS
+	return _ftelli64(fp);
+#else
+	return (long long)ftello(fp);
+#endif
+}
+
 int CfileAllot::allot(FILE *fp,CfileMem * p)
 {
 	if (p->start) this->freeMe(p); //check!
 
 	if((p->file_size=fsize(fp))==(size_t)EOF) return 1;//error 1
 	if(p->file_size>0){p->empty=false;}
+	if(p->file_size>=(size_t)-1) return 1;//file_size+1 would overflow
 	if((p->start=(char*)malloc(p->file_size+1))==NULL) return 2;//error 2
 
-	clearerr(fp); 
-	fseek(fp,0,SEEK_SET);			//Set Filepoint
+	clearerr(fp);
+	if(0!=file_allot_seek(fp,0,SEEK_SET)){ this->freeMe(p); return 4; }//Set Filepoint (64-bit offset)
 	p->read_size=fread(p->start,1,p->file_size,fp);
 	p->end=p->start+p->read_size;
 	p->current=p->start;
@@ -114,8 +142,13 @@ int CfileAllot::allot(char *fname,CfileMem * p)
 
 size_t CfileAllot::fsize(FILE *fp)
 {	
-	fseek(fp,0L,SEEK_END);
-	return ftell(fp);//fell()  should update of 64 bit operate system
+	long long pos;
+
+	if(0!=file_allot_seek(fp,0,SEEK_END)) return (size_t)EOF;
+	pos=file_allot_tell(fp);
+	if(pos<0) return (size_t)EOF;
+	if((unsigned long long)pos>(unsigned long long)(size_t)-1) return (size_t)EOF;
+	return (size_t)pos;//64-bit file size on Windows/Linux (Windows long is 32-bit)
 }
 
 void CfileAllot::display(CfileMem *p,bool binary)

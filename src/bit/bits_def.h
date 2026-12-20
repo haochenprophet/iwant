@@ -126,135 +126,135 @@
 #endif
 
 #ifndef BIT31
-#define BIT31 (1<<31)
+#define BIT31 (1ULL<<31)
 #endif
 
 #ifndef BIT32
-#define BIT32 (1<<32)
+#define BIT32 (1ULL<<32)
 #endif
 
 #ifndef BIT33
-#define BIT33 (1<<33)
+#define BIT33 (1ULL<<33)
 #endif
 
 #ifndef BIT34
-#define BIT34 (1<<34)
+#define BIT34 (1ULL<<34)
 #endif
 
 #ifndef BIT35
-#define BIT35 (1<<35)
+#define BIT35 (1ULL<<35)
 #endif
 
 #ifndef BIT36
-#define BIT36 (1<<36)
+#define BIT36 (1ULL<<36)
 #endif
 
 #ifndef BIT37
-#define BIT37 (1<<37)
+#define BIT37 (1ULL<<37)
 #endif
 
 #ifndef BIT38
-#define BIT38 (1<<38)
+#define BIT38 (1ULL<<38)
 #endif
 
 #ifndef BIT39
-#define BIT39 (1<<39)
+#define BIT39 (1ULL<<39)
 #endif
 
 #ifndef BIT40
-#define BIT40 (1<<40)
+#define BIT40 (1ULL<<40)
 #endif
 
 #ifndef BIT41
-#define BIT41 (1<<41)
+#define BIT41 (1ULL<<41)
 #endif
 
 #ifndef BIT42
-#define BIT42 (1<<42)
+#define BIT42 (1ULL<<42)
 #endif
 
 #ifndef BIT43
-#define BIT43 (1<<43)
+#define BIT43 (1ULL<<43)
 #endif
 
 #ifndef BIT44
-#define BIT44 (1<<44)
+#define BIT44 (1ULL<<44)
 #endif
 
 #ifndef BIT45
-#define BIT45 (1<<45)
+#define BIT45 (1ULL<<45)
 #endif
 
 #ifndef BIT46
-#define BIT46 (1<<46)
+#define BIT46 (1ULL<<46)
 #endif
 
 #ifndef BIT47
-#define BIT47 (1<<47)
+#define BIT47 (1ULL<<47)
 #endif
 
 #ifndef BIT48
-#define BIT48 (1<<48)
+#define BIT48 (1ULL<<48)
 #endif
 
 #ifndef BIT49
-#define BIT49 (1<<49)
+#define BIT49 (1ULL<<49)
 #endif
 
 #ifndef BIT50
-#define BIT50 (1<<50)
+#define BIT50 (1ULL<<50)
 #endif
 
 #ifndef BIT51
-#define BIT51 (1<<51)
+#define BIT51 (1ULL<<51)
 #endif
 
 #ifndef BIT52
-#define BIT52 (1<<52)
+#define BIT52 (1ULL<<52)
 #endif
 
 #ifndef BIT53
-#define BIT53 (1<<53)
+#define BIT53 (1ULL<<53)
 #endif
 
 #ifndef BIT54
-#define BIT54 (1<<54)
+#define BIT54 (1ULL<<54)
 #endif
 
 #ifndef BIT55
-#define BIT55 (1<<55)
+#define BIT55 (1ULL<<55)
 #endif
 
 #ifndef BIT56
-#define BIT56 (1<<56)
+#define BIT56 (1ULL<<56)
 #endif
 
 #ifndef BIT57
-#define BIT57 (1<<57)
+#define BIT57 (1ULL<<57)
 #endif
 
 #ifndef BIT58
-#define BIT58 (1<<58)
+#define BIT58 (1ULL<<58)
 #endif
 
 #ifndef BIT59
-#define BIT59 (1<<59)
+#define BIT59 (1ULL<<59)
 #endif
 
 #ifndef BIT60
-#define BIT60 (1<<60)
+#define BIT60 (1ULL<<60)
 #endif
 
 #ifndef BIT61
-#define BIT61 (1<<61)
+#define BIT61 (1ULL<<61)
 #endif
 
 #ifndef BIT62
-#define BIT62 (1<<62)
+#define BIT62 (1ULL<<62)
 #endif
 
 #ifndef BIT63
-#define BIT63 (1<<63)
+#define BIT63 (1ULL<<63)
 #endif
 
 #endif

@@ -2,6 +2,7 @@
 #include "http_def.h"
 
 #include <ctype.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -214,8 +215,9 @@ namespace n_http {
 			{
 				if (!isdigit((unsigned char)v[k])) return -1;
 			}
+			errno = 0;
 			n = strtoll(v.c_str(), &end, 10);
-			if (!end || *end != '\0' || n < 0) return -1;
+			if (errno == ERANGE || !end || *end != '\0' || n < 0) return -1;
 			if (result >= 0 && result != n) return -1;
 			result = n;
 		}

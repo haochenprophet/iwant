@@ -36,10 +36,10 @@ void Cdisplay::dispay_data(void* data, int data_type,int hex_dec)
 
 	if (hex_dec ==(int) DisplayRadix::decimal)//decimal
 	{
-		if (data_type == 1) printf("%hhd", *((unsigned char*)data));
-		if (data_type == 2) printf("%hd", *((unsigned short*)data));
-		if (data_type == 4) printf("%d", *((unsigned int*)data));
-		if (data_type == 8) printf("%lld", *((unsigned long long*)data));
+		if (data_type == 1) printf("%hhu", *((unsigned char*)data));
+		if (data_type == 2) printf("%hu", *((unsigned short*)data));
+		if (data_type == 4) printf("%u", *((unsigned int*)data));
+		if (data_type == 8) printf("%llu", *((unsigned long long*)data));
 	}
 
 }
@@ -86,7 +86,7 @@ void  Cdisplay::display_hex(char *buf, size_t size, bool display_offset,int data
 
 	for (i = 0, count=0, n = i; i < size; i+= data_type, offset+= data_type,count++)
 	{
-		if (display_offset && count % newline == 0) { printf("%08lX:",(unsigned long) offset); dispay_space(space_count); }
+		if (display_offset && count % newline == 0) { printf("%08llX:",(unsigned long long) offset); dispay_space(space_count); }
 
 		dispay_data(&buf[i], data_type);
 		dispay_space(space_count);

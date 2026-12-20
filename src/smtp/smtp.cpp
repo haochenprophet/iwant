@@ -201,9 +201,9 @@ namespace n_smtp {
 			bytes = message.build(built, true, nullptr) == 0 ? built.size() : 0;
 		}
 		client.quit(nullptr);
-		printf("smtp=OK server=%s accepted=%lu bytes=%lu\n",
-			this->s_server.c_str(), (unsigned long)this->v_to.size(),
-			(unsigned long)bytes);
+		printf("smtp=OK server=%s accepted=%llu bytes=%llu\n",
+			this->s_server.c_str(), (unsigned long long)this->v_to.size(),
+			(unsigned long long)bytes);
 		(void)i;
 		return 0;
 	}

@@ -314,7 +314,7 @@ namespace n_object {
 		//set
 		int set(Oinput *i) { this->input = i; return 0; }
 		int set(Omove *m) { this->move = m; return 0; }
-		void set_main_ret(int ret) { this->main_return_value = ret; }
+		int set_main_ret(int ret) { this->main_return_value = ret; return ret; }
 		//execute myfunc ,object, my_family func
 		int execute();
 		int execute(Object *o);//execute o->execute()

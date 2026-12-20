@@ -475,13 +475,17 @@ int Ccode::gen_cmd()
 	g.s_term = this->s_kdb;
 	if (!this->s_style.empty())
 	{
-		int style = atoi(this->s_style.c_str());
-		if (style < 0 || style > 1)
+		char *end = nullptr;
+		long style;
+
+		errno = 0;
+		style = strtol(this->s_style.c_str(), &end, 10);
+		if (end == this->s_style.c_str() || *end != '\0' || errno == ERANGE || style < 0 || style > 1)
 		{
 			printf("Error:unsupported style:%s (0|1)\n", this->s_style.c_str());
 			return -1;
 		}
-		g.style = style;
+		g.style = (int)style;
 	}
 	if (0 != g.gen_file((char *)this->s_source.c_str(), (char *)this->s_mode.c_str(),
 		this->s_out.empty() ? nullptr : (char *)this->s_out.c_str())) return -1;

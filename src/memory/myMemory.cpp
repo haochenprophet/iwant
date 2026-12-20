@@ -86,18 +86,18 @@ int CmyMemory::set_addr(char *start,char *end,int type)
 	if(this->allot_flag) return -1;
 	if(end>start){
 		this->addr=start;
-		this->size=(int)(end-start);
+		this->size=(size_t)(end-start);
 	}
 	else
 	{
 		this->addr=end;
-		this->size=(int)(start-end);	
+		this->size=(size_t)(start-end);
 	}
 	this->type=type;
 	return 0;
 }
 
-int CmyMemory::set_addr(char *start,int size,int type)
+int CmyMemory::set_addr(char *start,size_t size,int type)
 {
 	if(this->allot_flag) return -1;
 	this->addr=start;

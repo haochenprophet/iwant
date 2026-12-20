@@ -29,7 +29,7 @@ namespace n_my_memory {
 		bool isMe(void * addr = nullptr, long id = 0,string name=""); 
 		void delete_me();
 		int set_addr(char *start,char *end,int type=0);
-		int set_addr(char *start,int size,int type=0);
+		int set_addr(char *start,size_t size,int type=0);
 		char * begin();
 		char * end();
 	};

@@ -1,5 +1,7 @@
 #include "my_sql.h"
 #include "my_sql_action.i" //action_tab
+#include <errno.h>
+#include <stdlib.h>
 
 REGISTER_OBJECT_CLASS(Cmy_sql)//Round 005: constructible by name
 
@@ -25,6 +27,12 @@ int Cmy_sql::my_init(void *p)
 	this->alias = "my_sql";
 	this->mysql=nullptr;
 	this->is_connect=false;
+	this->verify_count=0;
+	this->host=nullptr;
+	this->user=nullptr;
+	this->password=nullptr;
+	this->use_db=nullptr;
+	this->sql=nullptr;
 	this->result=nullptr;
 	this->fields=nullptr;
 	this->row=nullptr;
@@ -168,9 +176,16 @@ int Cmy_sql::output(void *p1, void *p2, void *p3)
 
 	if (!row || !num_fields || !lengths) return -1;
 
-	for (int i = 0; i < (int)*num_fields; i++)
+	for (unsigned int i = 0; i < *num_fields; i++)
 	{
-		printf("[%.*s] ", (int)lengths[i], row[i] ? row[i] : "NULL");
+		if (row[i] == nullptr)
+		{
+			printf("[NULL] ");
+			continue;
+		}
+		fputc('[', stdout);
+		fwrite(row[i], 1, (size_t)lengths[i], stdout);
+		fputs("] ", stdout);
 	}
 	printf("\n");
 
@@ -333,13 +348,20 @@ int Cmy_sql::verify_id_second(void *p1, void *p2, void *p3)
 	//this->num_fields = (unsigned int *)p2;
 	//this->lengths = (unsigned long *)p3;
 	if (!this->row || !p2 || !p3) return -1;
-	this->count++;
-	//printf("[%d]%s\n", this->count, this->row[0]);
+	this->verify_count++;
+	//printf("[%lld]%s\n", this->verify_count, this->row[0]);
 
-	int id = atoi(this->row[0]);
-	if (this->count != id)
+	if (this->row[0] == nullptr) return -1;
+	long long id;
 	{
-		sprintf(this->sql_buf,(char*) UPDATE_ID_X, this->db_name, this->tab_name, this->tab_field,this->count,this->tab_field, id);
+		char *end = nullptr;
+		errno = 0;
+		id = strtoll(this->row[0], &end, 10);
+		if (end == this->row[0] || *end != '\0' || errno == ERANGE || id < 0) return -1;
+	}
+	if (this->verify_count != id)
+	{
+		sprintf(this->sql_buf,(char*) UPDATE_ID_X, this->db_name, this->tab_name, this->tab_field,this->verify_count,this->tab_field, id);
 		if (this->silent == 0) printf("%s\n", this->sql_buf);
 		this->execute(this->sql_buf);
 		this->sql_opetate = SqlOperate::update;
@@ -349,13 +371,13 @@ int Cmy_sql::verify_id_second(void *p1, void *p2, void *p3)
 
 int Cmy_sql::verify_id_first(void *p)
 {
-	this->count = 0;
+	this->verify_count = 0;
 	this->sql_opetate = SqlOperate::nothing;
 	this->get((void *)nullptr, (Object *)this);
 
 	if (this->sql_opetate != SqlOperate::nothing)
 	{
-		sprintf(this->sql_buf, ALTER_AUTO_INCREMENT, this->db_name, this->tab_name, this->count + 1);
+		sprintf(this->sql_buf, ALTER_AUTO_INCREMENT, this->db_name, this->tab_name, this->verify_count + 1);
 		if (this->silent == 0) printf("%s\n", this->sql_buf);
 		this->execute(this->sql_buf);
 	}

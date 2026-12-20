@@ -97,7 +97,7 @@ enum class StockAtcion { //NOTE: should append enum ,  insert enum cmd number wi
 #define ADD_AM_COLUMN "ALTER TABLE `%s`.`%s` ADD COLUMN `am` DOUBLE NOT NULL DEFAULT 0 COMMENT 'amplitude' ;"
 #define ADD_DIR_COLUMN "ALTER TABLE `%s`.`%s` ADD COLUMN `dir` DOUBLE NOT NULL DEFAULT 0 COMMENT 'direction' ;"
 //UPDATE 
-#define UPDATE_IDPEICE "UPDATE `%s`.`%s` SET `idprice`='%d' WHERE `idprice`='%d';"
+#define UPDATE_IDPEICE "UPDATE `%s`.`%s` SET `idprice`='%lld' WHERE `idprice`='%lld';"
 #define UPDATE_AVG "UPDATE `%s`.`%s` SET `avg`='%s' WHERE `idprice`='%s' AND `avg`=0;"
 #define UPDATE_RD "UPDATE  `%s`.`%s` SET rd = (close - y_close) / y_close * 100 WHERE close >0 AND y_close >0 AND rd = 0;"
 #define UPDATE_MA "UPDATE  `%s`.`%s` SET ma = turnover / volume WHERE turnover >0 AND volume >0 AND ma=0;"
@@ -110,7 +110,7 @@ enum class StockAtcion { //NOTE: should append enum ,  insert enum cmd number wi
 #define UPDATE_DIR_TEST "UPDATE `%s`.`dir` SET `dir`=1 WHERE `ID`='%s';"
 #define UPDATE_TYPE_ID "UPDATE `stock`.`ID` SET `type`='1' WHERE `idID`<10;"
 //ALTER
-#define ALTER_AUTO_INCREMENT "ALTER TABLE `%s`.`%s` AUTO_INCREMENT =%d;"
+#define ALTER_AUTO_INCREMENT "ALTER TABLE `%s`.`%s` AUTO_INCREMENT =%lld;"
 #define ALTER_DIR_PKEY "ALTER TABLE `%s`.`dir` DROP PRIMARY KEY, ADD PRIMARY KEY(`iddir`, `time`);"
 #define ALTER_ADD_TYPE "ALTER TABLE `%s`.`%s` ADD COLUMN `type` INT NOT NULL DEFAULT 0 ;"
 //SET

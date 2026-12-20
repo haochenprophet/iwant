@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>
+#include <limits.h>
 #include <fcntl.h>
 #include "algorithm/replace.h"
 #include "algorithm/insert.h"
@@ -169,14 +170,20 @@ int Cfile::f_append(char *filename, string ap_str)
 size_t Cfile::f_size(char *f_name)
 {
 	std::ifstream is (f_name, std::ifstream::binary);
+	std::streamoff off;
+	size_t len;
+
 	if (!is)
 	{
 		if(this->silent==0) printf("Error:can not open the %s file.\n",f_name);
-		return -1;
+		return (size_t)-1;
 	}
 	is.seekg (0, is.end);
-	size_t len=is.tellg();
+	off=is.tellg();
 	is.close();
+	if(off<0) return (size_t)-1;//tellg error (e.g. directory)
+	if((unsigned long long)off>(unsigned long long)(size_t)-1) return (size_t)-1;
+	len=(size_t)off;
 	if(this->silent==0) std::cout << f_name << " size=" << len << endl;
 	return len;
 }
@@ -184,7 +191,7 @@ size_t Cfile::f_size(char *f_name)
 size_t Cfile::f_size()
 {
 	if(this->addr) return this->size;//f_read() already knows exact size
-	if(this->f_name.empty()) return -1;
+	if(this->f_name.empty()) return (size_t)-1;
 	return this->f_size((char *)this->f_name.c_str());
 }
 
@@ -200,7 +207,9 @@ int Cfile::f_read(char *f_name) //this->size = bytes read ; addr[size]='\0'
 	is.seekg (0, is.end);
 	off=is.tellg();
 	if(off<0){ is.close(); return -1; }//tellg error: do not build a huge length
+	if((unsigned long long)off>(unsigned long long)(size_t)-1){ is.close(); return -1; }//file does not fit size_t (32-bit)
 	len=(size_t)off;
+	if(len==(size_t)-1){ is.close(); return -1; }//len+1 would overflow
 
 	this->allot(len+1,FileData_T,MY_MEMORY_REALLOT); // get size of file for allot memory
 
@@ -805,7 +814,13 @@ int Cfile::do_action(void * a)
 	if (this->action == (ACTION_T)FileAtcion::rename||this->action == (ACTION_T)FileAtcion::rn|| \
 		this->action == (ACTION_T)FileAtcion::move||this->action == (ACTION_T)FileAtcion::mv) this->set_main_ret(this->rn());//rename
 	if (this->action == (ACTION_T)FileAtcion::exist||this->action == (ACTION_T)FileAtcion::ex) this->set_main_ret(this->is_exist());
-	if (this->action == (ACTION_T)FileAtcion::size || this->action == (ACTION_T)FileAtcion::sz) this->set_main_ret((int)this->f_size());
+	if (this->action == (ACTION_T)FileAtcion::size || this->action == (ACTION_T)FileAtcion::sz)
+	{
+		size_t n=this->f_size();
+		if(n==(size_t)-1) this->set_main_ret(-1);
+		else if(n>(size_t)INT_MAX) this->set_main_ret(INT_MAX);
+		else this->set_main_ret((int)n);
+	}
 	if (this->action == (ACTION_T)FileAtcion::merge || this->action == (ACTION_T)FileAtcion::merge_op) this->set_main_ret((int)this->merge(this->cmd.argc-1,&this->cmd.argv[1]));
 	if (this->action == (ACTION_T)FileAtcion::replace || this->action == (ACTION_T)FileAtcion::rp) this->set_main_ret((int)this->replace(this->cmd.argc - 1, &this->cmd.argv[1]));
 	if (this->action == (ACTION_T)FileAtcion::compare || this->action == (ACTION_T)FileAtcion::fc) this->set_main_ret((int)this->compare());
@@ -833,8 +848,8 @@ int Cfile::do_action(void * a)
 	if (this->action == (ACTION_T)FileAtcion::du) { CfileMeta m; this->set_main_ret(m.du((char*)this->f_name.c_str())); }
 
 	//text
-	if (this->action == (ACTION_T)FileAtcion::head) { CfileText t; this->set_main_ret(t.head((char*)this->f_name.c_str(), (size_t)this->range_amount.data.l)); }
-	if (this->action == (ACTION_T)FileAtcion::tail) { CfileText t; this->set_main_ret(t.tail((char*)this->f_name.c_str(), (size_t)this->range_amount.data.l)); }
+	if (this->action == (ACTION_T)FileAtcion::head) { CfileText t; this->set_main_ret(t.head((char*)this->f_name.c_str(), (size_t)this->range_amount.data.ull)); }
+	if (this->action == (ACTION_T)FileAtcion::tail) { CfileText t; this->set_main_ret(t.tail((char*)this->f_name.c_str(), (size_t)this->range_amount.data.ull)); }
 	if (this->action == (ACTION_T)FileAtcion::wc) { CfileText t; this->set_main_ret(t.wc((char*)this->f_name.c_str())); }
 	if (this->action == (ACTION_T)FileAtcion::od) { CfileText t; this->set_main_ret(t.od((char*)this->f_name.c_str(), this->s_offset, this->s_size)); }
 	if (this->action == (ACTION_T)FileAtcion::grep) { CfileText t; this->set_main_ret(t.grep((char*)this->f_name.c_str(), (char*)this->s_data.c_str())); }
@@ -1134,18 +1149,20 @@ int Cfile::set_action_parameter(int argc, char* argv[])//override the functions 
 	if (this->action == (ACTION_T)FileAtcion::head || this->action == (ACTION_T)FileAtcion::tail)
 	{
 		char *end=nullptr;
-		long value;
+		unsigned long long value;
 
-		this->range_amount.data.l = 10;//system default lines
+		this->range_amount.data.ull = 10;//system default lines
 		if (argc > 3)
 		{
-			value=strtol(argv[3],&end,0);
-			if (end==argv[3]||*end!='\0'||value<0)
+			if (argv[3][0]=='-') { printf("Error: lines must be a non-negative integer:%s\n",argv[3]); return -1; }
+			errno=0;
+			value=strtoull(argv[3],&end,0);
+			if (end==argv[3]||*end!='\0'||errno==ERANGE||value>(unsigned long long)(size_t)-1)
 			{
 				printf("Error: lines must be a non-negative integer:%s\n",argv[3]);
 				return -1;
 			}
-			this->range_amount.data.l = value;
+			this->range_amount.data.ull = value;
 		}
 	}
 

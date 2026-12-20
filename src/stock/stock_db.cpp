@@ -1,5 +1,7 @@
 #include "stock_db.h"
 #include "stock_db_action.i" //action_tab
+#include <errno.h>
+#include <stdlib.h>
 
 REGISTER_OBJECT_CLASS(Cstock_db)//Round 005: constructible by name
 
@@ -20,6 +22,7 @@ Cstock_db::Cstock_db()
 	this->lengths = nullptr;
 	this->silent = 0;
 	this->stock_id_type = 0;
+	this->verify_count = 0;
 }
 
 Cstock_db::~Cstock_db()
@@ -33,13 +36,20 @@ int Cstock_db::verify_id_second(void *p1, void *p2, void *p3)
 	//this->num_fields = (unsigned int *)p2;
 	//this->lengths = (unsigned long *)p3;
 	if (!this->row || !p2 || !p3) return -1;
-	this->count++;
-	//printf("[%d]%s\n", this->count, this->row[0]);
+	this->verify_count++;
+	//printf("[%lld]%s\n", this->verify_count, this->row[0]);
 
-	int id = atoi(this->row[0]);
-	if (this->my_sql&&this->count != id)
+	if (this->row[0] == nullptr) return -1;
+	long long id;
 	{
-		sprintf(this->my_sql->sql_buf, UPDATE_IDPEICE, this->my_sql->db_name, this->my_sql->tab_name, this->count, id);
+		char *end = nullptr;
+		errno = 0;
+		id = strtoll(this->row[0], &end, 10);
+		if (end == this->row[0] || *end != '\0' || errno == ERANGE || id < 0) return -1;
+	}
+	if (this->my_sql&&this->verify_count != id)
+	{
+		sprintf(this->my_sql->sql_buf, UPDATE_IDPEICE, this->my_sql->db_name, this->my_sql->tab_name, this->verify_count, id);
 		if(this->silent==0) printf("%s\n", this->my_sql->sql_buf);
 		this->my_sql->execute(this->my_sql->sql_buf);
 		this->my_sql->sql_opetate = SqlOperate::update;
@@ -49,14 +59,14 @@ int Cstock_db::verify_id_second(void *p1, void *p2, void *p3)
 
 int Cstock_db::verify_id_first(void *p)
 {
-	this->count = 0;
+	this->verify_count = 0;
 	this->pm = (Cmy_sql *)p;
 	this->my_sql->sql_opetate = SqlOperate::nothing;
 	this->pm->get((void *)nullptr, (Object *)this);
 
 	if (this->my_sql->sql_opetate != SqlOperate::nothing)
 	{
-		sprintf(this->my_sql->sql_buf, ALTER_AUTO_INCREMENT, this->my_sql->db_name, this->my_sql->tab_name, this->count + 1);
+		sprintf(this->my_sql->sql_buf, ALTER_AUTO_INCREMENT, this->my_sql->db_name, this->my_sql->tab_name, this->verify_count + 1);
 		if(this->silent==0) printf("%s\n", this->my_sql->sql_buf);
 		this->my_sql->execute(this->my_sql->sql_buf);
 	}
@@ -142,9 +152,16 @@ int Cstock_db::calculate_ma_cmd()
 int Cstock_db::print_all_data(MYSQL_ROW row, unsigned int * num_fields, unsigned long *lengths)
 {
 	// out all data
-	for (int i = 0; i < (int)*num_fields; i++)
+	for (unsigned int i = 0; i < *num_fields; i++)
 	{
-		printf("[%.*s] ", (int)lengths[i], row[i] ? row[i] : "NULL");
+		if (row[i] == nullptr)
+		{
+			printf("[NULL] ");
+			continue;
+		}
+		fputc('[', stdout);
+		fwrite(row[i], 1, (size_t)lengths[i], stdout);
+		fputs("] ", stdout);
 	}
 	printf("\n");
 	return 0;

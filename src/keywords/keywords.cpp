@@ -62,6 +62,17 @@ namespace n_keyword {
 			if (ext == ".go") return "go";
 			if (ext == ".rs") return "rs";
 			if (ext == ".sql") return "sql";
+			if (ext == ".mm" || ext == ".m") return "objc";
+			if (ext == ".swift") return "swift";
+			if (ext == ".kt" || ext == ".kts") return "kotlin";
+			if (ext == ".rb") return "ruby";
+			if (ext == ".pl" || ext == ".pm") return "perl";
+			if (ext == ".lua") return "lua";
+			if (ext == ".sh" || ext == ".bash") return "sh";
+			if (ext == ".scala" || ext == ".sc") return "scala";
+			if (ext == ".dart") return "dart";
+			if (ext == ".r") return "r";
+			if (ext == ".groovy" || ext == ".gvy") return "groovy";
 		}
 		return "cpp";
 	}
@@ -79,6 +90,18 @@ namespace n_keyword {
 		if (lang == "cs" || lang == "csharp") return std::string("ai/interpret/knowledge/cs.kdb");
 		if (lang == "go" || lang == "golang") return std::string("ai/interpret/knowledge/go.kdb");
 		if (lang == "rs" || lang == "rust") return std::string("ai/interpret/knowledge/rs.kdb");
+		if (lang == "objc" || lang == "objective-c" || lang == "objectivec") return std::string("ai/interpret/knowledge/objc.kdb");
+		if (lang == "swift") return std::string("ai/interpret/knowledge/swift.kdb");
+		if (lang == "kotlin" || lang == "kt") return std::string("ai/interpret/knowledge/kotlin.kdb");
+		if (lang == "ruby" || lang == "rb") return std::string("ai/interpret/knowledge/ruby.kdb");
+		if (lang == "perl" || lang == "pl") return std::string("ai/interpret/knowledge/perl.kdb");
+		if (lang == "lua") return std::string("ai/interpret/knowledge/lua.kdb");
+		if (lang == "sh" || lang == "shell" || lang == "bash") return std::string("ai/interpret/knowledge/shell.kdb");
+		if (lang == "scala") return std::string("ai/interpret/knowledge/scala.kdb");
+		if (lang == "dart") return std::string("ai/interpret/knowledge/dart.kdb");
+		if (lang == "r") return std::string("ai/interpret/knowledge/r.kdb");
+		if (lang == "matlab") return std::string("ai/interpret/knowledge/matlab.kdb");
+		if (lang == "groovy") return std::string("ai/interpret/knowledge/groovy.kdb");
 		return std::string("ai/interpret/knowledge/cpp.kdb");
 	}
 
@@ -194,11 +217,10 @@ namespace n_keyword {
 		}
 		if (this->s_lang.empty()) this->s_lang = "cpp";
 		if (this->s_kdb.empty()) this->s_kdb = this->default_kdb(this->s_lang);
-		if (this->s_lang == "cpp" || this->s_lang == "c" ||
-			this->s_lang == "java" || this->s_lang == "php" || this->s_lang == "js" ||
-			this->s_lang == "ts" || this->s_lang == "cs" || this->s_lang == "go" ||
-			this->s_lang == "rs")
+		if (this->s_lang != "py" && this->s_lang != "python" && this->s_lang != "sql")
 		{
+			//CLI eval wraps an expression in the shared C-like parser; all
+			//keyword-profile languages except Python/SQL accept the trailing ';'.
 			if (source.find(';') == std::string::npos) source += ";\n";
 		}
 		else if (!source.empty() && source[source.size() - 1] != '\n')
@@ -286,14 +308,14 @@ namespace n_keyword {
 		}
 		if (!gap_words.empty()) printf("keywords gap_words=%s\n", gap_words.c_str());
 		printf("keywords actions=run,eval,trace,status\n");
-		printf("keywords languages=c,cpp,java,php,py,js,ts,cs,go,rs,sql (profile-driven)\n");
+		printf("keywords languages=c,cpp,java,php,py,js,ts,cs,go,rs,objc,swift,kotlin,ruby,perl,lua,sh,scala,dart,r,matlab,groovy,sql (profile-driven)\n");
 		printf("keywords node_results=on keyword_results=on scope_chain=on\n");
 		return 0;
 	}
 
 	int Ckeywords::help(void *p)
 	{
-		printf("Usage: keywords <action> <source> [knowledge.kdb] [--lang c|cpp|java|php|py|js|ts|cs|go|rs|sql] [--trace]\n");
+		printf("Usage: keywords <action> <source> [knowledge.kdb] [--lang c|cpp|java|php|py|js|ts|cs|go|rs|objc|swift|kotlin|ruby|perl|lua|sh|scala|dart|r|matlab|groovy|sql] [--trace]\n");
 		printf("Example: keywords run ai/interpret/validation/samples/cpp/fib.cpp --lang cpp\n");
 		printf("         keywords eval \"print(1+2)\" --lang py\n");
 		this->action_help(keywords_action, (int)KEYWORDS_ACTION_COUNT);

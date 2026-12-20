@@ -1038,7 +1038,7 @@ int Object::action_help(Action * a, int count)
 	for (int i = 0; i < count; i++)
 	{
 		if (is_action_end(&a[i])) break;
-		if (a[i].name) printf("%d %s", (int)a[i].t, a[i].name);
+		if (a[i].name) printf("%llu %s", (unsigned long long)a[i].t, a[i].name);
 		if (a[i].help) printf(" :%s ", a[i].help);
 		printf("\n");
 	}

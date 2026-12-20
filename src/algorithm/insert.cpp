@@ -3,6 +3,37 @@
 #include "find.h"
 #include "file/file.h"
 
+#include <errno.h>
+#include <limits.h>
+#include <stdlib.h>
+
+static bool insert_parse_i64(const char *text, int64_t &value)
+{
+	char *end = nullptr;
+	long long v;
+
+	if (text == nullptr || *text == '\0') return false;
+	errno = 0;
+	v = strtoll(text, &end, 10);
+	if (errno == ERANGE || end == text || *end != '\0') return false;
+	value = (int64_t)v;
+	return true;
+}
+
+static bool insert_parse_size(const char *text, size_t &value)
+{
+	char *end = nullptr;
+	unsigned long long v;
+
+	if (text == nullptr || *text == '\0' || text[0] == '-') return false;
+	errno = 0;
+	v = strtoull(text, &end, 10);
+	if (errno == ERANGE || end == text || *end != '\0') return false;
+	if (v > (unsigned long long)(size_t)-1) return false;
+	value = (size_t)v;
+	return true;
+}
+
 void CinsertParameter::init()
 {
 	this->source_start = nullptr;
@@ -83,7 +114,10 @@ int Cinsert::allot_memory(CinsertParameter* p)
 //return -1 : Parameter error 0:Parameter available
 int Cinsert::set(CinsertParameter* p, uint8_t* source_start, uint8_t* source_end, uint8_t* insert_offset, uint8_t* insert_data_start, uint8_t* insert_data_end)
 {
-	if (source_end < source_start || insert_data_end < insert_data_start|| insert_offset>source_end) return -1;
+	if (p == nullptr || source_start == nullptr || source_end == nullptr || insert_offset == nullptr ||
+		insert_data_start == nullptr || insert_data_end == nullptr) return -1;
+	if (source_end < source_start || insert_data_end < insert_data_start ||
+		insert_offset < source_start || insert_offset > source_end) return -1;
 
 	p->source_start = source_start;
 	p->source_end = source_end;
@@ -99,6 +133,8 @@ int Cinsert::set(CinsertParameter* p, uint8_t* source_start, uint8_t* source_end
 
 int Cinsert::set(CinsertParameter* p, uint8_t* source_start, size_t source_size, size_t insert_offset, uint8_t* insert_data_start, size_t insert_data_size)
 {
+	if (p == nullptr || source_start == nullptr || insert_data_start == nullptr) return -1;
+	if (insert_offset > source_size) return -1;//reject before out-of-range pointer arithmetic
 	return this->set(p, source_start, source_start + source_size, source_start + insert_offset, insert_data_start, insert_data_start + insert_data_size);
 }
 
@@ -261,7 +297,10 @@ int Cinsert::insert(char* input_file, char* output_file, char* insert, InsertTyp
 //argv[1]=<input_file> argv[2]=<output_file> argv[3]=<instert_data> argv[4]<data_type:F:file S:string>  argv[5]=<offset/linue_number/find_data>  argv[6]<L:linue_number O:insert_offset B:find_data Before A:find_data after>
 int Cinsert::insert(int argc, char* argv[])//command line interface
 {
-	if (argc < 6)//check input 
+	int64_t line_number;
+	size_t offset;
+
+	if (argc < 7)//check input: argv[1..6]
 	{
 		printf("The number of input parameters is less than the insert command requirement.\n");
 		return -1;
@@ -270,25 +309,29 @@ int Cinsert::insert(int argc, char* argv[])//command line interface
 	//insert File F:
 	if ( (argv[4][0] == 'F' || argv[4][0] == 'f') && (argv[6][0] == 'L' || argv[6][0] == 'l') )
 	{
+		if (!insert_parse_i64(argv[5], line_number) || line_number < 1) { printf("Error: line number must be a positive 64-bit integer:%s\n", argv[5]); return -1; }
 		//int Cinsert::insert(char* input_file, char* output_file, char* insert, int64_t line_number, InsertType type)//file line_number insert
-		return this->insert((char*)argv[1], (char*)argv[2], (char*)argv[3], (int64_t)atol(argv[5]), InsertType::file);
+		return this->insert((char*)argv[1], (char*)argv[2], (char*)argv[3], line_number, InsertType::file);
 	}
 	
 	if ((argv[4][0] == 'F' || argv[4][0] == 'f') && (argv[6][0] == 'O' || argv[6][0] == 'o'))
 	{
+		if (!insert_parse_size(argv[5], offset)) { printf("Error: offset is not a valid non-negative 64-bit integer:%s\n", argv[5]); return -1; }
 		//int Cinsert::insert(char* input_file, char* output_file, char* insert_file, size_t insert_offset, InsertType type)//file offset insert
-		return this->insert((char*)argv[1], (char*)argv[2], (char*)argv[3], (size_t)atol(argv[5]), InsertType::file);
+		return this->insert((char*)argv[1], (char*)argv[2], (char*)argv[3], offset, InsertType::file);
 	}
 	//insert String S:
 	if ((argv[4][0] == 'S' || argv[4][0] == 's') && (argv[6][0] == 'L' || argv[6][0] == 'l')) //line insert
 	{
+		if (!insert_parse_i64(argv[5], line_number) || line_number < 1) { printf("Error: line number must be a positive 64-bit integer:%s\n", argv[5]); return -1; }
 		//int Cinsert::insert(char* input_file, char* output_file, char* insert, int64_t line_number, InsertType type)//file line_number insert
-		return this->insert((char*)argv[1], (char*)argv[2], (char*)argv[3], (int64_t)atol(argv[5]), InsertType::string);
+		return this->insert((char*)argv[1], (char*)argv[2], (char*)argv[3], line_number, InsertType::string);
 	}
 	if ((argv[4][0] == 'S' || argv[4][0] == 's') && (argv[6][0] == 'O' || argv[6][0] == 'o'))//offset insert
 	{
+		if (!insert_parse_size(argv[5], offset)) { printf("Error: offset is not a valid non-negative 64-bit integer:%s\n", argv[5]); return -1; }
 		//int Cinsert::insert(char* input_file, char* output_file, char* insert_file, size_t insert_offset, InsertType type)//file offset insert
-		return this->insert((char*)argv[1], (char*)argv[2], (char*)argv[3], (size_t)atol(argv[5]), InsertType::string);
+		return this->insert((char*)argv[1], (char*)argv[2], (char*)argv[3], offset, InsertType::string);
 	}
 	//insert find :	int Cinsert::insert(char* input_file, char* output_file, char* insert, InsertType insert_type, char* find, InsertType find_type)//file offset insert
 	if ((argv[4][0] == 'F' || argv[4][0] == 'f') && (argv[6][0] == 'B' || argv[6][0] == 'b'))

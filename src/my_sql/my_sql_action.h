@@ -40,8 +40,8 @@ enum class MySqlAtcion {
 #define DROP_TAB "DROP TABLE `%s`.`%s`;"
 //select
 #define SELECT_ID_X "SELECT %s FROM `%s`.`%s` ;"
-#define UPDATE_ID_X "UPDATE `%s`.`%s` SET `%s`='%d' WHERE `%s`='%d';"
-#define ALTER_AUTO_INCREMENT "ALTER TABLE `%s`.`%s` AUTO_INCREMENT =%d;"
+#define UPDATE_ID_X "UPDATE `%s`.`%s` SET `%s`='%lld' WHERE `%s`='%lld';"
+#define ALTER_AUTO_INCREMENT "ALTER TABLE `%s`.`%s` AUTO_INCREMENT =%lld;"
 #define SELECT_UUID "SELECT %s FROM `%s`.`%s` ;"
 #define UPDATE_UUID "UPDATE `%s`.`%s` SET `uuid` = '%s' WHERE(`%s` = '%s');"
 #define IS_EXIST "SELECT %s FROM `%s`.`%s`  WHERE %s = \"%s\"  LIMIT 1;"

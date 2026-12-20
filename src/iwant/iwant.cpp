@@ -89,7 +89,7 @@ std::string Ciwant::summary() const
 {
 	char buf[256];
 
-	snprintf(buf, sizeof(buf), "iwant: points=%d integral=%.2f verified=%d iterations=%d",
-		(int)this->integral_path.size(), this->total_integral, this->verified, this->iterations);
+	snprintf(buf, sizeof(buf), "iwant: points=%zu integral=%.2f verified=%d iterations=%d",
+		this->integral_path.size(), this->total_integral, this->verified, this->iterations);
 	return std::string(buf);
 }

@@ -132,6 +132,11 @@ CioHwRw::~CioHwRw()
 
 }
 
+static bool io_hw_port_valid(const hardware_register* hw_reg)
+{
+	return hw_reg != nullptr && hw_reg->address >= 0 && hw_reg->address <= 0xFFFF;
+}
+
 int CioHwRw::my_init(void* p)
 {
 	this->name = "CioHwRw";
@@ -150,6 +155,7 @@ void CioHwRw::delay(int count)
 //8bit access 
 int CioHwRw::byte_read(hardware_register* hw_reg)
 {
+	if (!io_hw_port_valid(hw_reg)) return -1;
 	if (this->hw_addr_type != hw_reg->type) return -1;
 
 	//int Cio::read(unsigned short port, unsigned char* data)
@@ -158,6 +164,7 @@ int CioHwRw::byte_read(hardware_register* hw_reg)
 //word 16 bit access 
 int CioHwRw::word_read(hardware_register* hw_reg)
 {
+	if (!io_hw_port_valid(hw_reg)) return -1;
 	if (this->hw_addr_type != hw_reg->type) return -1;
 	//int Cio::read(unsigned short port, unsigned short* data)
 	return Cio::read((unsigned short)hw_reg->address, (unsigned short*)&hw_reg->read_data);
@@ -165,6 +172,7 @@ int CioHwRw::word_read(hardware_register* hw_reg)
 //double word 32 bit access 
 int CioHwRw::dword_read(hardware_register* hw_reg)
 {
+	if (!io_hw_port_valid(hw_reg)) return -1;
 	if (this->hw_addr_type != hw_reg->type) return -1;
 	//int Cio::read(unsigned short port, unsigned int * data)
 	return Cio::read((unsigned short)hw_reg->address, (unsigned int*)&hw_reg->read_data);
@@ -172,6 +180,7 @@ int CioHwRw::dword_read(hardware_register* hw_reg)
 //quad word sh64 bit access 
 int CioHwRw::qword_read(hardware_register* hw_reg)
 {
+	if (!io_hw_port_valid(hw_reg)) return -1;
 	if (this->hw_addr_type != hw_reg->type) return -1;
 	//int Cio::read(unsigned short port, unsigned long long * data)
 	return Cio::read((unsigned short)hw_reg->address, (unsigned long long*) & hw_reg->read_data);
@@ -179,6 +188,7 @@ int CioHwRw::qword_read(hardware_register* hw_reg)
 //8bit access 
 int CioHwRw::byte_write(hardware_register* hw_reg)
 {
+	if (!io_hw_port_valid(hw_reg)) return -1;
 	if (this->hw_addr_type != hw_reg->type) return -1;
 	//	int Cio::write(unsigned short port, unsigned char data)
 	return Cio::write((unsigned short)hw_reg->address, (unsigned char)hw_reg->write_data);
@@ -186,6 +196,7 @@ int CioHwRw::byte_write(hardware_register* hw_reg)
 //word 16 bit access 
 int CioHwRw::word_write(hardware_register* hw_reg)
 {
+	if (!io_hw_port_valid(hw_reg)) return -1;
 	if (this->hw_addr_type != hw_reg->type) return -1;
 	//	int Cio::write(unsigned short port, unsigned short data)
 	return Cio::write((unsigned short)hw_reg->address, (unsigned short)hw_reg->write_data);
@@ -193,6 +204,7 @@ int CioHwRw::word_write(hardware_register* hw_reg)
 //double word 32 bit access 
 int CioHwRw::dword_write(hardware_register* hw_reg)
 {
+	if (!io_hw_port_valid(hw_reg)) return -1;
 	if (this->hw_addr_type != hw_reg->type) return -1;
 	//int Cio::write(unsigned short port, unsigned int data)
 	return Cio::write((unsigned short)hw_reg->address, (unsigned int)hw_reg->write_data);
@@ -200,6 +212,7 @@ int CioHwRw::dword_write(hardware_register* hw_reg)
 //quad word sh64 bit access 
 int CioHwRw::qword_write(hardware_register* hw_reg)
 {
+	if (!io_hw_port_valid(hw_reg)) return -1;
 	if (this->hw_addr_type != hw_reg->type) return -1;
 	//int Cio::write(unsigned short port, unsigned long long data)
 	return Cio::write((unsigned short)hw_reg->address, (unsigned long long)hw_reg->write_data);

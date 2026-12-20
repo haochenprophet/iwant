@@ -121,13 +121,206 @@
       "knowledge_language": "rs",
       "knowledge_missing": [],
       "coverage": "complete"
+    },
+    {
+      "code": "objc",
+      "name": "Objective-C",
+      "standard": "Objective-C 2.0 (clang)",
+      "keyword_count": 124,
+      "covered": 124,
+      "missing": [],
+      "knowledge_file": "objc.kdb",
+      "knowledge_language": "objc",
+      "knowledge_missing": [],
+      "coverage": "complete"
+    },
+    {
+      "code": "swift",
+      "name": "Swift",
+      "standard": "Swift 5.9",
+      "keyword_count": 101,
+      "covered": 101,
+      "missing": [],
+      "knowledge_file": "swift.kdb",
+      "knowledge_language": "swift",
+      "knowledge_missing": [],
+      "coverage": "complete"
+    },
+    {
+      "code": "kotlin",
+      "name": "Kotlin",
+      "standard": "Kotlin 1.9",
+      "keyword_count": 79,
+      "covered": 79,
+      "missing": [],
+      "knowledge_file": "kotlin.kdb",
+      "knowledge_language": "kotlin",
+      "knowledge_missing": [],
+      "coverage": "complete"
+    },
+    {
+      "code": "ruby",
+      "name": "Ruby",
+      "standard": "Ruby 3.2",
+      "keyword_count": 45,
+      "covered": 45,
+      "missing": [],
+      "knowledge_file": "ruby.kdb",
+      "knowledge_language": "ruby",
+      "knowledge_missing": [],
+      "coverage": "complete"
+    },
+    {
+      "code": "perl",
+      "name": "Perl",
+      "standard": "Perl 5.38",
+      "keyword_count": 58,
+      "covered": 58,
+      "missing": [],
+      "knowledge_file": "perl.kdb",
+      "knowledge_language": "perl",
+      "knowledge_missing": [],
+      "coverage": "complete"
+    },
+    {
+      "code": "lua",
+      "name": "Lua",
+      "standard": "Lua 5.4",
+      "keyword_count": 23,
+      "covered": 23,
+      "missing": [],
+      "knowledge_file": "lua.kdb",
+      "knowledge_language": "lua",
+      "knowledge_missing": [],
+      "coverage": "complete"
+    },
+    {
+      "code": "shell",
+      "name": "Shell (Bash/POSIX)",
+      "standard": "POSIX sh / Bash 5",
+      "keyword_count": 74,
+      "covered": 74,
+      "missing": [],
+      "knowledge_file": "shell.kdb",
+      "knowledge_language": "sh",
+      "knowledge_missing": [],
+      "coverage": "complete"
+    },
+    {
+      "code": "scala",
+      "name": "Scala",
+      "standard": "Scala 3",
+      "keyword_count": 53,
+      "covered": 53,
+      "missing": [],
+      "knowledge_file": "scala.kdb",
+      "knowledge_language": "scala",
+      "knowledge_missing": [],
+      "coverage": "complete"
+    },
+    {
+      "code": "dart",
+      "name": "Dart",
+      "standard": "Dart 3",
+      "keyword_count": 66,
+      "covered": 66,
+      "missing": [],
+      "knowledge_file": "dart.kdb",
+      "knowledge_language": "dart",
+      "knowledge_missing": [],
+      "coverage": "complete"
+    },
+    {
+      "code": "r",
+      "name": "R",
+      "standard": "R 4.4",
+      "keyword_count": 22,
+      "covered": 22,
+      "missing": [],
+      "knowledge_file": "r.kdb",
+      "knowledge_language": "r",
+      "knowledge_missing": [],
+      "coverage": "complete"
+    },
+    {
+      "code": "matlab",
+      "name": "MATLAB",
+      "standard": "MATLAB R2023b",
+      "keyword_count": 24,
+      "covered": 24,
+      "missing": [],
+      "knowledge_file": "matlab.kdb",
+      "knowledge_language": "matlab",
+      "knowledge_missing": [],
+      "coverage": "complete"
+    },
+    {
+      "code": "groovy",
+      "name": "Groovy",
+      "standard": "Groovy 4",
+      "keyword_count": 58,
+      "covered": 58,
+      "missing": [],
+      "knowledge_file": "groovy.kdb",
+      "knowledge_language": "groovy",
+      "knowledge_missing": [],
+      "coverage": "complete"
     }
   ],
   "classes": {
+    "!in": {
+      "class": "CK_in",
+      "file": "k__in.cpp",
+      "languages": [
+        "kotlin"
+      ]
+    },
+    "!is": {
+      "class": "CK_is",
+      "file": "k__is.cpp",
+      "languages": [
+        "kotlin"
+      ]
+    },
+    "#available": {
+      "class": "CK__available",
+      "file": "k__available_2.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
     "#endif": {
       "class": "C_endif",
       "file": "_endif.cpp",
       "languages": []
+    },
+    "#file": {
+      "class": "CK_file",
+      "file": "k__file.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "#fileID": {
+      "class": "CK_fileID",
+      "file": "k__fileID.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "#filePath": {
+      "class": "CK_filePath",
+      "file": "k__filePath.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "#function": {
+      "class": "CK_function",
+      "file": "k__function.cpp",
+      "languages": [
+        "swift"
+      ]
     },
     "#if": {
       "class": "C_if",
@@ -139,11 +332,308 @@
       "file": "_ifndef.cpp",
       "languages": []
     },
+    "#line": {
+      "class": "CK_line",
+      "file": "k__line.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "#selector": {
+      "class": "CK__selector",
+      "file": "k__selector_2.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "#sourceLocation": {
+      "class": "CK_sourceLocation",
+      "file": "k__sourceLocation.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "@autoreleasepool": {
+      "class": "CK_autoreleasepool",
+      "file": "k__autoreleasepool.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@available": {
+      "class": "CK_available",
+      "file": "k__available.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@catch": {
+      "class": "CK_catch",
+      "file": "k__catch.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@class": {
+      "class": "CK_class",
+      "file": "k__class.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@compatibility_alias": {
+      "class": "CK_compatibility_alias",
+      "file": "k__compatibility_alias.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@defs": {
+      "class": "CK_defs",
+      "file": "k__defs.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@dynamic": {
+      "class": "CK_dynamic",
+      "file": "k__dynamic.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@encode": {
+      "class": "CK_encode",
+      "file": "k__encode.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@end": {
+      "class": "CK_end",
+      "file": "k__end.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@finally": {
+      "class": "CK_finally",
+      "file": "k__finally.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@implementation": {
+      "class": "CK_implementation",
+      "file": "k__implementation.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@import": {
+      "class": "CK_import",
+      "file": "k__import.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@interface": {
+      "class": "CK_interface",
+      "file": "k__interface.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@optional": {
+      "class": "CK_optional",
+      "file": "k__optional.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@package": {
+      "class": "CK_package",
+      "file": "k__package.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@private": {
+      "class": "CK_private",
+      "file": "k__private.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@property": {
+      "class": "CK_property",
+      "file": "k__property.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@protected": {
+      "class": "CK_protected",
+      "file": "k__protected.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@protocol": {
+      "class": "CK_protocol",
+      "file": "k__protocol.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@public": {
+      "class": "CK_public",
+      "file": "k__public.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@required": {
+      "class": "CK_required",
+      "file": "k__required.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@selector": {
+      "class": "CK_selector",
+      "file": "k__selector.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@synchronized": {
+      "class": "CK_synchronized",
+      "file": "k__synchronized.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@synthesize": {
+      "class": "CK_synthesize",
+      "file": "k__synthesize.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@throw": {
+      "class": "CK_throw",
+      "file": "k__throw.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "@try": {
+      "class": "CK_try",
+      "file": "k__try.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "Any": {
+      "class": "CKAny",
+      "file": "k_Any.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "AnyObject": {
+      "class": "CAnyObject",
+      "file": "AnyObject.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "BEGIN": {
+      "class": "CBEGIN",
+      "file": "BEGIN.cpp",
+      "languages": [
+        "ruby",
+        "perl"
+      ]
+    },
+    "BOOL": {
+      "class": "CKBOOL",
+      "file": "k_BOOL.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "CHECK": {
+      "class": "CCHECK",
+      "file": "CHECK.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
+    "CORE": {
+      "class": "CCORE",
+      "file": "CORE.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
+    "Class": {
+      "class": "CKClass",
+      "file": "k_Class.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "END": {
+      "class": "CKEND",
+      "file": "k_END.cpp",
+      "languages": [
+        "ruby",
+        "perl"
+      ]
+    },
+    "FALSE": {
+      "class": "CKFALSE",
+      "file": "k_FALSE.cpp",
+      "languages": [
+        "r"
+      ]
+    },
     "False": {
       "class": "CKFalse",
       "file": "k_False.cpp",
       "languages": [
         "python"
+      ]
+    },
+    "Function": {
+      "class": "CKFunction",
+      "file": "k_Function.cpp",
+      "languages": [
+        "dart"
+      ]
+    },
+    "IMP": {
+      "class": "CIMP",
+      "file": "IMP.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "INIT": {
+      "class": "CKINIT",
+      "file": "k_INIT.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
+    "Inf": {
+      "class": "CInf",
+      "file": "Inf.cpp",
+      "languages": [
+        "r",
+        "matlab"
       ]
     },
     "Infinity": {
@@ -154,12 +644,78 @@
         "typescript"
       ]
     },
+    "NA": {
+      "class": "CNA",
+      "file": "NA.cpp",
+      "languages": [
+        "r"
+      ]
+    },
+    "NA_character_": {
+      "class": "CNA_character_",
+      "file": "NA_character_.cpp",
+      "languages": [
+        "r"
+      ]
+    },
+    "NA_complex_": {
+      "class": "CNA_complex_",
+      "file": "NA_complex_.cpp",
+      "languages": [
+        "r"
+      ]
+    },
+    "NA_integer_": {
+      "class": "CNA_integer_",
+      "file": "NA_integer_.cpp",
+      "languages": [
+        "r"
+      ]
+    },
+    "NA_real_": {
+      "class": "CNA_real_",
+      "file": "NA_real_.cpp",
+      "languages": [
+        "r"
+      ]
+    },
+    "NO": {
+      "class": "CNO",
+      "file": "NO.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "NULL": {
+      "class": "CKNULL",
+      "file": "k_NULL.cpp",
+      "languages": [
+        "objc",
+        "r"
+      ]
+    },
     "NaN": {
       "class": "CNaN",
       "file": "NaN.cpp",
       "languages": [
         "javascript",
-        "typescript"
+        "typescript",
+        "r",
+        "matlab"
+      ]
+    },
+    "Never": {
+      "class": "CKNever",
+      "file": "k_Never.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "Nil": {
+      "class": "CKNil",
+      "file": "k_Nil.cpp",
+      "languages": [
+        "objc"
       ]
     },
     "None": {
@@ -169,11 +725,33 @@
         "python"
       ]
     },
+    "Protocol": {
+      "class": "CKProtocol",
+      "file": "k_Protocol_2.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "SEL": {
+      "class": "CSEL",
+      "file": "SEL.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
     "Self": {
       "class": "CKSelf",
       "file": "k_Self.cpp",
       "languages": [
-        "rust"
+        "rust",
+        "swift"
+      ]
+    },
+    "TRUE": {
+      "class": "CKTRUE",
+      "file": "k_TRUE.cpp",
+      "languages": [
+        "r"
       ]
     },
     "True": {
@@ -181,6 +759,34 @@
       "file": "k_True.cpp",
       "languages": [
         "python"
+      ]
+    },
+    "Type": {
+      "class": "CKType",
+      "file": "k_Type.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "UNITCHECK": {
+      "class": "CUNITCHECK",
+      "file": "UNITCHECK.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
+    "Void": {
+      "class": "CKVoid",
+      "file": "k_Void.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "YES": {
+      "class": "CYES",
+      "file": "YES.cpp",
+      "languages": [
+        "objc"
       ]
     },
     "_": {
@@ -195,21 +801,24 @@
       "class": "C_Alignas",
       "file": "_Alignas.cpp",
       "languages": [
-        "c"
+        "c",
+        "objc"
       ]
     },
     "_Alignof": {
       "class": "C_Alignof",
       "file": "_Alignof.cpp",
       "languages": [
-        "c"
+        "c",
+        "objc"
       ]
     },
     "_Atomic": {
       "class": "C_Atomic",
       "file": "_Atomic.cpp",
       "languages": [
-        "c"
+        "c",
+        "objc"
       ]
     },
     "_BitInt": {
@@ -223,14 +832,16 @@
       "class": "C_Bool",
       "file": "_Bool.cpp",
       "languages": [
-        "c"
+        "c",
+        "objc"
       ]
     },
     "_Complex": {
       "class": "C_Complex",
       "file": "_Complex.cpp",
       "languages": [
-        "c"
+        "c",
+        "objc"
       ]
     },
     "_Decimal128": {
@@ -254,39 +865,65 @@
         "c"
       ]
     },
+    "_ENV": {
+      "class": "C_ENV",
+      "file": "_ENV.cpp",
+      "languages": [
+        "lua"
+      ]
+    },
     "_Generic": {
       "class": "C_Generic",
       "file": "_Generic.cpp",
       "languages": [
-        "c"
+        "c",
+        "objc"
       ]
     },
     "_Imaginary": {
       "class": "C_Imaginary",
       "file": "_Imaginary.cpp",
       "languages": [
-        "c"
+        "c",
+        "objc"
+      ]
+    },
+    "_Nonnull": {
+      "class": "C_Nonnull",
+      "file": "_Nonnull.cpp",
+      "languages": [
+        "objc"
       ]
     },
     "_Noreturn": {
       "class": "C_Noreturn",
       "file": "_Noreturn.cpp",
       "languages": [
-        "c"
+        "c",
+        "objc"
+      ]
+    },
+    "_Nullable": {
+      "class": "C_Nullable",
+      "file": "_Nullable.cpp",
+      "languages": [
+        "objc"
       ]
     },
     "_Static_assert": {
       "class": "C_Static_assert",
       "file": "_Static_assert.cpp",
       "languages": [
-        "c"
+        "c",
+        "objc"
       ]
     },
     "_Thread_local": {
       "class": "C_Thread_local",
       "file": "_Thread_local.cpp",
       "languages": [
-        "c"
+        "c",
+        "objc"
       ]
     },
     "__CLASS__": {
@@ -296,6 +933,13 @@
         "php"
       ]
     },
+    "__DATA__": {
+      "class": "C__DATA__",
+      "file": "__DATA__.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
     "__DIR__": {
       "class": "C__DIR__",
       "file": "__DIR__.cpp",
@@ -303,11 +947,27 @@
         "php"
       ]
     },
+    "__ENCODING__": {
+      "class": "C__ENCODING__",
+      "file": "__ENCODING__.cpp",
+      "languages": [
+        "ruby"
+      ]
+    },
+    "__END__": {
+      "class": "C__END__",
+      "file": "__END__.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
     "__FILE__": {
       "class": "C__FILE__",
       "file": "__FILE__.cpp",
       "languages": [
-        "php"
+        "php",
+        "ruby",
+        "perl"
       ]
     },
     "__FUNCTION__": {
@@ -321,7 +981,9 @@
       "class": "C__LINE__",
       "file": "__LINE__.cpp",
       "languages": [
-        "php"
+        "php",
+        "ruby",
+        "perl"
       ]
     },
     "__METHOD__": {
@@ -336,6 +998,20 @@
       "file": "__NAMESPACE__.cpp",
       "languages": [
         "php"
+      ]
+    },
+    "__PACKAGE__": {
+      "class": "C__PACKAGE__",
+      "file": "__PACKAGE__.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
+    "__SUB__": {
+      "class": "C__SUB__",
+      "file": "__SUB__.cpp",
+      "languages": [
+        "perl"
       ]
     },
     "__TRAIT__": {
@@ -365,30 +1041,102 @@
       "file": "__assume.cpp",
       "languages": []
     },
+    "__attribute__": {
+      "class": "C__attribute__",
+      "file": "__attribute__.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "__autoreleasing": {
+      "class": "C__autoreleasing",
+      "file": "__autoreleasing.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
     "__based": {
       "class": "C__based",
       "file": "__based.cpp",
       "languages": []
+    },
+    "__block": {
+      "class": "C__block",
+      "file": "__block.cpp",
+      "languages": [
+        "objc"
+      ]
     },
     "__box": {
       "class": "C__box",
       "file": "__box.cpp",
       "languages": []
     },
+    "__bridge": {
+      "class": "C__bridge",
+      "file": "__bridge.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "__bridge_retained": {
+      "class": "C__bridge_retained",
+      "file": "__bridge_retained.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "__bridge_transfer": {
+      "class": "C__bridge_transfer",
+      "file": "__bridge_transfer.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "__callee__": {
+      "class": "C__callee__",
+      "file": "__callee__.cpp",
+      "languages": [
+        "ruby"
+      ]
+    },
     "__cdecl": {
       "class": "C__cdecl",
       "file": "__cdecl.cpp",
       "languages": []
     },
+    "__contravariant": {
+      "class": "C__contravariant",
+      "file": "__contravariant.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "__covariant": {
+      "class": "C__covariant",
+      "file": "__covariant.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
     "__declspec": {
       "class": "C__declspec",
       "file": "__declspec.cpp",
-      "languages": []
+      "languages": [
+        "objc"
+      ]
     },
     "__delegate": {
       "class": "C__delegate",
       "file": "__delegate.cpp",
       "languages": []
+    },
+    "__dir__": {
+      "class": "CK__dir__",
+      "file": "k___dir__.cpp",
+      "languages": [
+        "ruby"
+      ]
     },
     "__event": {
       "class": "C__event",
@@ -477,6 +1225,13 @@
       "file": "__interface.cpp",
       "languages": []
     },
+    "__kindof": {
+      "class": "C__kindof",
+      "file": "__kindof.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
     "__leave": {
       "class": "C__leave",
       "file": "__leave.cpp",
@@ -501,6 +1256,13 @@
       "class": "C__m64",
       "file": "__m64.cpp",
       "languages": []
+    },
+    "__method__": {
+      "class": "CK__method__",
+      "file": "k___method__.cpp",
+      "languages": [
+        "ruby"
+      ]
     },
     "__multiple_inheritance": {
       "class": "C__multiple_inheritance",
@@ -547,6 +1309,13 @@
       "file": "__stdcall.cpp",
       "languages": []
     },
+    "__strong": {
+      "class": "C__strong",
+      "file": "__strong.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
     "__super": {
       "class": "C__super",
       "file": "__super.cpp",
@@ -582,6 +1351,13 @@
       "file": "__unhook.cpp",
       "languages": []
     },
+    "__unsafe_unretained": {
+      "class": "C__unsafe_unretained",
+      "file": "__unsafe_unretained.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
     "__uuidof": {
       "class": "C__uuidof",
       "file": "__uuidof.cpp",
@@ -606,6 +1382,20 @@
       "class": "C__wchar_t",
       "file": "__wchar_t.cpp",
       "languages": []
+    },
+    "__weak": {
+      "class": "C__weak",
+      "file": "__weak.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "_cmd": {
+      "class": "C_cmd",
+      "file": "_cmd.cpp",
+      "languages": [
+        "objc"
+      ]
     },
     "_define": {
       "class": "C_define",
@@ -670,7 +1460,25 @@
         "php",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "kotlin",
+        "scala",
+        "dart",
+        "groovy"
+      ]
+    },
+    "actor": {
+      "class": "Cactor",
+      "file": "actor.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "actual": {
+      "class": "Cactual",
+      "file": "actual.cpp",
+      "languages": [
+        "kotlin"
       ]
     },
     "add": {
@@ -684,7 +1492,9 @@
       "class": "Calias",
       "file": "alias.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "ruby",
+        "shell"
       ]
     },
     "alignas": {
@@ -709,7 +1519,10 @@
       "languages": [
         "cpp",
         "php",
-        "python"
+        "python",
+        "ruby",
+        "perl",
+        "lua"
       ]
     },
     "and_eq": {
@@ -719,11 +1532,19 @@
         "cpp"
       ]
     },
+    "annotation": {
+      "class": "Cannotation",
+      "file": "annotation.cpp",
+      "languages": [
+        "kotlin"
+      ]
+    },
     "any": {
       "class": "Cany",
       "file": "any.cpp",
       "languages": [
-        "typescript"
+        "typescript",
+        "swift"
       ]
     },
     "arguments": {
@@ -750,7 +1571,19 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "swift",
+        "kotlin",
+        "scala",
+        "dart",
+        "groovy"
+      ]
+    },
+    "as?": {
+      "class": "CKas_",
+      "file": "k_as_.cpp",
+      "languages": [
+        "kotlin"
       ]
     },
     "ascending": {
@@ -773,7 +1606,9 @@
       "languages": [
         "java",
         "python",
-        "typescript"
+        "typescript",
+        "dart",
+        "groovy"
       ]
     },
     "asserts": {
@@ -781,6 +1616,20 @@
       "file": "asserts.cpp",
       "languages": [
         "typescript"
+      ]
+    },
+    "assign": {
+      "class": "Cassign",
+      "file": "assign.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "associatedtype": {
+      "class": "Cassociatedtype",
+      "file": "associatedtype.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "async": {
@@ -791,7 +1640,16 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "swift",
+        "dart"
+      ]
+    },
+    "atomic": {
+      "class": "Catomic",
+      "file": "atomic.cpp",
+      "languages": [
+        "objc"
       ]
     },
     "atomic_cancel": {
@@ -820,7 +1678,15 @@
       "file": "auto.cpp",
       "languages": [
         "c",
-        "cpp"
+        "cpp",
+        "objc"
+      ]
+    },
+    "autoreleasing": {
+      "class": "Cautoreleasing",
+      "file": "autoreleasing.cpp",
+      "languages": [
+        "objc"
       ]
     },
     "await": {
@@ -831,14 +1697,17 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "swift",
+        "dart"
       ]
     },
     "base": {
       "class": "Cbase",
       "file": "base.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "dart"
       ]
     },
     "become": {
@@ -848,11 +1717,32 @@
         "rust"
       ]
     },
+    "begin": {
+      "class": "CKbegin",
+      "file": "k_begin.cpp",
+      "languages": [
+        "ruby"
+      ]
+    },
+    "bg": {
+      "class": "Cbg",
+      "file": "bg.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
     "bigint": {
       "class": "Cbigint",
       "file": "bigint.cpp",
       "languages": [
         "typescript"
+      ]
+    },
+    "bind": {
+      "class": "Cbind",
+      "file": "bind.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "bitand": {
@@ -883,7 +1773,15 @@
       "file": "boolean.cpp",
       "languages": [
         "java",
-        "typescript"
+        "typescript",
+        "groovy"
+      ]
+    },
+    "borrowing": {
+      "class": "Cborrowing",
+      "file": "borrowing.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "box": {
@@ -906,14 +1804,46 @@
         "typescript",
         "csharp",
         "go",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "ruby",
+        "lua",
+        "shell",
+        "dart",
+        "r",
+        "matlab",
+        "groovy"
+      ]
+    },
+    "builtin": {
+      "class": "Cbuiltin",
+      "file": "builtin.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "by": {
       "class": "Cby",
       "file": "by.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "kotlin"
+      ]
+    },
+    "bycopy": {
+      "class": "Cbycopy",
+      "file": "bycopy.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "byref": {
+      "class": "Cbyref",
+      "file": "byref.cpp",
+      "languages": [
+        "objc"
       ]
     },
     "byte": {
@@ -921,7 +1851,8 @@
       "file": "byte.cpp",
       "languages": [
         "java",
-        "csharp"
+        "csharp",
+        "groovy"
       ]
     },
     "callable": {
@@ -929,6 +1860,13 @@
       "file": "callable.cpp",
       "languages": [
         "php"
+      ]
+    },
+    "caller": {
+      "class": "Ccaller",
+      "file": "caller.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "case": {
@@ -943,7 +1881,15 @@
         "javascript",
         "typescript",
         "csharp",
-        "go"
+        "go",
+        "objc",
+        "swift",
+        "ruby",
+        "shell",
+        "scala",
+        "dart",
+        "matlab",
+        "groovy"
       ]
     },
     "catch": {
@@ -955,7 +1901,20 @@
         "php",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "swift",
+        "kotlin",
+        "scala",
+        "dart",
+        "matlab",
+        "groovy"
+      ]
+    },
+    "cd": {
+      "class": "Ccd",
+      "file": "cd.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "chan": {
@@ -972,7 +1931,9 @@
         "c",
         "cpp",
         "java",
-        "csharp"
+        "csharp",
+        "objc",
+        "groovy"
       ]
     },
     "char16_t": {
@@ -1013,7 +1974,20 @@
         "python",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "swift",
+        "kotlin",
+        "ruby",
+        "scala",
+        "dart",
+        "groovy"
+      ]
+    },
+    "classdef": {
+      "class": "Cclassdef",
+      "file": "classdef.cpp",
+      "languages": [
+        "matlab"
       ]
     },
     "clone": {
@@ -1021,6 +1995,13 @@
       "file": "clone.cpp",
       "languages": [
         "php"
+      ]
+    },
+    "cmp": {
+      "class": "CKcmp",
+      "file": "k_cmp.cpp",
+      "languages": [
+        "perl"
       ]
     },
     "co_await": {
@@ -1044,11 +2025,46 @@
         "cpp"
       ]
     },
+    "command": {
+      "class": "CKcommand",
+      "file": "k_command.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "companion": {
+      "class": "Ccompanion",
+      "file": "companion.cpp",
+      "languages": [
+        "kotlin"
+      ]
+    },
+    "compgen": {
+      "class": "Ccompgen",
+      "file": "compgen.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
     "compl": {
       "class": "Ccompl",
       "file": "compl.cpp",
       "languages": [
         "cpp"
+      ]
+    },
+    "complete": {
+      "class": "Ccomplete",
+      "file": "complete.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "compopt": {
+      "class": "Ccompopt",
+      "file": "compopt.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "concept": {
@@ -1070,7 +2086,11 @@
         "typescript",
         "csharp",
         "go",
-        "rust"
+        "rust",
+        "objc",
+        "kotlin",
+        "dart",
+        "groovy"
       ]
     },
     "const_cast": {
@@ -1106,7 +2126,22 @@
       "class": "Cconstructor",
       "file": "constructor.cpp",
       "languages": [
-        "typescript"
+        "typescript",
+        "kotlin"
+      ]
+    },
+    "consuming": {
+      "class": "Cconsuming",
+      "file": "consuming.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "context": {
+      "class": "CKcontext",
+      "file": "k_context.cpp",
+      "languages": [
+        "kotlin"
       ]
     },
     "continue": {
@@ -1122,7 +2157,43 @@
         "typescript",
         "csharp",
         "go",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "perl",
+        "shell",
+        "dart",
+        "matlab",
+        "groovy"
+      ]
+    },
+    "convenience": {
+      "class": "Cconvenience",
+      "file": "convenience.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "coproc": {
+      "class": "Ccoproc",
+      "file": "coproc.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "copy": {
+      "class": "CKcopy",
+      "file": "k_copy.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "covariant": {
+      "class": "Ccovariant",
+      "file": "covariant.cpp",
+      "languages": [
+        "dart"
       ]
     },
     "crate": {
@@ -1130,6 +2201,20 @@
       "file": "crate.cpp",
       "languages": [
         "rust"
+      ]
+    },
+    "crossinline": {
+      "class": "Ccrossinline",
+      "file": "crossinline.cpp",
+      "languages": [
+        "kotlin"
+      ]
+    },
+    "data": {
+      "class": "CKdata",
+      "file": "k_data.cpp",
+      "languages": [
+        "kotlin"
       ]
     },
     "debugger": {
@@ -1152,7 +2237,8 @@
       "file": "declare.cpp",
       "languages": [
         "php",
-        "typescript"
+        "typescript",
+        "shell"
       ]
     },
     "decltype": {
@@ -1166,7 +2252,10 @@
       "class": "Cdef",
       "file": "def.cpp",
       "languages": [
-        "python"
+        "python",
+        "ruby",
+        "scala",
+        "groovy"
       ]
     },
     "default": {
@@ -1180,14 +2269,40 @@
         "javascript",
         "typescript",
         "csharp",
-        "go"
+        "go",
+        "objc",
+        "swift",
+        "dart",
+        "groovy"
       ]
     },
     "defer": {
       "class": "Cdefer",
       "file": "defer.cpp",
       "languages": [
-        "go"
+        "go",
+        "swift"
+      ]
+    },
+    "deferred": {
+      "class": "Cdeferred",
+      "file": "deferred.cpp",
+      "languages": [
+        "dart"
+      ]
+    },
+    "defined?": {
+      "class": "CKdefined_",
+      "file": "k_defined_.cpp",
+      "languages": [
+        "ruby"
+      ]
+    },
+    "deinit": {
+      "class": "Cdeinit",
+      "file": "deinit.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "del": {
@@ -1201,7 +2316,8 @@
       "class": "Cdelegate",
       "file": "delegate.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "kotlin"
       ]
     },
     "delete": {
@@ -1218,6 +2334,13 @@
       "file": "deprecated.cpp",
       "languages": []
     },
+    "derives": {
+      "class": "Cderives",
+      "file": "derives.cpp",
+      "languages": [
+        "scala"
+      ]
+    },
     "descending": {
       "class": "Cdescending",
       "file": "descending.cpp",
@@ -1225,11 +2348,39 @@
         "csharp"
       ]
     },
+    "didSet": {
+      "class": "CdidSet",
+      "file": "didSet.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
     "die": {
       "class": "CKdie",
       "file": "k_die.cpp",
       "languages": [
         "php"
+      ]
+    },
+    "dirs": {
+      "class": "Cdirs",
+      "file": "dirs.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "disown": {
+      "class": "Cdisown",
+      "file": "disown.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "distributed": {
+      "class": "Cdistributed",
+      "file": "distributed.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "dllexport": {
@@ -1253,7 +2404,24 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "ruby",
+        "perl",
+        "lua",
+        "shell",
+        "scala",
+        "dart",
+        "groovy"
+      ]
+    },
+    "done": {
+      "class": "Cdone",
+      "file": "done.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "double": {
@@ -1263,7 +2431,9 @@
         "c",
         "cpp",
         "java",
-        "csharp"
+        "csharp",
+        "objc",
+        "groovy"
       ]
     },
     "dyn": {
@@ -1277,7 +2447,10 @@
       "class": "Cdynamic",
       "file": "dynamic.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "swift",
+        "kotlin",
+        "dart"
       ]
     },
     "dynamic_cast": {
@@ -1291,14 +2464,16 @@
       "class": "CKecho",
       "file": "k_echo.cpp",
       "languages": [
-        "php"
+        "php",
+        "shell"
       ]
     },
     "elif": {
       "class": "Celif",
       "file": "elif.cpp",
       "languages": [
-        "python"
+        "python",
+        "shell"
       ]
     },
     "else": {
@@ -1314,14 +2489,36 @@
         "typescript",
         "csharp",
         "go",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "ruby",
+        "perl",
+        "lua",
+        "shell",
+        "scala",
+        "dart",
+        "r",
+        "matlab",
+        "groovy"
       ]
     },
     "elseif": {
       "class": "Celseif",
       "file": "elseif.cpp",
       "languages": [
-        "php"
+        "php",
+        "lua",
+        "matlab"
+      ]
+    },
+    "elsif": {
+      "class": "Celsif",
+      "file": "elsif.cpp",
+      "languages": [
+        "ruby",
+        "perl"
       ]
     },
     "empty": {
@@ -1331,10 +2528,22 @@
         "php"
       ]
     },
+    "enable": {
+      "class": "Cenable",
+      "file": "enable.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
     "end": {
       "class": "Cend",
       "file": "end.cpp",
-      "languages": []
+      "languages": [
+        "ruby",
+        "lua",
+        "scala",
+        "matlab"
+      ]
     },
     "enddeclare": {
       "class": "Cenddeclare",
@@ -1378,6 +2587,13 @@
         "php"
       ]
     },
+    "ensure": {
+      "class": "Censure",
+      "file": "ensure.cpp",
+      "languages": [
+        "ruby"
+      ]
+    },
     "enum": {
       "class": "Cenum",
       "file": "enum.cpp",
@@ -1389,7 +2605,13 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "scala",
+        "dart",
+        "groovy"
       ]
     },
     "enum_class": {
@@ -1409,13 +2631,22 @@
         "csharp"
       ]
     },
+    "esac": {
+      "class": "Cesac",
+      "file": "esac.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
     "eval": {
       "class": "Ceval",
       "file": "eval.cpp",
       "languages": [
         "php",
         "javascript",
-        "typescript"
+        "typescript",
+        "perl",
+        "shell"
       ]
     },
     "event": {
@@ -1432,11 +2663,26 @@
         "python"
       ]
     },
+    "exec": {
+      "class": "CKexec",
+      "file": "k_exec.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
     "exit": {
       "class": "CKexit",
       "file": "k_exit.cpp",
       "languages": [
-        "php"
+        "php",
+        "shell"
+      ]
+    },
+    "expect": {
+      "class": "Cexpect",
+      "file": "expect.cpp",
+      "languages": [
+        "kotlin"
       ]
     },
     "explicit": {
@@ -1453,7 +2699,10 @@
       "languages": [
         "cpp",
         "javascript",
-        "typescript"
+        "typescript",
+        "shell",
+        "scala",
+        "dart"
       ]
     },
     "exports": {
@@ -1475,7 +2724,19 @@
         "java",
         "php",
         "javascript",
-        "typescript"
+        "typescript",
+        "scala",
+        "dart",
+        "groovy"
+      ]
+    },
+    "extension": {
+      "class": "Cextension",
+      "file": "extension.cpp",
+      "languages": [
+        "swift",
+        "scala",
+        "dart"
       ]
     },
     "extern": {
@@ -1485,14 +2746,31 @@
         "c",
         "cpp",
         "csharp",
-        "rust"
+        "rust",
+        "objc"
+      ]
+    },
+    "external": {
+      "class": "Cexternal",
+      "file": "external.cpp",
+      "languages": [
+        "kotlin",
+        "dart"
+      ]
+    },
+    "factory": {
+      "class": "Cfactory",
+      "file": "factory.cpp",
+      "languages": [
+        "dart"
       ]
     },
     "fallthrough": {
       "class": "Cfallthrough",
       "file": "fallthrough.cpp",
       "languages": [
-        "go"
+        "go",
+        "swift"
       ]
     },
     "false": {
@@ -1507,14 +2785,60 @@
         "typescript",
         "csharp",
         "go",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "ruby",
+        "lua",
+        "shell",
+        "scala",
+        "dart",
+        "matlab",
+        "groovy"
+      ]
+    },
+    "fc": {
+      "class": "Cfc",
+      "file": "fc.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "fg": {
+      "class": "Cfg",
+      "file": "fg.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "fi": {
+      "class": "Cfi",
+      "file": "fi.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "field": {
+      "class": "CKfield",
+      "file": "k_field.cpp",
+      "languages": [
+        "kotlin"
       ]
     },
     "file": {
       "class": "CKfile",
       "file": "k_file.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "kotlin"
+      ]
+    },
+    "fileprivate": {
+      "class": "Cfileprivate",
+      "file": "fileprivate.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "final": {
@@ -1524,7 +2848,12 @@
         "cpp",
         "java",
         "php",
-        "rust"
+        "rust",
+        "swift",
+        "kotlin",
+        "scala",
+        "dart",
+        "groovy"
       ]
     },
     "finally": {
@@ -1536,7 +2865,11 @@
         "python",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "kotlin",
+        "scala",
+        "dart",
+        "groovy"
       ]
     },
     "fixed": {
@@ -1553,7 +2886,9 @@
         "c",
         "cpp",
         "java",
-        "csharp"
+        "csharp",
+        "objc",
+        "groovy"
       ]
     },
     "fn": {
@@ -1577,7 +2912,26 @@
         "typescript",
         "csharp",
         "go",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "ruby",
+        "perl",
+        "lua",
+        "shell",
+        "scala",
+        "dart",
+        "r",
+        "matlab",
+        "groovy"
+      ]
+    },
+    "forSome": {
+      "class": "CforSome",
+      "file": "forSome.cpp",
+      "languages": [
+        "scala"
       ]
     },
     "for_each_in": {
@@ -1590,7 +2944,8 @@
       "file": "foreach.cpp",
       "languages": [
         "php",
-        "csharp"
+        "csharp",
+        "perl"
       ]
     },
     "friend": {
@@ -1615,11 +2970,19 @@
         "csharp"
       ]
     },
+    "fun": {
+      "class": "Cfun",
+      "file": "fun.cpp",
+      "languages": [
+        "kotlin"
+      ]
+    },
     "func": {
       "class": "CKfunc",
       "file": "k_func.cpp",
       "languages": [
-        "go"
+        "go",
+        "swift"
       ]
     },
     "function": {
@@ -1628,7 +2991,11 @@
       "languages": [
         "php",
         "javascript",
-        "typescript"
+        "typescript",
+        "lua",
+        "shell",
+        "r",
+        "matlab"
       ]
     },
     "gcnew": {
@@ -1647,7 +3014,32 @@
       "languages": [
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "swift",
+        "kotlin",
+        "dart"
+      ]
+    },
+    "getopts": {
+      "class": "Cgetopts",
+      "file": "getopts.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "getter": {
+      "class": "Cgetter",
+      "file": "getter.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "given": {
+      "class": "Cgiven",
+      "file": "given.cpp",
+      "languages": [
+        "perl",
+        "scala"
       ]
     },
     "global": {
@@ -1657,7 +3049,8 @@
         "php",
         "python",
         "typescript",
-        "csharp"
+        "csharp",
+        "matlab"
       ]
     },
     "go": {
@@ -1676,7 +3069,11 @@
         "java",
         "php",
         "csharp",
-        "go"
+        "go",
+        "objc",
+        "perl",
+        "lua",
+        "groovy"
       ]
     },
     "group": {
@@ -1684,6 +3081,48 @@
       "file": "group.cpp",
       "languages": [
         "csharp"
+      ]
+    },
+    "guard": {
+      "class": "Cguard",
+      "file": "guard.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "hash": {
+      "class": "Chash",
+      "file": "hash.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "help": {
+      "class": "Chelp",
+      "file": "help.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "hide": {
+      "class": "Chide",
+      "file": "hide.cpp",
+      "languages": [
+        "dart"
+      ]
+    },
+    "history": {
+      "class": "Chistory",
+      "file": "history.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "id": {
+      "class": "Cid",
+      "file": "id.cpp",
+      "languages": [
+        "objc"
       ]
     },
     "if": {
@@ -1699,7 +3138,19 @@
         "typescript",
         "csharp",
         "go",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "ruby",
+        "perl",
+        "lua",
+        "shell",
+        "scala",
+        "dart",
+        "r",
+        "matlab",
+        "groovy"
       ]
     },
     "impl": {
@@ -1716,14 +3167,17 @@
         "java",
         "php",
         "javascript",
-        "typescript"
+        "typescript",
+        "dart",
+        "groovy"
       ]
     },
     "implicit": {
       "class": "Cimplicit",
       "file": "implicit.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "scala"
       ]
     },
     "import": {
@@ -1735,7 +3189,12 @@
         "python",
         "javascript",
         "typescript",
-        "go"
+        "go",
+        "swift",
+        "kotlin",
+        "scala",
+        "dart",
+        "groovy"
       ]
     },
     "in": {
@@ -1746,7 +3205,16 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "ruby",
+        "lua",
+        "shell",
+        "dart",
+        "r",
+        "groovy"
       ]
     },
     "include": {
@@ -1763,6 +3231,13 @@
         "php"
       ]
     },
+    "indirect": {
+      "class": "Cindirect",
+      "file": "indirect.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
     "infer": {
       "class": "Cinfer",
       "file": "infer.cpp",
@@ -1770,11 +3245,22 @@
         "typescript"
       ]
     },
+    "infix": {
+      "class": "Cinfix",
+      "file": "infix.cpp",
+      "languages": [
+        "swift",
+        "kotlin",
+        "scala"
+      ]
+    },
     "init": {
       "class": "Cinit",
       "file": "init.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "swift",
+        "kotlin"
       ]
     },
     "initonly": {
@@ -1787,7 +3273,25 @@
       "file": "inline.cpp",
       "languages": [
         "c",
-        "cpp"
+        "cpp",
+        "objc",
+        "kotlin",
+        "scala"
+      ]
+    },
+    "inner": {
+      "class": "Cinner",
+      "file": "inner.cpp",
+      "languages": [
+        "kotlin"
+      ]
+    },
+    "inout": {
+      "class": "Cinout",
+      "file": "inout.cpp",
+      "languages": [
+        "objc",
+        "swift"
       ]
     },
     "instanceof": {
@@ -1797,7 +3301,15 @@
         "java",
         "php",
         "javascript",
-        "typescript"
+        "typescript",
+        "groovy"
+      ]
+    },
+    "instancetype": {
+      "class": "Cinstancetype",
+      "file": "instancetype.cpp",
+      "languages": [
+        "objc"
       ]
     },
     "insteadof": {
@@ -1814,7 +3326,9 @@
         "c",
         "cpp",
         "java",
-        "csharp"
+        "csharp",
+        "objc",
+        "groovy"
       ]
     },
     "interface": {
@@ -1826,7 +3340,10 @@
         "javascript",
         "typescript",
         "csharp",
-        "go"
+        "go",
+        "kotlin",
+        "dart",
+        "groovy"
       ]
     },
     "interface_class": {
@@ -1848,7 +3365,9 @@
       "class": "Cinternal",
       "file": "internal.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "swift",
+        "kotlin"
       ]
     },
     "into": {
@@ -1871,7 +3390,17 @@
       "languages": [
         "python",
         "typescript",
-        "csharp"
+        "csharp",
+        "swift",
+        "kotlin",
+        "dart"
+      ]
+    },
+    "isolated": {
+      "class": "Cisolated",
+      "file": "isolated.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "isset": {
@@ -1879,6 +3408,21 @@
       "file": "isset.cpp",
       "languages": [
         "php"
+      ]
+    },
+    "it": {
+      "class": "Cit",
+      "file": "it.cpp",
+      "languages": [
+        "ruby",
+        "groovy"
+      ]
+    },
+    "jobs": {
+      "class": "Cjobs",
+      "file": "jobs.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "join": {
@@ -1895,11 +3439,54 @@
         "typescript"
       ]
     },
+    "kill": {
+      "class": "Ckill",
+      "file": "kill.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
     "lambda": {
       "class": "Clambda",
       "file": "lambda.cpp",
       "languages": [
         "python"
+      ]
+    },
+    "last": {
+      "class": "Clast",
+      "file": "last.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
+    "late": {
+      "class": "Clate",
+      "file": "late.cpp",
+      "languages": [
+        "dart"
+      ]
+    },
+    "lateinit": {
+      "class": "Clateinit",
+      "file": "lateinit.cpp",
+      "languages": [
+        "kotlin"
+      ]
+    },
+    "lazy": {
+      "class": "Clazy",
+      "file": "lazy.cpp",
+      "languages": [
+        "swift",
+        "scala"
+      ]
+    },
+    "left": {
+      "class": "Cleft",
+      "file": "left.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "let": {
@@ -1909,7 +3496,17 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "swift",
+        "shell"
+      ]
+    },
+    "library": {
+      "class": "Clibrary",
+      "file": "library.cpp",
+      "languages": [
+        "dart",
+        "r"
       ]
     },
     "list": {
@@ -1924,11 +3521,27 @@
       "file": "literal.cpp",
       "languages": []
     },
+    "local": {
+      "class": "Clocal",
+      "file": "local.cpp",
+      "languages": [
+        "perl",
+        "lua",
+        "shell"
+      ]
+    },
     "lock": {
       "class": "Clock",
       "file": "lock.cpp",
       "languages": [
         "csharp"
+      ]
+    },
+    "logout": {
+      "class": "Clogout",
+      "file": "logout.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "long": {
@@ -1938,7 +3551,9 @@
         "c",
         "cpp",
         "java",
-        "csharp"
+        "csharp",
+        "objc",
+        "groovy"
       ]
     },
     "loop": {
@@ -1948,11 +3563,19 @@
         "rust"
       ]
     },
+    "m": {
+      "class": "Cm",
+      "file": "m.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
     "macro": {
       "class": "Cmacro",
       "file": "macro.cpp",
       "languages": [
-        "rust"
+        "rust",
+        "swift"
       ]
     },
     "map": {
@@ -1962,13 +3585,28 @@
         "go"
       ]
     },
+    "mapfile": {
+      "class": "Cmapfile",
+      "file": "mapfile.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
     "match": {
       "class": "Cmatch",
       "file": "match.cpp",
       "languages": [
         "php",
         "python",
-        "rust"
+        "rust",
+        "scala"
+      ]
+    },
+    "mixin": {
+      "class": "Cmixin",
+      "file": "mixin.cpp",
+      "languages": [
+        "dart"
       ]
     },
     "mod": {
@@ -1984,7 +3622,8 @@
       "languages": [
         "cpp",
         "java",
-        "typescript"
+        "typescript",
+        "ruby"
       ]
     },
     "move": {
@@ -2006,6 +3645,20 @@
       "file": "mutable.cpp",
       "languages": [
         "cpp"
+      ]
+    },
+    "mutating": {
+      "class": "Cmutating",
+      "file": "mutating.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "my": {
+      "class": "Cmy",
+      "file": "my.cpp",
+      "languages": [
+        "perl"
       ]
     },
     "naked": {
@@ -2034,7 +3687,15 @@
       "class": "Cnative",
       "file": "native.cpp",
       "languages": [
-        "java"
+        "java",
+        "groovy"
+      ]
+    },
+    "ne": {
+      "class": "Cne",
+      "file": "ne.cpp",
+      "languages": [
+        "perl"
       ]
     },
     "never": {
@@ -2053,7 +3714,10 @@
         "php",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "scala",
+        "dart",
+        "groovy"
       ]
     },
     "new_noinline": {
@@ -2061,11 +3725,31 @@
       "file": "new_noinline.cpp",
       "languages": []
     },
+    "next": {
+      "class": "Cnext",
+      "file": "next.cpp",
+      "languages": [
+        "ruby",
+        "perl",
+        "r"
+      ]
+    },
     "nil": {
       "class": "Cnil",
       "file": "nil.cpp",
       "languages": [
-        "go"
+        "go",
+        "objc",
+        "swift",
+        "ruby",
+        "lua"
+      ]
+    },
+    "no": {
+      "class": "CKno",
+      "file": "k_no.cpp",
+      "languages": [
+        "perl"
       ]
     },
     "noexcept": {
@@ -2075,6 +3759,13 @@
         "cpp"
       ]
     },
+    "noinline": {
+      "class": "Cnoinline",
+      "file": "noinline.cpp",
+      "languages": [
+        "kotlin"
+      ]
+    },
     "non-sealed": {
       "class": "CKnon_sealed",
       "file": "k_non_sealed.cpp",
@@ -2082,16 +3773,44 @@
         "java"
       ]
     },
+    "nonatomic": {
+      "class": "Cnonatomic",
+      "file": "nonatomic.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
     "none": {
       "class": "Cnone",
       "file": "none.cpp",
       "languages": []
+    },
+    "nonisolated": {
+      "class": "Cnonisolated",
+      "file": "nonisolated.cpp",
+      "languages": [
+        "swift"
+      ]
     },
     "nonlocal": {
       "class": "Cnonlocal",
       "file": "nonlocal.cpp",
       "languages": [
         "python"
+      ]
+    },
+    "nonmutating": {
+      "class": "Cnonmutating",
+      "file": "nonmutating.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "nonnull": {
+      "class": "Cnonnull",
+      "file": "nonnull.cpp",
+      "languages": [
+        "objc"
       ]
     },
     "noreturn": {
@@ -2104,7 +3823,10 @@
       "file": "not.cpp",
       "languages": [
         "cpp",
-        "python"
+        "python",
+        "ruby",
+        "perl",
+        "lua"
       ]
     },
     "not_eq": {
@@ -2132,7 +3854,18 @@
         "php",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "kotlin",
+        "scala",
+        "dart",
+        "groovy"
+      ]
+    },
+    "nullable": {
+      "class": "Cnullable",
+      "file": "nullable.cpp",
+      "languages": [
+        "objc"
       ]
     },
     "nullptr": {
@@ -2140,7 +3873,8 @@
       "file": "nullptr.cpp",
       "languages": [
         "c",
-        "cpp"
+        "cpp",
+        "objc"
       ]
     },
     "number": {
@@ -2155,7 +3889,9 @@
       "file": "k_object.cpp",
       "languages": [
         "typescript",
-        "csharp"
+        "csharp",
+        "kotlin",
+        "scala"
       ]
     },
     "of": {
@@ -2170,14 +3906,32 @@
       "class": "Con",
       "file": "on.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "dart"
+      ]
+    },
+    "oneway": {
+      "class": "Coneway",
+      "file": "oneway.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "opaque": {
+      "class": "Copaque",
+      "file": "opaque.cpp",
+      "languages": [
+        "scala"
       ]
     },
     "open": {
       "class": "Copen",
       "file": "open.cpp",
       "languages": [
-        "java"
+        "java",
+        "swift",
+        "kotlin",
+        "scala"
       ]
     },
     "opens": {
@@ -2192,7 +3946,17 @@
       "file": "k_operator.cpp",
       "languages": [
         "cpp",
-        "csharp"
+        "csharp",
+        "swift",
+        "kotlin",
+        "dart"
+      ]
+    },
+    "optional": {
+      "class": "Coptional",
+      "file": "optional.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "or": {
@@ -2201,7 +3965,10 @@
       "languages": [
         "cpp",
         "php",
-        "python"
+        "python",
+        "ruby",
+        "perl",
+        "lua"
       ]
     },
     "or_eq": {
@@ -2218,12 +3985,28 @@
         "csharp"
       ]
     },
+    "otherwise": {
+      "class": "Cotherwise",
+      "file": "otherwise.cpp",
+      "languages": [
+        "matlab"
+      ]
+    },
+    "our": {
+      "class": "Cour",
+      "file": "our.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
     "out": {
       "class": "Cout",
       "file": "out.cpp",
       "languages": [
         "typescript",
-        "csharp"
+        "csharp",
+        "objc",
+        "kotlin"
       ]
     },
     "override": {
@@ -2233,7 +4016,10 @@
         "cpp",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "swift",
+        "kotlin",
+        "scala"
       ]
     },
     "package": {
@@ -2243,7 +4029,19 @@
         "java",
         "javascript",
         "typescript",
-        "go"
+        "go",
+        "swift",
+        "kotlin",
+        "perl",
+        "scala",
+        "groovy"
+      ]
+    },
+    "param": {
+      "class": "Cparam",
+      "file": "param.cpp",
+      "languages": [
+        "kotlin"
       ]
     },
     "params": {
@@ -2251,6 +4049,20 @@
       "file": "params.cpp",
       "languages": [
         "csharp"
+      ]
+    },
+    "parfor": {
+      "class": "Cparfor",
+      "file": "parfor.cpp",
+      "languages": [
+        "matlab"
+      ]
+    },
+    "part": {
+      "class": "Cpart",
+      "file": "part.cpp",
+      "languages": [
+        "dart"
       ]
     },
     "partial": {
@@ -2274,6 +4086,48 @@
         "java"
       ]
     },
+    "persistent": {
+      "class": "Cpersistent",
+      "file": "persistent.cpp",
+      "languages": [
+        "matlab"
+      ]
+    },
+    "popd": {
+      "class": "Cpopd",
+      "file": "popd.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "postfix": {
+      "class": "Cpostfix",
+      "file": "postfix.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "precedence": {
+      "class": "Cprecedence",
+      "file": "precedence.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "precedencegroup": {
+      "class": "Cprecedencegroup",
+      "file": "precedencegroup.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "prefix": {
+      "class": "Cprefix",
+      "file": "prefix.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
     "price": {
       "class": "Cprice",
       "file": "price.cpp",
@@ -2283,7 +4137,16 @@
       "class": "Cprint",
       "file": "print.cpp",
       "languages": [
-        "php"
+        "php",
+        "perl"
+      ]
+    },
+    "printf": {
+      "class": "CKprintf",
+      "file": "k_printf.cpp",
+      "languages": [
+        "perl",
+        "shell"
       ]
     },
     "priv": {
@@ -2302,13 +4165,18 @@
         "php",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "kotlin",
+        "scala",
+        "groovy"
       ]
     },
     "property": {
       "class": "Cproperty",
       "file": "property.cpp",
-      "languages": []
+      "languages": [
+        "kotlin"
+      ]
     },
     "protected": {
       "class": "Cprotected",
@@ -2319,7 +4187,17 @@
         "php",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "kotlin",
+        "scala",
+        "groovy"
+      ]
+    },
+    "protocol": {
+      "class": "CKprotocol",
+      "file": "k_protocol.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "provides": {
@@ -2345,7 +4223,59 @@
         "php",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "swift",
+        "kotlin",
+        "groovy"
+      ]
+    },
+    "pushd": {
+      "class": "Cpushd",
+      "file": "pushd.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "pwd": {
+      "class": "Cpwd",
+      "file": "pwd.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "q": {
+      "class": "Cq",
+      "file": "q.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
+    "qq": {
+      "class": "Cqq",
+      "file": "qq.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
+    "qr": {
+      "class": "Cqr",
+      "file": "qr.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
+    "qw": {
+      "class": "Cqw",
+      "file": "qw.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
+    "qx": {
+      "class": "Cqx",
+      "file": "qx.cpp",
+      "languages": [
+        "perl"
       ]
     },
     "raise": {
@@ -2362,13 +4292,36 @@
         "go"
       ]
     },
+    "read": {
+      "class": "Cread",
+      "file": "read.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
     "readonly": {
       "class": "Creadonly",
       "file": "readonly.cpp",
       "languages": [
         "php",
         "typescript",
-        "csharp"
+        "csharp",
+        "objc",
+        "shell"
+      ]
+    },
+    "readwrite": {
+      "class": "Creadwrite",
+      "file": "readwrite.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "receiver": {
+      "class": "Creceiver",
+      "file": "receiver.cpp",
+      "languages": [
+        "kotlin"
       ]
     },
     "record": {
@@ -2377,6 +4330,14 @@
       "languages": [
         "java",
         "csharp"
+      ]
+    },
+    "redo": {
+      "class": "Credo",
+      "file": "redo.cpp",
+      "languages": [
+        "ruby",
+        "perl"
       ]
     },
     "ref": {
@@ -2402,7 +4363,15 @@
       "file": "_register.cpp",
       "languages": [
         "c",
-        "cpp"
+        "cpp",
+        "objc"
+      ]
+    },
+    "reified": {
+      "class": "Creified",
+      "file": "reified.cpp",
+      "languages": [
+        "kotlin"
       ]
     },
     "reinterpret_cast": {
@@ -2419,12 +4388,23 @@
         "csharp"
       ]
     },
+    "repeat": {
+      "class": "Crepeat",
+      "file": "repeat.cpp",
+      "languages": [
+        "swift",
+        "lua",
+        "r"
+      ]
+    },
     "require": {
       "class": "Crequire",
       "file": "require.cpp",
       "languages": [
         "php",
-        "typescript"
+        "typescript",
+        "perl",
+        "r"
       ]
     },
     "require_once": {
@@ -2438,7 +4418,9 @@
       "class": "Crequired",
       "file": "required.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "swift",
+        "dart"
       ]
     },
     "requires": {
@@ -2449,11 +4431,47 @@
         "java"
       ]
     },
+    "rescue": {
+      "class": "Crescue",
+      "file": "rescue.cpp",
+      "languages": [
+        "ruby"
+      ]
+    },
     "restrict": {
       "class": "Crestrict",
       "file": "restrict.cpp",
       "languages": [
-        "c"
+        "c",
+        "objc"
+      ]
+    },
+    "retain": {
+      "class": "Cretain",
+      "file": "retain.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "rethrow": {
+      "class": "Crethrow",
+      "file": "rethrow.cpp",
+      "languages": [
+        "dart"
+      ]
+    },
+    "rethrows": {
+      "class": "Crethrows",
+      "file": "rethrows.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "retry": {
+      "class": "Cretry",
+      "file": "retry.cpp",
+      "languages": [
+        "ruby"
       ]
     },
     "return": {
@@ -2469,7 +4487,33 @@
         "typescript",
         "csharp",
         "go",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "ruby",
+        "perl",
+        "lua",
+        "shell",
+        "scala",
+        "dart",
+        "r",
+        "matlab",
+        "groovy"
+      ]
+    },
+    "right": {
+      "class": "Cright",
+      "file": "right.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "s": {
+      "class": "Cs",
+      "file": "s.cpp",
+      "languages": [
+        "perl"
       ]
     },
     "safecast": {
@@ -2482,6 +4526,13 @@
       "file": "satisfies.cpp",
       "languages": [
         "typescript"
+      ]
+    },
+    "say": {
+      "class": "Csay",
+      "file": "say.cpp",
+      "languages": [
+        "perl"
       ]
     },
     "sbyte": {
@@ -2508,7 +4559,10 @@
       "file": "sealed.cpp",
       "languages": [
         "java",
-        "csharp"
+        "csharp",
+        "kotlin",
+        "scala",
+        "dart"
       ]
     },
     "select": {
@@ -2516,7 +4570,8 @@
       "file": "select.cpp",
       "languages": [
         "csharp",
-        "go"
+        "go",
+        "shell"
       ]
     },
     "selectany": {
@@ -2528,7 +4583,17 @@
       "class": "Cself",
       "file": "self.cpp",
       "languages": [
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "ruby"
+      ]
+    },
+    "sending": {
+      "class": "Csending",
+      "file": "sending.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "set": {
@@ -2537,7 +4602,39 @@
       "languages": [
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "swift",
+        "kotlin",
+        "shell",
+        "dart"
+      ]
+    },
+    "setparam": {
+      "class": "Csetparam",
+      "file": "setparam.cpp",
+      "languages": [
+        "kotlin"
+      ]
+    },
+    "setter": {
+      "class": "Csetter",
+      "file": "setter.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
+    "shift": {
+      "class": "Cshift",
+      "file": "shift.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "shopt": {
+      "class": "Cshopt",
+      "file": "shopt.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "short": {
@@ -2547,7 +4644,16 @@
         "c",
         "cpp",
         "java",
-        "csharp"
+        "csharp",
+        "objc",
+        "groovy"
+      ]
+    },
+    "show": {
+      "class": "Cshow",
+      "file": "show.cpp",
+      "languages": [
+        "dart"
       ]
     },
     "signed": {
@@ -2555,7 +4661,8 @@
       "file": "signed.cpp",
       "languages": [
         "c",
-        "cpp"
+        "cpp",
+        "objc"
       ]
     },
     "sizeof": {
@@ -2564,7 +4671,29 @@
       "languages": [
         "c",
         "cpp",
-        "csharp"
+        "csharp",
+        "objc"
+      ]
+    },
+    "some": {
+      "class": "Csome",
+      "file": "some.cpp",
+      "languages": [
+        "swift"
+      ]
+    },
+    "source": {
+      "class": "CKsource",
+      "file": "k_source.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "spmd": {
+      "class": "Cspmd",
+      "file": "spmd.cpp",
+      "languages": [
+        "matlab"
       ]
     },
     "stackalloc": {
@@ -2572,6 +4701,13 @@
       "file": "stackalloc.cpp",
       "languages": [
         "csharp"
+      ]
+    },
+    "state": {
+      "class": "Cstate",
+      "file": "state.cpp",
+      "languages": [
+        "perl"
       ]
     },
     "static": {
@@ -2585,7 +4721,11 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "dart",
+        "groovy"
       ]
     },
     "static_assert": {
@@ -2607,7 +4747,8 @@
       "class": "Cstrictfp",
       "file": "strictfp.cpp",
       "languages": [
-        "java"
+        "java",
+        "groovy"
       ]
     },
     "string": {
@@ -2618,6 +4759,13 @@
         "csharp"
       ]
     },
+    "strong": {
+      "class": "Cstrong",
+      "file": "strong.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
     "struct": {
       "class": "Cstruct",
       "file": "struct.cpp",
@@ -2626,7 +4774,23 @@
         "cpp",
         "csharp",
         "go",
-        "rust"
+        "rust",
+        "objc",
+        "swift"
+      ]
+    },
+    "sub": {
+      "class": "CKsub",
+      "file": "k_sub.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
+    "subscript": {
+      "class": "Csubscript",
+      "file": "subscript.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "super": {
@@ -2636,7 +4800,22 @@
         "java",
         "javascript",
         "typescript",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "ruby",
+        "scala",
+        "dart",
+        "groovy"
+      ]
+    },
+    "suspend": {
+      "class": "Csuspend",
+      "file": "suspend.cpp",
+      "languages": [
+        "kotlin",
+        "shell"
       ]
     },
     "switch": {
@@ -2650,7 +4829,12 @@
         "javascript",
         "typescript",
         "csharp",
-        "go"
+        "go",
+        "objc",
+        "swift",
+        "dart",
+        "matlab",
+        "groovy"
       ]
     },
     "symbol": {
@@ -2660,11 +4844,26 @@
         "typescript"
       ]
     },
+    "sync": {
+      "class": "Csync",
+      "file": "sync.cpp",
+      "languages": [
+        "dart"
+      ]
+    },
     "synchronized": {
       "class": "Csynchronized",
       "file": "synchronized.cpp",
       "languages": [
-        "java"
+        "java",
+        "groovy"
+      ]
+    },
+    "tailrec": {
+      "class": "Ctailrec",
+      "file": "tailrec.cpp",
+      "languages": [
+        "kotlin"
       ]
     },
     "template": {
@@ -2672,6 +4871,23 @@
       "file": "template.cpp",
       "languages": [
         "cpp"
+      ]
+    },
+    "test": {
+      "class": "CKtest",
+      "file": "k_test.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "then": {
+      "class": "Cthen",
+      "file": "then.cpp",
+      "languages": [
+        "ruby",
+        "lua",
+        "shell",
+        "scala"
       ]
     },
     "this": {
@@ -2682,7 +4898,11 @@
         "java",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "kotlin",
+        "scala",
+        "dart",
+        "groovy"
       ]
     },
     "thread": {
@@ -2707,14 +4927,35 @@
         "php",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "swift",
+        "kotlin",
+        "scala",
+        "dart",
+        "groovy"
       ]
     },
     "throws": {
       "class": "Cthrows",
       "file": "throws.cpp",
       "languages": [
-        "java"
+        "java",
+        "swift",
+        "groovy"
+      ]
+    },
+    "time": {
+      "class": "CKtime",
+      "file": "k_time.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "times": {
+      "class": "Ctimes",
+      "file": "times.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "to": {
@@ -2724,19 +4965,29 @@
         "java"
       ]
     },
+    "tr": {
+      "class": "Ctr",
+      "file": "tr.cpp",
+      "languages": [
+        "perl"
+      ]
+    },
     "trait": {
       "class": "Ctrait",
       "file": "trait.cpp",
       "languages": [
         "php",
-        "rust"
+        "rust",
+        "scala",
+        "groovy"
       ]
     },
     "transient": {
       "class": "Ctransient",
       "file": "transient.cpp",
       "languages": [
-        "java"
+        "java",
+        "groovy"
       ]
     },
     "transitive": {
@@ -2744,6 +4995,20 @@
       "file": "transitive.cpp",
       "languages": [
         "java"
+      ]
+    },
+    "transparent": {
+      "class": "Ctransparent",
+      "file": "transparent.cpp",
+      "languages": [
+        "scala"
+      ]
+    },
+    "trap": {
+      "class": "Ctrap",
+      "file": "trap.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "true": {
@@ -2758,7 +5023,17 @@
         "typescript",
         "csharp",
         "go",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "ruby",
+        "lua",
+        "shell",
+        "scala",
+        "dart",
+        "matlab",
+        "groovy"
       ]
     },
     "try": {
@@ -2772,7 +5047,13 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "swift",
+        "kotlin",
+        "scala",
+        "dart",
+        "matlab",
+        "groovy"
       ]
     },
     "type": {
@@ -2782,7 +5063,17 @@
         "python",
         "typescript",
         "go",
-        "rust"
+        "rust",
+        "shell",
+        "scala"
+      ]
+    },
+    "typealias": {
+      "class": "Ctypealias",
+      "file": "typealias.cpp",
+      "languages": [
+        "swift",
+        "kotlin"
       ]
     },
     "typedef": {
@@ -2790,7 +5081,9 @@
       "file": "typedef.cpp",
       "languages": [
         "c",
-        "cpp"
+        "cpp",
+        "objc",
+        "dart"
       ]
     },
     "typeid": {
@@ -2815,7 +5108,9 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "objc",
+        "kotlin"
       ]
     },
     "typeof_unqual": {
@@ -2825,11 +5120,25 @@
         "c"
       ]
     },
+    "typeset": {
+      "class": "Ctypeset",
+      "file": "typeset.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
     "uint": {
       "class": "Cuint",
       "file": "uint.cpp",
       "languages": [
         "csharp"
+      ]
+    },
+    "ulimit": {
+      "class": "Culimit",
+      "file": "ulimit.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "ulong": {
@@ -2839,11 +5148,32 @@
         "csharp"
       ]
     },
+    "umask": {
+      "class": "Cumask",
+      "file": "umask.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
+    "unalias": {
+      "class": "Cunalias",
+      "file": "unalias.cpp",
+      "languages": [
+        "shell"
+      ]
+    },
     "unchecked": {
       "class": "Cunchecked",
       "file": "unchecked.cpp",
       "languages": [
         "csharp"
+      ]
+    },
+    "undef": {
+      "class": "Cundef",
+      "file": "undef.cpp",
+      "languages": [
+        "ruby"
       ]
     },
     "undefined": {
@@ -2860,7 +5190,8 @@
       "languages": [
         "c",
         "cpp",
-        "rust"
+        "rust",
+        "objc"
       ]
     },
     "unique": {
@@ -2877,11 +5208,26 @@
         "typescript"
       ]
     },
+    "unless": {
+      "class": "Cunless",
+      "file": "unless.cpp",
+      "languages": [
+        "ruby",
+        "perl"
+      ]
+    },
     "unmanaged": {
       "class": "Cunmanaged",
       "file": "unmanaged.cpp",
       "languages": [
         "csharp"
+      ]
+    },
+    "unowned": {
+      "class": "Cunowned",
+      "file": "unowned.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "unsafe": {
@@ -2892,11 +5238,19 @@
         "rust"
       ]
     },
+    "unsafe_unretained": {
+      "class": "Cunsafe_unretained",
+      "file": "unsafe_unretained.cpp",
+      "languages": [
+        "objc"
+      ]
+    },
     "unset": {
       "class": "Cunset",
       "file": "unset.cpp",
       "languages": [
-        "php"
+        "php",
+        "shell"
       ]
     },
     "unsigned": {
@@ -2904,7 +5258,8 @@
       "file": "unsigned.cpp",
       "languages": [
         "c",
-        "cpp"
+        "cpp",
+        "objc"
       ]
     },
     "unsized": {
@@ -2914,12 +5269,23 @@
         "rust"
       ]
     },
+    "until": {
+      "class": "Cuntil",
+      "file": "until.cpp",
+      "languages": [
+        "ruby",
+        "perl",
+        "lua",
+        "shell"
+      ]
+    },
     "use": {
       "class": "Cuse",
       "file": "use.cpp",
       "languages": [
         "php",
-        "rust"
+        "rust",
+        "perl"
       ]
     },
     "uses": {
@@ -2941,7 +5307,8 @@
       "file": "using.cpp",
       "languages": [
         "cpp",
-        "csharp"
+        "csharp",
+        "scala"
       ]
     },
     "using_declaration": {
@@ -2959,11 +5326,20 @@
       "file": "k_uuid.cpp",
       "languages": []
     },
+    "val": {
+      "class": "Cval",
+      "file": "val.cpp",
+      "languages": [
+        "kotlin",
+        "scala"
+      ]
+    },
     "value": {
       "class": "CKvalue",
       "file": "k_value.cpp",
       "languages": [
-        "csharp"
+        "csharp",
+        "kotlin"
       ]
     },
     "value_class": {
@@ -2985,7 +5361,18 @@
         "javascript",
         "typescript",
         "csharp",
-        "go"
+        "go",
+        "swift",
+        "kotlin",
+        "scala",
+        "dart"
+      ]
+    },
+    "vararg": {
+      "class": "Cvararg",
+      "file": "vararg.cpp",
+      "languages": [
+        "kotlin"
       ]
     },
     "virtual": {
@@ -3006,7 +5393,10 @@
         "java",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "objc",
+        "dart",
+        "groovy"
       ]
     },
     "volatile": {
@@ -3016,7 +5406,16 @@
         "c",
         "cpp",
         "java",
-        "csharp"
+        "csharp",
+        "objc",
+        "groovy"
+      ]
+    },
+    "wait": {
+      "class": "CKwait",
+      "file": "k_wait.cpp",
+      "languages": [
+        "shell"
       ]
     },
     "wchar_t": {
@@ -3026,12 +5425,24 @@
         "cpp"
       ]
     },
+    "weak": {
+      "class": "Cweak",
+      "file": "weak.cpp",
+      "languages": [
+        "objc",
+        "swift"
+      ]
+    },
     "when": {
       "class": "Cwhen",
       "file": "when.cpp",
       "languages": [
         "java",
-        "csharp"
+        "csharp",
+        "kotlin",
+        "ruby",
+        "perl",
+        "dart"
       ]
     },
     "where": {
@@ -3040,7 +5451,9 @@
       "languages": [
         "java",
         "csharp",
-        "rust"
+        "rust",
+        "swift",
+        "kotlin"
       ]
     },
     "while": {
@@ -3055,7 +5468,26 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "objc",
+        "swift",
+        "kotlin",
+        "ruby",
+        "perl",
+        "lua",
+        "shell",
+        "scala",
+        "dart",
+        "r",
+        "matlab",
+        "groovy"
+      ]
+    },
+    "willSet": {
+      "class": "CwillSet",
+      "file": "willSet.cpp",
+      "languages": [
+        "swift"
       ]
     },
     "with": {
@@ -3066,7 +5498,16 @@
         "python",
         "javascript",
         "typescript",
-        "csharp"
+        "csharp",
+        "scala",
+        "dart"
+      ]
+    },
+    "x": {
+      "class": "Cx",
+      "file": "x.cpp",
+      "languages": [
+        "perl"
       ]
     },
     "xml": {
@@ -3079,7 +5520,8 @@
       "file": "xor.cpp",
       "languages": [
         "cpp",
-        "php"
+        "php",
+        "perl"
       ]
     },
     "xor_eq": {
@@ -3087,6 +5529,13 @@
       "file": "xor_eq.cpp",
       "languages": [
         "cpp"
+      ]
+    },
+    "y": {
+      "class": "Cy",
+      "file": "y.cpp",
+      "languages": [
+        "perl"
       ]
     },
     "yield": {
@@ -3099,15 +5548,18 @@
         "javascript",
         "typescript",
         "csharp",
-        "rust"
+        "rust",
+        "ruby",
+        "scala",
+        "dart"
       ]
     }
   },
   "summary": {
-    "languages": 10,
-    "keywords_total": 685,
-    "unique_keywords": 298,
-    "keyword_classes": 399,
+    "languages": 22,
+    "keywords_total": 1412,
+    "unique_keywords": 564,
+    "keyword_classes": 662,
     "missing": 0,
     "knowledge_missing": 0,
     "factory_missing": 0,

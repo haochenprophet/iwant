@@ -431,7 +431,8 @@ bool CpathFs::is_same(const std::string &a, const std::string &b)
 
 		u.LowPart = ft.dwLowDateTime;
 		u.HighPart = ft.dwHighDateTime;
-		return (long long)((u.QuadPart - 116444736000000000ULL) / 10000000ULL);
+		//signed subtraction: FILETIME values before 1970 must yield negative unix seconds
+		return ((long long)u.QuadPart - 116444736000000000LL) / 10000000LL;
 	}
 #endif
 
@@ -1088,8 +1089,9 @@ int CpathFs::set_times(const std::string &path, long long mtime, long long atime
 	if (validate_path(path, err) != 0) return -1;
 	if (err != nullptr) err->clear();
 	if (path.empty()) { if (err != nullptr) *err = "empty path"; return -1; }
-	if (mtime < 0) { if (err != nullptr) *err = "invalid mtime"; return -1; }
+	if (mtime < 0 || mtime > 253402300799LL) { if (err != nullptr) *err = "invalid mtime"; return -1; }
 	if (atime < 0) atime = mtime;
+	if (atime > 253402300799LL) { if (err != nullptr) *err = "invalid atime"; return -1; }
 #if WINDOWS_OS
 	{
 		std::wstring w = path_fs_widen(path);

@@ -1,95 +1,92 @@
-# 03 多语言关键字包：`src/keywords` 全量解析与 10 语言覆盖
+# 03 多语言关键字包：`src/keywords` 全量解析与 22 语言覆盖
 
-> 日期：2026-12-20　范围：`src/keywords`（399 个词条类 = 261 既有 + 138 新增）。
+> 日期：2026-12-21　范围：`src/keywords`（662 个词条类 = 399 既有 + 263 新增）。
 > 机器数据：`ai/interpret/keyword_languages.json`（规范集合）、`ai/interpret/keyword_matrix.json`（覆盖矩阵）。
 > 验证：`ai/interpret/validation`（build.ps1 + smoke.ps1）；静态门禁 `python ai/interpret/tools/keyword_matrix.py --check`。
 > 生成器：`ai/interpret/tools/gen_keyword_languages.py`、`ai/interpret/tools/gen_keyword_factory.py`。
 
 ## 1. 目标与结论
 
-把 `src/keywords` 从"C/C++ 杂烩 + 零散 Java/PHP/Python 词条"补成**多语言关键字包**：覆盖
-C、C++、Java、PHP、Python、JavaScript、TypeScript、C#、Go、Rust 共 10 种语言，每种语言的
-关键字都能在词条类、工厂表、分类器、知识文件中找到对应物。
+把 `src/keywords` 补成**常用语言关键字包**：在原有 C、C++、Java、PHP、Python、JavaScript、TypeScript、
+C#、Go、Rust 10 语言基础上，新增 Objective-C、Swift、Kotlin、Ruby、Perl、Lua、Shell（Bash/POSIX）、
+Scala、Dart、R、MATLAB、Groovy 12 种语言，共 **22 种**。每种语言的规范关键字都能在词条类、工厂表、
+分类器、知识文件中找到对应物；SQL 继续由 `src/sql` + `Ckeyword_sql` 独立承担，不重复放入本包。
 
 | 指标 | 数值 | 证据 |
 | --- | ---: | --- |
-| 语言数 | 10 | `keyword_languages.json` |
-| 规范关键字条目 | 685（去重后 298 唯一） | `keyword_matrix.json` summary |
-| `src/keywords` 词条类 | 399（新增 138） | `keywords_cli status` / 矩阵 |
-| 显式缺口 | 0 | `keywords_cli status` → `gap=0 status=ready` |
-| 知识文件 | 10（`ai/interpret/knowledge/*.kdb`） | 生成器输出 |
-| 工厂表 | 399 条 `strcmp` 映射 | `keywords_factory.inc` |
+| 语言数 | 22 | `keyword_languages.json` |
+| 规范关键字条目 | 1,412（去重后 564 唯一） | `keyword_matrix.json` summary |
+| `src/keywords` 词条类 | 662（本轮新增 263） | `keywords_cli status` / 矩阵 |
+| 显式缺口 | 0 | `keyword_matrix.json` missing/knowledge/factory=0 |
+| 知识文件 | 22（`ai/interpret/knowledge/*.kdb`） | 生成器输出 |
+| 工厂表 | 662 条 `strcmp` 映射 | `keywords_factory.inc` |
 
 `keywords_cli status` 实测（stub 构建）：
 
 ```
-keywords version=0.2 keywords=399 recognized=399 executable=105 specifier=267 other=27 gap=0 status=ready
-keywords keyword_categories type=42 control=16 literal=18 modifier=267 function=13 class=16 other=27
-keywords languages=c,cpp,java,php,py,js,ts,cs,go,rs,sql (profile-driven)
+keywords version=0.2 keywords=662 recognized=662 executable=132 specifier=503 other=27 gap=0 status=ready
+keywords keyword_categories type=55 control=16 literal=30 modifier=503 function=15 class=16 other=27
+keywords languages=c,cpp,java,php,py,js,ts,cs,go,rs,objc,swift,kotlin,ruby,perl,lua,sh,scala,dart,r,matlab,groovy,sql (profile-driven)
 ```
 
-## 2. 解析结果：既有 261 个词条的结构
+## 2. 词条结构与生成规则
 
-- 每个词条一个文件：`<word>.h/.cpp`，类 `C<word> : public n_keyword::Ckeyword`，`my_init()` 设
-  `name="C<word>"`、`alias="<word>"`，`execute(ctx)` 调类别 helper（`keyword_exec_type/modifier/
-  literal/function/class/gap` 等）；9 个控制流关键字手写 `execute`。
-- 名称与文件不一致的历史特例：`_if`→`#if`、`_ifndef`→`#ifndef`、`_endif`→`#endif`、
-  `_register`→`register`、`k_uuid`→`uuid`。这些是**冲突词的安全命名先例**。
-- 词条分类在 `keyword.cpp` 的四个数组（`type_words`/`modifier_words`/`control_words`/`literal_words`）
-  与 `keyword_kind_of()` 的特例分支；工厂由 `keywords_factory.inc` 静态生成。
-- 既有缺口（按 10 语言标准关键字集合对比）：C 17 个（C11/C23 `_Alignas`/`_Bool`/`restrict`/`typeof` 等）、
-  C++ 9 个（`class`/`operator`/`char8_t`/`co_await`/`co_return`/`co_yield`/`consteval`/`constinit`/`import`/`module` 中缺的）、
-  Java 15 个（`record`/`sealed`/`permits`/`non-sealed`/`yield`/module 系列）、PHP 8 个（`class`/`die`/`echo`/`exit`/`fn`/`match`/`readonly`/`null`）、
-  Python 9 个（`True/False/None`/`async/await`/`match`/`type`/`class`/`_`）、JS/TS/C#/Go/Rust 缺口见 §4。
+- 每个词条一个文件：`<word>.h/.cpp`（冲突时 `k_<safe>.h/.cpp`），类 `C<word> : public n_keyword::Ckeyword`，
+  `my_init()` 设 `name`/`alias`，`execute(ctx)` 调类别 helper；9 个控制流关键字手写 `execute`。
+- 词条分类在 `keyword.cpp` 的数组（`type_words`/`modifier_words`/`control_words`/`literal_words`）
+  与 `keyword_kind_of()` 特例分支；工厂由 `keywords_factory.inc` 静态生成。
+- 本轮新增 727 个规范关键字条目：其中 461 个已存在于原 10 语言，266 个为新词；新词中 3 个由既有别名
+  覆盖（`k_*` 等），263 个新建类。263 个新类按 helper 分类为 type 13、literal 12、function 2
+  （`printf`/`say`）、modifier 236。
+- 命名规则（`gen_keyword_languages.py`）：
+  - 全程预留 `src/**` 已有文件基名（大小写不敏感）和全库 `class C*` 名称，避免 Windows 大小写冲突 /
+    目标文件重名 / 同名类；
+  - 冲突时使用 `k_<safe>` 文件 + `CK<safe>` 类，或 `k_<safe>_2` 二次后缀；`@interface`、`#available`、
+    `!in`、`defined?` 等非标识符词也走安全命名；
+  - Windows 保留设备名（`NULL` 等）同样走 `k_` 前缀；`@available` 与 `#available`、`protocol` 与
+    `Protocol`、`begin` 与 `BEGIN` 均得到不同文件/类/guard；
+  - 头文件 guard 由 `UPPER(file_base)_H` 生成，并从全库既有 guard 去重（`K_CLASS_H_2`、`K_FALSE_H_2`、
+    `K_TRUE_H_2`）；
+  - 6 组大小写不同但目标文件同名的类（`k_Class/k_class`、`k_FALSE/k_False`、`k_TRUE/k_True`）在 VS 工程
+    中设置独立 `<ObjectFileName>`，由 `vs_project_sync.py --check` 校验。
 
-## 3. 命名冲突与生成规则
+## 3. 22 语言覆盖（`keyword_matrix.json`）
 
-`gen_keyword_languages.py` 读取 `keyword_languages.json`，只补齐缺失词。若 `C<word>` 类名或
-`<word>.h` 已存在（含大小写不敏感冲突），按既有 `k_uuid` 约定改用 `k_<safe>` 文件 + `CK<safe>` 类：
+| 语言 | 规范 | 关键字数 | 知识文件 |
+| --- | --- | ---: | --- |
+| C | ISO C23 | 59 | `knowledge/c.kdb` |
+| C++ | ISO C++23 | 99 | `knowledge/cpp.kdb` |
+| Java | Java 21 | 72 | `knowledge/java.kdb` |
+| PHP | PHP 8.4 | 82 | `knowledge/php.kdb` |
+| Python | Python 3.12 | 39 | `knowledge/py.kdb`（`and/or/not/in/is` 保持 operator 行） |
+| JavaScript | ECMAScript 2024 | 57 | `knowledge/js.kdb` |
+| TypeScript | TypeScript 5 | 84 | `knowledge/ts.kdb` |
+| C# | C# 12 | 112 | `knowledge/cs.kdb` |
+| Go | Go 1.22 | 29 | `knowledge/go.kdb` |
+| Rust | Rust 2021 | 52 | `knowledge/rs.kdb` |
+| Objective-C | Objective-C 2.0 (clang) | 124 | `knowledge/objc.kdb` |
+| Swift | Swift 5.9 | 101 | `knowledge/swift.kdb` |
+| Kotlin | Kotlin 1.9 | 79 | `knowledge/kotlin.kdb` |
+| Ruby | Ruby 3.2 | 45 | `knowledge/ruby.kdb` |
+| Perl | Perl 5.38 | 58 | `knowledge/perl.kdb` |
+| Lua | Lua 5.4 | 23 | `knowledge/lua.kdb` |
+| Shell (Bash/POSIX) | POSIX sh / Bash 5 | 74 | `knowledge/shell.kdb` |
+| Scala | Scala 3 | 53 | `knowledge/scala.kdb` |
+| Dart | Dart 3 | 66 | `knowledge/dart.kdb` |
+| R | R 4.4 | 22 | `knowledge/r.kdb` |
+| MATLAB | MATLAB R2023b | 24 | `knowledge/matlab.kdb` |
+| Groovy | Groovy 4 | 58 | `knowledge/groovy.kdb` |
 
-| 关键字 | 文件/类 | 冲突原因 |
-| --- | --- | --- |
-| `class` | `k_class.h` / `CKclass` | `src/class` 已有 `Cclass` |
-| `operator` | `k_operator.h` / `CKoperator` | `src/operator` 已有 `Coperator` |
-| `echo`/`die`/`exit` | `k_echo.h`/`k_die.h`/`k_exit.h` | `output`/`die`/`command` 包已有同名类 |
-| `get`/`func`/`move`/`remove`/`string`/`object`/`number`/`symbol`/`value`/`file` | `k_<word>.h` | 其他包已有同名类 |
-| `True`/`False`/`None`/`Self` | `k_True.h`/`k_False.h`/`k_None.h`/`k_Self.h` | 小写 `true/false/none/self` 文件已存在（Windows 大小写不敏感） |
-| `_` | `k_underscore.h` / `CKunderscore`（alias `_`） | 下划线不能当正常文件名/类名 |
-| `non-sealed` | `k_non_sealed.h` / `CKnon_sealed`（alias `non-sealed`） | 连字符不是 C++ 标识符 |
+- `keyword.cpp` 分类补充：新增 `type_words` 13 个（`id/Class/SEL/IMP/BOOL/instancetype/Any/AnyObject/
+  Never/Void/Type/Protocol/Function`）、`literal_words` 12 个（`YES/NO/Nil/NULL/TRUE/FALSE/Inf/NA*`）、
+  `modifier_words` 236 个（ObjC/Swift/Kotlin/Ruby/Perl/Lua/Shell/Scala/Dart/R/MATLAB/Groovy 的声明、
+  修饰、上下文与内建词）、function 特例 `printf`/`say`。
+- 知识文件映射：`Ckeywords::detect_lang()` 新增 `.m/.mm→objc`、`.swift`、`.kt/.kts`、`.rb`、`.pl/.pm`、
+  `.lua`、`.sh/.bash`、`.scala/.sc`、`.dart`、`.r`、`.groovy/.gvy`；`.m` 按 Objective-C 处理，
+  MATLAB 源文件请显式 `--lang matlab`。`default_kdb()` 对 22 语言返回对应 `knowledge/<lang>.kdb`。
+- 新增 `--lang` 别名：`objective-c/objectivec`、`kt`、`rb`、`pl`、`shell/bash`。
 
-其余 117 个新增词直接使用 `<word>.h/.cpp` 与 `C<word>`。所有新类保持现有风格：
-`namespace n_<file>`、`using namespace n_<file>;`、构造函数调 `this->my_init()`、`execute` 调类别 helper；
-头文件守卫 `<FILE>_H`；LF 行尾。
-
-## 4. 10 语言覆盖（`keyword_matrix.json`）
-
-| 语言 | 规范来源 | 关键字数 | 覆盖 | 知识文件 |
-| --- | --- | ---: | --- | --- |
-| C | ISO C23 | 59 | complete | `knowledge/c.kdb` |
-| C++ | ISO C++23 | 99 | complete | `knowledge/cpp.kdb` |
-| Java | Java 21 | 72 | complete | `knowledge/java.kdb` |
-| PHP | PHP 8.4 | 82 | complete | `knowledge/php.kdb` |
-| Python | Python 3.12 | 39 | complete | `knowledge/py.kdb`（`and/or/not/in/is` 保持 operator 行） |
-| JavaScript | ECMAScript 2024 | 57 | complete | `knowledge/js.kdb` |
-| TypeScript | TypeScript 5 | 84 | complete | `knowledge/ts.kdb` |
-| C# | C# 12 | 112 | complete | `knowledge/cs.kdb` |
-| Go | Go 1.22 | 29 | complete | `knowledge/go.kdb` |
-| Rust | Rust 2021 | 52 | complete | `knowledge/rs.kdb` |
-
-- 按语言统计的缺口（同一关键字可被多语言共享，去重后新增 138 个词条类）：C# 55、TypeScript 32、Rust 26、C 17、Java 15、JS 14、Go 11、C++ 9、Python 9、PHP 8。
-- `keyword.cpp` 分类补充：
-  - `type_words` 新增 `_Bool/_Complex/_Imaginary/_BitInt/_Decimal*`、`char8_t`、`decimal/sbyte/uint/ulong/ushort`、
-    `number/any/unknown/never/bigint/symbol/object/type/dynamic`；
-  - `modifier_words` 新增 80 个（contextual 关键字、`restrict/typeof/typeof_unqual`、`co_await/co_return/co_yield`、
-    Java/PHP/C#/Go/Rust 的修饰/上下位关键字等）；
-  - `literal_words` 新增 `Infinity/NaN/arguments/undefined/iota/nil/self/Self`；
-  - `keyword_kind_of()` 把 `_Bool` 等类型判定提前到 `_` 前缀修饰符判断之前，并为 `die/exit/fn/func/nameof`
-    增加 function_ 特例、为 `record` 增加 class_ 特例。
-- 知识文件映射：`Ckeywords::detect_lang()` 新增 `.mjs/.cjs/.ts/.tsx/.cs/.go/.rs`；
-  `default_kdb()` 对 10 语言分别返回 `ai/interpret/knowledge/<lang>.kdb`；`eval_cmd()` 对新增 C-like 语言补 `;`。
-  SQL 继续走 `src/sql` + `Ckeyword_sql` 独立 profile，不重复放进 `src/keywords`。
-
-## 5. 生成与验证
+## 4. 生成与验证
 
 ```powershell
 # 生成/更新（幂等：已有词条类不覆盖）
@@ -99,18 +96,25 @@ python ai/interpret/tools/keyword_matrix.py          # 写 keyword_matrix.json
 python ai/interpret/tools/keyword_matrix.py --check  # 门禁：missing=0 / stale=0
 
 powershell -File ai/interpret/validation/build.ps1   # 0 warning
-powershell -File ai/interpret/validation/smoke.ps1   # pass=164 fail=0（新增 10 语言 eval profile 断言）
+powershell -File ai/interpret/validation/smoke.ps1   # 190 项断言（新增 12 语言 eval profile）
 ```
 
-本次本地环境（Linux，无 Windows/Zig）用 g++ + 仓库 stub 编译 `keywords_cli` 实测：
-`status` 输出 `keywords=399 ... gap=0 status=ready`；现有 36 个 C/C++/Java/PHP/Python/SQL 样例全部按预期通过
-（`bad.cpp`/`throw_bad.cpp` 按预期失败），10 语言 `eval "1+2" --lang <lang>` 均 `result=pass`。
-Windows 上的 `build.ps1`/`smoke.ps1` 未在本环境复跑（需 PowerShell + Zig），按脚本断言数记为 164。
+- Linux 侧用 g++ + 仓库 stub 构建 `keywords_cli` 验证：`status` 输出 `keywords=662 ... gap=0 status=ready`；
+  全部既有 C/C++/Java/PHP/Python/SQL 样例按预期通过（`bad.cpp`/`throw_bad.cpp` 按预期失败），
+  22 语言 `eval "1+2" --lang <lang>` 全部 `result=pass`。
+- 全部 662 个 `src/keywords/*.cpp` 在真实 `object.h` 头下逐个 `-fsyntax-only` 通过；`keyword_matrix --check`
+  返回 `languages=22 keywords=1412 unique=564 classes=662 missing=0 knowledge_missing=0 factory_missing=0 stale=0`。
+- Windows `build.ps1`/`smoke.ps1`（PowerShell + Zig）未在本机复跑；按脚本断言数记为 190。
 
-## 6. 边界与后续
+## 5. 边界
 
-- **JS/TS/C#/Go/Rust 目前是关键字词汇 + 词法知识画像**：它们共享 C-like parser/executor，能识别完整关键字表，
-  但没实现各自完整语法（如 JS 箭头函数/模块、Rust 生命周期/宏、C# LINQ/属性）。不要把它们当作完整解释器。
-- 既有处理路径（C/C++/Java/PHP/Python/SQL）样例回归通过；新增词类多数是 modifier/type/literal/function/class 类别
-  helper，控制流语义只在既有 `if/while/for/...` 上。
-- 后续可把 10 语言规范集合迁移到 `code` 数据库/`language_tokens` 表，由数据驱动生成；当前 JSON+生成器是过渡形态。
+- 新增 12 语言与 JS/TS/C#/Go/Rust 一样是**关键字词汇 + 词法知识画像**，共享 C-like parser/executor；
+  没有实现各自完整语法/语义（如 ObjC 消息发送、Swift 可选绑定、Kotlin 协程、Ruby 块、Shell 管道、
+  MATLAB 矩阵语法）。不要把它们当作完整解释器。
+- Objective-C 的 `@try`/`@interface`/`#available` 等非普通标识符词已进入词条类/知识文件/矩阵；
+  现有 CcodeLexer 以普通标识符切词，不保证在源码解析中识别带 `@`/`#` 的整词，完整 ObjC 语法仍需后续
+  lexer/parser 扩展。
+- `R` 的 `<-`、Scala `=>`/`<-`、Shell `[[`/`]]`/`!` 等符号关键字未作为词条类；它们是运算符/语法符号层，
+  后续可在 knowledge operator 行中扩展。
+- SQL 继续由 `src/sql`（185 词条）+ `Ckeyword_sql` 独立覆盖，不重复进入 `keyword_languages.json`。
+- 关键字规范集合与知识文件仍是 JSON + 生成器的过渡形态；后续可迁到 `code` 数据库的 language/token 表。

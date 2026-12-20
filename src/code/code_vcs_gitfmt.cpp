@@ -1,6 +1,7 @@
 #include "code_vcs_gitfmt.h"
 #include "code_vcs.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -616,7 +617,14 @@ namespace n_code_vcs {
 			{
 				if (i + 1 < args.size())
 				{
-					limit = strtoull(args[i + 1].c_str(), nullptr, 10);
+					char *end = nullptr;
+					unsigned long long v;
+
+					if (args[i + 1].empty() || args[i + 1][0] == '-') return -1;
+					errno = 0;
+					v = strtoull(args[i + 1].c_str(), &end, 10);
+					if (end == args[i + 1].c_str() || *end != '\0' || errno == ERANGE) return -1;
+					limit = v;
 					have_limit = true;
 					++i;
 				}

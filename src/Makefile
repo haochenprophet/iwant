@@ -6,7 +6,7 @@ MYSQL_CONCPP_DIR=../mysql_connect
 source_code = *.cpp math/*.cpp file/*.cpp code/*.cpp stock/*.cpp time/*.cpp  symbol/*.cpp  make/*.cpp  build/*.cpp my_sql/*.cpp home/*.cpp syntax/*.cpp
 
 CFLAGS +=\
-	-std=gnu++11 \
+	-std=gnu++11 -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64 \
 	-DLINUX_OS -D$(main)_TEST=1 -D$(debug)_DEBUG=1 \
 	-DSTATIC_CONCPP \
 	-Wl,-Bdynamic \

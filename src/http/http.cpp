@@ -93,8 +93,8 @@ namespace n_http {
 				fprintf(stderr, "error: cannot write %s\n", this->s_output.c_str());
 				return -1;
 			}
-			printf("saved=%s status=%d bytes=%lu\n", this->s_output.c_str(),
-				resp->status, (unsigned long)resp->body.size());
+			printf("saved=%s status=%d bytes=%llu\n", this->s_output.c_str(),
+				resp->status, (unsigned long long)resp->body.size());
 			return 0;
 		}
 		if (!resp->body.empty()) fwrite(resp->body.data(), 1, resp->body.size(), stdout);
@@ -239,12 +239,12 @@ namespace n_http {
 			printf("version=%s status=%d reason=%s\n", msg.version.c_str(),
 				msg.status, msg.reason.c_str());
 		}
-		printf("headers=%lu\n", (unsigned long)msg.headers.size());
+		printf("headers=%llu\n", (unsigned long long)msg.headers.size());
 		for (size_t i = 0; i < msg.headers.size(); i++)
 		{
 			printf("header=%s: %s\n", msg.headers[i].first.c_str(), msg.headers[i].second.c_str());
 		}
-		printf("body_bytes=%lu\n", (unsigned long)(raw.size() - head_end));
+		printf("body_bytes=%llu\n", (unsigned long long)(raw.size() - head_end));
 		return 0;
 	}
 

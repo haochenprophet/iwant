@@ -88,11 +88,15 @@
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalOptions>/D WINDOWS_OS=1 /D CODE_TEST=1 /I "../mysql-connector-c/include" /I "../src" /I "../src/operator" /D _CRT_SECURE_NO_WARNINGS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/D WINDOWS_OS=1 /D CODE_TEST=1 /D _WIN32_WINNT=0x0601 /D WINVER=0x0601 /D NOMINMAX /D MYSQL_LIB_SUPPORT=0 /I "../mysql-connector-c/include" /I "..\..\src" /I "..\..\src\operator" /I "..\openssl-3.2.1/openssl-3/x86/include/" /D _CRT_SECURE_NO_WARNINGS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>..\mysql-connector-c++\include;..\mysql-connector-c++\include\devapi;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>Ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalOptions> "Ws2_32.lib" "Mswsock.lib" "AdvApi32.lib"  "User32.lib" %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -122,12 +126,17 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/D CODE_TEST=1 /D WINDOWS_OS=1 /D _WIN32_WINNT=0x0601 /D WINVER=0x0601 /D NOMINMAX /D MYSQL_LIB_SUPPORT=0 /I "../mysql-connector-c/include" /I "..\..\src" /I "..\..\src\operator" /I "..\openssl-3.2.1/openssl-3/x86/include/" /D _CRT_SECURE_NO_WARNINGS %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>..\mysql-connector-c++\include;..\mysql-connector-c++\include\devapi;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>Ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalOptions> "Ws2_32.lib" "Mswsock.lib" "AdvApi32.lib"  "User32.lib" %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -3425,11 +3434,17 @@
     </ClCompile>
     <ClCompile Include="..\..\src\keywords\iota.cpp" />
     <ClCompile Include="..\..\src\keywords\join.cpp" />
-    <ClCompile Include="..\..\src\keywords\k_False.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_False.cpp">
+      <ObjectFileName>$(IntDir)keywords_k_false_title.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\src\keywords\k_None.cpp" />
     <ClCompile Include="..\..\src\keywords\k_Self.cpp" />
-    <ClCompile Include="..\..\src\keywords\k_True.cpp" />
-    <ClCompile Include="..\..\src\keywords\k_class.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_True.cpp">
+      <ObjectFileName>$(IntDir)keywords_k_true_title.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_class.cpp">
+      <ObjectFileName>$(IntDir)keywords_k_class_lower.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\src\keywords\k_die.cpp" />
     <ClCompile Include="..\..\src\keywords\k_echo.cpp" />
     <ClCompile Include="..\..\src\keywords\k_exit.cpp" />
@@ -3554,6 +3569,275 @@
     <ClCompile Include="..\..\src\wchar\wmemcpy.cpp" />
     <ClCompile Include="..\..\src\wchar\wmemmove.cpp" />
     <ClCompile Include="..\..\src\wchar\wmemset.cpp" />
+    <ClCompile Include="..\..\src\keywords\AnyObject.cpp" />
+    <ClCompile Include="..\..\src\keywords\BEGIN.cpp" />
+    <ClCompile Include="..\..\src\keywords\CHECK.cpp" />
+    <ClCompile Include="..\..\src\keywords\CORE.cpp" />
+    <ClCompile Include="..\..\src\keywords\IMP.cpp" />
+    <ClCompile Include="..\..\src\keywords\Inf.cpp" />
+    <ClCompile Include="..\..\src\keywords\NA.cpp" />
+    <ClCompile Include="..\..\src\keywords\NA_character_.cpp" />
+    <ClCompile Include="..\..\src\keywords\NA_complex_.cpp" />
+    <ClCompile Include="..\..\src\keywords\NA_integer_.cpp" />
+    <ClCompile Include="..\..\src\keywords\NA_real_.cpp" />
+    <ClCompile Include="..\..\src\keywords\NO.cpp" />
+    <ClCompile Include="..\..\src\keywords\SEL.cpp" />
+    <ClCompile Include="..\..\src\keywords\UNITCHECK.cpp" />
+    <ClCompile Include="..\..\src\keywords\YES.cpp" />
+    <ClCompile Include="..\..\src\keywords\_ENV.cpp" />
+    <ClCompile Include="..\..\src\keywords\_Nonnull.cpp" />
+    <ClCompile Include="..\..\src\keywords\_Nullable.cpp" />
+    <ClCompile Include="..\..\src\keywords\__DATA__.cpp" />
+    <ClCompile Include="..\..\src\keywords\__ENCODING__.cpp" />
+    <ClCompile Include="..\..\src\keywords\__END__.cpp" />
+    <ClCompile Include="..\..\src\keywords\__PACKAGE__.cpp" />
+    <ClCompile Include="..\..\src\keywords\__SUB__.cpp" />
+    <ClCompile Include="..\..\src\keywords\__attribute__.cpp" />
+    <ClCompile Include="..\..\src\keywords\__autoreleasing.cpp" />
+    <ClCompile Include="..\..\src\keywords\__block.cpp" />
+    <ClCompile Include="..\..\src\keywords\__bridge.cpp" />
+    <ClCompile Include="..\..\src\keywords\__bridge_retained.cpp" />
+    <ClCompile Include="..\..\src\keywords\__bridge_transfer.cpp" />
+    <ClCompile Include="..\..\src\keywords\__callee__.cpp" />
+    <ClCompile Include="..\..\src\keywords\__contravariant.cpp" />
+    <ClCompile Include="..\..\src\keywords\__covariant.cpp" />
+    <ClCompile Include="..\..\src\keywords\__kindof.cpp" />
+    <ClCompile Include="..\..\src\keywords\__strong.cpp" />
+    <ClCompile Include="..\..\src\keywords\__unsafe_unretained.cpp" />
+    <ClCompile Include="..\..\src\keywords\__weak.cpp" />
+    <ClCompile Include="..\..\src\keywords\_cmd.cpp" />
+    <ClCompile Include="..\..\src\keywords\actor.cpp" />
+    <ClCompile Include="..\..\src\keywords\actual.cpp" />
+    <ClCompile Include="..\..\src\keywords\annotation.cpp" />
+    <ClCompile Include="..\..\src\keywords\assign.cpp" />
+    <ClCompile Include="..\..\src\keywords\associatedtype.cpp" />
+    <ClCompile Include="..\..\src\keywords\atomic.cpp" />
+    <ClCompile Include="..\..\src\keywords\autoreleasing.cpp" />
+    <ClCompile Include="..\..\src\keywords\bg.cpp" />
+    <ClCompile Include="..\..\src\keywords\bind.cpp" />
+    <ClCompile Include="..\..\src\keywords\borrowing.cpp" />
+    <ClCompile Include="..\..\src\keywords\builtin.cpp" />
+    <ClCompile Include="..\..\src\keywords\bycopy.cpp" />
+    <ClCompile Include="..\..\src\keywords\byref.cpp" />
+    <ClCompile Include="..\..\src\keywords\caller.cpp" />
+    <ClCompile Include="..\..\src\keywords\cd.cpp" />
+    <ClCompile Include="..\..\src\keywords\classdef.cpp" />
+    <ClCompile Include="..\..\src\keywords\companion.cpp" />
+    <ClCompile Include="..\..\src\keywords\compgen.cpp" />
+    <ClCompile Include="..\..\src\keywords\complete.cpp" />
+    <ClCompile Include="..\..\src\keywords\compopt.cpp" />
+    <ClCompile Include="..\..\src\keywords\consuming.cpp" />
+    <ClCompile Include="..\..\src\keywords\convenience.cpp" />
+    <ClCompile Include="..\..\src\keywords\coproc.cpp" />
+    <ClCompile Include="..\..\src\keywords\covariant.cpp" />
+    <ClCompile Include="..\..\src\keywords\crossinline.cpp" />
+    <ClCompile Include="..\..\src\keywords\deferred.cpp" />
+    <ClCompile Include="..\..\src\keywords\deinit.cpp" />
+    <ClCompile Include="..\..\src\keywords\derives.cpp" />
+    <ClCompile Include="..\..\src\keywords\didSet.cpp" />
+    <ClCompile Include="..\..\src\keywords\dirs.cpp" />
+    <ClCompile Include="..\..\src\keywords\disown.cpp" />
+    <ClCompile Include="..\..\src\keywords\distributed.cpp" />
+    <ClCompile Include="..\..\src\keywords\done.cpp" />
+    <ClCompile Include="..\..\src\keywords\elsif.cpp" />
+    <ClCompile Include="..\..\src\keywords\enable.cpp" />
+    <ClCompile Include="..\..\src\keywords\ensure.cpp" />
+    <ClCompile Include="..\..\src\keywords\esac.cpp" />
+    <ClCompile Include="..\..\src\keywords\expect.cpp" />
+    <ClCompile Include="..\..\src\keywords\extension.cpp" />
+    <ClCompile Include="..\..\src\keywords\external.cpp" />
+    <ClCompile Include="..\..\src\keywords\factory.cpp" />
+    <ClCompile Include="..\..\src\keywords\fc.cpp" />
+    <ClCompile Include="..\..\src\keywords\fg.cpp" />
+    <ClCompile Include="..\..\src\keywords\fi.cpp" />
+    <ClCompile Include="..\..\src\keywords\fileprivate.cpp" />
+    <ClCompile Include="..\..\src\keywords\forSome.cpp" />
+    <ClCompile Include="..\..\src\keywords\fun.cpp" />
+    <ClCompile Include="..\..\src\keywords\getopts.cpp" />
+    <ClCompile Include="..\..\src\keywords\getter.cpp" />
+    <ClCompile Include="..\..\src\keywords\given.cpp" />
+    <ClCompile Include="..\..\src\keywords\guard.cpp" />
+    <ClCompile Include="..\..\src\keywords\hash.cpp" />
+    <ClCompile Include="..\..\src\keywords\help.cpp" />
+    <ClCompile Include="..\..\src\keywords\hide.cpp" />
+    <ClCompile Include="..\..\src\keywords\history.cpp" />
+    <ClCompile Include="..\..\src\keywords\id.cpp" />
+    <ClCompile Include="..\..\src\keywords\indirect.cpp" />
+    <ClCompile Include="..\..\src\keywords\infix.cpp" />
+    <ClCompile Include="..\..\src\keywords\inner.cpp" />
+    <ClCompile Include="..\..\src\keywords\inout.cpp" />
+    <ClCompile Include="..\..\src\keywords\instancetype.cpp" />
+    <ClCompile Include="..\..\src\keywords\isolated.cpp" />
+    <ClCompile Include="..\..\src\keywords\it.cpp" />
+    <ClCompile Include="..\..\src\keywords\jobs.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_Any.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_BOOL.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_Class.cpp">
+      <ObjectFileName>$(IntDir)keywords_k_class_upper.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_END.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_FALSE.cpp">
+      <ObjectFileName>$(IntDir)keywords_k_false_upper.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_Function.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_INIT.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_NULL.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_Never.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_Nil.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_Protocol_2.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_TRUE.cpp">
+      <ObjectFileName>$(IntDir)keywords_k_true_upper.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_Type.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_Void.cpp" />
+    <ClCompile Include="..\..\src\keywords\k___dir__.cpp" />
+    <ClCompile Include="..\..\src\keywords\k___method__.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__autoreleasepool.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__available.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__available_2.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__catch.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__class.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__compatibility_alias.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__defs.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__dynamic.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__encode.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__end.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__file.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__fileID.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__filePath.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__finally.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__function.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__implementation.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__import.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__in.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__interface.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__is.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__line.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__optional.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__package.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__private.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__property.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__protected.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__protocol.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__public.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__required.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__selector.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__selector_2.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__sourceLocation.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__synchronized.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__synthesize.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__throw.cpp" />
+    <ClCompile Include="..\..\src\keywords\k__try.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_as_.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_begin.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_cmp.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_command.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_context.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_copy.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_data.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_defined_.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_exec.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_field.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_no.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_printf.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_protocol.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_source.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_sub.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_test.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_time.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_wait.cpp" />
+    <ClCompile Include="..\..\src\keywords\kill.cpp" />
+    <ClCompile Include="..\..\src\keywords\last.cpp" />
+    <ClCompile Include="..\..\src\keywords\late.cpp" />
+    <ClCompile Include="..\..\src\keywords\lateinit.cpp" />
+    <ClCompile Include="..\..\src\keywords\lazy.cpp" />
+    <ClCompile Include="..\..\src\keywords\left.cpp" />
+    <ClCompile Include="..\..\src\keywords\library.cpp" />
+    <ClCompile Include="..\..\src\keywords\local.cpp" />
+    <ClCompile Include="..\..\src\keywords\logout.cpp" />
+    <ClCompile Include="..\..\src\keywords\m.cpp" />
+    <ClCompile Include="..\..\src\keywords\mapfile.cpp" />
+    <ClCompile Include="..\..\src\keywords\mixin.cpp" />
+    <ClCompile Include="..\..\src\keywords\mutating.cpp" />
+    <ClCompile Include="..\..\src\keywords\my.cpp" />
+    <ClCompile Include="..\..\src\keywords\ne.cpp" />
+    <ClCompile Include="..\..\src\keywords\next.cpp" />
+    <ClCompile Include="..\..\src\keywords\noinline.cpp" />
+    <ClCompile Include="..\..\src\keywords\nonatomic.cpp" />
+    <ClCompile Include="..\..\src\keywords\nonisolated.cpp" />
+    <ClCompile Include="..\..\src\keywords\nonmutating.cpp" />
+    <ClCompile Include="..\..\src\keywords\nonnull.cpp" />
+    <ClCompile Include="..\..\src\keywords\nullable.cpp" />
+    <ClCompile Include="..\..\src\keywords\oneway.cpp" />
+    <ClCompile Include="..\..\src\keywords\opaque.cpp" />
+    <ClCompile Include="..\..\src\keywords\optional.cpp" />
+    <ClCompile Include="..\..\src\keywords\otherwise.cpp" />
+    <ClCompile Include="..\..\src\keywords\our.cpp" />
+    <ClCompile Include="..\..\src\keywords\param.cpp" />
+    <ClCompile Include="..\..\src\keywords\parfor.cpp" />
+    <ClCompile Include="..\..\src\keywords\part.cpp" />
+    <ClCompile Include="..\..\src\keywords\persistent.cpp" />
+    <ClCompile Include="..\..\src\keywords\popd.cpp" />
+    <ClCompile Include="..\..\src\keywords\postfix.cpp" />
+    <ClCompile Include="..\..\src\keywords\precedence.cpp" />
+    <ClCompile Include="..\..\src\keywords\precedencegroup.cpp" />
+    <ClCompile Include="..\..\src\keywords\prefix.cpp" />
+    <ClCompile Include="..\..\src\keywords\pushd.cpp" />
+    <ClCompile Include="..\..\src\keywords\pwd.cpp" />
+    <ClCompile Include="..\..\src\keywords\q.cpp" />
+    <ClCompile Include="..\..\src\keywords\qq.cpp" />
+    <ClCompile Include="..\..\src\keywords\qr.cpp" />
+    <ClCompile Include="..\..\src\keywords\qw.cpp" />
+    <ClCompile Include="..\..\src\keywords\qx.cpp" />
+    <ClCompile Include="..\..\src\keywords\read.cpp" />
+    <ClCompile Include="..\..\src\keywords\readwrite.cpp" />
+    <ClCompile Include="..\..\src\keywords\receiver.cpp" />
+    <ClCompile Include="..\..\src\keywords\redo.cpp" />
+    <ClCompile Include="..\..\src\keywords\reified.cpp" />
+    <ClCompile Include="..\..\src\keywords\repeat.cpp" />
+    <ClCompile Include="..\..\src\keywords\rescue.cpp" />
+    <ClCompile Include="..\..\src\keywords\retain.cpp" />
+    <ClCompile Include="..\..\src\keywords\rethrow.cpp" />
+    <ClCompile Include="..\..\src\keywords\rethrows.cpp" />
+    <ClCompile Include="..\..\src\keywords\retry.cpp" />
+    <ClCompile Include="..\..\src\keywords\right.cpp" />
+    <ClCompile Include="..\..\src\keywords\s.cpp" />
+    <ClCompile Include="..\..\src\keywords\say.cpp" />
+    <ClCompile Include="..\..\src\keywords\sending.cpp" />
+    <ClCompile Include="..\..\src\keywords\setparam.cpp" />
+    <ClCompile Include="..\..\src\keywords\setter.cpp" />
+    <ClCompile Include="..\..\src\keywords\shift.cpp" />
+    <ClCompile Include="..\..\src\keywords\shopt.cpp" />
+    <ClCompile Include="..\..\src\keywords\show.cpp" />
+    <ClCompile Include="..\..\src\keywords\some.cpp" />
+    <ClCompile Include="..\..\src\keywords\spmd.cpp" />
+    <ClCompile Include="..\..\src\keywords\state.cpp" />
+    <ClCompile Include="..\..\src\keywords\strong.cpp" />
+    <ClCompile Include="..\..\src\keywords\subscript.cpp" />
+    <ClCompile Include="..\..\src\keywords\suspend.cpp" />
+    <ClCompile Include="..\..\src\keywords\sync.cpp" />
+    <ClCompile Include="..\..\src\keywords\tailrec.cpp" />
+    <ClCompile Include="..\..\src\keywords\then.cpp" />
+    <ClCompile Include="..\..\src\keywords\times.cpp" />
+    <ClCompile Include="..\..\src\keywords\tr.cpp" />
+    <ClCompile Include="..\..\src\keywords\transparent.cpp" />
+    <ClCompile Include="..\..\src\keywords\trap.cpp" />
+    <ClCompile Include="..\..\src\keywords\typealias.cpp" />
+    <ClCompile Include="..\..\src\keywords\typeset.cpp" />
+    <ClCompile Include="..\..\src\keywords\ulimit.cpp" />
+    <ClCompile Include="..\..\src\keywords\umask.cpp" />
+    <ClCompile Include="..\..\src\keywords\unalias.cpp" />
+    <ClCompile Include="..\..\src\keywords\undef.cpp" />
+    <ClCompile Include="..\..\src\keywords\unless.cpp" />
+    <ClCompile Include="..\..\src\keywords\unowned.cpp" />
+    <ClCompile Include="..\..\src\keywords\unsafe_unretained.cpp" />
+    <ClCompile Include="..\..\src\keywords\until.cpp" />
+    <ClCompile Include="..\..\src\keywords\val.cpp" />
+    <ClCompile Include="..\..\src\keywords\vararg.cpp" />
+    <ClCompile Include="..\..\src\keywords\weak.cpp" />
+    <ClCompile Include="..\..\src\keywords\willSet.cpp" />
+    <ClCompile Include="..\..\src\keywords\x.cpp" />
+    <ClCompile Include="..\..\src\keywords\y.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7139,6 +7423,269 @@
     <ClInclude Include="..\..\src\wchar\wmemcpy.h" />
     <ClInclude Include="..\..\src\wchar\wmemmove.h" />
     <ClInclude Include="..\..\src\wchar\wmemset.h" />
+    <ClInclude Include="..\..\src\keywords\AnyObject.h" />
+    <ClInclude Include="..\..\src\keywords\BEGIN.h" />
+    <ClInclude Include="..\..\src\keywords\CHECK.h" />
+    <ClInclude Include="..\..\src\keywords\CORE.h" />
+    <ClInclude Include="..\..\src\keywords\IMP.h" />
+    <ClInclude Include="..\..\src\keywords\Inf.h" />
+    <ClInclude Include="..\..\src\keywords\NA.h" />
+    <ClInclude Include="..\..\src\keywords\NA_character_.h" />
+    <ClInclude Include="..\..\src\keywords\NA_complex_.h" />
+    <ClInclude Include="..\..\src\keywords\NA_integer_.h" />
+    <ClInclude Include="..\..\src\keywords\NA_real_.h" />
+    <ClInclude Include="..\..\src\keywords\NO.h" />
+    <ClInclude Include="..\..\src\keywords\SEL.h" />
+    <ClInclude Include="..\..\src\keywords\UNITCHECK.h" />
+    <ClInclude Include="..\..\src\keywords\YES.h" />
+    <ClInclude Include="..\..\src\keywords\_ENV.h" />
+    <ClInclude Include="..\..\src\keywords\_Nonnull.h" />
+    <ClInclude Include="..\..\src\keywords\_Nullable.h" />
+    <ClInclude Include="..\..\src\keywords\__DATA__.h" />
+    <ClInclude Include="..\..\src\keywords\__ENCODING__.h" />
+    <ClInclude Include="..\..\src\keywords\__END__.h" />
+    <ClInclude Include="..\..\src\keywords\__PACKAGE__.h" />
+    <ClInclude Include="..\..\src\keywords\__SUB__.h" />
+    <ClInclude Include="..\..\src\keywords\__attribute__.h" />
+    <ClInclude Include="..\..\src\keywords\__autoreleasing.h" />
+    <ClInclude Include="..\..\src\keywords\__block.h" />
+    <ClInclude Include="..\..\src\keywords\__bridge.h" />
+    <ClInclude Include="..\..\src\keywords\__bridge_retained.h" />
+    <ClInclude Include="..\..\src\keywords\__bridge_transfer.h" />
+    <ClInclude Include="..\..\src\keywords\__callee__.h" />
+    <ClInclude Include="..\..\src\keywords\__contravariant.h" />
+    <ClInclude Include="..\..\src\keywords\__covariant.h" />
+    <ClInclude Include="..\..\src\keywords\__kindof.h" />
+    <ClInclude Include="..\..\src\keywords\__strong.h" />
+    <ClInclude Include="..\..\src\keywords\__unsafe_unretained.h" />
+    <ClInclude Include="..\..\src\keywords\__weak.h" />
+    <ClInclude Include="..\..\src\keywords\_cmd.h" />
+    <ClInclude Include="..\..\src\keywords\actor.h" />
+    <ClInclude Include="..\..\src\keywords\actual.h" />
+    <ClInclude Include="..\..\src\keywords\annotation.h" />
+    <ClInclude Include="..\..\src\keywords\assign.h" />
+    <ClInclude Include="..\..\src\keywords\associatedtype.h" />
+    <ClInclude Include="..\..\src\keywords\atomic.h" />
+    <ClInclude Include="..\..\src\keywords\autoreleasing.h" />
+    <ClInclude Include="..\..\src\keywords\bg.h" />
+    <ClInclude Include="..\..\src\keywords\bind.h" />
+    <ClInclude Include="..\..\src\keywords\borrowing.h" />
+    <ClInclude Include="..\..\src\keywords\builtin.h" />
+    <ClInclude Include="..\..\src\keywords\bycopy.h" />
+    <ClInclude Include="..\..\src\keywords\byref.h" />
+    <ClInclude Include="..\..\src\keywords\caller.h" />
+    <ClInclude Include="..\..\src\keywords\cd.h" />
+    <ClInclude Include="..\..\src\keywords\classdef.h" />
+    <ClInclude Include="..\..\src\keywords\companion.h" />
+    <ClInclude Include="..\..\src\keywords\compgen.h" />
+    <ClInclude Include="..\..\src\keywords\complete.h" />
+    <ClInclude Include="..\..\src\keywords\compopt.h" />
+    <ClInclude Include="..\..\src\keywords\consuming.h" />
+    <ClInclude Include="..\..\src\keywords\convenience.h" />
+    <ClInclude Include="..\..\src\keywords\coproc.h" />
+    <ClInclude Include="..\..\src\keywords\covariant.h" />
+    <ClInclude Include="..\..\src\keywords\crossinline.h" />
+    <ClInclude Include="..\..\src\keywords\deferred.h" />
+    <ClInclude Include="..\..\src\keywords\deinit.h" />
+    <ClInclude Include="..\..\src\keywords\derives.h" />
+    <ClInclude Include="..\..\src\keywords\didSet.h" />
+    <ClInclude Include="..\..\src\keywords\dirs.h" />
+    <ClInclude Include="..\..\src\keywords\disown.h" />
+    <ClInclude Include="..\..\src\keywords\distributed.h" />
+    <ClInclude Include="..\..\src\keywords\done.h" />
+    <ClInclude Include="..\..\src\keywords\elsif.h" />
+    <ClInclude Include="..\..\src\keywords\enable.h" />
+    <ClInclude Include="..\..\src\keywords\ensure.h" />
+    <ClInclude Include="..\..\src\keywords\esac.h" />
+    <ClInclude Include="..\..\src\keywords\expect.h" />
+    <ClInclude Include="..\..\src\keywords\extension.h" />
+    <ClInclude Include="..\..\src\keywords\external.h" />
+    <ClInclude Include="..\..\src\keywords\factory.h" />
+    <ClInclude Include="..\..\src\keywords\fc.h" />
+    <ClInclude Include="..\..\src\keywords\fg.h" />
+    <ClInclude Include="..\..\src\keywords\fi.h" />
+    <ClInclude Include="..\..\src\keywords\fileprivate.h" />
+    <ClInclude Include="..\..\src\keywords\forSome.h" />
+    <ClInclude Include="..\..\src\keywords\fun.h" />
+    <ClInclude Include="..\..\src\keywords\getopts.h" />
+    <ClInclude Include="..\..\src\keywords\getter.h" />
+    <ClInclude Include="..\..\src\keywords\given.h" />
+    <ClInclude Include="..\..\src\keywords\guard.h" />
+    <ClInclude Include="..\..\src\keywords\hash.h" />
+    <ClInclude Include="..\..\src\keywords\help.h" />
+    <ClInclude Include="..\..\src\keywords\hide.h" />
+    <ClInclude Include="..\..\src\keywords\history.h" />
+    <ClInclude Include="..\..\src\keywords\id.h" />
+    <ClInclude Include="..\..\src\keywords\indirect.h" />
+    <ClInclude Include="..\..\src\keywords\infix.h" />
+    <ClInclude Include="..\..\src\keywords\inner.h" />
+    <ClInclude Include="..\..\src\keywords\inout.h" />
+    <ClInclude Include="..\..\src\keywords\instancetype.h" />
+    <ClInclude Include="..\..\src\keywords\isolated.h" />
+    <ClInclude Include="..\..\src\keywords\it.h" />
+    <ClInclude Include="..\..\src\keywords\jobs.h" />
+    <ClInclude Include="..\..\src\keywords\k_Any.h" />
+    <ClInclude Include="..\..\src\keywords\k_BOOL.h" />
+    <ClInclude Include="..\..\src\keywords\k_Class.h" />
+    <ClInclude Include="..\..\src\keywords\k_END.h" />
+    <ClInclude Include="..\..\src\keywords\k_FALSE.h" />
+    <ClInclude Include="..\..\src\keywords\k_Function.h" />
+    <ClInclude Include="..\..\src\keywords\k_INIT.h" />
+    <ClInclude Include="..\..\src\keywords\k_NULL.h" />
+    <ClInclude Include="..\..\src\keywords\k_Never.h" />
+    <ClInclude Include="..\..\src\keywords\k_Nil.h" />
+    <ClInclude Include="..\..\src\keywords\k_Protocol_2.h" />
+    <ClInclude Include="..\..\src\keywords\k_TRUE.h" />
+    <ClInclude Include="..\..\src\keywords\k_Type.h" />
+    <ClInclude Include="..\..\src\keywords\k_Void.h" />
+    <ClInclude Include="..\..\src\keywords\k___dir__.h" />
+    <ClInclude Include="..\..\src\keywords\k___method__.h" />
+    <ClInclude Include="..\..\src\keywords\k__autoreleasepool.h" />
+    <ClInclude Include="..\..\src\keywords\k__available.h" />
+    <ClInclude Include="..\..\src\keywords\k__available_2.h" />
+    <ClInclude Include="..\..\src\keywords\k__catch.h" />
+    <ClInclude Include="..\..\src\keywords\k__class.h" />
+    <ClInclude Include="..\..\src\keywords\k__compatibility_alias.h" />
+    <ClInclude Include="..\..\src\keywords\k__defs.h" />
+    <ClInclude Include="..\..\src\keywords\k__dynamic.h" />
+    <ClInclude Include="..\..\src\keywords\k__encode.h" />
+    <ClInclude Include="..\..\src\keywords\k__end.h" />
+    <ClInclude Include="..\..\src\keywords\k__file.h" />
+    <ClInclude Include="..\..\src\keywords\k__fileID.h" />
+    <ClInclude Include="..\..\src\keywords\k__filePath.h" />
+    <ClInclude Include="..\..\src\keywords\k__finally.h" />
+    <ClInclude Include="..\..\src\keywords\k__function.h" />
+    <ClInclude Include="..\..\src\keywords\k__implementation.h" />
+    <ClInclude Include="..\..\src\keywords\k__import.h" />
+    <ClInclude Include="..\..\src\keywords\k__in.h" />
+    <ClInclude Include="..\..\src\keywords\k__interface.h" />
+    <ClInclude Include="..\..\src\keywords\k__is.h" />
+    <ClInclude Include="..\..\src\keywords\k__line.h" />
+    <ClInclude Include="..\..\src\keywords\k__optional.h" />
+    <ClInclude Include="..\..\src\keywords\k__package.h" />
+    <ClInclude Include="..\..\src\keywords\k__private.h" />
+    <ClInclude Include="..\..\src\keywords\k__property.h" />
+    <ClInclude Include="..\..\src\keywords\k__protected.h" />
+    <ClInclude Include="..\..\src\keywords\k__protocol.h" />
+    <ClInclude Include="..\..\src\keywords\k__public.h" />
+    <ClInclude Include="..\..\src\keywords\k__required.h" />
+    <ClInclude Include="..\..\src\keywords\k__selector.h" />
+    <ClInclude Include="..\..\src\keywords\k__selector_2.h" />
+    <ClInclude Include="..\..\src\keywords\k__sourceLocation.h" />
+    <ClInclude Include="..\..\src\keywords\k__synchronized.h" />
+    <ClInclude Include="..\..\src\keywords\k__synthesize.h" />
+    <ClInclude Include="..\..\src\keywords\k__throw.h" />
+    <ClInclude Include="..\..\src\keywords\k__try.h" />
+    <ClInclude Include="..\..\src\keywords\k_as_.h" />
+    <ClInclude Include="..\..\src\keywords\k_begin.h" />
+    <ClInclude Include="..\..\src\keywords\k_cmp.h" />
+    <ClInclude Include="..\..\src\keywords\k_command.h" />
+    <ClInclude Include="..\..\src\keywords\k_context.h" />
+    <ClInclude Include="..\..\src\keywords\k_copy.h" />
+    <ClInclude Include="..\..\src\keywords\k_data.h" />
+    <ClInclude Include="..\..\src\keywords\k_defined_.h" />
+    <ClInclude Include="..\..\src\keywords\k_exec.h" />
+    <ClInclude Include="..\..\src\keywords\k_field.h" />
+    <ClInclude Include="..\..\src\keywords\k_no.h" />
+    <ClInclude Include="..\..\src\keywords\k_printf.h" />
+    <ClInclude Include="..\..\src\keywords\k_protocol.h" />
+    <ClInclude Include="..\..\src\keywords\k_source.h" />
+    <ClInclude Include="..\..\src\keywords\k_sub.h" />
+    <ClInclude Include="..\..\src\keywords\k_test.h" />
+    <ClInclude Include="..\..\src\keywords\k_time.h" />
+    <ClInclude Include="..\..\src\keywords\k_wait.h" />
+    <ClInclude Include="..\..\src\keywords\kill.h" />
+    <ClInclude Include="..\..\src\keywords\last.h" />
+    <ClInclude Include="..\..\src\keywords\late.h" />
+    <ClInclude Include="..\..\src\keywords\lateinit.h" />
+    <ClInclude Include="..\..\src\keywords\lazy.h" />
+    <ClInclude Include="..\..\src\keywords\left.h" />
+    <ClInclude Include="..\..\src\keywords\library.h" />
+    <ClInclude Include="..\..\src\keywords\local.h" />
+    <ClInclude Include="..\..\src\keywords\logout.h" />
+    <ClInclude Include="..\..\src\keywords\m.h" />
+    <ClInclude Include="..\..\src\keywords\mapfile.h" />
+    <ClInclude Include="..\..\src\keywords\mixin.h" />
+    <ClInclude Include="..\..\src\keywords\mutating.h" />
+    <ClInclude Include="..\..\src\keywords\my.h" />
+    <ClInclude Include="..\..\src\keywords\ne.h" />
+    <ClInclude Include="..\..\src\keywords\next.h" />
+    <ClInclude Include="..\..\src\keywords\noinline.h" />
+    <ClInclude Include="..\..\src\keywords\nonatomic.h" />
+    <ClInclude Include="..\..\src\keywords\nonisolated.h" />
+    <ClInclude Include="..\..\src\keywords\nonmutating.h" />
+    <ClInclude Include="..\..\src\keywords\nonnull.h" />
+    <ClInclude Include="..\..\src\keywords\nullable.h" />
+    <ClInclude Include="..\..\src\keywords\oneway.h" />
+    <ClInclude Include="..\..\src\keywords\opaque.h" />
+    <ClInclude Include="..\..\src\keywords\optional.h" />
+    <ClInclude Include="..\..\src\keywords\otherwise.h" />
+    <ClInclude Include="..\..\src\keywords\our.h" />
+    <ClInclude Include="..\..\src\keywords\param.h" />
+    <ClInclude Include="..\..\src\keywords\parfor.h" />
+    <ClInclude Include="..\..\src\keywords\part.h" />
+    <ClInclude Include="..\..\src\keywords\persistent.h" />
+    <ClInclude Include="..\..\src\keywords\popd.h" />
+    <ClInclude Include="..\..\src\keywords\postfix.h" />
+    <ClInclude Include="..\..\src\keywords\precedence.h" />
+    <ClInclude Include="..\..\src\keywords\precedencegroup.h" />
+    <ClInclude Include="..\..\src\keywords\prefix.h" />
+    <ClInclude Include="..\..\src\keywords\pushd.h" />
+    <ClInclude Include="..\..\src\keywords\pwd.h" />
+    <ClInclude Include="..\..\src\keywords\q.h" />
+    <ClInclude Include="..\..\src\keywords\qq.h" />
+    <ClInclude Include="..\..\src\keywords\qr.h" />
+    <ClInclude Include="..\..\src\keywords\qw.h" />
+    <ClInclude Include="..\..\src\keywords\qx.h" />
+    <ClInclude Include="..\..\src\keywords\read.h" />
+    <ClInclude Include="..\..\src\keywords\readwrite.h" />
+    <ClInclude Include="..\..\src\keywords\receiver.h" />
+    <ClInclude Include="..\..\src\keywords\redo.h" />
+    <ClInclude Include="..\..\src\keywords\reified.h" />
+    <ClInclude Include="..\..\src\keywords\repeat.h" />
+    <ClInclude Include="..\..\src\keywords\rescue.h" />
+    <ClInclude Include="..\..\src\keywords\retain.h" />
+    <ClInclude Include="..\..\src\keywords\rethrow.h" />
+    <ClInclude Include="..\..\src\keywords\rethrows.h" />
+    <ClInclude Include="..\..\src\keywords\retry.h" />
+    <ClInclude Include="..\..\src\keywords\right.h" />
+    <ClInclude Include="..\..\src\keywords\s.h" />
+    <ClInclude Include="..\..\src\keywords\say.h" />
+    <ClInclude Include="..\..\src\keywords\sending.h" />
+    <ClInclude Include="..\..\src\keywords\setparam.h" />
+    <ClInclude Include="..\..\src\keywords\setter.h" />
+    <ClInclude Include="..\..\src\keywords\shift.h" />
+    <ClInclude Include="..\..\src\keywords\shopt.h" />
+    <ClInclude Include="..\..\src\keywords\show.h" />
+    <ClInclude Include="..\..\src\keywords\some.h" />
+    <ClInclude Include="..\..\src\keywords\spmd.h" />
+    <ClInclude Include="..\..\src\keywords\state.h" />
+    <ClInclude Include="..\..\src\keywords\strong.h" />
+    <ClInclude Include="..\..\src\keywords\subscript.h" />
+    <ClInclude Include="..\..\src\keywords\suspend.h" />
+    <ClInclude Include="..\..\src\keywords\sync.h" />
+    <ClInclude Include="..\..\src\keywords\tailrec.h" />
+    <ClInclude Include="..\..\src\keywords\then.h" />
+    <ClInclude Include="..\..\src\keywords\times.h" />
+    <ClInclude Include="..\..\src\keywords\tr.h" />
+    <ClInclude Include="..\..\src\keywords\transparent.h" />
+    <ClInclude Include="..\..\src\keywords\trap.h" />
+    <ClInclude Include="..\..\src\keywords\typealias.h" />
+    <ClInclude Include="..\..\src\keywords\typeset.h" />
+    <ClInclude Include="..\..\src\keywords\ulimit.h" />
+    <ClInclude Include="..\..\src\keywords\umask.h" />
+    <ClInclude Include="..\..\src\keywords\unalias.h" />
+    <ClInclude Include="..\..\src\keywords\undef.h" />
+    <ClInclude Include="..\..\src\keywords\unless.h" />
+    <ClInclude Include="..\..\src\keywords\unowned.h" />
+    <ClInclude Include="..\..\src\keywords\unsafe_unretained.h" />
+    <ClInclude Include="..\..\src\keywords\until.h" />
+    <ClInclude Include="..\..\src\keywords\val.h" />
+    <ClInclude Include="..\..\src\keywords\vararg.h" />
+    <ClInclude Include="..\..\src\keywords\weak.h" />
+    <ClInclude Include="..\..\src\keywords\willSet.h" />
+    <ClInclude Include="..\..\src\keywords\x.h" />
+    <ClInclude Include="..\..\src\keywords\y.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />
@@ -7240,10 +7787,10 @@
     <Text Include="..\..\doc\think.txt" />
   </ItemGroup>
   <ItemGroup>
-    <Library Include="..\mysql-connector-c++\lib64\vs14\mysqlcppconn2-static.lib" />
-    <Library Include="..\mysql-connector-c\lib\libmysql.lib" />
-    <Library Include="..\openssl-3.2.1\openssl-3\x64\lib\libcrypto.lib" />
-    <Library Include="..\openssl-3.2.1\openssl-3\x64\lib\libssl.lib" />
+    <Library Include="..\mysql-connector-c++\lib64\vs14\mysqlcppconn2-static.lib" Condition="'$(Platform)'=='x64'" />
+    <Library Include="..\mysql-connector-c\lib\libmysql.lib" Condition="'$(Platform)'=='x64'" />
+    <Library Include="..\openssl-3.2.1\openssl-3\x64\lib\libcrypto.lib" Condition="'$(Platform)'=='x64'" />
+    <Library Include="..\openssl-3.2.1\openssl-3\x64\lib\libssl.lib" Condition="'$(Platform)'=='x64'" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -17,9 +17,9 @@ namespace n_fileMeta {
 		int chmod(char *f_name, int mode);//access mode
 		int truncate(char *f_name, size_t size);//resize file
 		int touch(char *f_name);//create file or update its times
-		int du(char *dir, size_t *total=nullptr);//directory disk usage
+		int du(char *dir, unsigned long long *total=nullptr);//directory disk usage
 	private:
-		int scan_du(char *dir, size_t *total, int depth);
+		int scan_du(char *dir, unsigned long long *total, int depth);
 		int is_dir(char *f_name);
 	};
 

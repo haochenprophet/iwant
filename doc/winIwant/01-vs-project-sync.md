@@ -17,27 +17,31 @@
 
 ## 2. 源文件与 filters（与文件夹一一对应）
 
-上一轮已将主工程 `src/` 条目 6,270 → 6,908、总条目 6,427 → 7,065，并把 `file` 工程 filters 709 → 720；
-本轮不增删源文件条目，重点是**把全部 filter 改为仓库文件夹镜像**并锁定编译安全项。当前状态：
+初始基线：主工程 `src/` 6,270 条、总条目 6,427、filters 107；`file` 工程 720 条、filters 709。
+上一轮补齐 VS 条目并把 filters 改为文件夹镜像（6,908 / 7,065 / 112）；本轮 keywords 新增 263 个词条类
+（526 个 `.cpp`/`.h` 条目）后再次同步。当前状态：
 
-| 项目 | 同步前 | 同步后 |
-| --- | ---: | ---: |
-| 主工程 `src/` 条目 | 6,270 | **6,908** |
-| 主工程总条目（含 openssl/mysql/README/库） | 6,427 | **7,065** |
-| 主工程 `ClCompile` | 3,088 | **3,383** |
-| 主工程 `ClInclude` | 3,264 | **3,583** |
-| 主工程 `None` | 70 | **94** |
-| 主工程 filters 条目 / filter 定义 | 6,426 / 107 | **7,065 / 112**（本轮 7,065 / 109 → 7,065 / 112） |
-| `file` 工程条目 / filters / filter 定义 | 720 / 709 / 52 | **720 / 720 / 52**（本轮重排 filters，条目数不变） |
+| 项目 | 初始 | 上一轮 | 本轮（当前） |
+| --- | ---: | ---: | ---: |
+| 主工程 `src/` 条目 | 6,270 | 6,908 | **7,434** |
+| 主工程总条目（含 openssl/mysql/README/库） | 6,427 | 7,065 | **7,591** |
+| 主工程 `ClCompile` | 3,088 | 3,383 | **3,646** |
+| 主工程 `ClInclude` | 3,264 | 3,583 | **3,846** |
+| 主工程 `None` | 70 | 94 | **94** |
+| 主工程 filters 条目 / filter 定义 | 6,426 / 107 | 7,065 / 112 | **7,591 / 112** |
+| `file` 工程条目 / filters / filter 定义 | 720 / 709 / 52 | 720 / 720 / 52 | **720 / 720 / 52** |
 
-主工程 6,908 个 `src/` 条目：`ClCompile` 3,382 个 `.cpp`（加 `openssl applink.c` 共 3,383）、
-`ClInclude` 3,432 个 `.h` + 1 个 `keywords_factory.inc`、`None` 38 个 `.i` + 54 个 `Makefile` + 1 个 `instruction/t.php`。
+主工程 7,434 个 `src/` 条目：`ClCompile` 3,382 个 `.cpp` + 263 个 keywords 类 + `openssl applink.c` = 3,646；
+`ClInclude` 3,432 个 `.h` + 263 个 keywords 头 + 1 个 `keywords_factory.inc` = 3,846；
+`None` 38 个 `.i` + 54 个 `Makefile` + 1 个 `instruction/t.php` = 94。
+
+上一轮补齐的 638 个 `src/` 条目按包分布（含 `.h`/`.cpp`/`.i`/`.inc`/`Makefile`）：
 
 本次新增 638 个 `src/` 条目按包分布（含 `.h`/`.cpp`/`.i`/`.inc`/`Makefile`）：
 
 | 包 | 数量 | 包 | 数量 | 包 | 数量 |
 | --- | ---: | --- | ---: | --- | ---: |
-| keywords | 300 | cstdio | 78 | code | 77 |
+| keywords | 300（本轮再 +526） | cstdio | 78 | code | 77 |
 | wchar | 45 | iwant | 28 | algorithm | 18 |
 | file | 10 | http | 11 | path | 10 |
 | object | 8 | ftp | 7 | libc | 6 |
@@ -54,7 +58,7 @@
 - 主工程 112 个 filter：`root`、`doc`、`src`、`src\<pkg>`（103）、`winIwant\...`（6）
 - `file` 工程 52 个 filter：全部为 `src\<pkg>`（其源列表内的 52 个包）
 
-所有 7,065 个主工程条目和 720 个 file 工程条目都在 filters 中且 filter 正确；无多余/缺失 filter 定义。
+所有 7,591 个主工程条目和 720 个 file 工程条目都在 filters 中且 filter 正确；无多余/缺失 filter 定义。
 `keywords_factory.inc` 归类为 `ClInclude`；`.i`、`Makefile`、`.php` 归类为 `None`。
 
 ## 3. VS 编译安全修正（Ubuntu 端静态推演）
@@ -70,8 +74,14 @@ Windows 构建的问题（全部改动保持代码库风格、最小 diff）：
 - Release|x64 的 `/I "..\..\operator"` 拼写错误改为 `/I "..\..\src\operator"`。
 - Debug|x64 的硬编码 `C:\OpenPower\Github\...` include 路径改为工程相对路径
   `..\mysql-connector-c++\include;..\mysql-connector-c++\include\devapi`，并给 Release|x64 补齐同样路径。
+- **Win32（x86）配置**：Debug|Win32 原 `/I "../src"` 为错误相对路径、Release|Win32 无任何编译选项。
+  现两配置统一使用 `..\..\src`、`_WIN32_WINNT=0x0601`/`WINVER`/`NOMINMAX`、x86 OpenSSL include、
+  `MYSQL_LIB_SUPPORT=0`、`Ole32.lib` 与 Winsock/Mswsock/AdvApi32/User32；x64 专用第三方库
+  （`mysqlcppconn2-static`/`libmysql`/x64 OpenSSL）加 `Condition="'$(Platform)'=='x64'"`。
+  仓库只提供 x64 MySQL 客户端库，因此 Win32 关闭 MySQL；x64 保持完整 MySQL。`file` 工程 Win32 也补
+  `FILE_TEST=1`/`WINDOWS_OS=1`/include/`Ole32.lib`。
 - **重复目标文件名**：Windows 目标文件名大小写不敏感，新增文件会产生同名 `.obj` 冲突。已为冲突项设置
-  `<ObjectFileName>`：`algorithm\bits.cpp`→`$(IntDir)algorithm_bits.obj`、`cstdlib\abs.cpp`→
+  `<ObjectFileName>`：上一轮 9 项（`algorithm\bits.cpp`→`$(IntDir)algorithm_bits.obj`、`cstdlib\abs.cpp`→
   `$(IntDir)cstdlib_abs.obj`、`cstdlib\exit.cpp`→`$(IntDir)cstdlib_exit.obj`、`keywords\NaN.cpp`→
   `$(IntDir)keywords_NaN.obj`、`keywords\add.cpp`→`$(IntDir)keywords_add.obj`、`keywords\into.cpp`→
   `$(IntDir)keywords_into.obj`、`keywords\lock.cpp`→`$(IntDir)keywords_lock.obj`、`keywords\loop.cpp`→
@@ -95,7 +105,9 @@ Windows 构建的问题（全部改动保持代码库风格、最小 diff）：
   （避免与 `bit/bits.h` 的 `n_bits::Cbits` 冲突）。类名保持 `Cabs`/`Cbits`，`algorithm` 验证 harness 与
   `algorithm_matrix.py` 不需要改；`cstdlib_g_code.i` 无需改。
 - 检查结果：`src/**/*.h` 中重复 guard 0 组、同 `namespace::class` 重复 0 组；不同命名空间的同名类仅剩
-  既有 `Cfunction` 以及本次用命名空间隔离的 `Cabs`/`Cbits`。
+  既有 `Cfunction` 以及上次用命名空间隔离的 `Cabs`/`Cbits`。本轮新增 263 个 keyword 类：`K_CLASS_H_2`/
+  `K_FALSE_H_2`/`K_TRUE_H_2` 等 guard 经全库去重；`@available`/`#available`、`protocol`/`Protocol`、
+  `begin`/`BEGIN` 等得到独立文件与类。
 
 ### 3.3 源文件跨系统修正（最小修复）
 
@@ -121,9 +133,11 @@ Windows 构建的问题（全部改动保持代码库风格、最小 diff）：
   以 `-DWINDOWS_OS=1 -DLINUX_OS=0 -D_WIN32 -D_WIN64 -D_WIN32_WINNT=0x0601 -DNOMINMAX` 对全部 295 个新增
   `.cpp` 做 `-fsyntax-only`，全部通过。
 - **头文件自足性**：318 个新增 `.h` 逐个用 `g++ -x c++ -fsyntax-only` 检查通过（修复 `relation_row.h` /
-  `global/g_code.h` / `cstdlib_g_code.h` 后）。另外将 `all/all_h_include.h` 反斜杠在临时副本中转为 `/`
-  后，`src/object/object.cpp`（包含 `global/g_code.i` → `all_h_include.h` 全量 3,069 个 include）在 Linux
-  语义下编译通过，说明本轮 guard/class/include 修正没有破坏聚合头编译。
+  `global/g_code.h` / `cstdlib_g_code.h` 后）。`all/all_h_include.h` 已永久改为 `/` include 并移除自包含；
+  `src/object/object.cpp`（全量 3,069 个 include）在 Linux 真实 `object.h` 下直接编译通过。
+- **真实头 vs stub 差异复盘**：`path.cpp` 有 68 处 `return this->set_main_ret(...)`，stub 的 `set_main_ret`
+  返回 `int` 而真实 `object.h` 为 `void`，会产生真实 MSVC 编译错误。本轮将真实 `Object::set_main_ret`
+  改为 `int` 并用真实 `object.h` 重编本轮修改源文件；详见 `doc/portability/01-64bit-audit.md`。
 - **符号/链接推演**：将 295 个新增 `.cpp` 以同一 Windows 配置编译为 295 个 `.o`，`nm -g --defined-only`
   汇总 2,452 个强符号，**重复强符号 0**；`nm -u` 核对未定义符号，Windows 分支未出现 POSIX-only 调用
   （`open/readlink/fork/...`），外部依赖均可由 CRT/Kernel32/Ws2_32/Ole32/Secur32/Crypt32/libmysql 提供。
@@ -131,8 +145,9 @@ Windows 构建的问题（全部改动保持代码库风格、最小 diff）：
   object 名唯一、2 个主工程变体字节一致）；XML 用 `xml.etree.ElementTree` 校验通过。
 - **边界**：以上是 Ubuntu 端的跨系统语法/API/符号推演，**不是 MSVC 实机编译**；Windows 上仍需打开
   `winIwant/winIwant-vs2022.sln`（或 `winIwant.sln`）选择 `Debug|x64` / `Release|x64` 实编验证。
-  Win32(x86) 配置原本缺少宏/include 且依赖 x64 第三方库，不在本次保证范围。
-  `winIwant/file/file.sln` 仍为 `Cfile` 独立测试工程（源列表为其依赖快照），本次只同步其 filters。
+  Win32 配置已补宏/include/系统库，但仓库无 32 位 MySQL 客户端库，故 Win32 使用 `MYSQL_LIB_SUPPORT=0`；
+  x64 保留完整 MySQL。`winIwant/file/file.sln` 仍为 `Cfile` 独立测试工程（源列表为其依赖快照），
+  未包含 HTTP/FTP/SMTP worker，不能当作全库工程使用。
 
 ## 4. 同步工具
 

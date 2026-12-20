@@ -1,6 +1,8 @@
 #include "keyword_sql.h"
 
 #include <ctype.h>
+#include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -630,7 +632,7 @@ namespace n_keyword {
 		int order_col = -1;
 		int order_pos = -1;
 		bool order_desc = false;
-		int limit = -1;
+		long long limit = -1;
 		size_t i;
 		size_t j;
 
@@ -729,7 +731,17 @@ namespace n_keyword {
 			const SqlToken *lt = this->peek();
 			if (lt && lt->kind == SqlTokKind::number)
 			{
-				limit = (int)strtol(lt->text.c_str(), nullptr, 10);
+				char *end = nullptr;
+				long long v;
+
+				errno = 0;
+				v = strtoll(lt->text.c_str(), &end, 10);
+				if (end == lt->text.c_str() || *end != '\0' || errno == ERANGE || v < 0)
+				{
+					++this->errors;
+					return 1;
+				}
+				limit = v;
 				++this->pos;
 			}
 		}
@@ -808,7 +820,7 @@ namespace n_keyword {
 					result[i].erase(result[i].begin() + (std::ptrdiff_t)order_pos);
 			}
 		}
-		if (limit >= 0 && (size_t)limit < result.size()) result.resize((size_t)limit);
+		if (limit >= 0 && (unsigned long long)limit < (unsigned long long)result.size()) result.resize((size_t)limit);
 
 		*this->out += "sql_columns=";
 		for (i = 0; i < names.size(); ++i)

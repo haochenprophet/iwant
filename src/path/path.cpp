@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 #include <stdio.h>
+#include <stdlib.h>
+#include <errno.h>
 
 #ifndef PATH_TEST
 #define PATH_TEST 0//1
@@ -457,10 +459,28 @@ int Cpath::do_action(void *a)
 		{
 			long long mtime;
 			long long atime = -1;
+			char *end = nullptr;
 
 			if (this->s_arg3.empty()) { path_cli_missing("mtime"); return this->set_main_ret(-1); }
-			mtime = atoll(this->s_arg3.c_str());
-			if (!this->s_arg4.empty()) atime = atoll(this->s_arg4.c_str());
+			errno = 0;
+			mtime = strtoll(this->s_arg3.c_str(), &end, 10);
+			if (end == this->s_arg3.c_str() || *end != '\0' || errno == ERANGE ||
+				mtime < 0 || mtime > 253402300799LL)
+			{
+				printf("error=invalid mtime\n");
+				return this->set_main_ret(-1);
+			}
+			if (!this->s_arg4.empty())
+			{
+				errno = 0;
+				atime = strtoll(this->s_arg4.c_str(), &end, 10);
+				if (end == this->s_arg4.c_str() || *end != '\0' || errno == ERANGE ||
+					atime < 0 || atime > 253402300799LL)
+				{
+					printf("error=invalid atime\n");
+					return this->set_main_ret(-1);
+				}
+			}
 			ret = CpathFs::set_times(this->s_arg2, mtime, atime, &err);
 		}
 		else

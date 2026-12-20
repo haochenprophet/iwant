@@ -7,6 +7,7 @@
 #include <utility>
 #include <stdlib.h>
 #include <stdio.h>
+#include <errno.h>
 
 /*
  Round 010/011: minimal JSON writer + parser (no third-party dependency).
@@ -103,10 +104,12 @@ namespace n_object_json {
 		JsonType type;
 		bool b;
 		double num;
+		bool is_uint;
+		unsigned long long u;
 		std::string str;
 		std::vector<JsonValue> arr;
 		std::vector<std::pair<std::string, JsonValue> > obj;
-		JsonValue() : type(JsonType::null_), b(false), num(0.0) {}
+		JsonValue() : type(JsonType::null_), b(false), num(0.0), is_uint(false), u(0) {}
 	};
 
 	inline void json_utf8_append(std::string &o, unsigned int cp)
@@ -225,10 +228,33 @@ namespace n_object_json {
 			const char *p = s_.c_str() + i_;
 			char *end = nullptr;
 			double d = strtod(p, &end);
+
 			if (end == p) return false;
 			i_ += (size_t)(end - p);
 			v.type = JsonType::number_;
 			v.num = d;
+			//Preserve exact 64-bit unsigned integers (ACTION_T masks) instead of
+			//round-tripping them through double (which loses bits above 2^53).
+			if (*p >= '0' && *p <= '9')
+			{
+				bool plain = true;
+				for (const char *t = p; t < end; ++t)
+				{
+					if (*t == '.' || *t == 'e' || *t == 'E' || *t == '+') { plain = false; break; }
+				}
+				if (plain)
+				{
+					char *uend = nullptr;
+					unsigned long long u;
+					errno = 0;
+					u = strtoull(p, &uend, 10);
+					if (uend == end && errno != ERANGE)
+					{
+						v.is_uint = true;
+						v.u = u;
+					}
+				}
+			}
 			return true;
 		}
 
@@ -322,6 +348,12 @@ namespace n_object_json {
 		if (v.type == JsonType::string_) return json_quote(v.str);
 		if (v.type == JsonType::number_)
 		{
+			if (v.is_uint)
+			{
+				char buf[32];
+				snprintf(buf, sizeof(buf), "%llu", v.u);
+				return std::string(buf);
+			}
 			if (v.num == (double)(long long)v.num && v.num < 1e15 && v.num > -1e15)
 			{
 				char buf[32];

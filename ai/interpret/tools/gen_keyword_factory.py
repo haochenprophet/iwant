@@ -1,7 +1,7 @@
 """Generate src/keywords/keywords_factory.inc from src/keywords/*.h.
 
 The table exposes every keyword class to the keywords-package interpreter factory,
-so the 261 word classes are no longer dead shells: each can be instantiated,
+so the 662 word classes are no longer dead shells: each can be instantiated,
 resolved to a KeywordKind and executed through its own Cxxx::execute().
 """
 import os

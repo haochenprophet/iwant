@@ -1329,9 +1329,17 @@ namespace n_code_vcs {
 		{
 			//the smallest record header (41 bytes) is the lower bound here; the version aware
 			//header size is re-checked by code_vcs_pack_read_record
+			unsigned long long limit;
+			if (pack_size < (unsigned long long)(CODE_VCS_PACK_HEADER + CODE_VCS_PACK_TRAILER))
+			{
+				err = "pack too small";
+				entries.clear();
+				return 1;
+			}
+			limit = pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER;
 			if (entries[i].offset < (unsigned long long)CODE_VCS_PACK_HEADER ||
-				entries[i].offset + (unsigned long long)CODE_VCS_PACK_RECORD_HEADER >
-				pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER)
+				entries[i].offset > limit ||
+				(unsigned long long)CODE_VCS_PACK_RECORD_HEADER > limit - entries[i].offset)
 			{
 				err = "record offset out of range: " + entries[i].oid;
 				entries.clear();
@@ -1434,13 +1442,23 @@ namespace n_code_vcs {
 			else upper = mid;
 		}
 		fclose(ip);
-		if (found &&
-			(offset < (unsigned long long)CODE_VCS_PACK_HEADER ||
-			 offset + (unsigned long long)CODE_VCS_PACK_RECORD_HEADER >
-			 pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER))
+		if (found)
 		{
-			found = false;
-			offset = 0;
+			unsigned long long limit;
+			if (pack_size < (unsigned long long)(CODE_VCS_PACK_HEADER + CODE_VCS_PACK_TRAILER))
+			{
+				found = false;
+			}
+			else
+			{
+				limit = pack_size - (unsigned long long)CODE_VCS_PACK_TRAILER;
+				if (offset < (unsigned long long)CODE_VCS_PACK_HEADER || offset > limit ||
+					(unsigned long long)CODE_VCS_PACK_RECORD_HEADER > limit - offset)
+				{
+					found = false;
+				}
+			}
+			if (!found) offset = 0;
 		}
 		return 0;
 	}

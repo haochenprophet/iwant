@@ -54,8 +54,9 @@ Tag `file-class-baseline` marks the pre-change state.
 | Whole-src deep study (all 103 packages) | `ai/kb/42-src-deep-study.md`; details `ai/kb/src-study/01-core-object-model.md` … `05-package-map-and-verification.md` |
 | General algorithm library (algorithm) | `doc/algorithm-class/01-general-algorithm-library.md`, `ai/kb/43-algorithm-library.md`; matrix `ai/algorithm-class/algorithm_matrix.json`; validation `ai/algorithm-class/validation` (9 domains / 87 methods / 84 assertions) |
 | Class template engine + spec-driven generation | `doc/class-class/01-class-template-engine.md`; engine `src/class/class.cpp` (`Cclass::create_spec`) + `src/template/temp_def.h`; formulas `ai/template-library/template_formulas.json`; validation `ai/class-class/validation`; self-iteration `ai/tools/selfgen_engine_loop.py` |
-| Multilingual keyword package (keywords) | `doc/interpret/03-keyword-language-package.md`, `ai/kb/44-keyword-language-package.md`; data `ai/interpret/keyword_languages.json`; matrix `ai/interpret/keyword_matrix.json`; generators `ai/interpret/tools/gen_keyword_languages.py`, `keyword_matrix.py`; validation `ai/interpret/validation` (10 languages / 399 word classes / 164 smoke assertions) |
-| Visual Studio projects (winIwant) | `doc/winIwant/01-vs-project-sync.md`, `ai/kb/45-vs-project-sync.md`; sync/gate `ai/tools/vs_project_sync.py`; projects `winIwant/winIwant/winIwant.vcxproj` + `.filters` and `winIwant-vs2022` copies (7065 items / 6908 `src/` files, folder-mirrored 112 filters) |
+| Multilingual keyword package (keywords) | `doc/interpret/03-keyword-language-package.md`, `ai/kb/44-keyword-language-package.md`; data `ai/interpret/keyword_languages.json`; matrix `ai/interpret/keyword_matrix.json`; generators `ai/interpret/tools/gen_keyword_languages.py`, `keyword_matrix.py`; validation `ai/interpret/validation` (22 languages / 662 word classes / 190 smoke assertions) |
+| Visual Studio projects (winIwant) | `doc/winIwant/01-vs-project-sync.md`, `ai/kb/45-vs-project-sync.md`; sync/gate `ai/tools/vs_project_sync.py`; projects `winIwant/winIwant/winIwant.vcxproj` + `.filters` and `winIwant-vs2022` copies (7591 items / 7434 `src/` files, folder-mirrored 112 filters; Win32 + x64 configs) |
+| 64-bit / 32-bit portability | `doc/portability/01-64bit-audit.md`, `ai/kb/46-portability64.md`; audit/gate `ai/tools/portability64_audit.py` (Windows x64 LLP64 / Linux x64 LP64 / Win32 / Linux i686; LFS/time64; 54 Makefiles) |
 
 ## 4. Work protocol
 
@@ -88,7 +89,8 @@ python ai/file-class/tools/kb_check.py check               # 300 items: errors=0
 python ai/file-class/tools/command_catalog.py check        # 124 commands: errors=0
 python ai/tools/check_hygiene.py                           # repo hygiene: errors=0
 python ai/tools/codebase_survey.py --check                # codebase-map=ok (packages/files/actions)
-python ai/interpret/tools/keyword_matrix.py --check       # keyword_matrix=pass (10 languages, missing=0)
+python ai/interpret/tools/keyword_matrix.py --check       # keyword_matrix=pass (22 languages, missing=0)
+python ai/tools/portability64_audit.py --check            # portability64=pass (errors=0, warnings<=1)
 python ai/tools/vs_project_sync.py --check                 # vs_project_sync=ok (src/filters/guards/object names)
 # SPEC knowledge stack: E:\spec (outside git); refresh: python ai/tools/spec_fetch.py && python ai/tools/spec_learn.py
 
@@ -152,6 +154,13 @@ dispatch. Never present them as fully working.
 ## 6. Robustness and security rules learned the hard way
 
 - Offsets/lengths: `size_t` end-to-end (Windows `long` is 32-bit); use `_fseeki64` / `fseeko`.
+- 64-bit portability: Windows x64 is LLP64 (`long`=32, pointer/`size_t`=64), Linux x64 is LP64. Never use
+  `long` for offsets/sizes/pointers or `atoi/atol` for CLI numbers; use `size_t`/`int64_t`/`unsigned long long`,
+  `strtoll/strtoull` + `endptr`/`ERANGE`, `%zu`/`%lld`/`%llu`; high bit macros use `1ULL<<n`.
+  32-bit Linux needs `-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64`; all `src/**/Makefile` carry both. Gate:
+  `python ai/tools/portability64_audit.py --check`.
+- JSON/DB 64-bit integers: `ACTION_T` payload uses the exact `is_uint`/`strtoull` JSON path (never `double`);
+  SQL `LIMIT` and MySQL `BIGINT` ids use `long long`/`strtoll`/`%lld`.
 - CLI numbers: `strtoll/strtoull` + `endptr` + explicit range; reject negatives and `>2^63-1`.
 - Temporary files for atomic writes: same-directory exclusive create (`O_CREAT|O_EXCL` / `CREATE_NEW`),
   retry with counter, `fflush` → `fsync`/`_commit` → `rename`, cleanup on every failure path.

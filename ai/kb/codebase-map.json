@@ -29,6 +29,7 @@
       "openssl",
       "path-class",
       "pcie",
+      "portability",
       "relation",
       "rocket",
       "root",
@@ -46,7 +47,7 @@
       "winIwant",
       "xml"
     ],
-    "doc_markdown": 242,
+    "doc_markdown": 243,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -94,6 +95,7 @@
       "43-algorithm-library.md",
       "44-keyword-language-package.md",
       "45-vs-project-sync.md",
+      "46-portability64.md",
       "README.md"
     ],
     "skills": [
@@ -118,8 +120,8 @@
   "space": {
     "action_rows": 419,
     "action_tables": 14,
-    "cpp_h_files": 6814,
-    "cpp_h_lines": 221611,
+    "cpp_h_files": 7340,
+    "cpp_h_lines": 231361,
     "deal_cmd_overrides": 16,
     "do_action_overrides": 14,
     "object_class_declarations": 2821,

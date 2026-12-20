@@ -185,8 +185,8 @@ namespace n_http {
 		}
 		if (this->verbose)
 		{
-			fprintf(stderr, "< %d %s bytes=%lu\n", response.status,
-				response.reason.c_str(), (unsigned long)response.body.size());
+			fprintf(stderr, "< %d %s bytes=%llu\n", response.status,
+				response.reason.c_str(), (unsigned long long)response.body.size());
 		}
 		io.close();
 		return 0;

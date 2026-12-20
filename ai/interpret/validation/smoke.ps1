@@ -244,15 +244,15 @@ Assert-Match 'eval-py' '(?m)^7\s*$' $r.Out
 Assert-Match 'eval-py-result' 'result=pass' $r.Out
 
 $r = Run-Cli @('status')
-Assert-Match 'status-keywords' 'keywords=399' $r.Out
+Assert-Match 'status-keywords' 'keywords=662' $r.Out
 Assert-Match 'status-final' 'status=ready' $r.Out
 Assert-Match 'status-gap' 'gap=0' $r.Out
 Assert-Match 'status-ready' 'status=ready' $r.Out
-Assert-Match 'status-languages' 'languages=c,cpp,java,php,py,js,ts,cs,go,rs,sql' $r.Out
+Assert-Match 'status-languages' 'languages=c,cpp,java,php,py,js,ts,cs,go,rs,objc,swift,kotlin,ruby,perl,lua,sh,scala,dart,r,matlab,groovy,sql' $r.Out
 Assert-Exit 'status-exit' 0 $r.Code
 
 # 8b: multilingual keyword lexicon profiles (per-language kdb loaded by default_kdb)
-foreach ($langCode in @('c', 'cpp', 'java', 'php', 'py', 'js', 'ts', 'cs', 'go', 'rs')) {
+foreach ($langCode in @('c', 'cpp', 'java', 'php', 'py', 'js', 'ts', 'cs', 'go', 'rs', 'objc', 'swift', 'kotlin', 'ruby', 'perl', 'lua', 'sh', 'scala', 'dart', 'r', 'matlab', 'groovy')) {
     $r = Run-Cli @('eval', '1+2', '--lang', $langCode)
     Assert-Match ("lang-" + $langCode + "-result") 'result=pass' $r.Out
     Assert-Exit ("lang-" + $langCode + "-exit") 0 $r.Code

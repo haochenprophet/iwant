@@ -7,14 +7,13 @@
 
 ## 1. 项目与文件同步
 
-- 主工程（`winIwant.vcxproj` 与字节一致的 `winIwant-vs2022.vcxproj`）：`src/` 6,270 → **6,908** 条目；
-  总条目 6,427 → **7,065**；`ClCompile` 3,383 / `ClInclude` 3,583 / `None` 94 / `Text` 1 / `Library` 4。
-  （6,270→6,908 与 file filters 709→720 在上一轮完成；本轮不增删源条目，只把 filters 改为文件夹镜像并做编译修正。）
+- 主工程（`winIwant.vcxproj` 与字节一致的 `winIwant-vs2022.vcxproj`）：`src/` 6,270 → 6,908 → **7,434** 条目；
+  总条目 6,427 → 7,065 → **7,591**；`ClCompile` 3,646 / `ClInclude` 3,846 / `None` 94 / `Text` 1 / `Library` 4。
+  （本轮 keywords 新增 263 类 / 526 条目；file filters 保持 720 / 52。）
 - 上一轮补 638 个 `src/` 文件：`keywords` 300、`cstdio` 78、`code` 77、`wchar` 45、`iwant` 28、`algorithm` 18、
   `file` 10、`http` 11、`path` 10、`object` 8、`ftp` 7、`smtp` 7、`uri` 7、`libc` 6、`socket` 6、`string` 6、
   `cstdlib` 4、`relation` 4、`global` 3、`ctime` 2、`rocket` 1；含 `.cpp`/`.h`/`.i`/`.inc`/`Makefile`。
-- `winIwant/file/file/file.vcxproj` 源列表保持 `Cfile` 独立依赖快照；`.filters` 条目 **720** 条（上一轮
-  由 709 补齐；本轮把旧 filter 名对齐文件夹，修正 25 条错位映射）。
+- `winIwant/file/file/file.vcxproj` 源列表保持 `Cfile` 独立依赖快照；`.filters` 条目 **720** 条 / 52 filter。
 
 ## 2. filters 与文件夹一一对应
 
@@ -39,14 +38,15 @@ filter 名 = 文件所在文件夹的仓库相对路径（`\` 分隔），每个
 - 修正 Release|x64 `/I "..\..\operator"` 为 `/I "..\..\src\operator"`；Debug|x64 硬编码 `C:\OpenPower\...`
   include 改为相对路径，Release|x64 补同样 mysql-connector-c++ include 路径。
 - 大小写不敏感重复 object 名冲突（MSVC 会产生 MSB8027/LNK4042 或覆盖目标文件）已用 `<ObjectFileName>` 消解：
-  `algorithm\bits`→`$(IntDir)algorithm_bits.obj`、`cstdlib\abs`→`cstdlib_abs.obj`、`cstdlib\exit`→
-  `cstdlib_exit.obj`、`keywords\NaN`→`keywords_NaN.obj`、`keywords\add/into/lock/loop/out`→
-  `keywords_<name>.obj`；`vs_project_sync.py --check` 会拒绝未消解的重名。
+  上一轮 9 项（`algorithm\bits`、`cstdlib\abs`、`cstdlib\exit`、`keywords\NaN/add/into/lock/loop/out`）；
+  本轮 6 项（`k_Class/k_class`、`k_FALSE/k_False`、`k_TRUE/k_True`）；`vs_project_sync.py --check` 会拒绝未消解重名。
 - 库依赖核对：Winsock（socket.h pragma ws2_32）、SChannel/Crypt32（socket_tls.cpp pragma secur32/crypt32）、
   `AdvApi32/User32/Mswsock` 已链接；x64 Link 增加 `AdditionalDependencies` 显式链接 `$(ProjectDir)..\mysql-connector-c\lib\libmysql.lib`
   与 `Ole32.lib`（uuid.cpp 的 CoCreateGuid）；无其它新增库需求。`file` 工程 x64 配置也补
   `_WIN32_WINNT`/`WINVER`/`NOMINMAX` 与 `Ole32.lib`（其源列表含 `uuid.cpp`/`socket.cpp`），
-  `MYSQL_LIB_SUPPORT=0` 保持不变。
+  `MYSQL_LIB_SUPPORT=0` 保持不变。Win32 Debug/Release 配置同步修正（`..\..\src`、`_WIN32_WINNT`/
+  `NOMINMAX`/x86 OpenSSL include/`Ole32`/Winsock；因仓库只有 x64 MySQL 库，Win32 显式
+  `MYSQL_LIB_SUPPORT=0`，x64 正常链接 `libmysql`）。
 
 ### 3.2 头文件与符号冲突
 
@@ -79,5 +79,6 @@ filter 名 = 文件所在文件夹的仓库相对路径（`\` 分隔），每个
   聚合头未被本轮 guard/class/include 修正破坏。
 - `python ai/tools/vs_project_sync.py --check` → `vs_project_sync=ok projects=3`；XML 全部可解析；门禁同时
   检查重复 include guard、同 namespace::class 重复声明与重复 object 文件名。
-- 边界：非 MSVC 实机编译；需在 Windows 用 `Debug|x64` / `Release|x64` 实编确认。Win32(x86) 原配置缺宏/
-  include 且依赖 x64 库，不在保证范围；`file.sln` 仍为独立测试工程。
+- 边界：非 MSVC 实机编译；需在 Windows 用 `Debug|x64` / `Release|x64` 实编确认。Win32 配置已修正但无 32 位
+  MySQL 库（`MYSQL_LIB_SUPPORT=0`）；`file.sln` 仍为独立测试工程（缺 HTTP/FTP/SMTP worker）。真实 `Object::set_main_ret` 已改为 `int`
+  修复 `path.cpp` 的 68 处 `return set_main_ret(...)`；详见 `doc/portability/01-64bit-audit.md`。

@@ -17,6 +17,7 @@ namespace n_my_sql {
 		char * password;
 		char * use_db;
 		bool is_connect;
+		long long verify_count;
 		string uuid_s;
 	public:
 		Cmy_sql();

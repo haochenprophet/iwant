@@ -1,9 +1,11 @@
 #include "code_actiongen.h"
 #include "code_proc.h"
 #include <cctype>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <climits>
 #include <fstream>
 #include <set>
 #include <sys/stat.h>
@@ -96,7 +98,20 @@ int CcodeActionGen::load_spec(char *path)
 		spec.word = q;
 		while (*p == ' ' || *p == '\t') p++;
 		if (0 != strncmp(p, "BIT", 3)) { printf("actiongen-error: missing BIT for %s\n", spec.word.c_str()); continue; }
-		spec.bit = atoi(p + 3);
+		{
+			char *endp = nullptr;
+			long bit;
+
+			errno = 0;
+			bit = strtol(p + 3, &endp, 10);
+			if (endp == p + 3 || errno == ERANGE || bit < 0 || bit > 63 ||
+				!(*endp == ' ' || *endp == '\t' || *endp == '\0' || *endp == '\r'))
+			{
+				printf("actiongen-error: invalid bit for %s\n", spec.word.c_str());
+				spec.bit = -1;
+			}
+			else spec.bit = (int)bit;
+		}
 		while (*p && *p != ' ' && *p != '\t') p++;
 		while (*p == ' ' || *p == '\t') p++;
 		help = p;
@@ -142,7 +157,7 @@ int CcodeActionGen::gen_header(char *path)
 	if (!out.is_open()) { printf("Error:can not create the file:%s\n", path); return -1; }
 	out << "#ifndef CODE_ACTION_GEN_H\n#define CODE_ACTION_GEN_H\n\n"
 		<< "#include \"bit/bits_def.h\"\n#include \"action/action_type.h\"\n\n"
-		<< "enum class CodeActionGen\n{\n\tnone = 0,\n";
+		<< "enum class CodeActionGen : unsigned long long\n{\n\tnone = 0,\n";
 	for (i = 0; i < this->actions.size(); ++i)
 		out << "\t" << this->actions[i].word << " = BIT" << this->actions[i].bit << ",\n";
 	out << "};\n\n#endif\n";
@@ -277,8 +292,8 @@ int CcodeActionGen::gen_compat(char *dir)
 		<< "#include \"code_action.h\"\n\n";
 	for (i = 0; i < this->actions.size(); ++i)
 	{
-		out << "static_assert((int)(ACTION_T)CodeAtcion::" << this->actions[i].word
-			<< " == (int)BIT" << this->actions[i].bit << ", \"action bit mismatch: "
+		out << "static_assert((ACTION_T)CodeAtcion::" << this->actions[i].word
+			<< " == (ACTION_T)BIT" << this->actions[i].bit << ", \"action bit mismatch: "
 			<< this->actions[i].word << "\");\n";
 	}
 	out << "\nAction code_action[] = {\n";
