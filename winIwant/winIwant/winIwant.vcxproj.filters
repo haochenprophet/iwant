@@ -11277,6 +11277,33 @@
     <ClCompile Include="..\..\src\keywords\y.cpp">
       <Filter>src\keywords</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_build.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_code.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_code_lexer.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_code_profile.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_domain.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_file.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_knowledge.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_object.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_spec.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h">
@@ -22816,6 +22843,30 @@
     </ClInclude>
     <ClInclude Include="..\..\src\keywords\y.h">
       <Filter>src\keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_code.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_code_lexer.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_code_profile.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_domain.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_file.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_knowledge.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_object.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_spec.h">
+      <Filter>src\tree</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

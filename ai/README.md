@@ -15,6 +15,7 @@
 | [`skills/iwant-uri/SKILL.md`](skills/iwant-uri/SKILL.md) | **可加载技能卡**：RFC 3986 / `src/uri`（Curi 模型、parse/normalize/resolve、百分号编码、9 动作、40 条向量、安全偏差） | 2026-12-02 |
 | [`skills/iwant-net-stack/SKILL.md`](skills/iwant-net-stack/SKILL.md) | **可加载技能卡**：socket + HTTP(S)/FTP/SMTP（CnetStream 契约、SChannel/OpenSSL、协议 framing、36 项 smoke、限制与排障） | 2026-12-02 |
 | [`skills/iwant-object-cosmos/SKILL.md`](skills/iwant-object-cosmos/SKILL.md) | **可加载技能卡**：万物皆 Object 推演循环（七公理、L0-L4 判据、每轮五步与追加格式、当前进度） | 2026-12-01 |
+| [`skills/iwant-tree/SKILL.md`](skills/iwant-tree/SKILL.md) | **可加载技能卡**：Tree 理论/图片解析、4D+Object 世界模型、`src/tree` 通用树类库、任意语言 code tree 与解释器路径、验证命令与坑 | 2026-12-22 |
 | `code-tree.md` | 豆包生成的逐文件清单（1.3 MB / 25,858 行） | 2026-10-09 |
 | `modules/*.md` | 豆包生成的逐包机械分析（110 篇） | 2026-10-09 |
 | `callgraph/` | 调用图与 `functions.json`（4.3 MB）+ HTML 可视化 | 2026-10-09 |

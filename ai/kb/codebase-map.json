@@ -47,7 +47,7 @@
       "winIwant",
       "xml"
     ],
-    "doc_markdown": 243,
+    "doc_markdown": 247,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -96,6 +96,7 @@
       "44-keyword-language-package.md",
       "45-vs-project-sync.md",
       "46-portability64.md",
+      "47-tree-knowledge.md",
       "README.md"
     ],
     "skills": [
@@ -113,6 +114,7 @@
       "iwant-package",
       "iwant-readme",
       "iwant-spec-library",
+      "iwant-tree",
       "iwant-uri"
     ]
   },
@@ -120,11 +122,11 @@
   "space": {
     "action_rows": 419,
     "action_tables": 14,
-    "cpp_h_files": 7340,
-    "cpp_h_lines": 231361,
+    "cpp_h_files": 7357,
+    "cpp_h_lines": 242255,
     "deal_cmd_overrides": 16,
     "do_action_overrides": 14,
-    "object_class_declarations": 2821,
+    "object_class_declarations": 2827,
     "package_names": [
       "action",
       "airplane",
@@ -252,7 +254,8 @@
     ],
     "smoke_py": [
       "ai/net-class/validation/smoke.py",
-      "ai/path-class/validation/smoke.py"
+      "ai/path-class/validation/smoke.py",
+      "ai/tree-class/validation/smoke.py"
     ]
   },
   "version": 1

@@ -1,3 +1,7 @@
+> ⚠ **旧桩分析（豆包 2026-10-09）**：本文只反映基线 `f04597da` 的 8 文件旧 `src/tree` 桩；
+> 当前实现已升级为通用树类库（13 个 `.cpp` + 构建/验证/文档），以
+> `doc/tree/03-tree-class-library.md`、`ai/kb/47-tree-knowledge.md`、`src/tree/` 为准。
+
 # src/tree
 
 > 统计: 8 文件 / 318 行 / 5 类 / 26 方法 / 21 自由函数 / 7 成员变量 / 1 全局变量 / 8 宏 / 3 typedef / 0 枚举

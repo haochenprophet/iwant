@@ -1,7 +1,7 @@
 # 02 数据结构、算法、图论、线代与离散：可用清单
 
 > 目标：不是背概念，而是**看到问题就能报出"数据结构 + 复杂度 + 不变量 + 边界"**。
-> 所有结构都给"不变量/操作/复杂度/常见坑"，并在 `demo/trees_demo.cpp` 中实现了 8 类验证。
+> 所有结构都给"不变量/操作/复杂度/常见坑"，并在 `demo/trees_demo.cpp` 中实现了 AVL、线段树、Fenwick、图、矩阵、Pratt 表达式等验证（18 checks）。通用树类库另见 `doc/tree/03-tree-class-library.md`。
 
 ## 1. 复杂度与预算
 
@@ -142,7 +142,7 @@
 | --- | --- |
 | `Object::family`/`exist_family` | 双向图/邻接表（对象世界） |
 | `action.i` 动作表 + `BITn` | 位集/状态压缩 |
-| `Ctree`/`tree_node` | 通用树（父/首子/兄弟） |
+| `Ctree`/`tree_node` | 通用有序树/森林（`parent` + 有序 `sub_node`，`role`/`attrs`/源码 span/4D 时空；详见 `doc/tree/03-tree-class-library.md`）；旧 `parent/first-child/sibling` 描述已过时 |
 | `file_action.i` 线性查表 | O(n) 顺序查找（应改哈希/二分） |
 | `CTimeline` 时间点 | 有序表/时间轴索引 |
 | 动作位 `ACTION_T` | 64 位集合，组合语义 |

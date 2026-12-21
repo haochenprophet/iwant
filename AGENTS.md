@@ -57,6 +57,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Multilingual keyword package (keywords) | `doc/interpret/03-keyword-language-package.md`, `ai/kb/44-keyword-language-package.md`; data `ai/interpret/keyword_languages.json`; matrix `ai/interpret/keyword_matrix.json`; generators `ai/interpret/tools/gen_keyword_languages.py`, `keyword_matrix.py`; validation `ai/interpret/validation` (22 languages / 662 word classes / 190 smoke assertions) |
 | Visual Studio projects (winIwant) | `doc/winIwant/01-vs-project-sync.md`, `ai/kb/45-vs-project-sync.md`; sync/gate `ai/tools/vs_project_sync.py`; projects `winIwant/winIwant/winIwant.vcxproj` + `.filters` and `winIwant-vs2022` copies (7591 items / 7434 `src/` files, folder-mirrored 112 filters; Win32 + x64 configs) |
 | 64-bit / 32-bit portability | `doc/portability/01-64bit-audit.md`, `ai/kb/46-portability64.md`; audit/gate `ai/tools/portability64_audit.py` (Windows x64 LLP64 / Linux x64 LP64 / Win32 / Linux i686; LFS/time64; 54 Makefiles) |
+| Tree theory, generic tree library, any-language code tree | `doc/tree/01-tree-theory.md` (9 张树图解析 + 4D/Object/世界 + CS 树理论), `doc/tree/02-tree-code-inventory.md` (全仓 C++ 树代码), `doc/tree/03-tree-class-library.md` (src/tree API/验证/边界); `ai/kb/47-tree-knowledge.md`; skill `ai/skills/iwant-tree/SKILL.md`; data `ai/tree-class/knowledge/tree_languages.kdb` (23 profiles); validation `ai/tree-class/validation` (476 assertions); gates `ai/tree-class/validation/smoke.py`, `ai/tree-class/tools/tree_languages_check.py --check` |
 
 ## 4. Work protocol
 
@@ -92,6 +93,8 @@ python ai/tools/codebase_survey.py --check                # codebase-map=ok (pac
 python ai/interpret/tools/keyword_matrix.py --check       # keyword_matrix=pass (22 languages, missing=0)
 python ai/tools/portability64_audit.py --check            # portability64=pass (errors=0, warnings<=1)
 python ai/tools/vs_project_sync.py --check                 # vs_project_sync=ok (src/filters/guards/object names)
+python ai/tree-class/validation/smoke.py                  # TREE pass=476 fail=0; real_headers=ok files=13
+python ai/tree-class/tools/tree_languages_check.py --check # tree_languages: ok profiles=23 keyword_languages=22
 # SPEC knowledge stack: E:\spec (outside git); refresh: python ai/tools/spec_fetch.py && python ai/tools/spec_learn.py
 
 # POSIX branch compiles (not run)
@@ -223,8 +226,9 @@ Rules distilled from it:
 - The only fully implemented closed loop is `deal_cmd` six steps; treat it as the canonical
   "decision" skeleton for new work and extend it with explicit feedback/halt steps.
 - Preserve the three-state return contract; never encode "success with a result value" in new code.
-- When a design cannot be backed by code yet (relation engine, Ctimetree, feedback), write the gap
-  into `ai/kb/22` rather than inventing an implementation.
+- When a design cannot be backed by code yet (relation engine, feedback; `src/time/Ctimetree` remains
+  a stub even though `src/tree` now provides `Ctree_time_builder`), write the gap into `ai/kb/22`
+  rather than inventing an implementation.
 - Database-backed features follow "data first, adapter second": schema/migration under
   `doc/code-database/`, language keywords/templates in tables, C++ workers only execute. Never
   hardcode a language's keywords or grammar in C++ when the `code` database can hold them.

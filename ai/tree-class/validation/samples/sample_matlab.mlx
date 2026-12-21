@@ -1,0 +1,16 @@
+classdef Greeter < handle
+  properties
+    Count
+  end
+  methods
+    function obj = Greeter(n)
+      obj.Count = n;
+    end
+    function r = add(obj, a, b)
+      r = a + b;
+      if r > 10
+        r = 10;
+      end
+    end
+  end
+end
