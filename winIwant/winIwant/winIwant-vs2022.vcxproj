@@ -3838,6 +3838,14 @@
     <ClCompile Include="..\..\src\keywords\willSet.cpp" />
     <ClCompile Include="..\..\src\keywords\x.cpp" />
     <ClCompile Include="..\..\src\keywords\y.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_algo.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_avl.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_bst.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_fenwick.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_heap.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_segment.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_trie.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_union_find.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7686,6 +7694,14 @@
     <ClInclude Include="..\..\src\keywords\willSet.h" />
     <ClInclude Include="..\..\src\keywords\x.h" />
     <ClInclude Include="..\..\src\keywords\y.h" />
+    <ClInclude Include="..\..\src\tree\tree_algo.h" />
+    <ClInclude Include="..\..\src\tree\tree_avl.h" />
+    <ClInclude Include="..\..\src\tree\tree_bst.h" />
+    <ClInclude Include="..\..\src\tree\tree_fenwick.h" />
+    <ClInclude Include="..\..\src\tree\tree_heap.h" />
+    <ClInclude Include="..\..\src\tree\tree_segment.h" />
+    <ClInclude Include="..\..\src\tree\tree_trie.h" />
+    <ClInclude Include="..\..\src\tree\tree_union_find.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />

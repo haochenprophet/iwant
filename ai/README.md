@@ -7,6 +7,7 @@
 | [`plans/`](plans/language-support-plan.md) | **多语言支持评估与可执行 coding 计划**（C/C++/SQL/解释器语言）：现状证据、库选型、目标架构、9 类改造、P0–P6 排期、59 条任务台账（`language-support-tasks.csv`） | 2026-11-17 |
 | [`loop/`](loop/object-cosmos/README.md) | **持续推演循环**：`object-cosmos` 的协议与状态机（每轮五步、追加规则、质量门槛、STATE.json） | 2026-12-01 启动 |
 | [`file-class/`](file-class/_brief.md) | **`src/file` 模块级纵深工作区**：写作契约、11 篇草稿（五层框架/API/CLI/风格/缺陷/文献 + 300 条优化五分区）、8 份子任务自检、校验与提升脚本、构建产物 | 2026-11-28（定稿在 `doc/file/file-class/`） |
+| [`tree-class/`](tree-class/README.md) | **`src/tree` 底层数据结构/算法验证工作区**：14,039 断言 harness + build/smoke（通用树算法 + BST/AVL/堆/Trie/线段树/Fenwick/并查集） | 2026-12-22 |
 | [`skills/iwant/SKILL.md`](skills/iwant/SKILL.md) | **可加载技能卡**：代码事实向的规程（内核/生成器/101 包/14 坑） | 同上 |
 | [`skills/iwant-readme/SKILL.md`](skills/iwant-readme/SKILL.md) | **可加载技能卡**：按 README 八条 coding rule 的可执行版本 + 构建修正 + 文档偏差 | 2026-11-14 |
 | [`skills/iwant-package/SKILL.md`](skills/iwant-package/SKILL.md) | **可加载技能卡**：package→namespace→class→command→action 五层建包规程（范本 src/file） | 2026-11-16 |

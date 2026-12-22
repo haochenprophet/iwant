@@ -11277,6 +11277,30 @@
     <ClCompile Include="..\..\src\keywords\y.cpp">
       <Filter>src\keywords</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_algo.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_avl.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_bst.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_fenwick.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_heap.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_segment.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_trie.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_union_find.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h">
@@ -22816,6 +22840,30 @@
     </ClInclude>
     <ClInclude Include="..\..\src\keywords\y.h">
       <Filter>src\keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_algo.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_avl.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_bst.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_fenwick.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_heap.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_segment.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_trie.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_union_find.h">
+      <Filter>src\tree</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

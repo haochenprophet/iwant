@@ -1,3 +1,6 @@
+> ⚠ 本文是 2026-10-09 对旧 `src/tree` 桩的机械分析（8 文件旧桩）；当前实现已升级为通用树数据结构/算法库，
+> 以 `doc/tree/01-tree-algorithm-library.md` 与 `ai/kb/47-tree-algorithm-library.md` 为准。
+
 # src/tree
 
 > 统计: 8 文件 / 318 行 / 5 类 / 26 方法 / 21 自由函数 / 7 成员变量 / 1 全局变量 / 8 宏 / 3 typedef / 0 枚举

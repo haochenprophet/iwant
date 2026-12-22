@@ -1,0 +1,1069 @@
+// ai/tree-class/validation/harness_main.cpp
+// Behavioral validation for the generic tree data structure and the
+// underlying tree algorithm library in src/tree.
+#include "tree.h"
+
+#include <algorithm>
+#include <climits>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+static int g_pass = 0;
+static int g_fail = 0;
+
+static void check(bool ok, const std::string &name)
+{
+	if (ok)
+	{
+		++g_pass;
+		return;
+	}
+	++g_fail;
+	std::printf("FAIL: %s\n", name.c_str());
+}
+
+static std::vector<long long> values_of(const std::vector<tree_node *> &nodes)
+{
+	std::vector<long long> out;
+
+	for (size_t i = 0; i < nodes.size(); ++i) out.push_back(nodes[i]->value);
+	return out;
+}
+
+static bool vec_eq(const std::vector<long long> &a, const std::vector<long long> &b)
+{
+	return a == b;
+}
+
+// ---------------------------------------------------------------------
+// Legacy tree_node / Ctree API compatibility and core container behavior
+// ---------------------------------------------------------------------
+
+class CountVisitor : public Ctree_func
+{
+public:
+	int visits;
+	CountVisitor() : visits(0) {}
+	virtual int runme(void *node)
+	{
+		if (node != nullptr) ++this->visits;
+		return 0;
+	}
+};
+
+static void test_legacy_node_api()
+{
+	tree_node root(1, "root");
+	tree_node a(2, "a");
+	tree_node b(3, "b");
+	tree_node c(4, "c");
+
+	check(root.is_root() && root.is_leaf(), "legacy: fresh node parentless/leaf");
+	root += &a;
+	root += &b;
+	a += &c;
+	check(root.sub_node_count() == 2 && a.sub_node_count() == 1, "legacy: children count");
+	check(a.parent == &root && c.parent == &a, "legacy: parent links maintained");
+	check(root.is_ancestor_of(&c) && a.is_ancestor_of(&c) && !c.is_ancestor_of(&a),
+		"legacy: ancestor relation");
+	check(c.depth() == 2 && c.root() == &root, "legacy: depth/root");
+	check(root.child(0) == &a && root.child(1) == &b && root.child(2) == nullptr, "legacy: child(index)");
+	check(c.traversal(&root, nullptr) == 4, "legacy: recursion fixed (4 nodes)");
+	{
+		CountVisitor v;
+		Ctree t;
+		t += &root;
+		check(t.traversal(&t, &v) == 4 && v.visits == 4, "legacy: Ctree traversal count");
+	}
+	check(!root.add_sub_node(&root), "legacy: self attach rejected");
+	check(!c.add_sub_node(&root), "legacy: ancestor cycle rejected");
+	check(!root.add_sub_node(&a), "legacy: duplicate child rejected");
+	//reparent b under a: detaches from root first
+	check(a.add_sub_node(&b), "legacy: reparent accepted");
+	check(b.parent == &a && root.sub_node_count() == 1 && a.sub_node_count() == 2,
+		"legacy: reparent moved node");
+	b.detach();
+	check(b.parent == nullptr && a.sub_node_count() == 1, "legacy: detach clears parent");
+	check(root.remove_sub_node(&a), "legacy: remove child");
+	check(a.parent == nullptr && root.sub_node_count() == 0, "legacy: remove child clears parent");
+	check(!root.remove_sub_node(&a), "legacy: remove absent child false");
+	//legacy operator+=(void*) with a tree_node pointer
+	tree_node d(5, "d");
+	root += (void *)&d;
+	check(root.sub_node_count() == 1 && d.parent == &root, "legacy: +=(void*) works");
+	root.clear_sub_nodes();
+	check(root.sub_node_count() == 0 && d.parent == nullptr, "legacy: clear_sub_nodes");
+	(void)b;
+}
+
+static void test_core_ctree()
+{
+	Ctree t;
+
+	check(t.empty() && t.size() == 0 && t.height() == 0 && t.root_count() == 0, "core: empty tree");
+	tree_node *r = t.new_root(1, "r");
+	tree_node *a = t.new_child(r, 2, "a");
+	t.new_child(r, 3, "b");
+	tree_node *c = t.new_child(a, 4, "c");
+	check(t.size() == 4 && t.root_count() == 1 && t.root() == r && t.height() == 3, "core: size/height/root");
+	check(t.contains(r) && t.contains(c) && !t.contains(nullptr), "core: contains");
+	check(t.new_child(nullptr, 9, "x") == nullptr, "core: new_child null parent");
+	check(t.new_child(r, 5, "d") != nullptr && r->sub_node_count() == 3, "core: new_child appends");
+	check(t.remove_node(c, true), "core: remove owned leaf");
+	check(t.size() == 4 && a->sub_node_count() == 0, "core: remove owned reduces size");
+	check(t.remove_root(r, false), "core: remove_root non-destroy");
+	check(t.empty() && r->parent == nullptr && t.owned_nodes.size() == 4,
+		"core: removed owned root stays tracked");
+	t.clear();
+	check(t.owned_nodes.empty(), "core: clear releases owned");
+	//legacy external node is not owned/deleted
+	{
+		Ctree ext;
+		tree_node stack_root(10, "s");
+		tree_node stack_child(11, "sc");
+		stack_root += &stack_child;
+		ext += &stack_root;
+		check(ext.size() == 2 && ext.owned_nodes.empty(), "core: legacy add non-owning");
+		check(ext.remove_root(&stack_root, true), "core: remove external root");
+		check(ext.empty(), "core: remove external root detaches");
+		check(stack_root.parent == nullptr && stack_child.parent == &stack_root, "core: external nodes intact");
+	}
+	//owned node attached under an external parent stays safe when the owner clears
+	{
+		Ctree mixed;
+		tree_node ext(20, "ext");
+		mixed.new_child(&ext, 21, "owned-child");
+		check(ext.sub_node_count() == 1 && mixed.owned_nodes.size() == 1, "core: mixed ownership attach");
+		mixed.clear();
+		check(ext.sub_node_count() == 0 && mixed.owned_nodes.empty(), "core: mixed ownership clear detaches");
+	}
+	//copy ctor / assignment are deep and independent
+	{
+		Ctree src;
+		tree_node *sr = src.new_root(7, "sr");
+		tree_node *sc = src.new_child(sr, 8, "sc");
+		Ctree copy(src);
+		Ctree assigned;
+		assigned = src;
+		check(copy.size() == 2 && copy.height() == 2 && copy.root() != sr, "core: copy ctor deep");
+		check(assigned.size() == 2 && assigned.root() != sr, "core: assignment deep");
+		check(Ctree_algo::equal(src.root(), copy.root()), "core: copy equal structurally");
+		copy.root()->value = 99;
+		check(src.root()->value == 7, "core: copy independent");
+		tree_node *cc = copy.root()->child(0);
+		check(cc != nullptr && cc->parent == copy.root() && cc->value == sc->value, "core: copy parent links");
+		copy.clear();
+		check(copy.empty(), "core: copied tree clear");
+	}
+	//multi-root forest traversals
+	{
+		Ctree forest;
+		tree_node *r1 = forest.new_root(1, "r1");
+		tree_node *r2 = forest.new_root(2, "r2");
+		forest.new_child(r1, 3, "r1c");
+		forest.new_child(r2, 4, "r2c");
+		check(forest.root_count() == 2 && forest.root(0) == r1 && forest.root(1) == r2 &&
+			forest.root(2) == nullptr, "core: forest roots");
+		check(forest.size() == 4 && forest.height() == 2, "core: forest size/height");
+		std::vector<long long> pre = values_of(forest.preorder());
+		std::vector<long long> post = values_of(forest.postorder());
+		std::vector<long long> lvl = values_of(forest.level_order());
+		check(vec_eq(pre, std::vector<long long>{1, 3, 2, 4}), "core: forest preorder");
+		check(vec_eq(post, std::vector<long long>{3, 1, 4, 2}), "core: forest postorder");
+		check(vec_eq(lvl, std::vector<long long>{1, 2, 3, 4}), "core: forest level order");
+	}
+}
+
+// ---------------------------------------------------------------------
+// Generic tree algorithms
+// ---------------------------------------------------------------------
+
+static void build_generic(Ctree &t, tree_node *&r, tree_node *&a, tree_node *&b,
+	tree_node *&c, tree_node *&d, tree_node *&e, tree_node *&f, tree_node *&g)
+{
+	r = t.new_root(1, "r");
+	a = t.new_child(r, 2, "a");
+	b = t.new_child(r, 3, "b");
+	c = t.new_child(r, 4, "c");
+	d = t.new_child(a, 5, "d");
+	e = t.new_child(a, 6, "e");
+	f = t.new_child(c, 7, "f");
+	g = t.new_child(e, 8, "g");
+}
+
+static void test_generic_algorithms()
+{
+	Ctree t;
+	tree_node *r, *a, *b, *c, *d, *e, *f, *g;
+	build_generic(t, r, a, b, c, d, e, f, g);
+
+	check(Ctree_algo::size(r) == 8 && Ctree_algo::height(r) == 4, "algo: size/height");
+	check(Ctree_algo::leaves(r) == 4, "algo: leaves");
+	check(Ctree_algo::degree(r) == 3 && Ctree_algo::degree(a) == 2 && Ctree_algo::degree(d) == 0,
+		"algo: degree");
+	check(Ctree_algo::depth(r) == 0 && Ctree_algo::depth(a) == 1 && Ctree_algo::depth(g) == 3,
+		"algo: depth");
+	check(Ctree_algo::max_width(r) == 3, "algo: max width");
+	check(Ctree_algo::sum_depths(r) == 12, "algo: sum of depths");
+	check(Ctree_algo::subtree_size(a) == 4 && Ctree_algo::subtree_size(b) == 1, "algo: subtree size");
+
+	{
+		std::vector<tree_node *> pre, post, lvl, in;
+		std::vector<tree_node *> rpre, rpost, rin;
+		Ctree_algo::preorder(r, pre);
+		Ctree_algo::postorder(r, post);
+		Ctree_algo::level_order(r, lvl);
+		Ctree_algo::preorder_recursive(r, rpre);
+		Ctree_algo::postorder_recursive(r, rpost);
+		check(vec_eq(values_of(pre), std::vector<long long>{1, 2, 5, 6, 8, 3, 4, 7}), "algo: preorder");
+		check(vec_eq(values_of(post), std::vector<long long>{5, 8, 6, 2, 3, 7, 4, 1}),
+			"algo: postorder");
+		check(vec_eq(values_of(lvl), std::vector<long long>{1, 2, 3, 4, 5, 6, 7, 8}), "algo: level order");
+		check(values_of(pre) == values_of(rpre) && values_of(post) == values_of(rpost),
+			"algo: recursive variants match iterative");
+		check(in.empty(), "algo: inorder output cleared");
+	}
+	{
+		std::vector<tree_node *> empty_pre;
+		Ctree_algo::preorder(nullptr, empty_pre);
+		check(empty_pre.empty(), "algo: null preorder");
+		check(Ctree_algo::size(nullptr) == 0 && Ctree_algo::height(nullptr) == 0 &&
+			Ctree_algo::leaves(nullptr) == 0 && Ctree_algo::max_width(nullptr) == 0 &&
+			Ctree_algo::sum_depths(nullptr) == 0 && Ctree_algo::diameter(nullptr) == 0 &&
+			Ctree_algo::center(nullptr) == nullptr && Ctree_algo::centroid(nullptr) == nullptr,
+			"algo: null/empty measurements");
+		check(Ctree_algo::lca(nullptr, r) == nullptr && Ctree_algo::distance(nullptr, r) == -1,
+			"algo: null LCA/distance");
+		check(Ctree_algo::is_balanced(nullptr) && Ctree_algo::is_full(nullptr) &&
+			Ctree_algo::is_complete(nullptr) && Ctree_algo::is_perfect(nullptr) &&
+			Ctree_algo::is_bst(nullptr) && Ctree_algo::is_symmetric(nullptr),
+			"algo: empty binary predicates");
+	}
+
+	check(Ctree_algo::lca(d, f) == r && Ctree_algo::lca(e, g) == e &&
+		Ctree_algo::lca(a, b) == r && Ctree_algo::lca(g, g) == g, "algo: LCA");
+	check(Ctree_algo::distance(d, f) == 4 && Ctree_algo::distance(e, g) == 1 &&
+		Ctree_algo::distance(g, g) == 0, "algo: distance");
+	{
+		std::vector<tree_node *> path;
+		check(Ctree_algo::path_between(d, g, path) && path.size() == 4 &&
+			path[0] == d && path[1] == a && path[2] == e && path[3] == g, "algo: path d->g");
+		check(Ctree_algo::path_between(g, d, path) && path.size() == 4 && path[0] == g && path[3] == d,
+			"algo: path g->d");
+		check(!Ctree_algo::path_between(nullptr, r, path) && path.empty(), "algo: null path");
+	}
+	{
+		std::vector<tree_node *> anc;
+		Ctree_algo::ancestors(g, anc);
+		check(vec_eq(values_of(anc), std::vector<long long>{6, 2, 1}), "algo: ancestors nearest first");
+		anc.clear();
+		Ctree_algo::ancestors(r, anc);
+		check(anc.empty(), "algo: root has no strict ancestors");
+		check(Ctree_algo::is_ancestor(r, g) && Ctree_algo::is_ancestor(a, d) &&
+			!Ctree_algo::is_ancestor(d, a) && !Ctree_algo::is_ancestor(r, r), "algo: is_ancestor");
+	}
+	{
+		std::vector<tree_node *> dp;
+		int diam = Ctree_algo::diameter(r, &dp);
+		check(diam == 5 && dp.size() == 6, "algo: diameter and path");
+		check((dp.front() == f && dp.back() == g) || (dp.front() == g && dp.back() == f),
+			"algo: diameter endpoints");
+		check(Ctree_algo::diameter(r, nullptr) == 5, "algo: diameter without path");
+		//edge cases
+		Ctree one;
+		tree_node *only = one.new_root(11, "only");
+		int d0 = Ctree_algo::diameter(only, &dp);
+		check(d0 == 0 && dp.size() == 1 && dp[0] == only, "algo: single-node diameter");
+	}
+	{
+		std::vector<tree_node *> cs;
+		Ctree_algo::centers(r, cs);
+		check(cs.size() == 2 && ((cs[0] == r && cs[1] == a) || (cs[0] == a && cs[1] == r)),
+			"algo: two centers");
+		check(Ctree_algo::center(r) == cs[0], "algo: center returns first of centers");
+		Ctree chain;
+		tree_node *p = chain.new_root(1, "0");
+		for (int i = 1; i < 5; ++i) p = chain.new_child(p, i + 1, "n");
+		Ctree_algo::centers(chain.root(), cs);
+		check(cs.size() == 1 && cs[0]->value == 3, "algo: one center (odd diameter path)");
+		check(Ctree_algo::centroid(r) == r, "algo: centroid");
+		Ctree small;
+		tree_node *s0 = small.new_root(1, "s0");
+		tree_node *s1 = small.new_child(s0, 2, "s1");
+		tree_node *s2 = small.new_child(s0, 3, "s2");
+		s1 = small.new_child(s1, 4, "s3");//s0 subtree: s1->s3; s2 leaf
+		(void)s1;
+		(void)s2;
+		tree_node *s4 = small.new_child(small.root(), 5, "s4");
+		(void)s4;
+		//s0 children: s1 (with s3), s2, s4 -> centroid is s0
+		check(Ctree_algo::centroid(small.root()) == s0, "algo: centroid on branched tree");
+	}
+	check(Ctree_algo::max_path_sum(r) == 28, "algo: max path sum");
+	{
+		Ctree neg;
+		tree_node *nr = neg.new_root(-5, "n");
+		neg.new_child(nr, -2, "c");
+		check(Ctree_algo::max_path_sum(nr) == -2, "algo: max path sum negative values");
+		check(Ctree_algo::max_path_sum(nullptr) == 0, "algo: max path sum empty");
+		check(Ctree_algo::tree_max_independent_set(nullptr) == 0, "algo: MWIS empty");
+		check(Ctree_algo::tree_max_independent_set(nr) == 0, "algo: MWIS negative => empty set");
+	}
+	{
+		Ctree star;
+		tree_node *sr = star.new_root(10, "s");
+		star.new_child(sr, 1, "a");
+		star.new_child(sr, 1, "b");
+		star.new_child(sr, 1, "c");
+		check(Ctree_algo::tree_max_independent_set(sr) == 10, "algo: MWIS star");
+		Ctree path;
+		tree_node *p0 = path.new_root(1, "p0");
+		tree_node *p1 = path.new_child(p0, 2, "p1");
+		tree_node *p2 = path.new_child(p1, 3, "p2");
+		path.new_child(p2, 4, "p3");
+		check(Ctree_algo::tree_max_independent_set(p0) == 6, "algo: MWIS path 1-2-3-4");
+		check(Ctree_algo::max_path_sum(p0) == 10, "algo: max path sum chain");
+	}
+	check(Ctree_algo::find(r, 7) == f && Ctree_algo::find(r, 99) == nullptr, "algo: find");
+	check(Ctree_algo::equal(r, a->parent) && !Ctree_algo::equal(r, a), "algo: equal");
+	{
+		std::vector<tree_node *> mir;
+		Ctree_algo::mirror(a);
+		Ctree_algo::preorder(a, mir);
+		check(vec_eq(values_of(mir), std::vector<long long>{2, 6, 8, 5}), "algo: mirror reverses children");
+		Ctree_algo::mirror(a);
+	}
+	check(!Ctree_algo::has_cycle(r), "algo: has_cycle false on valid tree");
+	//structure corruption detection (non-owning raw nodes)
+	{
+		tree_node x(1, "x");
+		tree_node y(2, "y");
+		x += &y;
+		check(!Ctree_algo::has_cycle(&x), "algo: has_cycle valid raw pair");
+		y.parent = nullptr;
+		check(Ctree_algo::has_cycle(&x), "algo: broken parent link detected");
+		y.parent = &x;
+		//root->parent pointing back into its own subtree counts as a cycle
+		x.parent = &y;
+		check(Ctree_algo::has_cycle(&x), "algo: root parent re-entering subtree detected");
+		x.parent = nullptr;
+		y.parent = &x;
+	}
+	{
+		Ctree ds;
+		tree_node *dr = ds.new_root(1, "dr");
+		tree_node *dc = ds.new_child(dr, 2, "dc");
+		dc->parent = nullptr;
+		check(Ctree_algo::has_cycle(dr), "algo: has_cycle degraded tree");
+	}
+}
+
+static void build_binary(Ctree &t, const std::vector<long long> &values,
+	std::vector<tree_node *> &nodes, tree_node *&root)
+{
+	nodes.clear();
+	root = nullptr;
+	if (values.empty()) return;
+	root = t.new_root(values[0], "b");
+	nodes.push_back(root);
+	for (size_t i = 1; i < values.size(); ++i)
+	{
+		tree_node *n = t.new_child(nodes[(i - 1) / 2], values[i], "b");
+		nodes.push_back(n);
+	}
+}
+
+static void test_binary_algorithms()
+{
+	//complete perfect tree 1..7
+	{
+		Ctree t;
+		std::vector<tree_node *> nodes;
+		tree_node *root;
+		build_binary(t, std::vector<long long>{1, 2, 3, 4, 5, 6, 7}, nodes, root);
+		check(Ctree_algo::is_balanced(root) && Ctree_algo::is_full(root) &&
+			Ctree_algo::is_complete(root) && Ctree_algo::is_perfect(root),
+			"binary: perfect/complete/full/balanced flags");
+		check(!Ctree_algo::is_symmetric(root), "binary: 1..7 tree is not symmetric");
+		check(!Ctree_algo::is_bst(root), "binary: heap-order values are not BST");
+		std::vector<tree_node *> pre = t.preorder();
+		check(vec_eq(values_of(pre), std::vector<long long>{1, 2, 4, 5, 3, 6, 7}), "binary: preorder");
+		std::vector<tree_node *> in;
+		Ctree_algo::inorder(root, in);
+		check(vec_eq(values_of(in), std::vector<long long>{4, 2, 5, 1, 6, 3, 7}), "binary: inorder");
+		Ctree_algo::inorder_recursive(root, in);
+		check(vec_eq(values_of(in), std::vector<long long>{4, 2, 5, 1, 6, 3, 7}), "binary: recursive inorder");
+		check(Ctree_algo::diameter(root) == 4, "binary: perfect diameter");
+	}
+	//BST-shaped complete tree values 4,2,6,1,3,5,7
+	{
+		Ctree t;
+		std::vector<tree_node *> nodes;
+		tree_node *root;
+		build_binary(t, std::vector<long long>{4, 2, 6, 1, 3, 5, 7}, nodes, root);
+		check(Ctree_algo::is_bst(root), "binary: BST validation");
+		check(Ctree_algo::is_balanced(root) && Ctree_algo::is_perfect(root), "binary: BST shape");
+		nodes[3]->value = 9;//1 -> 9 : breaks ordering
+		check(!Ctree_algo::is_bst(root), "binary: BST detects disorder");
+		nodes[3]->value = 1;
+		nodes[1]->value = 4;//duplicate root key
+		check(!Ctree_algo::is_bst(root), "binary: BST rejects duplicates");
+	}
+	//symmetric tree with equal values
+	{
+		Ctree t;
+		tree_node *r = t.new_root(1, "r");
+		tree_node *l = t.new_child(r, 2, "l");
+		tree_node *rr = t.new_child(r, 2, "r");
+		t.new_child(l, 3, "ll");
+		t.new_child(l, 4, "lr");
+		t.new_child(rr, 4, "rl");
+		t.new_child(rr, 3, "rr");
+		check(Ctree_algo::is_symmetric(r), "binary: symmetric true");
+		check(!Ctree_algo::is_bst(r), "binary: symmetric duplicates not BST");
+		Ctree_algo::mirror(r);
+		check(Ctree_algo::is_symmetric(r), "binary: mirror keeps symmetric");
+		check(Ctree_algo::equal(r, r), "binary: equal self");
+	}
+	//incomplete / unbalanced / non-full shapes
+	{
+		Ctree t;
+		tree_node *r = t.new_root(1, "r");
+		tree_node *l = t.new_child(r, 2, "l");
+		tree_node *rr = t.new_child(r, 3, "r");
+		t.new_child(l, 4, "ll");//root left+right; left has left only -> complete
+		check(Ctree_algo::is_complete(r), "binary: complete with last-level left child");
+		check(!Ctree_algo::is_full(r), "binary: not full (one child)");
+		check(!Ctree_algo::is_perfect(r), "binary: not perfect");
+		check(Ctree_algo::is_balanced(r), "binary: balanced with one child");
+		Ctree u;
+		tree_node *ur = u.new_root(1, "ur");
+		tree_node *ul = u.new_child(ur, 2, "ul");
+		u.new_child(ul, 3, "ull");
+		check(!Ctree_algo::is_balanced(ur), "binary: unbalanced chain");
+		check(!Ctree_algo::is_complete(ur), "binary: chain with left children is not complete? (root->left->left)");
+		(void)rr;
+	}
+	//non-binary nodes invalidate binary helpers
+	{
+		Ctree t;
+		tree_node *r = t.new_root(1, "r");
+		t.new_child(r, 2, "a");
+		t.new_child(r, 3, "b");
+		t.new_child(r, 4, "c");
+		check(!Ctree_algo::is_balanced(r) && !Ctree_algo::is_full(r) &&
+			!Ctree_algo::is_complete(r) && !Ctree_algo::is_perfect(r) &&
+			!Ctree_algo::is_bst(r) && !Ctree_algo::is_symmetric(r), "binary: n-ary rejected");
+	}
+}
+
+static void test_deep_tree()
+{
+	Ctree t;
+	const int n = 5001;
+	tree_node *root = t.new_root(0, "root");
+	tree_node *p = root;
+	for (int i = 1; i < n; ++i) p = t.new_child(p, i, "n");
+	check(t.size() == (size_t)n && t.height() == n, "deep: container size/height iterative");
+	check(Ctree_algo::size(root) == (size_t)n && Ctree_algo::height(root) == n, "deep: algo size/height");
+	check(Ctree_algo::leaves(root) == 1 && Ctree_algo::max_width(root) == 1, "deep: leaves/width");
+	std::vector<tree_node *> pre, post, lvl;
+	Ctree_algo::preorder(root, pre);
+	Ctree_algo::postorder(root, post);
+	Ctree_algo::level_order(root, lvl);
+	check(pre.size() == (size_t)n && post.size() == (size_t)n && lvl.size() == (size_t)n,
+		"deep: iterative traversals");
+	check(pre.front()->value == 0 && pre.back()->value == n - 1 && post.front()->value == n - 1 &&
+		post.back()->value == 0, "deep: traversal endpoints");
+	check(Ctree_algo::diameter(root) == n - 1, "deep: diameter");
+	check(Ctree_algo::centroid(root) == pre[2500], "deep: centroid at n/2");
+	check(!Ctree_algo::is_balanced(root), "deep: chain not balanced");
+	check(Ctree_algo::tree_max_independent_set(root) > 0, "deep: MWIS iterative");
+	check(Ctree_algo::max_path_sum(root) == (long long)(n - 1) * n / 2, "deep: max path sum iterative");
+	check(Ctree_algo::distance(pre.front(), pre.back()) == n - 1, "deep: distance");
+	std::vector<tree_node *> anc;
+	Ctree_algo::ancestors(pre.back(), anc);
+	check(anc.size() == (size_t)(n - 1), "deep: ancestors iterative");
+}
+
+// ---------------------------------------------------------------------
+// Specialized data structures
+// ---------------------------------------------------------------------
+
+static void test_bst()
+{
+	Ctree_bst bst;
+	long long out = -999;
+
+	check(bst.empty() && bst.size() == 0 && bst.height() == 0 && bst.validate(), "bst: empty");
+	check(!bst.min(out) && out == -999 && !bst.max(out) && !bst.kth(0, out), "bst: empty queries");
+	long long keys[] = {50, 30, 70, 20, 40, 60, 80};
+	for (int i = 0; i < 7; ++i) check(bst.insert(keys[i]), "bst: insert new");
+	check(!bst.insert(30), "bst: duplicate insert false");
+	check(bst.size() == 7 && bst.height() == 3 && bst.validate(), "bst: shape/validate");
+	check(bst.contains(50) && bst.contains(20) && bst.contains(80) && !bst.contains(99), "bst: contains");
+	check(bst.min(out) && out == 20 && bst.max(out) && out == 80, "bst: min/max");
+	check(bst.floor(45, out) && out == 40 && bst.floor(20, out) && out == 20 &&
+		!bst.floor(19, out) && out == 20, "bst: floor");
+	check(bst.ceil(45, out) && out == 50 && bst.ceil(80, out) && out == 80 &&
+		!bst.ceil(81, out) && out == 80, "bst: ceil");
+	check(bst.predecessor(50, out) && out == 40 && bst.predecessor(60, out) && out == 50 &&
+		!bst.predecessor(20, out), "bst: predecessor");
+	check(bst.successor(50, out) && out == 60 && bst.successor(60, out) && out == 70 &&
+		!bst.successor(80, out), "bst: successor");
+	check(bst.kth(0, out) && out == 20 && bst.kth(3, out) && out == 50 && bst.kth(6, out) && out == 80 &&
+		!bst.kth(7, out), "bst: kth");
+	check(bst.rank(20) == 0 && bst.rank(50) == 3 && bst.rank(60) == 4 && bst.rank(81) == 7 &&
+		bst.rank(19) == 0, "bst: rank");
+	{
+		std::vector<long long> in, lvl;
+		bst.inorder(in);
+		bst.level_order(lvl);
+		check(vec_eq(in, std::vector<long long>{20, 30, 40, 50, 60, 70, 80}), "bst: inorder sorted");
+		check(vec_eq(lvl, std::vector<long long>{50, 30, 70, 20, 40, 60, 80}), "bst: level order");
+	}
+	check(bst.erase(20) && bst.erase(30) && bst.erase(50) && bst.erase(80), "bst: erase variants");
+	check(!bst.erase(50) && !bst.erase(9999), "bst: erase absent");
+	check(bst.size() == 3 && bst.validate() && bst.contains(40) && bst.contains(60) &&
+		bst.contains(70) && !bst.contains(50), "bst: after erase");
+	check(bst.erase(40) && bst.erase(60) && bst.erase(70) && bst.empty() && bst.validate(),
+		"bst: erase to empty");
+	bst.insert(5);
+	bst.insert(3);
+	check(bst.validate() && bst.size() == 2, "bst: reuse after clear");
+	//deep copy / assignment
+	{
+		Ctree_bst src;
+		src.insert(4);
+		src.insert(2);
+		src.insert(6);
+		src.insert(1);
+		src.insert(3);
+		Ctree_bst copy(src);
+		Ctree_bst assigned;
+		assigned = src;
+		std::vector<long long> in, in2;
+		copy.inorder(in);
+		assigned.inorder(in2);
+		check(copy.validate() && copy.size() == 5 && copy.height() == 3 &&
+			vec_eq(in, std::vector<long long>{1, 2, 3, 4, 6}), "bst: copy ctor");
+		check(assigned.validate() && in2 == in, "bst: assignment");
+		check(copy.root != src.root && copy.root->left != src.root->left, "bst: copy nodes distinct");
+		copy.erase(4);
+		copy.insert(9);
+		check(src.contains(4) && !src.contains(9) && src.size() == 5, "bst: copy independent");
+		check(copy.validate() && copy.size() == 5, "bst: copy mutated valid");
+		assigned = assigned;
+		check(assigned.validate() && assigned.size() == 5, "bst: self assignment");
+	}
+
+	//deep sorted insert must stay iterative
+	{
+		Ctree_bst deep;
+		for (int i = 0; i < 3000; ++i) check(deep.insert(i), "bst: deep insert");
+		check(deep.size() == 3000 && deep.height() == 3000 && deep.validate(), "bst: deep height");
+		check(deep.kth(2999, out) && out == 2999 && deep.rank(2999) == 2999, "bst: deep kth/rank");
+		check(deep.erase(1500) && deep.size() == 2999 && deep.validate(), "bst: deep erase");
+		deep.clear();
+		check(deep.empty(), "bst: clear");
+	}
+	//random differential against std::set
+	{
+		Ctree_bst rnd;
+		std::set<long long> ref;
+		unsigned int seed = 123456789u;
+		for (int step = 0; step < 1200; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			long long key = (long long)((seed >> 8) % 200) - 50;
+			seed = seed * 1103515245u + 12345u;
+			int op = (int)((seed >> 8) % 3);
+			if (op == 0) check(rnd.insert(key) == ref.insert(key).second, "bst: random insert");
+			else if (op == 1) check(rnd.erase(key) == (ref.erase(key) != 0), "bst: random erase");
+			else check(rnd.contains(key) == (ref.count(key) != 0), "bst: random contains");
+			if (step % 50 == 0)
+			{
+				bool ok = rnd.size() == ref.size() && rnd.validate();
+				std::vector<long long> got, want(ref.begin(), ref.end());
+				rnd.inorder(got);
+				ok = ok && got == want;
+				check(ok, "bst: random check");
+			}
+		}
+	}
+}
+
+static void test_avl()
+{
+	Ctree_avl avl;
+	long long out = 0;
+
+	check(avl.empty() && avl.size() == 0 && avl.height() == 0 && avl.validate(), "avl: empty");
+	check(!avl.min(out) && !avl.max(out) && !avl.contains(1), "avl: empty queries");
+	for (int i = 1; i <= 2000; ++i) check(avl.insert(i), "avl: sorted insert");
+	check(avl.size() == 2000 && avl.validate(), "avl: sorted validate");
+	check(avl.height() <= 16, "avl: sorted height bounded");
+	check(avl.min(out) && out == 1 && avl.max(out) && out == 2000, "avl: min/max");
+	check(!avl.insert(1000), "avl: duplicate insert false");
+	check(avl.contains(1) && avl.contains(1000) && avl.contains(2000) && !avl.contains(2001),
+		"avl: contains");
+	check(avl.kth(0, out) && out == 1 && avl.kth(1999, out) && out == 2000 &&
+		!avl.kth(2000, out), "avl: kth");
+	check(avl.rank(1000) == 999 && avl.rank(1) == 0 && avl.rank(2001) == 2000, "avl: rank");
+	check(avl.floor(1000, out) && out == 1000 && avl.floor(1001, out) && out == 1001 &&
+		avl.ceil(999, out) && out == 999 && avl.ceil(0, out) && out == 1, "avl: floor/ceil");
+	check(avl.predecessor(1000, out) && out == 999 && avl.successor(1000, out) && out == 1001 &&
+		!avl.predecessor(1, out) && !avl.successor(2000, out), "avl: pred/succ");
+	{
+		std::vector<long long> in;
+		avl.inorder(in);
+		bool sorted = in.size() == 2000;
+		for (size_t i = 0; i < in.size(); ++i) if (in[i] != (long long)i + 1) sorted = false;
+		check(sorted, "avl: inorder sorted");
+	}
+	for (int i = 2; i <= 2000; i += 2) check(avl.erase(i), "avl: erase evens");
+	check(avl.size() == 1000 && avl.validate(), "avl: after erase validate");
+	for (int i = 2; i <= 2000; i += 2) check(!avl.erase(i), "avl: erase missing false");
+	check(avl.erase(1) && avl.erase(1999) && avl.validate(), "avl: erase boundaries");
+	avl.clear();
+	check(avl.empty() && avl.validate(), "avl: clear");
+	avl.insert(5);
+	avl.insert(3);
+	check(avl.validate() && avl.size() == 2, "avl: reuse");
+	//deep copy / assignment
+	{
+		Ctree_avl src;
+		for (int i = 1; i <= 20; ++i) src.insert(i);
+		Ctree_avl copy(src);
+		Ctree_avl assigned;
+		assigned = src;
+		std::vector<long long> a, b;
+		copy.inorder(a);
+		assigned.inorder(b);
+		check(copy.validate() && copy.size() == 20 && copy.height() == src.height() &&
+			a == b && a.front() == 1 && a.back() == 20, "avl: copy ctor");
+		check(assigned.validate() && assigned.height() == src.height(), "avl: assignment");
+		check(copy.root != src.root, "avl: copy nodes distinct");
+		for (int i = 1; i <= 10; ++i) copy.erase(i);
+		check(src.contains(1) && src.size() == 20 && copy.size() == 10 && copy.validate(),
+			"avl: copy independent");
+		assigned = assigned;
+		check(assigned.validate() && assigned.size() == 20, "avl: self assignment");
+	}
+
+	//random differential against std::set
+	{
+		Ctree_avl rnd;
+		std::set<long long> ref;
+		unsigned int seed = 987654321u;
+		for (int step = 0; step < 1500; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			long long key = (long long)((seed >> 8) % 300) - 150;
+			seed = seed * 1103515245u + 12345u;
+			int op = (int)((seed >> 8) % 3);
+			if (op == 0) check(rnd.insert(key) == ref.insert(key).second, "avl: random insert");
+			else if (op == 1) check(rnd.erase(key) == (ref.erase(key) != 0), "avl: random erase");
+			else check(rnd.contains(key) == (ref.count(key) != 0), "avl: random contains");
+			if (step % 40 == 0)
+			{
+				std::vector<long long> got, want(ref.begin(), ref.end());
+				rnd.inorder(got);
+				check(rnd.size() == ref.size() && rnd.validate() && got == want,
+					"avl: random check");
+			}
+		}
+	}
+}
+
+static void test_heap()
+{
+	Ctree_heap minh;
+	long long out = 0;
+
+	check(minh.empty() && minh.size() == 0 && minh.is_min() && minh.validate(), "heap: empty min");
+	check(!minh.top(out) && !minh.pop(out), "heap: empty top/pop");
+	long long vals[] = {5, 1, 3, 1, 4, 2};
+	for (int i = 0; i < 6; ++i) minh.push(vals[i]);
+	check(minh.size() == 6 && minh.validate() && minh.top(out) && out == 1, "heap: min top");
+	{
+		std::vector<long long> popped;
+		while (minh.pop(out)) popped.push_back(out);
+		check(vec_eq(popped, std::vector<long long>{1, 1, 2, 3, 4, 5}), "heap: min pop order");
+		check(minh.empty(), "heap: emptied");
+	}
+	Ctree_heap maxh(false);
+	for (int i = 0; i < 6; ++i) maxh.push(vals[i]);
+	check(!maxh.is_min() && maxh.validate() && maxh.top(out) && out == 5, "heap: max top");
+	{
+		std::vector<long long> popped;
+		while (maxh.pop(out)) popped.push_back(out);
+		check(vec_eq(popped, std::vector<long long>{5, 4, 3, 2, 1, 1}), "heap: max pop order");
+	}
+	{
+		Ctree_heap built(true);
+		built.build(std::vector<long long>{9, 4, 7, 1, 8, 2, 6, 3, 5});
+		check(built.size() == 9 && built.validate() && built.top(out) && out == 1, "heap: build");
+		std::vector<long long> popped;
+		while (built.pop(out)) popped.push_back(out);
+		check(vec_eq(popped, std::vector<long long>{1, 2, 3, 4, 5, 6, 7, 8, 9}), "heap: build pop order");
+		built.build(std::vector<long long>());
+		check(built.empty() && built.validate(), "heap: build empty");
+	}
+	{
+		std::vector<long long> asc = Ctree_heap::heap_sort(std::vector<long long>{5, 1, 4, 2, 8, 0, 3, 1});
+		std::vector<long long> desc = Ctree_heap::heap_sort(std::vector<long long>{5, 1, 4, 2, 8, 0, 3, 1}, false);
+		check(vec_eq(asc, std::vector<long long>{0, 1, 1, 2, 3, 4, 5, 8}), "heap: heap_sort ascending");
+		check(vec_eq(desc, std::vector<long long>{8, 5, 4, 3, 2, 1, 1, 0}), "heap: heap_sort descending");
+		check(Ctree_heap::heap_sort(std::vector<long long>()).empty(), "heap: heap_sort empty");
+	}
+	//random differential: min-heap equals sorted multiset
+	{
+		Ctree_heap rnd;
+		std::vector<long long> all;
+		unsigned int seed = 246813579u;
+		for (int step = 0; step < 500; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			if ((seed >> 8) % 2 == 0 || all.empty())
+			{
+				long long v = (long long)((seed >> 8) % 1000) - 500;
+				rnd.push(v);
+				all.push_back(v);
+			}
+			else
+			{
+				long long got;
+				bool ok = rnd.pop(got);
+				std::sort(all.begin(), all.end());
+				bool exp = !all.empty() && got == all[0];
+				if (exp) all.erase(all.begin());
+				check(ok == exp, "heap: random pop");
+			}
+			if (step % 50 == 0) check(rnd.validate(), "heap: random validate");
+		}
+		std::sort(all.begin(), all.end());
+		std::vector<long long> got;
+		long long v;
+		while (rnd.pop(v)) got.push_back(v);
+		check(got == all, "heap: random drain");
+	}
+}
+
+static void test_trie()
+{
+	Ctree_trie tr;
+
+	check(tr.count() == 0 && tr.size() == 0 && tr.node_count() == 1, "trie: empty");
+	check(tr.starts_with(""), "trie: root starts_with empty");
+	check(!tr.contains("") && !tr.erase(""), "trie: empty word absent");
+	check(tr.insert("app") && tr.insert("apple") && tr.insert("ape"), "trie: insert words");
+	check(!tr.insert("app") && !tr.insert("apple"), "trie: duplicate insert false");
+	check(tr.insert(""), "trie: insert empty word");
+	check(tr.count() == 4 && tr.size() == 4, "trie: count");
+	check(tr.contains("app") && tr.contains("apple") && tr.contains("ape") && tr.contains("") &&
+		!tr.contains("ap") && !tr.contains("apples") && !tr.contains("b"), "trie: contains");
+	check(tr.starts_with("ap") && tr.starts_with("app") && tr.starts_with("appl") &&
+		tr.starts_with("") && !tr.starts_with("b") && !tr.starts_with("apples"), "trie: starts_with");
+	check(tr.node_count() == 7, "trie: node count initial");//root,a,p,p,l,e + e? root,a,p,p(p),l,e; ape e; total root,a,p,p,e,l =6? see below
+	{
+		std::vector<std::string> words;
+		tr.collect("", words);
+		std::vector<std::string> expect;
+		expect.push_back("");
+		expect.push_back("ape");
+		expect.push_back("app");
+		expect.push_back("apple");
+		check(words == expect, "trie: collect sorted");
+		words.clear();
+		tr.collect("ap", words);
+		expect.clear();
+		expect.push_back("ape");
+		expect.push_back("app");
+		expect.push_back("apple");
+		check(words == expect, "trie: collect prefix");
+		words.clear();
+		tr.collect("zzz", words);
+		check(words.empty(), "trie: collect missing prefix");
+	}
+	check(tr.erase("apple") && !tr.erase("apple") && tr.count() == 3, "trie: erase leaf word");
+	check(!tr.contains("apple") && tr.contains("app") && tr.contains("ape") && tr.starts_with("app"),
+		"trie: after erase");
+	check(tr.erase("app") && tr.erase("ape") && tr.erase("") && tr.count() == 0, "trie: erase rest");
+	check(tr.node_count() == 1, "trie: pruning back to root");
+	check(tr.insert("x") && tr.count() == 1 && tr.node_count() == 2, "trie: reuse after prune");
+	//shared prefix and long word (iterative free/collect)
+	{
+		Ctree_trie deep;
+		std::string longword(8000, 'a');
+		check(deep.insert(longword), "trie: long insert");
+		check(deep.contains(longword) && deep.starts_with(longword), "trie: long contains");
+		check(deep.node_count() == 8001, "trie: long node count");
+		std::vector<std::string> words;
+		deep.collect("", words);
+		check(words.size() == 1 && words[0] == longword, "trie: long collect");
+		check(deep.erase(longword) && deep.count() == 0 && deep.node_count() == 1, "trie: long erase");
+		deep.clear();
+	}
+	tr.clear();
+	check(tr.count() == 0 && tr.node_count() == 1, "trie: clear");
+	//deep copy / assignment
+	{
+		Ctree_trie src;
+		src.insert("cat");
+		src.insert("car");
+		src.insert("");
+		Ctree_trie copy(src);
+		Ctree_trie assigned;
+		assigned = src;
+		std::vector<std::string> w1, w2;
+		copy.collect("", w1);
+		assigned.collect("", w2);
+		check(copy.count() == 3 && copy.node_count() == src.node_count() &&
+			copy.contains("cat") && copy.starts_with("ca") && w1 == w2, "trie: copy ctor");
+		check(assigned.count() == 3 && assigned.contains("car"), "trie: assignment");
+		copy.erase("cat");
+		copy.insert("dog");
+		check(src.contains("cat") && !src.contains("dog") && src.count() == 3 &&
+			copy.count() == 3 && copy.node_count() == 7, "trie: copy independent");
+		assigned = assigned;
+		check(assigned.count() == 3 && assigned.contains("cat"), "trie: self assignment");
+	}
+}
+
+static void test_segment()
+{
+	Ctree_segment seg;
+	long long out = -777;
+
+	check(seg.empty() && seg.size() == 0, "seg: empty");
+	check(!seg.range_sum(0, 0, out) && out == -777 && !seg.point_set(0, 1), "seg: empty queries");
+	seg.build(std::vector<long long>{1, 2, 3, 4, 5});
+	check(seg.size() == 5 && !seg.empty(), "seg: build size");
+	check(seg.range_sum(0, 4, out) && out == 15, "seg: full sum");
+	check(seg.range_sum(1, 3, out) && out == 9, "seg: range sum");
+	check(seg.range_sum(2, 2, out) && out == 3, "seg: point sum");
+	check(seg.range_min(0, 4, out) && out == 1 && seg.range_max(0, 4, out) && out == 5, "seg: min/max");
+	check(seg.range_min(1, 3, out) && out == 2 && seg.range_max(1, 3, out) && out == 4,
+		"seg: sub min/max");
+	check(seg.value_at(2, out) && out == 3, "seg: value_at");
+	check(seg.point_set(2, 10) && seg.range_sum(0, 4, out) && out == 22, "seg: point set");
+	check(seg.point_add(1, 5) && seg.range_sum(0, 4, out) && out == 27, "seg: point add");
+	check(seg.range_add(0, 2, 2) && seg.range_sum(0, 4, out) && out == 33, "seg: range add");
+	check(seg.range_sum(0, 0, out) && out == 3 && seg.range_sum(1, 1, out) && out == 9 &&
+		seg.range_sum(2, 2, out) && out == 12 && seg.range_sum(3, 3, out) && out == 4 &&
+		seg.range_sum(4, 4, out) && out == 5, "seg: range add propagated");
+	check(seg.range_min(0, 4, out) && out == 3 && seg.range_max(0, 4, out) && out == 12,
+		"seg: lazy min/max");
+	//invalid ranges / indices do not write out
+	out = -555;
+	check(!seg.range_sum(3, 1, out) && out == -555 && !seg.range_sum(-1, 2, out) &&
+		!seg.range_sum(0, 5, out) && !seg.range_min(0, 9, out) && !seg.range_max(5, 5, out) &&
+		!seg.point_set(-1, 0) && !seg.point_set(5, 0) && !seg.point_add(5, 1) &&
+		!seg.range_add(0, 5, 1) && !seg.value_at(5, out) && out == -555, "seg: invalid inputs");
+	check(seg.range_min(3, 4, out) && out == 4 && seg.range_max(3, 4, out) && out == 5,
+		"seg: untouched suffix");
+	seg.build(std::vector<long long>());
+	check(seg.empty(), "seg: build empty clears");
+	seg.build(std::vector<long long>{-5});
+	check(seg.range_sum(0, 0, out) && out == -5 && seg.range_min(0, 0, out) && out == -5 &&
+		seg.range_max(0, 0, out) && out == -5, "seg: negative single");
+	seg.range_add(0, 0, 3);
+	check(seg.range_sum(0, 0, out) && out == -2, "seg: single range add");
+	//random differential against brute force
+	{
+		Ctree_segment rnd;
+		std::vector<long long> a(37);
+		unsigned int seed = 13579u;
+		for (size_t i = 0; i < a.size(); ++i)
+		{
+			seed = seed * 1103515245u + 12345u;
+			a[i] = (long long)((seed >> 8) % 100) - 50;
+		}
+		rnd.build(a);
+		for (int step = 0; step < 900; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			int l = (int)((seed >> 8) % (unsigned int)a.size());
+			seed = seed * 1103515245u + 12345u;
+			int r = (int)((seed >> 8) % (unsigned int)a.size());
+			if (l > r) std::swap(l, r);
+			seed = seed * 1103515245u + 12345u;
+			int op = (int)((seed >> 8) % 3);
+			seed = seed * 1103515245u + 12345u;
+			long long delta = (long long)((seed >> 8) % 21) - 10;
+			if (op == 0)
+			{
+				check(rnd.range_add(l, r, delta), "seg: random range_add");
+				for (int i = l; i <= r; ++i) a[(size_t)i] += delta;
+			}
+			else if (op == 1)
+			{
+				check(rnd.point_set(l, delta), "seg: random point_set");
+				a[(size_t)l] = delta;
+			}
+			else
+			{
+				long long s = 0, lo = LLONG_MAX, hi = LLONG_MIN;
+				for (int i = l; i <= r; ++i)
+				{
+					s += a[(size_t)i];
+					if (a[(size_t)i] < lo) lo = a[(size_t)i];
+					if (a[(size_t)i] > hi) hi = a[(size_t)i];
+				}
+				long long got = 0;
+				bool ok = rnd.range_sum(l, r, got) && got == s;
+				ok = ok && rnd.range_min(l, r, got) && got == lo;
+				ok = ok && rnd.range_max(l, r, got) && got == hi;
+				check(ok, "seg: random query");
+			}
+		}
+	}
+}
+
+static void test_fenwick()
+{
+	Ctree_fenwick fw;
+	long long out = -123;
+
+	check(fw.empty() && fw.size() == 0, "fenwick: empty");
+	check(!fw.prefix_sum(0, out) && out == -123 && !fw.range_sum(0, 0, out), "fenwick: empty queries");
+	fw.build(std::vector<long long>{3, 1, 4, 1, 5, 9, 2, 6});
+	check(fw.size() == 8 && !fw.empty(), "fenwick: build");
+	check(fw.prefix_sum(0, out) && out == 3 && fw.prefix_sum(7, out) && out == 31, "fenwick: prefix");
+	check(fw.range_sum(2, 5, out) && out == 19 && fw.range_sum(0, 0, out) && out == 3 &&
+		fw.range_sum(7, 7, out) && out == 6, "fenwick: range");
+	check(fw.add(3, 10) && fw.prefix_sum(7, out) && out == 41 && fw.range_sum(3, 3, out) && out == 11,
+		"fenwick: add");
+	out = -321;
+	check(!fw.prefix_sum(-1, out) && out == -321 && !fw.prefix_sum(8, out) && out == -321 &&
+		!fw.range_sum(-1, 2, out) && out == -321 && !fw.range_sum(0, 8, out) && out == -321 &&
+		!fw.range_sum(5, 2, out) && out == -321 && !fw.add(-1, 1) && !fw.add(8, 1),
+		"fenwick: invalid index/range");
+	//lower_bound on non-negative data
+	{
+		Ctree_fenwick lb;
+		lb.build(std::vector<long long>{2, 0, 3, 1});
+		check(lb.lower_bound(-1) == -1 && lb.lower_bound(0) == -1, "fenwick: lower_bound invalid target");
+		check(lb.lower_bound(1) == 0 && lb.lower_bound(2) == 0, "fenwick: lower_bound first");
+		check(lb.lower_bound(3) == 2 && lb.lower_bound(5) == 2, "fenwick: lower_bound middle");
+		check(lb.lower_bound(6) == 3 && lb.lower_bound(7) == -1, "fenwick: lower_bound end");
+	}
+	fw.reset(3);
+	check(fw.size() == 3 && fw.prefix_sum(2, out) && out == 0, "fenwick: reset zeros");
+	check(fw.add(2, 7) && fw.prefix_sum(2, out) && out == 7, "fenwick: add after reset");
+	fw.clear();
+	check(fw.empty(), "fenwick: clear");
+	fw.reset(0);
+	check(fw.empty(), "fenwick: reset 0");
+	//random differential
+	{
+		Ctree_fenwick rnd;
+		std::vector<long long> a(41, 0);
+		unsigned int seed = 97531u;
+		rnd.build(a);
+		for (int step = 0; step < 800; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			int idx = (int)((seed >> 8) % (unsigned int)a.size());
+			seed = seed * 1103515245u + 12345u;
+			long long delta = (long long)((seed >> 8) % 21) - 10;
+			check(rnd.add(idx, delta), "fenwick: random add");
+			a[(size_t)idx] += delta;
+			seed = seed * 1103515245u + 12345u;
+			int l = (int)((seed >> 8) % (unsigned int)a.size());
+			seed = seed * 1103515245u + 12345u;
+			int r = (int)((seed >> 8) % (unsigned int)a.size());
+			if (l > r) std::swap(l, r);
+			long long s = 0;
+			for (int i = l; i <= r; ++i) s += a[(size_t)i];
+			long long got = 0;
+			check(rnd.range_sum(l, r, got) && got == s, "fenwick: random range");
+		}
+	}
+}
+
+static void test_union_find()
+{
+	Ctree_union_find uf;
+
+	check(uf.size() == 0 && uf.count() == 0 && !uf.valid(0), "uf: empty");
+	check(uf.find(0) == -1 && !uf.unite(0, 1) && !uf.connected(0, 1) && uf.component_size(0) == -1,
+		"uf: empty invalid");
+	check(uf.init(5) && uf.size() == 5 && uf.count() == 5, "uf: init");
+	check(uf.find(0) == 0 && uf.find(4) == 4 && uf.component_size(4) == 1, "uf: find singleton");
+	check(uf.unite(0, 1) && uf.connected(0, 1) && uf.connected(1, 0), "uf: unite");
+	check(!uf.unite(1, 0) && !uf.unite(0, 0), "uf: duplicate unite false");
+	check(uf.count() == 4 && uf.component_size(0) == 2 && uf.component_size(1) == 2, "uf: size/count");
+	check(uf.unite(2, 3) && uf.unite(3, 4), "uf: chain unite");
+	check(uf.component_size(4) == 3 && uf.count() == 2 && uf.connected(2, 4), "uf: component size");
+	check(uf.find(-1) == -1 && uf.find(5) == -1 && !uf.unite(-1, 0) && !uf.unite(0, 5) &&
+		!uf.connected(0, 5) && uf.component_size(9) == -1, "uf: invalid indices");
+	check(uf.init(0) && uf.size() == 0 && uf.count() == 0, "uf: init 0");
+	check(!uf.init(-3), "uf: negative init false");
+	check(uf.init(3) && uf.count() == 3, "uf: re-init");
+	uf.clear();
+	check(uf.size() == 0 && uf.count() == 0 && uf.find(0) == -1, "uf: clear");
+	//random differential against brute connectivity
+	{
+		Ctree_union_find rnd;
+		const int n = 30;
+		std::vector<int> comp(n);
+		for (int i = 0; i < n; ++i) comp[(size_t)i] = i;
+		rnd.init(n);
+		unsigned int seed = 86420u;
+		for (int step = 0; step < 600; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			int a = (int)((seed >> 8) % (unsigned int)n);
+			seed = seed * 1103515245u + 12345u;
+			int b = (int)((seed >> 8) % (unsigned int)n);
+			int ca = comp[(size_t)a], cb = comp[(size_t)b];
+			check(rnd.unite(a, b) == (ca != cb), "uf: random unite");
+			if (ca != cb)
+			{
+				for (int i = 0; i < n; ++i) if (comp[(size_t)i] == cb) comp[(size_t)i] = ca;
+			}
+			seed = seed * 1103515245u + 12345u;
+			int x = (int)((seed >> 8) % (unsigned int)n);
+			seed = seed * 1103515245u + 12345u;
+			int y = (int)((seed >> 8) % (unsigned int)n);
+			check(rnd.connected(x, y) == (comp[(size_t)x] == comp[(size_t)y]), "uf: random connected");
+			if (step % 50 == 0)
+			{
+				std::map<int, int> sizes;
+				for (int i = 0; i < n; ++i) sizes[comp[(size_t)i]]++;
+				bool ok = rnd.count() == (int)sizes.size();
+				for (std::map<int, int>::iterator it = sizes.begin(); it != sizes.end() && ok; ++it)
+				{
+					check(rnd.find(it->first) >= 0 && rnd.component_size(it->first) == it->second,
+						"uf: random component size");
+				}
+				check(ok, "uf: random component count");
+			}
+		}
+	}
+}
+
+int main()
+{
+	test_legacy_node_api();
+	test_core_ctree();
+	test_generic_algorithms();
+	test_binary_algorithms();
+	test_deep_tree();
+	test_bst();
+	test_avl();
+	test_heap();
+	test_trie();
+	test_segment();
+	test_fenwick();
+	test_union_find();
+	std::printf("TREE_ALGO pass=%d fail=%d\n", g_pass, g_fail);
+	return g_fail == 0 ? 0 : 1;
+}

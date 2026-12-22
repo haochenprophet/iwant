@@ -5,28 +5,80 @@
 #include "tree_node.h"
 #include "tree_func.h"
 
+#include <set>
+#include <string>
+#include <vector>
+
 namespace n_tree {
 
 	typedef std::list<tree_node *> tree_list;
 
+	// Generic ordered tree/forest container.
+	//
+	// Legacy contract: list/add/operator+=/traversal keep caller ownership (a
+	// stack node attached with += is never deleted by Ctree). New helper
+	// methods new_node/new_root/new_child allocate nodes tracked in owned_nodes;
+	// only those nodes are deleted by remove/destroy/clear/~Ctree.
 	class Ctree :public Object
 	{
 	public:
-		tree_list list;//tree[n] list 
+		tree_list list;//tree[n] list
+		std::set<tree_node *> owned_nodes;//nodes allocated by new_*/clone, freed by Ctree
 	public:
 		Ctree();
 		~Ctree();
+		Ctree(const Ctree &other);
+		Ctree &operator = (const Ctree &other);
 		int my_init(void *p=nullptr);
 		size_t my_size() {return sizeof(Ctree); }
-	public:
-		int traversal(Ctree * tree,Ctree_func* tree_func = nullptr);
-		void add(tree_node* tree) { this->list.push_back(tree); }
 
-	public://operator function 
-		void operator += (tree_node* tree) { this->add(tree); }
+		// Legacy non-owning traversal/add API.
+		int traversal(Ctree *tree, Ctree_func *tree_func = nullptr);
+		void add(tree_node *tree);
+
+		// Ownership-aware construction helpers.
+		tree_node *new_node(long long value = 0, const std::string &label = "");
+		tree_node *new_root(long long value = 0, const std::string &label = "");
+		tree_node *new_child(tree_node *parent, long long value = 0, const std::string &label = "");
+		void add_root(tree_node *root);
+		// Detach and optionally delete the node/subtree when it is owned by this
+		// Ctree. External nodes are only detached, never deleted.
+		bool remove_root(tree_node *root, bool destroy = true);
+		bool remove_node(tree_node *node, bool destroy = true);
+		void clear();
+
+		bool empty() const;
+		size_t size() const;
+		size_t root_count() const;
+		tree_node *root(size_t index = 0) const;
+		int height() const;
+		bool contains(const tree_node *node) const;
+
+		// Iterative traversal helpers across the whole forest.
+		std::vector<tree_node *> preorder() const;
+		std::vector<tree_node *> postorder() const;
+		std::vector<tree_node *> level_order() const;
+
+	private:
+		tree_node *clone_subtree(const tree_node *src);
+		void destroy_owned_subtree(tree_node *node);
+
+	public://operator function
+		void operator += (tree_node *tree) { this->add(tree); }
 	};
 }
 
 using namespace n_tree;
+
+// Umbrella: including tree/tree.h exposes the generic tree algorithms and
+// the specialized data structures of the tree package.
+#include "tree_algo.h"
+#include "tree_bst.h"
+#include "tree_avl.h"
+#include "tree_heap.h"
+#include "tree_trie.h"
+#include "tree_segment.h"
+#include "tree_fenwick.h"
+#include "tree_union_find.h"
 
 #endif

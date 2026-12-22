@@ -142,7 +142,7 @@
 | --- | --- |
 | `Object::family`/`exist_family` | 双向图/邻接表（对象世界） |
 | `action.i` 动作表 + `BITn` | 位集/状态压缩 |
-| `Ctree`/`tree_node` | 通用树（父/首子/兄弟） |
+| `Ctree`/`tree_node` | 通用有序树/森林容器 + 36 个树算法 + 7 个专用结构（BST/AVL/堆/Trie/线段树/Fenwick/并查集）；见 `doc/tree/01-tree-algorithm-library.md` |
 | `file_action.i` 线性查表 | O(n) 顺序查找（应改哈希/二分） |
 | `CTimeline` 时间点 | 有序表/时间轴索引 |
 | 动作位 `ACTION_T` | 64 位集合，组合语义 |

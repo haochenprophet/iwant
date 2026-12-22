@@ -55,8 +55,9 @@ Tag `file-class-baseline` marks the pre-change state.
 | General algorithm library (algorithm) | `doc/algorithm-class/01-general-algorithm-library.md`, `ai/kb/43-algorithm-library.md`; matrix `ai/algorithm-class/algorithm_matrix.json`; validation `ai/algorithm-class/validation` (9 domains / 87 methods / 84 assertions) |
 | Class template engine + spec-driven generation | `doc/class-class/01-class-template-engine.md`; engine `src/class/class.cpp` (`Cclass::create_spec`) + `src/template/temp_def.h`; formulas `ai/template-library/template_formulas.json`; validation `ai/class-class/validation`; self-iteration `ai/tools/selfgen_engine_loop.py` |
 | Multilingual keyword package (keywords) | `doc/interpret/03-keyword-language-package.md`, `ai/kb/44-keyword-language-package.md`; data `ai/interpret/keyword_languages.json`; matrix `ai/interpret/keyword_matrix.json`; generators `ai/interpret/tools/gen_keyword_languages.py`, `keyword_matrix.py`; validation `ai/interpret/validation` (22 languages / 662 word classes / 190 smoke assertions) |
-| Visual Studio projects (winIwant) | `doc/winIwant/01-vs-project-sync.md`, `ai/kb/45-vs-project-sync.md`; sync/gate `ai/tools/vs_project_sync.py`; projects `winIwant/winIwant/winIwant.vcxproj` + `.filters` and `winIwant-vs2022` copies (7591 items / 7434 `src/` files, folder-mirrored 112 filters; Win32 + x64 configs) |
+| Visual Studio projects (winIwant) | `doc/winIwant/01-vs-project-sync.md`, `ai/kb/45-vs-project-sync.md`; sync/gate `ai/tools/vs_project_sync.py`; projects `winIwant/winIwant/winIwant.vcxproj` + `.filters` and `winIwant-vs2022` copies (7607 items / 7450 `src/` files, folder-mirrored 112 filters; Win32 + x64 configs) |
 | 64-bit / 32-bit portability | `doc/portability/01-64bit-audit.md`, `ai/kb/46-portability64.md`; audit/gate `ai/tools/portability64_audit.py` (Windows x64 LLP64 / Linux x64 LP64 / Win32 / Linux i686; LFS/time64; 54 Makefiles) |
+| Tree data-structure algorithm library | `doc/tree/01-tree-algorithm-library.md`, `ai/kb/47-tree-algorithm-library.md`; `src/tree` (`Ctree`/`tree_node`, 36 `Ctree_algo` methods, BST/AVL/heap/trie/segment/Fenwick/union-find); validation `ai/tree-class/validation` (14,039 assertions); gate `python3 ai/tree-class/validation/smoke.py` |
 
 ## 4. Work protocol
 
@@ -92,6 +93,7 @@ python ai/tools/codebase_survey.py --check                # codebase-map=ok (pac
 python ai/interpret/tools/keyword_matrix.py --check       # keyword_matrix=pass (22 languages, missing=0)
 python ai/tools/portability64_audit.py --check            # portability64=pass (errors=0, warnings<=1)
 python ai/tools/vs_project_sync.py --check                 # vs_project_sync=ok (src/filters/guards/object names)
+python ai/tree-class/validation/smoke.py                  # TREE_ALGO pass=14039 fail=0; real_headers=ok files=12
 # SPEC knowledge stack: E:\spec (outside git); refresh: python ai/tools/spec_fetch.py && python ai/tools/spec_learn.py
 
 # POSIX branch compiles (not run)
