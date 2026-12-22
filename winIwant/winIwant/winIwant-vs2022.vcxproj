@@ -3838,15 +3838,6 @@
     <ClCompile Include="..\..\src\keywords\willSet.cpp" />
     <ClCompile Include="..\..\src\keywords\x.cpp" />
     <ClCompile Include="..\..\src\keywords\y.cpp" />
-    <ClCompile Include="..\..\src\tree\tree_build.cpp" />
-    <ClCompile Include="..\..\src\tree\tree_code.cpp" />
-    <ClCompile Include="..\..\src\tree\tree_code_lexer.cpp" />
-    <ClCompile Include="..\..\src\tree\tree_code_profile.cpp" />
-    <ClCompile Include="..\..\src\tree\tree_domain.cpp" />
-    <ClCompile Include="..\..\src\tree\tree_file.cpp" />
-    <ClCompile Include="..\..\src\tree\tree_knowledge.cpp" />
-    <ClCompile Include="..\..\src\tree\tree_object.cpp" />
-    <ClCompile Include="..\..\src\tree\tree_spec.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7695,14 +7686,6 @@
     <ClInclude Include="..\..\src\keywords\willSet.h" />
     <ClInclude Include="..\..\src\keywords\x.h" />
     <ClInclude Include="..\..\src\keywords\y.h" />
-    <ClInclude Include="..\..\src\tree\tree_code.h" />
-    <ClInclude Include="..\..\src\tree\tree_code_lexer.h" />
-    <ClInclude Include="..\..\src\tree\tree_code_profile.h" />
-    <ClInclude Include="..\..\src\tree\tree_domain.h" />
-    <ClInclude Include="..\..\src\tree\tree_file.h" />
-    <ClInclude Include="..\..\src\tree\tree_knowledge.h" />
-    <ClInclude Include="..\..\src\tree\tree_object.h" />
-    <ClInclude Include="..\..\src\tree\tree_spec.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />

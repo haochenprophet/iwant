@@ -40,12 +40,6 @@ class Ctimeline: The life cycle of all objects is in the same time space.
 class Ctimetree: Use c++ Describe the evolution and growth and activity of anything or object in the universe .
                  This time map will help you understand the time tree . https://github.com/haochenprophet/iwant/blob/master/doc/timetree.jpg
 
-[tree]: Generic tree library src/tree (Ctree/tree_node/builders/tree_db) and tree theory, image parsing,
-        four-dimensional spacetime/object/world model, all-repo C++ tree inventory, and any-language code tree.
-        Start: doc/tree/01-tree-theory.md -> doc/tree/02-tree-code-inventory.md -> doc/tree/03-tree-class-library.md
-        KB: ai/kb/47-tree-knowledge.md ; skill: ai/skills/iwant-tree/SKILL.md
-        Verify: python3 ai/tree-class/validation/smoke.py
-
 [Get code]: git clone --recursive  https://github.com/haochenprophet/iwant
 
 

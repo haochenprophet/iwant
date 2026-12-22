@@ -18,22 +18,21 @@
 ## 2. 源文件与 filters（与文件夹一一对应）
 
 初始基线：主工程 `src/` 6,270 条、总条目 6,427、filters 107；`file` 工程 720 条、filters 709。
-上一轮补齐 VS 条目并把 filters 改为文件夹镜像（6,908 / 7,065 / 112）；keywords 新增 263 个词条类
-（526 个 `.cpp`/`.h` 条目）后同步为 7,434 / 7,591；本轮 `src/tree` 升级新增 17 个文件（9 `.cpp` + 8 `.h`）
-后再次同步。当前状态（2026-12-22）：
+上一轮补齐 VS 条目并把 filters 改为文件夹镜像（6,908 / 7,065 / 112）；本轮 keywords 新增 263 个词条类
+（526 个 `.cpp`/`.h` 条目）后再次同步。当前状态：
 
 | 项目 | 初始 | 上一轮 | 本轮（当前） |
 | --- | ---: | ---: | ---: |
-| 主工程 `src/` 条目 | 6,270 | 6,908 | **7,451** |
-| 主工程总条目（含 openssl/mysql/README/库） | 6,427 | 7,065 | **7,608** |
-| 主工程 `ClCompile` | 3,088 | 3,383 | **3,655** |
-| 主工程 `ClInclude` | 3,264 | 3,583 | **3,854** |
+| 主工程 `src/` 条目 | 6,270 | 6,908 | **7,434** |
+| 主工程总条目（含 openssl/mysql/README/库） | 6,427 | 7,065 | **7,591** |
+| 主工程 `ClCompile` | 3,088 | 3,383 | **3,646** |
+| 主工程 `ClInclude` | 3,264 | 3,583 | **3,846** |
 | 主工程 `None` | 70 | 94 | **94** |
-| 主工程 filters 条目 / filter 定义 | 6,426 / 107 | 7,065 / 112 | **7,608 / 112** |
+| 主工程 filters 条目 / filter 定义 | 6,426 / 107 | 7,065 / 112 | **7,591 / 112** |
 | `file` 工程条目 / filters / filter 定义 | 720 / 709 / 52 | 720 / 720 / 52 | **720 / 720 / 52** |
 
-主工程 7,451 个 `src/` 条目：`ClCompile` 3,391 个 `.cpp` + 263 个 keywords 类 + `openssl applink.c` = 3,655；
-`ClInclude` 3,590 个 `.h` + 263 个 keywords 头 + 1 个 `keywords_factory.inc` = 3,854；
+主工程 7,434 个 `src/` 条目：`ClCompile` 3,382 个 `.cpp` + 263 个 keywords 类 + `openssl applink.c` = 3,646；
+`ClInclude` 3,432 个 `.h` + 263 个 keywords 头 + 1 个 `keywords_factory.inc` = 3,846；
 `None` 38 个 `.i` + 54 个 `Makefile` + 1 个 `instruction/t.php` = 94。
 
 上一轮补齐的 638 个 `src/` 条目按包分布（含 `.h`/`.cpp`/`.i`/`.inc`/`Makefile`）：
@@ -59,7 +58,7 @@
 - 主工程 112 个 filter：`root`、`doc`、`src`、`src\<pkg>`（103）、`winIwant\...`（6）
 - `file` 工程 52 个 filter：全部为 `src\<pkg>`（其源列表内的 52 个包）
 
-所有 7,608 个主工程条目和 720 个 file 工程条目都在 filters 中且 filter 正确；无多余/缺失 filter 定义。
+所有 7,591 个主工程条目和 720 个 file 工程条目都在 filters 中且 filter 正确；无多余/缺失 filter 定义。
 `keywords_factory.inc` 归类为 `ClInclude`；`.i`、`Makefile`、`.php` 归类为 `None`。
 
 ## 3. VS 编译安全修正（Ubuntu 端静态推演）

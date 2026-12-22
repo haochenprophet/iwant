@@ -1,6 +1,0 @@
-widget Foo {
-  field x;
-  action run(a, b) {
-    if (a > b) { return a; }
-  }
-}
