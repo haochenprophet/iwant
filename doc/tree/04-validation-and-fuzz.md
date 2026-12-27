@@ -1,9 +1,11 @@
 # 04 Tree 验证矩阵与随机 Fuzz
 
+> 能力覆盖矩阵见 [05-coverage-matrix.md](05-coverage-matrix.md)。
+
 > 对应 Round 15：把 `src/tree` 的验证整合为四层门禁——**团队 harness**、**动作表/CLI 黑盒**、
 > **确定性随机差分 + 变异 fuzz**、**独立 agent 压力测试**——并统一在 ASan/UBSan/LSan 下复跑。
 > 详见 [01-tree-algorithm-library.md](01-tree-algorithm-library.md)、[02-tree-cli.md](02-tree-cli.md)、
-> [03-tree-advanced-algorithms.md](03-tree-advanced-algorithms.md)。
+> [03-tree-advanced-algorithms.md](03-tree-advanced-algorithms.md)，能力覆盖矩阵见 [05-coverage-matrix.md](05-coverage-matrix.md)。
 
 ## 1. 四层门禁
 

@@ -245,4 +245,21 @@
   difference, constructor-parameter shadow in BST-like classes) documented as not in the default gate.
 - Docs: `doc/tree/04` benchmark/hardening sections; 01/02/KB 47/AGENTS/READMEs updated; counts: src/tree 16,948
   lines (26 cpp + 27 h + 1 i), harness 68,077, CLI 195, fuzz 21,810/5,876, VS 7637/7480 unchanged.
-- Commit: `Optimize Ctree build and add tree benchmarks and hardening` (round 16).
+- Commit: `Optimize Ctree build and add tree benchmarks and hardening` (round 16); pushed `93c02ed3`.
+
+### Round 17 — Coverage matrix, consistency checker, docs/KB/AGENTS/VS audit (done)
+- `ai/tree-class/tree_matrix.json`: machine-readable coverage matrix (26 components covering all 26 cpp /
+  27 h / 1 i files, 36 `Ctree_algo` methods, 29 CLI actions / 31 words / 29 help macros, validation results,
+  standalone stress numbers, VS/codebase counts, 12 known limits).
+- `ai/tree-class/tools/tree_matrix.py`: `--check` validates component/file coverage, classes, algo methods,
+  CLI table/words/help/`do_action`/demo checks, VS project counts parsed directly (7637 items / 7480 src;
+  ClCompile 3668 / ClInclude 3869 / None 95), codebase-map fields (103 packages / 7385 files / 247930 lines /
+  2843 class_decls / 451 action_rows / 248 docs), docs/AGENTS/README number patterns, and generated doc
+  freshness; `--write-doc` generates `doc/tree/05-coverage-matrix.md`.
+- New doc `doc/tree/05-coverage-matrix.md` (generated); 01–04 cross-link it; AGENTS tree row/gates updated;
+  KB 47/README, ai README, tree-class README updated; `docs=248`.
+- Stale-count audit fixes: `doc/winIwant/01` `None` 94→95 / ClCompile `=3,663`→`3,668` / ClInclude
+  `=3,864`→`3,869` / None breakdown 39 `.i`+54 Makefile+1 php+1 README; KB 45 `None` 94→95; KB README
+  VS 7,434/7,591 → 7,480/7,637; doc 01 bench total ≈2000 and 2.0–2.2 s range.
+- Gate: `tree_matrix=ok files=26 components=26 algo=36 cli=29/31 docs=ok vs=7637/7480 errors=0`.
+- Commit: `Add tree coverage matrix and consistency checker` (round 17).

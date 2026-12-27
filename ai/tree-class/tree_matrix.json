@@ -1,0 +1,663 @@
+{
+  "package": "tree",
+  "snapshot": "2026-12-28",
+  "round": 17,
+  "source_root": "src/tree",
+  "counts": {
+    "cpp": 26,
+    "h": 27,
+    "i": 1,
+    "lines": 16948,
+    "components": 26,
+    "algo_methods": 36,
+    "cli_actions": 29,
+    "cli_words": 31,
+    "cli_help_macros": 29,
+    "harness_assertions": 68077,
+    "real_headers": 26,
+    "build_sources": 28,
+    "cli_checks": 195,
+    "fuzz_normal": 21810,
+    "fuzz_asan": 5876,
+    "bench_checks": 187,
+    "bench_n": 50000,
+    "bench_total_ms": "1978-2221",
+    "hardening_files": 8,
+    "vs_items": 7637,
+    "vs_src": 7480,
+    "vs_clcompile": 3668,
+    "vs_clinclude": 3869,
+    "vs_none": 95,
+    "codebase_packages": 103,
+    "codebase_files": 7385,
+    "codebase_lines": 247930,
+    "codebase_class_decls": 2843,
+    "codebase_action_rows": 451,
+    "codebase_docs": 248
+  },
+  "components": [
+    {
+      "name": "Ctree",
+      "kind": "container + command object",
+      "files": [
+        "tree.h",
+        "tree.cpp",
+        "tree_action.h",
+        "tree_action.i",
+        "Makefile"
+      ],
+      "classes": [
+        "Ctree"
+      ],
+      "summary": "通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，29 actions/31 words）",
+      "docs": [
+        "01",
+        "02"
+      ]
+    },
+    {
+      "name": "tree_node",
+      "kind": "node",
+      "files": [
+        "tree_node.h",
+        "tree_node.cpp"
+      ],
+      "classes": [
+        "tree_node"
+      ],
+      "summary": "有序多叉节点：parent/sub_node/value/label/type/property/data；防环挂接/摘除/重挂；迭代 traversal",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_algo",
+      "kind": "static algorithms",
+      "files": [
+        "tree_algo.h",
+        "tree_algo.cpp"
+      ],
+      "classes": [
+        "Ctree_algo"
+      ],
+      "methods": 36,
+      "summary": "36 个静态通用树算法（遍历/度量/LCA/路径/直径/中心/质心/树 DP/二叉树判定/环检测）",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_func",
+      "kind": "legacy visitor",
+      "files": [
+        "tree_func.h",
+        "tree_func.cpp"
+      ],
+      "classes": [
+        "Ctree_func"
+      ],
+      "summary": "旧 visitor 兼容保留",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_bst",
+      "kind": "ordered tree (unbalanced)",
+      "files": [
+        "tree_bst.h",
+        "tree_bst.cpp"
+      ],
+      "classes": [
+        "Ctree_bst"
+      ],
+      "summary": "唯一键 BST；迭代插入/删除/查询/order stats；不自动平衡",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_avl",
+      "kind": "ordered tree (balanced)",
+      "files": [
+        "tree_avl.h",
+        "tree_avl.cpp"
+      ],
+      "classes": [
+        "Ctree_avl"
+      ],
+      "summary": "AVL：height/size、四类旋转、删除重平衡；O(log n)",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_rb",
+      "kind": "ordered tree (balanced)",
+      "files": [
+        "tree_rb.h",
+        "tree_rb.cpp"
+      ],
+      "classes": [
+        "Ctree_rb"
+      ],
+      "summary": "红黑树：五条性质修复、black_height、迭代校验；O(log n) 最坏",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_btree",
+      "kind": "ordered tree (B-tree)",
+      "files": [
+        "tree_btree.h",
+        "tree_btree.cpp"
+      ],
+      "classes": [
+        "Ctree_btree"
+      ],
+      "summary": "B 树：可配置最小度数、分裂/借位/合并/根收缩；range/kth/rank",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_bplus",
+      "kind": "ordered tree (B+ tree)",
+      "files": [
+        "tree_bplus.h",
+        "tree_bplus.cpp"
+      ],
+      "classes": [
+        "Ctree_bplus"
+      ],
+      "summary": "B+ 树：键只在叶、叶链 next/prev、range/inorder 顺序扫描",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_treap",
+      "kind": "ordered tree (randomized)",
+      "files": [
+        "tree_treap.h",
+        "tree_treap.cpp"
+      ],
+      "classes": [
+        "Ctree_treap"
+      ],
+      "summary": "Treap：确定性 PRNG、split/merge、期望 O(log n)",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_splay",
+      "kind": "ordered tree (self-adjusting)",
+      "files": [
+        "tree_splay.h",
+        "tree_splay.cpp"
+      ],
+      "classes": [
+        "Ctree_splay"
+      ],
+      "summary": "Splay：parent 指针、迭代 zig/zig-zig/zig-zag、访问即 splay、join 删除",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_lca",
+      "kind": "tree index (LCA)",
+      "files": [
+        "tree_lca.h",
+        "tree_lca.cpp"
+      ],
+      "classes": [
+        "Ctree_lca"
+      ],
+      "summary": "二分提升 LCA：O(n log n) 建、O(log n) lca/distance/kth_ancestor/path_kth/on_path",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_rmq",
+      "kind": "tree index (LCA/RMQ)",
+      "files": [
+        "tree_rmq.h",
+        "tree_rmq.cpp"
+      ],
+      "classes": [
+        "Ctree_rmq"
+      ],
+      "summary": "Euler 游程 + 稀疏表 RMQ；O(1) RMQ、分查 O(log n)",
+      "docs": [
+        "03"
+      ]
+    },
+    {
+      "name": "Ctree_hld",
+      "kind": "tree index (HLD)",
+      "files": [
+        "tree_hld.h",
+        "tree_hld.cpp"
+      ],
+      "classes": [
+        "Ctree_hld"
+      ],
+      "summary": "重链剖分 + 内部懒标记段树；路径聚合/加、点/子树操作",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_lct",
+      "kind": "dynamic tree (LCT)",
+      "files": [
+        "tree_lct.h",
+        "tree_lct.cpp"
+      ],
+      "classes": [
+        "Ctree_lct"
+      ],
+      "summary": "Link-Cut Tree 动态森林：link/cut/connected/find_root/make_root/lca、路径聚合/加/nodes",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_iso",
+      "kind": "tree isomorphism/hash",
+      "files": [
+        "tree_iso.h",
+        "tree_iso.cpp"
+      ],
+      "classes": [
+        "Ctree_iso"
+      ],
+      "summary": "AHU 精确有根/无根同构 + 64-bit 结构哈希（metadata flags）",
+      "docs": [
+        "03"
+      ]
+    },
+    {
+      "name": "Ctree_centroid",
+      "kind": "centroid decomposition",
+      "files": [
+        "tree_centroid.h",
+        "tree_centroid.cpp"
+      ],
+      "classes": [
+        "Ctree_centroid"
+      ],
+      "summary": "点分治 + 质心树 + 动态最近标记（mark/nearest_marked O(log n)）+ 全量 validate",
+      "docs": [
+        "03"
+      ]
+    },
+    {
+      "name": "Ctree_codec",
+      "kind": "serialization",
+      "files": [
+        "tree_codec.h",
+        "tree_codec.cpp"
+      ],
+      "classes": [
+        "Ctree_codec"
+      ],
+      "summary": "tree-codec/1 文本序列化：先序 child_count + hex 标签；严格校验/上限/错误",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_db",
+      "kind": "persistent store",
+      "files": [
+        "tree_db.h",
+        "tree_db.cpp"
+      ],
+      "classes": [
+        "Ctree_db"
+      ],
+      "summary": "通用持久化树存储：自动 id、索引、增删改移、tree-db/1、原子 load/save",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_heap",
+      "kind": "heap",
+      "files": [
+        "tree_heap.h",
+        "tree_heap.cpp"
+      ],
+      "classes": [
+        "Ctree_heap"
+      ],
+      "summary": "min/max 二叉堆；push/pop O(log n)、build O(n)、heap_sort",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_leftist",
+      "kind": "meldable heap",
+      "files": [
+        "tree_leftist.h",
+        "tree_leftist.cpp"
+      ],
+      "classes": [
+        "Ctree_leftist"
+      ],
+      "summary": "左偏堆：dist/size、破坏性 merge；O(log n) 最坏；迭代全操作",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_skew",
+      "kind": "meldable heap",
+      "files": [
+        "tree_skew.h",
+        "tree_skew.cpp"
+      ],
+      "classes": [
+        "Ctree_skew"
+      ],
+      "summary": "斜堆：merge 无条件换子；摊还 O(log n)；迭代全操作",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_trie",
+      "kind": "trie",
+      "files": [
+        "tree_trie.h",
+        "tree_trie.cpp"
+      ],
+      "classes": [
+        "Ctree_trie"
+      ],
+      "summary": "字节前缀树：空串/空 prefix、剪枝、字典序 collect、长词迭代安全",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_segment",
+      "kind": "segment tree",
+      "files": [
+        "tree_segment.h",
+        "tree_segment.cpp"
+      ],
+      "classes": [
+        "Ctree_segment"
+      ],
+      "summary": "sum/min/max + point/range add 懒标记；const carry 查询",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_fenwick",
+      "kind": "Fenwick tree",
+      "files": [
+        "tree_fenwick.h",
+        "tree_fenwick.cpp"
+      ],
+      "classes": [
+        "Ctree_fenwick"
+      ],
+      "summary": "前缀/区间和、非负数据 lower_bound",
+      "docs": [
+        "01"
+      ]
+    },
+    {
+      "name": "Ctree_union_find",
+      "kind": "union-find",
+      "files": [
+        "tree_union_find.h",
+        "tree_union_find.cpp"
+      ],
+      "classes": [
+        "Ctree_union_find"
+      ],
+      "summary": "迭代路径压缩 + 按 rank 合并",
+      "docs": [
+        "01"
+      ]
+    }
+  ],
+  "algo_methods": [
+    "preorder",
+    "postorder",
+    "level_order",
+    "inorder",
+    "preorder_recursive",
+    "postorder_recursive",
+    "inorder_recursive",
+    "size",
+    "height",
+    "leaves",
+    "degree",
+    "depth",
+    "max_width",
+    "sum_depths",
+    "lca",
+    "distance",
+    "path_between",
+    "ancestors",
+    "is_ancestor",
+    "subtree_size",
+    "diameter",
+    "center",
+    "centers",
+    "centroid",
+    "max_path_sum",
+    "tree_max_independent_set",
+    "is_balanced",
+    "is_full",
+    "is_complete",
+    "is_perfect",
+    "is_bst",
+    "is_symmetric",
+    "mirror",
+    "find",
+    "equal",
+    "has_cycle"
+  ],
+  "cli": {
+    "actions": [
+      "help",
+      "init",
+      "add_root",
+      "add_child",
+      "get",
+      "update",
+      "set_value",
+      "set_label",
+      "move",
+      "remove",
+      "roots",
+      "children",
+      "parent",
+      "path",
+      "depth",
+      "subtree",
+      "find_label",
+      "find_value",
+      "count",
+      "validate",
+      "dump",
+      "export_",
+      "import",
+      "to_codec",
+      "from_codec",
+      "lca",
+      "distance",
+      "path_stats",
+      "demo"
+    ],
+    "words": [
+      "help",
+      "-h",
+      "--help",
+      "init",
+      "add-root",
+      "add-child",
+      "get",
+      "update",
+      "set-value",
+      "set-label",
+      "move",
+      "remove",
+      "roots",
+      "children",
+      "parent",
+      "path",
+      "depth",
+      "subtree",
+      "find-label",
+      "find-value",
+      "count",
+      "validate",
+      "dump",
+      "export",
+      "import",
+      "to-codec",
+      "from-codec",
+      "lca",
+      "distance",
+      "path-stats",
+      "demo"
+    ],
+    "help_macros": [
+      "TREE_HELP_HELP",
+      "TREE_INIT_HELP",
+      "TREE_ADD_ROOT_HELP",
+      "TREE_ADD_CHILD_HELP",
+      "TREE_GET_HELP",
+      "TREE_UPDATE_HELP",
+      "TREE_SET_VALUE_HELP",
+      "TREE_SET_LABEL_HELP",
+      "TREE_MOVE_HELP",
+      "TREE_REMOVE_HELP",
+      "TREE_ROOTS_HELP",
+      "TREE_CHILDREN_HELP",
+      "TREE_PARENT_HELP",
+      "TREE_PATH_HELP",
+      "TREE_DEPTH_HELP",
+      "TREE_SUBTREE_HELP",
+      "TREE_FIND_LABEL_HELP",
+      "TREE_FIND_VALUE_HELP",
+      "TREE_COUNT_HELP",
+      "TREE_VALIDATE_HELP",
+      "TREE_DUMP_HELP",
+      "TREE_EXPORT_HELP",
+      "TREE_IMPORT_HELP",
+      "TREE_TO_CODEC_HELP",
+      "TREE_FROM_CODEC_HELP",
+      "TREE_LCA_HELP",
+      "TREE_DISTANCE_HELP",
+      "TREE_PATH_STATS_HELP",
+      "TREE_DEMO_HELP"
+    ],
+    "anchor": true,
+    "table": "src/tree/tree_action.i",
+    "demo_checks": 23,
+    "notes": "29 BITn actions / 31 words + anchor; --file auto load/save, --recursive; lca/distance/path-stats/demo"
+  },
+  "validation": [
+    {
+      "gate": "smoke.py",
+      "cmd": "python3 ai/tree-class/validation/smoke.py",
+      "result": "TREE_ALGO pass=68077 fail=0; real_headers=ok files=26; build ok (28 sources)"
+    },
+    {
+      "gate": "actions_check.py",
+      "cmd": "python3 ai/tree-class/validation/actions_check.py",
+      "result": "actions_check=ok actions=29 words=31 errors=0"
+    },
+    {
+      "gate": "cli_smoke.py",
+      "cmd": "python3 ai/tree-class/validation/cli_smoke.py",
+      "result": "TREE_CLI pass=195 fail=0"
+    },
+    {
+      "gate": "fuzz.py",
+      "cmd": "python3 ai/tree-class/validation/fuzz.py",
+      "result": "TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120; asan pass=5876 fail=0 seeds=4 steps=80; determinism ok"
+    },
+    {
+      "gate": "bench.py",
+      "cmd": "python3 ai/tree-class/validation/bench.py",
+      "result": "TREE_BENCH pass=187 fail=0 n=50000 total_ms~2000 (1978-2221); n=100k~4250; n=200k~9500"
+    },
+    {
+      "gate": "hardening_check.py",
+      "cmd": "python3 ai/tree-class/validation/hardening_check.py",
+      "result": "hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok"
+    },
+    {
+      "gate": "ASan/UBSan/LSan",
+      "cmd": "manual ASan build of harness/fuzz/CLI",
+      "result": "pass=68077 fail=0; fuzz asan 5876; no leaks/UB"
+    }
+  ],
+  "standalone": {
+    "rb": "262,342 checks",
+    "btree": "850,612 checks",
+    "bplus": "8,100,546 checks",
+    "treap": "339,736 checks",
+    "splay": "4,837,979 checks",
+    "lca": "781,893 checks",
+    "hld": "3,607,921 checks",
+    "lct": "3,144 checks + random dynamic forest",
+    "codec": "8,662 checks",
+    "db": "2,153 + 112 internal checks",
+    "rmq": "513 checks (92,194 pairs)",
+    "iso": "12,620 checks (+ centers 848,239)",
+    "centroid": "3,257,830 checks",
+    "leftist": "164,240 + 45,542 whitebox checks",
+    "skew": "17,521 checks"
+  },
+  "docs": [
+    "doc/tree/01-tree-algorithm-library.md",
+    "doc/tree/02-tree-cli.md",
+    "doc/tree/03-tree-advanced-algorithms.md",
+    "doc/tree/04-validation-and-fuzz.md",
+    "doc/tree/05-coverage-matrix.md",
+    "ai/kb/47-tree-algorithm-library.md",
+    "ai/tree-class/PROGRESS.md"
+  ],
+  "limits": [
+    "CLI 未在完整 Ciwant 主程序注册（独立 cli_main.cpp 调用 Ctree::deal_cmd）",
+    "Windows/MSVC 未实编；tree_db Windows 文件分支仅语法桩检查；无 32 位 libstdc++ 头文件（-m32 跳过，源码审计由 portability64_audit.py 保证）",
+    "Ctree 外部反复 add_root() 仍 O(roots) 查重；owned_nodes 为 std::set 使深链构建实际 O(n log n)",
+    "直接篡改 sub_node 且不维护 parent 属调用方破坏不变量（add_sub_node 重复检测依赖 parent）",
+    "旧文件在额外 -Wconversion/-Wsign-conversion/-Wshadow 下存在已知告警（LCT int→size_t、B-tree/B+ 迭代器差、构造参数 shadow），未纳入默认门禁",
+    "Ctree_db 的 tree-db/1 不存 next_id：载入后按 max_id+1 重建（删除尾部最大 id 后可能复用，无冲突）",
+    "Ctree_db::path 为快照；拓扑变更需 rebuild；不拥有节点",
+    "Ctree_lct/path 查询与失败 cut 恢复代表根；成功 cut 按 a/b 两侧定根；link 根为 b 侧原根",
+    "Ctree_iso 哈希为 64-bit 结构指纹（理论碰撞，精确判定用 isomorphic）；只走 sub_node 可达树",
+    "Ctree_centroid 仅支持标记单调累积 + reset_marks（无单点取消）；centroid_root 为 O(n) 扫描",
+    "tree_db/HLD/LCT 的 long long 运算在极端溢出下按补码/段树语义，未做饱和；测试值域安全",
+    "CLI to-codec 写出非原子；--file 缺失在只读动作上产生空库"
+  ],
+  "gates": {
+    "matrix": "python3 ai/tree-class/tools/tree_matrix.py --check",
+    "docs": [
+      "python3 ai/tree-class/tools/tree_matrix.py --check"
+    ],
+    "repo": [
+      "python3 ai/tools/check_hygiene.py",
+      "python3 ai/tools/codebase_survey.py --check",
+      "python3 ai/tools/vs_project_sync.py --check",
+      "python3 ai/tools/portability64_audit.py --check"
+    ]
+  }
+}

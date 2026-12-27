@@ -2,7 +2,7 @@
 
 > 对应 Round 13：`Ctree_rmq`（`src/tree/tree_rmq.*`）、`Ctree_iso`（`src/tree/tree_iso.*`）、
 > `Ctree_centroid`（`src/tree/tree_centroid.*`）。总览见 [01-tree-algorithm-library.md](01-tree-algorithm-library.md)，
-> CLI 见 [02-tree-cli.md](02-tree-cli.md)，KB 见 `ai/kb/47-tree-algorithm-library.md`。
+> CLI 见 [02-tree-cli.md](02-tree-cli.md)，验证/性能见 [04-validation-and-fuzz.md](04-validation-and-fuzz.md)，能力覆盖矩阵见 [05-coverage-matrix.md](05-coverage-matrix.md)，KB 见 `ai/kb/47-tree-algorithm-library.md`。
 
 ## 1. `Ctree_rmq` — Euler 游程 + 稀疏表 RMQ 的 O(1) LCA
 

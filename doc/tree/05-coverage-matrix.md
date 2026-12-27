@@ -1,0 +1,120 @@
+# 05 Tree 能力覆盖矩阵
+
+> 自动生成：`python3 ai/tree-class/tools/tree_matrix.py --write-doc`（数据源 `ai/tree-class/tree_matrix.json`，快照 2026-12-28）。
+> 手工修改请改 JSON；`--check` 会校验本文件与源码、文档、VS 工程、codebase-map 计数一致。总览见 01–04，KB 47。
+
+## 1. 规模与计数
+
+| 项 | 值 |
+| --- | ---: |
+| `src/tree` 文件 | 26 `.cpp` + 27 `.h` + 1 `.i` |
+| `src/tree` 行数 | 16,948 |
+| 组件数 | 26 |
+| `Ctree_algo` 方法 | 36 |
+| CLI actions / words / HELP | 29 / 31 / 29 |
+| 团队 harness 断言 | 68,077 |
+| 真实头检查 | 26 个 cpp（build 28 sources） |
+| CLI 黑盒检查 | 195 |
+| Fuzz（普通 / ASan） | 21810 / 5876 |
+| Bench（检查 / n / 总耗时） | 187 / 50000 / 1978-2221 ms |
+| 严格告警加固文件 | 8 |
+| VS 主工程 items / src | 7637 / 7480（ClCompile 3668 / ClInclude 3869 / None 95） |
+| codebase-map | 103 packages / 7385 files / 247930 lines / 2843 class_decls / 451 action_rows / 248 docs |
+
+## 2. 组件覆盖（26 个组件，覆盖全部 `src/tree` 文件）
+
+| 组件 | 类别 | 文件 | 类 | 说明 | 文档 |
+| --- | --- | --- | --- | --- | --- |
+| `Ctree` | container + command object | `tree.h`, `tree.cpp`, `tree_action.h`, `tree_action.i`, `Makefile` | `Ctree` | 通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，29 actions/31 words） | 01, 02 |
+| `tree_node` | node | `tree_node.h`, `tree_node.cpp` | `tree_node` | 有序多叉节点：parent/sub_node/value/label/type/property/data；防环挂接/摘除/重挂；迭代 traversal | 01 |
+| `Ctree_algo` | static algorithms | `tree_algo.h`, `tree_algo.cpp` | `Ctree_algo` | 36 个静态通用树算法（遍历/度量/LCA/路径/直径/中心/质心/树 DP/二叉树判定/环检测） | 01 |
+| `Ctree_func` | legacy visitor | `tree_func.h`, `tree_func.cpp` | `Ctree_func` | 旧 visitor 兼容保留 | 01 |
+| `Ctree_bst` | ordered tree (unbalanced) | `tree_bst.h`, `tree_bst.cpp` | `Ctree_bst` | 唯一键 BST；迭代插入/删除/查询/order stats；不自动平衡 | 01 |
+| `Ctree_avl` | ordered tree (balanced) | `tree_avl.h`, `tree_avl.cpp` | `Ctree_avl` | AVL：height/size、四类旋转、删除重平衡；O(log n) | 01 |
+| `Ctree_rb` | ordered tree (balanced) | `tree_rb.h`, `tree_rb.cpp` | `Ctree_rb` | 红黑树：五条性质修复、black_height、迭代校验；O(log n) 最坏 | 01 |
+| `Ctree_btree` | ordered tree (B-tree) | `tree_btree.h`, `tree_btree.cpp` | `Ctree_btree` | B 树：可配置最小度数、分裂/借位/合并/根收缩；range/kth/rank | 01 |
+| `Ctree_bplus` | ordered tree (B+ tree) | `tree_bplus.h`, `tree_bplus.cpp` | `Ctree_bplus` | B+ 树：键只在叶、叶链 next/prev、range/inorder 顺序扫描 | 01 |
+| `Ctree_treap` | ordered tree (randomized) | `tree_treap.h`, `tree_treap.cpp` | `Ctree_treap` | Treap：确定性 PRNG、split/merge、期望 O(log n) | 01 |
+| `Ctree_splay` | ordered tree (self-adjusting) | `tree_splay.h`, `tree_splay.cpp` | `Ctree_splay` | Splay：parent 指针、迭代 zig/zig-zig/zig-zag、访问即 splay、join 删除 | 01 |
+| `Ctree_lca` | tree index (LCA) | `tree_lca.h`, `tree_lca.cpp` | `Ctree_lca` | 二分提升 LCA：O(n log n) 建、O(log n) lca/distance/kth_ancestor/path_kth/on_path | 01 |
+| `Ctree_rmq` | tree index (LCA/RMQ) | `tree_rmq.h`, `tree_rmq.cpp` | `Ctree_rmq` | Euler 游程 + 稀疏表 RMQ；O(1) RMQ、分查 O(log n) | 03 |
+| `Ctree_hld` | tree index (HLD) | `tree_hld.h`, `tree_hld.cpp` | `Ctree_hld` | 重链剖分 + 内部懒标记段树；路径聚合/加、点/子树操作 | 01 |
+| `Ctree_lct` | dynamic tree (LCT) | `tree_lct.h`, `tree_lct.cpp` | `Ctree_lct` | Link-Cut Tree 动态森林：link/cut/connected/find_root/make_root/lca、路径聚合/加/nodes | 01 |
+| `Ctree_iso` | tree isomorphism/hash | `tree_iso.h`, `tree_iso.cpp` | `Ctree_iso` | AHU 精确有根/无根同构 + 64-bit 结构哈希（metadata flags） | 03 |
+| `Ctree_centroid` | centroid decomposition | `tree_centroid.h`, `tree_centroid.cpp` | `Ctree_centroid` | 点分治 + 质心树 + 动态最近标记（mark/nearest_marked O(log n)）+ 全量 validate | 03 |
+| `Ctree_codec` | serialization | `tree_codec.h`, `tree_codec.cpp` | `Ctree_codec` | tree-codec/1 文本序列化：先序 child_count + hex 标签；严格校验/上限/错误 | 01 |
+| `Ctree_db` | persistent store | `tree_db.h`, `tree_db.cpp` | `Ctree_db` | 通用持久化树存储：自动 id、索引、增删改移、tree-db/1、原子 load/save | 01 |
+| `Ctree_heap` | heap | `tree_heap.h`, `tree_heap.cpp` | `Ctree_heap` | min/max 二叉堆；push/pop O(log n)、build O(n)、heap_sort | 01 |
+| `Ctree_leftist` | meldable heap | `tree_leftist.h`, `tree_leftist.cpp` | `Ctree_leftist` | 左偏堆：dist/size、破坏性 merge；O(log n) 最坏；迭代全操作 | 01 |
+| `Ctree_skew` | meldable heap | `tree_skew.h`, `tree_skew.cpp` | `Ctree_skew` | 斜堆：merge 无条件换子；摊还 O(log n)；迭代全操作 | 01 |
+| `Ctree_trie` | trie | `tree_trie.h`, `tree_trie.cpp` | `Ctree_trie` | 字节前缀树：空串/空 prefix、剪枝、字典序 collect、长词迭代安全 | 01 |
+| `Ctree_segment` | segment tree | `tree_segment.h`, `tree_segment.cpp` | `Ctree_segment` | sum/min/max + point/range add 懒标记；const carry 查询 | 01 |
+| `Ctree_fenwick` | Fenwick tree | `tree_fenwick.h`, `tree_fenwick.cpp` | `Ctree_fenwick` | 前缀/区间和、非负数据 lower_bound | 01 |
+| `Ctree_union_find` | union-find | `tree_union_find.h`, `tree_union_find.cpp` | `Ctree_union_find` | 迭代路径压缩 + 按 rank 合并 | 01 |
+
+## 3. `Ctree_algo` 方法（36 个）
+
+`preorder`, `postorder`, `level_order`, `inorder`, `preorder_recursive`, `postorder_recursive`, `inorder_recursive`, `size`, `height`, `leaves`, `degree`, `depth`, `max_width`, `sum_depths`, `lca`, `distance`, `path_between`, `ancestors`, `is_ancestor`, `subtree_size`, `diameter`, `center`, `centers`, `centroid`, `max_path_sum`, `tree_max_independent_set`, `is_balanced`, `is_full`, `is_complete`, `is_perfect`, `is_bst`, `is_symmetric`, `mirror`, `find`, `equal`, `has_cycle`
+
+## 4. CLI 动作表（29 actions / 31 words）
+
+- actions（`TreeAtcion`）：`help`, `init`, `add_root`, `add_child`, `get`, `update`, `set_value`, `set_label`, `move`, `remove`, `roots`, `children`, `parent`, `path`, `depth`, `subtree`, `find_label`, `find_value`, `count`, `validate`, `dump`, `export_`, `import`, `to_codec`, `from_codec`, `lca`, `distance`, `path_stats`, `demo`
+- words（`tree_action[]`）：`help`, `-h`, `--help`, `init`, `add-root`, `add-child`, `get`, `update`, `set-value`, `set-label`, `move`, `remove`, `roots`, `children`, `parent`, `path`, `depth`, `subtree`, `find-label`, `find-value`, `count`, `validate`, `dump`, `export`, `import`, `to-codec`, `from-codec`, `lca`, `distance`, `path-stats`, `demo`
+- 表：`src/tree/tree_action.i`（全零锚点行，`TREE_ACTION_COUNT`）；`demo` 自检 checks=23。
+- 说明：29 BITn actions / 31 words + anchor; --file auto load/save, --recursive; lca/distance/path-stats/demo
+
+## 5. 验证门禁与结果
+
+| 门禁 | 命令 | 结果 |
+| --- | --- | --- |
+| smoke.py | `python3 ai/tree-class/validation/smoke.py` | TREE_ALGO pass=68077 fail=0; real_headers=ok files=26; build ok (28 sources) |
+| actions_check.py | `python3 ai/tree-class/validation/actions_check.py` | actions_check=ok actions=29 words=31 errors=0 |
+| cli_smoke.py | `python3 ai/tree-class/validation/cli_smoke.py` | TREE_CLI pass=195 fail=0 |
+| fuzz.py | `python3 ai/tree-class/validation/fuzz.py` | TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120; asan pass=5876 fail=0 seeds=4 steps=80; determinism ok |
+| bench.py | `python3 ai/tree-class/validation/bench.py` | TREE_BENCH pass=187 fail=0 n=50000 total_ms~2000 (1978-2221); n=100k~4250; n=200k~9500 |
+| hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok |
+| ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 5876; no leaks/UB |
+
+## 6. 独立压力测试（agent，/tmp，未入库）
+
+| 结构/类 | 独立检查量 |
+| --- | --- |
+| bplus | 8,100,546 checks |
+| btree | 850,612 checks |
+| centroid | 3,257,830 checks |
+| codec | 8,662 checks |
+| db | 2,153 + 112 internal checks |
+| hld | 3,607,921 checks |
+| iso | 12,620 checks (+ centers 848,239) |
+| lca | 781,893 checks |
+| lct | 3,144 checks + random dynamic forest |
+| leftist | 164,240 + 45,542 whitebox checks |
+| rb | 262,342 checks |
+| rmq | 513 checks (92,194 pairs) |
+| skew | 17,521 checks |
+| splay | 4,837,979 checks |
+| treap | 339,736 checks |
+
+## 7. 已知边界与限制
+
+- CLI 未在完整 Ciwant 主程序注册（独立 cli_main.cpp 调用 Ctree::deal_cmd）
+- Windows/MSVC 未实编；tree_db Windows 文件分支仅语法桩检查；无 32 位 libstdc++ 头文件（-m32 跳过，源码审计由 portability64_audit.py 保证）
+- Ctree 外部反复 add_root() 仍 O(roots) 查重；owned_nodes 为 std::set 使深链构建实际 O(n log n)
+- 直接篡改 sub_node 且不维护 parent 属调用方破坏不变量（add_sub_node 重复检测依赖 parent）
+- 旧文件在额外 -Wconversion/-Wsign-conversion/-Wshadow 下存在已知告警（LCT int→size_t、B-tree/B+ 迭代器差、构造参数 shadow），未纳入默认门禁
+- Ctree_db 的 tree-db/1 不存 next_id：载入后按 max_id+1 重建（删除尾部最大 id 后可能复用，无冲突）
+- Ctree_db::path 为快照；拓扑变更需 rebuild；不拥有节点
+- Ctree_lct/path 查询与失败 cut 恢复代表根；成功 cut 按 a/b 两侧定根；link 根为 b 侧原根
+- Ctree_iso 哈希为 64-bit 结构指纹（理论碰撞，精确判定用 isomorphic）；只走 sub_node 可达树
+- Ctree_centroid 仅支持标记单调累积 + reset_marks（无单点取消）；centroid_root 为 O(n) 扫描
+- tree_db/HLD/LCT 的 long long 运算在极端溢出下按补码/段树语义，未做饱和；测试值域安全
+- CLI to-codec 写出非原子；--file 缺失在只读动作上产生空库
+
+## 8. 一致性门禁
+
+- `python3 ai/tree-class/tools/tree_matrix.py --check`
+- `python3 ai/tree-class/tools/tree_matrix.py --check`（matrix）
+- `python3 ai/tools/check_hygiene.py`
+- `python3 ai/tools/codebase_survey.py --check`
+- `python3 ai/tools/vs_project_sync.py --check`
+- `python3 ai/tools/portability64_audit.py --check`

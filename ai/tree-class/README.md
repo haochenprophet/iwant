@@ -1,7 +1,7 @@
 # ai/tree-class — Tree 通用数据结构与算法验证工作区
 
 > 对应 `src/tree` 底层树数据结构/算法库（2026-12-22；基线 commit `f04597da`）。
-> 设计/API/复杂度：`doc/tree/01-tree-algorithm-library.md`、`doc/tree/02-tree-cli.md`、`doc/tree/03-tree-advanced-algorithms.md`、`doc/tree/04-validation-and-fuzz.md`；KB：`ai/kb/47-tree-algorithm-library.md`。
+> 设计/API/复杂度：`doc/tree/01-tree-algorithm-library.md`、`doc/tree/02-tree-cli.md`、`doc/tree/03-tree-advanced-algorithms.md`、`doc/tree/04-validation-and-fuzz.md`、`doc/tree/05-coverage-matrix.md`；KB：`ai/kb/47-tree-algorithm-library.md`。
 
 ## 目录
 
@@ -15,6 +15,7 @@
 | `validation/fuzz_main.cpp` + `fuzz.py` | 确定性随机差分 + 输入变异 fuzz（9 组：ordered/heaps/lca_rmq/hld/lct/centroid/iso/codec/db；普通 21,810 / ASan 5,876 checks；可复现 seed、确定性校验） |
 | `validation/bench_main.cpp` + `bench.py` | 性能 + 正确性基准（187 检查；n=10k/50k/100k/200k；chain/star/LCA/RMQ/HLD/DB/codec/LCT/centroid/iso/有序树/可合并堆/杂项；n=50k≈2s） |
 | `validation/hardening_check.py` | 严格告警加固（8 核心文件 `-Wpedantic -Wconversion -Wsign-conversion -Wshadow` 零告警）+ 源码审计 + 32 位探测 |
+| `tools/tree_matrix.py` + `tree_matrix.json` | 能力覆盖矩阵（26 组件 / 36 算法 / 29 actions / 31 words / 验证数字 / VS 计数 / 限制）；`--check` 与源码/文档/VS/codebase-map 交叉校验，`--write-doc` 生成 `doc/tree/05-coverage-matrix.md` |
 
 ## 复跑
 

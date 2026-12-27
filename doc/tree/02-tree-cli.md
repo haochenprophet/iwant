@@ -1,5 +1,7 @@
 # 02 Tree CLI 命令面与持久化树存储
 
+> 能力覆盖矩阵见 [05-coverage-matrix.md](05-coverage-matrix.md)。
+
 > 对应 Round 11–12：`Ctree` 命令对象（`src/tree/tree.cpp`）、动作表 `src/tree/tree_action.h/.i`、
 > 验证入口 `ai/tree-class/validation/{cli_main.cpp,cli_smoke.py,actions_check.py}`。
 > 设计/API 总览见 [01-tree-algorithm-library.md](01-tree-algorithm-library.md)，KB 见 `ai/kb/47-tree-algorithm-library.md`。
