@@ -57,7 +57,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Multilingual keyword package (keywords) | `doc/interpret/03-keyword-language-package.md`, `ai/kb/44-keyword-language-package.md`; data `ai/interpret/keyword_languages.json`; matrix `ai/interpret/keyword_matrix.json`; generators `ai/interpret/tools/gen_keyword_languages.py`, `keyword_matrix.py`; validation `ai/interpret/validation` (22 languages / 662 word classes / 190 smoke assertions) |
 | Visual Studio projects (winIwant) | `doc/winIwant/01-vs-project-sync.md`, `ai/kb/45-vs-project-sync.md`; sync/gate `ai/tools/vs_project_sync.py`; projects `winIwant/winIwant/winIwant.vcxproj` + `.filters` and `winIwant-vs2022` copies (7637 items / 7480 `src/` files, folder-mirrored 112 filters; Win32 + x64 configs) |
 | 64-bit / 32-bit portability | `doc/portability/01-64bit-audit.md`, `ai/kb/46-portability64.md`; audit/gate `ai/tools/portability64_audit.py` (Windows x64 LLP64 / Linux x64 LP64 / Win32 / Linux i686; LFS/time64; 54 Makefiles) |
-| Tree data-structure algorithm library | `doc/tree/01-tree-algorithm-library.md`, `ai/kb/47-tree-algorithm-library.md`; `src/tree` (`Ctree`/`tree_node`, 36 `Ctree_algo` methods, BST/AVL/RB/B-tree/B+ tree/Treap/Splay/LCA/HLD/LCT/codec/db/rmq/iso/centroid/heap/leftist/skew/trie/segment/Fenwick/union-find); `Ctree` CLI command surface (`tree_action.h/.i`, 29 actions/31 words, `lca/distance/path-stats/demo`; `doc/tree/02-tree-cli.md`, `doc/tree/03-tree-advanced-algorithms.md`); validation `ai/tree-class/validation` (68,075 assertions + 195 CLI checks); gates `python3 ai/tree-class/validation/smoke.py`, `actions_check.py`, `cli_smoke.py` |
+| Tree data-structure algorithm library | `doc/tree/01-tree-algorithm-library.md`, `ai/kb/47-tree-algorithm-library.md`; `src/tree` (`Ctree`/`tree_node`, 36 `Ctree_algo` methods, BST/AVL/RB/B-tree/B+ tree/Treap/Splay/LCA/HLD/LCT/codec/db/rmq/iso/centroid/heap/leftist/skew/trie/segment/Fenwick/union-find); `Ctree` CLI command surface (`tree_action.h/.i`, 29 actions/31 words, `lca/distance/path-stats/demo`; `doc/tree/02-tree-cli.md`, `doc/tree/03-tree-advanced-algorithms.md`); validation `ai/tree-class/validation` (68,077 assertions + 195 CLI checks + deterministic fuzz 21,810/5,876); gates `python3 ai/tree-class/validation/smoke.py`, `actions_check.py`, `cli_smoke.py`, `fuzz.py`; docs `doc/tree/01..04` |
 
 ## 4. Work protocol
 
@@ -93,9 +93,10 @@ python ai/tools/codebase_survey.py --check                # codebase-map=ok (pac
 python ai/interpret/tools/keyword_matrix.py --check       # keyword_matrix=pass (22 languages, missing=0)
 python ai/tools/portability64_audit.py --check            # portability64=pass (errors=0, warnings<=1)
 python ai/tools/vs_project_sync.py --check                 # vs_project_sync=ok (src/filters/guards/object names)
-python ai/tree-class/validation/smoke.py                  # TREE_ALGO pass=68075 fail=0; real_headers=ok files=26
+python ai/tree-class/validation/smoke.py                  # TREE_ALGO pass=68077 fail=0; real_headers=ok files=26
 python ai/tree-class/validation/actions_check.py          # actions_check=ok actions=29 words=31 errors=0
 python ai/tree-class/validation/cli_smoke.py              # TREE_CLI pass=195 fail=0
+python ai/tree-class/validation/fuzz.py                   # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0 (about 5 min)
 # SPEC knowledge stack: E:\spec (outside git); refresh: python ai/tools/spec_fetch.py && python ai/tools/spec_learn.py
 
 # POSIX branch compiles (not run)

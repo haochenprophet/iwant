@@ -3,7 +3,7 @@
 > 快照：2026-12-27；基线 commit `f04597da`（此前 tree 工作已回退，本轮从旧桩重新做底层算法）。
 > 技术文档：[doc/tree/01-tree-algorithm-library.md](../../doc/tree/01-tree-algorithm-library.md)；
 > 验证：[ai/tree-class/validation](../../ai/tree-class/validation)；
-> 复跑：`python3 ai/tree-class/validation/smoke.py` → `TREE_ALGO pass=68075 fail=0`、`real_headers=ok files=26`。
+> 复跑：`python3 ai/tree-class/validation/smoke.py` → `TREE_ALGO pass=68077 fail=0`、`real_headers=ok files=26`。
 
 ## 1. 一句话结论
 
@@ -73,15 +73,16 @@
 ```bash
 python3 ai/tree-class/validation/smoke.py
 # tree validation: build ok (23 sources)
-# TREE_ALGO pass=68075 fail=0
+# TREE_ALGO pass=68077 fail=0
 # real_headers=ok files=26
 # tree validation: PASS
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=29 words=31 errors=0
 python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=195 fail=0
+python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 ```
 
 - 断言覆盖：旧 API/栈节点；所有权/深拷贝/森林；`Ctree_algo` 36 方法（空/单/负值/损坏）；5,001 节点深链；BST/AVL 随机对照 `std::set` + 有序退化；堆随机；Trie 空串/剪枝/8,000 字长词；线段树懒标记随机对照；Fenwick；并查集；BST/AVL/RB/B-tree/B+ tree/Trie 深拷贝；RB 262,342 checks；B-tree 850,612 checks；B+ tree 8,100,546 checks；Treap 339,736 checks；Splay 4,837,979 checks；`Ctree_lca` 781,893 checks（300 节点全对/25,000 随机对差分、100,000 深链、环/共享拒绝、ASan）；`Ctree_hld` 3,607,921 checks；`Ctree_lct` 3,144 checks + 随机动态森林差分；`Ctree_codec` 8,662 checks（1,000 随机树/39,362 节点、93 损坏 + 4,000 fuzz、50,000 深链、10k 宽星、2,000 根、1 MiB 标签、ASan）；`Ctree_rmq` 513 checks（92,194 对、100k 深链、20k 星）；`Ctree_iso` 12,620 checks（400 对暴力 oracle、200 随机变体、50k 深链、20k 星；中心辅助 848,239 检查）；`Ctree_centroid` 3,257,830 checks；`Ctree_leftist` 164,240 黑盒 + 45,542 白盒；`Ctree_skew` 17,521 checks（200k 深链小栈、20k 升降序、随机模型、ASan）。
-- 本轮额外跑过 ASan+UBSan+LSan 全 harness：`pass=68075 fail=0`，无泄漏。
+- 本轮额外跑过 ASan+UBSan+LSan 全 harness：`pass=68077 fail=0`，无泄漏；`fuzz.py`（确定性随机差分/变异，普通 21,810 checks、ASan 5,876 checks）通过，并发现/修复 `Ctree_db::path(0)` 未知 id 返回 true 的缺陷；详见 `doc/tree/04-validation-and-fuzz.md`。
 - 未做：MSVC/Windows 实编；完整 Object 全宇宙链接；`Ctree_db` Windows 文件分支实跑；各 `*_TEST` main 的真实环境编译；性能基准；CLI 在完整 `Ciwant` 主程序中的注册。
 
 ## 6. 边界与后续

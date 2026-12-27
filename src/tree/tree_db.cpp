@@ -701,6 +701,7 @@ bool Ctree_db::path(long long id, std::vector<long long> &out) const
 	size_t steps = 0;
 
 	out.clear();
+	if (this->nodes.find(id) == this->nodes.end()) return false;
 	while (cur != 0)
 	{
 		std::map<long long, Node>::const_iterator it = this->nodes.find(cur);

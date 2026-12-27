@@ -2903,6 +2903,8 @@ static void test_tree_db()
 		check(!db.children(1, out) && out.empty(), "tree_db: children unknown clears");
 		check(db.roots(out) && out.empty(), "tree_db: roots empty");
 		check(!db.path(1, out) && !db.subtree(1, out), "tree_db: path/subtree unknown");
+		check(!db.path(0, out) && out.empty() && !db.subtree(0, out),
+			"tree_db: path/subtree id 0 rejected");
 		check(db.find_label("x", out) == 0 && db.find_value(1, out) == 0 && out.empty(),
 			"tree_db: empty indexes");
 		check(db.validate(), "tree_db: empty validate");
@@ -2946,6 +2948,8 @@ static void test_tree_db()
 			db.depth(99) == -1, "tree_db: depth");
 		check(db.path(b, out) && vec_eq(out, std::vector<long long>{r1, a, b}), "tree_db: path");
 		check(db.path(r1, out) && vec_eq(out, std::vector<long long>{r1}), "tree_db: root path");
+		check(!db.path(0, out) && out.empty() && !db.path(-5, out) && out.empty(),
+			"tree_db: path unknown ids rejected");
 		check(db.subtree(r1, out) && vec_eq(out, std::vector<long long>{r1, a, b, c}),
 			"tree_db: subtree preorder");
 		check(db.subtree(b, out) && vec_eq(out, std::vector<long long>{b}), "tree_db: leaf subtree");

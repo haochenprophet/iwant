@@ -209,4 +209,19 @@
 - Team harness: `TREE_ALGO pass=68075 fail=0`, `real_headers=ok files=26`; ASan+UBSan+LSan pass.
 - Agent standalone: leftist 164,240 black-box + 45,542 whitebox checks; skew 17,521 checks (20k asc/desc,
   200k deep chain 256 KB stack, random model, ASan). Both random push/pop/merge vs std::multiset.
-- Commit: `Add Ctree_leftist and Ctree_skew meldable heaps` (round 14).
+- Commit: `Add Ctree_leftist and Ctree_skew meldable heaps` (round 14); pushed at start of round 15.
+
+### Round 15 — Deterministic fuzz suite + ASan/UBSan aggregate + real defect fix (done)
+- `ai/tree-class/validation/fuzz_main.cpp` (4,933 lines; 9 groups: ordered 7 structures vs std::set,
+  heaps 3 vs multiset, lca/rmq, hld, lct, centroid, iso, codec mutations, db model + mutations) and
+  `fuzz.py` runner (normal + ASan/UBSan/LSan builds, summary parsing, determinism check, --no-asan).
+- Results: `TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120`; `TREE_FUZZ asan pass=5876 fail=0
+  seeds=4 steps=80`; determinism ok (seeds=2 steps=30 identical output); full fuzz.py ~5m23s (build-heavy).
+- **Real defect found and fixed**: `Ctree_db::path(0, out)` returned true with empty path (while
+  `contains(0)==false`, `depth(0)==-1`); fixed `tree_db.cpp::path` entry existence check; added harness
+  regressions for `path(0)` / `path(-5)` (assertions 68,075 → 68,077).
+- New doc `doc/tree/04-validation-and-fuzz.md`: four-layer gate matrix, fuzz groups/args/determinism,
+  per-structure standalone stress numbers, rerun commands, limits.
+- Team harness: `TREE_ALGO pass=68077 fail=0`, `real_headers=ok files=26`; ASan+UBSan+LSan pass.
+- CLI/actions unchanged: `actions_check=ok actions=29 words=31`; `TREE_CLI pass=195 fail=0`.
+- Commit: `Add deterministic tree fuzz suite and fix Ctree_db::path` (round 15).

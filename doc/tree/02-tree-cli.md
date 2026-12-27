@@ -186,7 +186,8 @@ demo=ok checks=23
 ```bash
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=29 words=31 errors=0
 python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=195 fail=0
-python3 ai/tree-class/validation/smoke.py           # TREE_ALGO pass=67793 fail=0; real_headers=ok files=21
+python3 ai/tree-class/validation/smoke.py           # TREE_ALGO pass=68077 fail=0; real_headers=ok files=26
+python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 ```
 
 - `actions_check.py`：BITn 唯一/范围、命令词唯一、HELP 宏、表/枚举一致（每个 enum action 有表行且

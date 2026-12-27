@@ -1,0 +1,98 @@
+# 04 Tree 验证矩阵与随机 Fuzz
+
+> 对应 Round 15：把 `src/tree` 的验证整合为四层门禁——**团队 harness**、**动作表/CLI 黑盒**、
+> **确定性随机差分 + 变异 fuzz**、**独立 agent 压力测试**——并统一在 ASan/UBSan/LSan 下复跑。
+> 详见 [01-tree-algorithm-library.md](01-tree-algorithm-library.md)、[02-tree-cli.md](02-tree-cli.md)、
+> [03-tree-advanced-algorithms.md](03-tree-advanced-algorithms.md)。
+
+## 1. 四层门禁
+
+| 层 | 入口 | 内容 | 当前结果（2026-12-27） |
+| --- | --- | --- | --- |
+| 团队 harness | `python3 ai/tree-class/validation/smoke.py` | 旧 `Ctree`/`Ctree_algo` + 全部新结构/算法/DB/CLI 核心断言 + 真实头 `-fsyntax-only` | `TREE_ALGO pass=68077 fail=0`；`real_headers=ok files=26`；`build ok (28 sources)` |
+| 动作表/CLI 黑盒 | `actions_check.py` + `cli_smoke.py` | BITn/HELP/锚点/COUNT/`do_action` 覆盖；`tree_cli` 增删改移/索引/格式/算法动作/demo/损坏文件 | `actions_check=ok actions=29 words=31 errors=0`；`TREE_CLI pass=195 fail=0` |
+| 随机差分/变异 fuzz | `python3 ai/tree-class/validation/fuzz.py` | 确定性 seed 的模型差分、输入变异、原子性、确定性校验；普通 + ASan/UBSan/LSan | `TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120`；`TREE_FUZZ asan pass=5876 fail=0 seeds=4 steps=80`；determinism ok |
+| Agent 独立压力 | 各轮 `/tmp` 独立测试（未入库） | 每结构 10^5–10^7 级检查、深链/星形/拷贝/损坏/ASan | 见 §3 |
+
+通用构建参数（stub Object + shadow include 根）：
+
+```bash
+-I ai/iwant-class/validation/stub -I /tmp/iwant_tree_incroot -I src/tree
+-std=gnu++11 -O1 -g -Wall -Wextra -Werror -Wno-unused-parameter
+-DLINUX_OS=1 -DWINDOWS_OS=0 -DWHERE_I='((void)0)'
+```
+
+`/tmp/iwant_tree_incroot` 是 `src/*`（排除 `src/debug`，避免遮蔽系统 `<debug/debug.h>`）的符号链接根；
+真实头检查额外加 `-Wno-overloaded-virtual`（旧 `Ctree_func::runme` 隐藏 `Object::runme`，属既有情况）。
+
+## 2. Fuzz 套件（`fuzz_main.cpp` + `fuzz.py`）
+
+- 文件：`ai/tree-class/validation/fuzz_main.cpp`（约 4,900 行，独立入口）与 `fuzz.py`（构建/运行/校验/确定性）。
+- 参数：`--seeds N`（默认 10）、`--steps N`（默认 120）、`--verbose`；`fuzz.py` 另有 `--asan-seeds`/
+  `--asan-steps`/`--no-asan`。未知/非法参数返回 2。
+- 确定性：每 seed 用 splitmix64 派生各子组种子；相同参数重复运行 stdout 完全一致（`fuzz.py` 用
+  `seeds=2 steps=30` 两次输出比对验证）。
+- 输出：最后一行严格 `TREE_FUZZ pass=<p> fail=<f> seeds=<S> steps=<N>`；失败打印
+  `FAIL seed=<i> group=<name>: <detail>`；仅 fail=0 返回 0。
+- 组（每 seed 全跑）：
+
+| 组 | 被测对象 | 差分/变异模型 | 覆盖要点 |
+| --- | --- | --- | --- |
+| `ordered` | BST/AVL/RB/B-tree/B+ tree/Treap/Splay | `std::set<long long>` | insert/erase/contains/min/max/floor/ceil/pred/succ/kth/rank/inorder/level_order/validate/拷贝独立性/clear；唯一键、重复插入 false、边界与空集 |
+| `heaps` | `Ctree_heap`、`Ctree_leftist`、`Ctree_skew` | `std::multiset<long long>` | push/pop/top/validate/merge（左偏/斜堆破坏性合并、源清空、可复用）、`to_vector` 排序内容、重复/负值 |
+| `lca_rmq` | `Ctree_lca`、`Ctree_rmq` | `Ctree_algo::lca/distance` + 两索引互查 | 随机树全对/随机对、深度、跨树/未知、`euler` 基本性质 |
+| `hld` | `Ctree_hld` | 暴力节点值模型 + `Ctree_algo` 路径/子树 | 路径 sum/min/max/add、点 set/add、子树聚合/add、拷贝、负值 |
+| `lct` | `Ctree_lct` | 暴力邻接/路径/根模型 | link/cut/connected/find_root/make_root/lca/point/path 聚合与 path_nodes、失败 cut 不改根、随机动态森林 |
+| `centroid` | `Ctree_centroid` | 暴力最近标记距离（`Ctree_algo::distance`） | mark/nearest/reset/ancestors/parent/depth/validate、重复 mark、无标记、未知节点 |
+| `iso` | `Ctree_iso` | 同构变体（重排 child）+ metadata 变异 + 非法图 | rooted/unrooted、哈希一致、flags 忽略字段、环/共享/null 拒绝、hash out 不变 |
+| `codec` | `Ctree_codec` | 随机森林 encode/decode + 文本变异 | 结构/字段/顺序往返、字节 label、变异输入不得崩溃；失败清空 out 且 err 非空；成功结果可 validate |
+| `db` | `Ctree_db` | 暴力模型（parent/children/roots/index） | 增删改移/索引/查询/validate、serialize 往返、文本变异 load 原子性（失败保留旧状态）、未知 id（含 0/负） |
+
+- 运行结果：普通 `--seeds 10 --steps 120` → **`pass=21810 fail=0`**；ASan/UBSan/LSan
+  `--seeds 4 --steps 80`（`detect_leaks=1`）→ **`pass=5876 fail=0`**；完整 `fuzz.py`（编译普通+ASan 各一次并运行）
+  约 5 分 23 秒（本机 2026-12-27，编译占大头）。`--no-asan --seeds 2 --steps 30` 可做快速冒烟。
+- **fuzz 发现并修复的真实缺陷**：`Ctree_db::path(0, out)` 曾因 `while (cur != 0)` 直接跳过循环而返回
+  `true` 且空路径，与“未知 id 返回 false”的契约不符；已修 `src/tree/tree_db.cpp::path` 入口存在性检查，
+  并在 harness 增加 `path(0)`/`path(-5)` 回归检查（断言数 67,995 → 68,077 中新增 2 条 DB 回归）。
+
+## 3. 分结构独立压力测试（agent，未入库）
+
+| 结构/类 | 独立检查量 | 关键场景 |
+| --- | --- | --- |
+| RB 树 | 262,342 | 随机对照 `std::set`、有序退化、`validate` |
+| B 树 | 850,612 | t=2..6、删除重平衡、随机模型 |
+| B+ 树 | 8,100,546 | 叶链/范围/顺序/删除/随机模型 |
+| Treap | 339,736 | split/merge、随机优先级、`std::set` 对照 |
+| Splay | 4,837,979 | 访问 splay、30,000 深链、随机对照、join 删除 |
+| LCA | 781,893 | 300 节点全对/随机对、100,000 深链、环/共享拒绝 |
+| HLD | 3,607,921 | 90,000 全对、1,200 随机更新+800 极值回绕、100,000 深链 |
+| LCT | 3,144 + 随机动态森林 | 800 步 N=60、20,000 深链、根/LCA/路径对照 |
+| Codec | 8,662 | 1,000 随机树、93 损坏 + 4,000 fuzz、50,000 深链、1 MiB 标签 |
+| DB | 2,153 + 112 内部不变量 | 850 步随机、~70 损坏保持旧状态、50,000 深链、文件原子性 |
+| RMQ | 513（92,194 对） | 100,000 深链、20,000 星形、Euler 合法性 |
+| Iso | 12,620（+ 中心 848,239） | 400 对暴力 oracle、200 随机变体、50,000 深链、20,000 星 |
+| Centroid | 3,257,830 | 随机 brute、100,000 深链（小栈）、10,000 星、全量 validate |
+| Leftist | 164,240 + 45,542 白盒 | 2,000 步随机、20,000 升/降序、深左链拷贝/清理 |
+| Skew | 17,521 | 2,000 步随机、20,000 升/降序、200,000 深链 256 KB 栈 |
+
+以上独立测试与团队 harness/fuzz 均在 `-fsanitize=address,undefined` + `ASAN_OPTIONS=detect_leaks=1` 下
+复跑通过，无泄漏/越界/UB 报告。
+
+## 4. 复跑与限制
+
+```bash
+python3 ai/tree-class/validation/smoke.py          # TREE_ALGO pass=68077 fail=0; real_headers=ok files=26
+python3 ai/tree-class/validation/actions_check.py  # actions_check=ok actions=29 words=31 errors=0
+python3 ai/tree-class/validation/cli_smoke.py      # TREE_CLI pass=195 fail=0
+python3 ai/tree-class/validation/fuzz.py           # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
+python3 ai/tree-class/validation/fuzz.py --no-asan --seeds 2 --steps 30   # 快速冒烟
+```
+
+- 所有 fuzz/独立测试在 Linux x86_64 + g++ 下运行；Windows/MSVC 未实编，`Ctree_db` 的 Windows 文件分支
+  仅做语法桩检查。
+- Fuzz 值域控制在安全范围（避免 `long long` 溢出 UB）；`long long` 补码回绕语义由专门测试覆盖
+  （HLD/segment/Fenwick）；不把溢出当 fuzz 失败。
+- `fuzz.py` 默认同时编译/运行普通与 ASan，耗时约 5 分钟；CI/快速迭代用 `--no-asan` 或调小 seeds/steps。
+- 独立 agent 测试位于 `/tmp`，未入库；其数字作为验证证据记录在本表与各轮 `PROGRESS.md`。
+- 已知未覆盖：真实 `Ciwant` 主程序注册 CLI、>2^31 节点、多线程并发、Windows 持久化分支、与
+  `src/algorithm/graph` 互操作。

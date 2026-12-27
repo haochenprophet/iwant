@@ -3,7 +3,7 @@
 > 状态（2026-12-22）：**已实现并验证**。基线 commit `f04597da` 的 `src/tree` 是 8 文件旧桩；
 > 本轮以“树作为通用数据结构”为目标，修复/扩展底层核心，并补齐通用树算法、12 个专用树结构、二分提升 LCA 索引、重链剖分 HLD、Link-Cut Tree、树序列化、通用持久化树存储 `Ctree_db`、`Ctree` 命令对象/动作表 CLI，Euler RMQ LCA、树同构/哈希与点分治（见 [03-tree-advanced-algorithms.md](03-tree-advanced-algorithms.md)），以及可合并堆（左偏堆/斜堆）。
 > 不包含 code tree、knowledge tree、4D/Object 快照等上层应用（那些不在本轮范围）。
-> 验证入口：`python3 ai/tree-class/validation/smoke.py`、`actions_check.py`、`cli_smoke.py`。
+> 验证入口：`python3 ai/tree-class/validation/smoke.py`、`actions_check.py`、`cli_smoke.py`、`fuzz.py`（总览见 [04-validation-and-fuzz.md](04-validation-and-fuzz.md)）。
 
 ## 1. 本轮范围与结果
 
@@ -15,7 +15,7 @@
 | 专用结构 | `Ctree_bst`、`Ctree_avl`、`Ctree_rb`、`Ctree_btree`、`Ctree_bplus`、`Ctree_treap`、`Ctree_splay`、`Ctree_lca`、`Ctree_hld`、`Ctree_lct`、`Ctree_codec`、`Ctree_db`、`Ctree_rmq`、`Ctree_iso`、`Ctree_centroid`、`Ctree_heap`、`Ctree_leftist`、`Ctree_skew`、`Ctree_trie`、`Ctree_segment`、`Ctree_fenwick`、`Ctree_union_find` | `src/tree/tree_{bst,avl,rb,btree,bplus,treap,splay,lca,hld,lct,codec,db,rmq,iso,centroid,heap,leftist,skew,trie,segment,fenwick,union_find}.h/.cpp` |
 | 兼容保留 | `Ctree_func` 旧 visitor 与旧 `tree_node` 字段/操作符；旧 `traversal` 从“只访问直接子节点且恒返回 0”修为真实递归计数；`Ctree_db` 旧桩已替换为真实通用持久化树存储（保留类名/命名空间/`my_init`） | `tree_func.*`、`tree_db.*`、`tree_node.cpp` |
 | 命令面 | `Ctree` 命令对象 + `tree_action.h/.i`（29 个 BITn action / 31 个命令词：`init/add-root/add-child/get/update/set-value/set-label/move/remove/roots/children/parent/path/depth/subtree/find-label/find-value/count/validate/dump/export/import/to-codec/from-codec/lca/distance/path-stats/demo/help`；`--file` 自动加载/保存、`--recursive`） | `src/tree/tree_action.h/.i`、`tree.cpp`、`ai/tree-class/validation/cli_smoke.py` |
-| 验证 | 68,075 条断言 + 195 条 CLI 断言 + 真实头文件 `-fsyntax-only`（26 个 cpp）；ASan/UBSan 复跑通过 | `ai/tree-class/validation/` |
+| 验证 | 68,077 条断言 + 195 条 CLI 断言 + fuzz（普通 21,810 / ASan 5,876 检查）+ 真实头文件 `-fsyntax-only`（26 个 cpp）；ASan/UBSan 复跑通过 | `ai/tree-class/validation/` |
 
 `src/tree` 当前 **26 `.cpp` + 27 `.h` + 1 `.i` = 16,931 行**（2026-12-27 快照）。`#include "tree/tree.h"` 为伞形入口，包含全部新算法/结构；`all_h_include.h` 通过它可见。
 
@@ -117,16 +117,17 @@ Ctree_algo::path_between(a, b, path);         // {a, r, b}
 ```bash
 python3 ai/tree-class/validation/smoke.py
 # tree validation: build ok (23 sources)
-# TREE_ALGO pass=68075 fail=0
+# TREE_ALGO pass=68077 fail=0
 # real_headers=ok files=26
 # tree validation: PASS
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=29 words=31 errors=0
 python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=195 fail=0
+python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 ```
 
 - 构建：`g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror`（关闭 `-Wno-unused-parameter`），使用 `ai/iwant-class/validation/stub` 的 Object/Udata 桩；真实头文件用 shadow include 根（排除 `src/debug`，避免遮蔽系统 `<debug/debug.h>`）逐文件 `-fsyntax-only`。
 - 断言覆盖：旧 `tree_node`/`Ctree_func` API；`Ctree_leftist`/`Ctree_skew` 随机 push/pop/merge 对照 `std::multiset`、破坏性合并所有权、拷贝独立性、深形状；`Ctree_rmq` 全对/随机差分/Ctree_lca 交叉；`Ctree_iso` 同构/非同构/flags/哈希/非法/深链；`Ctree_centroid` 质心树/随机最近标记暴力/拷贝 marks/深链/星形；`Ctree` 所有权/深拷贝/森林遍历；`Ctree_algo` 全部 36 方法（含空树/单节点/负值/损坏结构）；5,001 节点深链不爆栈；BST/AVL/RB/B-tree/B+ tree/Treap/Splay 随机对照 `std::set` + 退化有序插入；`Ctree_lca` 对全部/随机节点对差分 `Ctree_algo`；`Ctree_hld` 路径/子树/更新随机差分暴力模型；`Ctree_lct` 动态森林随机 link/cut/路径/根/LCA 差分暴力邻接；`Ctree_codec` 随机森林/特殊标签/损坏输入往返；`Ctree_db` 增删改移/序列化/损坏/文件持久化/深链；堆随机对照；Trie 空串/剪枝/8,000 字符长词；线段树懒标记随机对照暴力；Fenwick 前缀/区间/`lower_bound`；并查集随机连通分量；BST/AVL/RB/B-tree/B+ tree/Treap/Splay/Trie 深拷贝独立性。
-- 额外验证（本轮）：ASan+UBSan+LSan 全 harness 通过（`pass=68075 fail=0`，无泄漏）；`actions_check.py` 静态校验动作表（BITn/词唯一/HELP/锚点/COUNT/do_action 覆盖）与 `cli_smoke.py` 黑盒 CLI 195 条（增删改移/索引/序列化/import/export/codec/lca/distance/path-stats/demo/损坏文件/错误参数/`--file` 自动保存）。
+- 额外验证（本轮）：ASan+UBSan+LSan 全 harness 通过（`pass=68077 fail=0`，无泄漏）；`actions_check.py` 静态校验动作表（BITn/词唯一/HELP/锚点/COUNT/do_action 覆盖）与 `cli_smoke.py` 黑盒 CLI 195 条；`fuzz.py` 确定性随机差分/输入变异（普通 21,810 checks、ASan/UBSan/LSan 5,876 checks，seed 可复现，详见 [04-validation-and-fuzz.md](04-validation-and-fuzz.md)）；fuzz 发现并修复 `Ctree_db::path(0)` 返回 true 的契约缺陷（新增 harness 回归）。
 - 未验证/不宣称：Windows/MSVC 实编；完整 `all_h_include`/Object 全宇宙链接；`Ctree_db` 的 Windows 文件持久化分支实跑；`TREE_TEST`/各 `*_TEST` 独立 main 在真实环境下的编译；`src/algorithm` 与 `src/tree` 的合并基线；大数据量性能基准（复杂度为算法分析）。
 
 ## 6. 与前次 tree 工作的边界

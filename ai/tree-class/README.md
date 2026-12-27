@@ -1,28 +1,30 @@
 # ai/tree-class — Tree 通用数据结构与算法验证工作区
 
 > 对应 `src/tree` 底层树数据结构/算法库（2026-12-22；基线 commit `f04597da`）。
-> 设计/API/复杂度：`doc/tree/01-tree-algorithm-library.md`、`doc/tree/02-tree-cli.md`、`doc/tree/03-tree-advanced-algorithms.md`；KB：`ai/kb/47-tree-algorithm-library.md`。
+> 设计/API/复杂度：`doc/tree/01-tree-algorithm-library.md`、`doc/tree/02-tree-cli.md`、`doc/tree/03-tree-advanced-algorithms.md`、`doc/tree/04-validation-and-fuzz.md`；KB：`ai/kb/47-tree-algorithm-library.md`。
 
 ## 目录
 
 | 路径 | 内容 |
 | --- | --- |
-| `validation/harness_main.cpp` | 68,075 条断言：旧 `Ctree` API、`Ctree` 所有权/拷贝/森林、`Ctree_algo` 36 算法、深链 5,001、BST/AVL/RB/B-tree/B+ tree/Treap/Splay/LCA/HLD/LCT/codec/db/rmq/iso/centroid/堆/leftist/skew/Trie/线段树/Fenwick/并查集随机对照与深拷贝 |
+| `validation/harness_main.cpp` | 68,077 条断言：旧 `Ctree` API、`Ctree` 所有权/拷贝/森林、`Ctree_algo` 36 算法、深链 5,001、BST/AVL/RB/B-tree/B+ tree/Treap/Splay/LCA/HLD/LCT/codec/db/rmq/iso/centroid/堆/leftist/skew/Trie/线段树/Fenwick/并查集随机对照与深拷贝 |
 | `validation/build.py` | 用 g++/clang++ 构建 harness（`-std=gnu++11 -Wall -Wextra -Werror`；stub Object + shadow include 根） |
-| `validation/smoke.py` | 一键门禁：构建 → 68,075 断言 → 26 个 `src/tree/*.cpp` 真实头 `-fsyntax-only` |
+| `validation/smoke.py` | 一键门禁：构建 → 68,077 断言 → 26 个 `src/tree/*.cpp` 真实头 `-fsyntax-only` |
 | `validation/actions_check.py` | 动作表静态校验：BITn/词唯一/HELP/锚点/COUNT/`do_action` 覆盖（29 actions / 31 words） |
 | `validation/cli_smoke.py` + `cli_main.cpp` | 构建并黑盒测试 `tree_cli`（195 检查：增删改移/索引/序列化/import/export/codec/lca/distance/path-stats/demo/损坏文件/错误参数） |
+| `validation/fuzz_main.cpp` + `fuzz.py` | 确定性随机差分 + 输入变异 fuzz（9 组：ordered/heaps/lca_rmq/hld/lct/centroid/iso/codec/db；普通 21,810 / ASan 5,876 checks；可复现 seed、确定性校验） |
 
 ## 复跑
 
 ```bash
 python3 ai/tree-class/validation/smoke.py
 # tree validation: build ok (28 sources)
-# TREE_ALGO pass=68075 fail=0
+# TREE_ALGO pass=68077 fail=0
 # real_headers=ok files=26
 # tree validation: PASS
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=29 words=31 errors=0
 python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=195 fail=0
+python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 ```
 
 ## 边界
