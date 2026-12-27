@@ -16,7 +16,7 @@
 | 真实头检查 | 26 个 cpp（build 28 sources） |
 | CLI 黑盒检查 | 228 |
 | Fuzz（普通 / ASan） | 21810 / 5876 |
-| Bench（检查 / n / 总耗时） | 187 / 50000 / 1978-2221 ms |
+| Bench（检查 / n / 总耗时） | 187 / 50000 / 1978-3146 (typical 2218; load-dependent) ms |
 | 严格告警加固文件 | 8 |
 | VS 主工程 items / src | 7637 / 7480（ClCompile 3668 / ClInclude 3869 / None 95） |
 | codebase-map | 103 packages / 7385 files / 247930 lines / 2843 class_decls / 451 action_rows / 249 docs |
@@ -71,7 +71,7 @@
 | actions_check.py | `python3 ai/tree-class/validation/actions_check.py` | actions_check=ok actions=29 words=31 errors=0 |
 | cli_smoke.py | `python3 ai/tree-class/validation/cli_smoke.py` | TREE_CLI pass=228 fail=0 |
 | fuzz.py | `python3 ai/tree-class/validation/fuzz.py` | TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120; asan pass=5876 fail=0 seeds=4 steps=80; determinism ok |
-| bench.py | `python3 ai/tree-class/validation/bench.py` | TREE_BENCH pass=187 fail=0 n=50000 total_ms~2000 (1978-2221); n=100k~4250; n=200k~9500 |
+| bench.py | `python3 ai/tree-class/validation/bench.py` | TREE_BENCH pass=187 fail=0 n=50000 total_ms=2218 (standalone; 1978-3146 under load); n=100k~4250; n=200k~9500 |
 | hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok |
 | ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 5876; no leaks/UB |
 | demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0 |

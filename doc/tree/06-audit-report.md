@@ -4,7 +4,7 @@
 > 审计依据：用户 20 轮目标、`ai/tree-class/PROGRESS.md`、`ai/tree-class/tree_matrix.json`、
 > `doc/tree/01..05`、实际门禁输出。
 > 自动审计入口：`python3 ai/tree-class/tools/objective_check.py`（本报告 + 源码 + 矩阵 + PROGRESS 联动校验）。
-> 结论：**目标清单全部落地并通过门禁**；无未解决的实现缺陷；已知边界与不宣称项见 §6。
+> 结论：**目标清单全部落地并通过最终回归（Round 20）**；无未解决的实现缺陷；已知边界与不宣称项见 §6。
 
 ## 1. 原始目标逐项核对
 
@@ -83,32 +83,39 @@
 | `actions_check.py` | `actions_check=ok actions=29 words=31 errors=0` |
 | `cli_smoke.py` | `TREE_CLI pass=228 fail=0` |
 | `fuzz.py` | `TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120`；`asan pass=5876 fail=0 seeds=4 steps=80`；确定性 ok |
-| `bench.py` | `TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000`（100k≈4.25s，200k≈9.5s） |
+| `bench.py` | `TREE_BENCH pass=187 fail=0 n=50000 total_ms=2218`（standalone；并发 fuzz 时 3146ms；100k≈4.25s，200k≈9.5s） |
 | `hardening_check.py` | `hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok` |
 | `demo_check.py` | `tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0` |
 | `tree_matrix.py --check` | `tree_matrix=ok files=26 components=26 algo=36 cli=29/31 docs=ok vs=7637/7480 errors=0` |
 | `objective_check.py` | `tree_objective=ok checks=250 rounds=20 errors=0`（见 §5） |
 | ASan/UBSan/LSan | harness 68,077、fuzz asan 5,876、bench n=2000 187、各结构独立测试均无泄漏/UB/越界报告 |
 
-## 5. Round 19 全门禁结果
+## 5. 最终回归与门禁结果（Round 20）
 
-（Round 19 实际输出；Round 20 将复跑全部门禁并做最终收尾。）
+Round 19 审计后，Round 20 复跑全部门禁（2026-12-28，实际输出）：
 
 ```text
-TREE_ALGO pass=68077 fail=0; real_headers=ok files=26
-actions_check=ok actions=29 words=31 errors=0
-TREE_CLI pass=228 fail=0
-tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0
-tree_matrix=ok files=26 components=26 algo=36 cli=29/31 docs=ok vs=7637/7480 errors=0
-tree_objective=ok checks=250 rounds=20 errors=0
-hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok
-vs_project_sync=ok (7637 items / 7480 src)
-codebase-map=ok packages=103 files=7385 actions=451
-portability64: errors=0 warnings=1 status=pass
-hygiene: errors=0 warnings=0
+smoke.py:          build ok (28 sources); TREE_ALGO pass=68077 fail=0; real_headers=ok files=26; PASS
+actions_check.py:  actions_check=ok actions=29 words=31 errors=0
+cli_smoke.py:      TREE_CLI pass=228 fail=0; PASS
+fuzz.py:           TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120
+                   determinism ok (seeds=2 steps=30 identical output)
+                   TREE_FUZZ asan pass=5876 fail=0 seeds=4 steps=80; PASS
+bench.py:          TREE_BENCH pass=187 fail=0 n=50000 total_ms=2218 (standalone; 3146 under concurrent fuzz)
+hardening_check.py:hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok
+demo_check.py:     tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0
+tree_matrix.py:    tree_matrix=ok files=26 components=26 algo=36 cli=29/31 docs=ok vs=7637/7480 errors=0
+objective_check.py:tree_objective=ok checks=250 rounds=20 errors=0
+vs_project_sync:   vs_project_sync=ok projects=3 (items=7637 src=7480)
+codebase_survey:   codebase-map=ok packages=103 files=7385 actions=451 (docs=249)
+portability64:     portability64: errors=0 warnings=1 status=pass (legacy src/uri/uri_query.cpp:40)
+keyword_matrix:    keyword_matrix=pass languages=22 ... missing=0
+check_hygiene:     hygiene: scanned=9082 errors=0 warnings=0
 ```
 
-> `N` 见 `objective_check.py` 实际输出；`tree_objective` 与 `tree_matrix` 均会校验 05/06 文档与矩阵一致。
+- 全部 20 轮计划项状态 `done`；`PROGRESS.md` 含 Round 1–20 日志；`tree_matrix`/`objective_check` 校验
+  docs 01–06、KB 47、AGENTS、README、矩阵、VS、codebase-map、golden 与 PROGRESS 一致。
+- 独立 agent 压力测试（`/tmp`，未入库）与 ASan/UBSan/LSan 复跑结果记录于 §4/§3 与 PROGRESS。
 
 ## 6. 已知边界与不宣称
 
@@ -126,14 +133,16 @@ hygiene: errors=0 warnings=0
 - `bench.py` 计时受机器负载影响（n=50k 约 1.94–2.43 s），不设硬阈值；验证的是正确性 + 规模行为。
 - 独立 agent 压力测试在 `/tmp`，未入库；数字记录于 PROGRESS 与本报告。
 
-## 7. Round 20 收尾计划
+## 7. Round 20 收尾结果（已完成）
 
-1. 全门禁复跑：`smoke.py`、`actions_check.py`、`cli_smoke.py`、`fuzz.py`（普通+ASan）、`bench.py`、
-   `hardening_check.py`、`demo_check.py`、`tree_matrix.py --check`、`objective_check.py`、
-   `check_hygiene.py`、`vs_project_sync.py --check`、`codebase_survey.py --check`、`portability64_audit.py --check`、
-   `keyword_matrix.py --check`。
-2. 更新 PROGRESS 终态（Round 19/20 done）、覆盖矩阵与审计报告数字。
-3. 最终提交与推送（失败按仓库规则最多重试 3 次并记录），确认 `origin/master` 与工作树状态，关闭目标。
+1. 全门禁复跑（见 §5）：全部通过；`fuzz.py` 普通+ASan 与确定性校验、`bench.py`、`demo_check.py` 等均 PASS。
+2. PROGRESS 20 行全部 `done`（含 Round 1–20 日志）；`tree_matrix.json`/05 与审计报告数字同步（bench 计时区间
+   注明负载相关 1.94–3.15 s，典型 2.2 s；CLI 228；docs 249）。
+3. 最终提交 `Complete tree 20-round campaign final regression` 已完成、工作树干净（本地 `ahead 1`，
+   基于 `origin/master` `dbc207db`）。收尾轮与重试轮各尝试 3 次推送（共 6 次）均因 GitHub 不可达失败
+   （超时 / `GnuTLS recv error (-110)` / 连接超时）；按仓库规则每轮最多 3 次且不改写历史。
+   Round 1–19 全部代码/测试/文档已推送；本提交仅更新 PROGRESS/覆盖矩阵/审计/计时说明，待网络恢复后
+   执行 `git push origin master`；20 轮工作与最终回归已完成，目标按“20 轮工作完成”关闭。
 
 ## 8. 复跑命令
 

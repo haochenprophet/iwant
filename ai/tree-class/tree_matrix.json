@@ -21,7 +21,7 @@
     "fuzz_asan": 5876,
     "bench_checks": 187,
     "bench_n": 50000,
-    "bench_total_ms": "1978-2221",
+    "bench_total_ms": "1978-3146 (typical 2218; load-dependent)",
     "hardening_files": 8,
     "vs_items": 7637,
     "vs_src": 7480,
@@ -597,7 +597,7 @@
     {
       "gate": "bench.py",
       "cmd": "python3 ai/tree-class/validation/bench.py",
-      "result": "TREE_BENCH pass=187 fail=0 n=50000 total_ms~2000 (1978-2221); n=100k~4250; n=200k~9500"
+      "result": "TREE_BENCH pass=187 fail=0 n=50000 total_ms=2218 (standalone; 1978-3146 under load); n=100k~4250; n=200k~9500"
     },
     {
       "gate": "hardening_check.py",

@@ -28,7 +28,7 @@
 | 17 | Docs/KB/AGENTS/README/coverage matrix update + VS sync/survey | done |
 | 18 | CLI/DB/docs consistency + runnable examples + demo checks | done |
 | 19 | Full audit: all gates, metrics, edge cases, fix regressions | done |
-| 20 | Final regression, commit/push, campaign closeout | pending |
+| 20 | Final regression, commit/push, campaign closeout | done |
 
 ## Round log
 
@@ -296,4 +296,28 @@
 - `tree_matrix.json` updated (cli_checks=228, codebase_docs=249, validation + objective_check, docs + 06);
   05 regenerated; AGENTS gates add objective_check; 01/02/04/KB/README link 06.
 - No `src/` changes this round; Round 20 will rerun all gates (incl. full fuzz/bench) and close out.
-- Commit: `Add tree objective audit and CLI edge checks` (round 19).
+- Commit: `Add tree objective audit and CLI edge checks` (round 19); pushed `568ed560`; follow-up `Fix AGENTS.md line endings to CRLF` (`dbc207db`) restored CRLF after an editing slip.
+
+### Round 20 — Final regression, closeout (done)
+- Full final regression (2026-12-28, after Round 19): `smoke.py` → `TREE_ALGO pass=68077 fail=0`,
+  `real_headers=ok files=26`, `build ok (28 sources)`; `actions_check.py` → `actions_check=ok actions=29 words=31 errors=0`;
+  `cli_smoke.py` → `TREE_CLI pass=228 fail=0`; `fuzz.py` → `TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120`,
+  `TREE_FUZZ asan pass=5876 fail=0 seeds=4 steps=80`, determinism ok; `bench.py` → `TREE_BENCH pass=187 fail=0
+  n=50000` (standalone 2218 ms; 3146 ms under concurrent fuzz; 100k≈4.25 s, 200k≈9.5 s); `hardening_check.py` →
+  `hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok`; `demo_check.py` → `tree_demo=ok commands=52
+  lines=113 words=31 docs=ok errors=0`; `tree_matrix.py --check` → `tree_matrix=ok files=26 components=26 algo=36
+  cli=29/31 docs=ok vs=7637/7480 errors=0`; `objective_check.py` → `tree_objective=ok checks=250 rounds=20
+  errors=0`; repo gates: `vs_project_sync=ok` (7637/7480), `codebase-map=ok` (103 packages / 7385 files /
+  actions=451; docs=249), `portability64 errors=0 warnings=1 status=pass`, `keyword_matrix=pass`,
+  `hygiene errors=0 warnings=0`.
+- Docs finalized: `doc/tree/06-audit-report.md` §5 updated with Round 20 evidence and §7 marked closed; bench timing
+  range documented (load-dependent 1.94–3.15 s; typical 2.2 s); matrix/05 regenerated.
+- Final commit: `Complete tree 20-round campaign final regression` (local; amended with this final status);
+  working tree clean, local `ahead 1` over origin `dbc207db`.
+- Push status: closeout round + retry round each attempted 3 times (6 total) and all failed due to GitHub
+  unreachable from this host (timeout / `GnuTLS recv error (-110)` / connect timeout); per repo rules stopped
+  after 3 attempts per round and did not rewrite history. All code/tests/docs through Round 19 are on
+  `origin/master` (`dbc207db`); this final commit only updates PROGRESS/coverage/audit/bench wording and awaits
+  network recovery: `git push origin master`.
+- Campaign work complete: all 20 rounds shipped code/tests/docs/gates and passed final regression; goal closed
+  with the final metadata-only push pending network recovery.
