@@ -660,7 +660,8 @@ static bool tree_cli_read_text(const std::string &path, std::string &out, std::s
 
 // Convert a Ctree_db forest into a temporary Ctree, preserving root/child
 // order, values, labels, types and properties (node ids are not preserved).
-static bool tree_cli_db_to_ctree(const Ctree_db &db, Ctree &out, std::string &err)
+static bool tree_cli_db_to_ctree(const Ctree_db &db, Ctree &out, std::string &err,
+	std::map<long long, tree_node *> *id_map = nullptr)
 {
 	std::vector<long long> roots;
 	std::map<long long, tree_node *> map;
@@ -714,9 +715,198 @@ static bool tree_cli_db_to_ctree(const Ctree_db &db, Ctree &out, std::string &er
 			node->type = rec.type;
 			node->property = rec.property;
 			map[id] = node;
+			if (id_map != nullptr) (*id_map)[id] = node;
 		}
 	}
 	return true;
+}
+
+static long long tree_cli_lookup_id(const std::map<long long, tree_node *> &id_map,
+	const tree_node *node)
+{
+	for (std::map<long long, tree_node *>::const_iterator it = id_map.begin();
+		it != id_map.end(); ++it)
+	{
+		if (it->second == node) return it->first;
+	}
+	return -1;
+}
+
+template <typename Tree>
+static bool tree_cli_demo_ordered(Tree &tree)
+{
+	const long long keys[] = {5, 2, 8, 1, 3};
+	const long long want[] = {1, 3, 5, 8};
+	std::vector<long long> out;
+
+	for (int i = 0; i < 5; ++i)
+	{
+		if (!tree.insert(keys[i])) return false;
+	}
+	if (tree.size() != 5 || !tree.contains(3) || !tree.validate()) return false;
+	if (!tree.erase(2) || tree.size() != 4 || tree.contains(2)) return false;
+	tree.inorder(out);
+	if (out.size() != 4) return false;
+	for (int i = 0; i < 4; ++i)
+	{
+		if (out[(size_t)i] != want[i]) return false;
+	}
+	return tree.validate();
+}
+
+static bool tree_cli_demo()
+{
+	bool ok = true;
+	int checks = 0;
+	bool ordered_ok = true;
+	bool containers_ok = true;
+	bool algorithms_ok = true;
+	bool storage_ok = true;
+
+	{
+		Ctree_bst bst;
+		Ctree_avl avl;
+		Ctree_rb rb;
+		Ctree_btree btree(3);
+		Ctree_bplus bplus(3);
+		Ctree_treap treap;
+		Ctree_splay splay;
+
+		if (!tree_cli_demo_ordered(bst)) ordered_ok = false;
+		if (!tree_cli_demo_ordered(avl)) ordered_ok = false;
+		if (!tree_cli_demo_ordered(rb)) ordered_ok = false;
+		if (!tree_cli_demo_ordered(btree)) ordered_ok = false;
+		if (!tree_cli_demo_ordered(bplus)) ordered_ok = false;
+		if (!tree_cli_demo_ordered(treap)) ordered_ok = false;
+		if (!tree_cli_demo_ordered(splay)) ordered_ok = false;
+	}
+	if (ordered_ok) checks += 7; else ok = false;
+	printf("demo: ordered trees %s (bst avl rb btree bplus treap splay)\n", ordered_ok ? "ok" : "FAIL");
+
+	{
+		Ctree_heap heap;
+		long long top = 0;
+		std::vector<long long> values;
+		std::vector<long long> sorted;
+
+		heap.push(3);
+		heap.push(1);
+		heap.push(2);
+		values.push_back(3);
+		values.push_back(1);
+		values.push_back(2);
+		sorted = Ctree_heap::heap_sort(values, true);
+		if (!heap.top(top) || top != 1 || !heap.validate() || sorted.size() != 3 ||
+			sorted[0] != 1 || sorted[1] != 2 || sorted[2] != 3) containers_ok = false;
+	}
+	{
+		Ctree_trie trie;
+
+		if (!trie.insert("tree") || !trie.insert("trie") || !trie.insert("to") ||
+			!trie.contains("trie") || !trie.starts_with("tr") || trie.count() != 3 ||
+			!trie.erase("to") || trie.count() != 2) containers_ok = false;
+	}
+	{
+		Ctree_segment seg;
+		std::vector<long long> values;
+		long long out = 0;
+
+		for (int i = 1; i <= 5; ++i) values.push_back((long long)i);
+		seg.build(values);
+		if (!seg.range_add(1, 3, 10) || !seg.range_sum(0, 4, out) || out != 45 ||
+			!seg.range_min(0, 4, out) || out != 1 || !seg.range_max(0, 4, out) || out != 14)
+			containers_ok = false;
+	}
+	{
+		Ctree_fenwick fenwick;
+		std::vector<long long> values;
+
+		for (int i = 1; i <= 4; ++i) values.push_back((long long)i);
+		fenwick.build(values);
+		{
+			long long out = 0;
+
+			if (!fenwick.range_sum(1, 3, out) || out != 9 || fenwick.lower_bound(7) != 3)
+				containers_ok = false;
+		}
+	}
+	{
+		Ctree_union_find uf(4);
+
+		if (!uf.unite(0, 1) || !uf.unite(2, 3) || !uf.connected(0, 1) ||
+			!uf.unite(1, 2) || uf.count() != 1) containers_ok = false;
+	}
+	if (containers_ok) checks += 5; else ok = false;
+	printf("demo: containers %s (heap trie segment fenwick union-find)\n", containers_ok ? "ok" : "FAIL");
+
+	{
+		Ctree c;
+		tree_node *r = c.new_root(1, "r");
+		tree_node *a = c.new_child(r, 2, "a");
+		tree_node *b = c.new_child(r, 3, "b");
+		tree_node *cc = c.new_child(r, 4, "c");
+		tree_node *d = c.new_child(a, 5, "d");
+		tree_node *e = c.new_child(a, 6, "e");
+		tree_node *f = c.new_child(cc, 7, "f");
+		tree_node *g = c.new_child(e, 8, "g");
+		long long lca_value = 0;
+		int dist = -1;
+		long long hld_sum = 0;
+		long long lct_sum = 0;
+		bool lct_linked = true;
+		Ctree_lct lct;
+
+		{
+			Ctree_lca idx(r);
+			tree_node *l = idx.lca(d, f);
+
+			if (l != nullptr) lca_value = l->value;
+			dist = idx.distance(d, f);
+			if (lca_value != 1 || dist != 4) algorithms_ok = false;
+		}
+		{
+			Ctree_hld hld(r);
+
+			if (!hld.path_sum(d, g, hld_sum) || hld_sum != 21) algorithms_ok = false;
+		}
+		if (!lct.link(a, r) || !lct.link(b, r) || !lct.link(cc, r) || !lct.link(d, a) ||
+			!lct.link(e, a) || !lct.link(f, cc) || !lct.link(g, e)) lct_linked = false;
+		if (!lct_linked || !lct.path_sum(g, d, lct_sum) || lct_sum != 21) algorithms_ok = false;
+		if (algorithms_ok) checks += 5; else ok = false;
+		printf("demo: algorithms %s (lca=%lld distance=%d hld_sum=%lld lct_sum=%lld)\n",
+			algorithms_ok ? "ok" : "FAIL", lca_value, dist, hld_sum, lct_sum);
+	}
+
+	{
+		Ctree_db db;
+		long long root = db.add_root(10, "root");
+		long long child = db.add_child(root, 20, "child");
+		bool db_ok = root == 1 && child == 2 && db.size() == 2 && db.validate();
+		std::string text;
+		Ctree_db db2;
+		bool db_rt = db.serialize(text) && db2.deserialize(text) && db2.size() == 2 &&
+			db2.child_count(root) == 1;
+		Ctree tmp;
+		std::string err;
+		std::string codec_text;
+		Ctree tmp2;
+		bool codec_rt = tree_cli_db_to_ctree(db, tmp, err) &&
+			Ctree_codec::encode(tmp, codec_text) && Ctree_codec::decode(codec_text, tmp2) &&
+			tmp2.size() == 2;
+		bool storage_check = db_ok && db_rt && codec_rt && db.validate();
+
+		if (storage_check) checks += 4; else ok = false;
+		storage_ok = storage_check;
+		printf("demo: storage %s (db=2 codec=2)\n", storage_ok ? "ok" : "FAIL");
+	}
+
+	if (ok && checks == 21)
+	{
+		printf("demo=ok checks=%d\n", checks);
+		return true;
+	}
+	printf("demo=FAIL checks=%d\n", checks);
+	return false;
 }
 
 // Convert a Ctree forest into a fresh Ctree_db (ids assigned in preorder).
@@ -830,6 +1020,12 @@ int Ctree::do_action(void *a)
 		this->action_help(tree_action, (int)TREE_ACTION_COUNT);
 		tree_cli_usage();
 		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::demo)
+	{
+		bool ok = tree_cli_demo();
+
+		return this->set_main_ret(ok ? 0 : -1);
 	}
 	if (this->action == (ACTION_T)TreeAtcion::init || this->action == (ACTION_T)TreeAtcion::import ||
 		this->action == (ACTION_T)TreeAtcion::from_codec) need_load = false;
@@ -1315,6 +1511,106 @@ int Ctree::do_action(void *a)
 		}
 		printf("ok\n");
 		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::lca || this->action == (ACTION_T)TreeAtcion::distance ||
+		this->action == (ACTION_T)TreeAtcion::path_stats)
+	{
+		long long a, b;
+		Ctree temp;
+		std::map<long long, tree_node *> id_map;
+		std::map<long long, tree_node *>::iterator ita;
+		std::map<long long, tree_node *>::iterator itb;
+		bool is_lca = this->action == (ACTION_T)TreeAtcion::lca;
+		bool is_distance = this->action == (ACTION_T)TreeAtcion::distance;
+
+		if (this->cli_args.size() != 2 || !tree_cli_parse_id(this->cli_args[0], a) ||
+			!tree_cli_parse_id(this->cli_args[1], b))
+		{
+			tree_cli_error(is_lca ? "usage: lca <a> <b>" :
+				(is_distance ? "usage: distance <a> <b>" : "usage: path-stats <a> <b>"));
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_db_to_ctree(db, temp, err, &id_map))
+		{
+			tree_cli_error(err.empty() ? "cannot load tree layout" : err);
+			return this->set_main_ret(-1);
+		}
+		ita = id_map.find(a);
+		itb = id_map.find(b);
+		if (ita == id_map.end() || itb == id_map.end())
+		{
+			tree_cli_error("unknown id");
+			return this->set_main_ret(-1);
+		}
+		if (is_lca || is_distance)
+		{
+			for (size_t ri = 0; ri < temp.root_count(); ++ri)
+			{
+				Ctree_lca idx(temp.root(ri));
+				bool ha = idx.contains(ita->second);
+				bool hb = idx.contains(itb->second);
+
+				if (!ha && !hb) continue;
+				if (!ha || !hb)
+				{
+					tree_cli_error("nodes are not in the same tree");
+					return this->set_main_ret(-1);
+				}
+				if (is_lca)
+				{
+					tree_node *l = idx.lca(ita->second, itb->second);
+					long long lid = (l == nullptr) ? -1 : tree_cli_lookup_id(id_map, l);
+
+					if (lid < 0)
+					{
+						tree_cli_error("cannot resolve lca id");
+						return this->set_main_ret(-1);
+					}
+					printf("%lld\n", lid);
+					return this->set_main_ret(0);
+				}
+				{
+					int d = idx.distance(ita->second, itb->second);
+
+					if (d < 0)
+					{
+						tree_cli_error("nodes are not connected");
+						return this->set_main_ret(-1);
+					}
+					printf("%d\n", d);
+					return this->set_main_ret(0);
+				}
+			}
+			tree_cli_error("nodes are not in the same tree");
+			return this->set_main_ret(-1);
+		}
+		{
+			for (size_t ri = 0; ri < temp.root_count(); ++ri)
+			{
+				Ctree_hld hld(temp.root(ri));
+				bool ha = hld.contains(ita->second);
+				bool hb = hld.contains(itb->second);
+				long long sum = 0, mn = 0, mx = 0;
+
+				if (!ha && !hb) continue;
+				if (!ha || !hb)
+				{
+					tree_cli_error("nodes are not in the same tree");
+					return this->set_main_ret(-1);
+				}
+				if (!hld.path_sum(ita->second, itb->second, sum) ||
+					!hld.path_min(ita->second, itb->second, mn) ||
+					!hld.path_max(ita->second, itb->second, mx))
+				{
+					tree_cli_error("path query failed");
+					return this->set_main_ret(-1);
+				}
+				printf("sum=%lld min=%lld max=%lld\n", sum, mn, mx);
+				return this->set_main_ret(0);
+			}
+			tree_cli_error("nodes are not in the same tree");
+			return this->set_main_ret(-1);
+		}
 	}
 	tree_cli_error("action not implemented");
 	return this->set_main_ret(-1);

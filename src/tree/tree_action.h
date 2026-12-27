@@ -16,6 +16,7 @@ namespace n_tree {
 		modify = 4,
 		file = 5,
 		codec = 6,
+		algo = 7,
 	};
 
 	enum class TreeAtcion : unsigned long long
@@ -46,6 +47,10 @@ namespace n_tree {
 		import = 1ull << 22,
 		to_codec = 1ull << 23,
 		from_codec = 1ull << 24,
+		lca = 1ull << 25,
+		distance = 1ull << 26,
+		path_stats = 1ull << 27,
+		demo = 1ull << 28,
 	};
 
 }
@@ -75,5 +80,9 @@ namespace n_tree {
 #define TREE_IMPORT_HELP "import <path>: replace the database from a tree-db/1 file"
 #define TREE_TO_CODEC_HELP "to-codec <path>: write the database as tree-codec/1 to <path>"
 #define TREE_FROM_CODEC_HELP "from-codec <path>: replace the database from a tree-codec/1 file"
+#define TREE_LCA_HELP "lca <a> <b>: lowest common ancestor id via Ctree_lca (same tree)"
+#define TREE_DISTANCE_HELP "distance <a> <b>: edge distance between two nodes (same tree)"
+#define TREE_PATH_STATS_HELP "path-stats <a> <b>: print sum=<s> min=<m> max=<x> along the path via Ctree_hld"
+#define TREE_DEMO_HELP "demo: run a self-contained deterministic showcase of all tree structures"
 
 #endif // TREE_ACTION_H

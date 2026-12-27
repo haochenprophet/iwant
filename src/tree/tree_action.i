@@ -34,6 +34,10 @@ Action tree_action[] = {
 	{ (int)TreeAtcionClass::file, (ACTION_T)TreeAtcion::import,        EatcionRelation::equal, nullptr, (char *)"import",     (char *)TREE_IMPORT_HELP },
 	{ (int)TreeAtcionClass::codec, (ACTION_T)TreeAtcion::to_codec,     EatcionRelation::equal, nullptr, (char *)"to-codec",   (char *)TREE_TO_CODEC_HELP },
 	{ (int)TreeAtcionClass::codec, (ACTION_T)TreeAtcion::from_codec,   EatcionRelation::equal, nullptr, (char *)"from-codec", (char *)TREE_FROM_CODEC_HELP },
+	{ (int)TreeAtcionClass::algo, (ACTION_T)TreeAtcion::lca,            EatcionRelation::equal, nullptr, (char *)"lca",        (char *)TREE_LCA_HELP },
+	{ (int)TreeAtcionClass::algo, (ACTION_T)TreeAtcion::distance,       EatcionRelation::equal, nullptr, (char *)"distance",   (char *)TREE_DISTANCE_HELP },
+	{ (int)TreeAtcionClass::algo, (ACTION_T)TreeAtcion::path_stats,     EatcionRelation::equal, nullptr, (char *)"path-stats", (char *)TREE_PATH_STATS_HELP },
+	{ (int)TreeAtcionClass::algo, (ACTION_T)TreeAtcion::demo,           EatcionRelation::equal, nullptr, (char *)"demo",       (char *)TREE_DEMO_HELP },
 	//end:0 is the table end anchor
 	{ 0, 0, EatcionRelation::none, nullptr, nullptr, nullptr },
 };

@@ -96,8 +96,17 @@ def main():
         check(rc == 2 and "usage: tree_cli" in out, "no args usage", "rc=%d out=%r" % (rc, out))
         ok_contains(["help"], "add-root", "help lists add-root")
         ok_contains(["help"], "--file", "help lists --file")
+        ok_contains(["help"], "path-stats", "help lists path-stats")
+        ok_contains(["help"], "demo", "help lists demo")
         ok_contains(["-h"], "from-codec", "help -h lists from-codec")
         ok_contains(["--help"], "export", "help --help lists export")
+        ok_out(["demo"],
+               "demo: ordered trees ok (bst avl rb btree bplus treap splay)\n"
+               "demo: containers ok (heap trie segment fenwick union-find)\n"
+               "demo: algorithms ok (lca=1 distance=4 hld_sum=21 lct_sum=21)\n"
+               "demo: storage ok (db=2 codec=2)\n"
+               "demo=ok checks=21\n",
+               "demo showcase")
         fails(["bogus"], "unknown action")
         fails(["init", "--file"], "missing --file value")
         fails(["count", "--bogus", "--file", "x.db"], "unknown option")
@@ -212,6 +221,44 @@ def main():
         ok_line(["count", "--file", db], "nodes=4 roots=3", "count after -r remove")
         ok_line(["children", "3", "--file", db], "8", "children 3 after -r remove")
         ok_line(["find-value", "70", "--file", db], "", "index cleaned after -r remove")
+
+        # ---- algorithm actions over the database (lca / distance / path-stats) ----
+        algo_db = os.path.join(work, "algo.db")
+        ok_line(["add-root", "1", "r", "--file", algo_db], "1", "algo add root 1")
+        ok_line(["add-child", "1", "2", "a", "--file", algo_db], "2", "algo add a")
+        ok_line(["add-child", "1", "3", "b", "--file", algo_db], "3", "algo add b")
+        ok_line(["add-child", "2", "4", "d", "--file", algo_db], "4", "algo add d")
+        ok_line(["add-child", "2", "5", "e", "--file", algo_db], "5", "algo add e")
+        ok_line(["add-child", "3", "6", "f", "--file", algo_db], "6", "algo add f")
+        ok_line(["add-child", "5", "7", "g", "--file", algo_db], "7", "algo add g")
+        ok_line(["add-root", "99", "other", "--file", algo_db], "8", "algo add other root")
+        ok_line(["add-root", "-5", "neg", "--file", algo_db], "9", "algo add negative root")
+        ok_line(["add-child", "9", "-10", "negc", "--file", algo_db], "10", "algo add negative child")
+        rc_before, dump_before = run(["dump", "--file", algo_db])
+        ok_line(["lca", "4", "6", "--file", algo_db], "1", "lca d/f -> root")
+        ok_line(["lca", "5", "7", "--file", algo_db], "5", "lca e/g -> e")
+        ok_line(["lca", "4", "4", "--file", algo_db], "4", "lca self")
+        ok_line(["lca", "1", "2", "--file", algo_db], "1", "lca root/child")
+        ok_line(["distance", "4", "6", "--file", algo_db], "4", "distance d/f")
+        ok_line(["distance", "5", "7", "--file", algo_db], "1", "distance e/g")
+        ok_line(["distance", "4", "4", "--file", algo_db], "0", "distance self")
+        ok_line(["distance", "1", "2", "--file", algo_db], "1", "distance root/child")
+        ok_line(["path-stats", "4", "7", "--file", algo_db], "sum=18 min=2 max=7", "path-stats d/g")
+        ok_line(["path-stats", "7", "4", "--file", algo_db], "sum=18 min=2 max=7", "path-stats g/d same")
+        ok_line(["path-stats", "2", "6", "--file", algo_db], "sum=12 min=1 max=6", "path-stats a/f")
+        ok_line(["path-stats", "2", "2", "--file", algo_db], "sum=2 min=2 max=2", "path-stats single")
+        ok_line(["path-stats", "10", "9", "--file", algo_db], "sum=-15 min=-10 max=-5", "path-stats negative")
+        fails(["lca", "4", "8", "--file", algo_db], "lca across trees fails")
+        fails(["distance", "4", "8", "--file", algo_db], "distance across trees fails")
+        fails(["path-stats", "4", "8", "--file", algo_db], "path-stats across trees fails")
+        fails(["lca", "4", "999", "--file", algo_db], "lca unknown id fails")
+        fails(["lca", "4", "abc", "--file", algo_db], "lca bad id fails")
+        fails(["lca", "4", "--file", algo_db], "lca missing arg fails")
+        fails(["distance", "4", "--file", algo_db], "distance missing arg fails")
+        fails(["path-stats", "4", "--file", algo_db], "path-stats missing arg fails")
+        rc_after, dump_after = run(["dump", "--file", algo_db])
+        check(rc_before == 0 and rc_after == 0 and dump_before == dump_after,
+              "algorithm actions do not modify database")
 
         # ---- export / import ----
         exp = os.path.join(work, "exported.db")

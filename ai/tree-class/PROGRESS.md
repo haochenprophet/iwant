@@ -20,7 +20,7 @@
 | 9 | Tree serialization `Ctree_codec` (generic/binary round-trip, ownership-safe + tests) | done |
 | 10 | Real `Ctree_db` generic tree store + persistence (replace old stub + tests) | pending |
 | 11 | Tree CLI command/action table (`tree_action.i` + `Ctree` dispatch) | done |
-| 12 | CLI extended actions + demo + docs | pending |
+| 12 | CLI extended actions + demo + docs | done |
 | 13 | Extra generic algorithms: Euler/RMQ LCA, tree hash/isomorphism, centroid decomposition | pending |
 | 14 | Meldable heaps: leftist heap + skew heap (or equivalent general structures) | pending |
 | 15 | Randomized differential + fuzz harness + ASan/UBSan across new structures | pending |
@@ -161,4 +161,19 @@
   indexing, moves/cycles, recursive remove, export/import, codec bridge, special/empty labels, numeric
   boundaries, corrupt/missing files, bad args/options.
 - Team harness unchanged: `TREE_ALGO pass=67793 fail=0`; ASan+UBSan+LSan pass.
-- Commit: `Add tree CLI command object and action table` (round 11).
+- Commit: `Add tree CLI command object and action table` (round 11); pushed at start of round 12 (after retries).
+
+### Round 12 — CLI algorithm actions, demo, and CLI doc (done)
+- Extended `tree_action.h/.i` + `Ctree::do_action` with 4 actions (total **29 actions / 31 words**):
+  `lca <a> <b>`, `distance <a> <b>` (per-root `Ctree_lca`; same-tree only), `path-stats <a> <b>`
+  (per-root `Ctree_hld` path sum/min/max over DB node values; read-only), and `demo` (self-contained
+  deterministic showcase of BST/AVL/RB/B-tree/B+ tree/Treap/Splay, heap/trie/segment/Fenwick/UF,
+  LCA/HLD/LCT, DB/codec; prints 5 lines and `demo=ok checks=21`).
+- `tree_cli_db_to_ctree` now optionally returns the id→node map; reverse lookup resolves LCA ids.
+- New doc `doc/tree/02-tree-cli.md`: command table, usage, verified transcripts, algorithm actions,
+  demo output, formats/interop, validation, limits, extension recipe.
+- Validation: `actions_check.py` → `actions_check=ok actions=29 words=31 errors=0`; `cli_smoke.py` →
+  `TREE_CLI pass=195 fail=0` (added demo exact output, lca/distance/path-stats incl. negative values,
+  cross-tree/unknown/missing args, read-only check); `smoke.py` → `TREE_ALGO pass=67793 fail=0`,
+  `real_headers=ok files=21`; ASan+UBSan+LSan pass.
+- Commit: `Add tree CLI algorithm actions and demo` (round 12).

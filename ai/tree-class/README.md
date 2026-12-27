@@ -10,8 +10,8 @@
 | `validation/harness_main.cpp` | 67,793 条断言：旧 `Ctree` API、`Ctree` 所有权/拷贝/森林、`Ctree_algo` 36 算法、深链 5,001、BST/AVL/RB/B-tree/B+ tree/Treap/Splay/LCA/HLD/LCT/codec/db/堆/Trie/线段树/Fenwick/并查集随机对照与深拷贝 |
 | `validation/build.py` | 用 g++/clang++ 构建 harness（`-std=gnu++11 -Wall -Wextra -Werror`；stub Object + shadow include 根） |
 | `validation/smoke.py` | 一键门禁：构建 → 67,793 断言 → 21 个 `src/tree/*.cpp` 真实头 `-fsyntax-only` |
-| `validation/actions_check.py` | 动作表静态校验：BITn/词唯一/HELP/锚点/COUNT/`do_action` 覆盖（25 actions / 27 words） |
-| `validation/cli_smoke.py` + `cli_main.cpp` | 构建并黑盒测试 `tree_cli`（160 检查：增删改移/索引/序列化/import/export/codec/损坏文件/错误参数） |
+| `validation/actions_check.py` | 动作表静态校验：BITn/词唯一/HELP/锚点/COUNT/`do_action` 覆盖（29 actions / 31 words） |
+| `validation/cli_smoke.py` + `cli_main.cpp` | 构建并黑盒测试 `tree_cli`（195 检查：增删改移/索引/序列化/import/export/codec/lca/distance/path-stats/demo/损坏文件/错误参数） |
 
 ## 复跑
 
@@ -21,8 +21,8 @@ python3 ai/tree-class/validation/smoke.py
 # TREE_ALGO pass=67793 fail=0
 # real_headers=ok files=21
 # tree validation: PASS
-python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=25 words=27 errors=0
-python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=160 fail=0
+python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=29 words=31 errors=0
+python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=195 fail=0
 ```
 
 ## 边界

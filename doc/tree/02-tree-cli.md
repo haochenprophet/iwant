@@ -1,0 +1,212 @@
+# 02 Tree CLI 命令面与持久化树存储
+
+> 对应 Round 11–12：`Ctree` 命令对象（`src/tree/tree.cpp`）、动作表 `src/tree/tree_action.h/.i`、
+> 验证入口 `ai/tree-class/validation/{cli_main.cpp,cli_smoke.py,actions_check.py}`。
+> 设计/API 总览见 [01-tree-algorithm-library.md](01-tree-algorithm-library.md)，KB 见 `ai/kb/47-tree-algorithm-library.md`。
+
+## 1. 结构
+
+- `Ctree` 既是通用森林容器（`list`/`owned_nodes`/`new_root`/`new_child`/迭代遍历等，见 01 文档），
+  也是 `tree` 包的唯一命令对象：实现 `deal_cmd` / `do_action` / `set_action_parameter`，
+  使用 `tree_action[]` 动作表与 `TREE_ACTION_COUNT`、`TREE_*_HELP` 宏。
+- 动作表：**29 个 BITn action / 31 个命令词 + 全零锚点行**（`tree_action.h` 枚举、`tree_action.i` 表）。
+  `help` 同时注册 `help`、`-h`、`--help` 三个词。
+- CLI 每次调用使用局部 `Ctree_db`：`--file <db>` 指定数据库文件；动作开始前载入（文件不存在视为空库，
+  存在但损坏/不可读则报错且不改写），变更动作成功后自动保存；`export`/`import` 与
+  `to-codec`/`from-codec` 提供文件/格式互操作。
+- 独立验证入口：`ai/tree-class/validation/cli_main.cpp` 调用 `Ctree::deal_cmd` 并映射
+  `main_return_value`（成功 0，失败 1；无参数 2）。仓库完整 `Ciwant` 主程序尚未注册该命令（见 §7）。
+
+## 2. 构建与用法
+
+```bash
+g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror -Wno-unused-parameter \
+    -DLINUX_OS=1 -DWINDOWS_OS=0 -DWHERE_I='((void)0)' \
+    -I ai/iwant-class/validation/stub -I /tmp/iwant_tree_incroot -I src/tree \
+    -o /tmp/iwant_tree_validation/tree_cli \
+    ai/tree-class/validation/cli_main.cpp ai/iwant-class/validation/stub_impl.cpp src/tree/*.cpp
+```
+
+```
+tree_cli <action> [args] [--file <db>] [--recursive]
+```
+
+- `--file <path>` / `-f <path>`：数据库文件；每次调用独立进程，文件持久化保证跨命令状态。
+- `--recursive` / `-r`：仅 `remove` 使用，删除整棵子树；无该参数时只能删叶子。
+- 未知选项（`--xxx`）报错；位置参数顺序见命令表；负数值（如 `-5`）作为位置参数传给 `add-root` 等。
+- 成功输出：数值/ ids / `ok` / `nodes=<n> roots=<r>` / `get` 字段行；失败输出 `error: ...` 并以 1 退出。
+- 标签可为空字符串、含空格/换行/任意字节；`get` 与 `dump` 以十六进制输出标签（空标签为 `-`），
+  避免控制字符破坏文本输出；`save`/`load` 的文件格式保持字节精确。
+
+## 3. 命令表
+
+| 命令 | 参数 | 输出 | 说明 |
+| --- | --- | --- | --- |
+| `help` / `-h` / `--help` | — | 动作列表 + 用法 | 打印全部动作与 `--file`/`--recursive` 说明 |
+| `init` | — | `ok` | 清空数据库；有 `--file` 时写入空 `tree-db/1` |
+| `add-root` | `<value> [label] [type] [property]` | 新 id | 添加根；type/property 为 32 位有符号整数，默认 0 |
+| `add-child` | `<parent> <value> [label] [type] [property]` | 新 id | 父必须存在；子追加到父 children 末尾 |
+| `get` | `<id>` | `id=<id> parent=<p> value=<v> type=<t> property=<p> label=<hex>` | 标签 hex（空为 `-`） |
+| `update` | `<id> <value> [label] [type] [property]` | `ok` | 替换 value/label/type/property；省略即空/0 |
+| `set-value` | `<id> <value>` | `ok` | 仅改 value（维护值索引） |
+| `set-label` | `<id> <label>` | `ok` | 仅改 label（维护标签索引） |
+| `move` | `<id> <new_parent>` | `ok` | `new_parent=0` 变根；拒绝自环/后代/未知；同父为无操作保序 |
+| `remove` | `<id> [--recursive]` | `ok` | 非叶无 `--recursive` 失败；未知 id 失败 |
+| `roots` | — | 空格分隔 ids | 根顺序 |
+| `children` | `<id>` | 空格分隔 ids | 子顺序；叶输出空行；未知 id 失败 |
+| `parent` | `<id>` | 父 id | 根为 0；未知失败 |
+| `path` | `<id>` | 空格分隔 ids | 根→节点；未知失败 |
+| `depth` | `<id>` | 整数 | 根=0；未知失败 |
+| `subtree` | `<id>` | 空格分隔 ids | 先序子树；未知失败 |
+| `find-label` | `<label>` | 空格分隔 ids | 按 id 升序；可为空标签 |
+| `find-value` | `<value>` | 空格分隔 ids | 按 id 升序；负值可用 |
+| `count` | — | `nodes=<n> roots=<r>` | 节点/根数量 |
+| `validate` | — | `ok` 或 `error: ...` | 存储不变量检查 |
+| `dump` | — | `tree-db/1` 文本 | 规范先序输出 |
+| `export` | `<path>` | `ok` | 原子写 `tree-db/1` 到 `<path>`（临时文件+fsync+rename） |
+| `import` | `<path>` | `ok` | 用 `tree-db/1` 文件替换当前库；有 `--file` 则写回 |
+| `to-codec` | `<path>` | `ok` | 把当前库转为 `tree-codec/1` 写入 `<path>` |
+| `from-codec` | `<path>` | `ok` | 从 `tree-codec/1` 文件重建当前库（重新分配 id） |
+| `lca` | `<a> <b>` | 节点 id | 通过 `Ctree_lca` 求同一棵树内 LCA；跨树/未知失败；只读 |
+| `distance` | `<a> <b>` | 边数 | 通过 `Ctree_lca` 求边距离；跨树/未知失败；只读 |
+| `path-stats` | `<a> <b>` | `sum=<s> min=<m> max=<x>` | 通过 `Ctree_hld` 对节点 `value` 做路径聚合；跨树/未知失败；只读 |
+| `demo` | — | 5 行演示摘要 | 自包含确定性演示（全部结构/算法/存储），不读写 `--file` |
+
+## 4. 示例（实际输出）
+
+```text
+$ tree_cli init --file main.db
+ok
+$ tree_cli add-root 10 "root one" --file main.db
+1
+$ tree_cli add-root 20 "root two" --file main.db
+2
+$ tree_cli add-root 30 "" 3 -4 --file main.db
+3
+$ tree_cli add-child 1 40 "child A" --file main.db
+4
+$ tree_cli add-child 1 50 "child B" --file main.db
+5
+$ tree_cli add-child 4 60 "leaf" --file main.db
+6
+$ tree_cli get 6 --file main.db
+id=6 parent=4 value=60 type=0 property=0 label=6c656166
+$ tree_cli roots --file main.db
+1 2 3
+$ tree_cli children 1 --file main.db
+4 5
+$ tree_cli path 6 --file main.db
+1 4 6
+$ tree_cli subtree 1 --file main.db
+1 4 6 5
+$ tree_cli find-label "child A" --file main.db
+4
+$ tree_cli count --file main.db
+nodes=7 roots=3
+$ tree_cli dump --file main.db
+tree-db/1
+count 5
+node 1 0 10 0 0 726f6f74206f6e65
+node 3 1 30 0 0 6368696c642041
+node 5 3 50 0 0 6c656166
+node 4 1 40 0 0 6368696c642042
+node 2 0 20 0 0 726f6f742074776f
+```
+
+说明：上面 `dump` 片段展示先序结构（根 1 → 子 3 → 孙 5，子 4，根 2）；不同时刻文件内容以实际命令为准。
+其余常用流程：
+
+```text
+$ tree_cli move 5 4 --file main.db               # 把 5 移到 4 下
+ok
+$ tree_cli children 4 --file main.db
+6 5
+$ tree_cli remove 4 --file main.db               # 非叶失败
+$ tree_cli remove 4 --recursive --file main.db   # 删整棵子树
+ok
+$ tree_cli export copy.db --file main.db
+ok
+$ tree_cli import copy.db --file restored.db
+ok
+$ tree_cli to-codec out.tree --file main.db
+ok
+$ tree_cli from-codec out.tree --file from_codec.db
+ok
+```
+
+## 5. 算法动作与 demo
+
+- `lca` / `distance`：把 `Ctree_db` 按根/子顺序转成临时 `Ctree`，逐棵树构建 `Ctree_lca`；
+  两个节点必须落在同一根树中，否则输出 `error: nodes are not in the same tree`。
+  同一节点 `lca a a` 返回自身、`distance` 返回 0。`lca` 返回 DB id（通过 id↔节点映射回查）。
+- `path-stats`：逐棵树构建 `Ctree_hld`，以 DB 节点的 `value` 为权值，输出路径（含两端）的
+  `sum/min/max`；支持负值；反向 `a b` 与 `b a` 结果相同。只读，不修改 DB。
+- 示例（DB 值即 id 的树：1 根，2/3 子，4/5 为 2 的子，6 为 3 的子，7 为 5 的子）：
+
+```text
+$ tree_cli lca 4 6 --file algo.db
+1
+$ tree_cli distance 4 6 --file algo.db
+4
+$ tree_cli lca 5 7 --file algo.db
+5
+$ tree_cli distance 5 7 --file algo.db
+1
+$ tree_cli path-stats 4 7 --file algo.db
+sum=18 min=2 max=7
+$ tree_cli path-stats 2 6 --file algo.db
+sum=12 min=1 max=6
+$ tree_cli lca 4 8 --file algo.db      # 8 是另一棵根
+error: nodes are not in the same tree
+```
+
+- `demo`（无 `--file`，忽略参数）：
+
+```text
+$ tree_cli demo
+demo: ordered trees ok (bst avl rb btree bplus treap splay)
+demo: containers ok (heap trie segment fenwick union-find)
+demo: algorithms ok (lca=1 distance=4 hld_sum=21 lct_sum=21)
+demo: storage ok (db=2 codec=2)
+demo=ok checks=21
+```
+
+`demo` 依次验证：BST/AVL/RB/B-tree/B+ tree/Treap/Splay 的插入/查询/删除/有序遍历/`validate`；
+堆/前缀树/线段树/Fenwick/并查集；`Ctree_lca`、`Ctree_hld`、`Ctree_lct`；`Ctree_db` 序列化往返与
+`Ctree_codec` 编解码往返。任何一项失败会打印 `FAIL` 与 `demo=FAIL checks=N` 并返回 1。
+
+## 6. 持久化与格式互操作
+
+- `tree-db/1`：见 [01-tree-algorithm-library.md](01-tree-algorithm-library.md) §4/`Ctree_db`；先序 `node id parent value type property label_hex`，`count` 精确；`export` 原子写（同目录临时文件 + `fsync` + `rename`），`import`/`load` 解析失败保留当前内存库；`--file` 自动保存也走同一原子路径。
+- `tree-codec/1`：见 `Ctree_codec`；`to-codec` 将 DB 森林转为 `Ctree`（保持根/子顺序、value、label、type、property）后编码；`from-codec` 解码 `Ctree` 再转为 DB（id 按先序重新分配；`next_id = max_id + 1`）。`to-codec` 的写出使用检查过的直接写文件（非原子），失败会删除半成品并报错。
+- `get`/`dump` 中的 label hex 与 `tree-db/1` 一致；空标签为 `-`。
+
+## 7. 验证与边界
+
+```bash
+python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=29 words=31 errors=0
+python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=195 fail=0
+python3 ai/tree-class/validation/smoke.py           # TREE_ALGO pass=67793 fail=0; real_headers=ok files=21
+```
+
+- `actions_check.py`：BITn 唯一/范围、命令词唯一、HELP 宏、表/枚举一致（每个 enum action 有表行且
+  `do_action` 引用）、锚点唯一且位于数组末尾、`TREE_ACTION_COUNT` 存在。
+- `cli_smoke.py`：临时目录黑盒调用 `tree_cli`，覆盖 195 检查：动作表/帮助、空库、建树、字段/类型/
+  属性、标签十六进制与空/换行标签、索引（label/value，更新/删除后同步）、移动/成环拒绝、叶/递归删除、
+  `--file` 自动持久化、`-f`/`-r` 别名、`export`/`import`、`to-codec`/`from-codec`、`lca`/`distance`/
+  `path-stats`（含负值/跨树/未知/缺参）、`demo` 精确输出、缺失文件=空库且不创建、损坏文件报错不改写、
+  `LLONG_MAX`/`INT_MIN`/`INT_MAX` 边界与溢出拒绝、未知选项/动作/多余参数。
+- 限制：未在完整 `Ciwant` 主程序注册命令（当前独立 `cli_main.cpp` 调用 `Ctree::deal_cmd`）；
+  Windows 文件分支仅语法检查未实跑；`to-codec` 非原子写；`to-codec`/`from-codec` 转换深链时依赖
+  `Ctree::new_child`（环检测 O(depth)，极深树转换呈 O(n²)，CLI 场景通常很小）；`--file` 缺失在
+  只读动作上产生空库而非错误（与“缺失文件=空库”一致）。
+
+## 8. 扩展新动作
+
+1. 在 `tree_action.h` 的 `TreeAtcion` 增加新的 `1ull << N` 位（保持唯一、连续），在 `TreeAtcionClass`
+   选择或新增分类，并添加 `TREE_<X>_HELP` 宏。
+2. 在 `tree_action.i` 增加行（`{ (int)TreeAtcionClass::..., (ACTION_T)TreeAtcion::..., EatcionRelation::equal, nullptr, (char *)"word", (char *)TREE_..._HELP }`），保持锚点行在最后。
+3. 在 `Ctree::do_action` 增加分支（需要 DB 的读写动作复用 `--file` 载入/保存；只读动作不要保存），
+   在 `Ctree::set_action_parameter` 处理新参数。
+4. 更新 `ai/tree-class/validation/actions_check.py`（自动读取表/枚举，通常无需改）与 `cli_smoke.py`
+   用例，跑 `actions_check.py`、`cli_smoke.py`、`smoke.py`；更新本文档、`doc/tree/01` 与 KB 47。
