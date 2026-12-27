@@ -3847,6 +3847,7 @@
     <ClCompile Include="..\..\src\tree\tree_trie.cpp" />
     <ClCompile Include="..\..\src\tree\tree_union_find.cpp" />
     <ClCompile Include="..\..\src\tree\tree_rb.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_btree.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7704,6 +7705,7 @@
     <ClInclude Include="..\..\src\tree\tree_trie.h" />
     <ClInclude Include="..\..\src\tree\tree_union_find.h" />
     <ClInclude Include="..\..\src\tree\tree_rb.h" />
+    <ClInclude Include="..\..\src\tree\tree_btree.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />

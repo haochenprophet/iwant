@@ -790,6 +790,167 @@ static void test_rb()
 	}
 }
 
+static void test_btree()
+{
+	{
+		Ctree_btree clamp(-5);
+		check(clamp.min_degree() == 2 && clamp.max_keys() == 3 && clamp.max_children() == 4,
+			"btree: min degree clamp");
+	}
+	{
+		Ctree_btree bt;
+		long long out = -777;
+
+		check(bt.min_degree() == 3 && bt.max_keys() == 5 && bt.max_children() == 6,
+			"btree: default degree");
+		check(bt.empty() && bt.size() == 0 && bt.height() == 0 && bt.root == nullptr &&
+			bt.validate(), "btree: empty");
+		check(!bt.min(out) && out == -777 && !bt.max(out) && !bt.kth(0, out) &&
+			!bt.contains(1) && bt.rank(1) == 0, "btree: empty queries");
+		long long keys[] = {50, 30, 70, 20, 40, 60, 80};
+		for (int i = 0; i < 7; ++i) check(bt.insert(keys[i]), "btree: insert new");
+		check(!bt.insert(30), "btree: duplicate insert false");
+		check(bt.size() == 7 && bt.height() == 2 && bt.validate(), "btree: shape/validate");
+		check(bt.contains(50) && bt.contains(20) && bt.contains(80) && !bt.contains(99),
+			"btree: contains");
+		check(bt.min(out) && out == 20 && bt.max(out) && out == 80, "btree: min/max");
+		check(bt.floor(45, out) && out == 40 && bt.floor(20, out) && out == 20 &&
+			!bt.floor(19, out) && out == 20, "btree: floor");
+		check(bt.ceil(45, out) && out == 50 && bt.ceil(80, out) && out == 80 &&
+			!bt.ceil(81, out) && out == 80, "btree: ceil");
+		check(bt.predecessor(50, out) && out == 40 && bt.predecessor(60, out) && out == 50 &&
+			!bt.predecessor(20, out), "btree: predecessor");
+		check(bt.successor(50, out) && out == 60 && bt.successor(60, out) && out == 70 &&
+			!bt.successor(80, out), "btree: successor");
+		check(bt.kth(0, out) && out == 20 && bt.kth(3, out) && out == 50 && bt.kth(6, out) && out == 80 &&
+			!bt.kth(7, out), "btree: kth");
+		check(bt.rank(20) == 0 && bt.rank(50) == 3 && bt.rank(60) == 4 && bt.rank(81) == 7,
+			"btree: rank");
+		{
+			std::vector<long long> in, lvl, rng;
+			bt.inorder(in);
+			bt.level_order(lvl);
+			bt.range(30, 60, rng);
+			check(vec_eq(in, std::vector<long long>{20, 30, 40, 50, 60, 70, 80}), "btree: inorder");
+			check(lvl.size() == 7, "btree: level order count");
+			check(vec_eq(rng, std::vector<long long>{30, 40, 50, 60}), "btree: range inclusive");
+			bt.range(60, 30, rng);
+			check(rng.empty(), "btree: range low>high clears");
+			bt.range(0, 100, rng);
+			check(vec_eq(rng, in), "btree: range full");
+		}
+		check(bt.erase(20) && bt.erase(30) && bt.erase(50) && bt.erase(80), "btree: erase variants");
+		check(!bt.erase(50) && !bt.erase(9999), "btree: erase absent");
+		check(bt.size() == 3 && bt.validate() && bt.contains(40) && bt.contains(60) &&
+			bt.contains(70) && !bt.contains(50), "btree: after erase");
+		check(bt.erase(40) && bt.erase(60) && bt.erase(70) && bt.empty() && bt.root == nullptr &&
+			bt.validate(), "btree: erase to empty");
+		bt.insert(5);
+		bt.insert(3);
+		check(bt.validate() && bt.size() == 2 && bt.root != nullptr, "btree: reuse");
+	}
+	//degrees 2..5: bulk insert / erase / range / kth / rank
+	{
+		for (int t = 2; t <= 5; ++t)
+		{
+			Ctree_btree bt(t);
+			long long out = 0;
+			const int n = 300;
+			for (int i = 1; i <= n; ++i) check(bt.insert(i * 3), "btree: bulk insert");
+			check(bt.size() == (size_t)n && bt.validate(), "btree: bulk validate");
+			check(bt.height() <= (int)(std::log((double)(n + 1) * 0.5) / std::log((double)t)) + 2,
+				"btree: height bound");
+			check(bt.kth(0, out) && out == 3 && bt.kth((size_t)n - 1, out) && out == n * 3 &&
+				bt.rank(3) == 0 && bt.rank(n * 3) == (size_t)n - 1 &&
+				bt.rank(n * 3 + 1) == (size_t)n, "btree: kth/rank bulk");
+			{
+				std::vector<long long> rng;
+				bt.range(30, 60, rng);
+				check(rng.size() == 11 && rng.front() == 30 && rng.back() == 60 &&
+					rng[10] == 60, "btree: range bulk");
+			}
+			for (int i = 2; i <= n; i += 2) check(bt.erase(i * 3), "btree: bulk erase evens");
+			check(bt.validate() && bt.size() == (size_t)(n / 2), "btree: bulk erase validate");
+			check(bt.kth(0, out) && out == 3 && bt.kth((size_t)(n / 2) - 1, out) && out == (n - 1) * 3,
+				"btree: kth after erase");
+			for (int i = 1; i <= n; i += 2) check(bt.erase(i * 3), "btree: bulk erase odds");
+			check(bt.empty() && bt.root == nullptr && bt.validate(), "btree: bulk erased empty");
+		}
+	}
+	//deep copy / assignment
+	{
+		Ctree_btree src(4);
+		for (int i = 1; i <= 100; ++i) src.insert((i * 37) % 211);
+		Ctree_btree copy(src);
+		Ctree_btree assigned(2);
+		assigned = src;
+		check(copy.validate() && assigned.validate() && copy.size() == src.size() &&
+			assigned.size() == src.size() && copy.min_degree() == 4 &&
+			assigned.min_degree() == 4, "btree: copy/assignment validate");
+		check(copy.root != src.root, "btree: copy nodes distinct");
+		{
+			long long mn = 0;
+			if (copy.min(mn)) copy.erase(mn);
+		}
+		copy.insert(1000);
+		check(!src.contains(1000) && copy.contains(1000) && copy.validate() && src.validate(),
+			"btree: copy independent");
+		assigned = assigned;
+		check(assigned.validate() && assigned.size() == src.size(), "btree: self assignment");
+	}
+	//random differential per degree against std::set
+	{
+		for (int t = 2; t <= 5; ++t)
+		{
+			Ctree_btree rnd(t);
+			std::set<long long> ref;
+			unsigned int seed = 271828182u + (unsigned int)t * 17u;
+			for (int step = 0; step < 1200; ++step)
+			{
+				seed = seed * 1103515245u + 12345u;
+				long long key = (long long)((seed >> 8) % 250) - 125;
+				seed = seed * 1103515245u + 12345u;
+				int op = (int)((seed >> 8) % 5);
+				if (op == 0 || op == 1) check(rnd.insert(key) == ref.insert(key).second, "btree: random insert");
+				else if (op == 2) check(rnd.erase(key) == (ref.erase(key) != 0), "btree: random erase");
+				else if (op == 3) check(rnd.contains(key) == (ref.count(key) != 0), "btree: random contains");
+				else
+				{
+					long long out = 0;
+					bool ok = rnd.size() == ref.size();
+					if (!ref.empty())
+					{
+						ok = ok && rnd.min(out) && out == *ref.begin();
+						ok = ok && rnd.max(out) && out == *ref.rbegin();
+						size_t k = (size_t)((seed >> 16) % ref.size());
+						std::set<long long>::const_iterator it = ref.begin();
+						for (size_t i = 0; i < k; ++i) ++it;
+						ok = ok && rnd.kth(k, out) && out == *it;
+					}
+					check(ok, "btree: random queries");
+				}
+				if (step % 50 == 0)
+				{
+					std::vector<long long> got, want(ref.begin(), ref.end());
+					rnd.inorder(got);
+					bool ok = rnd.size() == ref.size() && rnd.validate() && got == want;
+					ok = ok && rnd.height() <= (int)(std::log((double)(ref.size() + 1) * 0.5) / std::log((double)t)) + 3;
+					check(ok, "btree: random check");
+				}
+			}
+			//drain in random order
+			std::vector<long long> rem(ref.begin(), ref.end());
+			for (size_t i = 0; i < rem.size(); ++i)
+			{
+				size_t j = (i + 7) % rem.size();
+				std::swap(rem[i], rem[j]);
+			}
+			for (size_t i = 0; i < rem.size(); ++i) check(rnd.erase(rem[i]), "btree: drain erase");
+			check(rnd.empty() && rnd.validate(), "btree: drain empty");
+		}
+	}
+}
+
 static void test_heap()
 {
 	Ctree_heap minh;
@@ -1169,6 +1330,7 @@ int main()
 	test_bst();
 	test_avl();
 	test_rb();
+	test_btree();
 	test_heap();
 	test_trie();
 	test_segment();

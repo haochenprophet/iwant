@@ -10,7 +10,7 @@
 | Round | Target | Status |
 | ---: | --- | --- |
 | 1 | Red-Black tree `Ctree_rb` (insert/erase/order stats/validate/deep copy + tests) | done |
-| 2 | B-tree `Ctree_btree` (configurable order, insert/erase/search/validate + tests) | pending |
+| 2 | B-tree `Ctree_btree` (configurable order, insert/erase/search/validate + tests) | done |
 | 3 | B+ tree `Ctree_bplus` (linked leaves, range queries, order stats + tests) | pending |
 | 4 | Treap `Ctree_treap` (split/merge, random priorities, order stats + tests) | pending |
 | 5 | Splay tree `Ctree_splay` (splay rotations, insert/erase/queries/validate + tests) | pending |
@@ -40,3 +40,13 @@
 - Agent standalone: 262,342 checks (8000-op random differential vs std::set, 5000 sorted, deletion patterns, corruption validate, ASan).
 - Verified: 5000 ascending height=22, black_height=11, validate; random height bound and black-height checks.
 - Commit: `Add Ctree_rb red-black tree with validation and tests` (round 1).
+
+### Round 2 — B-tree `Ctree_btree` (done)
+- `src/tree/tree_btree.h` + `src/tree/tree_btree.cpp` (924 lines): min degree t (default 3, <2 clamped to 2),
+  unique `long long` keys, per-node keys/children/size; top-down split insert; borrow/merge/root-shrink
+  delete; `min/max/floor/ceil/pred/succ/kth/rank/range/inorder/level_order/height/validate/clear`; deep copy.
+- Team harness: `TREE_ALGO pass=28404 fail=0`, `real_headers=ok files=14`; ASan+UBSan+LSan pass.
+- Agent standalone: 850,612 checks (t=2..5 random differential vs std::set, 3,000 sorted inserts, 16/36/64/100-key
+  tree drains, deletion path coverage: leaf/pred/succ/internal merge/borrow/merge/root shrink; corruption validate;
+  ASan+UBSan+LSan).
+- Commit: `Add Ctree_btree with order statistics and range queries` (round 2, local `git log -1`); push attempts 1-3 failed (GitHub TLS/connect); retry at start of round 3.
