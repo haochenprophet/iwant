@@ -3225,6 +3225,599 @@ static void test_tree_db()
 	}
 }
 
+static tree_node *iso_clone_node(Ctree &owner, tree_node *parent, const tree_node *src,
+	unsigned int &seed, bool shuffle)
+{
+	tree_node *node = (parent == nullptr) ? owner.new_root(src->value, src->label) :
+		owner.new_child(parent, src->value, src->label);
+	std::vector<const tree_node *> kids;
+	std::vector<size_t> order;
+
+	if (node == nullptr) return nullptr;
+	node->type = src->type;
+	node->property = src->property;
+	for (size_t i = 0; i < src->sub_node_count(); ++i) kids.push_back(src->child(i));
+	for (size_t i = 0; i < kids.size(); ++i) order.push_back(i);
+	if (shuffle)
+	{
+		for (size_t i = order.size(); i > 1; --i)
+		{
+			seed = seed * 1103515245u + 12345u;
+			size_t j = (size_t)((seed >> 8) % (unsigned int)i);
+			size_t tmp = order[i - 1];
+
+			order[i - 1] = order[j];
+			order[j] = tmp;
+		}
+	}
+	for (size_t i = 0; i < order.size(); ++i)
+	{
+		const tree_node *k = kids[order[i]];
+
+		if (k == nullptr || iso_clone_node(owner, node, k, seed, shuffle) == nullptr) return nullptr;
+	}
+	return node;
+}
+
+static bool iso_build_variant(Ctree &out, const tree_node *src, unsigned int seed, bool shuffle)
+{
+	out.clear();
+	if (src == nullptr) return false;
+	return iso_clone_node(out, nullptr, src, seed, shuffle) != nullptr;
+}
+
+static void test_rmq()
+{
+	{
+		Ctree_rmq empty;
+		std::vector<tree_node *> out;
+		out.push_back(nullptr);
+		check(empty.empty() && empty.size() == 0 && empty.euler_size() == 0 &&
+			empty.root() == nullptr && empty.max_depth() == -1, "rmq: empty state");
+		check(empty.lca(nullptr, nullptr) == nullptr && empty.distance(nullptr, nullptr) == -1 &&
+			empty.depth(nullptr) == -1 && !empty.contains(nullptr), "rmq: empty queries");
+		check(!empty.euler(out) && out.empty(), "rmq: empty euler clears");
+		check(empty.build(nullptr) && empty.empty(), "rmq: build nullptr empty ok");
+	}
+	Ctree tree;
+	tree_node *r, *a, *b, *c, *d, *e, *f, *g;
+	build_generic(tree, r, a, b, c, d, e, f, g);
+	{
+		Ctree_rmq rmq(r);
+		std::vector<tree_node *> euler;
+		check(!rmq.empty() && rmq.size() == 8 && rmq.euler_size() == 15 && rmq.root() == r &&
+			rmq.max_depth() == 3 && rmq.contains(g) && !rmq.contains(nullptr), "rmq: build/euler size");
+		check(rmq.depth(r) == 0 && rmq.depth(g) == 3 && rmq.depth(nullptr) == -1, "rmq: depth");
+		check(rmq.lca(d, f) == r && rmq.lca(e, g) == e && rmq.lca(g, g) == g &&
+			rmq.lca(a, b) == r && rmq.distance(d, f) == 4 && rmq.distance(e, g) == 1 &&
+			rmq.distance(g, g) == 0 && rmq.distance(nullptr, g) == -1, "rmq: lca/distance basic");
+		check(rmq.euler(euler) && euler.size() == 15 && euler.front() == r && euler.back() == r,
+			"rmq: euler endpoints");
+		{
+			bool ok = true;
+
+			for (size_t i = 1; i < euler.size(); ++i)
+			{
+				int d1 = Ctree_algo::depth(euler[i - 1]);
+				int d2 = Ctree_algo::depth(euler[i]);
+
+				if (d1 < 0 || d2 < 0 || std::abs(d1 - d2) != 1) ok = false;
+			}
+			check(ok, "rmq: euler adjacent depths differ by 1");
+		}
+		{
+			bool ok = true;
+			std::vector<tree_node *> all = tree.preorder();
+
+			for (size_t i = 0; i < all.size(); ++i)
+			{
+				for (size_t j = 0; j < all.size(); ++j)
+				{
+					if (rmq.lca(all[i], all[j]) != Ctree_algo::lca(all[i], all[j])) ok = false;
+					if (rmq.distance(all[i], all[j]) != Ctree_algo::distance(all[i], all[j])) ok = false;
+				}
+			}
+			check(ok, "rmq: all pairs vs Ctree_algo");
+		}
+		Ctree_rmq copy(rmq);
+		Ctree_rmq assigned;
+		assigned = rmq;
+		check(copy.lca(d, f) == r && copy.distance(e, g) == 1 &&
+			assigned.lca(e, g) == e && assigned.size() == 8, "rmq: copy/assignment");
+		assigned = assigned;
+		check(assigned.lca(d, f) == r, "rmq: self assignment");
+		Ctree other;
+		tree_node *o = other.new_root(1, "o");
+		check(!rmq.contains(o) && rmq.lca(o, g) == nullptr && rmq.distance(o, g) == -1 &&
+			rmq.depth(o) == -1, "rmq: unknown/cross-tree");
+		rmq.clear();
+		check(rmq.empty() && rmq.euler_size() == 0 && rmq.lca(d, f) == nullptr, "rmq: clear");
+	}
+	{
+		Ctree one;
+		tree_node *only = one.new_root(7, "only");
+		Ctree_rmq rmq(only);
+		std::vector<tree_node *> euler;
+		check(rmq.size() == 1 && rmq.euler_size() == 1 && rmq.max_depth() == 0 &&
+			rmq.lca(only, only) == only && rmq.distance(only, only) == 0 &&
+			rmq.euler(euler) && euler.size() == 1 && euler[0] == only, "rmq: single node");
+	}
+	//random tree differential
+	{
+		Ctree rnd;
+		const int n = 200;
+		std::vector<tree_node *> nodes;
+		nodes.push_back(rnd.new_root(0, "r"));
+		unsigned int seed = 778899u;
+		for (int i = 1; i < n; ++i)
+		{
+			seed = seed * 1103515245u + 12345u;
+			int par = (int)((seed >> 8) % (unsigned int)i);
+			nodes.push_back(rnd.new_child(nodes[(size_t)par], i, "n"));
+		}
+		Ctree_rmq rmq(rnd.root());
+		Ctree_lca lca(rnd.root());
+		bool ok = rmq.size() == (size_t)n && rmq.euler_size() == (size_t)(2 * n - 1);
+		for (int step = 0; step < 400 && ok; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			int ia = (int)((seed >> 8) % (unsigned int)n);
+			seed = seed * 1103515245u + 12345u;
+			int ib = (int)((seed >> 8) % (unsigned int)n);
+			if (rmq.lca(nodes[(size_t)ia], nodes[(size_t)ib]) !=
+				Ctree_algo::lca(nodes[(size_t)ia], nodes[(size_t)ib])) ok = false;
+			if (rmq.lca(nodes[(size_t)ia], nodes[(size_t)ib]) !=
+				lca.lca(nodes[(size_t)ia], nodes[(size_t)ib])) ok = false;
+			if (rmq.distance(nodes[(size_t)ia], nodes[(size_t)ib]) !=
+				Ctree_algo::distance(nodes[(size_t)ia], nodes[(size_t)ib])) ok = false;
+		}
+		check(ok, "rmq: random differential vs Ctree_algo/Ctree_lca");
+	}
+	//deep chain
+	{
+		Ctree chain;
+		const int n = 3000;
+		tree_node *root = chain.new_root(0, "c0");
+		tree_node *p = root;
+		for (int i = 1; i < n; ++i) p = chain.new_child(p, i, "c");
+		Ctree_rmq rmq(root);
+		check(rmq.size() == (size_t)n && rmq.euler_size() == (size_t)(2 * n - 1) &&
+			rmq.max_depth() == n - 1, "rmq: deep build");
+		check(rmq.lca(root, p) == root && rmq.lca(p, p) == p &&
+			rmq.distance(root, p) == n - 1, "rmq: deep lca/distance");
+		std::vector<tree_node *> euler;
+		check(rmq.euler(euler) && euler.size() == (size_t)(2 * n - 1) && euler.front() == root &&
+			euler.back() == root, "rmq: deep euler");
+	}
+	//reject invalid
+	{
+		Ctree_rmq bad;
+		tree_node x(1), y(2), z(3);
+		x.sub_node.push_back((void *)&y);
+		y.sub_node.push_back((void *)&z);
+		z.sub_node.push_back((void *)&x);
+		check(!bad.build(&x) && bad.empty() && bad.euler_size() == 0, "rmq: cycle rejected");
+		x.sub_node.clear(); y.sub_node.clear(); z.sub_node.clear();
+		x.sub_node.push_back((void *)&y);
+		x.sub_node.push_back((void *)&z);
+		y.sub_node.push_back((void *)&z);
+		check(!bad.build(&x) && bad.empty(), "rmq: shared rejected");
+		y.sub_node.clear();
+		x.sub_node.push_back(nullptr);
+		check(!bad.build(&x) && bad.empty(), "rmq: null child rejected");
+		x.sub_node.clear();
+		x.sub_node.push_back((void *)&y);
+		check(bad.build(&x) && bad.size() == 2 && bad.lca(&x, &y) == &x &&
+			bad.distance(&x, &y) == 1, "rmq: rebuild valid after failures");
+	}
+}
+
+static void test_iso()
+{
+	//metadata + flags
+	{
+		Ctree a, b;
+		tree_node *ra = a.new_root(1, "x");
+		tree_node *rb = b.new_root(1, "x");
+		unsigned long long ha = 0, hb = 0;
+		check(Ctree_iso::rooted_isomorphic(ra, rb) && Ctree_iso::isomorphic(ra, rb) &&
+			Ctree_iso::rooted_hash(ra, ha) && Ctree_iso::rooted_hash(rb, hb) && ha == hb &&
+			Ctree_iso::hash(ra, ha) && Ctree_iso::hash(rb, hb) && ha == hb,
+			"iso: single identical");
+		rb->value = 2;
+		check(!Ctree_iso::rooted_isomorphic(ra, rb) && Ctree_iso::rooted_isomorphic(ra, rb, false) &&
+			!Ctree_iso::isomorphic(ra, rb) && Ctree_iso::isomorphic(ra, rb, false, true, true),
+			"iso: value flag");
+		rb->value = 1;
+		rb->label = "y";
+		check(!Ctree_iso::rooted_isomorphic(ra, rb) && Ctree_iso::rooted_isomorphic(ra, rb, true, false) &&
+			Ctree_iso::isomorphic(ra, rb, true, false, true), "iso: label flag");
+		rb->label = "x";
+		rb->type = 5;
+		check(!Ctree_iso::rooted_isomorphic(ra, rb) &&
+			Ctree_iso::rooted_isomorphic(ra, rb, true, true, false), "iso: type flag");
+		rb->type = 0;
+		rb->property = -5;
+		check(!Ctree_iso::rooted_isomorphic(ra, rb) &&
+			Ctree_iso::rooted_isomorphic(ra, rb, true, true, false), "iso: property flag");
+		rb->property = 0;
+		check(Ctree_iso::rooted_isomorphic(ra, rb), "iso: metadata restored");
+	}
+	//same shape, child order, different rootings
+	{
+		Ctree a, b;
+		tree_node *ra = a.new_root(1, "r");
+		tree_node *xa = a.new_child(ra, 2, "x");
+		a.new_child(ra, 3, "y");
+		a.new_child(xa, 4, "z");
+		tree_node *rb = b.new_root(1, "r");
+		b.new_child(rb, 3, "y");
+		tree_node *xb = b.new_child(rb, 2, "x");
+		b.new_child(xb, 4, "z");
+		check(Ctree_iso::rooted_isomorphic(ra, rb) && Ctree_iso::isomorphic(ra, rb),
+			"iso: child order ignored");
+		unsigned long long ha = 0, hb = 0;
+		check(Ctree_iso::hash(ra, ha) && Ctree_iso::hash(rb, hb) && ha == hb, "iso: hash child order");
+		//rooted at endpoint vs middle: P3 chain vs P3 star (same unrooted path)
+		Ctree chain, star;
+		tree_node *c1 = chain.new_root(7, "n");
+		tree_node *c2 = chain.new_child(c1, 7, "n");
+		chain.new_child(c2, 7, "n");
+		tree_node *s1 = star.new_root(7, "n");
+		star.new_child(s1, 7, "n");
+		star.new_child(s1, 7, "n");
+		check(Ctree_iso::isomorphic(c1, s1) && Ctree_iso::isomorphic(s1, c1),
+			"iso: path3 and star3 are both P3 unrooted");
+		check(!Ctree_iso::rooted_isomorphic(c1, s1) && !Ctree_iso::rooted_isomorphic(s1, c1),
+			"iso: P3 rooted endpoint vs middle differs");
+		//two-center P4 vs star4; reversed P4 endpoints
+		Ctree p4, p4b, st4;
+		tree_node *p1 = p4.new_root(1, "a");
+		tree_node *p2 = p4.new_child(p1, 2, "a");
+		tree_node *p3 = p4.new_child(p2, 3, "a");
+		p4.new_child(p3, 4, "a");
+		tree_node *q1 = p4b.new_root(4, "a");
+		tree_node *q2 = p4b.new_child(q1, 3, "a");
+		tree_node *q3 = p4b.new_child(q2, 2, "a");
+		p4b.new_child(q3, 1, "a");
+		tree_node *t1 = st4.new_root(1, "a");
+		st4.new_child(t1, 2, "a");
+		st4.new_child(t1, 3, "a");
+		st4.new_child(t1, 4, "a");
+		check(!Ctree_iso::isomorphic(p1, t1), "iso: path4 vs star4 non-isomorphic");
+		check(Ctree_iso::isomorphic(p1, q1), "iso: reversed path4 isomorphic unrooted");
+		check(!Ctree_iso::rooted_isomorphic(p1, q1), "iso: reversed path4 rooted differs by values");
+		check(Ctree_iso::rooted_isomorphic(p1, q1, false, true, true),
+			"iso: reversed path4 rooted ignoring values");
+	}
+	//weird labels / boundaries
+	{
+		Ctree a, b;
+		std::string weird;
+		weird += "A";
+		weird.push_back((char)0);
+		weird += "\nB";
+		tree_node *ra = a.new_root(LLONG_MIN, weird);
+		ra->type = INT_MIN;
+		ra->property = INT_MAX;
+		a.new_child(ra, LLONG_MAX, odd_label_helper());
+		tree_node *rb = b.new_root(LLONG_MIN, weird);
+		rb->type = INT_MIN;
+		rb->property = INT_MAX;
+		b.new_child(rb, LLONG_MAX, odd_label_helper());
+		check(Ctree_iso::isomorphic(ra, rb) && Ctree_iso::rooted_isomorphic(ra, rb),
+			"iso: weird labels/boundaries");
+		rb->label = "A";
+		check(!Ctree_iso::isomorphic(ra, rb), "iso: NUL label distinct");
+	}
+	//reject invalid/null
+	{
+		unsigned long long out = 0x123456789abcdef0ULL;
+		check(!Ctree_iso::isomorphic(nullptr, nullptr) &&
+			!Ctree_iso::rooted_isomorphic(nullptr, nullptr) &&
+			!Ctree_iso::rooted_hash(nullptr, out) &&
+			!Ctree_iso::hash(nullptr, out) && out == 0x123456789abcdef0ULL,
+			"iso: null rejected and hash out unchanged");
+		tree_node x(1, "x"), y(2, "y"), z(3, "z");
+		x.sub_node.push_back((void *)&y);
+		y.sub_node.push_back((void *)&z);
+		z.sub_node.push_back((void *)&x);
+		check(!Ctree_iso::isomorphic(&x, &x) && !Ctree_iso::rooted_isomorphic(&x, &x) &&
+			!Ctree_iso::hash(&x, out) && out == 0x123456789abcdef0ULL,
+			"iso: cycle rejected even for same pointer");
+		x.sub_node.clear(); y.sub_node.clear(); z.sub_node.clear();
+		x.sub_node.push_back((void *)&y);
+		y.sub_node.push_back((void *)&z);
+		z.sub_node.push_back((void *)&z);
+		check(!Ctree_iso::rooted_isomorphic(&x, &x), "iso: self-loop rejected");
+		z.sub_node.clear();
+		x.sub_node.push_back(nullptr);
+		check(!Ctree_iso::rooted_isomorphic(&x, &x), "iso: null child rejected");
+	}
+	//random isomorphic variants + flags + hash consistency
+	{
+		unsigned int seed = 314159u;
+		for (int iter = 0; iter < 20; ++iter)
+		{
+			Ctree src;
+			std::vector<tree_node *> nodes;
+			int n = 10 + iter;
+
+			nodes.push_back(src.new_root((long long)iter, "R"));
+			for (int i = 1; i < n; ++i)
+			{
+				seed = seed * 1103515245u + 12345u;
+				int par = (int)((seed >> 8) % (unsigned int)i);
+				seed = seed * 1103515245u + 12345u;
+				tree_node *nd = src.new_child(nodes[(size_t)par], (long long)((seed >> 8) % 11) - 5,
+					std::string((size_t)((seed >> 16) % 4), (char)('a' + (int)((seed >> 20) % 5))));
+				nd->type = (int)((seed >> 4) % 5);
+				nd->property = (int)((seed >> 12) % 7);
+				nodes.push_back(nd);
+			}
+			Ctree variant;
+			unsigned int vseed = seed ^ 0x9e3779b9u;
+			check(iso_build_variant(variant, src.root(), vseed, true), "iso: random variant build");
+			check(Ctree_iso::rooted_isomorphic(src.root(), variant.root()) &&
+				Ctree_iso::isomorphic(src.root(), variant.root()), "iso: random isomorphic variant");
+			unsigned long long h1 = 0, h2 = 0;
+			check(Ctree_iso::hash(src.root(), h1) && Ctree_iso::hash(variant.root(), h2) && h1 == h2,
+				"iso: random hash consistent");
+			//change one metadata -> not isomorphic by default, ignored by flags
+			variant.root()->value += 1;
+			check(!Ctree_iso::rooted_isomorphic(src.root(), variant.root()) &&
+				!Ctree_iso::isomorphic(src.root(), variant.root()), "iso: random value change breaks");
+			check(Ctree_iso::rooted_isomorphic(src.root(), variant.root(), false, true, true),
+				"iso: random value ignored by flag");
+			variant.root()->value -= 1;
+			variant.root()->label += "!";
+			check(!Ctree_iso::rooted_isomorphic(src.root(), variant.root()) &&
+				Ctree_iso::rooted_isomorphic(src.root(), variant.root(), true, false, true),
+				"iso: random label change and flag");
+		}
+	}
+	//deep chain + copy
+	{
+		Ctree chain;
+		const int n = 2000;
+		tree_node *root = chain.new_root(1, "c");
+		tree_node *p = root;
+		for (int i = 1; i < n; ++i) p = chain.new_child(p, 1, "c");
+		Ctree copy(chain);
+		unsigned long long h1 = 0, h2 = 0;
+		check(Ctree_iso::rooted_isomorphic(chain.root(), copy.root()) &&
+			Ctree_iso::isomorphic(chain.root(), copy.root()) &&
+			Ctree_iso::hash(chain.root(), h1) && Ctree_iso::hash(copy.root(), h2) && h1 == h2,
+			"iso: deep chain isomorphic");
+		check(!Ctree_iso::isomorphic(chain.root(), chain.root()->child(0)),
+			"iso: deep chain root vs suffix different sizes");
+	}
+}
+
+static void test_centroid()
+{
+	{
+		Ctree_centroid empty;
+		std::vector<tree_node *> out;
+		int d = -99;
+
+		out.push_back(nullptr);
+		check(empty.empty() && empty.size() == 0 && empty.root() == nullptr &&
+			empty.max_centroid_depth() == -1 && empty.centroid_root() == nullptr,
+			"centroid: empty state");
+		check(empty.centroid_parent(nullptr) == nullptr && empty.centroid_depth(nullptr) == -1 &&
+			!empty.contains(nullptr) && !empty.mark(nullptr) && !empty.centroid_ancestors(nullptr, out) &&
+			out.empty(), "centroid: empty queries");
+		check(!empty.nearest_marked(nullptr, d) && d == -99 && empty.marked_count() == 0 &&
+			empty.validate(), "centroid: empty marks/validate");
+		check(empty.build(nullptr) && empty.empty(), "centroid: build nullptr ok");
+	}
+	Ctree tree;
+	tree_node *r, *a, *b, *c, *d, *e, *f, *g;
+	build_generic(tree, r, a, b, c, d, e, f, g);
+	{
+		Ctree_centroid cd(r);
+		std::vector<tree_node *> anc;
+		int outd = -77;
+
+		check(!cd.empty() && cd.size() == 8 && cd.root() == r && cd.centroid_root() != nullptr &&
+			cd.contains(g) && !cd.contains(nullptr), "centroid: build/size/root");
+		check(cd.centroid_depth(cd.centroid_root()) == 0 && cd.centroid_parent(cd.centroid_root()) == nullptr &&
+			cd.centroid_depth(nullptr) == -1 && cd.centroid_parent(nullptr) == nullptr,
+			"centroid: centroid root/parent");
+		{
+			bool ok = true;
+			std::vector<tree_node *> all = tree.preorder();
+
+			for (size_t i = 0; i < all.size(); ++i)
+			{
+				tree_node *n = all[i];
+				int dep = cd.centroid_depth(n);
+
+				if (dep < 0) ok = false;
+				if (!cd.centroid_ancestors(n, anc) || anc.empty() || anc.back() != n) ok = false;
+				if (anc.size() != (size_t)dep + 1) ok = false;
+				if (anc.size() > 1 && cd.centroid_parent(n) != anc[anc.size() - 2]) ok = false;
+				//ancestors' centroid parents form the chain root centroid -> own centroid
+				for (size_t k = 1; k < anc.size(); ++k)
+				{
+					if (cd.centroid_parent(anc[k]) != anc[k - 1]) ok = false;
+				}
+				if (!cd.validate()) ok = false;
+			}
+			check(ok, "centroid: ancestors/parent/depth/validate");
+		}
+		check(!cd.mark(nullptr) && cd.marked_count() == 0 &&
+			!cd.nearest_marked(d, outd) && outd == -77, "centroid: no marks");
+		check(cd.mark(g) && cd.marked_count() == 1 && cd.mark(g) && cd.marked_count() == 1 &&
+			cd.nearest_marked(g, outd) && outd == 0, "centroid: mark self");
+		check(cd.nearest_marked(d, outd) && outd == Ctree_algo::distance(d, g) &&
+			cd.nearest_marked(f, outd) && outd == Ctree_algo::distance(f, g) &&
+			cd.nearest_marked(a, outd) && outd == Ctree_algo::distance(a, g),
+			"centroid: nearest with one mark");
+		check(cd.mark(a) && cd.marked_count() == 2 && cd.nearest_marked(d, outd) &&
+			outd == Ctree_algo::distance(d, a) && cd.nearest_marked(f, outd) &&
+			outd == Ctree_algo::distance(f, a) && cd.nearest_marked(g, outd) && outd == 0,
+			"centroid: nearest with two marks");
+		outd = -77;
+		check(!cd.mark(nullptr) && !cd.nearest_marked(nullptr, outd) && outd == -77,
+			"centroid: null mark/query rejected");
+		//copy independence for marks
+		Ctree_centroid copy(cd);
+		Ctree_centroid assigned;
+		assigned = cd;
+		check(copy.marked_count() == 2 && copy.nearest_marked(f, outd) &&
+			outd == Ctree_algo::distance(f, a) && assigned.nearest_marked(g, outd) && outd == 0,
+			"centroid: copy marks");
+		check(copy.mark(b) && copy.marked_count() == 3, "centroid: copy mark");
+		check(cd.marked_count() == 2 && cd.nearest_marked(d, outd) &&
+			outd == Ctree_algo::distance(d, a), "centroid: copy marks independent");
+		copy.reset_marks();
+		check(copy.marked_count() == 0 && !copy.nearest_marked(g, outd) &&
+			cd.marked_count() == 2 && cd.nearest_marked(g, outd) && outd == 0,
+			"centroid: copy reset independent");
+		assigned = assigned;
+		check(assigned.marked_count() == 2, "centroid: self assignment");
+		cd.reset_marks();
+		check(cd.marked_count() == 0 && !cd.nearest_marked(d, outd), "centroid: reset marks");
+		{
+			Ctree other;
+			tree_node *o = other.new_root(1, "o");
+
+			check(!cd.contains(o) && !cd.mark(o) && cd.centroid_depth(o) == -1 &&
+				cd.centroid_parent(o) == nullptr && !cd.nearest_marked(o, outd) &&
+				!cd.centroid_ancestors(o, anc) && anc.empty(), "centroid: unknown node");
+		}
+		cd.clear();
+		check(cd.empty() && cd.centroid_root() == nullptr && cd.marked_count() == 0,
+			"centroid: clear");
+	}
+	//single node
+	{
+		Ctree one;
+		tree_node *only = one.new_root(7, "only");
+		Ctree_centroid cd(only);
+		int outd = -1;
+		check(cd.size() == 1 && cd.centroid_root() == only && cd.centroid_depth(only) == 0 &&
+			cd.centroid_parent(only) == nullptr && cd.mark(only) &&
+			cd.nearest_marked(only, outd) && outd == 0 && cd.validate(),
+			"centroid: single node");
+	}
+	//random tree: brute nearest + validate + path consistency
+	{
+		Ctree rnd;
+		const int n = 120;
+		std::vector<tree_node *> nodes;
+		nodes.push_back(rnd.new_root(0, "r"));
+		unsigned int seed = 20261227u;
+		for (int i = 1; i < n; ++i)
+		{
+			seed = seed * 1103515245u + 12345u;
+			int par = (int)((seed >> 8) % (unsigned int)i);
+			nodes.push_back(rnd.new_child(nodes[(size_t)par], i, "n"));
+		}
+		Ctree_centroid cd(rnd.root());
+		check(cd.size() == (size_t)n && cd.validate(), "centroid: random build/validate");
+		std::vector<int> marked;
+		for (int round = 0; round < 6; ++round)
+		{
+			cd.reset_marks();
+			marked.clear();
+			{
+				std::vector<char> seen(n, 0);
+
+				for (int k = 0; k < 5 + round * 3; ++k)
+				{
+					seed = seed * 1103515245u + 12345u;
+					int idx = (int)((seed >> 8) % (unsigned int)n);
+
+					if (seen[(size_t)idx] == 0 && cd.mark(nodes[(size_t)idx]))
+					{
+						seen[(size_t)idx] = 1;
+						marked.push_back(idx);
+					}
+				}
+			}
+			bool ok = cd.marked_count() == marked.size() && cd.validate();
+			for (int q = 0; q < 80 && ok; ++q)
+			{
+				seed = seed * 1103515245u + 12345u;
+				int qi = (int)((seed >> 8) % (unsigned int)n);
+				int best = INT_MAX;
+				int outd = -1;
+
+				for (size_t k = 0; k < marked.size(); ++k)
+				{
+					int dd = Ctree_algo::distance(nodes[(size_t)qi], nodes[(size_t)marked[k]]);
+
+					if (dd < best) best = dd;
+				}
+				if (!cd.nearest_marked(nodes[(size_t)qi], outd) || outd != best) ok = false;
+			}
+			check(ok, "centroid: random nearest vs brute");
+		}
+	}
+	//deep chain + star
+	{
+		Ctree chain;
+		const int n = 3000;
+		tree_node *root = chain.new_root(0, "c0");
+		tree_node *p = root;
+		for (int i = 1; i < n; ++i) p = chain.new_child(p, i, "c");
+		Ctree_centroid cd(root);
+		int outd = -1;
+		check(cd.size() == (size_t)n && cd.max_centroid_depth() > 0 &&
+			cd.centroid_depth(p) >= 0 && cd.validate(), "centroid: deep build");
+		check(cd.mark(p) && cd.nearest_marked(root, outd) && outd == n - 1,
+			"centroid: deep nearest leaf");
+		cd.reset_marks();
+		check(cd.mark(root) && cd.nearest_marked(p, outd) && outd == n - 1,
+			"centroid: deep nearest root");
+		Ctree star;
+		const int leaves = 2000;
+		tree_node *center = star.new_root(0, "center");
+		std::vector<tree_node *> ls;
+		for (int i = 0; i < leaves; ++i) ls.push_back(star.new_child(center, i + 1, "l"));
+		Ctree_centroid sc(center);
+		check(sc.size() == (size_t)(leaves + 1) && sc.centroid_root() == center &&
+			sc.centroid_depth(ls[0]) == 1 && sc.validate(), "centroid: star");
+		check(sc.mark(ls[0]) && sc.nearest_marked(ls[100], outd) && outd == 2 &&
+			sc.nearest_marked(center, outd) && outd == 1, "centroid: star nearest");
+	}
+	//reject invalid
+	{
+		Ctree_centroid bad;
+		tree_node x(1), y(2), z(3);
+		x.sub_node.push_back((void *)&y);
+		y.sub_node.push_back((void *)&z);
+		z.sub_node.push_back((void *)&x);
+		check(!bad.build(&x) && bad.empty() && bad.centroid_root() == nullptr,
+			"centroid: cycle rejected");
+		x.sub_node.clear(); y.sub_node.clear(); z.sub_node.clear();
+		x.sub_node.push_back((void *)&y);
+		x.sub_node.push_back((void *)&z);
+		y.sub_node.push_back((void *)&z);
+		check(!bad.build(&x) && bad.empty(), "centroid: shared rejected");
+		y.sub_node.clear();
+		x.sub_node.push_back(nullptr);
+		check(!bad.build(&x) && bad.empty(), "centroid: null child rejected");
+		x.sub_node.clear();
+		x.sub_node.push_back((void *)&y);
+		{
+			bool ok2 = bad.build(&x) && bad.size() == 2 && bad.validate();
+
+			if (ok2)
+			{
+				ok2 = (bad.centroid_root() == &x && bad.centroid_depth(&y) == 1 &&
+					bad.centroid_parent(&y) == &x) ||
+					(bad.centroid_root() == &y && bad.centroid_depth(&x) == 1 &&
+						bad.centroid_parent(&x) == &y);
+			}
+			check(ok2, "centroid: rebuild valid after failures");
+		}
+	}
+}
+
 static void test_heap()
 {
 	Ctree_heap minh;
@@ -3613,6 +4206,9 @@ int main()
 	test_lct();
 	test_codec();
 	test_tree_db();
+	test_rmq();
+	test_iso();
+	test_centroid();
 	test_heap();
 	test_trie();
 	test_segment();

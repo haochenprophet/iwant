@@ -3855,6 +3855,9 @@
     <ClCompile Include="..\..\src\tree\tree_hld.cpp" />
     <ClCompile Include="..\..\src\tree\tree_lct.cpp" />
     <ClCompile Include="..\..\src\tree\tree_codec.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_centroid.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_iso.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_rmq.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7721,6 +7724,9 @@
     <ClInclude Include="..\..\src\tree\tree_lct.h" />
     <ClInclude Include="..\..\src\tree\tree_codec.h" />
     <ClInclude Include="..\..\src\tree\tree_action.h" />
+    <ClInclude Include="..\..\src\tree\tree_centroid.h" />
+    <ClInclude Include="..\..\src\tree\tree_iso.h" />
+    <ClInclude Include="..\..\src\tree\tree_rmq.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />

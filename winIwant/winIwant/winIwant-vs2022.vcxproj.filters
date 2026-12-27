@@ -11328,6 +11328,15 @@
     <ClCompile Include="..\..\src\tree\tree_codec.cpp">
       <Filter>src\tree</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_centroid.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_iso.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_rmq.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h">
@@ -22920,6 +22929,15 @@
       <Filter>src\tree</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\tree\tree_action.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_centroid.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_iso.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_rmq.h">
       <Filter>src\tree</Filter>
     </ClInclude>
   </ItemGroup>

@@ -21,7 +21,7 @@
 | 10 | Real `Ctree_db` generic tree store + persistence (replace old stub + tests) | pending |
 | 11 | Tree CLI command/action table (`tree_action.i` + `Ctree` dispatch) | done |
 | 12 | CLI extended actions + demo + docs | done |
-| 13 | Extra generic algorithms: Euler/RMQ LCA, tree hash/isomorphism, centroid decomposition | pending |
+| 13 | Extra generic algorithms: Euler/RMQ LCA, tree hash/isomorphism, centroid decomposition | done |
 | 14 | Meldable heaps: leftist heap + skew heap (or equivalent general structures) | pending |
 | 15 | Randomized differential + fuzz harness + ASan/UBSan across new structures | pending |
 | 16 | Portability/32-bit/format/warning hardening + performance sanity | pending |
@@ -176,4 +176,22 @@
   `TREE_CLI pass=195 fail=0` (added demo exact output, lca/distance/path-stats incl. negative values,
   cross-tree/unknown/missing args, read-only check); `smoke.py` → `TREE_ALGO pass=67793 fail=0`,
   `real_headers=ok files=21`; ASan+UBSan+LSan pass.
-- Commit: `Add tree CLI algorithm actions and demo` (round 12).
+- Commit: `Add tree CLI algorithm actions and demo` (round 12); pushed `4baf8554`.
+
+### Round 13 — Extra generic algorithms (done)
+- `src/tree/tree_rmq.h/.cpp` (`Ctree_rmq`, 264 lines): iterative Euler tour (2n-1) + sparse table over Euler
+  depths; O(n log n) build, O(log n) map + O(1) RMQ; `lca/distance/depth/euler`; rejects cycle/shared/dup/null
+  child; snapshot; 100,000 deep chain / 20,000 star verified.
+- `src/tree/tree_iso.h/.cpp` (`Ctree_iso`, 520 lines): exact AHU rooted/unrooted isomorphism (shared intern
+  map; 1/2 centers; unordered center pair) + 64-bit structural hashes; flags for value/label/type+property;
+  walks only `sub_node`; rejects null/cycle/shared/null child; 50,000 deep chain / 20,000 star verified.
+- `src/tree/tree_centroid.h/.cpp` (`Ctree_centroid`, 795 lines): iterative centroid decomposition + centroid
+  tree + per-node centroid paths; `mark`/`nearest_marked` O(log n); `reset_marks`; full `validate`
+  (O(n log n)); 100,000 deep chain / 10,000 star verified.
+- Docs: `doc/tree/03-tree-advanced-algorithms.md` (semantics, APIs, limits, validation, selection guide);
+  updated 01, KB 47, AGENTS, READMEs, VS sync (7633 items / 7476 src).
+- Team harness: `TREE_ALGO pass=67995 fail=0`, `real_headers=ok files=24`; ASan+UBSan+LSan pass.
+- Agent standalone: RMQ 513 checks (92,194 pairs, 100k chain, 20k star); ISO 12,620 checks (400 brute oracle
+  pairs, 200 random variants, 50k chain, 20k star; centers 848,239 checks); Centroid 3,257,830 checks
+  (random brute nearest, 100k chain, 10k star, full validate); all ASan/UBSan/LSan clean.
+- Commit: `Add Ctree_rmq Ctree_iso and Ctree_centroid algorithms` (round 13).
