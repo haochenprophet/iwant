@@ -17,7 +17,7 @@
 | 6 | Binary-lifting LCA `Ctree_lca` (O(log n) LCA/kth ancestor/path kth + tests) | done |
 | 7 | Heavy-Light Decomposition `Ctree_hld` (path sum/min/max, point update + tests) | done |
 | 8 | Link-Cut Tree `Ctree_lct` (link/cut/connected/path sum/point set + tests) | done |
-| 9 | Tree serialization `Ctree_codec` (generic/binary round-trip, ownership-safe + tests) | pending |
+| 9 | Tree serialization `Ctree_codec` (generic/binary round-trip, ownership-safe + tests) | done |
 | 10 | Real `Ctree_db` generic tree store + persistence (replace old stub + tests) | pending |
 | 11 | Tree CLI command/action table (`tree_action.i` + `Ctree` dispatch) | pending |
 | 12 | CLI extended actions + demo + docs | pending |
@@ -115,4 +115,17 @@
 - Team harness: `TREE_ALGO pass=67327 fail=0`, `real_headers=ok files=20`; ASan+UBSan+LSan pass.
 - Agent standalone: 3,144 checks + 800-step random dynamic forest N=60 vs brute adjacency/root/LCA model;
   20,000-deep chain; star 2,000; copy/assignment/clear; ASan/UBSan/LSan.
-- Commit: `Add Ctree_lct with dynamic link cut and path aggregates` (round 8).
+- Commit: `Add Ctree_lct with dynamic link cut and path aggregates` (round 8); pushed `9dd533c4`.
+
+### Round 9 — Tree serialization `Ctree_codec` (done)
+- `src/tree/tree_codec.h` + `src/tree/tree_codec.cpp` (517 lines): `tree-codec/1` text format
+  (`roots <n>` + preorder `node value type property child_count label_hex`); iterative encode/decode;
+  rejects null/cycle/shared/null child/duplicate root/bad fields/root or child count mismatch; label <=1MiB;
+  max nodes 1,000,000 (decode `max_nodes`); failure clears out and sets err; decoded nodes owned by Ctree.
+- Team harness: `TREE_ALGO pass=67476 fail=0`, `real_headers=ok files=21`; ASan+UBSan+LSan pass.
+- Agent standalone: 8,662 checks (1,000 random trees/39,362 nodes; 93 corrupt + 4,000 fuzz; 50,000 deep chain;
+  10k star; 2,000 roots; 1 MiB labels; max_nodes boundaries; ASan/UBSan/LSan).
+- Note for Round 16 perf: `Ctree::new_child`/`add_sub_node` cycle scan is O(depth), so building deep chains via
+  `new_child` is O(n^2); codec decode uses an internal splice workaround and stays O(n). Consider optimizing
+  `tree_node::add_sub_node`/`Ctree::add_root` in the performance round.
+- Commit: `Add Ctree_codec text serialization with validation` (round 9).

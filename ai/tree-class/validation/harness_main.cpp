@@ -2545,6 +2545,318 @@ static void test_lct()
 
 }
 
+static std::string odd_label_helper()
+{
+	std::string s;
+	s.push_back((char)0);
+	s.push_back((char)0xff);
+	s.push_back((char)0x80);
+	s += "%20 \t";
+	return s;
+}
+
+static bool codec_struct_equal(const tree_node *a, const tree_node *b)
+{
+	std::vector<std::pair<const tree_node *, const tree_node *> > stack;
+
+	if (a == nullptr && b == nullptr) return true;
+	if (a == nullptr || b == nullptr) return false;
+	stack.push_back(std::make_pair(a, b));
+	while (!stack.empty())
+	{
+		const tree_node *x = stack.back().first;
+		const tree_node *y = stack.back().second;
+		stack.pop_back();
+		if (x->value != y->value || x->label != y->label || x->type != y->type ||
+			x->property != y->property || x->sub_node_count() != y->sub_node_count()) return false;
+		for (size_t i = 0; i < x->sub_node_count(); ++i)
+		{
+			const tree_node *cx = x->child(i);
+			const tree_node *cy = y->child(i);
+			if (cx == nullptr || cy == nullptr) return false;
+			stack.push_back(std::make_pair(cx, cy));
+		}
+	}
+	return true;
+}
+
+static bool codec_expect_fail(const std::string &text, const std::string &name)
+{
+	Ctree out;
+	Ctree old;
+	tree_node *o = old.new_root(1, "old");
+	o->value = 1;
+	out.add_root(o);//external old root; decode must clear it without deleting
+	std::string err = "sentinel";
+	std::string *errp = &err;
+	bool ok = !Ctree_codec::decode(text, out, errp);
+	ok = ok && out.empty() && out.owned_nodes.empty();
+	ok = ok && err != "" && err != "sentinel";
+	//err=nullptr must also work without crash
+	Ctree out2;
+	ok = ok && !Ctree_codec::decode(text, out2, nullptr);
+	check(ok, name);
+	return ok;
+}
+
+static void test_codec()
+{
+	check(std::string(Ctree_codec::format()) == "tree-codec/1", "codec: format name");
+	//single tree with labels/types/properties/value boundaries
+	{
+		Ctree src;
+		tree_node *r = src.new_root(10, "root label");
+		r->type = 1;
+		r->property = 2;
+		tree_node *a = src.new_child(r, -5, "a\tb\nc");
+		a->type = -3;
+		a->property = INT_MAX;
+		tree_node *b = src.new_child(r, LLONG_MIN, "");
+		b->type = INT_MIN;
+		b->property = 0;
+		tree_node *c = src.new_child(a, LLONG_MAX, "quote\"slash\\dash-");
+		c->type = 0;
+		c->property = -1;
+		std::string text;
+		check(Ctree_codec::encode(src.root(), text) && !text.empty(), "codec: encode single");
+		check(text.find("tree-codec/1\nroots 1\n") == 0, "codec: header/roots");
+		check(text.find("node 10 1 2 2 ") != std::string::npos, "codec: root line fields");
+		check(text.find("node -9223372036854775808 -2147483648 0 0 -\n") != std::string::npos ||
+			text.find("node -9223372036854775808 -2147483648 0 0 -") != std::string::npos,
+			"codec: label '-' and boundary numbers");
+		Ctree out;
+		std::string err;
+		check(Ctree_codec::decode(text, out, &err) && err.empty(), "codec: decode single (" + err + ")");
+		check(out.root_count() == 1 && out.size() == 4 &&
+			!Ctree_algo::has_cycle(out.root()), "codec: decoded shape");
+		check(codec_struct_equal(src.root(), out.root()), "codec: decoded structure equal");
+		check(out.owned_nodes.size() == 4, "codec: decoded nodes owned");
+		check(out.root()->type == 1 && out.root()->property == 2, "codec: type/property restored");
+		//modify/clear decoded does not touch source
+		out.root()->value = 999;
+		out.clear();
+		check(out.empty() && src.root()->value == 10 && src.size() == 4, "codec: source independent");
+	}
+	//binary shaped tree (left/right order preserved) and explicit structure
+	{
+		Ctree src;
+		tree_node *r = src.new_root(4, "4");
+		tree_node *l = src.new_child(r, 2, "2");
+		tree_node *rr = src.new_child(r, 6, "6");
+		src.new_child(l, 1, "1");
+		src.new_child(l, 3, "3");
+		src.new_child(rr, 5, "5");
+		src.new_child(rr, 7, "7");
+		std::string text;
+		Ctree out;
+		check(Ctree_codec::encode(src.root(), text) && Ctree_codec::decode(text, out) &&
+			codec_struct_equal(src.root(), out.root()), "codec: binary order preserved");
+		std::vector<tree_node *> in_nodes;
+		std::vector<long long> in;
+		Ctree_algo::inorder(out.root(), in_nodes);
+		for (size_t i = 0; i < in_nodes.size(); ++i) in.push_back(in_nodes[i]->value);
+		check(vec_eq(in, std::vector<long long>{1, 2, 3, 4, 5, 6, 7}), "codec: decoded binary inorder");
+	}
+	//labels with NUL / high bytes / UTF-8 / special chars, and hex/CRLF parsing
+	{
+		Ctree src;
+		std::string weird;
+		weird += "A";
+		weird.push_back((char)0);
+		weird += "B\nC\rD\tE F\\G-h";
+		weird.push_back((char)0xC3);
+		weird.push_back((char)0xA9);
+		tree_node *r = src.new_root(1, weird);
+		r->type = 7;
+		r->property = -8;
+		src.new_child(r, 2, odd_label_helper());
+		std::string text;
+		Ctree out;
+		check(Ctree_codec::encode(src.root(), text) && Ctree_codec::decode(text, out) &&
+			codec_struct_equal(src.root(), out.root()), "codec: weird labels round-trip");
+		//manually decode uppercase hex + CRLF + blank lines
+		std::string mini = "\r\n tree-codec/1 \r\n\r\nroots 2\r\nnode 7 1 2 0 4142\r\nnode -1 0 0 0 -\r\n";
+		Ctree parsed;
+		check(!Ctree_codec::decode(mini, parsed), "codec: invalid leading space/header rejected");
+		mini = "\r\ntree-codec/1\r\n\r\nroots 2\r\nnode 7 1 2 0 4142\r\nnode -1 0 0 0 -\r\n\r\n";
+		check(Ctree_codec::decode(mini, parsed) && parsed.root_count() == 2 &&
+			parsed.root(0)->label == "AB" && parsed.root(0)->value == 7 &&
+			parsed.root(1)->label.empty() && parsed.root(1)->value == -1,
+			"codec: CRLF/blank/uppercase hex accepted");
+	}
+	//forest and empty
+	{
+		Ctree forest;
+		tree_node *r1 = forest.new_root(1, "r1");
+		tree_node *r2 = forest.new_root(2, "r2");
+		forest.new_child(r1, 3, "c1");
+		forest.new_child(r2, 4, "c2");
+		forest.new_child(r2, 5, "c3");
+		std::string text;
+		Ctree out;
+		check(Ctree_codec::encode(forest, text) && Ctree_codec::decode(text, out), "codec: forest encode/decode");
+		check(out.root_count() == 2 && out.size() == 5 &&
+			!Ctree_algo::has_cycle(out.root(0)) && !Ctree_algo::has_cycle(out.root(1)),
+			"codec: forest shape");
+		check(codec_struct_equal(forest.root(0), out.root(0)) &&
+			codec_struct_equal(forest.root(1), out.root(1)), "codec: forest roots equal");
+		check(out.root(0)->value == 1 && out.root(1)->value == 2, "codec: forest order preserved");
+		Ctree empty;
+		std::string empty_text;
+		check(Ctree_codec::encode(empty, empty_text) && empty_text == "tree-codec/1\nroots 0\n",
+			"codec: empty forest encoding");
+		Ctree empty_out;
+		check(Ctree_codec::decode(empty_text, empty_out) && empty_out.empty() &&
+			empty_out.root_count() == 0, "codec: empty decode");
+		//decode into non-empty tree replaces content
+		Ctree pre;
+		pre.new_root(9, "pre");
+		check(Ctree_codec::decode(text, pre) && pre.size() == 5 && pre.root_count() == 2 &&
+			pre.owned_nodes.size() == 5, "codec: decode replaces existing content");
+		//decode into tree holding external root clears it without deleting
+		tree_node ext(77, "ext");
+		Ctree mixed;
+		mixed.add_root(&ext);
+		check(Ctree_codec::decode(empty_text, mixed) && mixed.empty() && ext.node_id > 0,
+			"codec: decode clears external root safely");
+	}
+	//random forests round-trip
+	{
+		unsigned int seed = 1357911u;
+		for (int iter = 0; iter < 30; ++iter)
+		{
+			Ctree src;
+			int roots = 1 + (int)(seed % 4);
+			for (int ri = 0; ri < roots; ++ri)
+			{
+				seed = seed * 1103515245u + 12345u;
+				tree_node *root = src.new_root((long long)((seed >> 8) % 2001) - 1000, "R");
+				root->type = (int)((seed >> 4) % 21) - 10;
+				root->property = (int)((seed >> 12) % 21) - 10;
+				int count = 1 + (int)(seed % 20);
+				std::vector<tree_node *> nodes;
+				nodes.push_back(root);
+				for (int i = 1; i < count; ++i)
+				{
+					seed = seed * 1103515245u + 12345u;
+					int par = (int)((seed >> 8) % (unsigned int)i);
+					seed = seed * 1103515245u + 12345u;
+					long long v = (long long)((seed >> 8) % 2001) - 1000;
+					std::string label;
+					int llen = (int)((seed >> 16) % 7);
+					for (int k = 0; k < llen; ++k)
+					{
+						seed = seed * 1103515245u + 12345u;
+						label.push_back((char)((seed >> 8) % 256));
+					}
+					tree_node *n = src.new_child(nodes[(size_t)par], v, label);
+					n->type = (int)((seed >> 4) % 21) - 10;
+					n->property = (int)((seed >> 12) % 21) - 10;
+					nodes.push_back(n);
+				}
+			}
+			std::string text;
+			Ctree out;
+			std::string err;
+			check(Ctree_codec::encode(src, text), "codec: random encode");
+			check(Ctree_codec::decode(text, out, &err), "codec: random decode (" + err + ")");
+			bool ok = out.root_count() == src.root_count() && out.size() == src.size() &&
+				out.owned_nodes.size() == src.size();
+			for (size_t ri = 0; ri < src.root_count() && ok; ++ri)
+			{
+				if (!codec_struct_equal(src.root(ri), out.root(ri))) ok = false;
+				if (Ctree_algo::has_cycle(out.root(ri))) ok = false;
+			}
+			check(ok, "codec: random round-trip equal");
+		}
+	}
+	//deep chain iterative encode/decode
+	{
+		Ctree chain;
+		const int n = 10000;
+		tree_node *root = chain.new_root(0, "n0");
+		tree_node *p = root;
+		for (int i = 1; i < n; ++i) p = chain.new_child(p, i, "n");
+		std::string text;
+		Ctree out;
+		check(Ctree_codec::encode(chain.root(), text), "codec: deep encode");
+		check(Ctree_codec::decode(text, out) && out.size() == (size_t)n && out.height() == n &&
+			out.root_count() == 1, "codec: deep decode");
+		tree_node *last = out.root();
+		for (int i = 1; i < n && last != nullptr; ++i) last = last->child(0);
+		check(last != nullptr && last->value == n - 1 && last->label == "n",
+			"codec: deep last node");
+	}
+	//max_nodes limit
+	{
+		Ctree small;
+		tree_node *r = small.new_root(1, "r");
+		for (int i = 0; i < 9; ++i) small.new_child(r, i + 2, "c");
+		std::string text;
+		Ctree out;
+		check(Ctree_codec::encode(small, text), "codec: max_nodes encode");
+		std::string err;
+		check(!Ctree_codec::decode(text, out, &err, 5) && out.empty() && !err.empty(),
+			"codec: max_nodes rejects too many");
+		check(Ctree_codec::decode(text, out, &err, 10) && out.size() == 10, "codec: max_nodes accepts exact");
+	}
+	//encode failures: null root/child, cycles, shared, null root in Ctree
+	{
+		std::string out = "keep";
+		check(!Ctree_codec::encode((const tree_node *)nullptr, out) && out.empty(),
+			"codec: encode null root");
+		tree_node x(1, "x"), y(2, "y"), z(3, "z"), w(4, "w");
+		x.sub_node.push_back((void *)&y);
+		y.sub_node.push_back((void *)&z);
+		z.sub_node.push_back((void *)&x);
+		out = "keep";
+		check(!Ctree_codec::encode(&x, out) && out.empty(), "codec: encode rejects cycle");
+		x.sub_node.clear(); y.sub_node.clear(); z.sub_node.clear();
+		x.sub_node.push_back((void *)&y);
+		x.sub_node.push_back((void *)&z);
+		y.sub_node.push_back((void *)&w);
+		z.sub_node.push_back((void *)&w);
+		check(!Ctree_codec::encode(&x, out) && out.empty(), "codec: encode rejects shared");
+		z.sub_node.clear();
+		x.sub_node.push_back(nullptr);
+		check(!Ctree_codec::encode(&x, out) && out.empty(), "codec: encode rejects null child");
+		x.sub_node.clear();
+		Ctree bad;
+		bad.list.push_back(nullptr);
+		check(!Ctree_codec::encode(bad, out) && out.empty(), "codec: encode rejects null Ctree root");
+	}
+	//corrupt decode inputs
+	{
+		codec_expect_fail("", "codec: corrupt empty text");
+		codec_expect_fail("tree-codec/1\n", "codec: corrupt missing roots");
+		codec_expect_fail("tree-codec/2\nroots 0\n", "codec: corrupt bad version");
+		codec_expect_fail("tree-codec/1\nroots -1\n", "codec: corrupt negative roots");
+		codec_expect_fail("tree-codec/1\nroots abc\n", "codec: corrupt nonnumeric roots");
+		codec_expect_fail("tree-codec/1\nroots 99999999\n", "codec: corrupt huge roots");
+		codec_expect_fail("tree-codec/1\nroots 1\n", "codec: corrupt roots>0 no nodes");
+		codec_expect_fail("tree-codec/1\nroots 0\nnode 1 0 0 0 -\n", "codec: corrupt extra node roots0");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 0 0 0\n", "codec: corrupt missing label");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 0 0 0 - extra\n", "codec: corrupt extra field");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode abc 0 0 0 -\n", "codec: corrupt bad value");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 abc 0 0 -\n", "codec: corrupt bad type");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 0 abc 0 -\n", "codec: corrupt bad property");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 0 0 -1 -\n", "codec: corrupt negative child count");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 0 0 0 zz\n", "codec: corrupt bad hex label");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 0 0 0 abc\n", "codec: corrupt odd hex label");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 0 0 0 --\n", "codec: corrupt double dash label");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 999999999999999999999999 0 0 0 -\n",
+			"codec: corrupt value overflow");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 9999999999 0 0 -\n", "codec: corrupt type overflow");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 0 0 2 -\nnode 2 0 0 0 -\n",
+			"codec: corrupt missing children");
+		codec_expect_fail("tree-codec/1\nroots 2\nnode 1 0 0 0 -\n", "codec: corrupt root count short");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 0 0 0 -\nnode 2 0 0 0 -\n",
+			"codec: corrupt extra trailing node");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 0 0 0 -\ngarbage\n", "codec: corrupt trailing garbage");
+		codec_expect_fail("tree-codec/1\nroots 1\nnode 1 0 0 999999999 -\n", "codec: corrupt huge child count");
+	}
+}
+
 static void test_heap()
 {
 	Ctree_heap minh;
@@ -2931,6 +3243,7 @@ int main()
 	test_lca();
 	test_hld();
 	test_lct();
+	test_codec();
 	test_heap();
 	test_trie();
 	test_segment();
