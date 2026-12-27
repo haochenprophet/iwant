@@ -16,7 +16,7 @@
 | 5 | Splay tree `Ctree_splay` (splay rotations, insert/erase/queries/validate + tests) | done |
 | 6 | Binary-lifting LCA `Ctree_lca` (O(log n) LCA/kth ancestor/path kth + tests) | done |
 | 7 | Heavy-Light Decomposition `Ctree_hld` (path sum/min/max, point update + tests) | done |
-| 8 | Link-Cut Tree `Ctree_lct` (link/cut/connected/path sum/point set + tests) | pending |
+| 8 | Link-Cut Tree `Ctree_lct` (link/cut/connected/path sum/point set + tests) | done |
 | 9 | Tree serialization `Ctree_codec` (generic/binary round-trip, ownership-safe + tests) | pending |
 | 10 | Real `Ctree_db` generic tree store + persistence (replace old stub + tests) | pending |
 | 11 | Tree CLI command/action table (`tree_action.i` + `Ctree` dispatch) | pending |
@@ -104,4 +104,15 @@
 - Agent standalone: 3,607,921 checks (300-node all pairs 90,000 queries, 1,200 random update steps + 800
   overflow-boundary steps vs brute/shadow segment, 100,000-deep chain, star 10,000, copy/rebuild/corruption,
   ASan/UBSan/LSan).
-- Commit: `Add Ctree_hld with path aggregates and lazy updates` (round 7).
+- Commit: `Add Ctree_hld with path aggregates and lazy updates` (round 7); pushed `4520e1f5`.
+
+### Round 8 — Link-Cut Tree `Ctree_lct` (done)
+- `src/tree/tree_lct.h` + `src/tree/tree_lct.cpp` (583 lines): dynamic forest over lazy-registered tree_node
+  nodes (index pool; ch/fa/rev/val/sum/mn/mx/lazy/sz/ref); iterative splay/access/rotate with reverse/add
+  lazy propagation; link/cut/connected/find_root/make_root/lca; path_sum/min/max/add, path_nodes,
+  point_set/add/value_at. Path queries and failed cut restore the represented root; successful cut leaves
+  a-side root=a, b-side root=b; link root = root of b's tree; default copy is an independent snapshot.
+- Team harness: `TREE_ALGO pass=67327 fail=0`, `real_headers=ok files=20`; ASan+UBSan+LSan pass.
+- Agent standalone: 3,144 checks + 800-step random dynamic forest N=60 vs brute adjacency/root/LCA model;
+  20,000-deep chain; star 2,000; copy/assignment/clear; ASan/UBSan/LSan.
+- Commit: `Add Ctree_lct with dynamic link cut and path aggregates` (round 8).

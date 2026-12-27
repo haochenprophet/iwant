@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <queue>
 #include <set>
 #include <string>
 #include <vector>
@@ -2102,6 +2103,448 @@ static void test_hld()
 
 }
 
+static void lct_comp_bfs(const std::vector<std::set<int> > &adj, int start, std::vector<int> &comp)
+{
+	std::vector<bool> seen(adj.size(), false);
+	std::queue<int> q;
+
+	comp.clear();
+	seen[(size_t)start] = true;
+	q.push(start);
+	while (!q.empty())
+	{
+		int u = q.front();
+		q.pop();
+		comp.push_back(u);
+		for (std::set<int>::const_iterator it = adj[(size_t)u].begin(); it != adj[(size_t)u].end(); ++it)
+		{
+			if (!seen[(size_t)*it])
+			{
+				seen[(size_t)*it] = true;
+				q.push(*it);
+			}
+		}
+	}
+}
+
+static bool lct_brute_connected(const std::vector<std::set<int> > &adj, int a, int b)
+{
+	std::vector<int> comp;
+	lct_comp_bfs(adj, a, comp);
+	for (size_t i = 0; i < comp.size(); ++i) if (comp[i] == b) return true;
+	return false;
+}
+
+static bool lct_brute_path(const std::vector<std::set<int> > &adj, int a, int b, std::vector<int> &path)
+{
+	const int n = (int)adj.size();
+	std::vector<int> parent((size_t)n, -1);
+	std::vector<bool> seen((size_t)n, false);
+	std::queue<int> q;
+
+	path.clear();
+	seen[(size_t)a] = true;
+	q.push(a);
+	while (!q.empty())
+	{
+		int u = q.front();
+		q.pop();
+		if (u == b) break;
+		for (std::set<int>::const_iterator it = adj[(size_t)u].begin(); it != adj[(size_t)u].end(); ++it)
+		{
+			if (!seen[(size_t)*it])
+			{
+				seen[(size_t)*it] = true;
+				parent[(size_t)*it] = u;
+				q.push(*it);
+			}
+		}
+	}
+	if (!seen[(size_t)b]) return false;
+	{
+		int cur = b;
+		while (cur != -1)
+		{
+			path.push_back(cur);
+			if (cur == a) break;
+			cur = parent[(size_t)cur];
+		}
+	}
+	std::reverse(path.begin(), path.end());
+	return !path.empty() && path.front() == a;
+}
+
+static int lct_brute_lca(const std::vector<std::set<int> > &adj, int root, int a, int b)
+{
+	const int n = (int)adj.size();
+	std::vector<int> parent((size_t)n, -1);
+	std::vector<int> depth((size_t)n, 0);
+	std::vector<bool> seen((size_t)n, false);
+	std::queue<int> q;
+
+	seen[(size_t)root] = true;
+	q.push(root);
+	while (!q.empty())
+	{
+		int u = q.front();
+		q.pop();
+		for (std::set<int>::const_iterator it = adj[(size_t)u].begin(); it != adj[(size_t)u].end(); ++it)
+		{
+			if (!seen[(size_t)*it])
+			{
+				seen[(size_t)*it] = true;
+				parent[(size_t)*it] = u;
+				depth[(size_t)*it] = depth[(size_t)u] + 1;
+				q.push(*it);
+			}
+		}
+	}
+	if (!seen[(size_t)a] || !seen[(size_t)b]) return -1;
+	while (depth[(size_t)a] > depth[(size_t)b]) a = parent[(size_t)a];
+	while (depth[(size_t)b] > depth[(size_t)a]) b = parent[(size_t)b];
+	while (a != b)
+	{
+		a = parent[(size_t)a];
+		b = parent[(size_t)b];
+	}
+	return a;
+}
+
+static void test_lct()
+{
+	{
+		Ctree_lct lct;
+		long long out = -222;
+		check(lct.size() == 0 && lct.contains(nullptr) == false, "lct: empty");
+		check(!lct.link(nullptr, nullptr) && !lct.cut(nullptr, nullptr) &&
+			!lct.connected(nullptr, nullptr) && lct.find_root(nullptr) == nullptr &&
+			!lct.make_root(nullptr) && lct.lca(nullptr, nullptr) == nullptr,
+			"lct: empty null ops");
+		check(!lct.path_sum(nullptr, nullptr, out) && out == -222 &&
+			!lct.path_min(nullptr, nullptr, out) && !lct.path_max(nullptr, nullptr, out) &&
+			!lct.path_add(nullptr, nullptr, 1) && !lct.point_set(nullptr, 1) &&
+			!lct.point_add(nullptr, 1) && !lct.value_at(nullptr, out), "lct: empty queries");
+		std::vector<tree_node *> p;
+		check(!lct.path_nodes(nullptr, nullptr, p) && p.empty(), "lct: empty path_nodes");
+	}
+	Ctree tree;
+	tree_node *r, *a, *b, *c, *d, *e, *f, *g;
+	build_generic(tree, r, a, b, c, d, e, f, g);
+	{
+		Ctree_lct lct;
+		long long out = 0;
+		check(lct.link(a, r) && lct.link(b, r) && lct.link(c, r), "lct: link root children");
+		check(lct.link(d, a) && lct.link(e, a) && lct.link(f, c) && lct.link(g, e), "lct: link deeper");
+		check(lct.size() == 8 && lct.contains(r) && lct.contains(g) && !lct.contains(nullptr),
+			"lct: registration/size");
+		check(lct.connected(d, g) && lct.connected(a, b) && lct.connected(r, r) &&
+			!lct.connected(d, nullptr), "lct: connected");
+		check(lct.find_root(g) == r && lct.find_root(r) == r && lct.find_root(d) == r,
+			"lct: find_root initial root");
+		check(lct.lca(d, f) == r && lct.lca(e, g) == e && lct.lca(a, b) == r &&
+			lct.lca(g, g) == g && lct.lca(nullptr, g) == nullptr, "lct: lca initial root");
+		check(lct.path_sum(d, g, out) && out == 21 && lct.path_min(d, g, out) && out == 2 &&
+			lct.path_max(d, g, out) && out == 8, "lct: path d->g aggregates");
+		check(lct.path_sum(b, f, out) && out == 15 && lct.path_min(b, f, out) && out == 1 &&
+			lct.path_max(b, f, out) && out == 7, "lct: path b->f aggregates");
+		check(lct.path_sum(e, e, out) && out == 6 && lct.value_at(f, out) && out == 7,
+			"lct: single/path value");
+		{
+			std::vector<tree_node *> path;
+			path.push_back(nullptr);
+			check(lct.path_nodes(d, g, path) && path.size() == 4 && path[0] == d &&
+				path[1] == a && path[2] == e && path[3] == g, "lct: path_nodes d->g");
+			check(lct.path_nodes(g, d, path) && path.size() == 4 && path[0] == g &&
+				path[1] == e && path[2] == a && path[3] == d, "lct: path_nodes g->d");
+			check(lct.path_nodes(e, e, path) && path.size() == 1 && path[0] == e, "lct: path_nodes same");
+		}
+		check(lct.make_root(g) && lct.find_root(r) == g && lct.find_root(a) == g &&
+			lct.find_root(g) == g, "lct: make_root g");
+		check(lct.lca(d, f) == a && lct.lca(e, r) == e && lct.lca(g, r) == g,
+			"lct: lca after evert g");
+		check(lct.make_root(r) && lct.find_root(g) == r && lct.lca(d, f) == r,
+			"lct: make_root restore r");
+		check(lct.point_set(a, 20) && lct.value_at(a, out) && out == 20, "lct: point_set");
+		check(lct.path_sum(d, g, out) && out == 39 && lct.path_min(d, g, out) && out == 5,
+			"lct: path after point_set");
+		check(lct.point_add(e, -10) && lct.value_at(e, out) && out == -4, "lct: point_add");
+		check(lct.path_sum(d, g, out) && out == 29 && lct.path_min(d, g, out) && out == -4 &&
+			lct.path_max(d, g, out) && out == 20, "lct: path after point_add");
+		check(lct.path_add(d, g, 5) && lct.path_sum(d, g, out) && out == 49 &&
+			lct.path_min(d, g, out) && out == 1 && lct.path_max(d, g, out) && out == 25,
+			"lct: path_add");
+		check(lct.value_at(r, out) && out == 1 && lct.value_at(b, out) && out == 3,
+			"lct: path_add only touches path");
+		check(lct.path_sum(b, f, out) && out == 15, "lct: other branch unchanged");
+		//cut direct / non-direct / absent
+		check(lct.cut(d, a) && !lct.connected(d, a) && !lct.connected(d, g) &&
+			lct.find_root(d) == d, "lct: cut direct edge");
+		check(!lct.cut(d, a) && !lct.cut(a, g) && lct.connected(a, g), "lct: cut non-edge/absent");
+		out = -777;
+		check(!lct.path_sum(d, g, out) && out == -777 && lct.lca(d, g) == nullptr,
+			"lct: disconnected queries");
+		check(lct.link(d, r) && lct.connected(d, g), "lct: relink d to r");
+		check(lct.path_sum(d, g, out) && out == 50 && lct.path_min(d, g, out) && out == 1 &&
+			lct.path_max(d, g, out) && out == 25, "lct: path after relink");
+		check(!lct.link(d, g) && !lct.link(d, d) && !lct.link(r, d) && !lct.link(d, a),
+			"lct: link rejects cycle/self");
+		//copy / assignment
+		Ctree_lct copy(lct);
+		Ctree_lct assigned;
+		assigned = lct;
+		check(copy.size() == lct.size() && copy.connected(d, g) &&
+			copy.path_sum(d, g, out) && out == 50, "lct: copy ctor");
+		check(assigned.connected(d, g) && assigned.path_sum(d, g, out) && out == 50,
+			"lct: assignment");
+		check(copy.point_set(r, 100) && copy.value_at(r, out) && out == 100,
+			"lct: copy point update");
+		check(lct.value_at(r, out) && out == 1 && copy.path_sum(d, g, out) && out == 149 &&
+			lct.path_sum(d, g, out) && out == 50, "lct: copy independent");
+		check(copy.cut(d, r) && !copy.connected(d, g) && lct.connected(d, g),
+			"lct: copy cut independent");
+		assigned = assigned;
+		check(assigned.connected(d, g) && assigned.path_sum(d, g, out) && out == 50,
+			"lct: self assignment");
+		Ctree_lct empty_src;
+		Ctree_lct empty_copy(empty_src);
+		check(empty_copy.size() == 0 && empty_copy.find_root(nullptr) == nullptr &&
+			!empty_copy.connected(r, g), "lct: empty copy");
+		//clear and re-register from current node->value
+		lct.clear();
+		check(lct.size() == 0 && !lct.contains(r) && lct.find_root(nullptr) == nullptr,
+			"lct: clear");
+		check(lct.value_at(a, out) && out == 2 && lct.size() == 1 && lct.contains(a),
+			"lct: lazy re-register uses node->value");
+		check(lct.link(a, r) && lct.link(e, a) && lct.link(g, e) &&
+			lct.path_sum(g, r, out) && out == 2 + 1 + 6 + 8, "lct: reuse after clear");
+	}
+	//deep chain
+	{
+		Ctree chain;
+		const int n = 3000;
+		std::vector<tree_node *> ns;
+		for (int i = 0; i < n; ++i) ns.push_back(chain.new_root(i, "lctn"));
+		Ctree_lct lct;
+		bool linked = true;
+		for (int i = 1; i < n; ++i)
+		{
+			if (!lct.link(ns[(size_t)i], ns[(size_t)(i - 1)])) linked = false;
+		}
+		check(linked && lct.size() == (size_t)n, "lct: deep chain links");
+		check(lct.find_root(ns[(size_t)(n - 1)]) == ns[0], "lct: deep root");
+		long long out = 0;
+		check(lct.path_sum(ns[0], ns[(size_t)(n - 1)], out) &&
+			out == (long long)(n - 1) * n / 2, "lct: deep path sum");
+		check(lct.path_min(ns[0], ns[(size_t)(n - 1)], out) && out == 0 &&
+			lct.path_max(ns[0], ns[(size_t)(n - 1)], out) && out == n - 1,
+			"lct: deep path min/max");
+		{
+			std::vector<tree_node *> path;
+			check(lct.path_nodes(ns[0], ns[(size_t)(n - 1)], path) && path.size() == (size_t)n &&
+				path.front() == ns[0] && path.back() == ns[(size_t)(n - 1)],
+				"lct: deep path nodes");
+		}
+		check(lct.make_root(ns[(size_t)(n - 1)]) &&
+			lct.find_root(ns[0]) == ns[(size_t)(n - 1)], "lct: deep make_root");
+		check(lct.lca(ns[0], ns[(size_t)(n / 2)]) == ns[(size_t)(n / 2)], "lct: deep lca");
+		check(lct.path_add(ns[0], ns[(size_t)(n - 1)], 1) &&
+			lct.path_sum(ns[0], ns[(size_t)(n - 1)], out) &&
+			out == (long long)(n - 1) * n / 2 + n, "lct: deep path add");
+		check(lct.cut(ns[(size_t)(n / 2)], ns[(size_t)(n / 2 + 1)]) &&
+			!lct.connected(ns[0], ns[(size_t)(n - 1)]), "lct: deep cut");
+		check(lct.link(ns[(size_t)(n / 2)], ns[(size_t)(n / 2 + 1)]) &&
+			lct.connected(ns[0], ns[(size_t)(n - 1)]), "lct: deep relink");
+		check(lct.path_sum(ns[0], ns[(size_t)(n - 1)], out) &&
+			out == (long long)(n - 1) * n / 2 + n, "lct: deep path sum after relink");
+	}
+	//random dynamic forest differential against brute adjacency
+	{
+		const int n = 40;
+		Ctree forest;
+		std::vector<tree_node *> ns;
+		std::vector<std::set<int> > adj((size_t)n);
+		std::vector<long long> val((size_t)n);
+		std::vector<int> root((size_t)n);
+		unsigned int seed = 24681012u;
+		for (int i = 0; i < n; ++i)
+		{
+			seed = seed * 1103515245u + 12345u;
+			long long v = (long long)((seed >> 8) % 21) - 10;
+			ns.push_back(forest.new_root(v, "f"));
+			val[(size_t)i] = v;
+			root[(size_t)i] = i;
+		}
+		Ctree_lct lct;
+		for (int step = 0; step < 350; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			int a = (int)((seed >> 8) % (unsigned int)n);
+			seed = seed * 1103515245u + 12345u;
+			int b = (int)((seed >> 8) % (unsigned int)n);
+			seed = seed * 1103515245u + 12345u;
+			int op = (int)((seed >> 8) % 10);
+			seed = seed * 1103515245u + 12345u;
+			long long delta = (long long)((seed >> 8) % 11) - 5;
+			bool ok = true;
+			long long out = 0;
+			if (op == 0)//link
+			{
+				bool conn = (a == b) || lct_brute_connected(adj, a, b);
+				ok = lct.link(ns[(size_t)a], ns[(size_t)b]) == (!conn);
+				if (!conn)
+				{
+					std::vector<int> comp;
+					lct_comp_bfs(adj, a, comp);
+					adj[(size_t)a].insert(b);
+					adj[(size_t)b].insert(a);
+					for (size_t i = 0; i < comp.size(); ++i) root[(size_t)comp[i]] = root[(size_t)b];
+					ok = ok && lct.connected(ns[(size_t)a], ns[(size_t)b]);
+				}
+			}
+			else if (op == 1)//cut
+			{
+				bool has = adj[(size_t)a].count(b) != 0;
+				ok = lct.cut(ns[(size_t)a], ns[(size_t)b]) == has;
+				if (has)
+				{
+					std::vector<int> ca, cb;
+					adj[(size_t)a].erase(b);
+					adj[(size_t)b].erase(a);
+					lct_comp_bfs(adj, a, ca);
+					lct_comp_bfs(adj, b, cb);
+					for (size_t i = 0; i < ca.size(); ++i) root[(size_t)ca[i]] = a;
+					for (size_t i = 0; i < cb.size(); ++i) root[(size_t)cb[i]] = b;
+					ok = ok && !lct.connected(ns[(size_t)a], ns[(size_t)b]);
+				}
+			}
+			else if (op == 2)//connected
+			{
+				ok = lct.connected(ns[(size_t)a], ns[(size_t)b]) ==
+					lct_brute_connected(adj, a, b);
+			}
+			else if (op == 3)//find_root
+			{
+				ok = lct.find_root(ns[(size_t)a]) == ns[(size_t)root[(size_t)a]];
+			}
+			else if (op == 4)//make_root
+			{
+				ok = lct.make_root(ns[(size_t)a]);
+				{
+					std::vector<int> comp;
+					lct_comp_bfs(adj, a, comp);
+					for (size_t i = 0; i < comp.size(); ++i) root[(size_t)comp[i]] = a;
+				}
+				ok = ok && lct.find_root(ns[(size_t)b]) == ns[(size_t)root[(size_t)b]];
+			}
+			else if (op == 5)//lca
+			{
+				bool conn = lct_brute_connected(adj, a, b);
+				if (conn)
+				{
+					int ea = lct_brute_lca(adj, root[(size_t)a], a, b);
+					ok = ea >= 0 && lct.lca(ns[(size_t)a], ns[(size_t)b]) == ns[(size_t)ea];
+				}
+				else
+				{
+					ok = lct.lca(ns[(size_t)a], ns[(size_t)b]) == nullptr;
+				}
+			}
+			else if (op == 6)//point updates
+			{
+				if (step % 2 == 0)
+				{
+					ok = lct.point_set(ns[(size_t)a], delta);
+					val[(size_t)a] = delta;
+				}
+				else
+				{
+					ok = lct.point_add(ns[(size_t)a], delta);
+					val[(size_t)a] += delta;
+				}
+				ok = ok && lct.value_at(ns[(size_t)a], out) && out == val[(size_t)a];
+			}
+			else if (op == 7)//path aggregates without update
+			{
+				bool conn = lct_brute_connected(adj, a, b);
+				std::vector<int> path;
+				if (conn && lct_brute_path(adj, a, b, path))
+				{
+					long long sum = 0, mn = LLONG_MAX, mx = LLONG_MIN;
+					for (size_t i = 0; i < path.size(); ++i)
+					{
+						long long v = val[(size_t)path[i]];
+						sum += v;
+						if (v < mn) mn = v;
+						if (v > mx) mx = v;
+					}
+					ok = lct.path_sum(ns[(size_t)a], ns[(size_t)b], out) && out == sum;
+					ok = ok && lct.path_min(ns[(size_t)a], ns[(size_t)b], out) && out == mn;
+					ok = ok && lct.path_max(ns[(size_t)a], ns[(size_t)b], out) && out == mx;
+					std::vector<tree_node *> got;
+					std::vector<tree_node *> want;
+					for (size_t i = 0; i < path.size(); ++i) want.push_back(ns[(size_t)path[i]]);
+					ok = ok && lct.path_nodes(ns[(size_t)a], ns[(size_t)b], got) && got == want;
+				}
+				else
+				{
+					std::vector<tree_node *> dummy;
+					ok = !lct.path_sum(ns[(size_t)a], ns[(size_t)b], out) &&
+						!lct.path_min(ns[(size_t)a], ns[(size_t)b], out) &&
+						!lct.path_max(ns[(size_t)a], ns[(size_t)b], out) &&
+						!lct.path_nodes(ns[(size_t)a], ns[(size_t)b], dummy) && dummy.empty();
+				}
+			}
+			else if (op == 8)//path add
+			{
+				bool conn = lct_brute_connected(adj, a, b);
+				std::vector<int> path;
+				if (conn && lct_brute_path(adj, a, b, path))
+				{
+					for (size_t i = 0; i < path.size(); ++i) val[(size_t)path[i]] += delta;
+					ok = lct.path_add(ns[(size_t)a], ns[(size_t)b], delta);
+					long long sum = 0, mn = LLONG_MAX, mx = LLONG_MIN;
+					for (size_t i = 0; i < path.size(); ++i)
+					{
+						long long v = val[(size_t)path[i]];
+						sum += v;
+						if (v < mn) mn = v;
+						if (v > mx) mx = v;
+					}
+					ok = ok && lct.path_sum(ns[(size_t)a], ns[(size_t)b], out) && out == sum;
+					ok = ok && lct.path_min(ns[(size_t)a], ns[(size_t)b], out) && out == mn;
+					ok = ok && lct.path_max(ns[(size_t)a], ns[(size_t)b], out) && out == mx;
+				}
+				else
+				{
+					ok = !lct.path_add(ns[(size_t)a], ns[(size_t)b], delta);
+				}
+			}
+			else//all-pairs spot check
+			{
+				ok = lct.connected(ns[(size_t)a], ns[(size_t)b]) ==
+					lct_brute_connected(adj, a, b);
+				ok = ok && lct.find_root(ns[(size_t)a]) == ns[(size_t)root[(size_t)a]];
+			}
+			check(ok, "lct: random dynamic differential");
+			if (step % 50 == 0)
+			{
+				bool all_ok = true;
+				for (int i = 0; i < n; ++i)
+				{
+					if (lct.find_root(ns[(size_t)i]) != ns[(size_t)root[(size_t)i]]) all_ok = false;
+					for (int j = i + 1; j < n; ++j)
+					{
+						if (lct.connected(ns[(size_t)i], ns[(size_t)j]) !=
+							lct_brute_connected(adj, i, j)) all_ok = false;
+					}
+				}
+				check(all_ok, "lct: random periodic all-pairs");
+			}
+		}
+	}
+
+}
+
 static void test_heap()
 {
 	Ctree_heap minh;
@@ -2487,6 +2930,7 @@ int main()
 	test_splay();
 	test_lca();
 	test_hld();
+	test_lct();
 	test_heap();
 	test_trie();
 	test_segment();

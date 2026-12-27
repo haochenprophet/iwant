@@ -7,9 +7,9 @@
 
 ## 1. 项目与文件同步
 
-- 主工程（`winIwant.vcxproj` 与字节一致的 `winIwant-vs2022.vcxproj`）：`src/` 6,270 → 6,908 → **7,464** 条目；
-  总条目 6,427 → 7,065 → **7,621**；`ClCompile` 3,661 / `ClInclude` 3,861 / `None` 94 / `Text` 1 / `Library` 4。
-  （keywords 新增 263 类 / 526 条目；2026-12-22 `src/tree` 算法库新增 16 文件（8 `.cpp` + 8 `.h`），2026-12-27 RB tree 再增 2 文件，B-tree 再增 2 文件，B+ tree 再增 2 文件，Treap 再增 2 文件，Splay 再增 2 文件，LCA 再增 2 文件，HLD 再增 2 文件；file filters 保持 720 / 52。）
+- 主工程（`winIwant.vcxproj` 与字节一致的 `winIwant-vs2022.vcxproj`）：`src/` 6,270 → 6,908 → **7,466** 条目；
+  总条目 6,427 → 7,065 → **7,623**；`ClCompile` 3,662 / `ClInclude` 3,862 / `None` 94 / `Text` 1 / `Library` 4。
+  （keywords 新增 263 类 / 526 条目；2026-12-22 `src/tree` 算法库新增 16 文件（8 `.cpp` + 8 `.h`），2026-12-27 RB tree 再增 2 文件，B-tree 再增 2 文件，B+ tree 再增 2 文件，Treap 再增 2 文件，Splay 再增 2 文件，LCA 再增 2 文件，HLD 再增 2 文件，LCT 再增 2 文件；file filters 保持 720 / 52。）
 - 上一轮补 638 个 `src/` 文件：`keywords` 300、`cstdio` 78、`code` 77、`wchar` 45、`iwant` 28、`algorithm` 18、
   `file` 10、`http` 11、`path` 10、`object` 8、`ftp` 7、`smtp` 7、`uri` 7、`libc` 6、`socket` 6、`string` 6、
   `cstdlib` 4、`relation` 4、`global` 3、`ctime` 2、`rocket` 1；含 `.cpp`/`.h`/`.i`/`.inc`/`Makefile`。
