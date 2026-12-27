@@ -1,7 +1,7 @@
 # 01 Tree 通用数据结构与底层算法库
 
 > 状态（2026-12-22）：**已实现并验证**。基线 commit `f04597da` 的 `src/tree` 是 8 文件旧桩；
-> 本轮以“树作为通用数据结构”为目标，修复/扩展底层核心，并补齐通用树算法、12 个专用树结构、二分提升 LCA 索引、重链剖分 HLD、Link-Cut Tree 与树序列化。
+> 本轮以“树作为通用数据结构”为目标，修复/扩展底层核心，并补齐通用树算法、12 个专用树结构、二分提升 LCA 索引、重链剖分 HLD、Link-Cut Tree、树序列化与通用持久化树存储 `Ctree_db`。
 > 不包含 code tree、knowledge tree、4D/Object 快照等上层应用（那些不在本轮范围）。
 > 验证入口：`python3 ai/tree-class/validation/smoke.py`。
 
@@ -12,11 +12,11 @@
 | 节点 | 有序多叉节点：`parent`/`sub_node`，`value`/`label`，`type`/`property`/`data`，防环挂接/摘除/重挂，迭代先序遍历 | `src/tree/tree_node.h/.cpp` |
 | 森林容器 | `Ctree`：保留旧 `list/add/operator+=/traversal`，新增 `new_root/new_child/remove_root/remove_node/clear`、深拷贝、迭代 `preorder/postorder/level_order`、`size/height/contains` | `src/tree/tree.h/.cpp` |
 | 通用算法 | `Ctree_algo`：36 个静态算法（遍历、度量、LCA/路径、直径/中心/质心、树 DP、二叉树判定/镜像、环检测等） | `src/tree/tree_algo.h/.cpp` |
-| 专用结构 | `Ctree_bst`、`Ctree_avl`、`Ctree_rb`、`Ctree_btree`、`Ctree_bplus`、`Ctree_treap`、`Ctree_splay`、`Ctree_lca`、`Ctree_hld`、`Ctree_lct`、`Ctree_codec`、`Ctree_heap`、`Ctree_trie`、`Ctree_segment`、`Ctree_fenwick`、`Ctree_union_find` | `src/tree/tree_{bst,avl,rb,btree,bplus,treap,splay,lca,hld,lct,codec,heap,trie,segment,fenwick,union_find}.h/.cpp` |
-| 兼容保留 | `Ctree_func`、`Ctree_db` 与旧 `tree_node` 字段/操作符；旧 `traversal` 从“只访问直接子节点且恒返回 0”修为真实递归计数 | `tree_func.*`、`tree_db.*`、`tree_node.cpp` |
-| 验证 | 67,476 条断言 + 真实头文件 `-fsyntax-only`（21 个 cpp）；ASan/UBSan 复跑通过 | `ai/tree-class/validation/` |
+| 专用结构 | `Ctree_bst`、`Ctree_avl`、`Ctree_rb`、`Ctree_btree`、`Ctree_bplus`、`Ctree_treap`、`Ctree_splay`、`Ctree_lca`、`Ctree_hld`、`Ctree_lct`、`Ctree_codec`、`Ctree_db`、`Ctree_heap`、`Ctree_trie`、`Ctree_segment`、`Ctree_fenwick`、`Ctree_union_find` | `src/tree/tree_{bst,avl,rb,btree,bplus,treap,splay,lca,hld,lct,codec,db,heap,trie,segment,fenwick,union_find}.h/.cpp` |
+| 兼容保留 | `Ctree_func` 旧 visitor 与旧 `tree_node` 字段/操作符；旧 `traversal` 从“只访问直接子节点且恒返回 0”修为真实递归计数；`Ctree_db` 旧桩已替换为真实通用持久化树存储（保留类名/命名空间/`my_init`） | `tree_func.*`、`tree_db.*`、`tree_node.cpp` |
+| 验证 | 67,793 条断言 + 真实头文件 `-fsyntax-only`（21 个 cpp）；ASan/UBSan 复跑通过 | `ai/tree-class/validation/` |
 
-`src/tree` 当前 **21 `.cpp` + 21 `.h` = 11,497 行**（2026-12-27 快照）。`#include "tree/tree.h"` 为伞形入口，包含全部新算法/结构；`all_h_include.h` 通过它可见。
+`src/tree` 当前 **21 `.cpp` + 21 `.h` = 13,019 行**（2026-12-27 快照）。`#include "tree/tree.h"` 为伞形入口，包含全部新算法/结构；`all_h_include.h` 通过它可见。
 
 ## 2. 核心树：`tree_node` 与 `Ctree`
 
@@ -36,7 +36,7 @@
 - 森林：`root_count()/root(i)/empty()/size()/height()/contains()`；`preorder()/postorder()/level_order()` 跨所有根、迭代、有环保护。
 - 深拷贝：拷贝构造与赋值克隆整棵树（节点归新 `Ctree` 所有）；`Ctree` 析构 `clear()` 释放 owned 节点。
 - 旧 `TREE_TEST` 守卫保留在 `tree.cpp` 末尾（默认不编译）；等价栈节点/`operator+=`/`traversal` 场景由 harness 覆盖。
-- `Ctree_db` 本轮仍为旧桩（未改）。
+- `Ctree_db` 已替换为真实持久化树存储（Round 10）：自动 id、父/子/根顺序、值/标签/类型/属性、标签/值二级索引、增删改移、路径/深度/子树/祖先查询、`tree-db/1` 严格序列化、原子文件保存/加载。
 
 ## 3. `Ctree_algo`：36 个通用树算法
 
@@ -91,6 +91,7 @@ Ctree_algo::path_between(a, b, path);         // {a, r, b}
 | 重链剖分 HLD | `Ctree_hld`（`tree_hld.*`） | `build/clear/contains/depth/subtree_size/lca/distance/kth_ancestor/kth_on_path/path_nodes/on_path/path_sum/path_min/path_max/path_add/point_set/point_add/value_at/subtree_sum/subtree_min/subtree_max/subtree_add` | 静态索引 + 内部 `Ctree_segment` 懒标记段树（值存位置序，不修改 `node->value`）：迭代建 parent/depth/subsize/heavy/head/pos（heavy-first 使子树连续）；路径聚合/加 O(log² n)、点/子树 O(log n)；建树拒绝环/共享/空子；深链 100,000 验证；拷贝后段树独立 |
 | Link-Cut Tree | `Ctree_lct`（`tree_lct.*`） | `contains/size/clear/link/cut/connected/find_root/make_root/lca/path_sum/path_min/path_max/path_add/path_nodes/point_set/point_add/value_at` | 动态森林；下标池 Node（ch/fa/rev/val/sum/mn/mx/lazy/sz/ref）+ `std::map` 映射；迭代 splay/access/reverse/add lazy；节点惰性注册、初始值取 `node->value`；link/cut/connected/find_root/make_root/lca 摊还 O(log n)；路径聚合/加 O(log n)，`path_nodes` O(路径长)；路径查询与失败 cut 恢复代表根；`cut` 成功按 a/b 两侧定根；默认拷贝为独立快照；20,000 深链与随机动态森林验证 |
 | 树序列化 | `Ctree_codec`（`tree_codec.*`） | 静态 `format/encode(root)/encode(Ctree)/decode(text,out,err,max_nodes)` | `tree-codec/1`：`roots <n>` + 先序 `node value type property child_count label_hex`（`-` 空标签，hex 支持任意字节/CRLF/空行）；迭代 encode/decode；拒绝 null/环/共享/重复根/坏字段/根数不符/child_count 不符；label≤1MiB、节点≤1,000,000、`max_nodes` 可调；失败清空 out 并 `*err` 给原因；decode 节点归 out 所有；不序列化 attrs/node_id/data |
+| 持久化树存储 | `Ctree_db`（`tree_db.*`） | `format/add_node/add_root/add_child/contains/size/root_count/empty/next_id/clear/get_node/update_node/set_value/set_label/remove_node/move_node/parent_of/child_count/children/roots/path/subtree/depth/is_ancestor/find_label/find_value/validate/serialize/deserialize/save_file/load_file` | 通用树数据库（不拥有外部节点对象，节点记录归 DB）：自动递增 id、父/子/根/兄弟顺序、value/label/type/property、标签/值二级索引；增删改移（环检测、递归子树删除）、路径/深度/子树/祖先查询；`tree-db/1` 先序 `node id parent value type property label_hex` 严格序列化；`deserialize`/`load_file` 原子（失败保留旧状态）、`save_file` 临时文件+fsync+rename；1,000,000 节点/1MiB 标签/256MiB 文件上限 |
 | 二叉堆 | `Ctree_heap`（`tree_heap.*`） | `push/pop/top/build/validate/to_vector/clear`；`heap_sort(values, ascending)` | 默认 min-heap，可 `Ctree_heap(false)`/`max_heap`；`push/pop` O(log n)，`build` Floyd O(n)，`heap_sort` 非破坏 O(n log n) |
 | 前缀树 | `Ctree_trie`（`tree_trie.*`） | `insert/contains/starts_with/erase/count/size/node_count/collect/clear` | 字节字母表（`std::map<unsigned char,Node*>`）；支持空串、空 prefix（`starts_with("")==true`）、NUL/高位字节；`collect` 字典序；`insert/erase/collect/析构` 迭代，长词安全；O(L log σ) |
 | 线段树 | `Ctree_segment`（`tree_segment.*`） | `build/point_set/point_add/range_add/range_sum/range_min/range_max/value_at/clear` | 区间闭区间；懒标记 range add；`const` 查询用 carry lazy 不下推；非法下标/区间返回 false 不写 out；`long long` 运算按补码回绕；O(log n)/次，build O(n) |
@@ -109,18 +110,18 @@ Ctree_algo::path_between(a, b, path);         // {a, r, b}
 ```bash
 python3 ai/tree-class/validation/smoke.py
 # tree validation: build ok (14 sources)
-# TREE_ALGO pass=67476 fail=0
+# TREE_ALGO pass=67793 fail=0
 # real_headers=ok files=21
 # tree validation: PASS
 ```
 
 - 构建：`g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror`（关闭 `-Wno-unused-parameter`），使用 `ai/iwant-class/validation/stub` 的 Object/Udata 桩；真实头文件用 shadow include 根（排除 `src/debug`，避免遮蔽系统 `<debug/debug.h>`）逐文件 `-fsyntax-only`。
-- 断言覆盖：旧 `tree_node`/`Ctree_func` API；`Ctree` 所有权/深拷贝/森林遍历；`Ctree_algo` 全部 36 方法（含空树/单节点/负值/损坏结构）；5,001 节点深链不爆栈；BST/AVL/RB/B-tree/B+ tree/Treap/Splay 随机对照 `std::set` + 退化有序插入；`Ctree_lca` 对全部/随机节点对差分 `Ctree_algo`；`Ctree_hld` 路径/子树/更新随机差分暴力模型；`Ctree_lct` 动态森林随机 link/cut/路径/根/LCA 差分暴力邻接；`Ctree_codec` 随机森林/特殊标签/损坏输入往返；堆随机对照；Trie 空串/剪枝/8,000 字符长词；线段树懒标记随机对照暴力；Fenwick 前缀/区间/`lower_bound`；并查集随机连通分量；BST/AVL/RB/B-tree/B+ tree/Treap/Splay/Trie 深拷贝独立性。
-- 额外验证（本轮）：ASan+UBSan+LSan 全 harness 通过（`pass=67476 fail=0`，无泄漏）。
-- 未验证/不宣称：Windows/MSVC 实编；完整 `all_h_include`/Object 全宇宙链接；`tree_db` 持久化；`TREE_TEST`/各 `*_TEST` 独立 main 在真实环境下的编译；`src/algorithm` 与 `src/tree` 的合并基线；大数据量性能基准（复杂度为算法分析）。
+- 断言覆盖：旧 `tree_node`/`Ctree_func` API；`Ctree` 所有权/深拷贝/森林遍历；`Ctree_algo` 全部 36 方法（含空树/单节点/负值/损坏结构）；5,001 节点深链不爆栈；BST/AVL/RB/B-tree/B+ tree/Treap/Splay 随机对照 `std::set` + 退化有序插入；`Ctree_lca` 对全部/随机节点对差分 `Ctree_algo`；`Ctree_hld` 路径/子树/更新随机差分暴力模型；`Ctree_lct` 动态森林随机 link/cut/路径/根/LCA 差分暴力邻接；`Ctree_codec` 随机森林/特殊标签/损坏输入往返；`Ctree_db` 增删改移/序列化/损坏/文件持久化/深链；堆随机对照；Trie 空串/剪枝/8,000 字符长词；线段树懒标记随机对照暴力；Fenwick 前缀/区间/`lower_bound`；并查集随机连通分量；BST/AVL/RB/B-tree/B+ tree/Treap/Splay/Trie 深拷贝独立性。
+- 额外验证（本轮）：ASan+UBSan+LSan 全 harness 通过（`pass=67793 fail=0`，无泄漏）。
+- 未验证/不宣称：Windows/MSVC 实编；完整 `all_h_include`/Object 全宇宙链接；`Ctree_db` 的 Windows 文件持久化分支实跑；`TREE_TEST`/各 `*_TEST` 独立 main 在真实环境下的编译；`src/algorithm` 与 `src/tree` 的合并基线；大数据量性能基准（复杂度为算法分析）。
 
 ## 6. 与前次 tree 工作的边界
 
 - 本轮只做**通用数据结构与算法**；前次被回退的 code tree/多语言 profile/knowledge tree/4D-Object-World/技能与知识库**未恢复、未重做**，`doc/tree` 下的图片保持原样。
-- `Ccode_tree`、`Ccode_vcs_tree`、`Ckeyword_tree`、`src/hardware/*_tree` 等未改；`Ctree_db` 仍为旧桩。
-- 后续可选扩展（未实现）：`tree` 命令对象与动作表、`tree_db`、与 `src/algorithm/graph` 的树图互操作；红黑树、B 树、B+ 树、Treap、Splay、二分提升 LCA、HLD、Link-Cut Tree、树序列化已在 2026-12-27 20 轮计划 Round 1–9 落地（`Ctree_algo::lca` 仍保留 O(h) 的通用父指针版本）。
+- `Ccode_tree`、`Ccode_vcs_tree`、`Ckeyword_tree`、`src/hardware/*_tree` 等未改；`Ctree_db` 已实装，`tree_db.*` 旧桩内容已替换。
+- 后续可选扩展（未实现）：`tree` 命令对象与动作表、与 `src/algorithm/graph` 的树图互操作；红黑树、B 树、B+ 树、Treap、Splay、二分提升 LCA、HLD、Link-Cut Tree、树序列化、`Ctree_db` 已在 2026-12-27 20 轮计划 Round 1–10 落地（`Ctree_algo::lca` 仍保留 O(h) 的通用父指针版本）。

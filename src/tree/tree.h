@@ -83,6 +83,7 @@ using namespace n_tree;
 #include "tree_hld.h"
 #include "tree_lct.h"
 #include "tree_codec.h"
+#include "tree_db.h"
 #include "tree_avl.h"
 #include "tree_heap.h"
 #include "tree_trie.h"

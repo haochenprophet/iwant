@@ -57,7 +57,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Multilingual keyword package (keywords) | `doc/interpret/03-keyword-language-package.md`, `ai/kb/44-keyword-language-package.md`; data `ai/interpret/keyword_languages.json`; matrix `ai/interpret/keyword_matrix.json`; generators `ai/interpret/tools/gen_keyword_languages.py`, `keyword_matrix.py`; validation `ai/interpret/validation` (22 languages / 662 word classes / 190 smoke assertions) |
 | Visual Studio projects (winIwant) | `doc/winIwant/01-vs-project-sync.md`, `ai/kb/45-vs-project-sync.md`; sync/gate `ai/tools/vs_project_sync.py`; projects `winIwant/winIwant/winIwant.vcxproj` + `.filters` and `winIwant-vs2022` copies (7625 items / 7468 `src/` files, folder-mirrored 112 filters; Win32 + x64 configs) |
 | 64-bit / 32-bit portability | `doc/portability/01-64bit-audit.md`, `ai/kb/46-portability64.md`; audit/gate `ai/tools/portability64_audit.py` (Windows x64 LLP64 / Linux x64 LP64 / Win32 / Linux i686; LFS/time64; 54 Makefiles) |
-| Tree data-structure algorithm library | `doc/tree/01-tree-algorithm-library.md`, `ai/kb/47-tree-algorithm-library.md`; `src/tree` (`Ctree`/`tree_node`, 36 `Ctree_algo` methods, BST/AVL/RB/B-tree/B+ tree/Treap/Splay/LCA/HLD/LCT/codec/heap/trie/segment/Fenwick/union-find); validation `ai/tree-class/validation` (67,476 assertions); gate `python3 ai/tree-class/validation/smoke.py` |
+| Tree data-structure algorithm library | `doc/tree/01-tree-algorithm-library.md`, `ai/kb/47-tree-algorithm-library.md`; `src/tree` (`Ctree`/`tree_node`, 36 `Ctree_algo` methods, BST/AVL/RB/B-tree/B+ tree/Treap/Splay/LCA/HLD/LCT/codec/db/heap/trie/segment/Fenwick/union-find); validation `ai/tree-class/validation` (67,793 assertions); gate `python3 ai/tree-class/validation/smoke.py` |
 
 ## 4. Work protocol
 
@@ -93,7 +93,7 @@ python ai/tools/codebase_survey.py --check                # codebase-map=ok (pac
 python ai/interpret/tools/keyword_matrix.py --check       # keyword_matrix=pass (22 languages, missing=0)
 python ai/tools/portability64_audit.py --check            # portability64=pass (errors=0, warnings<=1)
 python ai/tools/vs_project_sync.py --check                 # vs_project_sync=ok (src/filters/guards/object names)
-python ai/tree-class/validation/smoke.py                  # TREE_ALGO pass=67476 fail=0; real_headers=ok files=21
+python ai/tree-class/validation/smoke.py                  # TREE_ALGO pass=67793 fail=0; real_headers=ok files=21
 # SPEC knowledge stack: E:\spec (outside git); refresh: python ai/tools/spec_fetch.py && python ai/tools/spec_learn.py
 
 # POSIX branch compiles (not run)

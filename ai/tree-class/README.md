@@ -7,16 +7,16 @@
 
 | 路径 | 内容 |
 | --- | --- |
-| `validation/harness_main.cpp` | 67,476 条断言：旧 `Ctree` API、`Ctree` 所有权/拷贝/森林、`Ctree_algo` 36 算法、深链 5,001、BST/AVL/RB/B-tree/B+ tree/Treap/Splay/LCA/HLD/LCT/codec/堆/Trie/线段树/Fenwick/并查集随机对照与深拷贝 |
+| `validation/harness_main.cpp` | 67,793 条断言：旧 `Ctree` API、`Ctree` 所有权/拷贝/森林、`Ctree_algo` 36 算法、深链 5,001、BST/AVL/RB/B-tree/B+ tree/Treap/Splay/LCA/HLD/LCT/codec/db/堆/Trie/线段树/Fenwick/并查集随机对照与深拷贝 |
 | `validation/build.py` | 用 g++/clang++ 构建 harness（`-std=gnu++11 -Wall -Wextra -Werror`；stub Object + shadow include 根） |
-| `validation/smoke.py` | 一键门禁：构建 → 67,476 断言 → 21 个 `src/tree/*.cpp` 真实头 `-fsyntax-only` |
+| `validation/smoke.py` | 一键门禁：构建 → 67,793 断言 → 21 个 `src/tree/*.cpp` 真实头 `-fsyntax-only` |
 
 ## 复跑
 
 ```bash
 python3 ai/tree-class/validation/smoke.py
 # tree validation: build ok (23 sources)
-# TREE_ALGO pass=67476 fail=0
+# TREE_ALGO pass=67793 fail=0
 # real_headers=ok files=21
 # tree validation: PASS
 ```

@@ -2857,6 +2857,374 @@ static void test_codec()
 	}
 }
 
+static bool db_equal(const Ctree_db &a, const Ctree_db &b)
+{
+	std::string sa, sb;
+
+	if (a.size() != b.size() || a.root_count() != b.root_count() ||
+		a.next_id() != b.next_id()) return false;
+	if (!a.serialize(sa) || !b.serialize(sb)) return false;
+	return sa == sb;
+}
+
+static bool db_expect_fail(Ctree_db &db, const std::string &text, const std::string &name)
+{
+	Ctree_db before(db);
+	std::string before_text;
+	std::string err = "sentinel";
+	bool ok = !db.deserialize(text, &err);
+	ok = ok && err != "" && err != "sentinel";
+	ok = ok && db_equal(db, before);
+	ok = ok && db.serialize(before_text) && before_text == [&]() {
+		std::string t;
+		before.serialize(t);
+		return t;
+	}();
+	Ctree_db db2;
+	ok = ok && !db2.deserialize(text, nullptr);
+	check(ok, name);
+	return ok;
+}
+
+static void test_tree_db()
+{
+	check(std::string(Ctree_db::format()) == "tree-db/1", "tree_db: format");
+	{
+		Ctree_db db;
+		Ctree_db_node rec;
+		check(rec.id == 0 && rec.parent == 0 && rec.value == 0 && rec.type == 0 &&
+			rec.property == 0 && rec.label.empty(), "tree_db: node record defaults");
+		check(db.empty() && db.size() == 0 && db.root_count() == 0 && db.next_id() == 1 &&
+			!db.contains(1), "tree_db: empty state");
+		check(!db.get_node(1, rec) && db.parent_of(1) == -1 && db.child_count(1) == 0 &&
+			db.depth(1) == -1 && !db.is_ancestor(1, 1), "tree_db: empty queries");
+		std::vector<long long> out;
+		out.push_back(999);
+		check(!db.children(1, out) && out.empty(), "tree_db: children unknown clears");
+		check(db.roots(out) && out.empty(), "tree_db: roots empty");
+		check(!db.path(1, out) && !db.subtree(1, out), "tree_db: path/subtree unknown");
+		check(db.find_label("x", out) == 0 && db.find_value(1, out) == 0 && out.empty(),
+			"tree_db: empty indexes");
+		check(db.validate(), "tree_db: empty validate");
+		std::string text;
+		check(db.serialize(text) && text == "tree-db/1\ncount 0\n", "tree_db: empty serialize");
+		check(db.deserialize(text) && db.empty() && db.next_id() == 1, "tree_db: empty deserialize");
+		db.clear();
+		check(db.empty() && db.next_id() == 1, "tree_db: clear empty");
+	}
+	{
+		Ctree_db db;
+		Ctree_db_node rec;
+		long long r1 = db.add_root(10, "root one", 1, 2);
+		long long a = db.add_child(r1, -5, "a\tb\nc", -3, INT_MAX);
+		long long b = db.add_child(a, LLONG_MIN, "", INT_MIN, 0);
+		long long c = db.add_child(r1, LLONG_MAX, "quote\"slash\\dash-", 0, -1);
+		long long r2 = db.add_root(20, "r2", 7, -8);
+		long long d = db.add_child(r2, 30, "dup", 9, 10);
+		long long e = db.add_child(r2, 40, "dup", 11, 12);
+		check(r1 == 1 && a == 2 && b == 3 && c == 4 && r2 == 5 && d == 6 && e == 7,
+			"tree_db: auto ids");
+		check(db.size() == 7 && db.root_count() == 2 && db.next_id() == 8 &&
+			db.contains(r1) && db.contains(e) && !db.contains(8), "tree_db: counts");
+		check(db.get_node(r1, rec) && rec.id == r1 && rec.parent == 0 && rec.value == 10 &&
+			rec.label == "root one" && rec.type == 1 && rec.property == 2, "tree_db: get root");
+		check(db.get_node(a, rec) && rec.parent == r1 && rec.value == -5 &&
+			rec.label == "a\tb\nc" && rec.type == -3 && rec.property == INT_MAX,
+			"tree_db: get child");
+		check(db.get_node(b, rec) && rec.value == LLONG_MIN && rec.label.empty() &&
+			rec.type == INT_MIN && rec.property == 0, "tree_db: get boundary child");
+		check(db.parent_of(r1) == 0 && db.parent_of(a) == r1 && db.parent_of(b) == a &&
+			db.parent_of(99) == -1, "tree_db: parent_of");
+		check(db.child_count(r1) == 2 && db.child_count(a) == 1 && db.child_count(b) == 0 &&
+			db.child_count(99) == 0, "tree_db: child_count");
+		std::vector<long long> out;
+		check(db.children(r1, out) && vec_eq(out, std::vector<long long>{a, c}), "tree_db: children order r1");
+		check(db.children(a, out) && vec_eq(out, std::vector<long long>{b}), "tree_db: children order a");
+		check(db.children(b, out) && out.empty(), "tree_db: leaf children empty");
+		check(db.roots(out) && vec_eq(out, std::vector<long long>{r1, r2}), "tree_db: roots order");
+		check(db.depth(r1) == 0 && db.depth(a) == 1 && db.depth(b) == 2 && db.depth(e) == 1 &&
+			db.depth(99) == -1, "tree_db: depth");
+		check(db.path(b, out) && vec_eq(out, std::vector<long long>{r1, a, b}), "tree_db: path");
+		check(db.path(r1, out) && vec_eq(out, std::vector<long long>{r1}), "tree_db: root path");
+		check(db.subtree(r1, out) && vec_eq(out, std::vector<long long>{r1, a, b, c}),
+			"tree_db: subtree preorder");
+		check(db.subtree(b, out) && vec_eq(out, std::vector<long long>{b}), "tree_db: leaf subtree");
+		check(db.is_ancestor(r1, b) && db.is_ancestor(a, b) && db.is_ancestor(b, b) &&
+			!db.is_ancestor(b, a) && !db.is_ancestor(r2, b) && !db.is_ancestor(99, b) &&
+			!db.is_ancestor(r1, 99), "tree_db: is_ancestor");
+		check(db.find_label("dup", out) == 2 && vec_eq(out, std::vector<long long>{d, e}),
+			"tree_db: find_label duplicates sorted");
+		check(db.find_label("missing", out) == 0 && out.empty(), "tree_db: find_label missing");
+		check(db.find_value(40, out) == 1 && vec_eq(out, std::vector<long long>{e}),
+			"tree_db: find_value");
+		check(db.validate(), "tree_db: validate built");
+		//update / set
+		check(db.update_node(a, 55, "dup", 4, 5) && db.get_node(a, rec) && rec.value == 55 &&
+			rec.label == "dup" && rec.type == 4 && rec.property == 5, "tree_db: update_node");
+		check(db.find_label("dup", out) == 3 && vec_eq(out, std::vector<long long>{a, d, e}),
+			"tree_db: label index updated");
+		check(db.find_label("a\tb\nc", out) == 0, "tree_db: old label index removed");
+		check(db.find_value(-5, out) == 0 && db.find_value(55, out) == 1, "tree_db: value index updated");
+		check(db.set_value(a, -7) && db.find_value(55, out) == 0 &&
+			db.find_value(-7, out) == 1 && db.get_node(a, rec) && rec.value == -7,
+			"tree_db: set_value");
+		check(db.set_label(a, "alpha") && db.find_label("alpha", out) == 1 && out[0] == a &&
+			db.get_node(a, rec) && rec.label == "alpha", "tree_db: set_label");
+		check(!db.update_node(99, 1, "x", 0, 0) && !db.set_value(99, 1) && !db.set_label(99, "x") &&
+			!db.update_node(a, 1, std::string(1048577, 'x'), 0, 0), "tree_db: update failures");
+		check(db.get_node(a, rec) && rec.value == -7 && rec.label == "alpha", "tree_db: failed update unchanged");
+		//move
+		check(db.move_node(b, r2) && db.parent_of(b) == r2 &&
+			db.children(r2, out) && vec_eq(out, std::vector<long long>{d, e, b}) &&
+			db.children(a, out) && out.empty() && db.path(b, out) &&
+			vec_eq(out, std::vector<long long>{r2, b}), "tree_db: move child to other tree");
+		check(db.move_node(b, a) && db.parent_of(b) == a && db.children(a, out) &&
+			vec_eq(out, std::vector<long long>{b}) && db.path(b, out) &&
+			vec_eq(out, std::vector<long long>{r1, a, b}), "tree_db: move child back");
+		check(db.move_node(r1, r2) && db.parent_of(r1) == r2 && db.roots(out) &&
+			vec_eq(out, std::vector<long long>{r2}) && db.depth(r1) == 1 && db.depth(b) == 3 &&
+			db.is_ancestor(r2, b), "tree_db: move root under root");
+		check(!db.move_node(r2, r1) && !db.move_node(r2, r2) && !db.move_node(a, b) &&
+			!db.move_node(a, a) && !db.move_node(99, r2) && !db.move_node(a, 99),
+			"tree_db: move rejects cycle/self/unknown");
+		check(db.parent_of(r2) == 0 && db.parent_of(r1) == r2 && db.parent_of(b) == a,
+			"tree_db: failed move unchanged");
+		check(db.move_node(a, 0) && db.parent_of(a) == 0 && db.roots(out) &&
+			vec_eq(out, std::vector<long long>{r2, a}) && db.depth(b) == 1, "tree_db: move to root");
+		check(db.move_node(a, 0) && db.roots(out) && vec_eq(out, std::vector<long long>{r2, a}),
+			"tree_db: move same parent no-op");
+		check(db.validate(), "tree_db: validate after moves");
+		//remove
+		check(!db.remove_node(a) && db.contains(a) && db.contains(b), "tree_db: remove non-leaf rejected");
+		check(db.remove_node(b) && !db.contains(b) && db.child_count(a) == 0, "tree_db: remove leaf");
+		check(db.remove_node(r2, true) && !db.contains(r2) && !db.contains(r1) &&
+			!db.contains(d) && !db.contains(e) && db.size() == 1 && db.root_count() == 1,
+			"tree_db: remove subtree recursive");
+		check(db.find_label("dup", out) == 0 && db.find_value(40, out) == 0,
+			"tree_db: indexes cleaned on remove");
+		check(!db.remove_node(99) && !db.remove_node(r2, true), "tree_db: remove unknown");
+		check(db.validate(), "tree_db: validate after removes");
+		long long nid = db.add_root(1, "new");
+		check(nid == 8 && db.next_id() == 9 && db.contains(nid), "tree_db: ids monotonic after remove");
+		//copy / assignment
+		Ctree_db copy(db);
+		Ctree_db assigned;
+		assigned = db;
+		check(db_equal(copy, db) && db_equal(assigned, db), "tree_db: copy/assignment");
+		check(copy.add_child(nid, 2, "copy-child") > 0 && db.size() == 2 && copy.size() == 3,
+			"tree_db: copy independent add");
+		copy.update_node(nid, 77, "changed", 1, 1);
+		check(db.get_node(nid, rec) && rec.value == 1 && rec.label == "new",
+			"tree_db: copy independent update");
+		assigned = assigned;
+		check(db_equal(assigned, db), "tree_db: self assignment");
+		Ctree_db empty_src;
+		Ctree_db empty_copy(empty_src);
+		check(db_equal(empty_copy, empty_src) && empty_copy.empty(), "tree_db: empty copy");
+		db.clear();
+		check(db.empty() && db.next_id() == 1 && db.roots(out) && out.empty(), "tree_db: clear");
+	}
+	//serialize / deserialize round-trip + boundaries
+	{
+		Ctree_db src;
+		std::string weird;
+		weird += "A";
+		weird.push_back((char)0);
+		weird += "B\nC\rD\tE F\\G-h";
+		weird.push_back((char)0xC3);
+		weird.push_back((char)0xA9);
+		long long r = src.add_root(LLONG_MIN, weird, INT_MIN, INT_MAX);
+		long long c1 = src.add_child(r, LLONG_MAX, odd_label_helper(), INT_MAX, INT_MIN);
+		long long c2 = src.add_child(r, 0, "", 0, 0);
+		(void)c2;
+		long long r2 = src.add_root(-1, "second root", 3, -4);
+		src.add_child(r2, 5, "x", 6, 7);
+		std::string text;
+		check(src.serialize(text) && text.find("tree-db/1\ncount 5\n") == 0, "tree_db: serialize header");
+		check(text.find("node 1 0 -9223372036854775808 -2147483648 2147483647 ") != std::string::npos,
+			"tree_db: serialize boundary line");
+		Ctree_db out;
+		std::string err = "sentinel";
+		check(out.deserialize(text, &err) && out.size() == 5 && out.root_count() == 2 &&
+			out.next_id() == src.next_id() && db_equal(src, out), "tree_db: round-trip equal");
+		check(out.validate() && out.parent_of(c1) == r && out.parent_of(r) == 0 &&
+			out.child_count(r) == 2 && out.child_count(r2) == 1, "tree_db: round-trip structure");
+		//deserialize replaces and keeps old state on failure
+		Ctree_db keep(src);
+		db_expect_fail(keep, "", "tree_db: corrupt empty");
+		db_expect_fail(keep, "tree-db/2\ncount 0\n", "tree_db: corrupt version");
+		db_expect_fail(keep, "tree-db/1\nroots 0\n", "tree_db: corrupt missing count");
+		db_expect_fail(keep, "tree-db/1\ncount -1\n", "tree_db: corrupt negative count");
+		db_expect_fail(keep, "tree-db/1\ncount abc\n", "tree_db: corrupt bad count");
+		db_expect_fail(keep, "tree-db/1\ncount 2\nnode 1 0 0 0 0 -\n", "tree_db: corrupt count mismatch");
+		db_expect_fail(keep, "tree-db/1\ncount 1\n", "tree_db: corrupt missing node");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 1 0 0 0 0 -\nnode 2 0 0 0 0 -\n",
+			"tree_db: corrupt extra node");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 1 0 0 0 -\n", "tree_db: corrupt missing field");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 1 0 0 0 0 - extra\n",
+			"tree_db: corrupt extra field");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 0 0 0 0 0 -\n", "tree_db: corrupt zero id");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode -1 0 0 0 0 -\n", "tree_db: corrupt negative id");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode abc 0 0 0 0 -\n", "tree_db: corrupt bad id");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 9223372036854775807 0 0 0 0 -\n",
+			"tree_db: corrupt max id");
+		db_expect_fail(keep, "tree-db/1\ncount 2\nnode 1 0 0 0 0 -\nnode 1 0 0 0 0 -\n",
+			"tree_db: corrupt duplicate id");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 1 5 0 0 0 -\n", "tree_db: corrupt missing parent");
+		db_expect_fail(keep, "tree-db/1\ncount 2\nnode 1 2 0 0 0 -\nnode 2 0 0 0 0 -\n",
+			"tree_db: corrupt parent after child");
+		db_expect_fail(keep, "tree-db/1\ncount 2\nnode 1 0 0 0 0 -\nnode 2 2 0 0 0 -\n",
+			"tree_db: corrupt self parent");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 1 0 abc 0 0 -\n", "tree_db: corrupt bad value");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 1 0 0 abc 0 -\n", "tree_db: corrupt bad type");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 1 0 0 0 abc -\n", "tree_db: corrupt bad property");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 1 0 0 0 0 zz\n", "tree_db: corrupt bad hex");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 1 0 0 0 0 abc\n", "tree_db: corrupt odd hex");
+		db_expect_fail(keep, "tree-db/1\ncount 1\nnode 1 0 0 0 0 -\ngarbage\n", "tree_db: corrupt trailing");
+		db_expect_fail(keep, "tree-db/1\ncount 99999999\n", "tree_db: corrupt huge count");
+		check(keep.validate() && db_equal(keep, src), "tree_db: failed load keeps old state");
+		//CRLF / blank lines / uppercase hex / max_nodes
+		std::string mini = "\r\ntree-db/1\r\n\r\ncount 2\r\nnode 5 0 7 1 2 4142\r\nnode 6 5 -1 0 0 -\r\n\r\n";
+		Ctree_db parsed;
+		check(parsed.deserialize(mini) && parsed.size() == 2 && parsed.next_id() == 7 &&
+			parsed.contains(5) && parsed.contains(6), "tree_db: CRLF/blank/uppercase hex");
+		{
+			Ctree_db_node rec;
+			check(parsed.get_node(5, rec) && rec.label == "AB" && rec.parent == 0 &&
+				rec.value == 7 && rec.type == 1 && rec.property == 2 &&
+				parsed.get_node(6, rec) && rec.parent == 5 && rec.value == -1 && rec.label.empty(),
+				"tree_db: CRLF parsed fields");
+		}
+		//max_nodes
+		Ctree_db ten;
+		for (int i = 0; i < 10; ++i) ten.add_root(i + 1, "n");
+		std::string ten_text;
+		check(ten.serialize(ten_text), "tree_db: ten serialize");
+		Ctree_db ten_out;
+		std::string e2;
+		check(!ten_out.deserialize(ten_text, &e2, 5) && ten_out.empty() && !e2.empty(),
+			"tree_db: max_nodes rejects");
+		check(ten_out.deserialize(ten_text, &e2, 10) && ten_out.size() == 10,
+			"tree_db: max_nodes accepts exact");
+	}
+	//file persistence
+	{
+		const std::string path = "/tmp/iwant_tree_db_harness.dat";
+		const std::string tmp_path = path + ".tmp";
+		std::remove(path.c_str());
+		std::remove(tmp_path.c_str());
+		Ctree_db db;
+		long long r = db.add_root(1, "root");
+		db.add_child(r, 2, "child one");
+		db.add_child(r, 3, "child\ntwo");
+		std::string err = "sentinel";
+		check(db.save_file(path, &err) && err.empty(), "tree_db: save_file");
+		check(std::remove(tmp_path.c_str()) != 0, "tree_db: save leaves no tmp");
+		Ctree_db loaded;
+		check(loaded.load_file(path, &err) && err.empty() && db_equal(db, loaded),
+			"tree_db: load_file round-trip");
+		//overwrite existing
+		db.update_node(r, 100, "root2", 4, 5);
+		check(db.save_file(path) && loaded.load_file(path) && db_equal(db, loaded),
+			"tree_db: save overwrite + load");
+		//load into non-empty replaces
+		check(loaded.add_root(9, "extra") > 0 && !db_equal(db, loaded), "tree_db: load target dirty");
+		check(loaded.load_file(path) && db_equal(db, loaded), "tree_db: load replaces content");
+		//errors keep old state
+		Ctree_db keep(loaded);
+		check(!keep.load_file("/tmp/iwant_tree_db_harness_missing_987654.dat", &err) &&
+			!err.empty(), "tree_db: load missing fails");
+		err = "sentinel";
+		check(!keep.save_file("", &err) && !err.empty(), "tree_db: save empty path fails");
+		err = "sentinel";
+		check(!keep.load_file("", &err) && !err.empty(), "tree_db: load empty path fails");
+		{
+			std::FILE *f = std::fopen(path.c_str(), "wb");
+			bool wrote = f != nullptr && std::fwrite("corrupt\n", 1, 8, f) == 8;
+			if (f != nullptr) std::fclose(f);
+			check(wrote, "tree_db: write corrupt file");
+		}
+		err = "sentinel";
+		check(!keep.load_file(path, &err) && !err.empty() && db_equal(keep, loaded),
+			"tree_db: corrupt load keeps old state");
+		//path with spaces + empty db
+		const std::string spaced = "/tmp/iwant tree db test.dat";
+		std::remove(spaced.c_str());
+		std::remove((spaced + ".tmp").c_str());
+		Ctree_db empty_db;
+		check(empty_db.save_file(spaced) && empty_db.load_file(spaced) && empty_db.empty(),
+			"tree_db: spaced path empty round-trip");
+		std::remove(spaced.c_str());
+		std::remove(path.c_str());
+		std::remove(tmp_path.c_str());
+	}
+	//deep chain
+	{
+		Ctree_db chain;
+		const int n = 5000;
+		long long parent = chain.add_root(0, "n0");
+		for (int i = 1; i < n; ++i)
+		{
+			parent = chain.add_child(parent, i, "n");
+		}
+		check(chain.size() == (size_t)n && chain.depth(parent) == n - 1, "tree_db: deep depth");
+		std::vector<long long> path;
+		check(chain.path(parent, path) && path.size() == (size_t)n && path.front() == 1 &&
+			path.back() == parent, "tree_db: deep path");
+		std::string text;
+		Ctree_db out;
+		check(chain.serialize(text) && out.deserialize(text) && db_equal(chain, out),
+			"tree_db: deep serialize round-trip");
+		check(out.validate() && out.remove_node(1, true) && out.empty(),
+			"tree_db: deep recursive remove");
+	}
+	//random build + round-trip + validate
+	{
+		unsigned int seed = 424242u;
+		Ctree_db db;
+		std::vector<long long> ids;
+		long long r = db.add_root(0, "r");
+		ids.push_back(r);
+		for (int i = 1; i < 150; ++i)
+		{
+			seed = seed * 1103515245u + 12345u;
+			long long par = ids[(size_t)((seed >> 8) % ids.size())];
+			seed = seed * 1103515245u + 12345u;
+			long long v = (long long)((seed >> 8) % 2001) - 1000;
+			std::string label;
+			int llen = (int)((seed >> 16) % 6);
+			for (int k = 0; k < llen; ++k)
+			{
+				seed = seed * 1103515245u + 12345u;
+				label.push_back((char)((seed >> 8) % 256));
+			}
+			long long id = db.add_child(par, v, label, (int)((seed >> 4) % 21) - 10,
+				(int)((seed >> 12) % 21) - 10);
+			ids.push_back(id);
+		}
+		check(db.size() == 150 && db.validate(), "tree_db: random build");
+		std::string text;
+		Ctree_db out;
+		check(db.serialize(text) && out.deserialize(text) && db_equal(db, out) &&
+			out.validate(), "tree_db: random round-trip");
+		//random updates preserve round-trip
+		for (int step = 0; step < 100; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			long long id = ids[(size_t)((seed >> 8) % ids.size())];
+			seed = seed * 1103515245u + 12345u;
+			long long v = (long long)((seed >> 8) % 2001) - 1000;
+			check(db.set_value(id, v), "tree_db: random set_value");
+			seed = seed * 1103515245u + 12345u;
+			check(db.set_label(id, std::string((size_t)((seed >> 8) % 9), 'x')), "tree_db: random set_label");
+		}
+		check(db.validate(), "tree_db: random updates validate");
+		Ctree_db out2;
+		check(db.serialize(text) && out2.deserialize(text) && db_equal(db, out2),
+			"tree_db: random updates round-trip");
+	}
+}
+
 static void test_heap()
 {
 	Ctree_heap minh;
@@ -3244,6 +3612,7 @@ int main()
 	test_hld();
 	test_lct();
 	test_codec();
+	test_tree_db();
 	test_heap();
 	test_trie();
 	test_segment();

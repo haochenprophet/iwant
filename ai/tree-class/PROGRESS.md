@@ -128,4 +128,20 @@
 - Note for Round 16 perf: `Ctree::new_child`/`add_sub_node` cycle scan is O(depth), so building deep chains via
   `new_child` is O(n^2); codec decode uses an internal splice workaround and stays O(n). Consider optimizing
   `tree_node::add_sub_node`/`Ctree::add_root` in the performance round.
-- Commit: `Add Ctree_codec text serialization with validation` (round 9).
+- Commit: `Add Ctree_codec text serialization with validation` (round 9); pushed at start of round 10 (after TLS retries).
+
+### Round 10 — Generic persistent tree store `Ctree_db` (done)
+- `src/tree/tree_db.h` + `src/tree/tree_db.cpp` (replaces old stub; ~1,530 lines): auto-id node store
+  (id/parent/value/type/property/label/sibling order), label+value secondary indexes, get/update/set/
+  remove (leaf or recursive subtree)/move (cycle-check)/parent/children/roots/path/depth/subtree/
+  is_ancestor/find_label/find_value/validate; strict `tree-db/1` preorder serialization; `deserialize`
+  atomic (old state kept on failure, errors); `save_file` temp+fsync+rename (Windows `_commit`/MoveFileExA
+  branch syntax-checked only); `load_file` chunked read cap 256 MiB; limits 1,000,000 nodes / 1 MiB label /
+  id <= LLONG_MAX-1; iterative deep-chain operations.
+- Team harness: `TREE_ALGO pass=67793 fail=0`, `real_headers=ok files=21`; ASan+UBSan+LSan pass.
+- Agent standalone: 2,153 public-API checks + 112 internal-invariant checks, 850-step random model
+  differential, ~70 corrupt inputs keeping old state, 50,000 deep chain, 10k star, 2,000 roots,
+  1 MiB labels, file atomic/save/load/error cases; ASan/UBSan/LSan; Windows branch syntax-only with stub.
+- Semantics note: `tree-db/1` has no next_id field, so deserialize sets next_id = max_id + 1 (deleted
+  trailing max ids may be reused after a reload; no collision).
+- Commit: `Add Ctree_db persistent generic tree store` (round 10).
