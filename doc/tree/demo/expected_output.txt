@@ -1,0 +1,113 @@
+$ tree_cli init --file tree.db
+ok
+$ tree_cli add-root 10 "root one" --file tree.db
+1
+$ tree_cli add-root 20 "root two" --file tree.db
+2
+$ tree_cli add-root 30 "" 3 -4 --file tree.db
+3
+$ tree_cli add-child 1 40 "child A" --file tree.db
+4
+$ tree_cli add-child 1 50 "child B" --file tree.db
+5
+$ tree_cli add-child 4 60 leaf --file tree.db
+6
+$ tree_cli add-child 4 70 "leaf two" --file tree.db
+7
+$ tree_cli get 6 --file tree.db
+id=6 parent=4 value=60 type=0 property=0 label=6c656166
+$ tree_cli roots --file tree.db
+1 2 3
+$ tree_cli children 1 --file tree.db
+4 5
+$ tree_cli children 4 --file tree.db
+6 7
+$ tree_cli path 6 --file tree.db
+1 4 6
+$ tree_cli subtree 1 --file tree.db
+1 4 6 7 5
+$ tree_cli depth 6 --file tree.db
+2
+$ tree_cli parent 6 --file tree.db
+4
+$ tree_cli find-label leaf --file tree.db
+6
+$ tree_cli find-value 70 --file tree.db
+7
+$ tree_cli count --file tree.db
+nodes=7 roots=3
+$ tree_cli validate --file tree.db
+ok
+$ tree_cli lca 6 7 --file tree.db
+4
+$ tree_cli lca 6 5 --file tree.db
+1
+$ tree_cli distance 6 5 --file tree.db
+3
+$ tree_cli path-stats 6 5 --file tree.db
+sum=160 min=10 max=60
+$ tree_cli move 4 6 --file tree.db
+error: cannot move (unknown id/parent or cycle)
+$ tree_cli move 5 4 --file tree.db
+ok
+$ tree_cli children 4 --file tree.db
+6 7 5
+$ tree_cli path 5 --file tree.db
+1 4 5
+$ tree_cli update 4 41 renamed 5 -6 --file tree.db
+ok
+$ tree_cli get 4 --file tree.db
+id=4 parent=1 value=41 type=5 property=-6 label=72656e616d6564
+$ tree_cli set-value 5 51 --file tree.db
+ok
+$ tree_cli set-label 5 "label B" --file tree.db
+ok
+$ tree_cli get 5 --file tree.db
+id=5 parent=4 value=51 type=0 property=0 label=6c6162656c2042
+$ tree_cli find-label renamed --file tree.db
+4
+$ tree_cli find-label "child A" --file tree.db
+
+$ tree_cli remove 4 --file tree.db
+error: cannot remove id (missing or has children; use --recursive)
+$ tree_cli remove 4 --recursive --file tree.db
+ok
+$ tree_cli count --file tree.db
+nodes=3 roots=3
+$ tree_cli roots --file tree.db
+1 2 3
+$ tree_cli get 6 --file tree.db
+error: unknown id
+$ tree_cli validate --file tree.db
+ok
+$ tree_cli dump --file tree.db
+tree-db/1
+count 3
+node 1 0 10 0 0 726f6f74206f6e65
+node 2 0 20 0 0 726f6f742074776f
+node 3 0 30 3 -4 -
+$ tree_cli export exported.db --file tree.db
+ok
+$ tree_cli import exported.db --file imported.db
+ok
+$ tree_cli count --file imported.db
+nodes=3 roots=3
+$ tree_cli to-codec out.tree --file tree.db
+ok
+$ tree_cli from-codec out.tree --file restored.db
+ok
+$ tree_cli count --file restored.db
+nodes=3 roots=3
+$ tree_cli roots --file restored.db
+1 2 3
+$ tree_cli get 3 --file restored.db
+id=3 parent=0 value=30 type=3 property=-4 label=-
+$ tree_cli validate --file restored.db
+ok
+$ tree_cli demo
+demo: ordered trees ok (bst avl rb btree bplus treap splay)
+demo: containers ok (heap trie segment fenwick union-find leftist skew)
+demo: algorithms ok (lca=1 distance=4 hld_sum=21 lct_sum=21)
+demo: storage ok (db=2 codec=2)
+demo=ok checks=23
+tree demo: PASS commands=52

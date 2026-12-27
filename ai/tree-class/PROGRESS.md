@@ -262,4 +262,20 @@
   `=3,864`→`3,869` / None breakdown 39 `.i`+54 Makefile+1 php+1 README; KB 45 `None` 94→95; KB README
   VS 7,434/7,591 → 7,480/7,637; doc 01 bench total ≈2000 and 2.0–2.2 s range.
 - Gate: `tree_matrix=ok files=26 components=26 algo=36 cli=29/31 docs=ok vs=7637/7480 errors=0`.
-- Commit: `Add tree coverage matrix and consistency checker` (round 17).
+- Commit: `Add tree coverage matrix and consistency checker` (round 17); pushed `e2814586`.
+
+### Round 18 — Runnable CLI/DB/codec demo, golden transcript, docs/CLI consistency (done)
+- `doc/tree/demo/run_demo.sh`: POSIX end-to-end demo (auto-builds `tree_cli` unless `TREE_CLI` set; build noise
+  to stderr; temp dir cleaned). 52 commands: init → 3 roots + 4 children (typed/property/empty label) →
+  queries → `lca/distance/path-stats` → expected failures (cycle move, non-leaf remove, unknown get) →
+  move/update/set-value/set-label/find → recursive remove → `dump` → `export/import` → `to-codec/from-codec`
+  → `demo`; final `tree demo: PASS commands=52`.
+- `doc/tree/demo/expected_output.txt`: 113-line golden transcript (byte-exact; verified).
+- `ai/tree-class/validation/demo_check.py`: builds `tree_cli`, runs demo with `TREE_CLI`, compares stdout
+  byte-for-byte with golden, checks no absolute paths/UNEXPECTED, `demo=ok checks=23`, PASS command count =
+  `$ tree_cli` lines, doc 02 command-table words == matrix 31 words (29 rows), doc 02 demo references and
+  excerpt lines present in golden. Result: `tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0`.
+- `doc/tree/02-tree-cli.md` §4 replaced by the runnable demo section (full golden reference + verified excerpt;
+  removed earlier illustrative dump whose count did not match its lines); docs 01/04, KB README, AGENTS,
+  tree-class README, `tree_matrix.json`/05 updated with the demo gate and demo files.
+- Commit: `Add tree CLI demo golden transcript and demo check` (round 18).

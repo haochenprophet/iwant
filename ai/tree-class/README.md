@@ -16,6 +16,7 @@
 | `validation/bench_main.cpp` + `bench.py` | 性能 + 正确性基准（187 检查；n=10k/50k/100k/200k；chain/star/LCA/RMQ/HLD/DB/codec/LCT/centroid/iso/有序树/可合并堆/杂项；n=50k≈2s） |
 | `validation/hardening_check.py` | 严格告警加固（8 核心文件 `-Wpedantic -Wconversion -Wsign-conversion -Wshadow` 零告警）+ 源码审计 + 32 位探测 |
 | `tools/tree_matrix.py` + `tree_matrix.json` | 能力覆盖矩阵（26 组件 / 36 算法 / 29 actions / 31 words / 验证数字 / VS 计数 / 限制）；`--check` 与源码/文档/VS/codebase-map 交叉校验，`--write-doc` 生成 `doc/tree/05-coverage-matrix.md` |
+| `validation/demo_check.py` + `doc/tree/demo/` | 可运行端到端演示（52 条命令，建库/查询/算法动作/错误路径/移动/删除/dump/export/import/codec 桥/demo）；与 `expected_output.txt` 逐字节比对并校验 doc 02 命令表 |
 
 ## 复跑
 
@@ -30,6 +31,7 @@ python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=195 fail=0
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok
+python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0
 ```
 
 ## 边界

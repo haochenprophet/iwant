@@ -33,7 +33,9 @@
     "codebase_lines": 247930,
     "codebase_class_decls": 2843,
     "codebase_action_rows": 451,
-    "codebase_docs": 248
+    "codebase_docs": 248,
+    "demo_commands": 52,
+    "demo_lines": 113
   },
   "components": [
     {
@@ -606,6 +608,11 @@
       "gate": "ASan/UBSan/LSan",
       "cmd": "manual ASan build of harness/fuzz/CLI",
       "result": "pass=68077 fail=0; fuzz asan 5876; no leaks/UB"
+    },
+    {
+      "gate": "demo_check.py",
+      "cmd": "python3 ai/tree-class/validation/demo_check.py",
+      "result": "tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0"
     }
   ],
   "standalone": {
@@ -632,7 +639,9 @@
     "doc/tree/04-validation-and-fuzz.md",
     "doc/tree/05-coverage-matrix.md",
     "ai/kb/47-tree-algorithm-library.md",
-    "ai/tree-class/PROGRESS.md"
+    "ai/tree-class/PROGRESS.md",
+    "doc/tree/demo/run_demo.sh",
+    "doc/tree/demo/expected_output.txt"
   ],
   "limits": [
     "CLI 未在完整 Ciwant 主程序注册（独立 cli_main.cpp 调用 Ctree::deal_cmd）",

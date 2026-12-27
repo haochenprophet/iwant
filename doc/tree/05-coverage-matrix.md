@@ -74,6 +74,7 @@
 | bench.py | `python3 ai/tree-class/validation/bench.py` | TREE_BENCH pass=187 fail=0 n=50000 total_ms~2000 (1978-2221); n=100k~4250; n=200k~9500 |
 | hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok |
 | ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 5876; no leaks/UB |
+| demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0 |
 
 ## 6. 独立压力测试（agent，/tmp，未入库）
 

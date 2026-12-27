@@ -74,67 +74,43 @@ tree_cli <action> [args] [--file <db>] [--recursive]
 | `path-stats` | `<a> <b>` | `sum=<s> min=<m> max=<x>` | 通过 `Ctree_hld` 对节点 `value` 做路径聚合；跨树/未知失败；只读 |
 | `demo` | — | 5 行演示摘要 | 自包含确定性演示（全部结构/算法/存储），不读写 `--file` |
 
-## 4. 示例（实际输出）
+## 4. 可运行演示（golden transcript）
+
+- 一键运行：`sh doc/tree/demo/run_demo.sh`（未设置 `TREE_CLI` 时自动构建 `tree_cli`；设置
+  `TREE_CLI=/path/to/tree_cli` 可复用已有二进制；构建信息走 stderr，临时目录退出即清理）。
+- 完整输出（113 行、52 条命令）保存为 `doc/tree/demo/expected_output.txt`，必须与演示 stdout
+  **逐字节一致**；`python3 ai/tree-class/validation/demo_check.py` 构建 CLI、运行演示、比对 golden，
+  并校验本节命令表/节选与 `ai/tree-class/tree_matrix.json` 一致。
+- 演示覆盖：`init` → 建 3 根 + 4 子（含类型/属性/空标签）→ 查询（`get/roots/children/path/subtree/
+  depth/parent/find-label/find-value/count/validate`）→ 算法动作（`lca/distance/path-stats`）→
+  预期失败（成环 `move`、非叶 `remove`、未知 `get`）→ 移动/更新/设值/设标签/递归删除 → `dump` →
+  `export/import` → `to-codec/from-codec` → 内置 `demo`。
+- 节选（均取自 golden，完整内容见 `expected_output.txt`）：
 
 ```text
-$ tree_cli init --file main.db
-ok
-$ tree_cli add-root 10 "root one" --file main.db
-1
-$ tree_cli add-root 20 "root two" --file main.db
-2
-$ tree_cli add-root 30 "" 3 -4 --file main.db
-3
-$ tree_cli add-child 1 40 "child A" --file main.db
-4
-$ tree_cli add-child 1 50 "child B" --file main.db
-5
-$ tree_cli add-child 4 60 "leaf" --file main.db
-6
-$ tree_cli get 6 --file main.db
-id=6 parent=4 value=60 type=0 property=0 label=6c656166
-$ tree_cli roots --file main.db
-1 2 3
-$ tree_cli children 1 --file main.db
-4 5
-$ tree_cli path 6 --file main.db
-1 4 6
-$ tree_cli subtree 1 --file main.db
-1 4 6 5
-$ tree_cli find-label "child A" --file main.db
-4
-$ tree_cli count --file main.db
+$ tree_cli count --file tree.db
 nodes=7 roots=3
-$ tree_cli dump --file main.db
+$ tree_cli lca 6 7 --file tree.db
+4
+$ tree_cli path-stats 6 5 --file tree.db
+sum=160 min=10 max=60
+$ tree_cli dump --file tree.db
 tree-db/1
-count 5
+count 3
 node 1 0 10 0 0 726f6f74206f6e65
-node 3 1 30 0 0 6368696c642041
-node 5 3 50 0 0 6c656166
-node 4 1 40 0 0 6368696c642042
 node 2 0 20 0 0 726f6f742074776f
+node 3 0 30 3 -4 -
+$ tree_cli demo
+demo: ordered trees ok (bst avl rb btree bplus treap splay)
+demo: containers ok (heap trie segment fenwick union-find leftist skew)
+demo: algorithms ok (lca=1 distance=4 hld_sum=21 lct_sum=21)
+demo: storage ok (db=2 codec=2)
+demo=ok checks=23
+tree demo: PASS commands=52
 ```
 
-说明：上面 `dump` 片段展示先序结构（根 1 → 子 3 → 孙 5，子 4，根 2）；不同时刻文件内容以实际命令为准。
-其余常用流程：
-
-```text
-$ tree_cli move 5 4 --file main.db               # 把 5 移到 4 下
-ok
-$ tree_cli children 4 --file main.db
-6 5
-$ tree_cli remove 4 --file main.db               # 非叶失败
-$ tree_cli remove 4 --recursive --file main.db   # 删整棵子树
-ok
-$ tree_cli export copy.db --file main.db
-ok
-$ tree_cli import copy.db --file restored.db
-ok
-$ tree_cli to-codec out.tree --file main.db
-ok
-$ tree_cli from-codec out.tree --file from_codec.db
-ok
-```
+说明：上面 `dump` 是删除 4 子树后的 3 根状态；`count` 行取自删除前的 7 节点状态，因此两段来自不同步骤
+（golden 中顺序严格为：先 `count nodes=7`，后 `dump count 3`）。`demo` 不读写 `--file`。
 
 ## 5. 算法动作与 demo
 
@@ -192,6 +168,7 @@ python3 ai/tree-class/validation/smoke.py           # TREE_ALGO pass=68077 fail=
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2400
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok
+python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0
 ```
 
 - `actions_check.py`：BITn 唯一/范围、命令词唯一、HELP 宏、表/枚举一致（每个 enum action 有表行且
