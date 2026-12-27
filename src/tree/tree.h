@@ -74,6 +74,7 @@ using namespace n_tree;
 // the specialized data structures of the tree package.
 #include "tree_algo.h"
 #include "tree_bst.h"
+#include "tree_rb.h"
 #include "tree_avl.h"
 #include "tree_heap.h"
 #include "tree_trie.h"

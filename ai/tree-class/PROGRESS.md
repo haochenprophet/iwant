@@ -1,0 +1,42 @@
+# Tree 20-round development progress
+
+> Campaign start: 2026-12-27 (baseline commit `6c774e8d`, after generic tree algorithms:
+> `Ctree`/`tree_node`, 36 `Ctree_algo` methods, BST/AVL/heap/trie/segment/Fenwick/union-find).
+> Goal: 20 rounds to fill in the most general tree data structures and close the backlog listed
+> in `doc/tree/01-tree-algorithm-library.md` §6.
+
+## Round plan
+
+| Round | Target | Status |
+| ---: | --- | --- |
+| 1 | Red-Black tree `Ctree_rb` (insert/erase/order stats/validate/deep copy + tests) | done |
+| 2 | B-tree `Ctree_btree` (configurable order, insert/erase/search/validate + tests) | pending |
+| 3 | B+ tree `Ctree_bplus` (linked leaves, range queries, order stats + tests) | pending |
+| 4 | Treap `Ctree_treap` (split/merge, random priorities, order stats + tests) | pending |
+| 5 | Splay tree `Ctree_splay` (splay rotations, insert/erase/queries/validate + tests) | pending |
+| 6 | Binary-lifting LCA `Ctree_lca` (O(log n) LCA/kth ancestor/path kth + tests) | pending |
+| 7 | Heavy-Light Decomposition `Ctree_hld` (path sum/min/max, point update + tests) | pending |
+| 8 | Link-Cut Tree `Ctree_lct` (link/cut/connected/path sum/point set + tests) | pending |
+| 9 | Tree serialization `Ctree_codec` (generic/binary round-trip, ownership-safe + tests) | pending |
+| 10 | Real `Ctree_db` generic tree store + persistence (replace old stub + tests) | pending |
+| 11 | Tree CLI command/action table (`tree_action.i` + `Ctree` dispatch) | pending |
+| 12 | CLI extended actions + demo + docs | pending |
+| 13 | Extra generic algorithms: Euler/RMQ LCA, tree hash/isomorphism, centroid decomposition | pending |
+| 14 | Meldable heaps: leftist heap + skew heap (or equivalent general structures) | pending |
+| 15 | Randomized differential + fuzz harness + ASan/UBSan across new structures | pending |
+| 16 | Portability/32-bit/format/warning hardening + performance sanity | pending |
+| 17 | Docs/KB/AGENTS/README/coverage matrix update + VS sync/survey | pending |
+| 18 | CLI/DB/docs consistency + runnable examples + demo checks | pending |
+| 19 | Full audit: all gates, metrics, edge cases, fix regressions | pending |
+| 20 | Final regression, commit/push, campaign closeout | pending |
+
+## Round log
+
+### Round 1 — Red-Black tree (done)
+- `src/tree/tree_rb.h` + `src/tree/tree_rb.cpp`: unique key RB tree, parent pointers, subtree size,
+  `insert/erase/contains/min/max/floor/ceil/predecessor/successor/kth/rank/inorder/level_order`,
+  `height/black_height/validate/clear`, deep copy/assignment; iterative operations; empty root normalized to nullptr.
+- Team harness: `TREE_ALGO pass=20411 fail=0`, `real_headers=ok files=13`; ASan+UBSan+LSan pass.
+- Agent standalone: 262,342 checks (8000-op random differential vs std::set, 5000 sorted, deletion patterns, corruption validate, ASan).
+- Verified: 5000 ascending height=22, black_height=11, validate; random height bound and black-height checks.
+- Commit: `Add Ctree_rb red-black tree with validation and tests` (round 1).

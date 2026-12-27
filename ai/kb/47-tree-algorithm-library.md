@@ -1,13 +1,13 @@
 # 47 Tree 通用数据结构与底层算法库
 
-> 快照：2026-12-22；基线 commit `f04597da`（此前 tree 工作已回退，本轮从旧桩重新做底层算法）。
+> 快照：2026-12-27；基线 commit `f04597da`（此前 tree 工作已回退，本轮从旧桩重新做底层算法）。
 > 技术文档：[doc/tree/01-tree-algorithm-library.md](../../doc/tree/01-tree-algorithm-library.md)；
 > 验证：[ai/tree-class/validation](../../ai/tree-class/validation)；
-> 复跑：`python3 ai/tree-class/validation/smoke.py` → `TREE_ALGO pass=14039 fail=0`、`real_headers=ok files=12`。
+> 复跑：`python3 ai/tree-class/validation/smoke.py` → `TREE_ALGO pass=20411 fail=0`、`real_headers=ok files=13`。
 
 ## 1. 一句话结论
 
-`src/tree` 现在是一个可独立使用的**通用有序树/森林容器 + 树算法库**：`Ctree`/`tree_node` 提供节点、父子/所有权、迭代遍历与深拷贝；`Ctree_algo` 提供 36 个通用算法；另有 BST、AVL、二叉堆、Trie、线段树、Fenwick、并查集 7 个专用结构。旧 `Ctree`/`tree_node`/`Ctree_func` 符号兼容，`Ctree_db` 仍为旧桩。
+`src/tree` 现在是一个可独立使用的**通用有序树/森林容器 + 树算法库**：`Ctree`/`tree_node` 提供节点、父子/所有权、迭代遍历与深拷贝；`Ctree_algo` 提供 36 个通用算法；另有 BST、AVL、红黑树、二叉堆、Trie、线段树、Fenwick、并查集 8 个专用结构。旧 `Ctree`/`tree_node`/`Ctree_func` 符号兼容，`Ctree_db` 仍为旧桩。
 
 ## 2. 文件与规模（2026-12-22 快照）
 
@@ -18,6 +18,7 @@
 | `src/tree/tree_algo.h/.cpp` | `Ctree_algo` 36 个静态算法 |
 | `src/tree/tree_bst.h/.cpp` | `Ctree_bst`：唯一 `long long` 键，`size` 子树计数，迭代增删查/kth/rank/floor/ceil/pred/succ/validate，深拷贝 |
 | `src/tree/tree_avl.h/.cpp` | `Ctree_avl`：`height/size` 维护、四类旋转与删除重平衡、validate、深拷贝 |
+| `src/tree/tree_rb.h/.cpp` | `Ctree_rb`：红黑树（唯一键、parent/color/size、迭代插入删除与五条性质修复、`black_height`/`validate`、深拷贝）；空树 root=nullptr |
 | `src/tree/tree_heap.h/.cpp` | `Ctree_heap`：min/max 二叉堆，`push/pop/top/build/validate/heap_sort` |
 | `src/tree/tree_trie.h/.cpp` | `Ctree_trie`：字节前缀树，空串/空 prefix、剪枝、字典序 collect、长词迭代安全、深拷贝 |
 | `src/tree/tree_segment.h/.cpp` | `Ctree_segment`：sum/min/max + point/range add 懒标记，const carry 查询 |
@@ -25,7 +26,7 @@
 | `src/tree/tree_union_find.h/.cpp` | `Ctree_union_find`：迭代路径压缩 + 按 rank |
 | `src/tree/tree_func.*`/`tree_db.*` | 旧 visitor 与旧 DB 桩（未改，DB 未实现） |
 
-合计 `src/tree` **12 `.cpp` + 12 `.h` = 4,679 行**；`#include "tree/tree.h"` 为伞形入口。
+合计 `src/tree` **13 `.cpp` + 13 `.h` = 5,496 行**；`#include "tree/tree.h"` 为伞形入口。
 
 ## 3. `Ctree_algo` 方法速查（36 个）
 
@@ -57,17 +58,17 @@
 ```bash
 python3 ai/tree-class/validation/smoke.py
 # tree validation: build ok (14 sources)
-# TREE_ALGO pass=14039 fail=0
-# real_headers=ok files=12
+# TREE_ALGO pass=20411 fail=0
+# real_headers=ok files=13
 # tree validation: PASS
 ```
 
-- 断言覆盖：旧 API/栈节点；所有权/深拷贝/森林；`Ctree_algo` 36 方法（空/单/负值/损坏）；5,001 节点深链；BST/AVL 随机对照 `std::set` + 有序退化；堆随机；Trie 空串/剪枝/8,000 字长词；线段树懒标记随机对照；Fenwick；并查集；BST/AVL/Trie 深拷贝。
-- 本轮额外跑过 ASan+UBSan+LSan 全 harness：`pass=14039 fail=0`，无泄漏。
+- 断言覆盖：旧 API/栈节点；所有权/深拷贝/森林；`Ctree_algo` 36 方法（空/单/负值/损坏）；5,001 节点深链；BST/AVL 随机对照 `std::set` + 有序退化；堆随机；Trie 空串/剪枝/8,000 字长词；线段树懒标记随机对照；Fenwick；并查集；BST/AVL/RB/Trie 深拷贝；RB 20,411 团队断言 + 独立 262,342 checks（8,000 随机操作、5,000 升序、删除修复、损坏 validate）。
+- 本轮额外跑过 ASan+UBSan+LSan 全 harness：`pass=20411 fail=0`，无泄漏。
 - 未做：MSVC/Windows 实编；完整 Object 全宇宙链接；`tree_db`；各 `*_TEST` main 的真实环境编译；性能基准。
 
 ## 6. 边界与后续
 
 - 本轮仅底层通用数据结构/算法；**未恢复**前次回退的 code tree、多语言 profile、knowledge tree、4D/Object 世界、技能与知识库；`doc/tree` 图片保持原样。
-- 未实现：红黑树/B/B+ 树/treap/splay、HLD/LCT、O(log n) 二分提升 LCA、序列化、CLI/action 表、`tree_db`。
+- 未实现：B/B+ 树/treap/splay、HLD/LCT、O(log n) 二分提升 LCA、序列化、CLI/action 表、`tree_db`（红黑树已于 2026-12-27 Round 1 完成）。
 - 扩展：新结构按 `src/tree/tree_*.h/.cpp` 与 `Ctree_* : Object` 风格添加；`Ctree_algo` 保持静态纯函数；改后跑 `smoke.py`、`vs_project_sync.py`、`portability64_audit.py`。

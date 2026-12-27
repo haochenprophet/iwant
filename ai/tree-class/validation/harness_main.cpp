@@ -681,6 +681,115 @@ static void test_avl()
 	}
 }
 
+static void test_rb()
+{
+	Ctree_rb rb;
+	long long out = -4321;
+
+	check(rb.empty() && rb.size() == 0 && rb.height() == 0 && rb.black_height() == 0 &&
+		rb.root == nullptr && rb.validate(), "rb: empty");
+	check(!rb.min(out) && out == -4321 && !rb.max(out) && !rb.kth(0, out) &&
+		!rb.contains(1) && rb.rank(1) == 0, "rb: empty queries");
+	long long keys[] = {50, 30, 70, 20, 40, 60, 80};
+	for (int i = 0; i < 7; ++i) check(rb.insert(keys[i]), "rb: insert new");
+	check(!rb.insert(30), "rb: duplicate insert false");
+	check(rb.size() == 7 && rb.validate() && rb.black_height() >= 1, "rb: shape/validate");
+	check(rb.contains(50) && rb.contains(20) && rb.contains(80) && !rb.contains(99), "rb: contains");
+	check(rb.min(out) && out == 20 && rb.max(out) && out == 80, "rb: min/max");
+	check(rb.floor(45, out) && out == 40 && rb.floor(20, out) && out == 20 &&
+		!rb.floor(19, out) && out == 20, "rb: floor");
+	check(rb.ceil(45, out) && out == 50 && rb.ceil(80, out) && out == 80 &&
+		!rb.ceil(81, out) && out == 80, "rb: ceil");
+	check(rb.predecessor(50, out) && out == 40 && rb.predecessor(60, out) && out == 50 &&
+		!rb.predecessor(20, out), "rb: predecessor");
+	check(rb.successor(50, out) && out == 60 && rb.successor(60, out) && out == 70 &&
+		!rb.successor(80, out), "rb: successor");
+	check(rb.kth(0, out) && out == 20 && rb.kth(3, out) && out == 50 && rb.kth(6, out) && out == 80 &&
+		!rb.kth(7, out), "rb: kth");
+	check(rb.rank(20) == 0 && rb.rank(50) == 3 && rb.rank(60) == 4 && rb.rank(81) == 7,
+		"rb: rank");
+	{
+		std::vector<long long> in, lvl;
+		rb.inorder(in);
+		rb.level_order(lvl);
+		check(vec_eq(in, std::vector<long long>{20, 30, 40, 50, 60, 70, 80}), "rb: inorder");
+		check(lvl.size() == 7 && lvl[0] == 50, "rb: level order root");
+	}
+	check(rb.erase(20) && rb.erase(30) && rb.erase(50) && rb.erase(80), "rb: erase variants");
+	check(!rb.erase(50) && !rb.erase(9999), "rb: erase absent");
+	check(rb.size() == 3 && rb.validate() && rb.contains(40) && rb.contains(60) &&
+		rb.contains(70) && !rb.contains(50), "rb: after erase");
+	check(rb.erase(40) && rb.erase(60) && rb.erase(70) && rb.empty() && rb.root == nullptr &&
+		rb.black_height() == 0 && rb.validate(), "rb: erase to empty");
+	rb.insert(5);
+	rb.insert(3);
+	check(rb.validate() && rb.size() == 2 && rb.root != nullptr, "rb: reuse");
+
+	//sorted insert / erase must stay logarithmic and valid
+	{
+		Ctree_rb deep;
+		const int n = 3000;
+		for (int i = 1; i <= n; ++i) check(deep.insert(i), "rb: sorted insert");
+		check(deep.size() == (size_t)n && deep.validate(), "rb: sorted validate");
+		check(deep.height() <= (int)(2.0 * std::log2((double)(n + 1))) + 2, "rb: height O(log n)");
+		check(deep.kth(0, out) && out == 1 && deep.kth((size_t)n - 1, out) && out == n &&
+			deep.rank(n) == (size_t)n - 1 && deep.rank(n + 1) == (size_t)n &&
+			deep.rank(1) == 0, "rb: kth/rank sorted");
+		for (int i = 2; i <= n; i += 2) check(deep.erase(i), "rb: erase evens");
+		check(deep.size() == (size_t)(n / 2) && deep.validate(), "rb: erase evens validate");
+		check(deep.erase(1) && deep.erase(n - 1) && deep.validate(), "rb: erase boundaries");
+		deep.clear();
+		check(deep.empty() && deep.root == nullptr && deep.validate(), "rb: clear");
+	}
+	//deep copy / assignment
+	{
+		Ctree_rb src;
+		for (int i = 1; i <= 50; ++i) src.insert((i * 37) % 101);
+		Ctree_rb copy(src);
+		Ctree_rb assigned;
+		assigned = src;
+		std::vector<long long> a, b;
+		copy.inorder(a);
+		assigned.inorder(b);
+		check(copy.validate() && assigned.validate() && copy.size() == src.size() &&
+			a == b, "rb: copy/assignment validate");
+		check(copy.root != src.root, "rb: copy nodes distinct");
+		{
+			long long mn = 0;
+			if (copy.min(mn)) copy.erase(mn);
+		}
+		copy.insert(1000);
+		check(src.contains(1000) == false && copy.contains(1000) == true &&
+			copy.validate() && src.validate(), "rb: copy independent");
+		assigned = assigned;
+		check(assigned.validate() && assigned.size() == src.size(), "rb: self assignment");
+	}
+	//random differential against std::set
+	{
+		Ctree_rb rnd;
+		std::set<long long> ref;
+		unsigned int seed = 314159265u;
+		for (int step = 0; step < 1800; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			long long key = (long long)((seed >> 8) % 400) - 200;
+			seed = seed * 1103515245u + 12345u;
+			int op = (int)((seed >> 8) % 3);
+			if (op == 0) check(rnd.insert(key) == ref.insert(key).second, "rb: random insert");
+			else if (op == 1) check(rnd.erase(key) == (ref.erase(key) != 0), "rb: random erase");
+			else check(rnd.contains(key) == (ref.count(key) != 0), "rb: random contains");
+			if (step % 50 == 0)
+			{
+				std::vector<long long> got, want(ref.begin(), ref.end());
+				rnd.inorder(got);
+				bool ok = rnd.size() == ref.size() && rnd.validate() && got == want;
+				ok = ok && rnd.height() <= (int)(2.0 * std::log2((double)(ref.size() + 1))) + 2;
+				check(ok, "rb: random check");
+			}
+		}
+	}
+}
+
 static void test_heap()
 {
 	Ctree_heap minh;
@@ -1059,6 +1168,7 @@ int main()
 	test_deep_tree();
 	test_bst();
 	test_avl();
+	test_rb();
 	test_heap();
 	test_trie();
 	test_segment();
