@@ -1154,6 +1154,220 @@ static void test_bplus()
 	}
 }
 
+static void treap_inorder(const Ctree_treap::Node *root, std::vector<long long> &out)
+{
+	std::vector<const Ctree_treap::Node *> stack;
+	const Ctree_treap::Node *cur = root;
+
+	out.clear();
+	while (cur != nullptr || !stack.empty())
+	{
+		while (cur != nullptr)
+		{
+			stack.push_back(cur);
+			cur = cur->left;
+		}
+		cur = stack.back();
+		stack.pop_back();
+		out.push_back(cur->key);
+		cur = cur->right;
+	}
+}
+
+static void test_treap()
+{
+	{
+		Ctree_treap tr;
+		long long out = -888;
+
+		check(tr.empty() && tr.size() == 0 && tr.height() == 0 && tr.root == nullptr &&
+			tr.validate(), "treap: empty");
+		check(!tr.min(out) && out == -888 && !tr.max(out) && !tr.kth(0, out) &&
+			!tr.contains(1) && tr.rank(1) == 0, "treap: empty queries");
+		long long keys[] = {50, 30, 70, 20, 40, 60, 80};
+		for (int i = 0; i < 7; ++i) check(tr.insert(keys[i]), "treap: insert new");
+		check(!tr.insert(30), "treap: duplicate insert false");
+		check(tr.size() == 7 && tr.height() >= 3 && tr.height() <= 7 && tr.validate(),
+			"treap: shape/validate");
+		check(tr.contains(50) && tr.contains(20) && tr.contains(80) && !tr.contains(99),
+			"treap: contains");
+		check(tr.min(out) && out == 20 && tr.max(out) && out == 80, "treap: min/max");
+		check(tr.floor(45, out) && out == 40 && tr.floor(20, out) && out == 20 &&
+			!tr.floor(19, out) && out == 20, "treap: floor");
+		check(tr.ceil(45, out) && out == 50 && tr.ceil(80, out) && out == 80 &&
+			!tr.ceil(81, out) && out == 80, "treap: ceil");
+		check(tr.predecessor(50, out) && out == 40 && tr.predecessor(60, out) && out == 50 &&
+			!tr.predecessor(20, out), "treap: predecessor");
+		check(tr.successor(50, out) && out == 60 && tr.successor(60, out) && out == 70 &&
+			!tr.successor(80, out), "treap: successor");
+		check(tr.kth(0, out) && out == 20 && tr.kth(3, out) && out == 50 && tr.kth(6, out) && out == 80 &&
+			!tr.kth(7, out), "treap: kth");
+		check(tr.rank(20) == 0 && tr.rank(50) == 3 && tr.rank(60) == 4 && tr.rank(81) == 7,
+			"treap: rank");
+		{
+			std::vector<long long> in, lvl;
+			tr.inorder(in);
+			tr.level_order(lvl);
+			check(vec_eq(in, std::vector<long long>{20, 30, 40, 50, 60, 70, 80}), "treap: inorder");
+			check(lvl.size() == 7 && lvl[0] == tr.root->key, "treap: level order root");
+		}
+		check(tr.erase(20) && tr.erase(30) && tr.erase(50) && tr.erase(80), "treap: erase variants");
+		check(!tr.erase(50) && !tr.erase(9999), "treap: erase absent");
+		check(tr.size() == 3 && tr.validate() && tr.contains(40) && tr.contains(60) &&
+			tr.contains(70) && !tr.contains(50), "treap: after erase");
+		check(tr.erase(40) && tr.erase(60) && tr.erase(70) && tr.empty() && tr.root == nullptr &&
+			tr.validate(), "treap: erase to empty");
+		tr.insert(5);
+		tr.insert(3);
+		check(tr.validate() && tr.size() == 2 && tr.root != nullptr, "treap: reuse");
+	}
+	//low-level split / merge invariants
+	{
+		Ctree_treap tr;
+		for (int i = 1; i <= 20; ++i) tr.insert(i);
+		check(tr.validate() && tr.size() == 20, "treap: split prep");
+		{
+			Ctree_treap::Node *left = nullptr;
+			Ctree_treap::Node *right = nullptr;
+			std::vector<long long> in;
+			Ctree_treap::split(tr.root, 10, left, right);
+			tr.root = left;
+			check(tr.validate() && tr.size() == 9, "treap: split left validate");
+			treap_inorder(left, in);
+			check(vec_eq(in, std::vector<long long>{1, 2, 3, 4, 5, 6, 7, 8, 9}), "treap: split left keys");
+			tr.root = right;
+			check(tr.validate() && tr.size() == 11, "treap: split right validate");
+			treap_inorder(right, in);
+			check(vec_eq(in, std::vector<long long>{10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}),
+				"treap: split right keys");
+			tr.root = Ctree_treap::merge(left, right);
+			check(tr.validate() && tr.size() == 20, "treap: merge back validate");
+			treap_inorder(tr.root, in);
+			check(in.size() == 20 && in.front() == 1 && in.back() == 20, "treap: merge back keys");
+		}
+		//split below min / above max, merge with null
+		{
+			Ctree_treap::Node *left = nullptr;
+			Ctree_treap::Node *right = nullptr;
+			Ctree_treap::split(tr.root, 1, left, right);
+			check(left == nullptr && right != nullptr, "treap: split below min");
+			tr.root = Ctree_treap::merge(left, right);
+			check(tr.validate() && tr.size() == 20, "treap: merge empty left");
+			left = nullptr;
+			right = nullptr;
+			Ctree_treap::split(tr.root, 21, left, right);
+			check(right == nullptr && left != nullptr, "treap: split above max");
+			tr.root = Ctree_treap::merge(left, right);
+			check(tr.validate() && tr.size() == 20, "treap: merge empty right");
+			tr.root = Ctree_treap::merge(tr.root, nullptr);
+			check(tr.validate() && tr.size() == 20, "treap: merge null right direct");
+		}
+		//repeated split/merge at various keys
+		for (int cut = 2; cut <= 19; cut += 3)
+		{
+			Ctree_treap::Node *left = nullptr;
+			Ctree_treap::Node *right = nullptr;
+			Ctree_treap::split(tr.root, cut, left, right);
+			tr.root = Ctree_treap::merge(left, right);
+			check(tr.validate() && tr.size() == 20, "treap: repeated split/merge");
+		}
+	}
+	//deep copy / assignment
+	{
+		Ctree_treap src(12345ULL);
+		for (int i = 1; i <= 100; ++i) src.insert((i * 37) % 211);
+		Ctree_treap copy(src);
+		Ctree_treap assigned(999ULL);
+		assigned = src;
+		std::vector<long long> a, b, c;
+		src.inorder(a);
+		copy.inorder(b);
+		assigned.inorder(c);
+		check(copy.validate() && assigned.validate() && a == b && a == c &&
+			copy.size() == src.size(), "treap: copy/assignment validate");
+		check(copy.root != src.root && copy.root->priority == src.root->priority,
+			"treap: copy nodes distinct, priorities preserved");
+		{
+			long long mn = 0;
+			if (copy.min(mn)) copy.erase(mn);
+		}
+		copy.insert(1000);
+		check(!src.contains(1000) && copy.contains(1000) && copy.validate() && src.validate(),
+			"treap: copy independent");
+		assigned = assigned;
+		check(assigned.validate() && assigned.size() == src.size(), "treap: self assignment");
+		Ctree_treap empty_src;
+		Ctree_treap empty_copy(empty_src);
+		check(empty_copy.empty() && empty_copy.validate(), "treap: empty copy");
+	}
+	//sorted insert height and reseed
+	{
+		Ctree_treap deep(777ULL);
+		const int n = 5000;
+		for (int i = 1; i <= n; ++i) check(deep.insert(i), "treap: sorted insert");
+		check(deep.size() == (size_t)n && deep.validate(), "treap: sorted validate");
+		check(deep.height() < 80, "treap: sorted height expected O(log n)");
+		long long out = 0;
+		check(deep.kth(0, out) && out == 1 && deep.kth((size_t)n - 1, out) && out == n &&
+			deep.rank(n) == (size_t)n - 1 && deep.rank(1) == 0, "treap: sorted kth/rank");
+		deep.reseed(424242ULL);
+		check(deep.validate() && deep.size() == (size_t)n, "treap: reseed keeps tree");
+		check(deep.insert(n + 1) && deep.validate(), "treap: insert after reseed");
+		for (int i = 2; i <= n; i += 2) check(deep.erase(i), "treap: erase evens");
+		check(deep.validate() && deep.size() == (size_t)(n / 2 + 1), "treap: erase evens validate");
+		for (int i = 1; i <= n + 1; i += 2) check(deep.erase(i), "treap: erase odds");
+		check(deep.empty() && deep.root == nullptr && deep.validate(), "treap: drain empty");
+	}
+	//random differential for several seeds
+	{
+		unsigned long long seeds[] = {1ULL, 0x123456789ABCDEFULL, 0xDEADBEEFCAFEBABEULL};
+		for (int si = 0; si < 3; ++si)
+		{
+			Ctree_treap rnd(seeds[si]);
+			std::set<long long> ref;
+			unsigned int seed = 1000003u + (unsigned int)si * 7919u;
+			for (int step = 0; step < 1500; ++step)
+			{
+				seed = seed * 1103515245u + 12345u;
+				long long key = (long long)((seed >> 8) % 400) - 200;
+				seed = seed * 1103515245u + 12345u;
+				int op = (int)((seed >> 8) % 3);
+				if (op == 0) check(rnd.insert(key) == ref.insert(key).second, "treap: random insert");
+				else if (op == 1) check(rnd.erase(key) == (ref.erase(key) != 0), "treap: random erase");
+				else check(rnd.contains(key) == (ref.count(key) != 0), "treap: random contains");
+				if (step % 60 == 0)
+				{
+					std::vector<long long> got, want(ref.begin(), ref.end());
+					rnd.inorder(got);
+					bool ok = rnd.size() == ref.size() && rnd.validate() && got == want;
+					ok = ok && rnd.height() <= (int)(8.0 * std::log2((double)(ref.size() + 1))) + 16;
+					check(ok, "treap: random check");
+				}
+			}
+			//query differential at the end
+			if (!ref.empty())
+			{
+				long long out = 0;
+				std::set<long long>::const_iterator it = ref.begin();
+				size_t k = ref.size() / 2;
+				for (size_t i = 0; i < k; ++i) ++it;
+				check(rnd.kth(k, out) && out == *it, "treap: random kth");
+				check(rnd.rank(*it) == k, "treap: random rank");
+				check(rnd.min(out) && out == *ref.begin() && rnd.max(out) && out == *ref.rbegin(),
+					"treap: random min/max");
+			}
+			std::vector<long long> rem(ref.begin(), ref.end());
+			for (size_t i = 0; i < rem.size(); ++i)
+			{
+				size_t j = (i + 11) % rem.size();
+				std::swap(rem[i], rem[j]);
+			}
+			for (size_t i = 0; i < rem.size(); ++i) check(rnd.erase(rem[i]), "treap: drain erase");
+			check(rnd.empty() && rnd.validate(), "treap: drain empty");
+		}
+	}
+}
+
 static void test_heap()
 {
 	Ctree_heap minh;
@@ -1535,6 +1749,7 @@ int main()
 	test_rb();
 	test_btree();
 	test_bplus();
+	test_treap();
 	test_heap();
 	test_trie();
 	test_segment();

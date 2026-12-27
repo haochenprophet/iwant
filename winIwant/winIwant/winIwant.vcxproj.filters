@@ -11310,6 +11310,9 @@
     <ClCompile Include="..\..\src\tree\tree_bplus.cpp">
       <Filter>src\tree</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_treap.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h">
@@ -22881,6 +22884,9 @@
       <Filter>src\tree</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\tree\tree_bplus.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_treap.h">
       <Filter>src\tree</Filter>
     </ClInclude>
   </ItemGroup>

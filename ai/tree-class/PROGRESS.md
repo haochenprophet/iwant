@@ -12,7 +12,7 @@
 | 1 | Red-Black tree `Ctree_rb` (insert/erase/order stats/validate/deep copy + tests) | done |
 | 2 | B-tree `Ctree_btree` (configurable order, insert/erase/search/validate + tests) | done |
 | 3 | B+ tree `Ctree_bplus` (linked leaves, range queries, order stats + tests) | done |
-| 4 | Treap `Ctree_treap` (split/merge, random priorities, order stats + tests) | pending |
+| 4 | Treap `Ctree_treap` (split/merge, random priorities, order stats + tests) | done |
 | 5 | Splay tree `Ctree_splay` (splay rotations, insert/erase/queries/validate + tests) | pending |
 | 6 | Binary-lifting LCA `Ctree_lca` (O(log n) LCA/kth ancestor/path kth + tests) | pending |
 | 7 | Heavy-Light Decomposition `Ctree_hld` (path sum/min/max, point update + tests) | pending |
@@ -60,4 +60,14 @@
 - Agent standalone: 8,100,546 checks (t=2..5 random differential vs std::set 16,000 ops; 3,000 ascending +
   3,000 descending inserts/deletes per degree; deletion path classifier covering 15 paths; deep copy;
   corruption validate incl. 20,000-deep chain and cycles; ASan/UBSan/LSan).
-- Commit: `Add Ctree_bplus with linked leaves and range scans` (round 3). Push: combined retry after round 3.
+- Commit: `Add Ctree_bplus with linked leaves and range scans` (round 3). Push: succeeded; remote `80ab9532` (rounds 2+3 pushed).
+
+### Round 4 — Treap `Ctree_treap` (done)
+- `src/tree/tree_treap.h` + `src/tree/tree_treap.cpp` (603 lines): unique keys; deterministic 64-bit PRNG
+  priorities (min-heap); iterative BST queries; public static `split`/`merge`; order stats; `validate` checks
+  BST/heap/size/cycles; deep copy preserves priority/structure/rng_state; `reseed`.
+- Team harness: `TREE_ALGO pass=52018 fail=0`, `real_headers=ok files=16`; ASan+UBSan+LSan pass.
+- Agent standalone: 339,736 checks (30,000 random ops vs std::set over 5 seeds; 5,000 sorted/desc/random
+  heights 25-31; 133 split points + 300 random split/merge rounds; deep copy; corruption validate incl.
+  20,000-deep chain; ASan+UBSan+LSan).
+- Commit: `Add Ctree_treap with split merge and order statistics` (round 4).
