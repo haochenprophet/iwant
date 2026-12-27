@@ -1545,6 +1545,228 @@ static void test_splay()
 	}
 }
 
+static void test_lca()
+{
+	Ctree_lca empty;
+	check(empty.empty() && empty.size() == 0 && empty.root() == nullptr && empty.max_depth() == -1,
+		"lca: empty index");
+	check(empty.lca(nullptr, nullptr) == nullptr && empty.distance(nullptr, nullptr) == -1 &&
+		empty.kth_ancestor(nullptr, 0) == nullptr && empty.node_at_depth(nullptr, 0) == nullptr &&
+		empty.path_kth(nullptr, nullptr, 0) == nullptr && !empty.on_path(nullptr, nullptr, nullptr) &&
+		empty.depth(nullptr) == -1 && !empty.contains(nullptr), "lca: empty queries");
+	check(empty.build(nullptr) && empty.empty(), "lca: build nullptr empty ok");
+
+	Ctree tree;
+	tree_node *r, *a, *b, *c, *d, *e, *f, *g;
+	build_generic(tree, r, a, b, c, d, e, f, g);
+	{
+		Ctree_lca idx(r);
+		check(!idx.empty() && idx.size() == 8 && idx.root() == r && idx.max_depth() == 3 &&
+			idx.contains(r) && idx.contains(g) && !idx.contains(nullptr), "lca: build/size/root");
+		check(idx.depth(r) == 0 && idx.depth(a) == 1 && idx.depth(g) == 3 && idx.depth(nullptr) == -1,
+			"lca: depth");
+		check(idx.lca(d, f) == r && idx.lca(e, g) == e && idx.lca(a, b) == r &&
+			idx.lca(g, g) == g && idx.lca(nullptr, g) == nullptr, "lca: basic LCA");
+		check(idx.distance(d, f) == 4 && idx.distance(e, g) == 1 && idx.distance(g, g) == 0 &&
+			idx.distance(nullptr, g) == -1, "lca: distance");
+		check(idx.kth_ancestor(g, 0) == g && idx.kth_ancestor(g, 1) == e &&
+			idx.kth_ancestor(g, 2) == a && idx.kth_ancestor(g, 3) == r &&
+			idx.kth_ancestor(g, 4) == nullptr && idx.kth_ancestor(r, 0) == r &&
+			idx.kth_ancestor(r, 1) == nullptr && idx.kth_ancestor(nullptr, 0) == nullptr,
+			"lca: kth_ancestor");
+		check(idx.node_at_depth(g, 0) == r && idx.node_at_depth(g, 1) == a &&
+			idx.node_at_depth(g, 2) == e && idx.node_at_depth(g, 3) == g &&
+			idx.node_at_depth(g, 4) == nullptr && idx.node_at_depth(g, -1) == nullptr &&
+			idx.node_at_depth(e, 3) == nullptr, "lca: node_at_depth");
+		{
+			std::vector<tree_node *> path;
+			check(idx.path(d, g, path) && path.size() == 4 && path[0] == d && path[1] == a &&
+				path[2] == e && path[3] == g, "lca: path d->g");
+			check(idx.path(g, d, path) && path.size() == 4 && path[0] == g && path[3] == d,
+				"lca: path g->d");
+			check(idx.path_kth(d, g, 0) == d && idx.path_kth(d, g, 1) == a &&
+				idx.path_kth(d, g, 2) == e && idx.path_kth(d, g, 3) == g &&
+				idx.path_kth(d, g, 4) == nullptr, "lca: path_kth d->g");
+			check(idx.path_kth(g, d, 0) == g && idx.path_kth(g, d, 1) == e &&
+				idx.path_kth(g, d, 2) == a && idx.path_kth(g, d, 3) == d, "lca: path_kth g->d");
+			check(idx.path_kth(e, e, 0) == e && idx.path_kth(e, e, 1) == nullptr &&
+				idx.path_kth(nullptr, e, 0) == nullptr, "lca: path_kth edge");
+			path.push_back(nullptr);
+			check(idx.path(e, e, path) && path.size() == 1 && path[0] == e, "lca: path same node clears");
+			check(idx.on_path(a, d, g) && idx.on_path(d, d, g) && idx.on_path(g, d, g) &&
+				idx.on_path(r, d, f) && !idx.on_path(b, d, g) && !idx.on_path(c, e, g) &&
+				!idx.on_path(nullptr, d, g), "lca: on_path");
+		}
+		check(idx.contains(f) && idx.depth(f) == 2, "lca: query other node");
+		//compare all pairs with Ctree_algo
+		std::vector<tree_node *> all = tree.preorder();
+		bool all_ok = true;
+		for (size_t i = 0; i < all.size(); ++i)
+		{
+			for (size_t j = 0; j < all.size(); ++j)
+			{
+				tree_node *want = Ctree_algo::lca(all[i], all[j]);
+				tree_node *got = idx.lca(all[i], all[j]);
+				int wd = Ctree_algo::distance(all[i], all[j]);
+				int gd = idx.distance(all[i], all[j]);
+				std::vector<tree_node *> wp;
+				Ctree_algo::path_between(all[i], all[j], wp);
+				if (got != want || gd != wd) all_ok = false;
+				if ((int)wp.size() != gd + 1) all_ok = false;
+				for (size_t k = 0; k < wp.size(); ++k)
+				{
+					if (idx.path_kth(all[i], all[j], k) != wp[k]) all_ok = false;
+				}
+			}
+		}
+		check(all_ok, "lca: all pairs vs Ctree_algo");
+		//copy / assignment
+		Ctree_lca copy(idx);
+		Ctree_lca assigned;
+		assigned = idx;
+		check(copy.size() == idx.size() && copy.lca(d, f) == r && copy.distance(d, f) == 4 &&
+			assigned.lca(e, g) == e && assigned.kth_ancestor(g, 2) == a,
+			"lca: copy/assignment");
+		assigned = assigned;
+		check(assigned.size() == idx.size() && assigned.lca(d, g) == a, "lca: self assignment");
+		idx.clear();
+		check(idx.empty() && idx.root() == nullptr && idx.max_depth() == -1 &&
+			idx.lca(d, f) == nullptr && idx.depth(g) == -1, "lca: clear");
+	}
+	//unknown / cross-tree nodes
+	{
+		Ctree other;
+		tree_node *o1 = other.new_root(100, "o1");
+		tree_node *o2 = other.new_child(o1, 101, "o2");
+		Ctree_lca idx(r);
+		check(!idx.contains(o1) && idx.depth(o1) == -1 && idx.lca(o1, g) == nullptr &&
+			idx.distance(o1, g) == -1 && idx.kth_ancestor(o1, 0) == nullptr &&
+			idx.node_at_depth(o1, 0) == nullptr && idx.path_kth(o1, g, 0) == nullptr &&
+			!idx.on_path(o1, r, g), "lca: unknown node rejected");
+		std::vector<tree_node *> p;
+		check(!idx.path(o1, o2, p) && p.empty(), "lca: cross-tree path false");
+		tree_node stack_node(9, "stack");
+		check(!idx.contains(&stack_node) && idx.lca(&stack_node, &stack_node) == nullptr,
+			"lca: stack node unknown");
+	}
+	//single node and deep chain
+	{
+		Ctree one;
+		tree_node *only = one.new_root(7, "only");
+		Ctree_lca idx(only);
+		check(idx.size() == 1 && idx.max_depth() == 0 && idx.depth(only) == 0 &&
+			idx.lca(only, only) == only && idx.distance(only, only) == 0 &&
+			idx.kth_ancestor(only, 0) == only && idx.kth_ancestor(only, 1) == nullptr &&
+			idx.node_at_depth(only, 0) == only && idx.node_at_depth(only, 1) == nullptr &&
+			idx.path_kth(only, only, 0) == only && idx.path_kth(only, only, 1) == nullptr &&
+			idx.on_path(only, only, only), "lca: single node");
+	}
+	{
+		Ctree chain;
+		const int n = 5000;
+		tree_node *root = chain.new_root(0, "c0");
+		tree_node *p = root;
+		for (int i = 1; i < n; ++i) p = chain.new_child(p, i, "c");
+		Ctree_lca idx(root);
+		check(idx.size() == (size_t)n && idx.max_depth() == n - 1 && idx.depth(p) == n - 1,
+			"lca: deep chain build");
+		check(idx.lca(root, p) == root && idx.distance(root, p) == n - 1 &&
+			idx.lca(p, p) == p, "lca: deep chain LCA");
+		check(idx.kth_ancestor(p, 0) == p && idx.kth_ancestor(p, 1) == p->parent &&
+			idx.kth_ancestor(p, (size_t)(n - 1)) == root &&
+			idx.kth_ancestor(p, (size_t)n) == nullptr, "lca: deep kth ancestor");
+		check(idx.node_at_depth(p, 0) == root && idx.node_at_depth(p, n / 2) != nullptr &&
+			idx.node_at_depth(p, n / 2)->value == n / 2, "lca: deep node_at_depth");
+		check(idx.path_kth(root, p, 0) == root && idx.path_kth(root, p, (size_t)(n - 1)) == p &&
+			idx.path_kth(root, p, 2500)->value == 2500, "lca: deep path_kth");
+		std::vector<tree_node *> path;
+		check(idx.path(root, p, path) && path.size() == (size_t)n && path.front() == root &&
+			path.back() == p, "lca: deep path");
+		check(idx.on_path(path[1234], root, p) && !idx.on_path(p, root, path[100]),
+			"lca: deep on_path");
+	}
+	//random tree differential against Ctree_algo
+	{
+		Ctree rnd;
+		const int n = 300;
+		std::vector<tree_node *> nodes;
+		nodes.push_back(rnd.new_root(0, "r0"));
+		unsigned int seed = 20261227u;
+		for (int i = 1; i < n; ++i)
+		{
+			seed = seed * 1103515245u + 12345u;
+			int par = (int)((seed >> 8) % (unsigned int)i);
+			nodes.push_back(rnd.new_child(nodes[(size_t)par], i, "rn"));
+		}
+		Ctree_lca idx(rnd.root());
+		check(idx.size() == (size_t)n, "lca: random build");
+		bool ok = true;
+		for (int step = 0; step < 500; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			int ia = (int)((seed >> 8) % (unsigned int)n);
+			seed = seed * 1103515245u + 12345u;
+			int ib = (int)((seed >> 8) % (unsigned int)n);
+			tree_node *x = nodes[(size_t)ia];
+			tree_node *y = nodes[(size_t)ib];
+			if (idx.lca(x, y) != Ctree_algo::lca(x, y)) ok = false;
+			if (idx.distance(x, y) != Ctree_algo::distance(x, y)) ok = false;
+			std::vector<tree_node *> wp;
+			Ctree_algo::path_between(x, y, wp);
+			if (idx.path_kth(x, y, 0) != wp.front() ||
+				idx.path_kth(x, y, wp.size() - 1) != wp.back()) ok = false;
+			size_t mid = wp.size() / 2;
+			if (idx.path_kth(x, y, mid) != wp[mid]) ok = false;
+			for (size_t k = 0; k < wp.size(); ++k)
+			{
+				if (!idx.on_path(wp[k], x, y)) ok = false;
+			}
+			//kth ancestor vs Ctree_algo::ancestors
+			std::vector<tree_node *> anc;
+			Ctree_algo::ancestors(x, anc);
+			if (idx.kth_ancestor(x, 0) != x) ok = false;
+			for (size_t k = 0; k < anc.size(); ++k)
+			{
+				if (idx.kth_ancestor(x, k + 1) != anc[k]) ok = false;
+			}
+			if (idx.kth_ancestor(x, anc.size() + 1) != nullptr) ok = false;
+			std::vector<tree_node *> right;
+			Ctree_algo::path_between(x, y, right);
+			for (size_t k = 0; k < right.size(); ++k)
+			{
+				tree_node *got = idx.path_kth(x, y, k);
+				if (got != right[k]) ok = false;
+				if (got != nullptr && !idx.on_path(got, x, y)) ok = false;
+			}
+		}
+		check(ok, "lca: random differential vs Ctree_algo");
+	}
+	//build rejects cycle / shared / null child, then recovers
+	{
+		Ctree_lca bad;
+		tree_node x(1, "x");
+		tree_node y(2, "y");
+		tree_node z(3, "z");
+		x.sub_node.push_back((void *)&y);
+		y.sub_node.push_back((void *)&z);
+		z.sub_node.push_back((void *)&x);
+		check(!bad.build(&x) && bad.empty() && bad.root() == nullptr && bad.max_depth() == -1,
+			"lca: cycle build rejected");
+		x.sub_node.clear(); y.sub_node.clear(); z.sub_node.clear();
+		x.sub_node.push_back((void *)&y);
+		x.sub_node.push_back((void *)&z);
+		y.sub_node.push_back((void *)&z);//shared z
+		check(!bad.build(&x) && bad.empty(), "lca: shared build rejected");
+		y.sub_node.clear();
+		x.sub_node.push_back(nullptr);
+		check(!bad.build(&x) && bad.empty(), "lca: null child build rejected");
+		x.sub_node.clear();
+		x.sub_node.push_back((void *)&y);
+		check(bad.build(&x) && bad.size() == 2 && bad.depth(&y) == 1 && bad.lca(&x, &y) == &x,
+			"lca: rebuild valid after failures");
+	}
+}
+
 static void test_heap()
 {
 	Ctree_heap minh;
@@ -1928,6 +2150,7 @@ int main()
 	test_bplus();
 	test_treap();
 	test_splay();
+	test_lca();
 	test_heap();
 	test_trie();
 	test_segment();

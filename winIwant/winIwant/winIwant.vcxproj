@@ -3851,6 +3851,7 @@
     <ClCompile Include="..\..\src\tree\tree_bplus.cpp" />
     <ClCompile Include="..\..\src\tree\tree_treap.cpp" />
     <ClCompile Include="..\..\src\tree\tree_splay.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_lca.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7712,6 +7713,7 @@
     <ClInclude Include="..\..\src\tree\tree_bplus.h" />
     <ClInclude Include="..\..\src\tree\tree_treap.h" />
     <ClInclude Include="..\..\src\tree\tree_splay.h" />
+    <ClInclude Include="..\..\src\tree\tree_lca.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />

@@ -14,7 +14,7 @@
 | 3 | B+ tree `Ctree_bplus` (linked leaves, range queries, order stats + tests) | done |
 | 4 | Treap `Ctree_treap` (split/merge, random priorities, order stats + tests) | done |
 | 5 | Splay tree `Ctree_splay` (splay rotations, insert/erase/queries/validate + tests) | done |
-| 6 | Binary-lifting LCA `Ctree_lca` (O(log n) LCA/kth ancestor/path kth + tests) | pending |
+| 6 | Binary-lifting LCA `Ctree_lca` (O(log n) LCA/kth ancestor/path kth + tests) | done |
 | 7 | Heavy-Light Decomposition `Ctree_hld` (path sum/min/max, point update + tests) | pending |
 | 8 | Link-Cut Tree `Ctree_lct` (link/cut/connected/path sum/point set + tests) | pending |
 | 9 | Tree serialization `Ctree_codec` (generic/binary round-trip, ownership-safe + tests) | pending |
@@ -81,4 +81,15 @@
 - Agent standalone: 4,837,979 checks (6 seeds x 5,000 random ops; 30,000-deep chains; sequential access;
   copy; corruption validate incl. 20,000-deep chain; ASan/UBSan/LSan); ascending insert height=3000 chain
   is expected for splay; random heights 25-31.
-- Commit: `Add Ctree_splay with splay access and join deletion` (round 5).
+- Commit: `Add Ctree_splay with splay access and join deletion` (round 5); pushed `e145944e` (push retried at start of round 6).
+
+### Round 6 — Binary-lifting LCA `Ctree_lca` (done)
+- `src/tree/tree_lca.h` + `src/tree/tree_lca.cpp` (315 lines): static index over tree_node child links;
+  iterative build with cycle/shared/null-child rejection; depth/parent/up table O(n log n); O(log n)
+  `lca/distance/kth_ancestor/node_at_depth/path_kth/on_path`, O(path) `path`; caller-owned nodes, no delete;
+  default copy/assign; build(nullptr) empty; clear/rebuild; snapshot semantics (rebuild after tree changes).
+- Team harness: `TREE_ALGO pass=66165 fail=0`, `real_headers=ok files=18`; ASan+UBSan+LSan pass.
+- Agent standalone: 781,893 checks (all-pairs 300-node + 25,000 random differential vs Ctree_algo;
+  100,000-deep chain build/query; cross-tree/unknown; cycle/shared/duplicate/null rejection; copy/clear;
+  ASan/UBSan/LSan).
+- Commit: `Add Ctree_lca with binary lifting and path queries` (round 6).
