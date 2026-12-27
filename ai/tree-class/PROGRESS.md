@@ -19,7 +19,7 @@
 | 8 | Link-Cut Tree `Ctree_lct` (link/cut/connected/path sum/point set + tests) | done |
 | 9 | Tree serialization `Ctree_codec` (generic/binary round-trip, ownership-safe + tests) | done |
 | 10 | Real `Ctree_db` generic tree store + persistence (replace old stub + tests) | pending |
-| 11 | Tree CLI command/action table (`tree_action.i` + `Ctree` dispatch) | pending |
+| 11 | Tree CLI command/action table (`tree_action.i` + `Ctree` dispatch) | done |
 | 12 | CLI extended actions + demo + docs | pending |
 | 13 | Extra generic algorithms: Euler/RMQ LCA, tree hash/isomorphism, centroid decomposition | pending |
 | 14 | Meldable heaps: leftist heap + skew heap (or equivalent general structures) | pending |
@@ -144,4 +144,21 @@
   1 MiB labels, file atomic/save/load/error cases; ASan/UBSan/LSan; Windows branch syntax-only with stub.
 - Semantics note: `tree-db/1` has no next_id field, so deserialize sets next_id = max_id + 1 (deleted
   trailing max ids may be reused after a reload; no collision).
-- Commit: `Add Ctree_db persistent generic tree store` (round 10).
+- Commit: `Add Ctree_db persistent generic tree store` (round 10); pushed `55d3145c`.
+
+### Round 11 — Tree CLI command object and action table (done)
+- `src/tree/tree_action.h` + `src/tree/tree_action.i`: 25 BITn actions / 27 command words + all-zero anchor;
+  `TREE_ACTION_COUNT`; `TREE_*_HELP` macros.
+- `Ctree` extended as the package command object (`deal_cmd`/`do_action`/`set_action_parameter`) while keeping
+  its forest container API; CLI uses a local `Ctree_db`: `--file` loads (missing starts empty), mutating
+  actions auto-save; `--recursive` for subtree removal; actions: help, init, add-root, add-child, get, update,
+  set-value, set-label, move, remove, roots, children, parent, path, depth, subtree, find-label, find-value,
+  count, validate, dump, export, import, to-codec, from-codec. get prints hex label; export/import use
+  `tree-db/1`; to-codec/from-codec bridge DB <-> Ctree via `Ctree_codec` preserving order/values/labels/
+  type/property (ids reassigned on from-codec); errors print `error: ...` and exit 1.
+- Validation: `ai/tree-class/validation/actions_check.py` (`actions_check=ok actions=25 words=27 errors=0`);
+  `ai/tree-class/validation/cli_main.cpp` + `cli_smoke.py` (`TREE_CLI pass=160 fail=0`) covering persistence,
+  indexing, moves/cycles, recursive remove, export/import, codec bridge, special/empty labels, numeric
+  boundaries, corrupt/missing files, bad args/options.
+- Team harness unchanged: `TREE_ALGO pass=67793 fail=0`; ASan+UBSan+LSan pass.
+- Commit: `Add tree CLI command object and action table` (round 11).

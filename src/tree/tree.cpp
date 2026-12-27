@@ -1,6 +1,11 @@
 #include "tree.h"
+#include "tree_action.i"
 
 #include <algorithm>
+#include <climits>
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <map>
 #include <queue>
 #include <set>
@@ -11,6 +16,9 @@ int Ctree::my_init(void *p)
 {
 	this->name = "Ctree";
 	this->alias = "tree";
+	this->cli_args.clear();
+	this->cli_file.clear();
+	this->cli_recursive = false;
 	return 0;
 }
 
@@ -458,6 +466,884 @@ void Ctree::destroy_owned_subtree(tree_node *node)
 		this->owned_nodes.erase(n);
 		delete n;
 	}
+}
+
+
+// ---------------------------------------------------------------------------
+// Command surface: six-step deal_cmd + BITn action table (tree_action.i).
+// The command object is Ctree itself; an invocation uses a local Ctree_db
+// (loaded from --file when present, saved back after mutations) and local
+// temporary Ctree containers for codec conversion.  The container members of
+// this object are not touched by CLI actions.
+// ---------------------------------------------------------------------------
+
+static void tree_cli_error(const std::string &msg)
+{
+	printf("error: %s\n", msg.c_str());
+}
+
+static void tree_cli_usage()
+{
+	printf("usage: tree_cli <action> [args] [--file <db>] [--recursive]\n");
+	printf("  --file <path> : load tree-db before the action and save after mutations\n");
+	printf("                  (a missing file starts as an empty database)\n");
+	printf("  --recursive   : remove the whole subtree (remove action only)\n");
+	printf("examples:\n");
+	printf("  tree_cli add-root 10 \"root label\" --file tree.db\n");
+	printf("  tree_cli add-child 1 20 child --file tree.db\n");
+	printf("  tree_cli get 2 --file tree.db\n");
+	printf("  tree_cli path 2 --file tree.db\n");
+	printf("  tree_cli to-codec out.tree --file tree.db\n");
+	printf("  tree_cli from-codec out.tree --file copy.db\n");
+}
+
+static bool tree_cli_parse_ll(const std::string &s, long long &out)
+{
+	char *end = nullptr;
+	long long v;
+
+	if (s.empty()) return false;
+	errno = 0;
+	end = nullptr;
+	v = strtoll(s.c_str(), &end, 10);
+	if (errno == ERANGE || end == s.c_str() || end == nullptr || *end != '\0') return false;
+	out = v;
+	return true;
+}
+
+static bool tree_cli_parse_int(const std::string &s, int &out)
+{
+	long long v;
+
+	if (!tree_cli_parse_ll(s, v)) return false;
+	if (v < (long long)INT_MIN || v > (long long)INT_MAX) return false;
+	out = (int)v;
+	return true;
+}
+
+static bool tree_cli_parse_id(const std::string &s, long long &out)
+{
+	if (!tree_cli_parse_ll(s, out)) return false;
+	return out > 0;
+}
+
+static std::string tree_cli_hex_label(const std::string &label)
+{
+	static const char digits[] = "0123456789abcdef";
+	std::string out;
+
+	if (label.empty()) return "-";
+	out.reserve(label.size() * 2);
+	for (size_t i = 0; i < label.size(); ++i)
+	{
+		unsigned char c = (unsigned char)label[i];
+
+		out.push_back(digits[(c >> 4) & 0x0f]);
+		out.push_back(digits[c & 0x0f]);
+	}
+	return out;
+}
+
+static void tree_cli_print_ids(const std::vector<long long> &ids)
+{
+	for (size_t i = 0; i < ids.size(); ++i)
+	{
+		if (i != 0) printf(" ");
+		printf("%lld", ids[i]);
+	}
+	printf("\n");
+}
+
+// Missing --file is an empty database; an existing unreadable/corrupt file is
+// an error.  No --file keeps the database in memory only.
+static bool tree_cli_load_db(Ctree_db &db, const std::string &path, std::string &err)
+{
+	FILE *probe;
+
+	if (path.empty()) return true;
+	errno = 0;
+	probe = fopen(path.c_str(), "rb");
+	if (probe == nullptr)
+	{
+		if (errno == ENOENT) return true;
+		err = "cannot open database file: " + path;
+		return false;
+	}
+	fclose(probe);
+	return db.load_file(path, &err);
+}
+
+static bool tree_cli_save_db(Ctree_db &db, const std::string &path, std::string &err)
+{
+	if (path.empty()) return true;
+	return db.save_file(path, &err);
+}
+
+static bool tree_cli_write_text(const std::string &path, const std::string &text, std::string &err)
+{
+	FILE *f;
+	bool ok = true;
+
+	if (path.empty())
+	{
+		err = "empty output path";
+		return false;
+	}
+	f = fopen(path.c_str(), "wb");
+	if (f == nullptr)
+	{
+		err = "cannot open output file: " + path;
+		return false;
+	}
+	if (!text.empty() && fwrite(text.data(), 1, text.size(), f) != text.size()) ok = false;
+	if (ok && fflush(f) != 0) ok = false;
+	if (fclose(f) != 0) ok = false;
+	if (!ok)
+	{
+		remove(path.c_str());
+		err = "write failed: " + path;
+		return false;
+	}
+	return true;
+}
+
+static bool tree_cli_read_text(const std::string &path, std::string &out, std::string &err)
+{
+	FILE *f;
+	char buf[65536];
+	const size_t cap = 256u * 1024u * 1024u;
+	bool ok = true;
+
+	out.clear();
+	if (path.empty())
+	{
+		err = "empty input path";
+		return false;
+	}
+	f = fopen(path.c_str(), "rb");
+	if (f == nullptr)
+	{
+		err = "cannot open input file: " + path;
+		return false;
+	}
+	for (;;)
+	{
+		size_t n = fread(buf, 1, sizeof(buf), f);
+
+		if (n > 0)
+		{
+			if (out.size() + n > cap)
+			{
+				err = "file too large: " + path;
+				ok = false;
+				break;
+			}
+			out.append(buf, n);
+		}
+		if (n < sizeof(buf))
+		{
+			if (ferror(f))
+			{
+				err = "read failed: " + path;
+				ok = false;
+			}
+			break;
+		}
+	}
+	if (fclose(f) != 0 && ok)
+	{
+		err = "close failed: " + path;
+		ok = false;
+	}
+	return ok;
+}
+
+// Convert a Ctree_db forest into a temporary Ctree, preserving root/child
+// order, values, labels, types and properties (node ids are not preserved).
+static bool tree_cli_db_to_ctree(const Ctree_db &db, Ctree &out, std::string &err)
+{
+	std::vector<long long> roots;
+	std::map<long long, tree_node *> map;
+
+	out.clear();
+	if (!db.roots(roots))
+	{
+		err = "cannot read roots";
+		return false;
+	}
+	for (size_t ri = 0; ri < roots.size(); ++ri)
+	{
+		std::vector<long long> ids;
+
+		if (!db.subtree(roots[ri], ids))
+		{
+			err = "cannot read subtree";
+			return false;
+		}
+		for (size_t i = 0; i < ids.size(); ++i)
+		{
+			long long id = ids[i];
+			Ctree_db_node rec;
+			tree_node *node = nullptr;
+
+			if (!db.get_node(id, rec))
+			{
+				err = "cannot read node";
+				return false;
+			}
+			if (rec.parent == 0)
+			{
+				node = out.new_root(rec.value, rec.label);
+			}
+			else
+			{
+				std::map<long long, tree_node *>::iterator it = map.find(rec.parent);
+
+				if (it == map.end())
+				{
+					err = "missing parent while converting";
+					return false;
+				}
+				node = out.new_child(it->second, rec.value, rec.label);
+			}
+			if (node == nullptr)
+			{
+				err = "cannot allocate tree node";
+				return false;
+			}
+			node->type = rec.type;
+			node->property = rec.property;
+			map[id] = node;
+		}
+	}
+	return true;
+}
+
+// Convert a Ctree forest into a fresh Ctree_db (ids assigned in preorder).
+static bool tree_cli_ctree_to_db(const Ctree &tree, Ctree_db &db, std::string &err)
+{
+	std::vector<long long> root_ids;
+
+	db.clear();
+	for (size_t ri = 0; ri < tree.root_count(); ++ri)
+	{
+		const tree_node *root = tree.root(ri);
+		long long id;
+
+		if (root == nullptr)
+		{
+			err = "null root while converting";
+			return false;
+		}
+		id = db.add_root(root->value, root->label, root->type, root->property);
+		if (id < 0)
+		{
+			err = "cannot add root while converting";
+			return false;
+		}
+		root_ids.push_back(id);
+	}
+	for (size_t ri = 0; ri < root_ids.size(); ++ri)
+	{
+		const tree_node *root = tree.root(ri);
+		std::vector<std::pair<const tree_node *, long long> > stack;
+
+		stack.push_back(std::make_pair(root, root_ids[ri]));
+		while (!stack.empty())
+		{
+			const tree_node *n = stack.back().first;
+			long long nid = stack.back().second;
+
+			stack.pop_back();
+			for (size_t ci = 0; ci < n->sub_node_count(); ++ci)
+			{
+				const tree_node *c = n->child(ci);
+				long long cid;
+
+				if (c == nullptr)
+				{
+					err = "null child while converting";
+					return false;
+				}
+				cid = db.add_child(nid, c->value, c->label, c->type, c->property);
+				if (cid < 0)
+				{
+					err = "cannot add child while converting";
+					return false;
+				}
+				stack.push_back(std::make_pair(c, cid));
+			}
+		}
+	}
+	return true;
+}
+
+int Ctree::set_action_parameter(int argc, char *argv[])
+{
+	this->cli_args.clear();
+	this->cli_file.clear();
+	this->cli_recursive = false;
+	for (int i = 2; i < argc; ++i)
+	{
+		std::string a = (argv[i] != nullptr) ? argv[i] : "";
+
+		if (a == "--file" || a == "-f")
+		{
+			if (i + 1 >= argc)
+			{
+				tree_cli_error("missing value after --file");
+				return -1;
+			}
+			this->cli_file = (argv[i + 1] != nullptr) ? argv[i + 1] : "";
+			++i;
+			if (this->cli_file.empty())
+			{
+				tree_cli_error("empty value after --file");
+				return -1;
+			}
+			continue;
+		}
+		if (a == "--recursive" || a == "-r")
+		{
+			this->cli_recursive = true;
+			continue;
+		}
+		if (a.size() > 2 && a[0] == '-' && a[1] == '-')
+		{
+			tree_cli_error("unknown option: " + a);
+			return -1;
+		}
+		this->cli_args.push_back(a);
+	}
+	return 0;
+}
+
+int Ctree::do_action(void *a)
+{
+	Ctree_db db;
+	std::string err;
+	bool need_load = true;
+
+	(void)a;
+	if (this->action == (ACTION_T)TreeAtcion::help)
+	{
+		this->action_help(tree_action, (int)TREE_ACTION_COUNT);
+		tree_cli_usage();
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::init || this->action == (ACTION_T)TreeAtcion::import ||
+		this->action == (ACTION_T)TreeAtcion::from_codec) need_load = false;
+	if (need_load && !tree_cli_load_db(db, this->cli_file, err))
+	{
+		tree_cli_error(err);
+		return this->set_main_ret(-1);
+	}
+
+	if (this->action == (ACTION_T)TreeAtcion::init)
+	{
+		db.clear();
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::add_root)
+	{
+		long long value;
+		int type = 0, property = 0;
+		long long id;
+
+		if (this->cli_args.size() < 1 || this->cli_args.size() > 4 ||
+			!tree_cli_parse_ll(this->cli_args[0], value))
+		{
+			tree_cli_error("usage: add-root <value> [label] [type] [property]");
+			return this->set_main_ret(-1);
+		}
+		if (this->cli_args.size() >= 3 && !tree_cli_parse_int(this->cli_args[2], type))
+		{
+			tree_cli_error("invalid type: " + this->cli_args[2]);
+			return this->set_main_ret(-1);
+		}
+		if (this->cli_args.size() >= 4 && !tree_cli_parse_int(this->cli_args[3], property))
+		{
+			tree_cli_error("invalid property: " + this->cli_args[3]);
+			return this->set_main_ret(-1);
+		}
+		{
+			std::string label = (this->cli_args.size() >= 2) ? this->cli_args[1] : "";
+
+			id = db.add_root(value, label, type, property);
+		}
+		if (id < 0)
+		{
+			tree_cli_error("cannot add root");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("%lld\n", id);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::add_child)
+	{
+		long long parent, value;
+		int type = 0, property = 0;
+		long long id;
+
+		if (this->cli_args.size() < 2 || this->cli_args.size() > 5 ||
+			!tree_cli_parse_id(this->cli_args[0], parent) ||
+			!tree_cli_parse_ll(this->cli_args[1], value))
+		{
+			tree_cli_error("usage: add-child <parent> <value> [label] [type] [property]");
+			return this->set_main_ret(-1);
+		}
+		if (this->cli_args.size() >= 4 && !tree_cli_parse_int(this->cli_args[3], type))
+		{
+			tree_cli_error("invalid type: " + this->cli_args[3]);
+			return this->set_main_ret(-1);
+		}
+		if (this->cli_args.size() >= 5 && !tree_cli_parse_int(this->cli_args[4], property))
+		{
+			tree_cli_error("invalid property: " + this->cli_args[4]);
+			return this->set_main_ret(-1);
+		}
+		{
+			std::string label = (this->cli_args.size() >= 3) ? this->cli_args[2] : "";
+
+			id = db.add_child(parent, value, label, type, property);
+		}
+		if (id < 0)
+		{
+			tree_cli_error("cannot add child (missing parent or limit reached)");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("%lld\n", id);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::get)
+	{
+		long long id;
+		Ctree_db_node rec;
+		std::string hex;
+
+		if (this->cli_args.size() != 1 || !tree_cli_parse_id(this->cli_args[0], id))
+		{
+			tree_cli_error("usage: get <id>");
+			return this->set_main_ret(-1);
+		}
+		if (!db.get_node(id, rec))
+		{
+			tree_cli_error("unknown id");
+			return this->set_main_ret(-1);
+		}
+		hex = tree_cli_hex_label(rec.label);
+		printf("id=%lld parent=%lld value=%lld type=%d property=%d label=%s\n",
+			rec.id, rec.parent, rec.value, rec.type, rec.property, hex.c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::update)
+	{
+		long long id, value;
+		int type = 0, property = 0;
+
+		if (this->cli_args.size() < 2 || this->cli_args.size() > 5 ||
+			!tree_cli_parse_id(this->cli_args[0], id) ||
+			!tree_cli_parse_ll(this->cli_args[1], value))
+		{
+			tree_cli_error("usage: update <id> <value> [label] [type] [property]");
+			return this->set_main_ret(-1);
+		}
+		if (this->cli_args.size() >= 4 && !tree_cli_parse_int(this->cli_args[3], type))
+		{
+			tree_cli_error("invalid type: " + this->cli_args[3]);
+			return this->set_main_ret(-1);
+		}
+		if (this->cli_args.size() >= 5 && !tree_cli_parse_int(this->cli_args[4], property))
+		{
+			tree_cli_error("invalid property: " + this->cli_args[4]);
+			return this->set_main_ret(-1);
+		}
+		{
+			std::string label = (this->cli_args.size() >= 3) ? this->cli_args[2] : "";
+
+			if (!db.update_node(id, value, label, type, property))
+			{
+				tree_cli_error("cannot update id");
+				return this->set_main_ret(-1);
+			}
+		}
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::set_value)
+	{
+		long long id, value;
+
+		if (this->cli_args.size() != 2 || !tree_cli_parse_id(this->cli_args[0], id) ||
+			!tree_cli_parse_ll(this->cli_args[1], value))
+		{
+			tree_cli_error("usage: set-value <id> <value>");
+			return this->set_main_ret(-1);
+		}
+		if (!db.set_value(id, value))
+		{
+			tree_cli_error("unknown id");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::set_label)
+	{
+		long long id;
+
+		if (this->cli_args.size() != 2 || !tree_cli_parse_id(this->cli_args[0], id))
+		{
+			tree_cli_error("usage: set-label <id> <label>");
+			return this->set_main_ret(-1);
+		}
+		if (!db.set_label(id, this->cli_args[1]))
+		{
+			tree_cli_error("cannot set label (unknown id or label too large)");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::move)
+	{
+		long long id, new_parent;
+
+		if (this->cli_args.size() != 2 || !tree_cli_parse_id(this->cli_args[0], id) ||
+			!tree_cli_parse_ll(this->cli_args[1], new_parent) || new_parent < 0)
+		{
+			tree_cli_error("usage: move <id> <new_parent>");
+			return this->set_main_ret(-1);
+		}
+		if (!db.move_node(id, new_parent))
+		{
+			tree_cli_error("cannot move (unknown id/parent or cycle)");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::remove)
+	{
+		long long id;
+
+		if (this->cli_args.size() != 1 || !tree_cli_parse_id(this->cli_args[0], id))
+		{
+			tree_cli_error("usage: remove <id> [--recursive]");
+			return this->set_main_ret(-1);
+		}
+		if (!db.remove_node(id, this->cli_recursive))
+		{
+			tree_cli_error("cannot remove id (missing or has children; use --recursive)");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::roots)
+	{
+		std::vector<long long> ids;
+
+		db.roots(ids);
+		tree_cli_print_ids(ids);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::children)
+	{
+		long long id;
+		std::vector<long long> ids;
+
+		if (this->cli_args.size() != 1 || !tree_cli_parse_id(this->cli_args[0], id))
+		{
+			tree_cli_error("usage: children <id>");
+			return this->set_main_ret(-1);
+		}
+		if (!db.children(id, ids))
+		{
+			tree_cli_error("unknown id");
+			return this->set_main_ret(-1);
+		}
+		tree_cli_print_ids(ids);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::parent)
+	{
+		long long id, p;
+
+		if (this->cli_args.size() != 1 || !tree_cli_parse_id(this->cli_args[0], id))
+		{
+			tree_cli_error("usage: parent <id>");
+			return this->set_main_ret(-1);
+		}
+		p = db.parent_of(id);
+		if (p < 0)
+		{
+			tree_cli_error("unknown id");
+			return this->set_main_ret(-1);
+		}
+		printf("%lld\n", p);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::path || this->action == (ACTION_T)TreeAtcion::subtree)
+	{
+		long long id;
+		std::vector<long long> ids;
+		bool ok;
+		const char *usage = (this->action == (ACTION_T)TreeAtcion::path) ? "usage: path <id>" :
+			"usage: subtree <id>";
+
+		if (this->cli_args.size() != 1 || !tree_cli_parse_id(this->cli_args[0], id))
+		{
+			tree_cli_error(usage);
+			return this->set_main_ret(-1);
+		}
+		ok = (this->action == (ACTION_T)TreeAtcion::path) ? db.path(id, ids) : db.subtree(id, ids);
+		if (!ok)
+		{
+			tree_cli_error("unknown id");
+			return this->set_main_ret(-1);
+		}
+		tree_cli_print_ids(ids);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::depth)
+	{
+		long long id;
+		int d;
+
+		if (this->cli_args.size() != 1 || !tree_cli_parse_id(this->cli_args[0], id))
+		{
+			tree_cli_error("usage: depth <id>");
+			return this->set_main_ret(-1);
+		}
+		d = db.depth(id);
+		if (d < 0)
+		{
+			tree_cli_error("unknown id");
+			return this->set_main_ret(-1);
+		}
+		printf("%d\n", d);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::find_label)
+	{
+		std::vector<long long> ids;
+
+		if (this->cli_args.size() != 1)
+		{
+			tree_cli_error("usage: find-label <label>");
+			return this->set_main_ret(-1);
+		}
+		db.find_label(this->cli_args[0], ids);
+		tree_cli_print_ids(ids);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::find_value)
+	{
+		long long value;
+		std::vector<long long> ids;
+
+		if (this->cli_args.size() != 1 || !tree_cli_parse_ll(this->cli_args[0], value))
+		{
+			tree_cli_error("usage: find-value <value>");
+			return this->set_main_ret(-1);
+		}
+		db.find_value(value, ids);
+		tree_cli_print_ids(ids);
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::count)
+	{
+		printf("nodes=%zu roots=%zu\n", db.size(), db.root_count());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::validate)
+	{
+		if (db.validate(&err))
+		{
+			printf("ok\n");
+			return this->set_main_ret(0);
+		}
+		tree_cli_error(err.empty() ? "invalid store" : err);
+		return this->set_main_ret(-1);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::dump)
+	{
+		std::string text;
+
+		if (!db.serialize(text))
+		{
+			tree_cli_error("serialize failed");
+			return this->set_main_ret(-1);
+		}
+		printf("%s", text.c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::export_)
+	{
+		if (this->cli_args.size() != 1 || this->cli_args[0].empty())
+		{
+			tree_cli_error("usage: export <path>");
+			return this->set_main_ret(-1);
+		}
+		if (!db.save_file(this->cli_args[0], &err))
+		{
+			tree_cli_error(err.empty() ? "export failed" : err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::import)
+	{
+		Ctree_db loaded;
+
+		if (this->cli_args.size() != 1 || this->cli_args[0].empty())
+		{
+			tree_cli_error("usage: import <path>");
+			return this->set_main_ret(-1);
+		}
+		if (!loaded.load_file(this->cli_args[0], &err))
+		{
+			tree_cli_error(err.empty() ? "import failed" : err);
+			return this->set_main_ret(-1);
+		}
+		db = loaded;
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::to_codec)
+	{
+		Ctree temp;
+		std::string text;
+
+		if (this->cli_args.size() != 1 || this->cli_args[0].empty())
+		{
+			tree_cli_error("usage: to-codec <path>");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_db_to_ctree(db, temp, err) || !Ctree_codec::encode(temp, text))
+		{
+			tree_cli_error(err.empty() ? "encode failed" : err);
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_write_text(this->cli_args[0], text, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::from_codec)
+	{
+		Ctree temp;
+		Ctree_db ndb;
+		std::string text;
+
+		if (this->cli_args.size() != 1 || this->cli_args[0].empty())
+		{
+			tree_cli_error("usage: from-codec <path>");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_read_text(this->cli_args[0], text, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		if (!Ctree_codec::decode(text, temp, &err))
+		{
+			tree_cli_error(err.empty() ? "decode failed" : err);
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_ctree_to_db(temp, ndb, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		db = ndb;
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	tree_cli_error("action not implemented");
+	return this->set_main_ret(-1);
+}
+
+int Ctree::deal_cmd(int argc, char *argv[])
+{
+	if (argc < 2)
+	{
+		this->action_help(tree_action, (int)TREE_ACTION_COUNT);
+		tree_cli_usage();
+		return -1;
+	}
+	this->cmd.argc = argc;
+	this->cmd.argv = argv;
+	{
+		ACTION_T found = this->get_action(tree_action, (int)TREE_ACTION_COUNT, argv[1]);
+
+		if (found == 0)
+		{
+			tree_cli_error(std::string("unknown action: ") + argv[1]);
+			this->action_help(tree_action, (int)TREE_ACTION_COUNT);
+			return -1;
+		}
+		this->action = found;
+	}
+	if (this->set_action_parameter(argc, argv) != 0) return -1;
+	this->do_action();
+	return 0;
 }
 
 #ifndef TREE_TEST

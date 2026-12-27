@@ -7720,6 +7720,7 @@
     <ClInclude Include="..\..\src\tree\tree_hld.h" />
     <ClInclude Include="..\..\src\tree\tree_lct.h" />
     <ClInclude Include="..\..\src\tree\tree_codec.h" />
+    <ClInclude Include="..\..\src\tree\tree_action.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />
@@ -7816,6 +7817,7 @@
     <None Include="..\..\src\uri\uri_action.i" />
     <None Include="..\..\src\wchar\wchar_g_code.i" />
     <None Include="..\..\src\wchar\wchar_g_code_func.i" />
+    <None Include="..\..\src\tree\tree_action.i" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\..\doc\think.txt" />

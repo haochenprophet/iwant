@@ -22919,6 +22919,9 @@
     <ClInclude Include="..\..\src\tree\tree_codec.h">
       <Filter>src\tree</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_action.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md">
@@ -23202,6 +23205,9 @@
     </None>
     <None Include="..\..\src\wchar\wchar_g_code_func.i">
       <Filter>src\wchar</Filter>
+    </None>
+    <None Include="..\..\src\tree\tree_action.i">
+      <Filter>src\tree</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

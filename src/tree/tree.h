@@ -4,6 +4,7 @@
 #include "object/object.h"
 #include "tree_node.h"
 #include "tree_func.h"
+#include "tree_action.h"
 
 #include <set>
 #include <string>
@@ -58,6 +59,14 @@ namespace n_tree {
 		std::vector<tree_node *> preorder() const;
 		std::vector<tree_node *> postorder() const;
 		std::vector<tree_node *> level_order() const;
+
+		// Command surface (tree_action.i): six-step deal_cmd + BITn action table.
+		int set_action_parameter(int argc, char *argv[]);
+		int do_action(void *a = nullptr) override;
+		int deal_cmd(int argc, char *argv[]) override;
+		std::vector<std::string> cli_args;
+		std::string cli_file;
+		bool cli_recursive;
 
 	private:
 		tree_node *clone_subtree(const tree_node *src);

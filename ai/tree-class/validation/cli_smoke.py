@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""Build tree_cli and run black-box command-line checks (round 11).
+
+Usage: python3 ai/tree-class/validation/cli_smoke.py
+"""
+import glob
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR = "/tmp/iwant_tree_validation"
+CLI = os.path.join(OUT_DIR, "tree_cli")
+STUB = os.path.join(ROOT, "ai", "iwant-class", "validation", "stub")
+SHADOW = "/tmp/iwant_tree_incroot"
+PASS = 0
+FAIL = 0
+
+
+def check(ok, name, detail=""):
+    global PASS, FAIL
+    if ok:
+        PASS += 1
+        return
+    FAIL += 1
+    print("FAIL:", name, detail)
+
+
+def make_shadow():
+    if os.path.isdir(SHADOW):
+        return
+    os.makedirs(SHADOW)
+    for name in os.listdir(os.path.join(ROOT, "src")):
+        if name == "debug":
+            continue
+        p = os.path.join(ROOT, "src", name)
+        if os.path.isdir(p):
+            os.symlink(p, os.path.join(SHADOW, name))
+
+
+def build_cli():
+    make_shadow()
+    os.makedirs(OUT_DIR, exist_ok=True)
+    cxx = shutil.which(os.environ.get("CXX", "")) or shutil.which("g++") or shutil.which("clang++")
+    if not cxx:
+        print("tree cli: no C++ compiler")
+        return 2
+    srcs = [os.path.join(HERE, "cli_main.cpp"),
+            os.path.join(ROOT, "ai", "iwant-class", "validation", "stub_impl.cpp")]
+    srcs += sorted(glob.glob(os.path.join(ROOT, "src", "tree", "*.cpp")))
+    cmd = [cxx, "-std=gnu++11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
+           "-Wno-unused-parameter", "-DLINUX_OS=1", "-DWINDOWS_OS=0",
+           "-DWHERE_I=((void)0)", "-I", STUB, "-I", SHADOW,
+           "-I", os.path.join(ROOT, "src", "tree"), "-o", CLI] + srcs
+    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if r.returncode != 0:
+        print(r.stdout[-3000:])
+        print("tree cli: build failed rc=%d" % r.returncode)
+        return 1
+    print("tree cli: build ok (%d sources)" % len(srcs))
+    return 0
+
+
+def main():
+    rc = build_cli()
+    if rc != 0:
+        return rc
+    work = tempfile.mkdtemp(prefix="iwant_tree_cli_")
+    os.chdir(work)
+
+    def run(args):
+        r = subprocess.run([CLI] + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        return r.returncode, r.stdout
+
+    def ok_out(args, expected, name):
+        rc, out = run(args)
+        check(rc == 0 and out == expected, name, "rc=%d out=%r expected=%r" % (rc, out, expected))
+
+    def ok_line(args, expected, name):
+        ok_out(args, expected + "\n", name)
+
+    def ok_contains(args, needle, name):
+        rc, out = run(args)
+        check(rc == 0 and needle in out, name, "rc=%d out=%r needle=%r" % (rc, out, needle))
+
+    def fails(args, name):
+        rc, out = run(args)
+        check(rc != 0 and out.startswith("error:"), name, "rc=%d out=%r" % (rc, out))
+
+    try:
+        # ---- dispatch / help ----
+        rc, out = run([])
+        check(rc == 2 and "usage: tree_cli" in out, "no args usage", "rc=%d out=%r" % (rc, out))
+        ok_contains(["help"], "add-root", "help lists add-root")
+        ok_contains(["help"], "--file", "help lists --file")
+        ok_contains(["-h"], "from-codec", "help -h lists from-codec")
+        ok_contains(["--help"], "export", "help --help lists export")
+        fails(["bogus"], "unknown action")
+        fails(["init", "--file"], "missing --file value")
+        fails(["count", "--bogus", "--file", "x.db"], "unknown option")
+        ok_contains(["init"], "ok", "init without file in memory")
+
+        db = os.path.join(work, "main.db")
+        ok_line(["init", "--file", db], "ok", "init file")
+        check(os.path.exists(db), "init creates db file")
+        with open(db, "r", encoding="utf-8") as f:
+            check(f.read() == "tree-db/1\ncount 0\n", "init writes empty tree-db/1")
+        ok_line(["count", "--file", db], "nodes=0 roots=0", "empty count")
+        ok_out(["dump", "--file", db], "tree-db/1\ncount 0\n", "empty dump")
+        ok_line(["validate", "--file", db], "ok", "empty validate")
+        ok_line(["roots", "--file", db], "", "empty roots")
+        ok_line(["find-label", "x", "--file", db], "", "empty find-label")
+        ok_line(["find-value", "0", "--file", db], "", "empty find-value")
+        fails(["get", "1", "--file", db], "get unknown empty")
+        fails(["children", "1", "--file", db], "children unknown empty")
+        fails(["parent", "1", "--file", db], "parent unknown empty")
+        fails(["path", "1", "--file", db], "path unknown empty")
+        fails(["depth", "1", "--file", db], "depth unknown empty")
+        fails(["subtree", "1", "--file", db], "subtree unknown empty")
+        fails(["remove", "1", "--file", db], "remove unknown empty")
+        fails(["move", "1", "0", "--file", db], "move unknown empty")
+        fails(["update", "1", "5", "--file", db], "update unknown empty")
+        fails(["set-value", "1", "5", "--file", db], "set-value unknown empty")
+        fails(["set-label", "1", "x", "--file", db], "set-label unknown empty")
+        fails(["add-child", "1", "5", "--file", db], "add-child missing parent")
+
+        # ---- build a forest ----
+        ok_line(["add-root", "10", "root one", "--file", db], "1", "add root 1")
+        ok_line(["add-root", "20", "root two", "--file", db], "2", "add root 2")
+        ok_line(["add-root", "30", "", "3", "-4", "--file", db], "3", "add root 3 typed")
+        ok_line(["add-child", "1", "40", "child A", "--file", db], "4", "add child 4")
+        ok_line(["add-child", "1", "50", "child B", "--file", db], "5", "add child 5")
+        ok_line(["add-child", "4", "60", "leaf", "--file", db], "6", "add child 6")
+        ok_line(["add-child", "3", "70", "third child", "7", "8", "--file", db], "7", "add child 7 typed")
+        ok_line(["get", "1", "--file", db],
+                "id=1 parent=0 value=10 type=0 property=0 label=726f6f74206f6e65", "get root 1")
+        ok_line(["get", "3", "--file", db],
+                "id=3 parent=0 value=30 type=3 property=-4 label=-", "get typed root 3")
+        ok_line(["get", "6", "--file", db],
+                "id=6 parent=4 value=60 type=0 property=0 label=6c656166", "get leaf 6")
+        ok_line(["get", "7", "--file", db],
+                "id=7 parent=3 value=70 type=7 property=8 label=7468697264206368696c64", "get typed child 7")
+        ok_line(["roots", "--file", db], "1 2 3", "roots order")
+        ok_line(["children", "1", "--file", db], "4 5", "children 1 order")
+        ok_line(["children", "3", "--file", db], "7", "children 3")
+        ok_line(["children", "4", "--file", db], "6", "children 4")
+        ok_line(["children", "6", "--file", db], "", "children leaf empty")
+        ok_line(["parent", "6", "--file", db], "4", "parent of 6")
+        ok_line(["parent", "1", "--file", db], "0", "parent of root")
+        ok_line(["path", "6", "--file", db], "1 4 6", "path 6")
+        ok_line(["depth", "6", "--file", db], "2", "depth 6")
+        ok_line(["depth", "1", "--file", db], "0", "depth root")
+        ok_line(["subtree", "1", "--file", db], "1 4 6 5", "subtree 1 preorder")
+        ok_line(["subtree", "3", "--file", db], "3 7", "subtree 3")
+        ok_line(["find-label", "child A", "--file", db], "4", "find-label child A")
+        ok_line(["find-label", "leaf", "--file", db], "6", "find-label leaf")
+        ok_line(["find-label", "", "--file", db], "3", "find-label empty")
+        ok_line(["find-value", "60", "--file", db], "6", "find-value 60")
+        ok_line(["find-value", "10", "--file", db], "1", "find-value 10")
+        ok_line(["find-value", "-4", "--file", db], "", "find-value no match")
+        ok_line(["count", "--file", db], "nodes=7 roots=3", "count built")
+        ok_line(["validate", "--file", db], "ok", "validate built")
+        ok_contains(["dump", "--file", db], "node 3 0 30 3 -4 -\n", "dump typed root line")
+        ok_contains(["dump", "--file", db], "node 7 3 70 7 8 7468697264206368696c64\n", "dump child line")
+
+        # ---- update / set / move / remove ----
+        ok_line(["update", "4", "41", "renamed", "5", "-6", "--file", db], "ok", "update 4")
+        ok_line(["get", "4", "--file", db],
+                "id=4 parent=1 value=41 type=5 property=-6 label=72656e616d6564", "get updated 4")
+        ok_line(["find-label", "child A", "--file", db], "", "old label index removed")
+        ok_line(["find-label", "renamed", "--file", db], "4", "new label index")
+        ok_line(["set-value", "5", "51", "--file", db], "ok", "set-value 5")
+        ok_line(["get", "5", "--file", db],
+                "id=5 parent=1 value=51 type=0 property=0 label=6368696c642042", "get set-value 5")
+        ok_line(["set-label", "5", "label B", "--file", db], "ok", "set-label 5")
+        ok_line(["get", "5", "--file", db],
+                "id=5 parent=1 value=51 type=0 property=0 label=6c6162656c2042", "get set-label 5")
+        ok_line(["set-label", "5", "", "--file", db], "ok", "set-label 5 empty")
+        ok_line(["get", "5", "--file", db],
+                "id=5 parent=1 value=51 type=0 property=0 label=-", "get empty label 5")
+        ok_line(["move", "5", "4", "--file", db], "ok", "move 5 under 4")
+        ok_line(["children", "1", "--file", db], "4", "children 1 after move")
+        ok_line(["children", "4", "--file", db], "6 5", "children 4 after move")
+        ok_line(["path", "5", "--file", db], "1 4 5", "path 5 after move")
+        ok_line(["depth", "5", "--file", db], "2", "depth 5 after move")
+        fails(["move", "4", "6", "--file", db], "move cycle rejected")
+        fails(["move", "1", "6", "--file", db], "move root under descendant rejected")
+        fails(["move", "4", "4", "--file", db], "move self rejected")
+        fails(["move", "4", "999", "--file", db], "move unknown parent rejected")
+        ok_line(["move", "6", "0", "--file", db], "ok", "move 6 to root")
+        ok_line(["roots", "--file", db], "1 2 3 6", "roots after move to root")
+        ok_line(["path", "6", "--file", db], "6", "path moved root")
+        ok_line(["move", "6", "4", "--file", db], "ok", "move 6 back")
+        ok_line(["roots", "--file", db], "1 2 3", "roots after move back")
+        ok_line(["children", "4", "--file", db], "5 6", "children 4 after move back")
+        fails(["remove", "4", "--file", db], "remove non-leaf rejected")
+        ok_line(["remove", "4", "--recursive", "--file", db], "ok", "remove subtree")
+        fails(["get", "4", "--file", db], "removed node 4 gone")
+        fails(["get", "5", "--file", db], "removed node 5 gone")
+        fails(["get", "6", "--file", db], "removed node 6 gone")
+        ok_line(["count", "--file", db], "nodes=4 roots=3", "count after remove")
+        ok_line(["roots", "--file", db], "1 2 3", "roots after remove")
+        ok_line(["children", "3", "--file", db], "7", "children 3 after remove")
+        ok_line(["find-value", "60", "--file", db], "", "index cleaned after remove")
+        ok_line(["validate", "--file", db], "ok", "validate after remove")
+        ok_line(["add-child", "3", "80", "after", "--file", db], "8", "id monotonic after remove")
+        ok_line(["count", "--file", db], "nodes=5 roots=3", "count after re-add")
+        ok_line(["remove", "7", "-r", "--file", db], "ok", "remove -r alias")
+        ok_line(["count", "--file", db], "nodes=4 roots=3", "count after -r remove")
+        ok_line(["children", "3", "--file", db], "8", "children 3 after -r remove")
+        ok_line(["find-value", "70", "--file", db], "", "index cleaned after -r remove")
+
+        # ---- export / import ----
+        exp = os.path.join(work, "exported.db")
+        ok_line(["export", exp, "--file", db], "ok", "export")
+        ok_line(["count", "--file", exp], "nodes=4 roots=3", "exported count")
+        rc1, d1 = run(["dump", "--file", db])
+        rc2, d2 = run(["dump", "--file", exp])
+        check(rc1 == 0 and rc2 == 0 and d1 == d2, "export dump equal", "rc1=%d rc2=%d" % (rc1, rc2))
+        spaced = os.path.join(work, "copy file.db")
+        ok_line(["export", spaced, "--file", db], "ok", "export spaced path")
+        ok_line(["count", "--file", spaced], "nodes=4 roots=3", "spaced count")
+        imp = os.path.join(work, "imported.db")
+        ok_line(["import", spaced, "--file", imp], "ok", "import")
+        rc1, di = run(["dump", "--file", imp])
+        check(rc1 == 0 and di == d1, "import dump equal")
+        fails(["import", os.path.join(work, "missing.db"), "--file", imp], "import missing fails")
+        corrupt = os.path.join(work, "corrupt.db")
+        with open(corrupt, "w", encoding="utf-8") as f:
+            f.write("not a tree db\n")
+        fails(["import", corrupt, "--file", imp], "import corrupt fails")
+        rc, di2 = run(["dump", "--file", imp])
+        check(rc == 0 and di2 == d1, "failed import keeps target")
+        fails(["export", os.path.join(work, "no_such_dir", "out.db"), "--file", db], "export bad path fails")
+        fails(["export", "--file", db], "export missing arg fails")
+
+        # ---- codec bridge ----
+        tree_txt = os.path.join(work, "out.tree")
+        ok_line(["to-codec", tree_txt, "--file", db], "ok", "to-codec")
+        with open(tree_txt, "r", encoding="utf-8") as f:
+            ttext = f.read()
+        check(ttext.startswith("tree-codec/1\nroots 3\n"), "to-codec format", ttext[:80])
+        cdb = os.path.join(work, "codec.db")
+        ok_line(["from-codec", tree_txt, "--file", cdb], "ok", "from-codec")
+        ok_line(["count", "--file", cdb], "nodes=4 roots=3", "from-codec count")
+        ok_line(["roots", "--file", cdb], "1 2 3", "from-codec roots")
+        ok_line(["children", "3", "--file", cdb], "4", "from-codec children 3")
+        ok_line(["get", "4", "--file", cdb],
+                "id=4 parent=3 value=80 type=0 property=0 label=6166746572", "from-codec child fields")
+        ok_line(["get", "2", "--file", cdb],
+                "id=2 parent=0 value=20 type=0 property=0 label=726f6f742074776f", "from-codec root 2")
+        ok_line(["validate", "--file", cdb], "ok", "from-codec validate")
+        fails(["to-codec", "--file", db], "to-codec missing arg fails")
+        fails(["from-codec", os.path.join(work, "missing.tree"), "--file", cdb], "from-codec missing fails")
+        bad_tree = os.path.join(work, "bad.tree")
+        with open(bad_tree, "w", encoding="utf-8") as f:
+            f.write("tree-codec/1\nroots 1\n")
+        fails(["from-codec", bad_tree, "--file", cdb], "from-codec corrupt fails")
+        fails(["to-codec", os.path.join(work, "no_such_dir", "x.tree"), "--file", db], "to-codec bad path fails")
+
+        # ---- labels with spaces/newlines through codec ----
+        sp_db = os.path.join(work, "sp.db")
+        ok_line(["add-root", "-5", "line\nbreak", "2", "3", "--file", sp_db], "1", "add special label")
+        ok_line(["get", "1", "--file", sp_db],
+                "id=1 parent=0 value=-5 type=2 property=3 label=6c696e650a627265616b", "special label get")
+        sp_tree = os.path.join(work, "sp.tree")
+        ok_line(["to-codec", sp_tree, "--file", sp_db], "ok", "special to-codec")
+        sp_db2 = os.path.join(work, "sp2.db")
+        ok_line(["from-codec", sp_tree, "--file", sp_db2], "ok", "special from-codec")
+        ok_line(["get", "1", "--file", sp_db2],
+                "id=1 parent=0 value=-5 type=2 property=3 label=6c696e650a627265616b", "special label preserved")
+
+        # ---- aliases / missing / corrupt DB / numeric edges ----
+        alias_db = os.path.join(work, "alias.db")
+        ok_line(["add-root", "1", "-f", alias_db], "1", "add -f alias")
+        ok_line(["count", "--file", alias_db], "nodes=1 roots=1", "alias db count")
+        missing_db = os.path.join(work, "does_not_exist.db")
+        ok_line(["count", "--file", missing_db], "nodes=0 roots=0", "missing file starts empty")
+        check(not os.path.exists(missing_db), "read on missing file does not create it")
+        check((run(["add-root", "5"])[0] == 0), "in-memory add-root ok")
+        ok_line(["count"], "nodes=0 roots=0", "no-file count is memory-only")
+        bad_db = os.path.join(work, "ba.db")
+        with open(bad_db, "w", encoding="utf-8") as f:
+            f.write("garbage\n")
+        fails(["count", "--file", bad_db], "corrupt db read fails")
+        fails(["add-root", "1", "--file", bad_db], "corrupt db mutation fails")
+        with open(bad_db, "r", encoding="utf-8") as f:
+            check(f.read() == "garbage\n", "corrupt db not overwritten")
+        num_db = os.path.join(work, "num.db")
+        ok_line(["add-root", "-5", "neg", "--file", num_db], "1", "negative value")
+        ok_line(["get", "1", "--file", num_db],
+                "id=1 parent=0 value=-5 type=0 property=0 label=6e6567", "negative value get")
+        ok_line(["add-root", "9223372036854775807", "max", "--file", num_db], "2", "LLONG_MAX value")
+        ok_line(["get", "2", "--file", num_db],
+                "id=2 parent=0 value=9223372036854775807 type=0 property=0 label=6d6178", "LLONG_MAX get")
+        fails(["add-root", "9223372036854775808", "--file", num_db], "value overflow rejected")
+        fails(["add-root", "1", "lab", "2147483648", "--file", num_db], "type overflow rejected")
+        ok_line(["add-root", "1", "lab", "-2147483648", "2147483647", "--file", num_db], "3", "INT boundary")
+        ok_line(["get", "3", "--file", num_db],
+                "id=3 parent=0 value=1 type=-2147483648 property=2147483647 label=6c6162", "INT boundary get")
+        fails(["add-root", "--file", num_db], "add-root missing value fails")
+        fails(["add-child", "2", "--file", num_db], "add-child missing value fails")
+        fails(["add-child", "abc", "5", "--file", num_db], "add-child bad parent fails")
+        fails(["add-child", "0", "5", "--file", num_db], "add-child zero parent fails")
+        fails(["get", "1", "2", "--file", num_db], "get extra arg fails")
+        fails(["update", "1", "--file", num_db], "update missing value fails")
+        fails(["set-value", "1", "abc", "--file", num_db], "set-value bad number fails")
+        fails(["find-value", "abc", "--file", num_db], "find-value bad number fails")
+        fails(["remove", "1", "2", "--file", num_db], "remove extra arg fails")
+    finally:
+        os.chdir("/")
+        shutil.rmtree(work, ignore_errors=True)
+
+    print("TREE_CLI pass=%d fail=%d" % (PASS, FAIL))
+    if FAIL != 0:
+        return 1
+    print("tree cli validation: PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
