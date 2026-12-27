@@ -1368,6 +1368,183 @@ static void test_treap()
 	}
 }
 
+static void test_splay()
+{
+	{
+		Ctree_splay sp;
+		long long out = -555;
+
+		check(sp.empty() && sp.size() == 0 && sp.height() == 0 && sp.root == nullptr &&
+			sp.validate(), "splay: empty");
+		check(!sp.contains(1) && !sp.min(out) && out == -555 && !sp.max(out) &&
+			!sp.kth(0, out) && sp.rank(1) == 0, "splay: empty queries");
+		long long keys[] = {50, 30, 70, 20, 40, 60, 80};
+		for (int i = 0; i < 7; ++i) check(sp.insert(keys[i]), "splay: insert new");
+		check(sp.root != nullptr && sp.root->key == 80, "splay: last insert splayed to root");
+		check(!sp.insert(30), "splay: duplicate insert false");
+		check(sp.root != nullptr && sp.root->key == 30, "splay: duplicate splayed");
+		check(sp.size() == 7 && sp.validate(), "splay: shape/validate");
+		check(sp.contains(50) && sp.root->key == 50, "splay: contains splays");
+		check(!sp.contains(99) && sp.validate(), "splay: missing contains keeps valid");
+		check(sp.contains(20) && sp.root->key == 20, "splay: contains 20");
+		check(sp.contains(80) && sp.root->key == 80, "splay: contains 80");
+		check(sp.min(out) && out == 20 && sp.root->key == 20, "splay: min splayed");
+		check(sp.max(out) && out == 80 && sp.root->key == 80, "splay: max splayed");
+		check(sp.floor(45, out) && out == 40 && sp.root->key == 40, "splay: floor splayed");
+		check(sp.ceil(45, out) && out == 50 && sp.root->key == 50, "splay: ceil splayed");
+		check(sp.predecessor(50, out) && out == 40 && sp.root->key == 40, "splay: predecessor splayed");
+		check(sp.successor(50, out) && out == 60 && sp.root->key == 60, "splay: successor splayed");
+		check(sp.floor(20, out) && out == 20 && sp.ceil(80, out) && out == 80, "splay: inclusive floor/ceil");
+		out = -444;
+		check(!sp.floor(19, out) && out == -444 && !sp.ceil(81, out) && out == -444 &&
+			!sp.predecessor(20, out) && !sp.successor(80, out), "splay: query failures keep out");
+		check(sp.kth(0, out) && out == 20 && sp.root->key == 20, "splay: kth 0 splayed");
+		check(sp.kth(3, out) && out == 50 && sp.root->key == 50, "splay: kth 3 splayed");
+		check(sp.kth(6, out) && out == 80 && sp.root->key == 80, "splay: kth 6 splayed");
+		check(!sp.kth(7, out) && out == 80, "splay: kth out of range keeps out");
+		check(sp.rank(20) == 0 && sp.rank(50) == 3 && sp.rank(60) == 4 && sp.rank(81) == 7 &&
+			sp.rank(19) == 0, "splay: rank");
+		check(sp.validate(), "splay: validate after queries");
+		{
+			std::vector<long long> in, lvl;
+			sp.inorder(in);
+			sp.level_order(lvl);
+			check(vec_eq(in, std::vector<long long>{20, 30, 40, 50, 60, 70, 80}), "splay: inorder");
+			check(lvl.size() == 7 && lvl[0] == sp.root->key, "splay: level order root");
+		}
+		check(sp.erase(20) && sp.validate(), "splay: erase 20");
+		check(sp.erase(30) && sp.erase(50) && sp.erase(80) && sp.validate(), "splay: erase variants");
+		check(!sp.erase(50) && !sp.erase(9999) && sp.validate(), "splay: erase absent");
+		check(sp.size() == 3 && sp.contains(40) && sp.contains(60) && sp.contains(70) &&
+			!sp.contains(50), "splay: after erase");
+		check(sp.erase(40) && sp.erase(60) && sp.erase(70) && sp.empty() && sp.root == nullptr &&
+			sp.validate(), "splay: erase to empty");
+		sp.insert(5);
+		sp.insert(3);
+		check(sp.validate() && sp.size() == 2 && sp.root != nullptr && sp.root->key == 3,
+			"splay: reuse");
+	}
+	//sorted inserts + sequential access + deletes
+	{
+		Ctree_splay sp;
+		const int n = 3000;
+		for (int i = 1; i <= n; ++i) check(sp.insert(i), "splay: sorted insert");
+		check(sp.size() == (size_t)n && sp.root->key == n && sp.validate(), "splay: sorted validate");
+		for (int i = 1; i <= n; ++i)
+		{
+			check(sp.contains(i), "splay: sequential contains");
+			if (i % 500 == 0) check(sp.validate(), "splay: sequential validate");
+		}
+		check(sp.size() == (size_t)n && sp.validate(), "splay: after sequential access");
+		long long out = 0;
+		check(sp.kth(0, out) && out == 1 && sp.kth((size_t)n - 1, out) && out == n &&
+			sp.rank(n) == (size_t)n - 1 && sp.rank(1) == 0, "splay: sorted kth/rank");
+		for (int i = 2; i <= n; i += 2) check(sp.erase(i), "splay: erase evens");
+		check(sp.validate() && sp.size() == (size_t)(n / 2), "splay: erase evens validate");
+		for (int i = 1; i <= n; i += 2) check(sp.erase(i), "splay: erase odds");
+		check(sp.empty() && sp.root == nullptr && sp.validate(), "splay: drain empty");
+	}
+	//deep copy / assignment
+	{
+		Ctree_splay src;
+		for (int i = 1; i <= 100; ++i) src.insert((i * 37) % 211);
+		Ctree_splay copy(src);
+		Ctree_splay assigned;
+		assigned = src;
+		std::vector<long long> a, b, c;
+		src.inorder(a);
+		copy.inorder(b);
+		assigned.inorder(c);
+		check(copy.validate() && assigned.validate() && a == b && a == c &&
+			copy.size() == src.size() && copy.root != src.root, "splay: copy/assignment validate");
+		{
+			long long mn = 0;
+			if (copy.min(mn)) copy.erase(mn);
+		}
+		copy.insert(1000);
+		check(!src.contains(1000) && copy.contains(1000) && copy.validate() && src.validate(),
+			"splay: copy independent");
+		assigned = assigned;
+		check(assigned.validate() && assigned.size() == src.size(), "splay: self assignment");
+		Ctree_splay empty_src;
+		Ctree_splay empty_copy(empty_src);
+		check(empty_copy.empty() && empty_copy.validate(), "splay: empty copy");
+	}
+	//random differential for several seeds
+	{
+		unsigned long long seeds[] = {1ULL, 42ULL, 0xCAFEBABEULL};
+		for (int si = 0; si < 3; ++si)
+		{
+			(void)seeds[si];
+			Ctree_splay rnd;
+			std::set<long long> ref;
+			unsigned int seed = 777001u + (unsigned int)si * 104729u;
+			for (int step = 0; step < 1500; ++step)
+			{
+				seed = seed * 1103515245u + 12345u;
+				long long key = (long long)((seed >> 8) % 400) - 200;
+				seed = seed * 1103515245u + 12345u;
+				int op = (int)((seed >> 8) % 6);
+				if (op == 0) check(rnd.insert(key) == ref.insert(key).second, "splay: random insert");
+				else if (op == 1) check(rnd.erase(key) == (ref.erase(key) != 0), "splay: random erase");
+				else if (op == 2) check(rnd.contains(key) == (ref.count(key) != 0), "splay: random contains");
+				else if (op == 3)
+				{
+					long long out = 0;
+					bool ok = rnd.size() == ref.size();
+					if (!ref.empty())
+					{
+						ok = ok && rnd.min(out) && out == *ref.begin();
+						ok = ok && rnd.max(out) && out == *ref.rbegin();
+						size_t k = (size_t)((seed >> 16) % ref.size());
+						std::set<long long>::const_iterator it = ref.begin();
+						for (size_t i = 0; i < k; ++i) ++it;
+						ok = ok && rnd.kth(k, out) && out == *it;
+					}
+					check(ok, "splay: random order stats");
+				}
+				else if (op == 4)
+				{
+					long long out = 0;
+					bool ok = rnd.size() == ref.size();
+					std::set<long long>::const_iterator lb = ref.lower_bound(key);
+					if (lb != ref.end()) ok = ok && rnd.ceil(key, out) && out == *lb;
+					else ok = ok && !rnd.ceil(key, out);
+					check(ok, "splay: random ceil");
+				}
+				else
+				{
+					bool ok = rnd.size() == ref.size();
+					if (!ref.empty())
+					{
+						std::set<long long>::const_iterator lb = ref.lower_bound(key);
+						size_t want = (size_t)std::distance(ref.begin(), lb);
+						ok = ok && rnd.rank(key) == want;
+					}
+					check(ok, "splay: random rank");
+				}
+				if (step % 50 == 0)
+				{
+					std::vector<long long> got, want(ref.begin(), ref.end());
+					rnd.inorder(got);
+					bool ok = rnd.size() == ref.size() && rnd.validate() && got == want;
+					ok = ok && rnd.height() <= (int)(16.0 * std::log2((double)(ref.size() + 1))) + 40;
+					check(ok, "splay: random check");
+				}
+				if (step % 400 == 399) check(rnd.validate(), "splay: periodic validate");
+			}
+			std::vector<long long> rem(ref.begin(), ref.end());
+			for (size_t i = 0; i < rem.size(); ++i)
+			{
+				size_t j = (i + 13) % rem.size();
+				std::swap(rem[i], rem[j]);
+			}
+			for (size_t i = 0; i < rem.size(); ++i) check(rnd.erase(rem[i]), "splay: drain erase");
+			check(rnd.empty() && rnd.validate(), "splay: drain empty");
+		}
+	}
+}
+
 static void test_heap()
 {
 	Ctree_heap minh;
@@ -1750,6 +1927,7 @@ int main()
 	test_btree();
 	test_bplus();
 	test_treap();
+	test_splay();
 	test_heap();
 	test_trie();
 	test_segment();

@@ -13,7 +13,7 @@
 | 2 | B-tree `Ctree_btree` (configurable order, insert/erase/search/validate + tests) | done |
 | 3 | B+ tree `Ctree_bplus` (linked leaves, range queries, order stats + tests) | done |
 | 4 | Treap `Ctree_treap` (split/merge, random priorities, order stats + tests) | done |
-| 5 | Splay tree `Ctree_splay` (splay rotations, insert/erase/queries/validate + tests) | pending |
+| 5 | Splay tree `Ctree_splay` (splay rotations, insert/erase/queries/validate + tests) | done |
 | 6 | Binary-lifting LCA `Ctree_lca` (O(log n) LCA/kth ancestor/path kth + tests) | pending |
 | 7 | Heavy-Light Decomposition `Ctree_hld` (path sum/min/max, point update + tests) | pending |
 | 8 | Link-Cut Tree `Ctree_lct` (link/cut/connected/path sum/point set + tests) | pending |
@@ -70,4 +70,15 @@
 - Agent standalone: 339,736 checks (30,000 random ops vs std::set over 5 seeds; 5,000 sorted/desc/random
   heights 25-31; 133 split points + 300 random split/merge rounds; deep copy; corruption validate incl.
   20,000-deep chain; ASan+UBSan+LSan).
-- Commit: `Add Ctree_treap with split merge and order statistics` (round 4).
+- Commit: `Add Ctree_treap with split merge and order statistics` (round 4); pushed `84f37a8a`.
+
+### Round 5 — Splay tree `Ctree_splay` (done)
+- `src/tree/tree_splay.h` + `src/tree/tree_splay.cpp` (680 lines): parent-pointer nodes, iterative
+  zig/zig-zig/zig-zag splay; insert splays new/duplicate node; access queries (contains/min/max/floor/ceil/
+  pred/succ/kth/rank) splay located node; erase splays then joins left/right; order stats via sizes;
+  validate checks BST/parent/size/cycles; deep copy/clear iterative.
+- Team harness: `TREE_ALGO pass=66127 fail=0`, `real_headers=ok files=17`; ASan+UBSan+LSan pass.
+- Agent standalone: 4,837,979 checks (6 seeds x 5,000 random ops; 30,000-deep chains; sequential access;
+  copy; corruption validate incl. 20,000-deep chain; ASan/UBSan/LSan); ascending insert height=3000 chain
+  is expected for splay; random heights 25-31.
+- Commit: `Add Ctree_splay with splay access and join deletion` (round 5).
