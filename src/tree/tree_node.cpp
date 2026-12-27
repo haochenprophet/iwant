@@ -118,10 +118,19 @@ bool tree_node::is_ancestor_of(const tree_node *node) const
 bool tree_node::add_sub_node(tree_node *node)
 {
 	if (node == nullptr || node == this) return false;
-	if (node->is_ancestor_of(this)) return false;//node is an ancestor of this -> cycle
-	for (tree_sub_node::iterator it = this->sub_node.begin(); it != this->sub_node.end(); ++it)
+	//A node with no children cannot be an ancestor of this (node==this already
+	//rejected), so fresh leaves skip the parent-chain walk: building a deep
+	//chain with new_child() stays O(n) instead of O(n^2).
+	if (!node->sub_node.empty() && node->is_ancestor_of(this)) return false;//node is an ancestor of this -> cycle
+	//Duplicate children are detected through the maintained parent link; a
+	//fresh node (parent==nullptr) cannot already be in this child list unless
+	//the caller corrupted the invariant by editing sub_node directly.
+	if (node->parent == this)
 	{
-		if (*it == (void *)node) return false;//already attached to this parent
+		for (tree_sub_node::iterator it = this->sub_node.begin(); it != this->sub_node.end(); ++it)
+		{
+			if (*it == (void *)node) return false;//already attached to this parent
+		}
 	}
 	if (node->parent != nullptr) node->detach();
 	node->parent = this;

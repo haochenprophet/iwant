@@ -12,6 +12,7 @@
 | 团队 harness | `python3 ai/tree-class/validation/smoke.py` | 旧 `Ctree`/`Ctree_algo` + 全部新结构/算法/DB/CLI 核心断言 + 真实头 `-fsyntax-only` | `TREE_ALGO pass=68077 fail=0`；`real_headers=ok files=26`；`build ok (28 sources)` |
 | 动作表/CLI 黑盒 | `actions_check.py` + `cli_smoke.py` | BITn/HELP/锚点/COUNT/`do_action` 覆盖；`tree_cli` 增删改移/索引/格式/算法动作/demo/损坏文件 | `actions_check=ok actions=29 words=31 errors=0`；`TREE_CLI pass=195 fail=0` |
 | 随机差分/变异 fuzz | `python3 ai/tree-class/validation/fuzz.py` | 确定性 seed 的模型差分、输入变异、原子性、确定性校验；普通 + ASan/UBSan/LSan | `TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120`；`TREE_FUZZ asan pass=5876 fail=0 seeds=4 steps=80`；determinism ok |
+| 性能/加固 | `bench.py` + `hardening_check.py` | 187 项正确性+计时（n=50k/100k/200k）；8 核心文件严格告警与源码审计 | `TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000`（100k≈4.3s、200k≈9.5s）；`hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok` |
 | Agent 独立压力 | 各轮 `/tmp` 独立测试（未入库） | 每结构 10^5–10^7 级检查、深链/星形/拷贝/损坏/ASan | 见 §3 |
 
 通用构建参数（stub Object + shadow include 根）：
@@ -78,7 +79,58 @@
 以上独立测试与团队 harness/fuzz 均在 `-fsanitize=address,undefined` + `ASAN_OPTIONS=detect_leaks=1` 下
 复跑通过，无泄漏/越界/UB 报告。
 
-## 4. 复跑与限制
+## 4. 性能基准与加固（Round 16）
+
+- 文件：`ai/tree-class/validation/bench_main.cpp`（约 2,180 行）+ `bench.py`（`-O2`，默认 `--n 50000`，`--quick`=10000）。
+- 命令与结果：
+
+```bash
+python3 ai/tree-class/validation/bench.py --quick   # TREE_BENCH pass=187 fail=0 n=10000 total_ms≈320
+python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000 (1.94–2.43s)
+python3 ai/tree-class/validation/bench.py --n 100000 # TREE_BENCH pass=187 fail=0 n=100000 total_ms≈4250
+python3 ai/tree-class/validation/bench.py --n 200000 # TREE_BENCH pass=187 fail=0 n=200000 total_ms≈9500
+```
+
+- n=50,000 代表性分项（本机 2026-12-28，负载相关，仅供量级参考）：
+
+| benchmark | 主要耗时（ms） | 说明 |
+| --- | --- | --- |
+| `ctree_chain_build` | total 181.6（build 24.1 / size+height 37.7 / copy 21.3 / clear 21.2） | 50k 深链 `new_child` 无 O(n²)；`owned_nodes` 的 set 使其实际 O(n log n)；拷贝/清理同 |
+| `ctree_star_build` | total 169.5（build 14.9 / size+height 33.0 / copy 15.9 / clear 17.5） | 50k 叶星形 |
+| `lca` | total 96.2（build 19 左右 / query 约 31，q=20000） | 链建 + O(n log n) LCA 索引 |
+| `rmq` | total 88.9（build 约 27 / query 约 24） | Euler 2n-1 + 稀疏表 |
+| `hld` | total 75.7（build 约 20 / query 约 9） | 50k 链、20k 路径查询；另含 255 节点多链分支校验 |
+| `tree_db` | total 396.8（50k）；100k 821.4（deserialize 约 291） | 50k 链约 1.47 MiB 文本 |
+| `codec` | total 167.3（50k）；100k 348.7（text_len≈1.99 MiB） | 50k 链约 0.99 MiB 文本 |
+| `lct` | total 83.8（m=25000）；100k 160.0（m=50000，link 87.5/query 33.2） | 25k 链 link + 20k 路径查询 |
+| `centroid` | total 86.7（m=25000）；100k 190.6（build 74.7/validate 72.8） | 25k 链点分治 + 全量 validate |
+| `iso` | total 191.7（m=25000）；100k 383.0（iso 75.3/hash 100.8，m=50000） | 25k 链拷贝同构/哈希 |
+| `ordered_*` | BST 39.2 / AVL 35.7 / RB 44.4 / B-tree 18.7 / B+ 24.9 / Treap 59.9 / Splay 53.3 | 25k 随机键插入+查询+validate |
+| `meldable_*` | heap 5.2 / leftist 30.5 / skew 48.2 | 25k push + pop 升序 |
+| `misc` | 78.9（segment/Fenwick/UF/Trie） | 50k/25k 规模 |
+
+- **Round 16 建树优化**：`tree_node::add_sub_node` 对无子叶节点跳过祖先链（叶子不可能是祖先），重复子通过
+  维护的 `parent` 链接判定；`Ctree::new_root` 与拷贝路径直接追加根（`add_root` 保留外部根去重扫描，空表快
+  路径）。`new_child` 建深链/星形不再 O(n²)：20 万节点链 build 约 103 ms、星形约 83 ms（约 2×/倍增长）；
+  实际为 O(n log n)，因 `owned_nodes` 是 `std::set`（`new_node`/clone 每节点 O(log n)）且 `size/height/clear`
+  依赖 set/map。若调用方**直接篡改 `sub_node` 且不维护 `parent`**，重复/环检测依赖不变量，属已声明边界。
+  外部反复 `add_root()` 仍 O(roots) 查重；`remove_root`/`root(index)` 也线性扫 list（均不在 benchmark 热路径）。
+  严格 O(n) 需替换 `owned_nodes` 容器（未做，n≤200k 实际无问题）。
+- **加固门禁** `hardening_check.py`：
+  1) 对 `tree.cpp`、`tree_rmq.cpp`、`tree_iso.cpp`、`tree_centroid.cpp`、`tree_leftist.cpp`、`tree_skew.cpp`、
+     `tree_db.cpp`、`tree_codec.cpp` 以 `-Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror` 语法检查
+     → **全部零告警**（本轮修掉 `tree.cpp` 中 `do_action` 局部 `a` 与参数同名 shadow）。
+  2) 全 `src/tree` 源码审计：无 `#ifdef`、无 `atoi/atol/system/popen`、无非 64 位 `long` 数据（`tree_db.cpp`
+     Windows `DWORD` 的 `unsigned long` 例外，LLP64 上正确）。
+  3) `g++ -m32` 可用时再做 32 位语法检查；本机无 32 位 libstdc++ 头文件 → `m32=skipped`，32 位可移植性由
+     `portability64_audit.py`（pass）做源码级保证。
+  4) 旧文件仍存在已知告警类别（不纳入默认门禁）：`tree_lct.cpp` 约 65 处 `int→size_t`（`-Wsign-conversion`）、
+     `tree_btree/tree_bplus` 迭代器差 `-Wsign-conversion`、`tree_bst/avl/rb/treap/splay/btree/node` 构造参数
+     `-Wshadow`；均为既有风格与安全索引（经 harness/fuzz/ASan 验证），仅在开启额外告警时出现。
+- 限制：计时受机器负载与编译优化影响，不设硬阈值；benchmark 检查的是**正确性 + 规模行为**，不是绝对性能
+  承诺；n=200k 时内存占用较高（DB/codec 文本与结构并存仅在同一 benchmark 内局部作用域）。
+
+## 5. 复跑与限制
 
 ```bash
 python3 ai/tree-class/validation/smoke.py          # TREE_ALGO pass=68077 fail=0; real_headers=ok files=26
@@ -86,6 +138,9 @@ python3 ai/tree-class/validation/actions_check.py  # actions_check=ok actions=29
 python3 ai/tree-class/validation/cli_smoke.py      # TREE_CLI pass=195 fail=0
 python3 ai/tree-class/validation/fuzz.py           # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 python3 ai/tree-class/validation/fuzz.py --no-asan --seeds 2 --steps 30   # 快速冒烟
+python3 ai/tree-class/validation/bench.py --quick  # TREE_BENCH pass=187 fail=0 n=10000
+python3 ai/tree-class/validation/bench.py          # TREE_BENCH pass=187 fail=0 n=50000
+python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=8 warnings=0 m32=skipped
 ```
 
 - 所有 fuzz/独立测试在 Linux x86_64 + g++ 下运行；Windows/MSVC 未实编，`Ctree_db` 的 Windows 文件分支

@@ -188,6 +188,8 @@ python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=2
 python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=195 fail=0
 python3 ai/tree-class/validation/smoke.py           # TREE_ALGO pass=68077 fail=0; real_headers=ok files=26
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
+python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2400
+python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok
 ```
 
 - `actions_check.py`：BITn 唯一/范围、命令词唯一、HELP 宏、表/枚举一致（每个 enum action 有表行且
@@ -198,9 +200,9 @@ python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=2181
   `path-stats`（含负值/跨树/未知/缺参）、`demo` 精确输出、缺失文件=空库且不创建、损坏文件报错不改写、
   `LLONG_MAX`/`INT_MIN`/`INT_MAX` 边界与溢出拒绝、未知选项/动作/多余参数。
 - 限制：未在完整 `Ciwant` 主程序注册命令（当前独立 `cli_main.cpp` 调用 `Ctree::deal_cmd`）；
-  Windows 文件分支仅语法检查未实跑；`to-codec` 非原子写；`to-codec`/`from-codec` 转换深链时依赖
-  `Ctree::new_child`（环检测 O(depth)，极深树转换呈 O(n²)，CLI 场景通常很小）；`--file` 缺失在
-  只读动作上产生空库而非错误（与“缺失文件=空库”一致）。
+  Windows 文件分支仅语法检查未实跑；`to-codec` 非原子写；`to-codec`/`from-codec` 转换深链依赖
+  `Ctree::new_child`（Round 16 后建链不再 O(n²)，实际 O(n log n)，见 01 文档）；`--file` 缺失在只读动作上产生空库而非错误
+  （与“缺失文件=空库”一致）。
 
 ## 8. 扩展新动作
 

@@ -224,4 +224,25 @@
   per-structure standalone stress numbers, rerun commands, limits.
 - Team harness: `TREE_ALGO pass=68077 fail=0`, `real_headers=ok files=26`; ASan+UBSan+LSan pass.
 - CLI/actions unchanged: `actions_check=ok actions=29 words=31`; `TREE_CLI pass=195 fail=0`.
-- Commit: `Add deterministic tree fuzz suite and fix Ctree_db::path` (round 15).
+- Commit: `Add deterministic tree fuzz suite and fix Ctree_db::path` (round 15); pushed at start of round 16.
+
+### Round 16 — Build performance, benchmark, and strict-warning hardening (done)
+- Performance fix: `tree_node::add_sub_node` skips the ancestor-chain walk for childless nodes (a leaf cannot be
+  an ancestor), detects duplicates through the maintained parent link; `Ctree::new_root` and copy paths append
+  roots directly (`add_root` keeps duplicate scan + empty-list fast path). `new_child` deep chain/star are no
+  longer O(n²): 200k chain build ≈ 103 ms, star ≈ 83 ms (actual O(n log n) from `owned_nodes` std::set);
+  `clone_subtree` likewise; DB-to-Ctree CLI conversion no longer O(n²). External repeated `add_root()` still
+  O(roots) duplicate scan.
+- Benchmark: `ai/tree-class/validation/bench_main.cpp` (2,185 lines) + `bench.py` (-O2, default n=50000):
+  187 correctness checks + timings; n=10k ≈ 0.32 s, n=50k ≈ 1.94–2.43 s (typical ≈ 2.0 s), n=100k ≈ 4.25 s,
+  n=200k ≈ 9.5 s; covers Ctree chain/star, LCA, RMQ, HLD, DB, codec, LCT, centroid, iso, 7 ordered trees,
+  3 heaps, misc; ASan n=2000 also 187/0. RSS ≈ 39 MB @50k, 73 MB @100k, 141 MB @200k.
+- Hardening: `hardening_check.py`: 8 core files (`tree/rmq/iso/centroid/leftist/skew/db/codec`) zero warnings
+  under `-Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror`; source audit (no #ifdef/atoi/atol/system/
+  popen, no bare 32-bit `long` except Win32 DWORD); `-m32` skipped (no 32-bit libstdc++ headers), source-level
+  32-bit portability relies on `portability64_audit.py` (pass). Renamed `do_action` local `a/b` to `aid/bid`
+  to clear the last `-Wshadow` in tree.cpp. Known legacy warning categories (LCT int→size_t, B-tree/B+ iterator
+  difference, constructor-parameter shadow in BST-like classes) documented as not in the default gate.
+- Docs: `doc/tree/04` benchmark/hardening sections; 01/02/KB 47/AGENTS/READMEs updated; counts: src/tree 16,948
+  lines (26 cpp + 27 h + 1 i), harness 68,077, CLI 195, fuzz 21,810/5,876, VS 7637/7480 unchanged.
+- Commit: `Optimize Ctree build and add tree benchmarks and hardening` (round 16).

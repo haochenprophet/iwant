@@ -39,7 +39,7 @@ Ctree::Ctree(const Ctree &other)
 	{
 		if (*it == nullptr) continue;
 		tree_node *copy = this->clone_subtree(*it);
-		if (copy != nullptr) this->add_root(copy);
+		if (copy != nullptr) this->list.push_back(copy);
 	}
 }
 
@@ -51,7 +51,7 @@ Ctree &Ctree::operator = (const Ctree &other)
 	{
 		if (*it == nullptr) continue;
 		tree_node *copy = this->clone_subtree(*it);
-		if (copy != nullptr) this->add_root(copy);
+		if (copy != nullptr) this->list.push_back(copy);
 	}
 	return *this;
 }
@@ -68,7 +68,9 @@ tree_node *Ctree::new_root(long long value, const std::string &label)
 {
 	tree_node *node = this->new_node(value, label);
 
-	this->add_root(node);
+	//Freshly allocated root: it cannot already be in list and has no parent, so
+	//append directly (add_root() keeps its duplicate scan for external roots).
+	this->list.push_back(node);
 	return node;
 }
 
@@ -91,6 +93,11 @@ void Ctree::add_root(tree_node *root)
 {
 	if (root == nullptr) return;
 	if (root->parent != nullptr) root->detach();
+	if (this->list.empty())
+	{
+		this->list.push_back(root);
+		return;
+	}
 	for (tree_list::iterator it = this->list.begin(); it != this->list.end(); ++it)
 	{
 		if (*it == root) return;
@@ -1538,7 +1545,7 @@ int Ctree::do_action(void *a)
 	if (this->action == (ACTION_T)TreeAtcion::lca || this->action == (ACTION_T)TreeAtcion::distance ||
 		this->action == (ACTION_T)TreeAtcion::path_stats)
 	{
-		long long a, b;
+		long long aid, bid;
 		Ctree temp;
 		std::map<long long, tree_node *> id_map;
 		std::map<long long, tree_node *>::iterator ita;
@@ -1546,8 +1553,8 @@ int Ctree::do_action(void *a)
 		bool is_lca = this->action == (ACTION_T)TreeAtcion::lca;
 		bool is_distance = this->action == (ACTION_T)TreeAtcion::distance;
 
-		if (this->cli_args.size() != 2 || !tree_cli_parse_id(this->cli_args[0], a) ||
-			!tree_cli_parse_id(this->cli_args[1], b))
+		if (this->cli_args.size() != 2 || !tree_cli_parse_id(this->cli_args[0], aid) ||
+			!tree_cli_parse_id(this->cli_args[1], bid))
 		{
 			tree_cli_error(is_lca ? "usage: lca <a> <b>" :
 				(is_distance ? "usage: distance <a> <b>" : "usage: path-stats <a> <b>"));
@@ -1558,8 +1565,8 @@ int Ctree::do_action(void *a)
 			tree_cli_error(err.empty() ? "cannot load tree layout" : err);
 			return this->set_main_ret(-1);
 		}
-		ita = id_map.find(a);
-		itb = id_map.find(b);
+		ita = id_map.find(aid);
+		itb = id_map.find(bid);
 		if (ita == id_map.end() || itb == id_map.end())
 		{
 			tree_cli_error("unknown id");
