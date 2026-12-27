@@ -1767,6 +1767,341 @@ static void test_lca()
 	}
 }
 
+static void test_hld()
+{
+	{
+		Ctree_hld empty;
+		long long out = -333;
+		check(empty.empty() && empty.size() == 0 && empty.root() == nullptr && empty.max_depth() == -1,
+			"hld: empty index");
+		check(empty.depth(nullptr) == -1 && empty.subtree_size(nullptr) == 0 &&
+			empty.lca(nullptr, nullptr) == nullptr && empty.distance(nullptr, nullptr) == -1 &&
+			empty.kth_ancestor(nullptr, 0) == nullptr && empty.kth_on_path(nullptr, nullptr, 0) == nullptr &&
+			!empty.on_path(nullptr, nullptr, nullptr), "hld: empty node queries");
+		check(!empty.path_sum(nullptr, nullptr, out) && out == -333 &&
+			!empty.path_min(nullptr, nullptr, out) && !empty.path_max(nullptr, nullptr, out) &&
+			!empty.point_set(nullptr, 1) && !empty.point_add(nullptr, 1) &&
+			!empty.value_at(nullptr, out) && !empty.subtree_sum(nullptr, out) &&
+			!empty.subtree_min(nullptr, out) && !empty.subtree_max(nullptr, out) &&
+			!empty.subtree_add(nullptr, 1), "hld: empty aggregate queries");
+		check(empty.build(nullptr) && empty.empty(), "hld: build nullptr ok");
+	}
+	Ctree tree;
+	tree_node *r, *a, *b, *c, *d, *e, *f, *g;
+	build_generic(tree, r, a, b, c, d, e, f, g);
+	{
+		Ctree_hld hld(r);
+		long long out = 0;
+		check(!hld.empty() && hld.size() == 8 && hld.root() == r && hld.max_depth() == 3,
+			"hld: build/size/root");
+		check(hld.depth(r) == 0 && hld.depth(a) == 1 && hld.depth(g) == 3 && hld.depth(nullptr) == -1,
+			"hld: depth");
+		check(hld.subtree_size(r) == 8 && hld.subtree_size(a) == 4 && hld.subtree_size(b) == 1 &&
+			hld.subtree_size(c) == 2 && hld.subtree_size(g) == 1 && hld.subtree_size(nullptr) == 0,
+			"hld: subtree_size");
+		check(hld.lca(d, f) == r && hld.lca(e, g) == e && hld.lca(g, g) == g &&
+			hld.distance(d, f) == 4 && hld.distance(e, g) == 1, "hld: lca/distance");
+		check(hld.kth_ancestor(g, 0) == g && hld.kth_ancestor(g, 1) == e &&
+			hld.kth_ancestor(g, 2) == a && hld.kth_ancestor(g, 3) == r &&
+			hld.kth_ancestor(g, 4) == nullptr && hld.kth_ancestor(r, 1) == nullptr,
+			"hld: kth_ancestor");
+		check(hld.kth_on_path(d, g, 0) == d && hld.kth_on_path(d, g, 1) == a &&
+			hld.kth_on_path(d, g, 2) == e && hld.kth_on_path(d, g, 3) == g &&
+			hld.kth_on_path(d, g, 4) == nullptr && hld.kth_on_path(g, d, 0) == g &&
+			hld.kth_on_path(g, d, 3) == d, "hld: kth_on_path");
+		{
+			std::vector<tree_node *> path;
+			path.push_back(nullptr);
+			check(hld.path_nodes(d, g, path) && path.size() == 4 && path[0] == d &&
+				path[1] == a && path[2] == e && path[3] == g, "hld: path_nodes d->g");
+			check(hld.path_nodes(g, d, path) && path.size() == 4 && path[0] == g && path[3] == d,
+				"hld: path_nodes g->d");
+			check(hld.path_nodes(e, e, path) && path.size() == 1 && path[0] == e, "hld: path_nodes same");
+			check(!hld.path_nodes(nullptr, g, path) && path.empty(), "hld: path_nodes unknown clears");
+		}
+		check(hld.on_path(a, d, g) && hld.on_path(d, d, g) && hld.on_path(g, d, g) &&
+			hld.on_path(r, d, f) && !hld.on_path(b, d, g) && !hld.on_path(c, e, g),
+			"hld: on_path");
+		//initial values: 1..8
+		check(hld.path_sum(d, g, out) && out == 21 && hld.path_min(d, g, out) && out == 2 &&
+			hld.path_max(d, g, out) && out == 8, "hld: path d->g aggregates");
+		check(hld.path_sum(b, f, out) && out == 15 && hld.path_min(b, f, out) && out == 1 &&
+			hld.path_max(b, f, out) && out == 7, "hld: path b->f aggregates");
+		check(hld.path_sum(a, a, out) && out == 2 && hld.path_min(e, e, out) && out == 6 &&
+			hld.path_max(e, e, out) && out == 6, "hld: single-node path");
+		check(hld.subtree_sum(a, out) && out == 21 && hld.subtree_min(a, out) && out == 2 &&
+			hld.subtree_max(a, out) && out == 8, "hld: subtree a aggregates");
+		check(hld.subtree_sum(c, out) && out == 11 && hld.subtree_min(c, out) && out == 4 &&
+			hld.subtree_max(c, out) && out == 7, "hld: subtree c aggregates");
+		check(hld.value_at(f, out) && out == 7 && hld.value_at(nullptr, out) == false,
+			"hld: value_at");
+		check(hld.point_set(a, 20) && hld.value_at(a, out) && out == 20, "hld: point_set");
+		check(hld.path_sum(d, g, out) && out == 39 && hld.path_min(d, g, out) && out == 5,
+			"hld: path after point_set");
+		check(hld.point_add(e, -10) && hld.value_at(e, out) && out == -4, "hld: point_add");
+		check(hld.path_sum(d, g, out) && out == 29 && hld.path_min(d, g, out) && out == -4 &&
+			hld.path_max(d, g, out) && out == 20, "hld: path after point_add");
+		check(hld.path_add(d, g, 5) && hld.path_sum(d, g, out) && out == 49 &&
+			hld.path_min(d, g, out) && out == 1 && hld.path_max(d, g, out) && out == 25,
+			"hld: path_add");
+		check(hld.value_at(r, out) && out == 1 && hld.value_at(a, out) && out == 25,
+			"hld: path_add only touches path nodes");
+		check(hld.subtree_add(a, 2) && hld.subtree_sum(a, out) && out == 57 &&
+			hld.subtree_min(a, out) && out == 3 && hld.subtree_max(a, out) && out == 27,
+			"hld: subtree_add");
+		check(hld.path_sum(b, f, out) && out == 15, "hld: other branch unchanged");
+		check(hld.depth(g) == 3 && hld.subtree_size(a) == 4 && hld.lca(d, f) == r, "hld: topology stable");
+		//copy / assignment
+		Ctree_hld copy(hld);
+		Ctree_hld assigned;
+		assigned = hld;
+		check(copy.size() == hld.size() && copy.path_sum(d, g, out) && out == 57 &&
+			copy.subtree_sum(a, out) && out == 57, "hld: copy ctor");
+		check(assigned.path_sum(d, g, out) && out == 57 && assigned.lca(d, f) == r,
+			"hld: assignment");
+		check(copy.point_set(r, 100) && copy.value_at(r, out) && out == 100 &&
+			copy.path_sum(d, g, out) && out == 57, "hld: copy update");
+		check(hld.value_at(r, out) && out == 1 && hld.path_sum(d, g, out) && out == 57,
+			"hld: copy independent");
+		assigned = assigned;
+		check(assigned.path_sum(d, g, out) && out == 57, "hld: self assignment");
+		Ctree_hld empty_src;
+		Ctree_hld empty_copy(empty_src);
+		check(empty_copy.empty(), "hld: empty copy");
+		hld.clear();
+		check(hld.empty() && hld.root() == nullptr && hld.max_depth() == -1 &&
+			hld.lca(d, f) == nullptr, "hld: clear");
+	}
+	//check brute helper consistency and path sum after root/point updates:
+	//(dedicated sample small check that expected values are right is covered by random differential)
+	//unknown / cross-tree / single node
+	{
+		Ctree other;
+		tree_node *o1 = other.new_root(100, "o1");
+		Ctree_hld hld(r);
+		check(!hld.contains(o1) && hld.depth(o1) == -1 && hld.subtree_size(o1) == 0 &&
+			hld.lca(o1, g) == nullptr && hld.distance(o1, g) == -1 &&
+			hld.kth_ancestor(o1, 0) == nullptr && hld.kth_on_path(o1, g, 0) == nullptr &&
+			!hld.on_path(o1, r, g), "hld: unknown rejected");
+		long long out = 0;
+		check(!hld.path_sum(o1, g, out) && !hld.subtree_sum(o1, out) && !hld.point_set(o1, 1) &&
+			!hld.point_add(o1, 1) && !hld.value_at(o1, out) && !hld.subtree_add(o1, 1) &&
+			!hld.path_add(o1, g, 1), "hld: unknown ops false");
+		Ctree one;
+		tree_node *only = one.new_root(7, "only");
+		Ctree_hld h1(only);
+		check(h1.size() == 1 && h1.max_depth() == 0 && h1.depth(only) == 0 &&
+			h1.subtree_size(only) == 1 && h1.path_sum(only, only, out) && out == 7 &&
+			h1.path_min(only, only, out) && out == 7 && h1.path_max(only, only, out) && out == 7 &&
+			h1.subtree_sum(only, out) && out == 7 && h1.kth_on_path(only, only, 0) == only &&
+			h1.kth_on_path(only, only, 1) == nullptr && h1.on_path(only, only, only) &&
+			h1.point_add(only, 3) && h1.value_at(only, out) && out == 10, "hld: single node");
+	}
+	//build rejects cycle/shared/null; rebuild replaces
+	{
+		Ctree_hld bad;
+		tree_node x(1), y(2), z(3);
+		x.sub_node.push_back((void *)&y);
+		y.sub_node.push_back((void *)&z);
+		z.sub_node.push_back((void *)&x);
+		check(!bad.build(&x) && bad.empty() && bad.root() == nullptr && bad.max_depth() == -1,
+			"hld: cycle rejected");
+		x.sub_node.clear(); y.sub_node.clear(); z.sub_node.clear();
+		x.sub_node.push_back((void *)&y);
+		x.sub_node.push_back((void *)&z);
+		y.sub_node.push_back((void *)&z);
+		check(!bad.build(&x) && bad.empty(), "hld: shared rejected");
+		y.sub_node.clear();
+		x.sub_node.push_back(nullptr);
+		check(!bad.build(&x) && bad.empty(), "hld: null child rejected");
+		x.sub_node.clear();
+		x.sub_node.push_back((void *)&y);
+		check(bad.build(&x) && bad.size() == 2 && bad.depth(&y) == 1 && bad.lca(&x, &y) == &x,
+			"hld: rebuild valid");
+		tree_node *nr = tree.new_root(50, "nr");
+		Ctree_hld h2;
+		check(h2.build(nr) && h2.size() == 1 && h2.contains(nr) && !h2.contains(r),
+			"hld: rebuild replaces index");
+	}
+	//deep chain
+	{
+		Ctree chain;
+		const int n = 5000;
+		tree_node *root = chain.new_root(0, "c0");
+		tree_node *p = root;
+		for (int i = 1; i < n; ++i)
+		{
+			p = chain.new_child(p, i, "c");
+		}
+		Ctree_hld hld(root);
+		check(hld.size() == (size_t)n && hld.max_depth() == n - 1 && hld.subtree_size(root) == (size_t)n,
+			"hld: deep build");
+		long long out = 0;
+		check(hld.path_sum(root, p, out) && out == (long long)(n - 1) * n / 2,
+			"hld: deep path sum");
+		check(hld.path_min(root, p, out) && out == 0 && hld.path_max(root, p, out) && out == n - 1,
+			"hld: deep path min/max");
+		check(hld.lca(root, p) == root && hld.distance(root, p) == n - 1 &&
+			hld.kth_ancestor(p, (size_t)(n - 1)) == root && hld.kth_on_path(root, p, 2500)->value == 2500,
+			"hld: deep lca/kth");
+		check(hld.path_add(root, p, 1) && hld.path_sum(root, p, out) &&
+			out == (long long)(n - 1) * n / 2 + n, "hld: deep path_add");
+		check(hld.subtree_add(p, 10) && hld.value_at(p, out) && out == (n - 1) + 11,
+			"hld: deep leaf subtree add");
+	}
+	//random differential against brute model
+	{
+		Ctree rnd;
+		const int n = 250;
+		std::vector<tree_node *> nodes;
+		std::vector<long long> val;
+		std::map<const tree_node *, int> idx;
+		nodes.push_back(rnd.new_root(5, "n0"));
+		val.push_back(5);
+		idx[nodes[0]] = 0;
+		unsigned int seed = 987123u;
+		for (int i = 1; i < n; ++i)
+		{
+			seed = seed * 1103515245u + 12345u;
+			int par = (int)((seed >> 8) % (unsigned int)i);
+			seed = seed * 1103515245u + 12345u;
+			long long v = (long long)((seed >> 8) % 41) - 20;
+			nodes.push_back(rnd.new_child(nodes[(size_t)par], v, "n"));
+			val.push_back(v);
+			idx[nodes.back()] = i;
+		}
+		Ctree_hld hld(rnd.root());
+		check(hld.size() == (size_t)n, "hld: random build");
+		seed = 555777u;
+		for (int step = 0; step < 700; ++step)
+		{
+			seed = seed * 1103515245u + 12345u;
+			int ia = (int)((seed >> 8) % (unsigned int)n);
+			seed = seed * 1103515245u + 12345u;
+			int ib = (int)((seed >> 8) % (unsigned int)n);
+			seed = seed * 1103515245u + 12345u;
+			int op = (int)((seed >> 8) % 9);
+			seed = seed * 1103515245u + 12345u;
+			long long delta = (long long)((seed >> 8) % 21) - 10;
+			tree_node *x = nodes[(size_t)ia];
+			tree_node *y = nodes[(size_t)ib];
+			bool ok = true;
+			long long out = 0;
+			if (op == 0)
+			{
+				ok = hld.point_set(x, delta);
+				val[(size_t)ia] = delta;
+				ok = ok && hld.value_at(x, out) && out == delta;
+			}
+			else if (op == 1)
+			{
+				ok = hld.point_add(x, delta);
+				val[(size_t)ia] += delta;
+				ok = ok && hld.value_at(x, out) && out == val[(size_t)ia];
+			}
+			else if (op == 2)
+			{
+				std::vector<tree_node *> path;
+				Ctree_algo::path_between(x, y, path);
+				long long sum = 0, mn = LLONG_MAX, mx = LLONG_MIN;
+				for (size_t k = 0; k < path.size(); ++k)
+				{
+					val[(size_t)idx[path[k]]] += delta;
+					sum += val[(size_t)idx[path[k]]];
+					if (val[(size_t)idx[path[k]]] < mn) mn = val[(size_t)idx[path[k]]];
+					if (val[(size_t)idx[path[k]]] > mx) mx = val[(size_t)idx[path[k]]];
+				}
+				ok = hld.path_add(x, y, delta);
+				ok = ok && hld.path_sum(x, y, out) && out == sum;
+				ok = ok && hld.path_min(x, y, out) && out == mn;
+				ok = ok && hld.path_max(x, y, out) && out == mx;
+			}
+			else if (op == 3)
+			{
+				std::vector<tree_node *> sub;
+				Ctree_algo::preorder(x, sub);
+				long long sum = 0, mn = LLONG_MAX, mx = LLONG_MIN;
+				for (size_t k = 0; k < sub.size(); ++k)
+				{
+					val[(size_t)idx[sub[k]]] += delta;
+					sum += val[(size_t)idx[sub[k]]];
+					if (val[(size_t)idx[sub[k]]] < mn) mn = val[(size_t)idx[sub[k]]];
+					if (val[(size_t)idx[sub[k]]] > mx) mx = val[(size_t)idx[sub[k]]];
+				}
+				ok = hld.subtree_add(x, delta);
+				ok = ok && hld.subtree_sum(x, out) && out == sum;
+				ok = ok && hld.subtree_min(x, out) && out == mn;
+				ok = ok && hld.subtree_max(x, out) && out == mx;
+			}
+			else if (op == 4)
+			{
+				std::vector<tree_node *> path;
+				Ctree_algo::path_between(x, y, path);
+				long long sum = 0, mn = LLONG_MAX, mx = LLONG_MIN;
+				for (size_t k = 0; k < path.size(); ++k)
+				{
+					long long v = val[(size_t)idx[path[k]]];
+					sum += v;
+					if (v < mn) mn = v;
+					if (v > mx) mx = v;
+				}
+				ok = hld.path_sum(x, y, out) && out == sum;
+				ok = ok && hld.path_min(x, y, out) && out == mn;
+				ok = ok && hld.path_max(x, y, out) && out == mx;
+			}
+			else if (op == 5)
+			{
+				std::vector<tree_node *> sub;
+				Ctree_algo::preorder(x, sub);
+				long long sum = 0, mn = LLONG_MAX, mx = LLONG_MIN;
+				for (size_t k = 0; k < sub.size(); ++k)
+				{
+					long long v = val[(size_t)idx[sub[k]]];
+					sum += v;
+					if (v < mn) mn = v;
+					if (v > mx) mx = v;
+				}
+				ok = hld.subtree_sum(x, out) && out == sum;
+				ok = ok && hld.subtree_min(x, out) && out == mn;
+				ok = ok && hld.subtree_max(x, out) && out == mx;
+			}
+			else if (op == 6)
+			{
+				std::vector<tree_node *> path;
+				Ctree_algo::path_between(x, y, path);
+				tree_node *want_lca = Ctree_algo::lca(x, y);
+				ok = hld.lca(x, y) == want_lca;
+				ok = ok && hld.distance(x, y) == (int)path.size() - 1;
+				size_t k = path.size() / 2;
+				ok = ok && hld.kth_on_path(x, y, k) == path[k];
+				ok = ok && hld.kth_on_path(x, y, 0) == path.front() &&
+					hld.kth_on_path(x, y, path.size() - 1) == path.back();
+				std::vector<tree_node *> got;
+				ok = ok && hld.path_nodes(x, y, got) && got == path;
+				for (size_t j = 0; j < path.size(); ++j)
+				{
+					ok = ok && hld.on_path(path[j], x, y);
+				}
+			}
+			else if (op == 7)
+			{
+				ok = hld.value_at(x, out) && out == val[(size_t)ia];
+				ok = ok && hld.kth_ancestor(x, 0) == x;
+				size_t k = (size_t)((seed >> 4) % 8);
+				tree_node *anc = x;
+				for (size_t j = 0; j < k && anc != nullptr; ++j) anc = anc->parent;
+				ok = ok && hld.kth_ancestor(x, k) == anc;
+			}
+			else
+			{
+				ok = hld.on_path(x, x, y) && hld.on_path(y, x, y) && hld.depth(x) >= 0;
+			}
+			check(ok, "hld: random differential");
+		}
+	}
+
+}
+
 static void test_heap()
 {
 	Ctree_heap minh;
@@ -2151,6 +2486,7 @@ int main()
 	test_treap();
 	test_splay();
 	test_lca();
+	test_hld();
 	test_heap();
 	test_trie();
 	test_segment();

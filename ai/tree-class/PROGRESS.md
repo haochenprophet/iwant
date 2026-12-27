@@ -15,7 +15,7 @@
 | 4 | Treap `Ctree_treap` (split/merge, random priorities, order stats + tests) | done |
 | 5 | Splay tree `Ctree_splay` (splay rotations, insert/erase/queries/validate + tests) | done |
 | 6 | Binary-lifting LCA `Ctree_lca` (O(log n) LCA/kth ancestor/path kth + tests) | done |
-| 7 | Heavy-Light Decomposition `Ctree_hld` (path sum/min/max, point update + tests) | pending |
+| 7 | Heavy-Light Decomposition `Ctree_hld` (path sum/min/max, point update + tests) | done |
 | 8 | Link-Cut Tree `Ctree_lct` (link/cut/connected/path sum/point set + tests) | pending |
 | 9 | Tree serialization `Ctree_codec` (generic/binary round-trip, ownership-safe + tests) | pending |
 | 10 | Real `Ctree_db` generic tree store + persistence (replace old stub + tests) | pending |
@@ -92,4 +92,16 @@
 - Agent standalone: 781,893 checks (all-pairs 300-node + 25,000 random differential vs Ctree_algo;
   100,000-deep chain build/query; cross-tree/unknown; cycle/shared/duplicate/null rejection; copy/clear;
   ASan/UBSan/LSan).
-- Commit: `Add Ctree_lca with binary lifting and path queries` (round 6).
+- Commit: `Add Ctree_lca with binary lifting and path queries` (round 6); pushed `a277585d`.
+
+### Round 7 — Heavy-Light Decomposition `Ctree_hld` (done)
+- `src/tree/tree_hld.h` + `src/tree/tree_hld.cpp` (695 lines): iterative build parent/depth/subsize/heavy/
+  head/position (heavy-first, subtrees contiguous); internal `Ctree_segment` lazy segment tree storing
+  values by position (node->value untouched); O(log^2 n) path_sum/min/max/add; O(log n) point/subtree
+  sum/min/max/add; lca/distance/kth_ancestor/kth_on_path/path_nodes/on_path; cycle/shared/null rejection;
+  build(nullptr) empty; default copy safe (segment tree independent); 100,000-deep chain iterative.
+- Team harness: `TREE_ALGO pass=66917 fail=0`, `real_headers=ok files=19`; ASan+UBSan+LSan pass.
+- Agent standalone: 3,607,921 checks (300-node all pairs 90,000 queries, 1,200 random update steps + 800
+  overflow-boundary steps vs brute/shadow segment, 100,000-deep chain, star 10,000, copy/rebuild/corruption,
+  ASan/UBSan/LSan).
+- Commit: `Add Ctree_hld with path aggregates and lazy updates` (round 7).

@@ -80,6 +80,7 @@ using namespace n_tree;
 #include "tree_treap.h"
 #include "tree_splay.h"
 #include "tree_lca.h"
+#include "tree_hld.h"
 #include "tree_avl.h"
 #include "tree_heap.h"
 #include "tree_trie.h"
