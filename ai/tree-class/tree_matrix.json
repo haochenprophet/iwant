@@ -16,7 +16,7 @@
     "harness_assertions": 68077,
     "real_headers": 26,
     "build_sources": 28,
-    "cli_checks": 195,
+    "cli_checks": 228,
     "fuzz_normal": 21810,
     "fuzz_asan": 5876,
     "bench_checks": 187,
@@ -33,7 +33,7 @@
     "codebase_lines": 247930,
     "codebase_class_decls": 2843,
     "codebase_action_rows": 451,
-    "codebase_docs": 248,
+    "codebase_docs": 249,
     "demo_commands": 52,
     "demo_lines": 113
   },
@@ -587,7 +587,7 @@
     {
       "gate": "cli_smoke.py",
       "cmd": "python3 ai/tree-class/validation/cli_smoke.py",
-      "result": "TREE_CLI pass=195 fail=0"
+      "result": "TREE_CLI pass=228 fail=0"
     },
     {
       "gate": "fuzz.py",
@@ -613,6 +613,11 @@
       "gate": "demo_check.py",
       "cmd": "python3 ai/tree-class/validation/demo_check.py",
       "result": "tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0"
+    },
+    {
+      "gate": "objective_check.py",
+      "cmd": "python3 ai/tree-class/tools/objective_check.py",
+      "result": "tree_objective=ok checks=250 rounds=20 errors=0"
     }
   ],
   "standalone": {
@@ -641,7 +646,8 @@
     "ai/kb/47-tree-algorithm-library.md",
     "ai/tree-class/PROGRESS.md",
     "doc/tree/demo/run_demo.sh",
-    "doc/tree/demo/expected_output.txt"
+    "doc/tree/demo/expected_output.txt",
+    "doc/tree/06-audit-report.md"
   ],
   "limits": [
     "CLI 未在完整 Ciwant 主程序注册（独立 cli_main.cpp 调用 Ctree::deal_cmd）",
@@ -667,6 +673,7 @@
       "python3 ai/tools/codebase_survey.py --check",
       "python3 ai/tools/vs_project_sync.py --check",
       "python3 ai/tools/portability64_audit.py --check"
-    ]
+    ],
+    "audit": "python3 ai/tree-class/tools/objective_check.py"
   }
 }

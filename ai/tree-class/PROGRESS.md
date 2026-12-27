@@ -18,16 +18,16 @@
 | 7 | Heavy-Light Decomposition `Ctree_hld` (path sum/min/max, point update + tests) | done |
 | 8 | Link-Cut Tree `Ctree_lct` (link/cut/connected/path sum/point set + tests) | done |
 | 9 | Tree serialization `Ctree_codec` (generic/binary round-trip, ownership-safe + tests) | done |
-| 10 | Real `Ctree_db` generic tree store + persistence (replace old stub + tests) | pending |
+| 10 | Real `Ctree_db` generic tree store + persistence (replace old stub + tests) | done |
 | 11 | Tree CLI command/action table (`tree_action.i` + `Ctree` dispatch) | done |
 | 12 | CLI extended actions + demo + docs | done |
 | 13 | Extra generic algorithms: Euler/RMQ LCA, tree hash/isomorphism, centroid decomposition | done |
-| 14 | Meldable heaps: leftist heap + skew heap (or equivalent general structures) | pending |
-| 15 | Randomized differential + fuzz harness + ASan/UBSan across new structures | pending |
-| 16 | Portability/32-bit/format/warning hardening + performance sanity | pending |
-| 17 | Docs/KB/AGENTS/README/coverage matrix update + VS sync/survey | pending |
-| 18 | CLI/DB/docs consistency + runnable examples + demo checks | pending |
-| 19 | Full audit: all gates, metrics, edge cases, fix regressions | pending |
+| 14 | Meldable heaps: leftist heap + skew heap (or equivalent general structures) | done |
+| 15 | Randomized differential + fuzz harness + ASan/UBSan across new structures | done |
+| 16 | Portability/32-bit/format/warning hardening + performance sanity | done |
+| 17 | Docs/KB/AGENTS/README/coverage matrix update + VS sync/survey | done |
+| 18 | CLI/DB/docs consistency + runnable examples + demo checks | done |
+| 19 | Full audit: all gates, metrics, edge cases, fix regressions | done |
 | 20 | Final regression, commit/push, campaign closeout | pending |
 
 ## Round log
@@ -278,4 +278,22 @@
 - `doc/tree/02-tree-cli.md` §4 replaced by the runnable demo section (full golden reference + verified excerpt;
   removed earlier illustrative dump whose count did not match its lines); docs 01/04, KB README, AGENTS,
   tree-class README, `tree_matrix.json`/05 updated with the demo gate and demo files.
-- Commit: `Add tree CLI demo golden transcript and demo check` (round 18).
+- Commit: `Add tree CLI demo golden transcript and demo check` (round 18); pushed `d8ceb87f` (3rd retry).
+
+### Round 19 — Full audit, edge cases, objective checker, audit report (done)
+- `ai/tree-class/tools/objective_check.py`: automated audit against the original 20-round objective
+  (26 classes/files, CLI 29 actions/31 words/27 required words/demo checks, validation/tool scripts, docs,
+  PROGRESS 20 rows + keywords + round log headings, matrix counts, golden transcript, audit report phrases).
+- `doc/tree/06-audit-report.md`: objective-by-objective evidence table, deliverable inventory, Round 19 edge
+  and consistency audit, gate evidence, known limits, Round 20 closeout plan, rerun commands.
+- Edge cases added to `cli_smoke.py` (195 → 228 checks): all id actions reject id 0; huge id / huge parent;
+  negative value update + find-value/path-stats; `--file` between positionals; `remove --recursive <id>`;
+  `export db --file db` self-overwrite + validate; empty DB codec round-trip + empty dump; init clears DB;
+  bad init dir; all pass `TREE_CLI pass=228 fail=0`.
+- Stale docs fixed: doc 01/KB 47 `build ok 23→28 sources`; doc 02/KB 47 bench ≈2400→≈2000; doc 03 Round 13
+  baseline note current 68,077/files=26; KB README VS counts (already Round 17); PROGRESS plan statuses for
+  rounds 10/14/15/16/17/18 set to done; CLI counts 195→228 synced through docs/KB/AGENTS/README/matrix/05.
+- `tree_matrix.json` updated (cli_checks=228, codebase_docs=249, validation + objective_check, docs + 06);
+  05 regenerated; AGENTS gates add objective_check; 01/02/04/KB/README link 06.
+- No `src/` changes this round; Round 20 will rerun all gates (incl. full fuzz/bench) and close out.
+- Commit: `Add tree objective audit and CLI edge checks` (round 19).

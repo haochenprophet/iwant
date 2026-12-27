@@ -1,6 +1,6 @@
 # 02 Tree CLI 命令面与持久化树存储
 
-> 能力覆盖矩阵见 [05-coverage-matrix.md](05-coverage-matrix.md)。
+> 能力覆盖矩阵见 [05-coverage-matrix.md](05-coverage-matrix.md)，总审计见 [06-audit-report.md](06-audit-report.md)。
 
 > 对应 Round 11–12：`Ctree` 命令对象（`src/tree/tree.cpp`）、动作表 `src/tree/tree_action.h/.i`、
 > 验证入口 `ai/tree-class/validation/{cli_main.cpp,cli_smoke.py,actions_check.py}`。
@@ -163,17 +163,17 @@ demo=ok checks=23
 
 ```bash
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=29 words=31 errors=0
-python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=195 fail=0
+python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=228 fail=0
 python3 ai/tree-class/validation/smoke.py           # TREE_ALGO pass=68077 fail=0; real_headers=ok files=26
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
-python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2400
+python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok
 python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0
 ```
 
 - `actions_check.py`：BITn 唯一/范围、命令词唯一、HELP 宏、表/枚举一致（每个 enum action 有表行且
   `do_action` 引用）、锚点唯一且位于数组末尾、`TREE_ACTION_COUNT` 存在。
-- `cli_smoke.py`：临时目录黑盒调用 `tree_cli`，覆盖 195 检查：动作表/帮助、空库、建树、字段/类型/
+- `cli_smoke.py`：临时目录黑盒调用 `tree_cli`，覆盖 228 检查：动作表/帮助、空库、建树、字段/类型/
   属性、标签十六进制与空/换行标签、索引（label/value，更新/删除后同步）、移动/成环拒绝、叶/递归删除、
   `--file` 自动持久化、`-f`/`-r` 别名、`export`/`import`、`to-codec`/`from-codec`、`lca`/`distance`/
   `path-stats`（含负值/跨树/未知/缺参）、`demo` 精确输出、缺失文件=空库且不创建、损坏文件报错不改写、

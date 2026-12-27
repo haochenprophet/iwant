@@ -223,28 +223,29 @@ def check_docs(m):
                 fail("%s: missing %r" % (rel, n))
     must("doc/tree/01-tree-algorithm-library.md", [
         "TREE_ALGO pass=68077 fail=0", "real_headers=ok files=26", "68,077", "16,948",
-        "actions=29 words=31", "TREE_CLI pass=195", "TREE_BENCH pass=187", "n=50000",
+        "actions=29 words=31", "TREE_CLI pass=228", "TREE_BENCH pass=187", "n=50000",
         "hardening_check=ok files=8", "doc/tree/05-coverage-matrix.md" if False else "05-coverage-matrix.md",
     ])
     must("doc/tree/02-tree-cli.md", [
-        "demo=ok checks=23", "TREE_CLI pass=195", "TREE_ALGO pass=68077", "real_headers=ok files=26",
+        "demo=ok checks=23", "TREE_CLI pass=228", "TREE_ALGO pass=68077", "real_headers=ok files=26",
     ])
     must("doc/tree/04-validation-and-fuzz.md", [
         "TREE_FUZZ normal pass=21810 fail=0", "TREE_FUZZ asan pass=5876 fail=0",
         "TREE_BENCH pass=187", "n=50000", "hardening_check=ok files=8",
-        "TREE_ALGO pass=68077", "TREE_CLI pass=195", "68,077",
+        "TREE_ALGO pass=68077", "TREE_CLI pass=228", "68,077",
     ])
     must("ai/kb/47-tree-algorithm-library.md", [
         "TREE_ALGO pass=68077", "real_headers=ok files=26", "TREE_BENCH pass=187",
         "hardening_check=ok files=8", "16,948",
     ])
     must("AGENTS.md", [
-        "68,077", "TREE_ALGO pass=68077", "real_headers=ok files=26", "TREE_CLI pass=195",
+        "68,077", "TREE_ALGO pass=68077", "real_headers=ok files=26", "TREE_CLI pass=228",
         "21,810/5,876", "bench 187 checks at n=50k", "strict-hardening 8 files", "7637 items / 7480",
-        "actions=29 words=31", "tree_matrix.py --check",
+        "actions=29 words=31", "tree_matrix.py --check", "objective_check.py",
+        "doc/tree/06-audit-report.md",
     ])
     must("ai/tree-class/README.md", [
-        "68,077", "TREE_ALGO pass=68077", "real_headers=ok files=26", "TREE_CLI pass=195",
+        "68,077", "TREE_ALGO pass=68077", "real_headers=ok files=26", "TREE_CLI pass=228",
         "TREE_BENCH pass=187", "hardening_check=ok files=8", "actions=29 words=31",
     ])
     must("ai/kb/README.md", ["68,077", "7,480", "7,637", "doc/tree/05-coverage-matrix.md"])
