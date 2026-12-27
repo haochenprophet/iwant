@@ -11,7 +11,7 @@
 | ---: | --- | --- |
 | 1 | Red-Black tree `Ctree_rb` (insert/erase/order stats/validate/deep copy + tests) | done |
 | 2 | B-tree `Ctree_btree` (configurable order, insert/erase/search/validate + tests) | done |
-| 3 | B+ tree `Ctree_bplus` (linked leaves, range queries, order stats + tests) | pending |
+| 3 | B+ tree `Ctree_bplus` (linked leaves, range queries, order stats + tests) | done |
 | 4 | Treap `Ctree_treap` (split/merge, random priorities, order stats + tests) | pending |
 | 5 | Splay tree `Ctree_splay` (splay rotations, insert/erase/queries/validate + tests) | pending |
 | 6 | Binary-lifting LCA `Ctree_lca` (O(log n) LCA/kth ancestor/path kth + tests) | pending |
@@ -50,3 +50,14 @@
   tree drains, deletion path coverage: leaf/pred/succ/internal merge/borrow/merge/root shrink; corruption validate;
   ASan+UBSan+LSan).
 - Commit: `Add Ctree_btree with order statistics and range queries` (round 2, local `git log -1`); push attempts 1-3 failed (GitHub TLS/connect); retry at start of round 3.
+
+### Round 3 — B+ tree `Ctree_bplus` (done)
+- `src/tree/tree_bplus.h` + `src/tree/tree_bplus.cpp` (1,121 lines): keys only in leaves; internal separators =
+  right subtree minimum; leaf `next/prev` doubly linked list; splits/borrows/merges/root shrink; `range/inorder`
+  scan leaf links; `kth/rank` via subtree sizes; `first_leaf`; deep copy/assignment; `validate` covers separators,
+  occupancy, leaf chain, same depth, sizes, cycles/sharing. `min_degree<2` clamped to 2.
+- Team harness: `TREE_ALGO pass=36795 fail=0`, `real_headers=ok files=15`; ASan+UBSan+LSan pass.
+- Agent standalone: 8,100,546 checks (t=2..5 random differential vs std::set 16,000 ops; 3,000 ascending +
+  3,000 descending inserts/deletes per degree; deletion path classifier covering 15 paths; deep copy;
+  corruption validate incl. 20,000-deep chain and cycles; ASan/UBSan/LSan).
+- Commit: `Add Ctree_bplus with linked leaves and range scans` (round 3). Push: combined retry after round 3.

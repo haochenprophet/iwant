@@ -76,6 +76,7 @@ using namespace n_tree;
 #include "tree_bst.h"
 #include "tree_rb.h"
 #include "tree_btree.h"
+#include "tree_bplus.h"
 #include "tree_avl.h"
 #include "tree_heap.h"
 #include "tree_trie.h"
