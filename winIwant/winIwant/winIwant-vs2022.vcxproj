@@ -3858,6 +3858,8 @@
     <ClCompile Include="..\..\src\tree\tree_centroid.cpp" />
     <ClCompile Include="..\..\src\tree\tree_iso.cpp" />
     <ClCompile Include="..\..\src\tree\tree_rmq.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_leftist.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_skew.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7727,6 +7729,8 @@
     <ClInclude Include="..\..\src\tree\tree_centroid.h" />
     <ClInclude Include="..\..\src\tree\tree_iso.h" />
     <ClInclude Include="..\..\src\tree\tree_rmq.h" />
+    <ClInclude Include="..\..\src\tree\tree_leftist.h" />
+    <ClInclude Include="..\..\src\tree\tree_skew.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />

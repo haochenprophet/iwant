@@ -836,8 +836,31 @@ static bool tree_cli_demo()
 		if (!uf.unite(0, 1) || !uf.unite(2, 3) || !uf.connected(0, 1) ||
 			!uf.unite(1, 2) || uf.count() != 1) containers_ok = false;
 	}
-	if (containers_ok) checks += 5; else ok = false;
-	printf("demo: containers %s (heap trie segment fenwick union-find)\n", containers_ok ? "ok" : "FAIL");
+	{
+		Ctree_leftist lh;
+		Ctree_leftist lh2;
+		Ctree_skew sh;
+		Ctree_skew sh2;
+		long long top = 0;
+
+		lh.push(3);
+		lh.push(1);
+		lh.push(2);
+		lh2.push(4);
+		lh2.push(0);
+		sh.push(3);
+		sh.push(1);
+		sh.push(2);
+		sh2.push(4);
+		sh2.push(0);
+		if (!lh.top(top) || top != 1 || !lh.merge(lh2) || !lh2.empty() ||
+			!lh.pop(top) || top != 0 || !lh.validate()) containers_ok = false;
+		if (!sh.top(top) || top != 1 || !sh.merge(sh2) || !sh2.empty() ||
+			!sh.pop(top) || top != 0 || !sh.validate()) containers_ok = false;
+	}
+	if (containers_ok) checks += 7; else ok = false;
+	printf("demo: containers %s (heap trie segment fenwick union-find leftist skew)\n",
+		containers_ok ? "ok" : "FAIL");
 
 	{
 		Ctree c;
@@ -900,7 +923,7 @@ static bool tree_cli_demo()
 		printf("demo: storage %s (db=2 codec=2)\n", storage_ok ? "ok" : "FAIL");
 	}
 
-	if (ok && checks == 21)
+	if (ok && checks == 23)
 	{
 		printf("demo=ok checks=%d\n", checks);
 		return true;

@@ -3818,6 +3818,330 @@ static void test_centroid()
 	}
 }
 
+template <typename Heap>
+static bool meldable_sorted_equal(const Heap &heap, const std::vector<long long> &sorted)
+{
+	std::vector<long long> v = heap.to_vector();
+
+	if (v.size() != heap.size() || v.size() != sorted.size()) return false;
+	std::sort(v.begin(), v.end());
+	return v == sorted && heap.validate();
+}
+
+template <typename Heap>
+static bool meldable_drain(Heap &heap, std::vector<long long> &out)
+{
+	out.clear();
+	while (!heap.empty())
+	{
+		long long v = 0;
+
+		if (!heap.pop(v)) return false;
+		out.push_back(v);
+		if (!heap.validate()) return false;
+	}
+	{
+		long long v = 12345;
+
+		if (heap.pop(v) || v != 12345 || !heap.empty() || heap.size() != 0 || !heap.validate()) return false;
+	}
+	return true;
+}
+
+template <typename Heap>
+static void meldable_basic(const std::string &tag)
+{
+	Heap h;
+	long long out = -777;
+
+	check(h.empty() && h.size() == 0 && h.validate() && h.to_vector().empty(), tag + ": empty state");
+	check(!h.top(out) && out == -777 && !h.pop(out) && out == -777, tag + ": empty top/pop");
+	check(h.push(5) && h.push(1) && h.push(3) && h.push(2) && h.push(4) && h.push(1),
+		tag + ": push");
+	check(h.size() == 6 && !h.empty() && h.validate(), tag + ": size/validate");
+	check(h.top(out) && out == 1, tag + ": top min");
+	check(meldable_sorted_equal(h, std::vector<long long>{1, 1, 2, 3, 4, 5}), tag + ": contents");
+	check(h.pop(out) && out == 1 && h.size() == 5 && h.validate(), tag + ": pop first");
+	check(h.top(out) && out == 1, tag + ": top duplicate");
+	{
+		std::vector<long long> drained;
+
+		check(meldable_drain(h, drained) &&
+			vec_eq(drained, std::vector<long long>{1, 2, 3, 4, 5}), tag + ": drain sorted");
+	}
+	check(h.push(LLONG_MAX) && h.push(LLONG_MIN) && h.push(0) && h.top(out) && out == LLONG_MIN,
+		tag + ": boundary min");
+	check(h.pop(out) && out == LLONG_MIN && h.top(out) && out == 0 && h.pop(out) && out == 0 &&
+		h.top(out) && out == LLONG_MAX, tag + ": boundary order");
+	check(h.pop(out) && out == LLONG_MAX && h.empty() && h.validate(), tag + ": boundary drained");
+	h.push(7);
+	h.push(7);
+	h.push(7);
+	check(meldable_sorted_equal(h, std::vector<long long>{7, 7, 7}), tag + ": duplicates");
+	h.clear();
+	check(h.empty() && h.size() == 0 && h.validate(), tag + ": clear");
+	{
+		std::vector<long long> drained;
+
+		check(meldable_drain(h, drained) && drained.empty(), tag + ": drain empty");
+	}
+}
+
+template <typename Heap>
+static void meldable_merge_and_copy(const std::string &tag)
+{
+	Heap a, b;
+
+	a.push(1);
+	a.push(3);
+	a.push(5);
+	a.push(9);
+	b.push(2);
+	b.push(3);
+	b.push(4);
+	b.push(10);
+	check(meldable_sorted_equal(a, std::vector<long long>{1, 3, 5, 9}) &&
+		meldable_sorted_equal(b, std::vector<long long>{2, 3, 4, 10}), tag + ": merge setup");
+	check(a.merge(b) && b.empty() && b.size() == 0 && b.validate() && a.validate(),
+		tag + ": merge empties rhs");
+	check(meldable_sorted_equal(a, std::vector<long long>{1, 2, 3, 3, 4, 5, 9, 10}),
+		tag + ": merged contents");
+	check(b.push(7) && b.size() == 1, tag + ": rhs reusable");
+	{
+		long long top = 0;
+
+		check(b.top(top) && top == 7, tag + ": rhs top after reuse");
+	}
+	check(a.merge(b) && b.empty() && a.size() == 9 && a.validate(), tag + ": merge reused rhs");
+	{
+		std::vector<long long> before = a.to_vector();
+		size_t before_size = a.size();
+
+		check(a.merge(a) && a.size() == before_size && a.validate() &&
+			meldable_sorted_equal(a, std::vector<long long>{1, 2, 3, 3, 4, 5, 7, 9, 10}),
+			tag + ": self merge no-op");
+		(void)before;
+	}
+	{
+		Heap empty;
+		std::vector<long long> before = a.to_vector();
+		size_t before_size = a.size();
+
+		check(a.merge(empty) && empty.empty() && a.size() == before_size &&
+			a.validate() && a.to_vector().size() == before.size(), tag + ": merge empty rhs");
+	}
+	//copy / assignment independence
+	{
+		Heap copy(a);
+		Heap assigned;
+
+		check(b.push(8) && b.size() == 1, tag + ": rhs refill");
+		assigned = b;
+		check(meldable_sorted_equal(copy, std::vector<long long>{1, 2, 3, 3, 4, 5, 7, 9, 10}),
+			tag + ": copy ctor");
+		check(meldable_sorted_equal(assigned, std::vector<long long>{8}), tag + ": assignment");
+		check(copy.push(0) && copy.size() == 10 && a.size() == 9 && a.validate(),
+			tag + ": copy independent push");
+		{
+			long long popped = -1;
+
+			check(copy.pop(popped) && popped == 0 && copy.size() == 9 && a.size() == 9,
+				tag + ": copy pop");
+		}
+		assigned = assigned;
+		check(assigned.size() == 1 && assigned.validate(), tag + ": self assignment");
+		Heap empty_src;
+		Heap empty_copy(empty_src);
+		check(empty_copy.empty() && empty_copy.validate(), tag + ": empty copy");
+		Heap empty_assigned;
+
+		empty_assigned = empty_src;
+		check(empty_assigned.empty() && empty_assigned.validate(), tag + ": empty assignment");
+		//merge copy and original stays independent
+		Heap other;
+
+		other.push(-1);
+		other.push(-2);
+		check(copy.merge(other) && other.empty() && copy.validate(), tag + ": copy merge");
+		check(a.validate() && a.size() == 9, tag + ": source unaffected by copy merge");
+		a.clear();
+		check(copy.validate() && copy.size() == 11, tag + ": copy survives source clear");
+	}
+}
+
+template <typename Heap>
+static void meldable_random(const std::string &tag)
+{
+	Heap a, b;
+	std::multiset<long long> ma, mb;
+	unsigned int seed = 0x12345u;
+	bool ok = true;
+
+	for (int step = 0; step < 500 && ok; ++step)
+	{
+		seed = seed * 1103515245u + 12345u;
+		int op = (int)((seed >> 8) % 6);
+
+		seed = seed * 1103515245u + 12345u;
+		long long value = (long long)((seed >> 8) % 41) - 20;
+		if (op == 0)
+		{
+			ok = a.push(value);
+			if (ok) ma.insert(value);
+		}
+		else if (op == 1)
+		{
+			long long out = 0;
+
+			if (ma.empty()) ok = !a.pop(out);
+			else
+			{
+				ok = a.pop(out) && !ma.empty() && out == *ma.begin();
+				if (ok) ma.erase(ma.begin());
+			}
+		}
+		else if (op == 2)
+		{
+			ok = b.push(value);
+			if (ok) mb.insert(value);
+		}
+		else if (op == 3)
+		{
+			long long out = 0;
+
+			if (mb.empty()) ok = !b.pop(out);
+			else
+			{
+				ok = b.pop(out) && !mb.empty() && out == *mb.begin();
+				if (ok) mb.erase(mb.begin());
+			}
+		}
+		else if (op == 4)
+		{
+			if ((seed & 16) != 0)
+			{
+				ok = a.merge(b);
+				for (std::multiset<long long>::const_iterator it = mb.begin(); it != mb.end(); ++it)
+					ma.insert(*it);
+				mb.clear();
+				ok = ok && b.empty() && b.size() == 0;
+			}
+			else
+			{
+				ok = b.merge(a);
+				for (std::multiset<long long>::const_iterator it = ma.begin(); it != ma.end(); ++it)
+					mb.insert(*it);
+				ma.clear();
+				ok = ok && a.empty() && a.size() == 0;
+			}
+		}
+		else
+		{
+			long long out = 0;
+			bool want = !ma.empty();
+
+			ok = a.top(out) == want && (!want || out == *ma.begin());
+			want = !mb.empty();
+			ok = ok && b.top(out) == want && (!want || out == *mb.begin());
+		}
+		if (!ok) break;
+		ok = a.validate() && b.validate() && a.size() == ma.size() && b.size() == mb.size();
+		if (step % 40 == 0)
+		{
+			std::vector<long long> va = a.to_vector();
+			std::vector<long long> vb = b.to_vector();
+
+			std::sort(va.begin(), va.end());
+			std::sort(vb.begin(), vb.end());
+			ok = ok && va == std::vector<long long>(ma.begin(), ma.end()) &&
+				vb == std::vector<long long>(mb.begin(), mb.end());
+		}
+	}
+	check(ok, tag + ": random model differential");
+	{
+		std::vector<long long> sa(ma.begin(), ma.end());
+		std::vector<long long> sb(mb.begin(), mb.end());
+		std::vector<long long> da, db;
+
+		check(meldable_drain(a, da) && da == sa, tag + ": random drain a");
+		check(meldable_drain(b, db) && db == sb, tag + ": random drain b");
+	}
+}
+
+static void test_meldable()
+{
+	meldable_basic<Ctree_leftist>("leftist");
+	meldable_basic<Ctree_skew>("skew");
+	meldable_merge_and_copy<Ctree_leftist>("leftist");
+	meldable_merge_and_copy<Ctree_skew>("skew");
+	meldable_random<Ctree_leftist>("leftist");
+	meldable_random<Ctree_skew>("skew");
+	//large / adversarial shapes: ascending insertion and many merges
+	{
+		Ctree_leftist lh;
+		Ctree_skew sh;
+		const int n = 8000;
+		bool ok = true;
+
+		for (int i = 0; i < n; ++i)
+		{
+			ok = ok && lh.push(i) && sh.push(i);
+		}
+		check(ok && lh.size() == (size_t)n && sh.size() == (size_t)n &&
+			lh.validate() && sh.validate(), "meldable: ascending insert");
+		{
+			std::vector<long long> lv = lh.to_vector();
+			std::vector<long long> sv = sh.to_vector();
+
+			std::sort(lv.begin(), lv.end());
+			std::sort(sv.begin(), sv.end());
+			ok = lv.size() == (size_t)n && sv.size() == (size_t)n;
+			for (int i = 0; i < n && ok; ++i)
+			{
+				if (lv[(size_t)i] != i || sv[(size_t)i] != i) ok = false;
+			}
+			check(ok, "meldable: ascending contents");
+		}
+		//merge two large heaps then drain in order
+		{
+			Ctree_leftist la, lb;
+			Ctree_skew sa, sb;
+
+			for (int i = 0; i < n; i += 2)
+			{
+				la.push(i);
+				sa.push(i);
+				lb.push(i + 1);
+				sb.push(i + 1);
+			}
+			check(la.merge(lb) && lb.empty() && sa.merge(sb) && sb.empty() &&
+				la.size() == (size_t)n && sa.size() == (size_t)n &&
+				la.validate() && sa.validate(), "meldable: large merge");
+			ok = true;
+			for (int i = 0; i < n && ok; ++i)
+			{
+				long long x = 0, y = 0;
+
+				if (!la.pop(x) || !sa.pop(y) || x != i || y != i) ok = false;
+			}
+			check(ok && la.empty() && sa.empty() && la.validate() && sa.validate(),
+				"meldable: large merged drain sorted");
+		}
+		//copy large heaps must not overflow the stack
+		{
+			Ctree_leftist lcopy(lh);
+			Ctree_skew scopy(sh);
+
+			check(lcopy.size() == (size_t)n && scopy.size() == (size_t)n &&
+				lcopy.validate() && scopy.validate(), "meldable: large copy");
+			lh.clear();
+			sh.clear();
+			check(lh.empty() && sh.empty() && lcopy.size() == (size_t)n &&
+				scopy.size() == (size_t)n, "meldable: clear + copy independent");
+		}
+	}
+}
+
 static void test_heap()
 {
 	Ctree_heap minh;
@@ -4209,6 +4533,7 @@ int main()
 	test_rmq();
 	test_iso();
 	test_centroid();
+	test_meldable();
 	test_heap();
 	test_trie();
 	test_segment();

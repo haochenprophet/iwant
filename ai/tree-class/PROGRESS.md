@@ -194,4 +194,19 @@
 - Agent standalone: RMQ 513 checks (92,194 pairs, 100k chain, 20k star); ISO 12,620 checks (400 brute oracle
   pairs, 200 random variants, 50k chain, 20k star; centers 848,239 checks); Centroid 3,257,830 checks
   (random brute nearest, 100k chain, 10k star, full validate); all ASan/UBSan/LSan clean.
-- Commit: `Add Ctree_rmq Ctree_iso and Ctree_centroid algorithms` (round 13).
+- Commit: `Add Ctree_rmq Ctree_iso and Ctree_centroid algorithms` (round 13); pushed `9633d78e`.
+
+### Round 14 — Meldable heaps: leftist heap + skew heap (done)
+- `src/tree/tree_leftist.h/.cpp` (`Ctree_leftist`, 320 lines): min-heap (duplicates allowed); every node
+  stores key/dist/size; leftist invariant `dist(left)>=dist(right)`, `dist=dist(right)+1`; iterative
+  right-spine merge (explicit stack), O(log n) worst push/pop/merge; destructive `merge(other)` transfers
+  ownership and empties other; self-merge no-op; iterative clear/copy/validate/to_vector; deep copy.
+- `src/tree/tree_skew.h/.cpp` (`Ctree_skew`, 353 lines): skew heap (no dist); merge swaps children at every
+  node on the merge path; iterative merge/clear/copy/validate/to_vector; amortized O(log n) (worst O(n));
+  destructive merge; deep copy; 200,000-deep adversarial chain verified under 256 KB stack.
+- CLI `demo` extended with leftist/skew meld checks (`demo=ok checks=23`); doc 02 updated; 01/KB 47/AGENTS/
+  README/VS counts updated (7637 items / 7480 src).
+- Team harness: `TREE_ALGO pass=68075 fail=0`, `real_headers=ok files=26`; ASan+UBSan+LSan pass.
+- Agent standalone: leftist 164,240 black-box + 45,542 whitebox checks; skew 17,521 checks (20k asc/desc,
+  200k deep chain 256 KB stack, random model, ASan). Both random push/pop/merge vs std::multiset.
+- Commit: `Add Ctree_leftist and Ctree_skew meldable heaps` (round 14).

@@ -102,10 +102,10 @@ def main():
         ok_contains(["--help"], "export", "help --help lists export")
         ok_out(["demo"],
                "demo: ordered trees ok (bst avl rb btree bplus treap splay)\n"
-               "demo: containers ok (heap trie segment fenwick union-find)\n"
+               "demo: containers ok (heap trie segment fenwick union-find leftist skew)\n"
                "demo: algorithms ok (lca=1 distance=4 hld_sum=21 lct_sum=21)\n"
                "demo: storage ok (db=2 codec=2)\n"
-               "demo=ok checks=21\n",
+               "demo=ok checks=23\n",
                "demo showcase")
         fails(["bogus"], "unknown action")
         fails(["init", "--file"], "missing --file value")

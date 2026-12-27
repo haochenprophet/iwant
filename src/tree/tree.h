@@ -96,6 +96,8 @@ using namespace n_tree;
 #include "tree_rmq.h"
 #include "tree_iso.h"
 #include "tree_centroid.h"
+#include "tree_leftist.h"
+#include "tree_skew.h"
 #include "tree_avl.h"
 #include "tree_heap.h"
 #include "tree_trie.h"

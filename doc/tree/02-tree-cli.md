@@ -165,14 +165,14 @@ error: nodes are not in the same tree
 ```text
 $ tree_cli demo
 demo: ordered trees ok (bst avl rb btree bplus treap splay)
-demo: containers ok (heap trie segment fenwick union-find)
+demo: containers ok (heap trie segment fenwick union-find leftist skew)
 demo: algorithms ok (lca=1 distance=4 hld_sum=21 lct_sum=21)
 demo: storage ok (db=2 codec=2)
-demo=ok checks=21
+demo=ok checks=23
 ```
 
 `demo` 依次验证：BST/AVL/RB/B-tree/B+ tree/Treap/Splay 的插入/查询/删除/有序遍历/`validate`；
-堆/前缀树/线段树/Fenwick/并查集；`Ctree_lca`、`Ctree_hld`、`Ctree_lct`；`Ctree_db` 序列化往返与
+堆/前缀树/线段树/Fenwick/并查集/左偏堆/斜堆（含合并）；`Ctree_lca`、`Ctree_hld`、`Ctree_lct`；`Ctree_db` 序列化往返与
 `Ctree_codec` 编解码往返。任何一项失败会打印 `FAIL` 与 `demo=FAIL checks=N` 并返回 1。
 
 ## 6. 持久化与格式互操作
