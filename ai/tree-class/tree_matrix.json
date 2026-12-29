@@ -7,7 +7,7 @@
     "cpp": 28,
     "h": 29,
     "i": 1,
-    "lines": 20654,
+    "lines": 21379,
     "components": 28,
     "algo_methods": 36,
     "cli_actions": 29,
@@ -30,13 +30,13 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7389,
-    "codebase_lines": 251636,
+    "codebase_lines": 252361,
     "codebase_class_decls": 2844,
     "codebase_action_rows": 451,
     "codebase_docs": 250,
     "demo_commands": 52,
     "demo_lines": 113,
-    "generic_methods": 17
+    "generic_methods": 27
   },
   "components": [
     {
@@ -461,8 +461,8 @@
         "Ctree_generic",
         "Ctree_visitor"
       ],
-      "methods": 17,
-      "summary": "任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）",
+      "methods": 27,
+      "summary": "任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）；G4 增 equal/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash（任意负载+traits+匹配 flags，AHU 精确同构/中心无根比较）及 is_binary_tree/find_value/is_bst/is_symmetric",
       "docs": [
         "07"
       ]
@@ -661,7 +661,7 @@
     {
       "gate": "generic_check.py",
       "cmd": "python3 ai/tree-class/validation/generic_check.py",
-      "result": "TREE_GENERIC pass=152 fail=0 (+ ASan/UBSan 152/0)"
+      "result": "TREE_GENERIC pass=251 fail=0 (+ ASan/UBSan 251/0)"
     }
   ],
   "standalone": {
@@ -723,7 +723,7 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 3,
+  "generic_round": 4,
   "generic_methods": [
     "value_of",
     "weight_of",
@@ -741,6 +741,16 @@
     "min_weight",
     "max_weight",
     "transform_payloads",
+    "is_binary_tree",
+    "find_value",
+    "equal",
+    "is_bst",
+    "is_symmetric",
+    "content_hash",
+    "rooted_isomorphic",
+    "isomorphic",
+    "rooted_iso_hash",
+    "iso_hash",
     "filter_clone"
   ]
 }

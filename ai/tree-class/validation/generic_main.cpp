@@ -1166,6 +1166,585 @@ static void test_filter_clone()
 	(void)g;
 }
 
+
+// ---- G4: equality, payload-aware predicates, isomorphism, hashing ----------
+
+static unsigned long long g_rng_state = 0x123456789abcdefULL;
+
+static unsigned long long rng_next()
+{
+	g_rng_state = g_rng_state * 6364136223846793005ULL + 1442695040888963407ULL;
+	return g_rng_state;
+}
+
+static tree_node *build_legacy_random_tree(Ctree &t, int nodes)
+{
+	std::vector<tree_node *> pool;
+	tree_node *root;
+	int i;
+
+	if (nodes <= 0) return nullptr;
+	root = t.new_root((long long)(rng_next() % 11), "l0");
+	root->type = (int)(rng_next() % 3);
+	root->property = (int)(rng_next() % 5) - 2;
+	pool.push_back(root);
+	for (i = 1; i < nodes; ++i)
+	{
+		tree_node *parent = pool[(size_t)(rng_next() % (unsigned long long)pool.size())];
+		tree_node *n = t.new_child(parent, (long long)(rng_next() % 11),
+			"l" + std::to_string((int)(rng_next() % 3)));
+
+		n->type = (int)(rng_next() % 3);
+		n->property = (int)(rng_next() % 5) - 2;
+		pool.push_back(n);
+	}
+	return root;
+}
+
+static void test_equality_and_predicates()
+{
+	// payload tree: root 10 -> a 5 (-> x "x", -> d Udata 7), b 2.5
+	Ctree t;
+	tree_node *r = t.new_root(tree_payload::make_int(10), "r");
+
+	r->type = 1;
+	r->property = 2;
+	tree_node *a = t.new_child(r, tree_payload::make_int(5), "a");
+	tree_node *b = t.new_child(r, tree_payload::make_real(2.5), "b");
+	tree_node *c = t.new_child(a, tree_payload::make_string("x"), "c");
+	Udata ud;
+	tree_node *d;
+	{
+		ud = Udata();
+		ud.type = UdataType::int_i;
+		ud.data.i = 7;
+		d = t.new_child(a, tree_payload::make_udata(ud), "d");
+	}
+	Ctree t2 = t;
+
+	check(Ctree_generic::equal(r, r), "equal self");
+	check(Ctree_generic::equal(r, t2.root(0)), "equal clone");
+	check(Ctree_generic::equal(nullptr, nullptr), "equal null/null");
+	check(!Ctree_generic::equal(r, nullptr) && !Ctree_generic::equal(nullptr, r), "equal null mismatch");
+
+	// numeric representation equivalence across payload kinds
+	t2.root(0)->child(0)->set_payload(tree_payload::make_uint(5));
+	check(Ctree_generic::equal(r, t2.root(0)), "equal int/uint payload");
+	{
+		unsigned long long h1 = 0;
+		unsigned long long h2 = 0;
+
+		check(Ctree_generic::content_hash(r, h1) && Ctree_generic::content_hash(t2.root(0), h2) &&
+			h1 == h2, "content_hash int/uint equal");
+	}
+
+	// labels / type-property flags
+	t2.root(0)->label = "changed";
+	check(Ctree_generic::equal(r, t2.root(0), nullptr, tree_match_default), "equal ignores label default");
+	check(Ctree_generic::equal(r, t2.root(0), nullptr, 0), "equal pure shape ignores label");
+	check(!Ctree_generic::equal(r, t2.root(0), nullptr, tree_match_labels), "equal labels detects");
+	check(!Ctree_generic::equal(r, t2.root(0), nullptr, tree_match_all), "equal all detects label");
+	t2 = t;
+	t2.root(0)->type = 9;
+	check(Ctree_generic::equal(r, t2.root(0), nullptr, tree_match_default), "equal ignores type default");
+	check(!Ctree_generic::equal(r, t2.root(0), nullptr, tree_match_type_property),
+		"equal type/property detects");
+	t2 = t;
+	t2.root(0)->property = -9;
+	check(!Ctree_generic::equal(r, t2.root(0), nullptr, tree_match_type_property),
+		"equal property detects");
+	check(Ctree_generic::equal(r, t2.root(0), nullptr, tree_match_values | tree_match_labels),
+		"equal combined flags pass");
+
+	// value / shape differences
+	t2 = t;
+	t2.root(0)->child(1)->set_payload(tree_payload::make_real(2.75));
+	check(!Ctree_generic::equal(r, t2.root(0)), "equal value detects");
+	check(Ctree_generic::equal(r, t2.root(0), nullptr, 0), "equal pure shape ignores value");
+	t2 = t;
+	t2.root(0)->child(0)->child(0)->set_payload(tree_payload::make_string("y"));
+	check(!Ctree_generic::equal(r, t2.root(0)), "equal deep value detects");
+	{
+		Ctree shape;
+		tree_node *sr = shape.new_root(tree_payload::make_int(10), "r");
+		tree_node *sa = shape.new_child(sr, tree_payload::make_int(5), "a");
+
+		sr->type = 1;
+		sr->property = 2;
+		shape.new_child(sr, tree_payload::make_real(2.5), "b");
+		shape.new_child(sa, tree_payload::make_string("x"), "c");
+		ud = Udata();
+		ud.type = UdataType::int_i;
+		ud.data.i = 7;
+		shape.new_child(sa, tree_payload::make_udata(ud), "d");
+		check(Ctree_generic::equal(r, sr), "equal Udata int matches payload int");
+	}
+	// reorder children of a copy and ensure ordered equality/hash differ
+	{
+		Ctree u = t;
+		Udata out;
+		tree_node *x = u.root(0)->child(0);
+
+		(void)out;
+		// detach x, move to end of root children: root children [b, a]
+		x->detach();
+		u.root(0)->add_sub_node(x);
+		check(!Ctree_generic::equal(r, u.root(0)), "equal sibling order matters");
+		check(Ctree_generic::equal(r, u.root(0), nullptr, 0) == false, "pure shape equality still ordered");
+		check(Ctree_generic::rooted_isomorphic(r, u.root(0)), "rooted isomorphic ignores sibling order");
+	}
+	// NULL / malformed
+	{
+		tree_node bad;
+		bad.value = 1;
+		bad.sub_node.push_back((void *)nullptr);
+		check(!Ctree_generic::equal(&bad, &bad), "equal rejects null child");
+		check(!Ctree_generic::is_binary_tree(&bad), "is_binary_tree rejects null child");
+		bad.sub_node.clear();
+
+		tree_node cyc;
+		cyc.value = 1;
+		cyc.sub_node.push_back((void *)&cyc);
+		cyc.parent = &cyc;
+		check(!Ctree_generic::equal(&cyc, &cyc), "equal rejects cycle");
+		check(!Ctree_generic::is_binary_tree(&cyc), "is_binary_tree rejects cycle");
+		check(!Ctree_generic::is_bst(&cyc), "is_bst rejects cycle");
+		check(!Ctree_generic::is_symmetric(&cyc), "is_symmetric rejects cycle");
+		cyc.sub_node.clear();
+		cyc.parent = nullptr;
+	}
+
+	// traits equality/hash
+	{
+		Ctree ta;
+		Ctree tb;
+		tree_node *x = ta.new_root(tree_payload::make_int(1), "same");
+		tree_node *y = tb.new_root(tree_payload::make_int(2), "same");
+		tree_traits traits;
+		unsigned long long h1 = 0;
+		unsigned long long h2 = 0;
+
+		traits.equal_node = eq_by_label_only;
+		traits.hash_node = hash_by_label;
+		check(!Ctree_generic::equal(x, y), "equal default sees value diff");
+		check(Ctree_generic::equal(x, y, &traits), "traits equal by label");
+		check(Ctree_generic::content_hash(x, h1, &traits) &&
+			Ctree_generic::content_hash(y, h2, &traits) && h1 == h2, "traits content_hash by label");
+		ta.root(0)->label = "other";
+		check(!Ctree_generic::equal(ta.root(0), y, &traits), "traits equal detects label diff");
+		check(Ctree_generic::content_hash(ta.root(0), h1, &traits) &&
+			Ctree_generic::content_hash(y, h2, &traits) && h1 != h2, "traits hash detects label diff");
+	}
+
+	// find_value
+	check(Ctree_generic::find_value(r, tree_payload::make_int(7)) == d, "find_value Udata int");
+	check(Ctree_generic::find_value(r, tree_payload::make_string("x")) == c, "find_value string");
+	check(Ctree_generic::find_value(r, tree_payload::make_real(2.5)) == b, "find_value real");
+	check(Ctree_generic::find_value(r, tree_payload::make_uint(5)) == a, "find_value numeric equivalence");
+	check(Ctree_generic::find_value(r, tree_payload::make_int(999)) == nullptr, "find_value no match");
+	check(Ctree_generic::find_value((const tree_node *)nullptr, tree_payload::make_int(1)) == nullptr,
+		"find_value null root");
+	{
+		Ctree legacy;
+		tree_node *lr = legacy.new_root(42);
+		tree_node *lc = legacy.new_child(lr, 43);
+
+		check(Ctree_generic::find_value(lr, tree_payload::make_int(43)) == lc, "find_value legacy fallback");
+	}
+	{
+		tree_node cyc;
+		tree_node child;
+
+		cyc.value = 1;
+		child.value = 2;
+		cyc.sub_node.push_back((void *)&child);
+		child.parent = &cyc;
+		child.sub_node.push_back((void *)&cyc);
+		cyc.parent = &child;
+		check(Ctree_generic::find_value(&cyc, tree_payload::make_int(2)) == &child,
+			"find_value cycle safe match");
+		check(Ctree_generic::find_value(&cyc, tree_payload::make_int(9)) == nullptr,
+			"find_value cycle safe miss");
+		cyc.sub_node.clear();
+		child.sub_node.clear();
+		cyc.parent = nullptr;
+		child.parent = nullptr;
+	}
+
+	// is_bst: payload-valued binary search tree 4(2(1,3),6(5,7))
+	{
+		Ctree bt;
+		tree_node *root = bt.new_root(tree_payload::make_int(4));
+		tree_node *l = bt.new_child(root, tree_payload::make_int(2));
+		tree_node *rr = bt.new_child(root, tree_payload::make_int(6));
+
+		bt.new_child(l, tree_payload::make_int(1));
+		bt.new_child(l, tree_payload::make_int(3));
+		bt.new_child(rr, tree_payload::make_int(5));
+		bt.new_child(rr, tree_payload::make_int(7));
+		check(Ctree_generic::is_binary_tree(root) && Ctree_generic::is_bst(root), "is_bst payload valid");
+	}
+	{
+		Ctree bad;
+		tree_node *root = bad.new_root(tree_payload::make_int(2));
+		tree_node *l = bad.new_child(root, tree_payload::make_int(3));
+		tree_node *rr = bad.new_child(root, tree_payload::make_int(1));
+
+		bad.new_child(l, tree_payload::make_int(1));
+		bad.new_child(rr, tree_payload::make_int(3));
+		check(!Ctree_generic::is_bst(root), "is_bst rejects unordered");
+	}
+	{
+		Ctree dup;
+		tree_node *root = dup.new_root(tree_payload::make_int(2));
+		tree_node *l = dup.new_child(root, tree_payload::make_int(1));
+
+		dup.new_child(root, tree_payload::make_int(2));
+		check(!Ctree_generic::is_bst(root), "is_bst rejects duplicate key");
+		(void)l;
+	}
+	{
+		Ctree nonbin;
+		tree_node *root = nonbin.new_root(tree_payload::make_int(2));
+
+		nonbin.new_child(root, tree_payload::make_int(1));
+		nonbin.new_child(root, tree_payload::make_int(3));
+		nonbin.new_child(root, tree_payload::make_int(4));
+		check(!Ctree_generic::is_binary_tree(root) && !Ctree_generic::is_bst(root), "is_bst rejects >2 children");
+		check(!Ctree_generic::is_symmetric(root), "is_symmetric rejects >2 children");
+	}
+	{
+		Ctree legacy;
+		tree_node *root = legacy.new_root(4);
+		tree_node *l = legacy.new_child(root, 2);
+		tree_node *rr = legacy.new_child(root, 6);
+
+		legacy.new_child(l, 1);
+		legacy.new_child(l, 3);
+		legacy.new_child(rr, 5);
+		legacy.new_child(rr, 7);
+		check(Ctree_generic::is_bst(root) == Ctree_algo::is_bst(root), "is_bst legacy matches Ctree_algo");
+	}
+	// traits-based is_bst (order by label)
+	{
+		Ctree lt;
+		tree_node *root = lt.new_root(tree_payload::make_int(99), "b");
+		tree_node *l = lt.new_child(root, tree_payload::make_int(99), "a");
+		tree_node *rr = lt.new_child(root, tree_payload::make_int(99), "c");
+		tree_traits traits;
+
+		traits.compare_node = cmp_by_label;
+		lt.new_child(l, tree_payload::make_int(99), "0");
+		lt.new_child(l, tree_payload::make_int(99), "aa");
+		lt.new_child(rr, tree_payload::make_int(99), "bb");
+		lt.new_child(rr, tree_payload::make_int(99), "z");
+		check(!Ctree_generic::is_bst(root), "is_bst default sees equal payloads");
+		check(Ctree_generic::is_bst(root, &traits), "is_bst traits by label");
+	}
+
+	// is_symmetric
+	{
+		Ctree sym;
+		tree_node *root = sym.new_root(tree_payload::make_int(1));
+		tree_node *l = sym.new_child(root, tree_payload::make_int(2));
+		tree_node *rr = sym.new_child(root, tree_payload::make_int(2));
+		tree_node *l2 = sym.new_child(l, tree_payload::make_int(3));
+		tree_node *l3 = sym.new_child(l, tree_payload::make_int(4));
+		tree_node *r2 = sym.new_child(rr, tree_payload::make_int(4));
+		tree_node *r3 = sym.new_child(rr, tree_payload::make_int(3));
+
+		(void)l2;
+		(void)l3;
+		(void)r2;
+		(void)r3;
+		check(Ctree_generic::is_symmetric(root), "is_symmetric payload true");
+		rr->label = "different";
+		check(Ctree_generic::is_symmetric(root), "is_symmetric ignores labels default");
+		sym.root(0)->child(1)->child(0)->set_payload(tree_payload::make_int(5));
+		check(!Ctree_generic::is_symmetric(root), "is_symmetric detects value diff");
+	}
+	{
+		Ctree one;
+		tree_node *root = one.new_root(tree_payload::make_int(1));
+
+		one.new_child(root, tree_payload::make_int(2));
+		check(!Ctree_generic::is_symmetric(root), "is_symmetric single left child false");
+	}
+	check(Ctree_generic::is_symmetric((const tree_node *)nullptr), "is_symmetric null true");
+	check(Ctree_generic::is_bst((const tree_node *)nullptr), "is_bst null true");
+
+	// random differential vs Ctree_algo for legacy trees
+	{
+		int iter;
+		bool ok_bst = true;
+		bool ok_sym = true;
+		bool ok_eq = true;
+		bool ok_hash = true;
+
+		for (iter = 0; iter < 80; ++iter)
+		{
+			Ctree x;
+			Ctree y;
+			tree_node *rx = build_legacy_random_tree(x, 1 + (int)(rng_next() % 12));
+			tree_node *ry = build_legacy_random_tree(y, 1 + (int)(rng_next() % 12));
+
+			if (Ctree_generic::is_bst(rx) != Ctree_algo::is_bst(rx)) ok_bst = false;
+			if (Ctree_generic::is_symmetric(rx) != Ctree_algo::is_symmetric(rx)) ok_sym = false;
+			if (Ctree_generic::equal(rx, ry, nullptr, tree_match_all) != Ctree_algo::equal(rx, ry))
+				ok_eq = false;
+			{
+				unsigned long long h1 = 0;
+				unsigned long long h2 = 0;
+				bool h1ok = Ctree_generic::content_hash(rx, h1);
+				bool h2ok = Ctree_generic::content_hash(ry, h2);
+
+				if (h1ok != h2ok) ok_hash = false;
+				if (h1ok && h2ok && Ctree_generic::equal(rx, ry, nullptr, tree_match_all) && h1 != h2)
+					ok_hash = false;
+			}
+		}
+		check(ok_bst, "random is_bst matches Ctree_algo");
+		check(ok_sym, "random is_symmetric matches Ctree_algo");
+		check(ok_eq, "random equal(all) matches Ctree_algo");
+		check(ok_hash, "random content_hash consistent with equal(all)");
+	}
+}
+
+static void test_iso_and_hash()
+{
+	// rooted/unrooted isomorphism with payload + reordered children
+	{
+		Ctree a;
+		tree_node *ra = a.new_root(tree_payload::make_int(1));
+		tree_node *a1 = a.new_child(ra, tree_payload::make_int(2));
+		tree_node *a2 = a.new_child(ra, tree_payload::make_int(3));
+		tree_node *a11 = a.new_child(a1, tree_payload::make_string("x"));
+		tree_node *a21 = a.new_child(a2, tree_payload::make_int(4));
+		Ctree b;
+
+		// b: root 1 children [3,2], 3->4, 2->"x"
+		tree_node *rb = b.new_root(tree_payload::make_int(1));
+		tree_node *b2 = b.new_child(rb, tree_payload::make_int(3));
+		tree_node *b1 = b.new_child(rb, tree_payload::make_int(2));
+		b.new_child(b2, tree_payload::make_int(4));
+		b.new_child(b1, tree_payload::make_string("x"));
+		check(!Ctree_generic::equal(ra, rb), "ordered equal false on reordered siblings");
+		check(Ctree_generic::rooted_isomorphic(ra, rb), "rooted iso ignores order");
+		check(Ctree_generic::isomorphic(ra, rb), "unrooted iso ignores order");
+		(void)a11;
+		(void)a21;
+		// payload difference
+		b1->set_payload(tree_payload::make_int(99));
+		check(!Ctree_generic::rooted_isomorphic(ra, rb), "rooted iso detects payload");
+		check(Ctree_generic::rooted_isomorphic(ra, rb, nullptr, 0), "rooted iso pure shape ignores payload");
+		b1->set_payload(tree_payload::make_int(2));
+		// labels differ but default ignores labels
+		rb->label = "different";
+		check(Ctree_generic::rooted_isomorphic(ra, rb), "rooted iso ignores labels default");
+		check(!Ctree_generic::rooted_isomorphic(ra, rb, nullptr, tree_match_values | tree_match_labels),
+			"rooted iso labels flag detects");
+		// type/property
+		rb->label.clear();
+		rb->type = 7;
+		check(Ctree_generic::rooted_isomorphic(ra, rb), "rooted iso ignores type default");
+		check(!Ctree_generic::rooted_isomorphic(ra, rb, nullptr, tree_match_values | tree_match_type_property),
+			"rooted iso type flag detects");
+		// hash consistency
+		{
+			unsigned long long ha = 0;
+			unsigned long long hb = 0;
+			unsigned long long ua = 0;
+			unsigned long long ub = 0;
+			unsigned long long la = 0;
+			unsigned long long lb = 0;
+
+			rb->type = 0;
+			check(Ctree_generic::rooted_iso_hash(ra, ha) && Ctree_generic::rooted_iso_hash(rb, hb) &&
+				ha == hb, "rooted iso hash ignores sibling order");
+			check(Ctree_generic::iso_hash(ra, ua) && Ctree_generic::iso_hash(rb, ub) && ua == ub,
+				"unrooted iso hash consistent");
+			rb->label = "x";
+			check(Ctree_generic::rooted_iso_hash(ra, ha, nullptr, tree_match_values | tree_match_labels) &&
+				Ctree_generic::rooted_iso_hash(rb, lb, nullptr, tree_match_values | tree_match_labels) &&
+				ha != lb, "rooted iso hash labels flag differs");
+			check(Ctree_generic::rooted_iso_hash(ra, la) &&
+				Ctree_generic::rooted_iso_hash(rb, lb) && la == lb, "rooted iso hash default ignores labels");
+		}
+	}
+	// unrooted: same path rooted at different ends; path4 vs star
+	{
+		Ctree p1;
+		Ctree p2;
+		tree_node *x1 = p1.new_root(tree_payload::make_int(1));
+		tree_node *x2 = p1.new_child(x1, tree_payload::make_int(2));
+		tree_node *x3 = p1.new_child(x2, tree_payload::make_int(3));
+		tree_node *x4 = p1.new_child(x3, tree_payload::make_int(4));
+		tree_node *y4 = p2.new_root(tree_payload::make_int(4));
+		tree_node *y3 = p2.new_child(y4, tree_payload::make_int(3));
+		tree_node *y2 = p2.new_child(y3, tree_payload::make_int(2));
+		tree_node *y1 = p2.new_child(y2, tree_payload::make_int(1));
+		unsigned long long h1 = 0;
+		unsigned long long h2 = 0;
+
+		(void)x4;
+		(void)y1;
+		check(!Ctree_generic::rooted_isomorphic(x1, y4), "rooted iso detects different root");
+		check(Ctree_generic::isomorphic(x1, y4), "unrooted iso path reversed");
+		check(Ctree_generic::iso_hash(x1, h1) && Ctree_generic::iso_hash(y4, h2) && h1 == h2,
+			"unrooted iso hash path reversed");
+		Ctree star;
+		tree_node *sr = star.new_root(tree_payload::make_int(1));
+
+		star.new_child(sr, tree_payload::make_int(2));
+		star.new_child(sr, tree_payload::make_int(3));
+		star.new_child(sr, tree_payload::make_int(4));
+		check(p1.root_count() == 1 && star.root_count() == 1, "path/star roots");
+		check(!Ctree_generic::isomorphic(x1, sr), "path4 not iso star");
+	}
+	// payload custom + traits isomorphism
+	{
+		Ctree pa;
+		Ctree pb;
+		Point p1;
+		Point p2;
+		Point p3;
+		tree_node *r1;
+		tree_node *r2;
+		tree_traits traits;
+
+		p1.x = 1; p1.y = 2;
+		p2.x = 3; p2.y = 4;
+		p3.x = 1; p3.y = 2;
+		r1 = pa.new_root(tree_payload::make_custom(&p1, sizeof(Point), &point_ops, false));
+		pa.new_child(r1, tree_payload::make_custom(&p2, sizeof(Point), &point_ops, false));
+		r2 = pb.new_root(tree_payload::make_custom(&p3, sizeof(Point), &point_ops, false));
+		pb.new_child(r2, tree_payload::make_custom(&p2, sizeof(Point), &point_ops, false));
+		check(Ctree_generic::rooted_isomorphic(r1, r2), "custom payload iso by ops compare");
+		traits.compare_node = cmp_by_label;
+		check(Ctree_generic::rooted_isomorphic(r1, r2, &traits), "iso traits compare by label (both empty)");
+		pb.new_child(r2, tree_payload::make_int(9));
+		check(!Ctree_generic::rooted_isomorphic(r1, r2), "iso node count differs");
+	}
+	// Udata vs native payload iso
+	{
+		Ctree ua;
+		Ctree ub;
+		Udata u;
+		tree_node *ra;
+		tree_node *rb;
+
+		u = Udata();
+		u.type = UdataType::int_i;
+		u.data.i = 5;
+		ra = ua.new_root(tree_payload::make_int(5));
+		rb = ub.new_root(tree_payload::make_udata(u));
+		check(Ctree_generic::rooted_isomorphic(ra, rb), "iso native int vs Udata int");
+		check(Ctree_generic::equal(ra, rb), "equal native int vs Udata int");
+		{
+			unsigned long long h1 = 0;
+			unsigned long long h2 = 0;
+
+			check(Ctree_generic::content_hash(ra, h1) && Ctree_generic::content_hash(rb, h2) &&
+				h1 == h2, "content hash native int vs Udata int");
+		}
+	}
+	// Ctree_iso differential on legacy random trees, every flag combination
+	{
+		int iter;
+		bool ok_rooted = true;
+		bool ok_unrooted = true;
+		bool ok_flags = true;
+
+		for (iter = 0; iter < 70; ++iter)
+		{
+			Ctree x;
+			Ctree y;
+			tree_node *rx = build_legacy_random_tree(x, 1 + (int)(rng_next() % 10));
+			tree_node *ry = build_legacy_random_tree(y, 1 + (int)(rng_next() % 10));
+			unsigned flags[5] = { 0, tree_match_values, tree_match_labels,
+				tree_match_type_property, tree_match_all };
+			int f;
+
+			for (f = 0; f < 5; ++f)
+			{
+				bool mv = (flags[f] & tree_match_values) != 0;
+				bool ml = (flags[f] & tree_match_labels) != 0;
+				bool mt = (flags[f] & tree_match_type_property) != 0;
+				bool exp_rooted = Ctree_iso::rooted_isomorphic(rx, ry, mv, ml, mt);
+				bool exp_unrooted = Ctree_iso::isomorphic(rx, ry, mv, ml, mt);
+				bool got_rooted = Ctree_generic::rooted_isomorphic(rx, ry, nullptr, flags[f]);
+				bool got_unrooted = Ctree_generic::isomorphic(rx, ry, nullptr, flags[f]);
+				unsigned long long h1 = 0;
+				unsigned long long h2 = 0;
+				bool hok = Ctree_generic::rooted_iso_hash(rx, h1, nullptr, flags[f]) &&
+					Ctree_generic::rooted_iso_hash(ry, h2, nullptr, flags[f]) &&
+					(Ctree_generic::rooted_isomorphic(rx, ry, nullptr, flags[f]) == (h1 == h2));
+
+				if (got_rooted != exp_rooted) ok_rooted = false;
+				if (got_unrooted != exp_unrooted) ok_unrooted = false;
+				if (!hok) ok_flags = false;
+			}
+		}
+		check(ok_rooted, "random rooted iso matches Ctree_iso all flags");
+		check(ok_unrooted, "random unrooted iso matches Ctree_iso all flags");
+		check(ok_flags, "random rooted iso hash consistent with iso");
+	}
+	// malformed / null contract for iso/hash
+	{
+		Ctree good;
+		tree_node *gr = good.new_root(tree_payload::make_int(1));
+		tree_node bad;
+		tree_node badchild;
+		unsigned long long h = 0;
+
+		check(!Ctree_generic::rooted_isomorphic((const tree_node *)nullptr, gr), "iso null a");
+		check(!Ctree_generic::rooted_isomorphic(gr, (const tree_node *)nullptr), "iso null b");
+		check(!Ctree_generic::isomorphic((const tree_node *)nullptr, gr), "unrooted iso null");
+		check(!Ctree_generic::rooted_iso_hash((const tree_node *)nullptr, h), "rooted iso hash null");
+		check(!Ctree_generic::iso_hash((const tree_node *)nullptr, h), "unrooted iso hash null");
+		check(!Ctree_generic::content_hash((const tree_node *)nullptr, h), "content hash null");
+		bad.value = 1;
+		bad.sub_node.push_back((void *)&badchild);
+		badchild.value = 2;
+		badchild.sub_node.push_back((void *)&bad);
+		badchild.parent = &bad;
+		bad.parent = &badchild;
+		check(!Ctree_generic::rooted_isomorphic(&bad, &bad), "iso rejects cycle");
+		check(!Ctree_generic::rooted_iso_hash(&bad, h), "iso hash rejects cycle");
+		check(!Ctree_generic::content_hash(&bad, h), "content hash rejects cycle");
+		bad.sub_node.clear();
+		badchild.sub_node.clear();
+		bad.parent = nullptr;
+		badchild.parent = nullptr;
+		// forest hash
+		{
+			Ctree f;
+			unsigned long long fh1 = 0;
+			unsigned long long fh2 = 0;
+
+			f.new_root(tree_payload::make_int(1));
+			f.new_root(tree_payload::make_string("x"));
+			check(Ctree_generic::content_hash(f, fh1), "forest content hash");
+			{
+				Ctree f2;
+				f2.new_root(tree_payload::make_int(1));
+				f2.new_root(tree_payload::make_string("x"));
+				check(Ctree_generic::content_hash(f2, fh2) && fh1 == fh2, "forest content hash equal");
+			}
+			{
+				Ctree f3;
+				f3.new_root(tree_payload::make_string("x"));
+				f3.new_root(tree_payload::make_int(1));
+				check(Ctree_generic::content_hash(f3, fh2) && fh1 != fh2, "forest content hash order matters");
+			}
+			{
+				Ctree empty;
+				check(Ctree_generic::content_hash(empty, fh1), "empty forest hash");
+			}
+		}
+	}
+}
+
 int main()
 {
 	test_orders_and_stats();
@@ -1177,6 +1756,8 @@ int main()
 	test_compare_equal_hash();
 	test_transform();
 	test_filter_clone();
+	test_equality_and_predicates();
+	test_iso_and_hash();
 
 	std::printf("TREE_GENERIC pass=%d fail=%d\n", g_pass, g_fail);
 	return g_fail == 0 ? 0 : 1;

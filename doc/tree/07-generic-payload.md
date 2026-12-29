@@ -118,7 +118,7 @@ tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &po
 | --- | --- | --- |
 | G1 | `tree_payload` | 类型/ops/全序/哈希/Udata 桥/注册表/测试（本文件） |
 | G2 | `tree_node` / `Ctree` | 节点 `payload` 成员、set/get/clear、Udata/void* 便捷接口、深拷贝与释放（已完成） |
-| G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影（G3 已落地遍历/visitor/traits/搜索/加权聚合/transform/filter） |
+| G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影（G3 遍历/visitor/traits/搜索/加权聚合/transform/filter；G4 相等/谓词/同构/哈希） |
 | G6–G8 | codec / DB / CLI | `tree-codec/2`、`tree-db/2`（payload 列 + resolver）、`get/set/clear/find-payload`、自动 v2 |
 | G9–G11 | `tree_map` | `Ctree_map<K,V,Cmp>` 模板 + 运行时 `Ctree_payload_map`（任意键负载）、迭代/范围/order stats |
 | G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性、Object 负载、随机 fuzz/ASan、benchmark、严格告警 |
@@ -187,14 +187,50 @@ python3 ai/tree-class/validation/generic_check.py          # TREE_GENERIC pass=1
 python3 ai/tree-class/validation/generic_check.py --asan
 ```
 
-## 5. 已知边界（G3）
+## 4.3 G4：泛化相等、结构谓词、同构与哈希
+
+匹配 flags（`TreeMatchFlags`，用于 `equal/content_hash/isomorphic*`）：`tree_match_values`（默认）、
+`tree_match_labels`、`tree_match_type_property`、`tree_match_default`、`tree_match_all`；`0` 表示纯结构。
+`data`/`node_id` 不参与匹配。所有完全性/同构/哈希函数要求输入良构（无 null 子、无环、无共享节点；与
+`Ctree_iso` 一致：null 根或畸形 → false，不循环）；`equal(null,null)=true` 是唯一例外。节点值比较默认使用
+有效 payload 的规范序/相等/哈希；`traits.compare_node/equal_node/hash_node` 可覆盖（`equal`/`is_bst`/
+`is_symmetric` 用 `equal_nodes`/`compare_nodes`；`iso` 的值等价类按 `compare_nodes` 分组，`iso_hash` 用
+`hash_node`，自定义等价时请同时提供一致的 `hash_node`）。
+
+| API | 语义 |
+| --- | --- |
+| `is_binary_tree(root)` | 空树 true；每个节点 ≤2 个非空子节点、无环/共享；否则 false |
+| `find_value(root, target)` | 先序首个有效值等于 target 的节点（payload 规范相等；环安全） |
+| `equal(a,b,traits,flags)` | 有序结构相等 + flags 选中字段；`null==null` true；畸形 false |
+| `is_bst(root,traits)` | 二叉树 + 中序严格递增（`compare_nodes < 0`，重复键失败）；空树 true |
+| `is_symmetric(root,traits)` | 二叉树 + 按 payload/`equal_nodes` 的镜像对称；空树 true |
+| `content_hash(root/Ctree,out,traits,flags)` | 有序结构指纹，与 `equal` 同 flags 一致（子序敏感）；Ctree 重载对非空根按序折叠，空森林稳定哈希，畸形根 false |
+| `rooted_isomorphic(a,b,traits,flags)` | 有根无序树精确同构（AHU 规范子树 id 共享 intern map，无碰撞风险） |
+| `isomorphic(a,b,traits,flags)` | 无根无序树精确同构（1/2 中心配对；与 `Ctree_iso` 语义一致） |
+| `rooted_iso_hash(root,out,traits,flags)` / `iso_hash(root,out,traits,flags)` | 有根/无根无序结构 64-bit 指纹（与同构用途一致；碰撞可能，判定用精确 iso） |
+
+实现要点：等价类按 `compare_nodes` 排序分组（不依赖哈希）；`IsoKey = (value_class, label?, type/property?,
+sorted child ids)` 在一个 map 内共享 id，因此有根/多中心/两树之间完全精确；无根中心用 O(n) 叶剥离；
+`iso_hash` 对子哈希排序后折叠并对中心哈希排序折叠。全部迭代实现（深链安全），畸形输入拒绝。
+
+测试（`generic_main.cpp` 增至 251 检查）：`equal` 跨 int/uint/real/Udata、label/type/property flags、
+纯结构、顺序敏感、畸形/环/null；traits equal/hash；`find_value` Udata/字符串/数值等价/旧字段/环；
+`is_bst` payload/旧字段/重复/无序/非二叉树/traits 按 label、`is_symmetric`、`is_binary_tree`；
+`content_hash` 与 `equal` 一致、顺序/flag/森林/empty/畸形；`rooted_isomorphic`/`isomorphic` 顺序无关、
+root 位置、路径/星形、Udata/自定义 payload、flags、畸形/null；随机 80 组旧树对 `Ctree_algo`
+（is_bst/is_symmetric/equal）与 70 组×5 flags 对 `Ctree_iso`（rooted/unrooted iso）差分；哈希与 iso
+一致性；普通与 `--asan` 均 `TREE_GENERIC pass=251 fail=0`。
+
+## 5. 已知边界（G4）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
 - `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
 - 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
 - `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
-- G2 已接入 `tree_node`/`Ctree`；G3 已落地 `Ctree_generic` 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；codec/DB/CLI 仍为旧字段/no-payload（G6+ 落地）；G4 将补全 equal/is_bst/is_symmetric/isomorphic/hash 泛化。
+- G2 已接入 `tree_node`/`Ctree`；G3 已落地遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 已落地 equal/is_binary_tree/find_value/is_bst/is_symmetric/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash；codec/DB/CLI 仍为旧字段/no-payload（G6+ 落地）。
+- `isomorphic` 精确算法使用 `compare_nodes` 形成值等价类；若只提供 `traits.equal_node` 而无 `compare_node`，iso 会按默认 payload 序分组（请为自定义等价提供 `compare_node`；`equal`/`is_bst`/`is_symmetric` 则使用 `equal_node`/`compare_node`）。
+- `equal`/`iso`/哈希拒绝含 null 子、环或共享节点的畸形树（返回 false/不循环）；`Ctree_algo` 旧实现未做此保护，泛化版本更安全但语义更严格。
 - 节点同时有旧字段与 `payload` 时，旧算法（`Ctree_algo` 等）仍读旧字段；`Ctree_generic`（G3+）按显式 traits → `payload` → 旧字段回退。
 
 ## 6. 验证

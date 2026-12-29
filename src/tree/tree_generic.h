@@ -85,6 +85,21 @@ namespace n_tree_generic {
 	typedef bool (*tree_transform_fn)(void *ctx, const tree_node *node, tree_payload &value);
 	typedef bool (*tree_filter_fn)(void *ctx, const tree_node *node);
 
+	// What `equal`, `content_hash`, and the isomorphism functions compare besides
+	// shape. Default = values only (generic payload semantics); pass
+	// tree_match_values | tree_match_labels | tree_match_type_property to
+	// reproduce Ctree_algo::equal / Ctree_iso's full metadata matching, or 0 for
+	// pure structural shape. `data`/`node_id` are never matched.
+	enum TreeMatchFlags
+	{
+		tree_match_none = 0,
+		tree_match_values = 1u << 0,
+		tree_match_labels = 1u << 1,
+		tree_match_type_property = 1u << 2,
+		tree_match_default = tree_match_values,
+		tree_match_all = tree_match_values | tree_match_labels | tree_match_type_property
+	};
+
 	// Optional per-node overrides. A callback takes precedence over the payload
 	// default; the payload default takes precedence over legacy node fields
 	// (except weight_of, where legacy node->value is the fallback when the
@@ -181,6 +196,58 @@ namespace n_tree_generic {
 			size_t *count = nullptr);
 		static bool transform_payloads(n_tree::Ctree &tree, tree_transform_fn fn, void *ctx,
 			size_t *count = nullptr);
+
+		// ---- Generic equality / predicates / isomorphism / hashing (G4) ----
+		//
+		// Well-formedness: every non-null tree passed to equal/is_bst/is_symmetric/
+		// content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash must
+		// have non-null children, no cycles and no shared nodes; malformed input
+		// yields false (never loops). equal() allows null==null; the hash and
+		// isomorphism functions require non-null roots (false on null, matching
+		// Ctree_iso). Binary predicates treat more than two children as invalid.
+		// `traits.compare_node/equal_node` override value comparison; the iso
+		// exact algorithm groups values by `compare_node` (provide compare_node
+		// for custom equivalence; hash_node should agree for iso_hash).
+		static bool is_binary_tree(const tree_node *root);
+		// Preorder first node whose effective value equals target (cycle-safe;
+		// payload canonical equality; use find_if for predicates/traits).
+		static tree_node *find_value(const tree_node *root, const tree_payload &target);
+		// Ordered structural equality over selected fields; null roots: both null
+		// true, one null false; malformed false.
+		static bool equal(const tree_node *a, const tree_node *b,
+			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
+		// Binary tree predicates (null root true; malformed/non-binary false).
+		// is_bst: strict increasing inorder under compare_nodes (equal keys fail).
+		static bool is_bst(const tree_node *root, const tree_traits *traits = nullptr);
+		// is_symmetric: mirror symmetry by value equality + shape.
+		static bool is_symmetric(const tree_node *root, const tree_traits *traits = nullptr);
+
+		// Ordered structural hash consistent with equal() (children order matters;
+		// selected fields by flags); root must be non-null/well-formed. The Ctree
+		// overload hashes the non-null roots in order (empty forest -> true with a
+		// stable empty-forest hash; malformed root -> false).
+		static bool content_hash(const tree_node *root, unsigned long long &out,
+			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
+		static bool content_hash(const n_tree::Ctree &tree, unsigned long long &out,
+			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
+
+		// Exact rooted/unrooted unordered tree isomorphism (AHU-style canonical
+		// subtree ids over one intern map; no collision risk). rooted_isomorphic
+		// compares trees with the given roots; isomorphic compares unrooted trees
+		// (center-rooted, one or two centers). Values are matched by
+		// compare_nodes() when tree_match_values is set; labels/type/property by
+		// flags. Rejects null/malformed input and different node counts.
+		static bool rooted_isomorphic(const tree_node *a, const tree_node *b,
+			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
+		static bool isomorphic(const tree_node *a, const tree_node *b,
+			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
+		// 64-bit unordered structural fingerprints: rooted at the root / unrooted
+		// via centers (consistent with rooted_isomorphic/isomorphic for the same
+		// traits/flags; collisions possible in principle, use exact iso to decide).
+		static bool rooted_iso_hash(const tree_node *root, unsigned long long &out,
+			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
+		static bool iso_hash(const tree_node *root, unsigned long long &out,
+			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
 
 		// Filtered deep clone into `out` (cleared first; nodes owned by out).
 		// Preorder: a dropped node drops its whole subtree; kept nodes deep-copy

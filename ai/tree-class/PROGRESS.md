@@ -335,7 +335,7 @@
 | G1 | `tree_payload` core: typed value/ops/Udata+void*+Object+custom, ownership, compare/equal/hash/format, registry; tests | done |
 | G2 | `tree_node`/`Ctree` payload integration: set/get/clear, Udata/void*, deep clone, lifetime, new_* helpers; tests | done |
 | G3 | `tree_generic` traits + visitor/traversal/fold/transform/filter over arbitrary payloads; tests | done |
-| G4 | Generic predicates/search/equality/hash/isomorphism (`find_if`, `equal`, `is_bst`, `is_symmetric`, iso/hash); tests | pending |
+| G4 | Generic predicates/search/equality/hash/isomorphism (`find_if`, `equal`, `is_bst`, `is_symmetric`, iso/hash); tests | done |
 | G5 | Generic weighted DP/path aggregates + HLD/LCT weight projection; arbitrary accumulator folds; tests | pending |
 | G6 | `tree-codec/2` payload serialization + registry resolver; v1 byte-compatible; tests | pending |
 | G7 | `Ctree_db` payload column + `tree-db/2`; Ctree↔DB payload round-trip; v1 compatible; tests | pending |
@@ -428,3 +428,26 @@
   demo 52; hardening 10 files strict-clean; matrix files=28 components=28 vs=7641/7484; VS synced; survey
   files=7389 lines=251636 class_decls=2844 docs=250; docs 01/04/07/KB/AGENTS/README updated (20,654 lines).
 - Commit: `Add Ctree_generic traversal visitor traits transform filter` (round G3).
+
+### Round G4 — Generic equality, predicates, exact isomorphism and hashing (done)
+- `tree_generic.h/.cpp` extended (196→265 h; 1088→~1690 cpp): `TreeMatchFlags` (`values` default,
+  `labels`, `type_property`, `all`, `0`=pure shape; `data`/`node_id` excluded); `is_binary_tree`;
+  `find_value`; `equal`; `is_bst`; `is_symmetric`; `content_hash(root/Ctree)`; `rooted_isomorphic`;
+  `isomorphic`; `rooted_iso_hash`; `iso_hash`.
+- Semantics: well-formedness enforcement (null child/cycle/shared → false; `equal(null,null)=true`; hash/iso
+  require non-null roots like `Ctree_iso`); traits `compare_node/equal_node/hash_node` overrides; iso exact
+  AHU-style canonical subtree ids over a shared intern map (value classes by `compare_nodes`, `IsoKey =
+  value_class/label?/type?/property?/sorted child ids`); unrooted via O(n) leaf-peeling centers (1/2 center
+  pairing); ordered `content_hash` matches `equal`; unordered `rooted_iso_hash`/`iso_hash` sort child/center
+  hashes; all iterative.
+- Tests (`generic_main.cpp` 152→251 checks): equal cross int/uint/real/Udata, labels/type/property flags,
+  pure shape, sibling-order sensitivity, null/malformed/cycle; traits equal/hash; find_value Udata/string/
+  numeric/legacy/cycle; is_binary_tree/is_bst (payload/legacy/duplicate/unordered/traits by label)/
+  is_symmetric; content_hash flags/ordering/forest/empty/malformed; rooted/unrooted iso with reordered
+  children, rerooted paths, star, Udata/custom payloads, flags, traits-by-label, malformed/null; random
+  80 legacy tree pairs vs `Ctree_algo` (is_bst/is_symmetric/equal(all)) and 70 pairs × 5 flag combos vs
+  `Ctree_iso` (rooted/unrooted); iso↔hash consistency; normal + ASan/UBSan/LSan: `TREE_GENERIC pass=251 fail=0`.
+- Regression: smoke 30 sources / 68,077 / real_headers=28; payload 261/0; generic 251/0 (+ASan); CLI 228/0;
+  hardening 10 files strict-clean; matrix files=28 components=28 generic_methods=27 vs=7641/7484; docs
+  01/04/07/KB/AGENTS/README/05 updated (21,379 lines; codebase lines 252,361 docs 250).
+- Commit: `Add Ctree_generic equality predicates isomorphism and hashing` (round G4).

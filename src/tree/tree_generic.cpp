@@ -1,9 +1,13 @@
 #include "tree_generic.h"
 #include "tree.h"
 
+#include <algorithm>
+#include <cstring>
 #include <deque>
 #include <list>
+#include <map>
 #include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -1095,6 +1099,660 @@ namespace n_tree_generic {
 			total += filter_clone_root(roots[i], keep, ctx, out, seen);
 		}
 		return total;
+	}
+
+
+	// ------------------------------------------------------------------
+	// G4: equality / predicates / isomorphism / hashing
+	// ------------------------------------------------------------------
+
+	namespace {
+
+		unsigned long long hash_tagged(unsigned long long seed, const char *tag)
+		{
+			return tree_payload::hash_combine(seed, tree_payload::hash_bytes(tag, std::strlen(tag)));
+		}
+
+		bool validate_shape(const tree_node *root, bool binary_limit)
+		{
+			std::vector<const tree_node *> stack;
+			std::set<const tree_node *> seen;
+
+			if (root == nullptr) return true;
+			stack.push_back(root);
+			while (!stack.empty())
+			{
+				const tree_node *n = stack.back();
+
+				stack.pop_back();
+				if (seen.count(n) != 0) return false;
+				seen.insert(n);
+				{
+					size_t count = 0;
+					tree_sub_node::const_iterator it;
+
+					for (it = n->sub_node.begin(); it != n->sub_node.end(); ++it)
+					{
+						const tree_node *c;
+
+						if (*it == nullptr) return false;
+						c = (const tree_node *)*it;
+						++count;
+						if (binary_limit && count > 2) return false;
+						stack.push_back(c);
+					}
+				}
+			}
+			return true;
+		}
+
+		struct GenericGraph
+		{
+			std::vector<const tree_node *> nodes;
+			std::map<const tree_node *, size_t> index;
+			std::vector<std::vector<size_t> > children;//original child order
+			std::vector<std::vector<size_t> > adj;//undirected adjacency
+		};
+
+		bool build_generic_graph(const tree_node *root, GenericGraph &g)
+		{
+			size_t i;
+
+			if (root == nullptr) return false;
+			g.nodes.clear();
+			g.index.clear();
+			g.children.clear();
+			g.adj.clear();
+			g.nodes.push_back(root);
+			g.index[root] = 0;
+			g.children.push_back(std::vector<size_t>());
+			g.adj.push_back(std::vector<size_t>());
+			for (i = 0; i < g.nodes.size(); ++i)
+			{
+				const tree_node *n = g.nodes[i];
+				tree_sub_node::const_iterator it;
+
+				for (it = n->sub_node.begin(); it != n->sub_node.end(); ++it)
+				{
+					const tree_node *c;
+					size_t ci;
+
+					if (*it == nullptr) return false;
+					c = (const tree_node *)*it;
+					if (g.index.count(c) != 0) return false;
+					ci = g.nodes.size();
+					g.index[c] = ci;
+					g.nodes.push_back(c);
+					g.children.push_back(std::vector<size_t>());
+					g.adj.push_back(std::vector<size_t>());
+					g.children[i].push_back(ci);
+					g.adj[i].push_back(ci);
+					g.adj[ci].push_back(i);
+				}
+			}
+			return true;
+		}
+
+		std::vector<size_t> graph_centers(const GenericGraph &g)
+		{
+			size_t n = g.nodes.size();
+			std::vector<size_t> centers;
+			std::vector<int> degree;
+			std::vector<char> removed;
+			std::deque<size_t> queue;
+			size_t remaining;
+			size_t i;
+
+			if (n == 0) return centers;
+			if (n <= 2)
+			{
+				for (i = 0; i < n; ++i) centers.push_back(i);
+				return centers;
+			}
+			degree.resize(n);
+			removed.assign(n, 0);
+			for (i = 0; i < n; ++i)
+			{
+				degree[i] = (int)g.adj[i].size();
+				if (degree[i] <= 1) queue.push_back(i);
+			}
+			remaining = n;
+			while (remaining > 2)
+			{
+				size_t layer = queue.size();
+
+				remaining -= layer;
+				while (layer > 0)
+				{
+					size_t leaf = queue.front();
+					size_t k;
+
+					queue.pop_front();
+					--layer;
+					removed[leaf] = 1;
+					for (k = 0; k < g.adj[leaf].size(); ++k)
+					{
+						size_t nb = g.adj[leaf][k];
+
+						if (removed[nb]) continue;
+						--degree[nb];
+						if (degree[nb] == 1) queue.push_back(nb);
+					}
+				}
+			}
+			for (i = 0; i < n; ++i)
+			{
+				if (!removed[i]) centers.push_back(i);
+			}
+			return centers;
+		}
+
+		struct IsoKey
+		{
+			size_t value_class;
+			std::string label;
+			int type;
+			int property;
+			std::vector<size_t> child_ids;
+			IsoKey() : value_class(0), type(0), property(0) {}
+			bool operator < (const IsoKey &o) const
+			{
+				if (this->value_class != o.value_class) return this->value_class < o.value_class;
+				if (this->label != o.label) return this->label < o.label;
+				if (this->type != o.type) return this->type < o.type;
+				if (this->property != o.property) return this->property < o.property;
+				return this->child_ids < o.child_ids;
+			}
+		};
+
+		struct IsoContext
+		{
+			const tree_traits *traits;
+			unsigned flags;
+			std::map<const tree_node *, size_t> value_class;
+			std::map<IsoKey, size_t> intern;
+			size_t next_id;
+			IsoContext() : traits(nullptr), flags(0), next_id(1) {}
+		};
+
+		void assign_value_classes(const GenericGraph &ga, const GenericGraph &gb,
+			IsoContext &ctx)
+		{
+			std::vector<const tree_node *> all;
+			size_t i;
+			size_t cls = 0;
+
+			all.reserve(ga.nodes.size() + gb.nodes.size());
+			all.insert(all.end(), ga.nodes.begin(), ga.nodes.end());
+			all.insert(all.end(), gb.nodes.begin(), gb.nodes.end());
+			if ((ctx.flags & tree_match_values) == 0 || all.empty())
+			{
+				for (i = 0; i < all.size(); ++i) ctx.value_class[all[i]] = 0;
+				return;
+			}
+			{
+				const tree_traits *traits = ctx.traits;
+
+				std::sort(all.begin(), all.end(), [traits](const tree_node *x, const tree_node *y)
+				{
+					return Ctree_generic::compare_nodes(x, y, traits) < 0;
+				});
+			}
+			for (i = 0; i < all.size(); ++i)
+			{
+				if (i != 0 && Ctree_generic::compare_nodes(all[i - 1], all[i], ctx.traits) != 0) ++cls;
+				ctx.value_class[all[i]] = cls;
+			}
+		}
+
+		IsoKey make_iso_key(const GenericGraph &g, size_t idx, const std::vector<size_t> &child_ids,
+			const IsoContext &ctx)
+		{
+			const tree_node *n = g.nodes[idx];
+			IsoKey key;
+
+			key.value_class = 0;
+			if (ctx.flags & tree_match_values)
+			{
+				std::map<const tree_node *, size_t>::const_iterator it = ctx.value_class.find(n);
+
+				if (it != ctx.value_class.end()) key.value_class = it->second;
+			}
+			if (ctx.flags & tree_match_labels) key.label = n->label;
+			if (ctx.flags & tree_match_type_property)
+			{
+				key.type = n->type;
+				key.property = n->property;
+			}
+			key.child_ids = child_ids;
+			return key;
+		}
+
+		size_t intern_iso_key(const IsoKey &key, IsoContext &ctx)
+		{
+			std::map<IsoKey, size_t>::iterator it = ctx.intern.find(key);
+
+			if (it != ctx.intern.end()) return it->second;
+			{
+				size_t id = ctx.next_id++;
+
+				ctx.intern[key] = id;
+				return id;
+			}
+		}
+
+		bool compute_rooted_ids(const GenericGraph &g, size_t start, IsoContext &ctx,
+			size_t &root_id)
+		{
+			size_t n = g.nodes.size();
+			std::vector<size_t> parent(n, (size_t)-1);
+			std::vector<size_t> order;
+			std::vector<size_t> ids(n, 0);
+			std::vector<size_t> stack;
+			size_t i;
+
+			parent[start] = start;
+			stack.push_back(start);
+			while (!stack.empty())
+			{
+				size_t u = stack.back();
+				size_t k;
+
+				stack.pop_back();
+				order.push_back(u);
+				for (k = 0; k < g.adj[u].size(); ++k)
+				{
+					size_t v = g.adj[u][k];
+
+					if (v == parent[u]) continue;
+					if (parent[v] != (size_t)-1) return false;
+					parent[v] = u;
+					stack.push_back(v);
+				}
+			}
+			if (order.size() != n) return false;
+			for (i = n; i > 0; --i)
+			{
+				size_t u = order[i - 1];
+				std::vector<size_t> child_ids;
+				size_t k;
+
+				for (k = 0; k < g.adj[u].size(); ++k)
+				{
+					size_t v = g.adj[u][k];
+
+					if (v == parent[u]) continue;
+					child_ids.push_back(ids[v]);
+				}
+				std::sort(child_ids.begin(), child_ids.end());
+				{
+					IsoKey key = make_iso_key(g, u, child_ids, ctx);
+
+					ids[u] = intern_iso_key(key, ctx);
+				}
+			}
+			root_id = ids[start];
+			return true;
+		}
+
+		unsigned long long fold_node_hash(unsigned long long seed, const GenericGraph &g,
+			size_t idx, unsigned flags, const tree_traits *traits)
+		{
+			const tree_node *n = g.nodes[idx];
+
+			seed = hash_tagged(seed, "gnode");
+			if (flags & tree_match_values)
+			{
+				seed = tree_payload::hash_combine(seed, Ctree_generic::hash_node(n, traits));
+			}
+			if (flags & tree_match_labels)
+			{
+				seed = tree_payload::hash_combine(seed, (unsigned long long)n->label.size());
+				seed = tree_payload::hash_combine(seed,
+					tree_payload::hash_bytes(n->label.data(), n->label.size()));
+			}
+			if (flags & tree_match_type_property)
+			{
+				seed = tree_payload::hash_combine(seed, (unsigned long long)(unsigned int)n->type);
+				seed = tree_payload::hash_combine(seed, (unsigned long long)(unsigned int)n->property);
+			}
+			return seed;
+		}
+
+		bool rooted_hash_compute(const GenericGraph &g, size_t start, const tree_traits *traits,
+			unsigned flags, unsigned long long &out)
+		{
+			size_t n = g.nodes.size();
+			std::vector<size_t> parent(n, (size_t)-1);
+			std::vector<size_t> order;
+			std::vector<unsigned long long> hashes(n, 0);
+			std::vector<size_t> stack;
+			size_t i;
+
+			parent[start] = start;
+			stack.push_back(start);
+			while (!stack.empty())
+			{
+				size_t u = stack.back();
+				size_t k;
+
+				stack.pop_back();
+				order.push_back(u);
+				for (k = 0; k < g.adj[u].size(); ++k)
+				{
+					size_t v = g.adj[u][k];
+
+					if (v == parent[u]) continue;
+					if (parent[v] != (size_t)-1) return false;
+					parent[v] = u;
+					stack.push_back(v);
+				}
+			}
+			if (order.size() != n) return false;
+			for (i = n; i > 0; --i)
+			{
+				size_t u = order[i - 1];
+				unsigned long long h = fold_node_hash(0, g, u, flags, traits);
+				std::vector<unsigned long long> child_hashes;
+				size_t k;
+
+				for (k = 0; k < g.adj[u].size(); ++k)
+				{
+					size_t v = g.adj[u][k];
+
+					if (v == parent[u]) continue;
+					child_hashes.push_back(hashes[v]);
+				}
+				std::sort(child_hashes.begin(), child_hashes.end());
+				h = hash_tagged(h, "gchildren");
+				h = tree_payload::hash_combine(h, (unsigned long long)child_hashes.size());
+				for (k = 0; k < child_hashes.size(); ++k)
+				{
+					h = tree_payload::hash_combine(h, child_hashes[k]);
+				}
+				hashes[u] = h;
+			}
+			out = hashes[start];
+			return true;
+		}
+
+		struct FindValueCtx
+		{
+			const tree_payload *target;
+			tree_node *found;
+			FindValueCtx() : target(nullptr), found(nullptr) {}
+		};
+
+		int find_value_visit(void *vctx, tree_node *node, int depth, const tree_node *parent,
+			size_t index)
+		{
+			FindValueCtx *fc = (FindValueCtx *)vctx;
+
+			(void)depth;
+			(void)parent;
+			(void)index;
+			if (Ctree_generic::value_of(node).compare(*fc->target) == 0)
+			{
+				fc->found = node;
+				return tree_visit_stop;
+			}
+			return tree_visit_continue;
+		}
+
+	} // namespace
+
+	bool Ctree_generic::is_binary_tree(const tree_node *root)
+	{
+		return validate_shape(root, true);
+	}
+
+	tree_node *Ctree_generic::find_value(const tree_node *root, const tree_payload &target)
+	{
+		FindValueCtx fc;
+
+		if (root == nullptr) return nullptr;
+		fc.target = &target;
+		Ctree_generic::walk(const_cast<tree_node *>(root), tree_preorder, find_value_visit,
+			&fc, nullptr);
+		return fc.found;
+	}
+
+	bool Ctree_generic::equal(const tree_node *a, const tree_node *b, const tree_traits *traits,
+		unsigned flags)
+	{
+		std::vector<std::pair<const tree_node *, const tree_node *> > stack;
+
+		if (a == nullptr && b == nullptr) return true;
+		if (a == nullptr || b == nullptr) return false;
+		if (!validate_shape(a, false) || !validate_shape(b, false)) return false;
+		stack.push_back(std::make_pair(a, b));
+		while (!stack.empty())
+		{
+			const tree_node *x = stack.back().first;
+			const tree_node *y = stack.back().second;
+			size_t i;
+			size_t n;
+
+			stack.pop_back();
+			if (flags & tree_match_values)
+			{
+				if (!Ctree_generic::equal_nodes(x, y, traits)) return false;
+			}
+			if ((flags & tree_match_labels) && x->label != y->label) return false;
+			if ((flags & tree_match_type_property) &&
+				(x->type != y->type || x->property != y->property)) return false;
+			if (x->sub_node_count() != y->sub_node_count()) return false;
+			n = x->sub_node_count();
+			for (i = 0; i < n; ++i)
+			{
+				stack.push_back(std::make_pair(x->child(i), y->child(i)));
+			}
+		}
+		return true;
+	}
+
+	bool Ctree_generic::is_bst(const tree_node *root, const tree_traits *traits)
+	{
+		std::vector<const tree_node *> stack;
+		const tree_node *cur = root;
+		const tree_node *prev = nullptr;
+		bool have_prev = false;
+
+		if (root == nullptr) return true;
+		if (!Ctree_generic::is_binary_tree(root)) return false;
+		while (cur != nullptr || !stack.empty())
+		{
+			while (cur != nullptr)
+			{
+				stack.push_back(cur);
+				cur = cur->sub_node_count() > 0 ? cur->child(0) : nullptr;
+			}
+			cur = stack.back();
+			stack.pop_back();
+			if (have_prev && Ctree_generic::compare_nodes(prev, cur, traits) >= 0) return false;
+			prev = cur;
+			have_prev = true;
+			cur = cur->sub_node_count() > 1 ? cur->child(1) : nullptr;
+		}
+		return true;
+	}
+
+	bool Ctree_generic::is_symmetric(const tree_node *root, const tree_traits *traits)
+	{
+		std::vector<std::pair<const tree_node *, const tree_node *> > stack;
+
+		if (root == nullptr) return true;
+		if (!Ctree_generic::is_binary_tree(root)) return false;
+		stack.push_back(std::make_pair(
+			root->sub_node_count() > 0 ? root->child(0) : nullptr,
+			root->sub_node_count() > 1 ? root->child(1) : nullptr));
+		while (!stack.empty())
+		{
+			const tree_node *a = stack.back().first;
+			const tree_node *b = stack.back().second;
+
+			stack.pop_back();
+			if (a == nullptr && b == nullptr) continue;
+			if (a == nullptr || b == nullptr) return false;
+			if (!Ctree_generic::equal_nodes(a, b, traits)) return false;
+			if (a->sub_node_count() != b->sub_node_count()) return false;
+			stack.push_back(std::make_pair(
+				a->sub_node_count() > 0 ? a->child(0) : nullptr,
+				b->sub_node_count() > 1 ? b->child(1) : nullptr));
+			stack.push_back(std::make_pair(
+				a->sub_node_count() > 1 ? a->child(1) : nullptr,
+				b->sub_node_count() > 0 ? b->child(0) : nullptr));
+		}
+		return true;
+	}
+
+	bool Ctree_generic::content_hash(const tree_node *root, unsigned long long &out,
+		const tree_traits *traits, unsigned flags)
+	{
+		GenericGraph g;
+		std::vector<unsigned long long> hashes;
+		size_t i;
+
+		if (root == nullptr) return false;
+		if (!build_generic_graph(root, g)) return false;
+		hashes.resize(g.nodes.size());
+		for (i = g.nodes.size(); i > 0; --i)
+		{
+			size_t u = i - 1;
+			unsigned long long h = fold_node_hash(0, g, u, flags, traits);
+			size_t k;
+
+			h = hash_tagged(h, "gordered");
+			h = tree_payload::hash_combine(h, (unsigned long long)g.children[u].size());
+			for (k = 0; k < g.children[u].size(); ++k)
+			{
+				h = tree_payload::hash_combine(h, hashes[g.children[u][k]]);
+			}
+			hashes[u] = h;
+		}
+		out = hashes[0];
+		return true;
+	}
+
+	bool Ctree_generic::content_hash(const n_tree::Ctree &tree, unsigned long long &out,
+		const tree_traits *traits, unsigned flags)
+	{
+		unsigned long long h = hash_tagged(0, "gforest");
+		size_t count = 0;
+		tree_list::const_iterator it;
+
+		for (it = tree.list.begin(); it != tree.list.end(); ++it)
+		{
+			unsigned long long rh = 0;
+
+			if (*it == nullptr) continue;
+			if (!Ctree_generic::content_hash(*it, rh, traits, flags)) return false;
+			h = tree_payload::hash_combine(h, rh);
+			++count;
+		}
+		h = tree_payload::hash_combine(h, (unsigned long long)count);
+		out = h;
+		return true;
+	}
+
+	bool Ctree_generic::rooted_iso_hash(const tree_node *root, unsigned long long &out,
+		const tree_traits *traits, unsigned flags)
+	{
+		GenericGraph g;
+
+		if (root == nullptr) return false;
+		if (!build_generic_graph(root, g)) return false;
+		if (!rooted_hash_compute(g, 0, traits, flags, out)) return false;
+		return true;
+	}
+
+	bool Ctree_generic::iso_hash(const tree_node *root, unsigned long long &out,
+		const tree_traits *traits, unsigned flags)
+	{
+		GenericGraph g;
+		std::vector<size_t> centers;
+		std::vector<unsigned long long> hashes;
+		unsigned long long h;
+		size_t i;
+
+		if (root == nullptr) return false;
+		if (!build_generic_graph(root, g)) return false;
+		centers = graph_centers(g);
+		if (centers.empty()) return false;
+		for (i = 0; i < centers.size(); ++i)
+		{
+			unsigned long long ch = 0;
+
+			if (!rooted_hash_compute(g, centers[i], traits, flags, ch)) return false;
+			hashes.push_back(ch);
+		}
+		std::sort(hashes.begin(), hashes.end());
+		h = hash_tagged(0, "gcenters");
+		h = tree_payload::hash_combine(h, (unsigned long long)hashes.size());
+		for (i = 0; i < hashes.size(); ++i) h = tree_payload::hash_combine(h, hashes[i]);
+		out = h;
+		return true;
+	}
+
+	bool Ctree_generic::rooted_isomorphic(const tree_node *a, const tree_node *b,
+		const tree_traits *traits, unsigned flags)
+	{
+		GenericGraph ga;
+		GenericGraph gb;
+		IsoContext ctx;
+		size_t ida = 0;
+		size_t idb = 0;
+
+		if (a == nullptr || b == nullptr) return false;
+		if (!build_generic_graph(a, ga) || !build_generic_graph(b, gb)) return false;
+		if (ga.nodes.size() != gb.nodes.size()) return false;
+		ctx.traits = traits;
+		ctx.flags = flags;
+		assign_value_classes(ga, gb, ctx);
+		if (!compute_rooted_ids(ga, 0, ctx, ida)) return false;
+		if (!compute_rooted_ids(gb, 0, ctx, idb)) return false;
+		return ida == idb;
+	}
+
+	bool Ctree_generic::isomorphic(const tree_node *a, const tree_node *b,
+		const tree_traits *traits, unsigned flags)
+	{
+		GenericGraph ga;
+		GenericGraph gb;
+		IsoContext ctx;
+		std::vector<size_t> ca;
+		std::vector<size_t> cb;
+
+		if (a == nullptr || b == nullptr) return false;
+		if (!build_generic_graph(a, ga) || !build_generic_graph(b, gb)) return false;
+		if (ga.nodes.size() != gb.nodes.size()) return false;
+		ctx.traits = traits;
+		ctx.flags = flags;
+		assign_value_classes(ga, gb, ctx);
+		ca = graph_centers(ga);
+		cb = graph_centers(gb);
+		if (ca.size() != cb.size() || ca.empty()) return false;
+		if (ca.size() == 1)
+		{
+			size_t ia = 0;
+			size_t ib = 0;
+
+			if (!compute_rooted_ids(ga, ca[0], ctx, ia)) return false;
+			if (!compute_rooted_ids(gb, cb[0], ctx, ib)) return false;
+			return ia == ib;
+		}
+		{
+			size_t a0 = 0;
+			size_t a1 = 0;
+			size_t b0 = 0;
+			size_t b1 = 0;
+
+			if (!compute_rooted_ids(ga, ca[0], ctx, a0)) return false;
+			if (!compute_rooted_ids(ga, ca[1], ctx, a1)) return false;
+			if (!compute_rooted_ids(gb, cb[0], ctx, b0)) return false;
+			if (!compute_rooted_ids(gb, cb[1], ctx, b1)) return false;
+			return (a0 == b0 && a1 == b1) || (a0 == b1 && a1 == b0);
+		}
 	}
 
 } // namespace n_tree_generic

@@ -8,10 +8,10 @@
 | 项 | 值 |
 | --- | ---: |
 | `src/tree` 文件 | 28 `.cpp` + 29 `.h` + 1 `.i` |
-| `src/tree` 行数 | 20,654 |
+| `src/tree` 行数 | 21,379 |
 | 组件数 | 28 |
 | `Ctree_algo` 方法 | 36 |
-| `Ctree_generic` 方法（唯一名） | 17 |
+| `Ctree_generic` 方法（唯一名） | 27 |
 | CLI actions / words / HELP | 29 / 31 / 29 |
 | 团队 harness 断言 | 68,077 |
 | 真实头检查 | 28 个 cpp（build 30 sources） |
@@ -20,7 +20,7 @@
 | Bench（检查 / n / 总耗时） | 187 / 50000 / 1978-3146 (typical 2218; load-dependent) ms |
 | 严格告警加固文件 | 10 |
 | VS 主工程 items / src | 7641 / 7484（ClCompile 3670 / ClInclude 3871 / None 95） |
-| codebase-map | 103 packages / 7389 files / 251636 lines / 2844 class_decls / 451 action_rows / 250 docs |
+| codebase-map | 103 packages / 7389 files / 252361 lines / 2844 class_decls / 451 action_rows / 250 docs |
 
 ## 2. 组件覆盖（28 个组件，覆盖全部 `src/tree` 文件）
 
@@ -53,15 +53,15 @@
 | `Ctree_fenwick` | Fenwick tree | `tree_fenwick.h`, `tree_fenwick.cpp` | `Ctree_fenwick` | 前缀/区间和、非负数据 lower_bound | 01 |
 | `Ctree_union_find` | union-find | `tree_union_find.h`, `tree_union_find.cpp` | `Ctree_union_find` | 迭代路径压缩 + 按 rank 合并 | 01 |
 | `tree_payload` | generic payload | `tree_payload.h`, `tree_payload.cpp` | `tree_payload`, `tree_payload_registry` | 通用节点负载：原生标量/字符串/字节串/Udata 桥/借用 void* 与 Object*/自定义 ops（compare/equal/hash/text/clone/destroy）；规范全序与一致哈希、注册表、RAII 深拷贝 | 07 |
-| `Ctree_generic` | generic algorithms | `tree_generic.h`, `tree_generic.cpp` | `Ctree_generic`, `Ctree_visitor` | 任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全） | 07 |
+| `Ctree_generic` | generic algorithms | `tree_generic.h`, `tree_generic.cpp` | `Ctree_generic`, `Ctree_visitor` | 任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）；G4 增 equal/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash（任意负载+traits+匹配 flags，AHU 精确同构/中心无根比较）及 is_binary_tree/find_value/is_bst/is_symmetric | 07 |
 
 ## 3. `Ctree_algo` 方法（36 个）
 
 `preorder`, `postorder`, `level_order`, `inorder`, `preorder_recursive`, `postorder_recursive`, `inorder_recursive`, `size`, `height`, `leaves`, `degree`, `depth`, `max_width`, `sum_depths`, `lca`, `distance`, `path_between`, `ancestors`, `is_ancestor`, `subtree_size`, `diameter`, `center`, `centers`, `centroid`, `max_path_sum`, `tree_max_independent_set`, `is_balanced`, `is_full`, `is_complete`, `is_perfect`, `is_bst`, `is_symmetric`, `mirror`, `find`, `equal`, `has_cycle`
 
-## 3.1 `Ctree_generic` 方法（17 个唯一名，含重载）
+## 3.1 `Ctree_generic` 方法（27 个唯一名，含重载）
 
-`value_of`, `weight_of`, `compare_nodes`, `equal_nodes`, `hash_node`, `walk`, `walk_forest`, `walk_enter_leave`, `find_if`, `count_if`, `any`, `all`, `sum_weights`, `min_weight`, `max_weight`, `transform_payloads`, `filter_clone`
+`value_of`, `weight_of`, `compare_nodes`, `equal_nodes`, `hash_node`, `walk`, `walk_forest`, `walk_enter_leave`, `find_if`, `count_if`, `any`, `all`, `sum_weights`, `min_weight`, `max_weight`, `transform_payloads`, `is_binary_tree`, `find_value`, `equal`, `is_bst`, `is_symmetric`, `content_hash`, `rooted_isomorphic`, `isomorphic`, `rooted_iso_hash`, `iso_hash`, `filter_clone`
 
 ## 4. CLI 动作表（29 actions / 31 words）
 
@@ -84,7 +84,7 @@
 | demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0 |
 | objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=250 rounds=20 errors=0 |
 | payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=261 fail=0 (+ ASan/UBSan 261/0) |
-| generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=152 fail=0 (+ ASan/UBSan 152/0) |
+| generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=251 fail=0 (+ ASan/UBSan 251/0) |
 
 ## 6. 独立压力测试（agent，/tmp，未入库）
 
