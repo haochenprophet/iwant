@@ -3,6 +3,7 @@
 
 #include "object/object.h"
 #include "tree_func.h"
+#include "tree_payload.h"
 
 #include <list>
 #include <string>
@@ -16,7 +17,12 @@ namespace n_tree_node {
 	// Generic ordered rooted tree node.
 	//
 	// Legacy fields (node_id/type/property/data/sub_node/operator+=) are
-	// preserved. A node has at most one parent; sub_node keeps child order.
+	// preserved. `payload` (round G2) carries arbitrary data types: native
+	// scalar/string/bytes, Udata/u_data views, borrowed void*/Object*, and
+	// custom C++ structs via tree_payload_ops; it replaces the ad-hoc `data`/
+	// pointer usage for generic algorithms while legacy value/label/type/
+	// property/data stay byte-compatible. A node has at most one parent;
+	// sub_node keeps child order.
 	// Parent/child links are maintained by add_sub_node()/remove_sub_node()/
 	// detach(); callers that edit sub_node directly must repair parent manually.
 	// Nodes do not own/delete their children: see Ctree for arena helpers.
@@ -29,9 +35,15 @@ namespace n_tree_node {
 		tree_data data;
 		tree_sub_node sub_node;
 
-		// Generic payload used by tree algorithms (default 0 / empty).
+		// Legacy generic payload used by tree algorithms (default 0 / empty).
 		long long value;
 		std::string label;
+
+		// Value-semantic generic payload (G2): Udata/u_data, void*, Object*,
+		// custom ops types, native scalar/string/bytes. Independent of the
+		// legacy `data` field; copied deeply by Ctree clone/copy and destroyed
+		// with the node.
+		tree_payload payload;
 
 		// Parent link; null for roots. Maintained by the methods below.
 		tree_node *parent;
@@ -40,6 +52,10 @@ namespace n_tree_node {
 		tree_node();
 		explicit tree_node(long long value, const std::string &label = "");
 		tree_node(long long value, const std::string &label, int type, int property);
+		explicit tree_node(const tree_payload &payload, const std::string &label = "");
+		tree_node(const tree_payload &payload, const std::string &label, int type, int property);
+		explicit tree_node(tree_payload &&payload, const std::string &label = "");
+		tree_node(tree_payload &&payload, const std::string &label, int type, int property);
 
 		size_t sub_node_count() const { return this->sub_node.size(); }
 		bool is_leaf() const { return this->sub_node.empty(); }
@@ -63,6 +79,29 @@ namespace n_tree_node {
 		void clear_sub_nodes();
 		// Detach this node from its parent (no-op for roots).
 		void detach();
+
+		// ---- generic payload (G2) ----
+		// Deep-copies (or moves) p into this node; always succeeds.
+		bool set_payload(const tree_payload &p);
+		bool set_payload(tree_payload &&p);
+		void clear_payload();
+		bool has_payload() const;
+		const tree_payload &get_payload() const { return this->payload; }
+		tree_payload &get_payload() { return this->payload; }
+		// Udata bridge: preserves UdataType/len; string/wstring/buffer content is
+		// deep-copied. set_udata returns false for an invalid UdataType (payload
+		// is cleared); UdataType::none clears it and returns true.
+		bool set_udata(const Udata &u);
+		bool get_udata(Udata &out) const;
+		// Raw pointer payload: with ops==nullptr stores a borrowed pointer
+		// (owned=true is rejected); with ops stores a borrowed/owned custom payload
+		// (owned requires ops->clone and ops->destroy).
+		bool set_user_data(void *data, const tree_payload_ops *ops = nullptr,
+			size_t size = 0, bool owned = false);
+		// Borrowed address view of the payload (see tree_payload::address()).
+		void *user_data() const;
+		bool set_object_data(Object *object);
+		Object *object_data() const;
 
 		int get_id(bool display = true);
 		// Pre-order walk starting at node (nullptr means this). Iterative and

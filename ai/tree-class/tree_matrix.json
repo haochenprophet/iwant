@@ -7,7 +7,7 @@
     "cpp": 27,
     "h": 28,
     "i": 1,
-    "lines": 19077,
+    "lines": 19355,
     "components": 27,
     "algo_methods": 36,
     "cli_actions": 29,
@@ -30,7 +30,7 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7387,
-    "codebase_lines": 250059,
+    "codebase_lines": 250337,
     "codebase_class_decls": 2843,
     "codebase_action_rows": 451,
     "codebase_docs": 250,
@@ -51,7 +51,7 @@
       "classes": [
         "Ctree"
       ],
-      "summary": "通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，29 actions/31 words）",
+      "summary": "通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，29 actions/31 words）；G2 新增 payload 版 new_node/new_root/new_child 与 clone 深拷贝",
       "docs": [
         "01",
         "02"
@@ -67,7 +67,7 @@
       "classes": [
         "tree_node"
       ],
-      "summary": "有序多叉节点：parent/sub_node/value/label/type/property/data；防环挂接/摘除/重挂；迭代 traversal",
+      "summary": "有序多叉节点：parent/sub_node/value/label/type/property/data；防环挂接/摘除/重挂；迭代 traversal；G2 起带值语义 `tree_payload payload`（Udata/void*/Object*/custom/原生负载），set/get/clear、深拷贝与释放",
       "docs": [
         "01"
       ]
@@ -638,7 +638,7 @@
     {
       "gate": "payload_check.py",
       "cmd": "python3 ai/tree-class/validation/payload_check.py",
-      "result": "TREE_PAYLOAD pass=190 fail=0 (+ ASan/UBSan 190/0)"
+      "result": "TREE_PAYLOAD pass=261 fail=0 (+ ASan/UBSan 261/0)"
     }
   ],
   "standalone": {
@@ -698,5 +698,6 @@
     ],
     "audit": "python3 ai/tree-class/tools/objective_check.py",
     "payload": "python3 ai/tree-class/validation/payload_check.py"
-  }
+  },
+  "generic_round": 2
 }

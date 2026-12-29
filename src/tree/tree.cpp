@@ -89,6 +89,68 @@ tree_node *Ctree::new_child(tree_node *parent, long long value, const std::strin
 	return node;
 }
 
+tree_node *Ctree::new_node(const tree_payload &payload, const std::string &label)
+{
+	tree_node *node = new tree_node(payload, label);
+
+	this->owned_nodes.insert(node);
+	return node;
+}
+
+tree_node *Ctree::new_node(tree_payload &&payload, const std::string &label)
+{
+	tree_node *node = new tree_node(std::move(payload), label);
+
+	this->owned_nodes.insert(node);
+	return node;
+}
+
+tree_node *Ctree::new_root(const tree_payload &payload, const std::string &label)
+{
+	tree_node *node = this->new_node(payload, label);
+
+	this->list.push_back(node);
+	return node;
+}
+
+tree_node *Ctree::new_root(tree_payload &&payload, const std::string &label)
+{
+	tree_node *node = this->new_node(std::move(payload), label);
+
+	this->list.push_back(node);
+	return node;
+}
+
+tree_node *Ctree::new_child(tree_node *parent, const tree_payload &payload, const std::string &label)
+{
+	tree_node *node;
+
+	if (parent == nullptr) return nullptr;
+	node = this->new_node(payload, label);
+	if (!parent->add_sub_node(node))
+	{
+		this->owned_nodes.erase(node);
+		delete node;
+		return nullptr;
+	}
+	return node;
+}
+
+tree_node *Ctree::new_child(tree_node *parent, tree_payload &&payload, const std::string &label)
+{
+	tree_node *node;
+
+	if (parent == nullptr) return nullptr;
+	node = this->new_node(std::move(payload), label);
+	if (!parent->add_sub_node(node))
+	{
+		this->owned_nodes.erase(node);
+		delete node;
+		return nullptr;
+	}
+	return node;
+}
+
 void Ctree::add_root(tree_node *root)
 {
 	if (root == nullptr) return;
@@ -410,6 +472,7 @@ tree_node *Ctree::clone_subtree(const tree_node *src)
 	if (src == nullptr) return nullptr;
 	root = new tree_node(src->value, src->label, src->type, src->property);
 	root->data = src->data;
+	root->payload = src->payload;
 	this->owned_nodes.insert(root);
 	stack.push_back(std::make_pair(src, root));
 	while (!stack.empty())
@@ -426,6 +489,7 @@ tree_node *Ctree::clone_subtree(const tree_node *src)
 			if (sc == nullptr || sc == sn) continue;
 			dc = new tree_node(sc->value, sc->label, sc->type, sc->property);
 			dc->data = sc->data;
+			dc->payload = sc->payload;
 			this->owned_nodes.insert(dc);
 			dn->add_sub_node(dc);
 			stack.push_back(std::make_pair(sc, dc));

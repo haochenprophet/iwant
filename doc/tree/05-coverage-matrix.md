@@ -8,7 +8,7 @@
 | 项 | 值 |
 | --- | ---: |
 | `src/tree` 文件 | 27 `.cpp` + 28 `.h` + 1 `.i` |
-| `src/tree` 行数 | 19,077 |
+| `src/tree` 行数 | 19,355 |
 | 组件数 | 27 |
 | `Ctree_algo` 方法 | 36 |
 | CLI actions / words / HELP | 29 / 31 / 29 |
@@ -19,14 +19,14 @@
 | Bench（检查 / n / 总耗时） | 187 / 50000 / 1978-3146 (typical 2218; load-dependent) ms |
 | 严格告警加固文件 | 9 |
 | VS 主工程 items / src | 7639 / 7482（ClCompile 3669 / ClInclude 3870 / None 95） |
-| codebase-map | 103 packages / 7387 files / 250059 lines / 2843 class_decls / 451 action_rows / 250 docs |
+| codebase-map | 103 packages / 7387 files / 250337 lines / 2843 class_decls / 451 action_rows / 250 docs |
 
 ## 2. 组件覆盖（27 个组件，覆盖全部 `src/tree` 文件）
 
 | 组件 | 类别 | 文件 | 类 | 说明 | 文档 |
 | --- | --- | --- | --- | --- | --- |
-| `Ctree` | container + command object | `tree.h`, `tree.cpp`, `tree_action.h`, `tree_action.i`, `Makefile` | `Ctree` | 通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，29 actions/31 words） | 01, 02 |
-| `tree_node` | node | `tree_node.h`, `tree_node.cpp` | `tree_node` | 有序多叉节点：parent/sub_node/value/label/type/property/data；防环挂接/摘除/重挂；迭代 traversal | 01 |
+| `Ctree` | container + command object | `tree.h`, `tree.cpp`, `tree_action.h`, `tree_action.i`, `Makefile` | `Ctree` | 通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，29 actions/31 words）；G2 新增 payload 版 new_node/new_root/new_child 与 clone 深拷贝 | 01, 02 |
+| `tree_node` | node | `tree_node.h`, `tree_node.cpp` | `tree_node` | 有序多叉节点：parent/sub_node/value/label/type/property/data；防环挂接/摘除/重挂；迭代 traversal；G2 起带值语义 `tree_payload payload`（Udata/void*/Object*/custom/原生负载），set/get/clear、深拷贝与释放 | 01 |
 | `Ctree_algo` | static algorithms | `tree_algo.h`, `tree_algo.cpp` | `Ctree_algo` | 36 个静态通用树算法（遍历/度量/LCA/路径/直径/中心/质心/树 DP/二叉树判定/环检测） | 01 |
 | `Ctree_func` | legacy visitor | `tree_func.h`, `tree_func.cpp` | `Ctree_func` | 旧 visitor 兼容保留 | 01 |
 | `Ctree_bst` | ordered tree (unbalanced) | `tree_bst.h`, `tree_bst.cpp` | `Ctree_bst` | 唯一键 BST；迭代插入/删除/查询/order stats；不自动平衡 | 01 |
@@ -77,7 +77,7 @@
 | ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 5876; no leaks/UB |
 | demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0 |
 | objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=250 rounds=20 errors=0 |
-| payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=190 fail=0 (+ ASan/UBSan 190/0) |
+| payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=261 fail=0 (+ ASan/UBSan 261/0) |
 
 ## 6. 独立压力测试（agent，/tmp，未入库）
 

@@ -1,6 +1,7 @@
 #include "tree_node.h"
 
 #include <set>
+#include <utility>
 
 int total_node_id = 0;
 
@@ -32,6 +33,124 @@ tree_node::tree_node(long long value, const std::string &label, int type, int pr
 	this->value = value;
 	this->label = label;
 	this->parent = nullptr;
+}
+
+tree_node::tree_node(const tree_payload &payload, const std::string &label)
+{
+	this->node_id = ++total_node_id;
+	this->type = 0;
+	this->property = 0;
+	this->value = 0;
+	this->label = label;
+	this->payload = payload;
+	this->parent = nullptr;
+}
+
+tree_node::tree_node(const tree_payload &payload, const std::string &label, int type, int property)
+{
+	this->node_id = ++total_node_id;
+	this->type = type;
+	this->property = property;
+	this->value = 0;
+	this->label = label;
+	this->payload = payload;
+	this->parent = nullptr;
+}
+
+tree_node::tree_node(tree_payload &&payload, const std::string &label)
+{
+	this->node_id = ++total_node_id;
+	this->type = 0;
+	this->property = 0;
+	this->value = 0;
+	this->label = label;
+	this->payload = std::move(payload);
+	this->parent = nullptr;
+}
+
+tree_node::tree_node(tree_payload &&payload, const std::string &label, int type, int property)
+{
+	this->node_id = ++total_node_id;
+	this->type = type;
+	this->property = property;
+	this->value = 0;
+	this->label = label;
+	this->payload = std::move(payload);
+	this->parent = nullptr;
+}
+
+bool tree_node::set_payload(const tree_payload &p)
+{
+	if (&p == &this->payload) return true;
+	this->payload = p;
+	return true;
+}
+
+bool tree_node::set_payload(tree_payload &&p)
+{
+	if (&p == &this->payload) return true;
+	this->payload = std::move(p);
+	return true;
+}
+
+void tree_node::clear_payload()
+{
+	this->payload.clear();
+}
+
+bool tree_node::has_payload() const
+{
+	return !this->payload.is_none();
+}
+
+bool tree_node::set_udata(const Udata &u)
+{
+	if (!udata_type_valid(u.type))
+	{
+		this->payload.clear();
+		return false;
+	}
+	this->payload = tree_payload::make_udata(u);
+	return true;
+}
+
+bool tree_node::get_udata(Udata &out) const
+{
+	return this->payload.get_udata(out);
+}
+
+bool tree_node::set_user_data(void *data, const tree_payload_ops *ops, size_t size, bool owned)
+{
+	if (ops == nullptr)
+	{
+		if (owned) return false;
+		this->payload = tree_payload::make_pointer(data);
+		return true;
+	}
+	{
+		bool ok = false;
+		tree_payload p = tree_payload::make_custom(data, size, ops, owned, &ok);
+
+		if (!ok) return false;
+		this->payload = std::move(p);
+		return true;
+	}
+}
+
+void *tree_node::user_data() const
+{
+	return this->payload.address();
+}
+
+bool tree_node::set_object_data(Object *object)
+{
+	this->payload = tree_payload::make_object(object);
+	return true;
+}
+
+Object *tree_node::object_data() const
+{
+	return this->payload.object();
 }
 
 tree_node *tree_node::child(size_t index) const

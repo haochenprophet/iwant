@@ -333,7 +333,7 @@
 | Round | Target | Status |
 | ---: | --- | --- |
 | G1 | `tree_payload` core: typed value/ops/Udata+void*+Object+custom, ownership, compare/equal/hash/format, registry; tests | done |
-| G2 | `tree_node`/`Ctree` payload integration: set/get/clear, Udata/void*, deep clone, lifetime, new_* helpers; tests | pending |
+| G2 | `tree_node`/`Ctree` payload integration: set/get/clear, Udata/void*, deep clone, lifetime, new_* helpers; tests | done |
 | G3 | `tree_generic` traits + visitor/traversal/fold/transform/filter over arbitrary payloads; tests | pending |
 | G4 | Generic predicates/search/equality/hash/isomorphism (`find_if`, `equal`, `is_bst`, `is_symmetric`, iso/hash); tests | pending |
 | G5 | Generic weighted DP/path aggregates + HLD/LCT weight projection; arbitrary accumulator folds; tests | pending |
@@ -377,3 +377,28 @@
   3669/ClInclude 3870/docs=250; `tree_matrix` + 05 regenerated; VS projects synced (+2 items each);
   survey docs=250/files=7387/lines=250059.
 - Commit: `Add generic tree payload core with Udata bridge and tests` (round G1).
+
+### Round G2 — Node and Ctree payload integration (done)
+- `tree_node` (tree_node.h/.cpp) now carries `tree_payload payload` alongside legacy `value/label/type/property/data`:
+  `set_payload(const&/&&)`, `clear_payload`, `has_payload`, `get_payload`, `set_udata/get_udata` (UdataType/len
+  preserved; invalid type clears+false), `set_user_data(data, ops=nullptr, size=0, owned=false)` (borrowed raw
+  pointer; owned requires ops clone+destroy; default raw pointer owned rejected), `user_data()` (address view),
+  `set_object_data/object_data`; payload constructors (lvalue copy / rvalue move, optional type/property).
+- `Ctree` (tree.h/.cpp): `new_node/new_root/new_child` payload overloads for `const tree_payload&` and
+  `tree_payload&&` (owned_nodes managed; rvalue moves avoid extra clone); `clone_subtree` copies payload
+  deeply alongside legacy fields/data; copy ctor/assignment/clear/remove preserve lifetime invariants.
+- `tree_payload::address()` added (borrowed address view for pointer/object/custom/string/bytes/wstring/Udata
+  string/buffer/pointer kinds; numeric/none → nullptr).
+- Ownership: owned custom nodes clone via ops->clone on Ctree copy; clone failure yields an empty payload on
+  the copied node (legacy fields kept) while the original stays intact; node destructor/remove/clear destroy
+  owned payloads; external nodes (add_root/+=) and their payloads are never deleted by Ctree.
+- Tests (`payload_main.cpp`, 190 → 261 checks): node defaults/legacy constructors, lvalue/rvalue payload ctors,
+  set/get/clear, Udata int/string/buffer deep copy + roundtrip, void*/Object*/custom views, borrowed/owned
+  custom, rejected owned raw pointer / missing-clone ops, node copy deep clone + destruction counts, Ctree
+  new_* payload helpers (incl. rvalue moves), clone independence, Udata buffer clone, legacy fields+data copy,
+  external node survival, remove/clear destroy counts, clone-failure fallback. `TREE_PAYLOAD pass=261 fail=0`
+  normal + ASan/UBSan/LSan.
+- Verification: `smoke.py` TREE_ALGO 68077 fail=0, real_headers files=27, build 29 sources; payload_check
+  261/0 (+ --asan); docs 01/04/07/KB/AGENTS/README + matrix updated (19,355 lines; codebase lines 250,337).
+- Commit: `Add tree_node and Ctree generic payload integration` (round G2); push attempts 1-3 failed
+  (GnuTLS -110 / connect timeout ×2) — commit left local `ahead 1`, retry at start of the next round.

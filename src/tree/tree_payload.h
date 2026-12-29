@@ -173,6 +173,12 @@ namespace n_tree_payload {
 
 		// Convenience views: return nullptr / 0 / empty when the kind differs.
 		void *pointer() const;
+		// Borrowed address view of the represented data: pointer/object/custom
+		// payloads return their stored pointer; native string/bytes/wstring return
+		// the character storage; Udata pointer/string/wstring/buffer values return
+		// the current view pointer; numeric/none return nullptr. Valid only while
+		// *this is alive and unmodified.
+		void *address() const;
 		Object *object() const;
 		const void *custom_data() const;
 		size_t custom_size() const;

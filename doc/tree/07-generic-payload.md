@@ -117,7 +117,7 @@ tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &po
 | 轮次 | 模块 | 内容 |
 | --- | --- | --- |
 | G1 | `tree_payload` | 类型/ops/全序/哈希/Udata 桥/注册表/测试（本文件） |
-| G2 | `tree_node` / `Ctree` | 节点 `payload` 成员、set/get/clear、Udata/void* 便捷接口、深拷贝与释放 |
+| G2 | `tree_node` / `Ctree` | 节点 `payload` 成员、set/get/clear、Udata/void* 便捷接口、深拷贝与释放（已完成） |
 | G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影 |
 | G6–G8 | codec / DB / CLI | `tree-codec/2`、`tree-db/2`（payload 列 + resolver）、`get/set/clear/find-payload`、自动 v2 |
 | G9–G11 | `tree_map` | `Ctree_map<K,V,Cmp>` 模板 + 运行时 `Ctree_payload_map`（任意键负载）、迭代/范围/order stats |
@@ -127,19 +127,47 @@ tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &po
 旧 `Ctree_algo` 36 方法保持原语义；新泛化算法位于 `Ctree_generic`（G3+）。旧 `value`/`label` 路径
 仍为默认回退：节点同时带旧字段与 `payload` 时，泛化算法按显式 traits → `payload` → 旧字段的顺序取值。
 
-## 5. 已知边界（G1）
+## 4.1 G2：节点/`Ctree` 集成
+
+`tree_node` 新增值语义成员 `tree_payload payload`（与旧 `Udata data` 并存），接口：
+
+```cpp
+tree_node *n = tree.new_root(tree_payload::make_string("root"));
+n->set_payload(tree_payload::make_udata(udata)); // Udata/u_data
+n->set_user_data(&obj, &ops, sizeof(obj), false); // 借用 void* + ops
+n->set_udata(udata);  n->get_udata(out);          // Udata 桥（类型/len 保留）
+n->set_object_data(object); n->object_data();     // Object* 借用
+n->user_data();                                    // 借用地址视图
+n->clear_payload(); n->has_payload();
+```
+
+- 构造：`tree_node(payload, label[, type, property])` 支持左值深拷贝/右值移动；旧
+  `tree_node(value,label,type,property)` 不变。
+- `Ctree`：`new_node/new_root/new_child` 新增 `const tree_payload&` 与 `tree_payload&&` 重载；
+  新节点仍由 `owned_nodes` 管理。`clone_subtree`/拷贝构造/赋值深拷贝 `payload`（拥有型 custom 走
+  `ops->clone`，失败时该节点拷贝负载为 `none`、旧字段照常复制）。
+- 生命周期：节点析构/`Ctree::remove_*`/`clear()` 释放自身负载（拥有型 custom 调 `ops->destroy`）；
+  未入 `owned_nodes` 的外部节点（`+=`/`add_root`）永不被 `Ctree` 删除，其负载随外部节点生命周期；
+  `Ctree::clear()` 仅解除外部子节点链接。
+- 测试（`payload_main.cpp`，261 检查）：节点默认/旧构造、左值/右值构造、set/get/clear、
+  Udata 标量/字符串/buffer 深拷贝与回读、void*/Object*/custom 借用与拥有、`set_user_data` 拒绝
+  owned 裸指针/缺 clone、节点拷贝深克隆与析构、`Ctree` 拷贝独立/释放/外部节点保留、克隆失败回退。
+- ASan/UBSan/LSan 通过：`TREE_PAYLOAD pass=261 fail=0`（普通与 `--asan`）。
+
+## 5. 已知边界（G2）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
 - `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
 - 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
 - `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
-- G1 尚未扩展 `tree_node`/codec/DB/CLI；这些在 G2+ 落地并更新 01–06 文档与矩阵。
+- G2 已接入 `tree_node`/`Ctree`；codec/DB/CLI 仍为旧字段/no-payload（G6+ 落地）；泛化算法 `Ctree_generic` 在 G3+ 落地。
+- 节点同时有旧字段与 `payload` 时，旧算法（`Ctree_algo` 等）仍读旧字段；`Ctree_generic`（G3+）按显式 traits → `payload` → 旧字段回退。
 
 ## 6. 验证
 
 ```bash
-python3 ai/tree-class/validation/payload_check.py          # G1: TREE_PAYLOAD pass=190 fail=0
+python3 ai/tree-class/validation/payload_check.py          # G1: TREE_PAYLOAD pass=261 fail=0
 python3 ai/tree-class/validation/payload_check.py --asan   # ASan+UBSan+LSan
 python3 ai/tree-class/validation/smoke.py                  # 旧 harness 68,077 + 真实头 27 cpp
 ```

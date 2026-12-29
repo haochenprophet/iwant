@@ -1,6 +1,7 @@
 // Generic payload validation (round G1+).
 // Build with the minimal Object stub (see payload_check.py) and all src/tree/*.cpp.
 #include "tree_payload.h"
+#include "tree.h"
 
 #include <climits>
 #include <cmath>
@@ -881,6 +882,288 @@ static void test_lifecycle_and_order()
 	}
 }
 
+
+static void test_node_payload()
+{
+	{
+		tree_node n;
+		tree_node legacy(7, "legacy", 3, -4);
+		Udata out;
+
+		check(!n.has_payload() && n.get_payload().is_none(), "node default payload none");
+		check(n.user_data() == nullptr && n.object_data() == nullptr, "node default data views");
+		check(legacy.value == 7 && legacy.label == "legacy" && legacy.type == 3 && legacy.property == -4,
+			"node legacy constructor");
+		check(!legacy.has_payload(), "legacy node payload none");
+		check(legacy.get_udata(out) && out.type == UdataType::none, "node none get_udata");
+
+		check(n.set_payload(tree_payload::make_string("abc")), "node set_payload string");
+		check(n.has_payload() && n.payload.kind() == TreePayloadKind::string &&
+			n.payload.string_value() == "abc", "node payload string value");
+		check(n.get_payload().equal(tree_payload::make_string("abc")), "node get_payload");
+		check(n.user_data() == (void *)n.payload.string_value().data(), "node string address view");
+		{
+			tree_payload moved = tree_payload::make_string("moved");
+
+			check(n.set_payload(std::move(moved)) && moved.is_none(), "node move payload");
+			check(n.payload == tree_payload::make_string("moved"), "node moved payload value");
+		}
+		{
+			int local = 9;
+
+			check(n.set_user_data(&local), "node set_user_data borrowed pointer");
+			check(n.payload.kind() == TreePayloadKind::pointer && n.user_data() == &local, "node borrowed pointer view");
+			check(!n.set_user_data(&local, nullptr, 0, true), "node owned raw pointer rejected");
+			check(n.payload == tree_payload::make_pointer(&local), "rejected set_user_data keeps previous payload");
+		}
+		{
+			Udata u;
+			std::string src = "udata-node";
+			Udata buffer;
+			char raw[3] = { 'a', 'b', 'c' };
+
+			u = Udata();
+			u.type = UdataType::int_i;
+			u.data.i = -9;
+			check(n.set_udata(u) && n.payload.kind() == TreePayloadKind::udata &&
+				n.payload == tree_payload::make_int(-9), "node set_udata int");
+			check(n.get_udata(out) && out.type == UdataType::int_i && out.data.i == -9, "node get_udata int");
+			check(n.user_data() == nullptr, "node numeric user_data null");
+
+			u = Udata();
+			u.type = UdataType::std_string_ss;
+			u.data.ss = &src;
+			u.len = 11;
+			check(n.set_udata(u), "node set_udata string");
+			src = "changed";
+			check(n.payload == tree_payload::make_string("udata-node"), "node Udata string deep copy");
+			check(n.user_data() == (void *)n.payload.udata_view()->data.ss, "node Udata string address view");
+			check(n.get_udata(out) && out.type == UdataType::std_string_ss &&
+				out.data.ss != nullptr && *out.data.ss == "udata-node", "node Udata string roundtrip");
+
+			buffer = Udata();
+			buffer.type = UdataType::buffer;
+			buffer.data.buffer.start = raw;
+			buffer.data.buffer.end = raw + 3;
+			buffer.len = 3;
+			check(n.set_udata(buffer), "node set_udata buffer");
+			raw[0] = 'Z';
+			check(n.payload == tree_payload::make_bytes("abc"), "node Udata buffer deep copy");
+			check(n.get_udata(out) && out.type == UdataType::buffer &&
+				(size_t)((const char *)out.data.buffer.end - (const char *)out.data.buffer.start) == 3,
+				"node Udata buffer roundtrip");
+
+			u = Udata();
+			u.type = (UdataType)999;
+			check(!n.set_udata(u) && !n.has_payload(), "node invalid Udata clears payload");
+		}
+		{
+			Object obj;
+
+			check(n.set_object_data(&obj) && n.object_data() == &obj &&
+				n.payload.kind() == TreePayloadKind::object, "node object payload");
+			check(n.user_data() == (void *)&obj, "node object address view");
+		}
+		{
+			Point pt;
+
+			pt.x = 3;
+			pt.y = 4;
+			check(n.set_user_data(&pt, &point_ops, sizeof(Point), false), "node borrowed custom");
+			check(n.payload.kind() == TreePayloadKind::custom && n.payload.custom_data() == &pt &&
+				n.user_data() == (void *)&pt, "node custom views");
+			check(n.payload == tree_payload::make_custom(&pt, sizeof(Point), &point_ops, false),
+				"node custom equality");
+			check(n.get_udata(out) && out.type == UdataType::void_p && out.data.p == &pt, "node custom Udata view");
+		}
+		{
+			Point *hp = new Point();
+			Point *bad = new Point();
+
+			hp->x = 8;
+			hp->y = 9;
+			bad->x = 0;
+			bad->y = 0;
+			check(n.set_user_data(hp, &point_ops, sizeof(Point), true), "node owned custom");
+			check(n.payload.is_owned() && n.payload.custom_data() == hp, "node owned custom stored");
+			check(!n.set_user_data(bad, &point_no_clone_ops, sizeof(Point), true),
+				"node owned custom without clone rejected");
+			delete bad;
+			g_point_destroy_calls = 0;
+			n.clear_payload();
+			check(!n.has_payload() && g_point_destroy_calls == 1 && !n.payload.is_owned(), "node clear destroys owned custom");
+		}
+	}
+	{
+		// payload constructors, node copy and destructor lifecycle
+		tree_payload p = tree_payload::make_string("ctor");
+		tree_node a(p);
+		tree_node b(p, "lab", 2, -3);
+		tree_node c(tree_payload::make_int(5), "lab2");
+		Point *hp = new Point();
+		tree_node owner;
+		int clones;
+		int destroys;
+
+		check(a.payload == p && a.value == 0 && a.label.empty() && a.type == 0 && a.property == 0,
+			"node payload ctor default");
+		check(b.payload == p && b.label == "lab" && b.type == 2 && b.property == -3, "node payload ctor typed");
+		check(c.payload == tree_payload::make_int(5) && c.label == "lab2", "node payload int ctor");
+		{
+			tree_payload rv = tree_payload::make_string("rvalue");
+			tree_node rnode(std::move(rv), "rv");
+
+			check(rv.is_none() && rnode.payload == tree_payload::make_string("rvalue") &&
+				rnode.label == "rv", "node payload rvalue ctor moves");
+		}
+		hp->x = 1;
+		hp->y = 2;
+		check(owner.set_user_data(hp, &point_ops, sizeof(Point), true), "node owner setup");
+		clones = g_point_clone_calls;
+		destroys = g_point_destroy_calls;
+		{
+			tree_node copy = owner;
+
+			check(copy.payload == owner.payload && copy.payload.custom_data() != hp, "node copy deep-clones payload");
+			check(g_point_clone_calls == clones + 1, "node copy clone count");
+		}
+		check(g_point_destroy_calls == destroys + 1, "node copy destruction count");
+		owner.clear_payload();
+		check(g_point_destroy_calls == destroys + 2, "node owner destruction count");
+		{
+			tree_node *heap = new tree_node();
+
+			heap->set_user_data(new Point(), &point_ops, sizeof(Point), true);
+			delete heap;
+			check(g_point_destroy_calls == destroys + 3, "node destructor destroys owned payload");
+		}
+	}
+	{
+		// Ctree constructors / clone / clear / external nodes
+		Ctree c;
+		tree_node *r;
+		tree_node *ch;
+		tree_node *custom_root;
+		tree_node *legacy_root;
+		Point *hp = new Point();
+		Udata bu;
+		char raw[4] = { 'x', 'y', 'z', 'w' };
+
+		hp->x = 11;
+		hp->y = 22;
+		{
+			tree_payload rv = tree_payload::make_string("root");
+
+			r = c.new_root(std::move(rv), "R");
+			check(rv.is_none(), "Ctree new_root payload rvalue moves");
+		}
+		check(r != nullptr && r->payload == tree_payload::make_string("root") &&
+			r->label == "R" && c.root_count() == 1 && c.owned_nodes.size() == 1, "Ctree new_root payload");
+		{
+			tree_payload rv = tree_payload::make_bytes("child-bytes");
+
+			ch = c.new_child(r, std::move(rv), "C");
+			check(rv.is_none(), "Ctree new_child payload rvalue moves");
+		}
+		check(ch != nullptr && ch->payload == tree_payload::make_bytes("child-bytes") &&
+			ch->parent == r && r->children().size() == 1 && c.owned_nodes.size() == 2, "Ctree new_child payload");
+		custom_root = c.new_node(0, "custom");
+		custom_root->set_payload(tree_payload::make_custom(hp, sizeof(Point), &point_ops, true));
+		c.add_root(custom_root);
+		check(custom_root->payload.is_owned() && custom_root->payload.custom_data() == hp, "Ctree owned custom node");
+		legacy_root = c.new_root(77, "legacy");
+		legacy_root->type = 5;
+		legacy_root->property = -6;
+		legacy_root->data.data.ll = 123;
+		check(legacy_root->value == 77 && legacy_root->payload.is_none() && c.root_count() == 3,
+			"Ctree legacy root alongside payloads");
+		bu = Udata();
+		bu.type = UdataType::buffer;
+		bu.data.buffer.start = raw;
+		bu.data.buffer.end = raw + 4;
+		bu.len = 4;
+		ch->set_udata(bu);
+		raw[0] = 'Q';
+
+		g_point_clone_calls = 0;
+		g_point_destroy_calls = 0;
+		{
+			Ctree copy = c;
+
+			check(copy.root_count() == 3 && copy.owned_nodes.size() == 4, "Ctree copy structure");
+			check(copy.root(0) != r && copy.root(0)->payload == tree_payload::make_string("root") &&
+				copy.root(0)->label == "R", "Ctree copy root payload");
+			check(copy.root(0)->child(0) != nullptr &&
+				copy.root(0)->child(0)->payload == tree_payload::make_bytes("xyzw"),
+				"Ctree copy Udata buffer payload deep copy");
+			check(copy.root(1) != nullptr && copy.root(1)->payload.is_owned() &&
+				copy.root(1)->payload.custom_data() != hp &&
+				copy.root(1)->payload == custom_root->payload, "Ctree copy owned custom deep clone");
+			check(g_point_clone_calls == 1, "Ctree clone custom count");
+			check(copy.root(2) != nullptr && copy.root(2)->value == 77 && copy.root(2)->label == "legacy" &&
+				copy.root(2)->type == 5 && copy.root(2)->property == -6 &&
+				copy.root(2)->data.data.ll == 123 && copy.root(2)->payload.is_none(),
+				"Ctree copy legacy fields + data");
+			c.root(0)->set_payload(tree_payload::make_string("changed"));
+			check(copy.root(0)->payload == tree_payload::make_string("root"), "Ctree copy payload independent");
+			{
+				Udata out;
+				tree_payload big = tree_payload::make_bytes(std::string(4, 'A'));
+
+				check(copy.root(0)->child(0)->get_udata(out) && out.type == UdataType::buffer &&
+					(size_t)((const char *)out.data.buffer.end - (const char *)out.data.buffer.start) == 4,
+					"Ctree copy Udata get_udata");
+				check(big.bytes_value() == std::string(4, 'A'), "unused bytes sanity");
+			}
+			{
+				Udata out;
+				check(copy.root(1)->get_udata(out) && out.type == UdataType::void_p &&
+					out.data.p == copy.root(1)->payload.custom_data(), "Ctree copy custom Udata view");
+			}
+			copy.clear();
+			check(g_point_destroy_calls == 1 && copy.owned_nodes.empty() && copy.root_count() == 0,
+				"Ctree copy clear destroys cloned custom");
+		}
+		c.remove_root(custom_root, true);
+		check(g_point_destroy_calls == 2 && c.owned_nodes.size() == 3, "Ctree remove_root destroys payload");
+		{
+			tree_node external(tree_payload::make_string("external"), "E");
+
+			c.add_root(&external);
+			check(c.root_count() == 3, "Ctree external payload root added");
+			c.clear();
+			check(external.has_payload() && external.payload == tree_payload::make_string("external"),
+				"external node payload survives Ctree clear");
+		}
+		check(g_point_destroy_calls == 2 && c.owned_nodes.empty() && c.root_count() == 0,
+			"Ctree clear leaves external payload and destroys owned");
+	}
+	{
+		// clone failure yields an empty payload on the copy, original intact
+		Ctree c;
+		tree_node *r;
+		Point *hp = new Point();
+
+		hp->x = 4;
+		hp->y = 5;
+		r = c.new_root(0, "cf");
+		r->set_payload(tree_payload::make_custom(hp, sizeof(Point), &point_ops, true));
+		g_point_clone_fail = true;
+		g_point_destroy_calls = 0;
+		{
+			Ctree copy = c;
+
+			check(copy.root_count() == 1 && copy.root(0)->payload.is_none(), "Ctree clone failure -> empty payload");
+			check(copy.root(0)->label == "cf", "Ctree clone keeps legacy fields on payload clone failure");
+		}
+		g_point_clone_fail = false;
+		check(g_point_destroy_calls == 0 && r->payload.is_owned() && r->payload.custom_data() == hp,
+			"original survives clone failure");
+		c.clear();
+		check(g_point_destroy_calls == 1, "original custom destroyed after clone failure test");
+	}
+}
+
 int main()
 {
 	test_none_and_scalars();
@@ -888,6 +1171,7 @@ int main()
 	test_custom();
 	test_udata();
 	test_lifecycle_and_order();
+	test_node_payload();
 
 	std::printf("TREE_PAYLOAD pass=%d fail=%d\n", g_pass, g_fail);
 	return g_fail == 0 ? 0 : 1;

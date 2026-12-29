@@ -17,7 +17,7 @@
 | `validation/hardening_check.py` | 严格告警加固（9 核心文件 `-Wpedantic -Wconversion -Wsign-conversion -Wshadow` 零告警）+ 源码审计 + 32 位探测 |
 | `tools/tree_matrix.py` + `tree_matrix.json` | 能力覆盖矩阵（26 组件 / 36 算法 / 29 actions / 31 words / 验证数字 / VS 计数 / 限制）；`--check` 与源码/文档/VS/codebase-map 交叉校验，`--write-doc` 生成 `doc/tree/05-coverage-matrix.md` |
 | `tools/objective_check.py` | 目标审计：26 类/CLI 29+31/脚本/文档/PROGRESS 20 轮/矩阵计数/golden/审计报告逐项核对 |
-| `validation/payload_check.py` + `payload_main.cpp` | 通用负载验证（190 检查；全序/哈希/Udata 桥/自定义 ops/生命周期/ASan）：`TREE_PAYLOAD pass=190 fail=0` |
+| `validation/payload_check.py` + `payload_main.cpp` | 通用负载验证（190 检查；全序/哈希/Udata 桥/自定义 ops/生命周期/ASan）：`TREE_PAYLOAD pass=261 fail=0` |
 | `validation/demo_check.py` + `doc/tree/demo/` | 可运行端到端演示（52 条命令，建库/查询/算法动作/错误路径/移动/删除/dump/export/import/codec 桥/demo）；与 `expected_output.txt` 逐字节比对并校验 doc 02 命令表 |
 
 ## 复跑
@@ -33,7 +33,7 @@ python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=228 fail=0
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=9 warnings=0 m32=skipped source_audit=ok
-python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=190 fail=0 (+ --asan)
+python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=261 fail=0 (+ --asan)
 python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0
 ```
 

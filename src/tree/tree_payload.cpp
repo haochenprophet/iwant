@@ -1099,6 +1099,47 @@ namespace n_tree_payload {
 		return (this->kind_value == TreePayloadKind::object) ? (Object *)this->pointer_value : nullptr;
 	}
 
+	void *tree_payload::address() const
+	{
+		switch (this->kind_value)
+		{
+			case TreePayloadKind::pointer:
+			case TreePayloadKind::object:
+			case TreePayloadKind::custom:
+				return this->pointer_value;
+			case TreePayloadKind::string:
+			case TreePayloadKind::bytes:
+				return const_cast<char *>(this->string_value_data.data());
+			case TreePayloadKind::wstring:
+				return const_cast<wchar_t *>(this->wstring_value_data.data());
+			case TreePayloadKind::udata:
+				if (this->udata_null_value) return nullptr;
+				switch (this->udata_value.type)
+				{
+					case UdataType::void_p: return this->udata_value.data.p;
+					case UdataType::char_cp: return this->udata_value.data.cp;
+					case UdataType::unsigned_char_ucp: return this->udata_value.data.ucp;
+					case UdataType::wchart_wcp: return this->udata_value.data.wcp;
+					case UdataType::short_sp: return this->udata_value.data.sp;
+					case UdataType::unsigned_short_usp: return this->udata_value.data.usp;
+					case UdataType::int_ip: return this->udata_value.data.ip;
+					case UdataType::unsigned_int_uip: return this->udata_value.data.uip;
+					case UdataType::long_lp: return this->udata_value.data.lp;
+					case UdataType::unsigned_long_ulp: return this->udata_value.data.ulp;
+					case UdataType::long_long_llp: return this->udata_value.data.llp;
+					case UdataType::unsigned_long_long_ullp: return this->udata_value.data.ullp;
+					case UdataType::float_fp: return this->udata_value.data.fp;
+					case UdataType::double_dp: return this->udata_value.data.dp;
+					case UdataType::std_string_ss: return this->udata_value.data.ss;
+					case UdataType::std_wstring_sws: return this->udata_value.data.sws;
+					case UdataType::buffer: return this->udata_value.data.buffer.start;
+					default: return nullptr;
+				}
+			default:
+				return nullptr;
+		}
+	}
+
 	const void *tree_payload::custom_data() const
 	{
 		return (this->kind_value == TreePayloadKind::custom) ? this->pointer_value : nullptr;

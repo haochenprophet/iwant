@@ -41,6 +41,15 @@ namespace n_tree {
 		tree_node *new_node(long long value = 0, const std::string &label = "");
 		tree_node *new_root(long long value = 0, const std::string &label = "");
 		tree_node *new_child(tree_node *parent, long long value = 0, const std::string &label = "");
+		// Payload-aware helpers (G2): create owned nodes carrying tree_payload
+		// (Udata/void*/Object*/custom/scalar/string/bytes); clone/copy deep-copies
+		// the payload. Legacy value/label helpers above are unchanged.
+		tree_node *new_node(const tree_payload &payload, const std::string &label = "");
+		tree_node *new_node(tree_payload &&payload, const std::string &label = "");
+		tree_node *new_root(const tree_payload &payload, const std::string &label = "");
+		tree_node *new_root(tree_payload &&payload, const std::string &label = "");
+		tree_node *new_child(tree_node *parent, const tree_payload &payload, const std::string &label = "");
+		tree_node *new_child(tree_node *parent, tree_payload &&payload, const std::string &label = "");
 		void add_root(tree_node *root);
 		// Detach and optionally delete the node/subtree when it is owned by this
 		// Ctree. External nodes are only detached, never deleted.
