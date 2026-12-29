@@ -340,7 +340,7 @@
 | G6 | `tree-codec/2` payload serialization + registry resolver; v1 byte-compatible; tests | done |
 | G7 | `Ctree_db` payload column + `tree-db/2`; Ctree↔DB payload round-trip; v1 compatible; tests | pending |
 | G8 | CLI payload actions (`get-payload`/`set-payload`/`clear-payload`/`find-payload`), auto v2 codec, demo; tests | pending |
-| G9 | Generic ordered map `Ctree_map<K,V,Cmp>` + runtime `Ctree_payload_map`; differential tests | pending |
+| G9 | Generic ordered map `Ctree_map<K,V,Cmp>` + runtime `Ctree_payload_map`; differential tests | done |
 | G10 | Generic map iterators/range/order stats + payload map advanced (Udata/void*/Object/custom keys); tests | pending |
 | G11 | Generic value transforms/pruning/zip/compare + canonical structural hashing; tests | pending |
 | G12 | `Udata` 32-type conformance + `Object*` payload ownership/visitor integration; tests | pending |
@@ -551,3 +551,33 @@
   generic_methods=34; docs 01/02/03/04/05/06/07, KB47/KB README/ai README/tree-class README/AGENTS
   synchronized (23,641 lines; codebase 254,619 lines / 455 action rows).
 - Commit: `Add tree CLI payload commands and auto v2 switching` (round G8).
+
+### Round G9 — Generic ordered map `Ctree_map<K,V,Cmp>` + `Ctree_payload_map` (done)
+- New `src/tree/tree_map.h` (header-only AVL template + runtime payload map) and `tree_map.cpp`;
+  `tree.h` umbrella includes it. New module → 61 files (29 cpp + 30 h + 1 i), 24,809 lines; components 29;
+  VS 7643 items / 7486 src (ClCompile 3671 / ClInclude 3872 / None 95); real_headers 29; build sources 31.
+- `Ctree_map<Key,Value,Compare = std::less<Key>>`: Node key/value/height/size/left/right/parent;
+  insert (const&/&&), insert_or_assign (const&/&&; returns true when new key), erase, contains, find
+  (const/nonconst pointer), get, operator[] (inserts Value()), count, size/height/empty, min/max,
+  floor/ceil (<=/>= under Compare), predecessor/successor (strict </>), kth (0-based), rank (strictly
+  smaller count), inorder/inorder_keys/inorder_values, validate, clear, swap, copy/move/assign.
+  AVL rotations maintain parent/height/size; O(log n) worst case; validate is iterative and detects
+  bad bounds/balance/height/size/parent/cycles/shared nodes/duplicates; failed queries keep out params.
+- `Ctree_payload_map` (Object): tree_payload keys and values; default canonical payload order or custom
+  `tree_payload_key_cmp`+ctx; insert/erase/contains/get_value/find_value/operator[]/count/min/max/floor/
+  ceil/predecessor/successor/kth/rank/inorder(_keys/_values)/validate/clear/copy/move; key/value payload
+  copies (owned custom cloned, borrowed raw pointers stay borrowed); find_value returns mutable pointer
+  (value change does not affect key order); `get_value` avoids hiding Object::get(void*).
+- Tests (`generic_main.cpp` 480 → **668**, normal + ASan/UBSan/LSan: `TREE_GENERIC pass=668 fail=0`):
+  Ctree_map basic/duplicate/operator[]/all queries/inorder/copy-move-self-assign/erase shapes; sorted
+  1..31 AVL bound + erase all; descending comparator semantics; string keys; Point keys/values custom
+  compare; corruption validate (height/size/parent/order/cycle/shared then repair); 5000 random ops vs
+  std::map with periodic validate/inorder/height/copy independence; payload map int/uint/Udata key
+  equivalence, string/Udata-string/bytes distinct, owned/borrowed custom, mixed canonical order,
+  pointer/Object/custom comparators, find_value mutation, copy/move/clear/out-preserve; 3000 random ops
+  (three numeric key forms) vs std::map<long long,string> with validate/inorder/height/copy checks.
+- Regression: smoke 31 sources / 68,077 / real_headers=29; payload 365/0 (31 sources); CLI 303/0;
+  actions_check 33/35; hardening 10 files strict-clean; matrix files=29 components=29 generic_methods=34
+  cli=33/35 vs=7643/7486; docs 01/03/04/05/06/07, KB47/KB README/READMEs/AGENTS/VS docs synced
+  (codebase files 7391, lines 255,787, class_decls 2845, action_rows 455).
+- Commit: `Add generic AVL map and payload-key map` (round G9).

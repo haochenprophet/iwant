@@ -86,7 +86,7 @@
 | `bench.py` | `TREE_BENCH pass=187 fail=0 n=50000 total_ms=2218`（standalone；并发 fuzz 时 3146ms；100k≈4.25s，200k≈9.5s） |
 | `hardening_check.py` | `hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok` |
 | `demo_check.py` | `tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0` |
-| `tree_matrix.py --check` | `tree_matrix=ok files=28 components=28 algo=36 cli=33/35 docs=ok vs=7641/7484 errors=0` |
+| `tree_matrix.py --check` | `tree_matrix=ok files=29 components=29 algo=36 cli=33/35 docs=ok vs=7643/7486 errors=0` |
 | `objective_check.py` | `tree_objective=ok checks=250 rounds=20 errors=0`（见 §5） |
 | ASan/UBSan/LSan | harness 68,077、fuzz asan 5,876、bench n=2000 187、各结构独立测试均无泄漏/UB/越界报告 |
 

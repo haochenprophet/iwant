@@ -121,11 +121,11 @@
   "space": {
     "action_rows": 455,
     "action_tables": 15,
-    "cpp_h_files": 7389,
-    "cpp_h_lines": 254619,
+    "cpp_h_files": 7391,
+    "cpp_h_lines": 255787,
     "deal_cmd_overrides": 17,
     "do_action_overrides": 15,
-    "object_class_declarations": 2844,
+    "object_class_declarations": 2845,
     "package_names": [
       "action",
       "airplane",

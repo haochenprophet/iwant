@@ -4,18 +4,18 @@
   "round": 17,
   "source_root": "src/tree",
   "counts": {
-    "cpp": 28,
-    "h": 29,
+    "cpp": 29,
+    "h": 30,
     "i": 1,
-    "lines": 23641,
-    "components": 28,
+    "lines": 24809,
+    "components": 29,
     "algo_methods": 36,
     "cli_actions": 33,
     "cli_words": 35,
     "cli_help_macros": 33,
     "harness_assertions": 68077,
-    "real_headers": 28,
-    "build_sources": 30,
+    "real_headers": 29,
+    "build_sources": 31,
     "cli_checks": 303,
     "fuzz_normal": 21810,
     "fuzz_asan": 5876,
@@ -23,15 +23,15 @@
     "bench_n": 50000,
     "bench_total_ms": "1978-3146 (typical 2218; load-dependent)",
     "hardening_files": 10,
-    "vs_items": 7641,
-    "vs_src": 7484,
-    "vs_clcompile": 3670,
-    "vs_clinclude": 3871,
+    "vs_items": 7643,
+    "vs_src": 7486,
+    "vs_clcompile": 3671,
+    "vs_clinclude": 3872,
     "vs_none": 95,
     "codebase_packages": 103,
-    "codebase_files": 7389,
-    "codebase_lines": 254619,
-    "codebase_class_decls": 2844,
+    "codebase_files": 7391,
+    "codebase_lines": 255787,
+    "codebase_class_decls": 2845,
     "codebase_action_rows": 455,
     "codebase_docs": 250,
     "demo_commands": 52,
@@ -466,6 +466,23 @@
       "docs": [
         "07"
       ]
+    },
+    {
+      "name": "Ctree_map",
+      "kind": "generic ordered map",
+      "files": [
+        "tree_map.h",
+        "tree_map.cpp"
+      ],
+      "classes": [
+        "Ctree_map",
+        "Ctree_payload_map"
+      ],
+      "summary": "C++11 AVL 泛化有序映射 Ctree_map<K,V,Compare>（唯一键、parent/height/size、insert/insert_or_assign/erase/find/get/[]/min/max/floor/ceil/predecessor/successor/kth/rank/inorder/validate/copy/move/swap；迭代校验/清理、父指针与 O(log n) 平衡）+ 运行时 Ctree_payload_map（tree_payload 键值、默认规范序或自定义 key cmp+ctx、Udata/void*/Object/custom 键、copy/move/validate；G10 增迭代器/范围/order stats）",
+      "docs": [
+        "01",
+        "07"
+      ]
     }
   ],
   "algo_methods": [
@@ -673,7 +690,7 @@
     {
       "gate": "generic_check.py",
       "cmd": "python3 ai/tree-class/validation/generic_check.py",
-      "result": "TREE_GENERIC pass=480 fail=0 (+ ASan/UBSan 480/0)"
+      "result": "TREE_GENERIC pass=668 fail=0 (+ ASan/UBSan 668/0)"
     }
   ],
   "standalone": {
@@ -735,7 +752,7 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 8,
+  "generic_round": 9,
   "generic_methods": [
     "value_of",
     "weight_of",

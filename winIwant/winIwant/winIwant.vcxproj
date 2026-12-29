@@ -3862,6 +3862,7 @@
     <ClCompile Include="..\..\src\tree\tree_skew.cpp" />
     <ClCompile Include="..\..\src\tree\tree_payload.cpp" />
     <ClCompile Include="..\..\src\tree\tree_generic.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_map.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7735,6 +7736,7 @@
     <ClInclude Include="..\..\src\tree\tree_skew.h" />
     <ClInclude Include="..\..\src\tree\tree_payload.h" />
     <ClInclude Include="..\..\src\tree\tree_generic.h" />
+    <ClInclude Include="..\..\src\tree\tree_map.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />

@@ -3,11 +3,11 @@
 > 快照：2026-12-27；基线 commit `f04597da`（此前 tree 工作已回退，本轮从旧桩重新做底层算法）。
 > 技术文档：[doc/tree/01-tree-algorithm-library.md](../../doc/tree/01-tree-algorithm-library.md)；
 > 验证：[ai/tree-class/validation](../../ai/tree-class/validation)；
-> 复跑：`python3 ai/tree-class/validation/smoke.py` → `TREE_ALGO pass=68077 fail=0`、`real_headers=ok files=28`、`TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000`、`hardening_check=ok files=10`。
+> 复跑：`python3 ai/tree-class/validation/smoke.py` → `TREE_ALGO pass=68077 fail=0`、`real_headers=ok files=29`、`TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000`、`hardening_check=ok files=10`。
 
 ## 1. 一句话结论
 
-`src/tree` 现在是一个可独立使用的**通用有序树/森林容器 + 树算法库**：`Ctree`/`tree_node` 提供节点、父子/所有权、迭代遍历与深拷贝；`Ctree_algo` 提供 36 个通用算法；另有 BST、AVL、红黑树、B 树、B+ 树、Treap、Splay、二叉堆、Trie、线段树、Fenwick、并查集 12 个专用结构，以及 `Ctree_lca` 二分提升索引、`Ctree_hld` 重链剖分、`Ctree_lct` Link-Cut Tree、`Ctree_codec` 树序列化、`Ctree_db` 通用持久化树存储、`Ctree_rmq` Euler RMQ LCA、`Ctree_iso` 树同构/哈希、`Ctree_centroid` 点分治、`Ctree_leftist` 左偏堆、`Ctree_skew` 斜堆；`Ctree` 同时是包命令对象（`tree_action.h/.i`，33 actions / 35 words，`--file` 自动持久化；`lca`/`distance`/`path-stats`/`demo` 扩展动作；详见 `doc/tree/02-tree-cli.md`）。旧 `Ctree`/`tree_node`/`Ctree_func` 符号兼容；`Ctree_db` 旧桩已替换为真实实现。
+`src/tree` 现在是一个可独立使用的**通用有序树/森林容器 + 树算法库**：`Ctree`/`tree_node` 提供节点、父子/所有权、迭代遍历与深拷贝；`Ctree_algo` 提供 36 个通用算法；另有 BST、AVL、红黑树、B 树、B+ 树、Treap、Splay、二叉堆、Trie、线段树、Fenwick、并查集 12 个专用结构，以及 `Ctree_lca` 二分提升索引、`Ctree_hld` 重链剖分、`Ctree_lct` Link-Cut Tree、`Ctree_codec` 树序列化、`Ctree_db` 通用持久化树存储、`Ctree_map`/`Ctree_payload_map` 泛化有序映射、`Ctree_rmq` Euler RMQ LCA、`Ctree_iso` 树同构/哈希、`Ctree_centroid` 点分治、`Ctree_leftist` 左偏堆、`Ctree_skew` 斜堆；`Ctree` 同时是包命令对象（`tree_action.h/.i`，33 actions / 35 words，`--file` 自动持久化；`lca`/`distance`/`path-stats`/`demo` 扩展动作；详见 `doc/tree/02-tree-cli.md`）。旧 `Ctree`/`tree_node`/`Ctree_func` 符号兼容；`Ctree_db` 旧桩已替换为真实实现。
 
 ## 2. 文件与规模（2026-12-22 快照）
 
@@ -27,6 +27,7 @@
 | `src/tree/tree_hld.h/.cpp` | `Ctree_hld`：重链剖分 + 内部懒标记线段树（路径 sum/min/max/add、点/子树操作、lca/kth/path_nodes/on_path；heavy-first 位置序；不拥有节点） |
 | `src/tree/tree_lct.h/.cpp` | `Ctree_lct`：Link-Cut Tree 动态森林（link/cut/connected/find_root/make_root/lca、路径 sum/min/max/add/nodes、point set/add/value_at；下标池、迭代 splay/access、惰性注册；路径查询/失败 cut 恢复根；默认拷贝独立） |
 | `src/tree/tree_codec.h/.cpp` | `Ctree_codec`：`tree-codec/1` 树/森林序列化（roots + 先序 child_count + hex 标签；迭代 encode/decode；严格校验/上限/错误信息；decode 归 Ctree 所有） |
+| `src/tree/tree_map.h/.cpp` | `Ctree_map<Key,Value,Compare>`（header-only AVL 有序映射：唯一键/parent/height/size、insert/insert_or_assign/erase/find/get/[]/min/max/floor/ceil/predecessor/successor/kth/rank/inorder/validate/copy/move/swap）+ `Ctree_payload_map`（payload 键值、默认规范序/自定义 cmp+ctx、Udata/void*/Object/custom 键、get_value/find_value、copy/move/validate） |
 | `src/tree/tree_db.h/.cpp` | `Ctree_db`：通用持久化树存储（自动 id、父子/根/兄弟顺序、value/label/type/property、标签/值索引、增删改移、path/depth/subtree/is_ancestor；`tree-db/1` 严格序列化；原子 deserialize/load_file；临时文件+fsync+rename 保存；validate） |
 | `src/tree/tree_rmq.h/.cpp` | `Ctree_rmq`：Euler 游程 + 稀疏表 RMQ（O(n log n) 构建、O(1) RMQ、迭代、拒绝环/共享/空子、100k 深链） |
 | `src/tree/tree_iso.h/.cpp` | `Ctree_iso`：AHU 精确有根/无根同构 + 64-bit 结构哈希；flags 选 value/label/type+property；只走 sub_node；1/2 中心重根 |
@@ -41,7 +42,7 @@
 | `src/tree/tree_union_find.h/.cpp` | `Ctree_union_find`：迭代路径压缩 + 按 rank |
 | `src/tree/tree_func.*` | 旧 visitor（未改） |
 
-合计 `src/tree` **28 `.cpp` + 29 `.h` + 1 `.i` = 23,641 行**；`#include "tree/tree.h"` 为伞形入口。
+合计 `src/tree` **29 `.cpp` + 30 `.h` + 1 `.i` = 24,809 行**；`#include "tree/tree.h"` 为伞形入口。
 
 ## 3. `Ctree_algo` 方法速查（36 个）
 
@@ -72,9 +73,9 @@
 
 ```bash
 python3 ai/tree-class/validation/smoke.py
-# tree validation: build ok (30 sources)
+# tree validation: build ok (31 sources)
 # TREE_ALGO pass=68077 fail=0
-# real_headers=ok files=28
+# real_headers=ok files=29
 # tree validation: PASS
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=33 words=35 errors=0
 python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=303 fail=0
@@ -83,7 +84,7 @@ python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=10 warnings=0 m32=skipped source_audit=ok
 python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0
 python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=365 fail=0
-python3 ai/tree-class/validation/generic_check.py   # TREE_GENERIC pass=480 fail=0
+python3 ai/tree-class/validation/generic_check.py   # TREE_GENERIC pass=668 fail=0
 ```
 
 - 断言覆盖：旧 API/栈节点；所有权/深拷贝/森林；`Ctree_algo` 36 方法（空/单/负值/损坏）；5,001 节点深链；BST/AVL 随机对照 `std::set` + 有序退化；堆随机；Trie 空串/剪枝/8,000 字长词；线段树懒标记随机对照；Fenwick；并查集；BST/AVL/RB/B-tree/B+ tree/Trie 深拷贝；RB 262,342 checks；B-tree 850,612 checks；B+ tree 8,100,546 checks；Treap 339,736 checks；Splay 4,837,979 checks；`Ctree_lca` 781,893 checks（300 节点全对/25,000 随机对差分、100,000 深链、环/共享拒绝、ASan）；`Ctree_hld` 3,607,921 checks；`Ctree_lct` 3,144 checks + 随机动态森林差分；`Ctree_codec` 8,662 checks（1,000 随机树/39,362 节点、93 损坏 + 4,000 fuzz、50,000 深链、10k 宽星、2,000 根、1 MiB 标签、ASan）；`Ctree_rmq` 513 checks（92,194 对、100k 深链、20k 星）；`Ctree_iso` 12,620 checks（400 对暴力 oracle、200 随机变体、50k 深链、20k 星；中心辅助 848,239 检查）；`Ctree_centroid` 3,257,830 checks；`Ctree_leftist` 164,240 黑盒 + 45,542 白盒；`Ctree_skew` 17,521 checks（200k 深链小栈、20k 升降序、随机模型、ASan）。

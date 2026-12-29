@@ -3,8 +3,10 @@
 #include "tree.h"
 #include "tree_generic.h"
 
+#include <algorithm>
 #include <climits>
 #include <cmath>
+#include <map>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -2923,6 +2925,904 @@ static void test_db_v2()
 }
 
 
+
+// ---- G9: generic ordered map Ctree_map<K,V,Compare> + Ctree_payload_map ----
+
+struct MapDescLess
+{
+	bool operator () (long long a, long long b) const { return a > b; }
+};
+
+struct MapPointLess
+{
+	bool operator () (const Point &a, const Point &b) const
+	{
+		if (a.x != b.x) return a.x < b.x;
+		return a.y < b.y;
+	}
+};
+
+static int map_payload_point_yx_cmp(const tree_payload &a, const tree_payload &b, void *ctx)
+{
+	const Point *pa = (const Point *)a.custom_data();
+	const Point *pb = (const Point *)b.custom_data();
+
+	(void)ctx;
+	if (a.kind() != TreePayloadKind::custom || b.kind() != TreePayloadKind::custom ||
+		a.custom_size() != sizeof(Point) || b.custom_size() != sizeof(Point) ||
+		pa == nullptr || pb == nullptr)
+	{
+		return a.compare(b);
+	}
+	if (pa->y != pb->y) return (pa->y < pb->y) ? -1 : 1;
+	if (pa->x != pb->x) return (pa->x < pb->x) ? -1 : 1;
+	return 0;
+}
+
+static int map_payload_object_name_cmp(const tree_payload &a, const tree_payload &b, void *ctx)
+{
+	Object *oa = a.object();
+	Object *ob = b.object();
+
+	(void)ctx;
+	if (oa == nullptr || ob == nullptr) return a.compare(b);
+	if (oa->name != ob->name) return (oa->name < ob->name) ? -1 : 1;
+	return a.compare(b);
+}
+
+static int map_payload_intptr_cmp(const tree_payload &a, const tree_payload &b, void *ctx)
+{
+	const int *pa = (const int *)a.pointer();
+	const int *pb = (const int *)b.pointer();
+
+	(void)ctx;
+	if (a.kind() != TreePayloadKind::pointer || b.kind() != TreePayloadKind::pointer ||
+		pa == nullptr || pb == nullptr)
+	{
+		return a.compare(b);
+	}
+	if (*pa != *pb) return (*pa < *pb) ? -1 : 1;
+	return a.compare(b);
+}
+
+static tree_payload make_map_key(long long k, int form)
+{
+	if (form == 1 && k >= 0) return tree_payload::make_uint((unsigned long long)k);
+	if (form == 2)
+	{
+		Udata u;
+
+		u = Udata();
+		u.type = UdataType::int_i;
+		u.data.i = (int)k;
+		return tree_payload::make_udata(u);
+	}
+	return tree_payload::make_int(k);
+}
+
+static void test_generic_map()
+{
+	typedef Ctree_map<int, std::string> IntMap;
+
+	// ---- basic int -> string map ----
+	{
+		IntMap m;
+		std::string sv;
+		int ik = 0;
+
+		check(m.empty() && m.size() == 0 && m.height() == 0 && m.validate(), "map: empty state");
+		check(!m.find(1) && !m.contains(1) && m.count(1) == 0, "map: empty queries");
+		check(!m.get(1, sv) && !m.min(ik, sv) && !m.max(ik, sv) && !m.kth(0, ik, sv),
+			"map: empty outs");
+		check(!m.erase(1), "map: empty erase");
+		check(m.insert(2, "two") && m.insert(1, "one") && m.insert(3, "three"), "map: insert");
+		check(!m.insert(2, "TWO"), "map: duplicate insert rejected");
+		check(m.get(2, sv) && sv == "two" && m.contains(2) && m.find(2) != nullptr &&
+			*m.find(2) == "two", "map: duplicate keeps value");
+		check(m.size() == 3 && m.height() == 2 && m.validate(), "map: size/height/validate");
+		check(m.insert_or_assign(2, "deux") == false && m.get(2, sv) && sv == "deux",
+			"map: insert_or_assign replace");
+		check(m.insert_or_assign(4, "four") == true && m.size() == 4 && m.validate(),
+			"map: insert_or_assign insert");
+		check(m[1] == "one", "map: operator[] existing");
+		m[5] = "five";
+		check(m.size() == 5 && m[5] == "five" && m.validate(), "map: operator[] insert");
+		check(m.min(ik, sv) && ik == 1 && sv == "one" && m.max(ik, sv) && ik == 5 &&
+			sv == "five", "map: min/max");
+		check(m.floor(3, ik, sv) && ik == 3 && sv == "three" && !m.floor(0, ik, sv), "map: floor");
+		check(m.ceil(3, ik, sv) && ik == 3 && !m.ceil(6, ik, sv), "map: ceil");
+		check(m.predecessor(3, ik, sv) && ik == 2 && sv == "deux" &&
+			!m.predecessor(1, ik, sv), "map: predecessor");
+		check(m.successor(3, ik, sv) && ik == 4 && !m.successor(5, ik, sv), "map: successor");
+		check(m.kth(0, ik, sv) && ik == 1 && m.kth(4, ik, sv) && ik == 5 &&
+			!m.kth(5, ik, sv), "map: kth");
+		check(m.rank(3) == 2 && m.rank(0) == 0 && m.rank(99) == 5, "map: rank");
+		{
+			std::vector<std::pair<int, std::string> > pairs;
+			std::vector<int> keys;
+			std::vector<std::string> vals;
+
+			m.inorder(pairs);
+			m.inorder_keys(keys);
+			m.inorder_values(vals);
+			check(pairs.size() == 5 && keys.size() == 5 && vals.size() == 5 &&
+				keys[0] == 1 && keys[1] == 2 && keys[2] == 3 && keys[3] == 4 &&
+				keys[4] == 5 && pairs[1].second == "deux" && vals[4] == "five",
+				"map: inorder/keys/values");
+		}
+		{
+			int before_key = 12345;
+			std::string before_val = "keep";
+
+			check(!m.floor(0, before_key, before_val) && before_key == 12345 &&
+				before_val == "keep", "map: floor failure keeps out");
+			check(!m.ceil(99, before_key, before_val) && before_key == 12345 &&
+				before_val == "keep", "map: ceil failure keeps out");
+		}
+		{
+			IntMap copy = m;
+			IntMap assigned;
+			IntMap moved(std::move(copy));
+			IntMap moved2;
+
+			check(assigned.empty(), "map: default empty for assign");
+			assigned = m;
+			check(copy.empty() && moved.size() == 5 && moved.validate() &&
+				moved.get(3, sv) && sv == "three", "map: move ctor");
+			check(assigned.size() == 5 && assigned.validate() && assigned.get(4, sv) &&
+				sv == "four", "map: copy assign");
+			check(assigned.erase(4) && !assigned.contains(4) && m.contains(4) &&
+				m.validate() && assigned.validate(), "map: copy independence");
+			moved2 = std::move(moved);
+			check(moved.empty() && moved2.size() == 5 && moved2.validate(), "map: move assign");
+			assigned = assigned;
+			check(assigned.size() == 4 && assigned.validate(), "map: self assign");
+		}
+		check(m.erase(1) && m.erase(5) && m.validate(), "map: erase leaves");
+		check(m.erase(2) && m.validate() && m.size() == 2, "map: erase with children");
+		check(m.erase(3) && m.validate() && m.erase(4) && m.empty() && m.validate(),
+			"map: erase all");
+	}
+	// ---- sorted inserts (AVL bound) and erase all ----
+	{
+		Ctree_map<int, int> m;
+		int i;
+
+		for (i = 1; i <= 31; ++i) check(m.insert(i, i * 10), "map: sorted insert");
+		check(m.size() == 31 && m.height() <= 6 && m.validate(), "map: sorted AVL bound");
+		for (i = 1; i <= 31; i += 2) check(m.erase(i) && m.validate(), "map: erase odd");
+		for (i = 2; i <= 31; i += 2) check(m.erase(i) && m.validate(), "map: erase even");
+		check(m.empty() && m.height() == 0, "map: erase all sorted");
+	}
+	// ---- descending comparator ----
+	{
+		Ctree_map<long long, long long, MapDescLess> m;
+		long long k = 0;
+		long long v = 0;
+		std::vector<long long> keys;
+
+		check(m.insert(3, 30) && m.insert(1, 10) && m.insert(5, 50) && m.insert(2, 20) &&
+			m.insert(4, 40) && m.validate(), "map: desc insert");
+		m.inorder_keys(keys);
+		check(keys.size() == 5 && keys[0] == 5 && keys[1] == 4 && keys[2] == 3 &&
+			keys[3] == 2 && keys[4] == 1, "map: desc inorder");
+		check(m.min(k, v) && k == 5 && m.max(k, v) && k == 1, "map: desc min/max");
+		check(m.kth(0, k, v) && k == 5 && m.kth(4, k, v) && k == 1, "map: desc kth");
+		check(m.rank(3) == 2 && m.rank(5) == 0 && m.rank(1) == 4, "map: desc rank");
+		check(m.predecessor(3, k, v) && k == 4, "map: desc predecessor");
+		check(m.successor(3, k, v) && k == 2, "map: desc successor");
+		check(m.floor(3, k, v) && k == 3 && m.ceil(3, k, v) && k == 3,
+			"map: desc floor/ceil present");
+		check(m.erase(3) && m.validate(), "map: desc erase");
+	}
+	// ---- string keys + Point keys/values ----
+	{
+		Ctree_map<std::string, int> m;
+		std::string sk;
+		int iv = 0;
+
+		check(m.insert("banana", 2) && m.insert("apple", 1) && m.insert("cherry", 3) &&
+			m.validate(), "map: string insert");
+		check(m.get("banana", iv) && iv == 2, "map: string get");
+		check(m.floor("b", sk, iv) && sk == "apple", "map: string floor");
+		check(m.ceil("b", sk, iv) && sk == "banana", "map: string ceil");
+		check(m.predecessor("banana", sk, iv) && sk == "apple", "map: string predecessor");
+		check(m.successor("banana", sk, iv) && sk == "cherry", "map: string successor");
+		check(m.rank("banana") == 1 && m.kth(2, sk, iv) && sk == "cherry",
+			"map: string rank/kth");
+	}
+	{
+		Ctree_map<Point, int, MapPointLess> m;
+		Point p1, p2, p3, p4;
+		Point ok;
+		int v = 0;
+		std::vector<std::pair<Point, int> > out;
+
+		p1.x = 2; p1.y = 1;
+		p2.x = 1; p2.y = 3;
+		p3.x = 2; p3.y = 1;
+		p4.x = 2; p4.y = 0;
+		check(m.insert(p1, 10) && m.insert(p2, 20) && !m.insert(p3, 30) &&
+			m.insert(p4, 40) && m.size() == 3 && m.validate(), "map: Point insert/duplicate");
+		check(m.get(p3, v) && v == 10 && m.find(p2) != nullptr && *m.find(p2) == 20,
+			"map: Point get/find");
+		m.inorder(out);
+		check(out.size() == 3 && out[0].first.x == 1 && out[0].first.y == 3 &&
+			out[1].first.x == 2 && out[1].first.y == 0 && out[2].first.x == 2 &&
+			out[2].first.y == 1, "map: Point ordering");
+		check(m.predecessor(p4, ok, v) && ok.x == 1 && ok.y == 3, "map: Point predecessor");
+		check(m.floor(p1, ok, v) && ok.x == 2 && ok.y == 1, "map: Point floor");
+		check(m.erase(p2) && m.size() == 2 && m.validate(), "map: Point erase");
+	}
+	// ---- validate detects corruption (repair afterwards) ----
+	{
+		IntMap m;
+		IntMap::Node *r;
+		int i;
+
+		for (i = 1; i <= 7; ++i) m.insert(i, std::to_string(i));
+		check(m.validate(), "map: validate base");
+		r = m.root;
+		check(r != nullptr, "map: root present");
+		if (r != nullptr && r->left != nullptr && r->right != nullptr &&
+			r->right->right != nullptr)
+		{
+			IntMap::Node *left = r->left;
+			IntMap::Node *leaf = r->right->right;
+			int saved_height = r->height;
+			size_t saved_size = r->size;
+			int saved_key = leaf->key;
+
+			r->height = saved_height + 1;
+			check(!m.validate(), "map: validate bad height");
+			r->height = saved_height;
+			r->size = saved_size + 1;
+			check(!m.validate(), "map: validate bad size");
+			r->size = saved_size;
+			check(m.validate(), "map: validate repaired size");
+			left->parent = nullptr;
+			check(!m.validate(), "map: validate bad parent");
+			left->parent = r;
+			leaf->key = 1;
+			check(!m.validate(), "map: validate bad order");
+			leaf->key = saved_key;
+			check(m.validate(), "map: validate repaired order");
+			leaf->left = r;
+			check(!m.validate(), "map: validate cycle");
+			leaf->left = nullptr;
+			leaf->left = left;
+			check(!m.validate(), "map: validate shared node");
+			leaf->left = nullptr;
+			check(m.validate(), "map: validate fully repaired");
+		}
+	}
+	// ---- random differential vs std::map ----
+	{
+		Ctree_map<long long, long long> m;
+		std::map<long long, long long> ref;
+		int iter;
+		bool ok = true;
+
+		for (iter = 0; iter < 5000 && ok; ++iter)
+		{
+			int op = (int)(rng_next() % 12);
+			long long key = (long long)(rng_next() % 61) - 30;
+			long long val = (long long)(rng_next() % 10000) - 5000;
+			long long k = 0;
+			long long v = -777;
+
+			switch (op)
+			{
+				case 0:
+				case 1:
+				case 2:
+					if (m.insert(key, val) != ref.insert(std::make_pair(key, val)).second) ok = false;
+					break;
+				case 3:
+				{
+					bool exp_new = (ref.find(key) == ref.end());
+
+					if (m.insert_or_assign(key, val) != exp_new) ok = false;
+					ref[key] = val;
+					break;
+				}
+				case 4:
+					if (m.erase(key) != (ref.erase(key) > 0)) ok = false;
+					break;
+				case 5:
+				{
+					bool exp = (ref.find(key) != ref.end());
+
+					if (m.contains(key) != exp || m.get(key, v) != exp) ok = false;
+					if (exp && v != ref[key]) ok = false;
+					break;
+				}
+				case 6:
+				{
+					size_t idx = (size_t)(rng_next() % (unsigned long long)(ref.size() + 2));
+					bool got = m.kth(idx, k, v);
+					bool exp = idx < ref.size();
+
+					if (got != exp) ok = false;
+					if (exp)
+					{
+						std::map<long long, long long>::iterator it = ref.begin();
+
+						std::advance(it, (long)idx);
+						if (k != it->first || v != it->second) ok = false;
+					}
+					break;
+				}
+				case 7:
+					if (m.rank(key) != (size_t)std::distance(ref.begin(), ref.lower_bound(key)))
+						ok = false;
+					break;
+				case 8:
+				{
+					std::map<long long, long long>::iterator it = ref.upper_bound(key);
+					bool exp = (it != ref.begin());
+					bool got = m.floor(key, k, v);
+
+					if (got != exp) ok = false;
+					if (exp)
+					{
+						--it;
+						if (k != it->first || v != it->second) ok = false;
+					}
+					break;
+				}
+				case 9:
+				{
+					std::map<long long, long long>::iterator it = ref.lower_bound(key);
+					bool exp = (it != ref.end());
+					bool got = m.ceil(key, k, v);
+
+					if (got != exp) ok = false;
+					if (exp && (k != it->first || v != it->second)) ok = false;
+					break;
+				}
+				case 10:
+				{
+					std::map<long long, long long>::iterator it = ref.lower_bound(key);
+					bool exp = (it != ref.begin());
+					bool got = m.predecessor(key, k, v);
+
+					if (got != exp) ok = false;
+					if (exp)
+					{
+						--it;
+						if (k != it->first || v != it->second) ok = false;
+					}
+					break;
+				}
+				default:
+				{
+					std::map<long long, long long>::iterator it = ref.upper_bound(key);
+					bool exp = (it != ref.end());
+					bool got = m.successor(key, k, v);
+
+					if (got != exp) ok = false;
+					if (exp && (k != it->first || v != it->second)) ok = false;
+					break;
+				}
+			}
+			if (iter % 5 == 0 && ok)
+			{
+				std::vector<long long> keys;
+				std::vector<long long> vals;
+				std::map<long long, long long>::iterator it;
+				size_t idx = 0;
+				int maxh;
+
+				if (!m.validate() || m.size() != ref.size()) { ok = false; break; }
+				maxh = 3 * (int)(std::log((double)(ref.size() + 2)) / std::log(2.0)) + 3;
+				if (m.height() > maxh) { ok = false; break; }
+				m.inorder_keys(keys);
+				m.inorder_values(vals);
+				if (keys.size() != ref.size() || vals.size() != ref.size()) { ok = false; break; }
+				for (it = ref.begin(); it != ref.end(); ++it, ++idx)
+				{
+					if (keys[idx] != it->first || vals[idx] != it->second)
+					{
+						ok = false;
+						break;
+					}
+				}
+				if (!ok) break;
+				if (iter % 500 == 0)
+				{
+					Ctree_map<long long, long long> copy = m;
+
+					if (!copy.validate() || copy.size() != m.size()) { ok = false; break; }
+					if (!ref.empty())
+					{
+						long long first = ref.begin()->first;
+
+						if (!copy.erase(first) || !m.contains(first)) { ok = false; break; }
+					}
+				}
+			}
+		}
+		check(ok, "map: random differential vs std::map");
+		check(m.validate(), "map: random final validate");
+		m.clear();
+		check(m.empty() && m.validate(), "map: clear after random");
+	}
+}
+
+static void test_payload_map()
+{
+	// ---- numeric/Udata equivalence + query surface ----
+	{
+		Ctree_payload_map pm;
+		tree_payload key;
+		tree_payload val;
+		tree_payload out;
+		Udata u;
+
+		check(pm.name == "Ctree_payload_map" && pm.alias == "tree_payload_map" &&
+			pm.my_size() > 0 && pm.empty() && pm.size() == 0 && pm.height() == 0 &&
+			pm.validate() && pm.key_comparator() == nullptr && pm.key_comparator_ctx() == nullptr,
+			"pmap: empty state");
+		check(pm.insert(tree_payload::make_int(1), tree_payload::make_string("one")) &&
+			pm.insert(tree_payload::make_int(3), tree_payload::make_string("three")) &&
+			pm.insert(tree_payload::make_int(5), tree_payload::make_string("five")),
+			"pmap: insert int keys");
+		check(!pm.insert(tree_payload::make_uint(5), tree_payload::make_string("dup")) &&
+			pm.size() == 3, "pmap: uint duplicate of int key");
+		u = Udata();
+		u.type = UdataType::int_i;
+		u.data.i = 3;
+		check(!pm.insert(tree_payload::make_udata(u), tree_payload::make_string("dup")) &&
+			pm.contains(tree_payload::make_uint(3)) && pm.contains(tree_payload::make_udata(u)),
+			"pmap: Udata key equivalence");
+		check(pm.get_value(tree_payload::make_uint(3), out) &&
+			out == tree_payload::make_string("three"), "pmap: get_value by uint");
+		check(pm.get_value(tree_payload::make_udata(u), out) &&
+			out == tree_payload::make_string("three"), "pmap: get_value by Udata");
+		check(pm.find_value(tree_payload::make_int(5)) != nullptr &&
+			*pm.find_value(tree_payload::make_int(5)) == tree_payload::make_string("five"),
+			"pmap: find_value");
+		check(pm.min(key, val) && key == tree_payload::make_int(1) &&
+			val == tree_payload::make_string("one") && pm.max(key, val) &&
+			key == tree_payload::make_int(5), "pmap: min/max");
+		check(pm.floor(tree_payload::make_int(4), key, val) &&
+			key == tree_payload::make_int(3) && pm.ceil(tree_payload::make_int(4), key, val) &&
+			key == tree_payload::make_int(5), "pmap: floor/ceil");
+		check(pm.floor(tree_payload::make_uint(3), key, val) &&
+			key == tree_payload::make_int(3), "pmap: floor cross numeric");
+		check(pm.predecessor(tree_payload::make_int(3), key, val) &&
+			key == tree_payload::make_int(1) &&
+			pm.successor(tree_payload::make_int(3), key, val) &&
+			key == tree_payload::make_int(5), "pmap: predecessor/successor");
+		check(pm.kth(1, key, val) && key == tree_payload::make_int(3) &&
+			!pm.kth(3, key, val), "pmap: kth");
+		check(pm.rank(tree_payload::make_int(3)) == 1 &&
+			pm.rank(tree_payload::make_int(4)) == 2 &&
+			pm.rank(tree_payload::make_int(0)) == 0, "pmap: rank");
+		check(pm.insert_or_assign(tree_payload::make_int(3), tree_payload::make_string("three2")) == false &&
+			pm.get_value(tree_payload::make_int(3), val) &&
+			val == tree_payload::make_string("three2"), "pmap: insert_or_assign existing");
+		check(pm.insert_or_assign(tree_payload::make_int(7), tree_payload::make_string("seven")) == true &&
+			pm.size() == 4 && pm.validate(), "pmap: insert_or_assign new");
+		pm[tree_payload::make_int(9)] = tree_payload::make_string("nine");
+		check(pm.size() == 5 && pm.get_value(tree_payload::make_int(9), val) &&
+			val == tree_payload::make_string("nine"), "pmap: operator[] insert");
+		{
+			tree_payload *vp = pm.find_value(tree_payload::make_int(9));
+
+			check(vp != nullptr, "pmap: mutable find_value");
+			if (vp != nullptr)
+			{
+				*vp = tree_payload::make_string("NINE");
+				check(pm.get_value(tree_payload::make_int(9), val) &&
+					val == tree_payload::make_string("NINE") && pm.validate(),
+					"pmap: mutate through find_value");
+			}
+		}
+		check(pm.erase(tree_payload::make_uint(3)) && !pm.contains(tree_payload::make_int(3)) &&
+			pm.size() == 4 && pm.validate(), "pmap: erase cross numeric");
+		{
+			Ctree_payload_map copy = pm;
+			Ctree_payload_map assigned;
+			Ctree_payload_map moved(std::move(copy));
+			Ctree_payload_map moved2;
+
+			check(copy.empty() && moved.size() == 4 && moved.validate() &&
+				moved.get_value(tree_payload::make_int(5), val) &&
+				val == tree_payload::make_string("five"), "pmap: move ctor");
+			assigned = pm;
+			check(assigned.size() == 4 && assigned.validate(), "pmap: copy assign");
+			check(assigned.erase(tree_payload::make_int(5)) &&
+				!assigned.contains(tree_payload::make_int(5)) &&
+				pm.contains(tree_payload::make_int(5)) && pm.validate() && assigned.validate(),
+				"pmap: copy independence");
+			moved2 = std::move(moved);
+			check(moved.empty() && moved2.size() == 4 && moved2.validate(), "pmap: move assign");
+			assigned = assigned;
+			check(assigned.size() == 3 && assigned.validate(), "pmap: self assign");
+		}
+		{
+			tree_payload k0 = tree_payload::make_string("keep-k");
+			tree_payload v0 = tree_payload::make_string("keep-v");
+
+			check(!pm.floor(tree_payload::make_int(-10), k0, v0) &&
+				k0 == tree_payload::make_string("keep-k") &&
+				v0 == tree_payload::make_string("keep-v"), "pmap: floor failure keeps outs");
+			check(pm.get_value(tree_payload::make_int(9), out) &&
+				out == tree_payload::make_string("NINE"), "pmap: get NINE baseline");
+			check(!pm.get_value(tree_payload::make_int(100), out) &&
+				out == tree_payload::make_string("NINE"), "pmap: get failure keeps out");
+		}
+		pm.clear();
+		check(pm.empty() && pm.validate(), "pmap: clear");
+	}
+
+	// ---- strings, bytes, custom keys; mixed canonical order ----
+	{
+		Ctree_payload_map pm;
+		tree_payload outk;
+		tree_payload outv;
+		std::vector<tree_payload> keys;
+		std::string str_s = "s";
+		Udata su;
+
+		su = Udata();
+		su.type = UdataType::std_string_ss;
+		su.data.ss = &str_s;
+		su.len = 1;
+		check(pm.insert(tree_payload::make_string("s"), tree_payload::make_string("sv")) &&
+			!pm.insert(tree_payload::make_udata(su), tree_payload::make_string("dup")) &&
+			pm.insert(tree_payload::make_bytes("s"), tree_payload::make_string("bv")) &&
+			pm.size() == 2, "pmap: string/Udata duplicate; bytes distinct");
+		{
+			Point *p1 = new Point();
+			Point *p2 = new Point();
+			Point *p1dup = new Point();
+			Point *v1 = new Point();
+			Point *v2 = new Point();
+
+			p1->x = 1; p1->y = 2;
+			p2->x = 3; p2->y = 4;
+			p1dup->x = 1; p1dup->y = 2;
+			v1->x = 10; v1->y = 20;
+			v2->x = 30; v2->y = 40;
+			check(pm.insert(tree_payload::make_custom(p1, sizeof(Point), &point_ops, true),
+				tree_payload::make_custom(v1, sizeof(Point), &point_ops, true)) &&
+				pm.insert(tree_payload::make_custom(p2, sizeof(Point), &point_ops, true),
+					tree_payload::make_custom(v2, sizeof(Point), &point_ops, true)) &&
+				!pm.insert(tree_payload::make_custom(p1dup, sizeof(Point), &point_ops, true),
+					tree_payload::make_string("dup")) && pm.size() == 4 && pm.validate(),
+				"pmap: owned custom insert/duplicate");
+			{
+				Point q1;
+				Point q2;
+
+				q1.x = 1; q1.y = 2;
+				q2.x = 3; q2.y = 4;
+				check(pm.contains(tree_payload::make_custom(&q1, sizeof(Point), &point_ops, false)) &&
+					pm.contains(tree_payload::make_custom(&q2, sizeof(Point), &point_ops, false)) &&
+					!pm.insert(tree_payload::make_custom(&q1, sizeof(Point), &point_ops, false),
+						tree_payload::make_string("dup2")), "pmap: custom contains/borrowed");
+				{
+					Point *uv = new Point();
+
+					uv->x = 11;
+					uv->y = 21;
+					check(pm.insert_or_assign(
+						tree_payload::make_custom(&q1, sizeof(Point), &point_ops, false),
+						tree_payload::make_custom(uv, sizeof(Point), &point_ops, true)) == false,
+						"pmap: custom update by borrowed key");
+				}
+				{
+					Point got;
+
+					check(pm.get_value(tree_payload::make_custom(&q1, sizeof(Point), &point_ops, false),
+						outv) && outv.kind() == TreePayloadKind::custom &&
+						outv.custom_size() == sizeof(Point), "pmap: custom value get");
+					got = *((const Point *)outv.custom_data());
+					check(got.x == 11 && got.y == 21, "pmap: custom value intact");
+				}
+			}
+			{
+				Point q1;
+				Point *nv = new Point();
+
+				Ctree_payload_map copy = pm;
+
+				q1.x = 1; q1.y = 2;
+				nv->x = 99; nv->y = 98;
+				check(copy.size() == 4 && copy.validate(), "pmap: custom copy size");
+				check(copy.insert_or_assign(
+					tree_payload::make_custom(&q1, sizeof(Point), &point_ops, false),
+					tree_payload::make_custom(nv, sizeof(Point), &point_ops, true)) == false &&
+					copy.validate(), "pmap: custom copy update");
+				check(pm.get_value(tree_payload::make_custom(&q1, sizeof(Point), &point_ops, false),
+					outv) && outv.custom_data() != nullptr &&
+					((const Point *)outv.custom_data())->x == 11,
+					"pmap: custom copy independence");
+			}
+		}
+		{
+			Ctree_payload_map mix;
+			Point *cp = new Point();
+
+			cp->x = 0; cp->y = 0;
+			check(mix.insert(tree_payload::make_int(2), tree_payload::make_string("num")) &&
+				mix.insert(tree_payload::make_string("a"), tree_payload::make_string("str")) &&
+				mix.insert(tree_payload::make_bytes("a"), tree_payload::make_string("bytes")) &&
+				mix.insert(tree_payload::make_custom(cp, sizeof(Point), &point_ops, true),
+					tree_payload::make_string("custom")) && mix.size() == 4 && mix.validate(),
+				"pmap: mixed insert");
+			mix.inorder_keys(keys);
+			check(keys.size() == 4 && keys[0].kind() == TreePayloadKind::integer &&
+				keys[1].kind() == TreePayloadKind::string &&
+				keys[2].kind() == TreePayloadKind::bytes &&
+				keys[3].kind() == TreePayloadKind::custom, "pmap: canonical mixed order");
+			check(mix.min(outk, outv) && outk == tree_payload::make_int(2) &&
+				mix.max(outk, outv) && outk.kind() == TreePayloadKind::custom,
+				"pmap: mixed min/max");
+		}
+	}
+
+	// ---- pointer / Object keys: default identity + custom comparators ----
+	{
+		int a = 10;
+		int b = 20;
+		int c = 15;
+		Ctree_payload_map pm;
+		tree_payload outk;
+		tree_payload outv;
+
+		check(pm.insert(tree_payload::make_pointer(&a), tree_payload::make_string("a")) &&
+			pm.insert(tree_payload::make_pointer(&b), tree_payload::make_string("b")) &&
+			!pm.insert(tree_payload::make_pointer(&a), tree_payload::make_string("dup")) &&
+			pm.size() == 2 && pm.validate(), "pmap: pointer keys");
+		check(pm.contains(tree_payload::make_pointer(&b)) &&
+			!pm.contains(tree_payload::make_pointer(&c)), "pmap: pointer contains");
+		check(pm.get_value(tree_payload::make_pointer(&a), outv) &&
+			outv == tree_payload::make_string("a"), "pmap: pointer get");
+		{
+			Ctree_payload_map ord(map_payload_intptr_cmp, nullptr);
+			std::vector<tree_payload> keys;
+
+			check(ord.key_comparator() == map_payload_intptr_cmp &&
+				ord.key_comparator_ctx() == nullptr, "pmap: custom comparator getters");
+			check(ord.insert(tree_payload::make_pointer(&b), tree_payload::make_string("b20")) &&
+				ord.insert(tree_payload::make_pointer(&a), tree_payload::make_string("a10")) &&
+				ord.insert(tree_payload::make_pointer(&c), tree_payload::make_string("c15")) &&
+				ord.size() == 3 && ord.validate(), "pmap: pointer custom insert");
+			ord.inorder_keys(keys);
+			check(keys.size() == 3 && *(const int *)keys[0].pointer() == 10 &&
+				*(const int *)keys[1].pointer() == 15 &&
+				*(const int *)keys[2].pointer() == 20, "pmap: pointer custom order");
+			check(ord.kth(1, outk, outv) && *(const int *)outk.pointer() == 15 &&
+				outv == tree_payload::make_string("c15"), "pmap: pointer custom kth");
+			check(ord.erase(tree_payload::make_pointer(&c)) && ord.size() == 2 &&
+				ord.validate(), "pmap: pointer custom erase");
+		}
+		{
+			Object oa;
+			Object ob;
+			Object oc;
+			Ctree_payload_map ord(map_payload_object_name_cmp, nullptr);
+			std::vector<tree_payload> keys;
+
+			oa.name = "beta";
+			ob.name = "alpha";
+			oc.name = "gamma";
+			check(ord.insert(tree_payload::make_object(&oa), tree_payload::make_string("B")) &&
+				ord.insert(tree_payload::make_object(&ob), tree_payload::make_string("A")) &&
+				ord.insert(tree_payload::make_object(&oc), tree_payload::make_string("G")) &&
+				!ord.insert(tree_payload::make_object(&oa), tree_payload::make_string("dup")) &&
+				ord.size() == 3 && ord.validate(), "pmap: object key custom insert");
+			ord.inorder_keys(keys);
+			check(keys.size() == 3 &&
+				((const Object *)keys[0].object())->name == "alpha" &&
+				((const Object *)keys[1].object())->name == "beta" &&
+				((const Object *)keys[2].object())->name == "gamma", "pmap: object name order");
+			check(ord.get_value(tree_payload::make_object(&oa), outv) &&
+				outv == tree_payload::make_string("B"), "pmap: object get");
+		}
+	}
+
+	// ---- custom Point key order by (y,x) ----
+	{
+		Ctree_payload_map pm(map_payload_point_yx_cmp, nullptr);
+		Point *p1 = new Point();
+		Point *p2 = new Point();
+		Point *p3 = new Point();
+		std::vector<tree_payload> keys;
+
+		p1->x = 9; p1->y = 1;
+		p2->x = 1; p2->y = 2;
+		p3->x = 2; p3->y = 1;
+		check(pm.insert(tree_payload::make_custom(p1, sizeof(Point), &point_ops, true),
+			tree_payload::make_string("p1")) &&
+			pm.insert(tree_payload::make_custom(p2, sizeof(Point), &point_ops, true),
+				tree_payload::make_string("p2")) &&
+			pm.insert(tree_payload::make_custom(p3, sizeof(Point), &point_ops, true),
+				tree_payload::make_string("p3")) && pm.size() == 3 && pm.validate(),
+			"pmap: Point yx insert");
+		pm.inorder_keys(keys);
+		check(keys.size() == 3 && ((const Point *)keys[0].custom_data())->x == 2 &&
+			((const Point *)keys[0].custom_data())->y == 1 &&
+			((const Point *)keys[1].custom_data())->x == 9 &&
+			((const Point *)keys[1].custom_data())->y == 1 &&
+			((const Point *)keys[2].custom_data())->x == 1 &&
+			((const Point *)keys[2].custom_data())->y == 2, "pmap: Point yx order");
+		{
+			Point q;
+
+			q.x = 9; q.y = 1;
+			check(pm.erase(tree_payload::make_custom(&q, sizeof(Point), &point_ops, false)) &&
+				pm.size() == 2 && pm.validate(), "pmap: Point yx erase by value");
+		}
+	}
+	// ---- random differential: payload map vs std::map<long long, string> ----
+	{
+		Ctree_payload_map pm;
+		std::map<long long, std::string> ref;
+		int iter;
+		bool ok = true;
+
+		for (iter = 0; iter < 3000 && ok; ++iter)
+		{
+			int op = (int)(rng_next() % 11);
+			long long key = (long long)(rng_next() % 41) - 20;
+			int form = (int)(rng_next() % 3);
+			tree_payload pk = make_map_key(key, form);
+			std::string sv = "v" + std::to_string((long long)(rng_next() % 50));
+			tree_payload val = tree_payload::make_string(sv);
+			tree_payload outk;
+			tree_payload outv;
+
+			switch (op)
+			{
+				case 0:
+				case 1:
+					if (pm.insert(pk, val) != ref.insert(std::make_pair(key, sv)).second) ok = false;
+					break;
+				case 2:
+				{
+					bool exp_new = (ref.find(key) == ref.end());
+
+					if (pm.insert_or_assign(pk, val) != exp_new) ok = false;
+					ref[key] = sv;
+					break;
+				}
+				case 3:
+					if (pm.erase(pk) != (ref.erase(key) > 0)) ok = false;
+					break;
+				case 4:
+				{
+					bool exp = (ref.find(key) != ref.end());
+
+					if (pm.contains(pk) != exp || pm.get_value(pk, outv) != exp) ok = false;
+					if (exp && outv != tree_payload::make_string(ref[key])) ok = false;
+					break;
+				}
+				case 5:
+				{
+					size_t idx = (size_t)(rng_next() % (unsigned long long)(ref.size() + 2));
+					bool got = pm.kth(idx, outk, outv);
+					bool exp = idx < ref.size();
+
+					if (got != exp) ok = false;
+					if (exp)
+					{
+						std::map<long long, std::string>::iterator it = ref.begin();
+
+						std::advance(it, (long)idx);
+						if (outk.as_int() != it->first ||
+							outv != tree_payload::make_string(it->second)) ok = false;
+					}
+					break;
+				}
+				case 6:
+					if (pm.rank(pk) != (size_t)std::distance(ref.begin(), ref.lower_bound(key)))
+						ok = false;
+					break;
+				case 7:
+				{
+					std::map<long long, std::string>::iterator it = ref.upper_bound(key);
+					bool exp = (it != ref.begin());
+					bool got = pm.floor(pk, outk, outv);
+
+					if (got != exp) ok = false;
+					if (exp)
+					{
+						--it;
+						if (outk.as_int() != it->first ||
+							outv != tree_payload::make_string(it->second)) ok = false;
+					}
+					break;
+				}
+				case 8:
+				{
+					std::map<long long, std::string>::iterator it = ref.lower_bound(key);
+					bool exp = (it != ref.end());
+					bool got = pm.ceil(pk, outk, outv);
+
+					if (got != exp) ok = false;
+					if (exp && (outk.as_int() != it->first ||
+						outv != tree_payload::make_string(it->second))) ok = false;
+					break;
+				}
+				case 9:
+				{
+					std::map<long long, std::string>::iterator it = ref.lower_bound(key);
+					bool exp = (it != ref.begin());
+					bool got = pm.predecessor(pk, outk, outv);
+
+					if (got != exp) ok = false;
+					if (exp)
+					{
+						--it;
+						if (outk.as_int() != it->first ||
+							outv != tree_payload::make_string(it->second)) ok = false;
+					}
+					break;
+				}
+				default:
+				{
+					std::map<long long, std::string>::iterator it = ref.upper_bound(key);
+					bool exp = (it != ref.end());
+					bool got = pm.successor(pk, outk, outv);
+
+					if (got != exp) ok = false;
+					if (exp && (outk.as_int() != it->first ||
+						outv != tree_payload::make_string(it->second))) ok = false;
+					break;
+				}
+			}
+			if (iter % 7 == 0 && ok)
+			{
+				std::vector<tree_payload> keys;
+				std::vector<tree_payload> vals;
+				std::map<long long, std::string>::iterator it;
+				size_t idx = 0;
+				int maxh;
+
+				if (!pm.validate() || pm.size() != ref.size()) { ok = false; break; }
+				maxh = 3 * (int)(std::log((double)(ref.size() + 2)) / std::log(2.0)) + 3;
+				if (pm.height() > maxh) { ok = false; break; }
+				pm.inorder_keys(keys);
+				pm.inorder_values(vals);
+				if (keys.size() != ref.size() || vals.size() != ref.size()) { ok = false; break; }
+				for (it = ref.begin(); it != ref.end(); ++it, ++idx)
+				{
+					if (keys[idx].as_int() != it->first ||
+						vals[idx] != tree_payload::make_string(it->second))
+					{
+						ok = false;
+						break;
+					}
+				}
+				if (!ok) break;
+				if (iter % 700 == 0)
+				{
+					Ctree_payload_map copy = pm;
+					std::vector<tree_payload> ckeys;
+
+					if (!copy.validate() || copy.size() != pm.size()) { ok = false; break; }
+					copy.inorder_keys(ckeys);
+					if (ckeys.size() != keys.size()) { ok = false; break; }
+					for (idx = 0; idx < ckeys.size(); ++idx)
+					{
+						if (ckeys[idx].as_int() != keys[idx].as_int()) { ok = false; break; }
+					}
+				}
+			}
+		}
+		check(ok, "pmap: random differential vs std::map");
+		check(pm.validate(), "pmap: random final validate");
+		pm.clear();
+		check(pm.empty() && pm.validate(), "pmap: clear after random");
+	}
+}
+
+
 int main()
 {
 	test_orders_and_stats();
@@ -2940,6 +3840,8 @@ int main()
 	test_hld_lct_weight_projection();
 	test_codec_v2();
 	test_db_v2();
+	test_generic_map();
+	test_payload_map();
 
 	std::printf("TREE_GENERIC pass=%d fail=%d\n", g_pass, g_fail);
 	return g_fail == 0 ? 0 : 1;
