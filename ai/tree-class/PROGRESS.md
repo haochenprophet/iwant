@@ -350,7 +350,7 @@
 | G16 | Docs/KB/AGENTS/README/matrix update: `07-generic-payload.md`, counts, examples | done |
 | G17 | Run CLI/DB/docs consistency, demo with payload round-trip, golden refresh | done |
 | G18 | Full audit: objective checker update, matrix/coverage, edge/limits review | done |
-| G19 | Full regression: smoke/payload/cli/fuzz/bench/hardening/demo/repo gates; fixes | pending |
+| G19 | Full regression: smoke/payload/cli/fuzz/bench/hardening/demo/repo gates; fixes | done |
 | G20 | Final docs/PROGRESS closeout, commit/push, remote verify, goal close | pending |
 
 ### Round G1 — Generic payload core (`tree_payload`) (done)
@@ -819,3 +819,25 @@
 - `06-audit-report.md` refreshed to G18 final audit (current counts, objective 539, G18 section,
   review checklist); `07` §4.17/§5 G18; docs/README/KB/AGENTS objective count synced; doc05 regenerated.
 - Commit: `Update objective audit for G18 payload gates and limits` (round G18).
+
+### Round G19 — Full regression: all gates green, no fixes required (done)
+- Re-ran the complete matrix (2026-12-30):
+  - smoke: `build ok (31 sources)`; `TREE_ALGO pass=68077 fail=0`; `real_headers=ok files=29`; PASS
+  - payload: `TREE_PAYLOAD pass=710 fail=0`; `--asan` 710/0; PASS
+  - generic: `TREE_GENERIC pass=925 fail=0`; `--asan` 925/0; PASS
+  - payload fuzz: normal `TREE_PAYLOAD_FUZZ pass=95520 fail=0 seeds=6 steps=250` + determinism ok;
+    `--asan` `pass=15234 fail=0 seeds=3 steps=80`
+  - full fuzz: normal `TREE_FUZZ pass=21810 fail=0 seeds=10 steps=120` + determinism ok;
+    ASan `pass=5876 fail=0 seeds=4 steps=80`; PASS
+  - bench: `TREE_BENCH pass=219 fail=0 n=50000 total_ms=2489.878` (standalone; new 5 groups ~289ms)
+  - hardening: `hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok`
+  - demo: `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0`
+  - example: `TREE_EXAMPLE pass=28 fail=0` (27 steps, determinism ok)
+  - CLI/actions: `TREE_CLI pass=303 fail=0`; `actions_check=ok actions=33 words=35 errors=0`
+  - matrix/objective/VS/survey/portability/hygiene: `files=29 components=29 algo=36 cli=33/35 docs=ok
+    vs=7643/7486`; `tree_objective=ok checks=539 rounds=20 errors=0`; `vs_project_sync=ok projects=3`;
+    `codebase-map=ok packages=103 files=7391 actions=455`; `portability64 errors=0 warnings=1`;
+    `hygiene: scanned=9097 errors=0 warnings=0`.
+- No defects found; no source/test changes required. Matrix bench timing refreshed to G19 2490ms;
+  audit report §5.2 and docs 04/07 updated; G20 remains for closeout/remote verification.
+- Commit: `Record G19 full regression results and refreshed bench timing` (round G19).

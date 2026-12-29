@@ -484,7 +484,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
      `zip_values` pick-a、`compare`、`walk`、`canonical_hash`/`rooted_iso_hash`（9 checks；85ms）；
   5. `payload_codec_db`：5000 节点 custom/Udata/string/int 树的 v2 编解码/再编码 + DB 构建/序列化/反序列化/校验/
      再编码（8 checks；84ms）。
-- 结果：`TREE_BENCH pass=219 fail=0 n=50000 total_ms=2653`（2350–2950 load-dependent；新五组约 280ms）；
+- 结果：`TREE_BENCH pass=219 fail=0 n=50000 total_ms=2490`（G19 复测；2350–2950 load-dependent；新五组约 290ms）；
   `--quick` n=10000 ≈ 427ms；确定性正确性为主，不设硬性时间阈值。
 
 **优化（输出语义与哈希值不变）**
@@ -531,7 +531,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   7. tree-codec/2 encode/decode_v2/decode_auto + 再编码一致（含 custom/Udata）；
   8. tree-db/2 payload 重载、serialize_v2/deserialize_auto、payload 相等与再编码一致；
   9. 末尾校验 custom alloc/free 与 Object alive 平衡。
-- 文档一致性清理：修正 02 的陈旧 bench 行（187→219/≈2650ms）、06 审计报告的 legacy 数字与 G1–G16 证据、
+- 文档一致性清理：修正 02 的陈旧 bench 行（187→219/≈2490ms）、06 审计报告的 legacy 数字与 G1–G16 证据、
   KB47/KB README/ai README/tree README 的重复/过期 bench/hardening 项、07 §6 验证命令；更新
   `tree_matrix.json`（snapshot 2026-12-30、`example_checks=28`、`examples_check.py` validation、gates、
   Ctree 33/35 actions、tree_payload/Ctree_generic/Ctree_map 摘要）并重生成 05。
@@ -582,7 +582,17 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 - 结果：`tree_objective=ok checks=539 rounds=20 errors=0`；`tree_matrix.py --check` docs=ok；其余门禁
   由 G19 全回归复跑。
 
-## 5. 已知边界（G18）
+## 4.18 G19：全门禁回归（2026-12-30）
+
+- 完整回归结果：smoke `68,077/0`（31 sources / real_headers 29）；payload `710/0`（ASan 710/0）；
+  generic `925/0`（ASan 925/0）；payload fuzz 普通 `95,520/0` + determinism、ASan `15,234/0`；
+  完整 fuzz 普通 `21,810/0` + determinism、ASan `5,876/0`；bench `219/0`（n=50k，`total_ms=2489.878`）；
+  hardening `11/0`；demo `commands=88 lines=189`；example `28/0`；CLI `303/0`；actions `33/35`；
+  matrix docs=ok；objective `539`；VS/survey/portability/hygiene 通过。
+- 未发现需修复缺陷；回归期间无源码/测试改动。详细证据见 `06-audit-report.md` §5.2 与 PROGRESS G19。
+- 剩余 G20：最终文档/PROGRESS 收尾、提交推送、远端校验与目标关闭。
+
+## 5. 已知边界（G19）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
@@ -595,7 +605,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 - `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
 - 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
 - `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
-- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；G8 CLI payload 命令与自动 v2；G9 `Ctree_map`+`Ctree_payload_map`；G10 双向迭代器/范围/高级键；G11 `map_values`/`prune_clone`/`zip_values`/`compare`/`canonical_hash`；G12 Udata 32 类型 conformance + `Object*` 共享所有权/`walk_objects`；G13 payload 专项 fuzz + ASan/LSan 生命周期压力；G14 五组基准 + `unordered_set` 形状/图优化；G15 严格告警/可移植性加固（`tree_map` 纳入 hardening，11 文件）；G16 文档/KB/矩阵 + 可运行示例；G17 CLI/demo payload 往返 + golden 88 命令；G18 审计/objective 539 检查 + 边界复核；G19–G20 全回归/收尾。
+- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；G8 CLI payload 命令与自动 v2；G9 `Ctree_map`+`Ctree_payload_map`；G10 双向迭代器/范围/高级键；G11 `map_values`/`prune_clone`/`zip_values`/`compare`/`canonical_hash`；G12 Udata 32 类型 conformance + `Object*` 共享所有权/`walk_objects`；G13 payload 专项 fuzz + ASan/LSan 生命周期压力；G14 五组基准 + `unordered_set` 形状/图优化；G15 严格告警/可移植性加固（`tree_map` 纳入 hardening，11 文件）；G16 文档/KB/矩阵 + 可运行示例；G17 CLI/demo payload 往返 + golden 88 命令；G18 审计/objective 539 检查 + 边界复核；G19 全门禁回归（全部通过）；G20 收尾/远端确认/关闭目标。
 - 数值 DP/路径聚合返回 `long long`（超范围按 64 位无符号回绕）；任意精度/任意类型累加请用 `fold_path`/`walk` 自定义 ctx；`max_path_sum`/`tree_max_independent_set` 对非法有符号溢出不做检测，仅保证不触发 C++ UB（输出为回绕值）。
 - DB 节点/记录仍保留旧 `value`/`label`/`type`/`property`，payload 与旧字段完全独立；payload 重载新节点 `value=0`，旧 `update_node/set_value/set_label` 不改 payload。
 - v2 不序列化旧 `Udata data` 与 `node_id`（与 v1 一致）；指针/对象/wstring 负载不可序列化，需要持久化时请改用 string/bytes/custom（提供 text ops）。
@@ -620,10 +630,12 @@ python3 ai/tree-class/validation/generic_check.py    # TREE_GENERIC pass=925 fai
 python3 ai/tree-class/validation/payload_fuzz_check.py # TREE_PAYLOAD_FUZZ pass=95520 fail=0; asan 15234/0
 python3 ai/tree-class/validation/examples_check.py   # TREE_EXAMPLE pass=28 fail=0
 python3 ai/tree-class/validation/hardening_check.py  # hardening_check=ok files=11 warnings=0
-python3 ai/tree-class/validation/bench.py            # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2650
+python3 ai/tree-class/validation/bench.py            # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490
 python3 ai/tree-class/validation/cli_smoke.py        # TREE_CLI pass=303 fail=0
 python3 ai/tree-class/tools/tree_matrix.py --check   # files=29 components=29 algo=36 cli=33/35 docs=ok
 python3 ai/tree-class/tools/objective_check.py       # tree_objective=ok checks=539 rounds=20 errors=0
+# G19 全回归（2026-12-30）：fuzz.py 21810/5876；payload/generic ASan 710/925；payload fuzz ASan 15234；
+# bench 219/0 total_ms=2489.878；demo 88/189；example 28/0；CLI 303/0；hardening 11/0
 ```
 
 ### 6.1 完整可运行示例（G16）

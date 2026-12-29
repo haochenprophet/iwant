@@ -21,7 +21,7 @@
     "fuzz_asan": 5876,
     "bench_checks": 219,
     "bench_n": 50000,
-    "bench_total_ms": "2350-2950 (typical 2653; load-dependent; +payload/map/generic/codec benches ~0.28s)",
+    "bench_total_ms": "2350-2950 (typical 2490; load-dependent; new payload benches ~0.29s)",
     "hardening_files": 11,
     "vs_items": 7643,
     "vs_src": 7486,
@@ -666,7 +666,7 @@
     {
       "gate": "bench.py",
       "cmd": "python3 ai/tree-class/validation/bench.py",
-      "result": "TREE_BENCH pass=219 fail=0 n=50000 total_ms=2653 (standalone; 2350-2950 under load; new payload benches ~0.28s); n=10000~0.43s"
+      "result": "TREE_BENCH pass=219 fail=0 n=50000 total_ms=2490 (G19 standalone; 2350-2950 under load; new payload benches ~0.29s); n=10000~0.43s"
     },
     {
       "gate": "hardening_check.py",
@@ -776,7 +776,7 @@
     "payload_fuzz": "python3 ai/tree-class/validation/payload_fuzz_check.py",
     "examples": "python3 ai/tree-class/validation/examples_check.py"
   },
-  "generic_round": 18,
+  "generic_round": 19,
   "generic_methods": [
     "value_of",
     "weight_of",

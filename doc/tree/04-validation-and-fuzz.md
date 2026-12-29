@@ -14,7 +14,7 @@
 | 团队 harness | `python3 ai/tree-class/validation/smoke.py` | 旧 `Ctree`/`Ctree_algo` + 全部新结构/算法/DB/CLI 核心断言 + 真实头 `-fsyntax-only` | `TREE_ALGO pass=68077 fail=0`；`real_headers=ok files=29`；`build ok (31 sources)` |
 | 动作表/CLI 黑盒 | `actions_check.py` + `cli_smoke.py` | BITn/HELP/锚点/COUNT/`do_action` 覆盖；`tree_cli` 增删改移/索引/格式/算法动作/payload get-set-clear-find/自动 v2/demo/损坏文件 | `actions_check=ok actions=33 words=35 errors=0`；`TREE_CLI pass=303 fail=0` |
 | 随机差分/变异 fuzz | `python3 ai/tree-class/validation/fuzz.py` | 确定性 seed 的模型差分、输入变异、原子性、确定性校验；普通 + ASan/UBSan/LSan | `TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120`；`TREE_FUZZ asan pass=5876 fail=0 seeds=4 steps=80`；determinism ok |
-| 性能/加固 | `bench.py` + `hardening_check.py` | 219 项正确性+计时（n=50k/100k/200k）；11 核心文件严格告警与源码审计 | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2650`（2350–2950 load-dependent；新基准约 0.28s；quick n=10000≈0.43s）；`hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
+| 性能/加固 | `bench.py` + `hardening_check.py` | 219 项正确性+计时（n=50k/100k/200k）；11 核心文件严格告警与源码审计 | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490`（2350–2950 load-dependent；G19 实测 2490ms；新基准约 0.29s；quick n=10000≈0.43s）；`hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
 | 通用负载 | `payload_check.py` + `payload_main.cpp` | `tree_payload` 类型/全序/哈希/Udata 桥/自定义 ops/生命周期 + 节点/Ctree 集成 + payload codec + Udata 32 类型/Object* 共享所有权；普通+ASan/UBSan | `TREE_PAYLOAD pass=710 fail=0` |
 | 通用负载 fuzz | `payload_fuzz_check.py` + `payload_fuzz_main.cpp` | 随机 payload 不变量/全序/hash/codec、随机森林 v2/DB v2 往返与文本变异原子性、generic 变换/iso/map 差分、Udata 随机一致性、owned custom/Object 生命周期与每步 alloc/free、alive 平衡；确定性+ASan | `TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250`；`asan pass=15234 fail=0 seeds=3 steps=80`；determinism ok |
 | 可运行示例 | `examples_check.py` + `ai/tree-class/examples/generic_payload_demo.cpp` | 8 类路径端到端示例：原生/Udata 32/custom/Object shared + walk_objects/generic 变换+哈希+iso/map 迭代器范围/codec v2/DB v2/生命周期守恒；两次运行输出逐字节一致 + 27 必需步骤 | `TREE_EXAMPLE pass=28 fail=0`（31 sources，determinism ok） |
@@ -148,7 +148,7 @@ python3 ai/tree-class/validation/bench.py --n 200000 # TREE_BENCH pass=219 fail=
 | `generic_payload_ops` | m=5000 平衡负载树：map_values identity、filter_clone/prune_clone keep-all、zip pick-a、compare、walk、canonical_hash/rooted_iso_hash | 9 | total 85ms（map_values 12.8 / zip 10.7 / canonical_hash 5.5） |
 | `payload_codec_db` | m=5000 含 custom/Udata/string/int：v2 encode/decode/再编码 + DB 构建/建立/序列化 v2/反序列化/校验/再编码 | 8 | total 84ms（decode_v2 11.5 / db_deserialize 22.1 / db_verify 9.9） |
 
-新增 32 项检查（187 → **219**）；n=50k 总耗时 2653ms（其中五组新基准约 280ms），n=10k 约 427ms。
+新增 32 项检查（187 → **219**）；n=50k G14 首次实测 2653ms，G19 全回归实测 **2490ms**（其中五组新基准约 290ms），n=10k 约 427ms。
 
 **G14 优化（语义与哈希值不变）**
 - `tree_generic.cpp`：`validate_shape` 的去重集合由 `std::set` 改为 `std::unordered_set`；`GenericGraph` 删除未使用的

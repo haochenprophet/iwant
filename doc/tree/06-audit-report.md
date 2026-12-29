@@ -1,12 +1,12 @@
-# 06 Tree 库总审计报告（旧 20 轮 + 通用负载 G1–G18）
+# 06 Tree 库总审计报告（旧 20 轮 + 通用负载 G1–G19）
 
 > 审计对象：`src/tree` 通用树数据结构/算法库、`tree` CLI/动作表、`Ctree_db` 持久化、`tree_payload` 通用负载与
 > `Ctree_generic` 泛化算法、`Ctree_map`/`Ctree_payload_map`、验证/文档/VS/仓库门禁。
 > 审计依据：用户 20 轮目标（旧基础库 + 新通用负载 G1–G20）、`ai/tree-class/PROGRESS.md`、
 > `ai/tree-class/tree_matrix.json`、`doc/tree/01..07`、实际门禁输出。
 > 自动审计入口：`python3 ai/tree-class/tools/objective_check.py`（本报告 + 源码 + 矩阵 + PROGRESS 联动校验）。
-> 结论：旧 20 轮结构/算法/CLI/DB 基线保持全绿；新通用负载与泛化算法 G1–G18 均已落地并通过门禁（G19–G20 为全回归/收尾）；已知边界与不宣称项见 §6 与 07 文档 §5。本报告在 G16 做文档口径刷新、G17 做 CLI/demo payload 往返与 golden 刷新、G18 做全量审计/objective 升级/边界复核；
-> G19 全回归、G20 收尾会再次确认最终数字。
+> 结论：旧 20 轮结构/算法/CLI/DB 基线保持全绿；新通用负载与泛化算法 G1–G19 均已落地并通过门禁（G20 为收尾/最终确认）；已知边界与不宣称项见 §6 与 07 文档 §5。本报告在 G16 做文档口径刷新、G17 做 CLI/demo payload 往返与 golden 刷新、G18 做全量审计/objective 升级/边界复核、G19 完成全门禁回归（含完整 fuzz 与 ASan）；
+> G20 收尾会再次确认最终数字。
 
 ## 1. 旧 20 轮目标逐项核对（结构/算法/CLI/DB 基线）
 
@@ -41,7 +41,7 @@
 | 值节点/有序映射 | `Ctree_map<K,V,Cmp>` AVL；`Ctree_payload_map`；G10 双向迭代器/range/lower_bound/erase；G15 纳入 hardening | generic 925；bench `payload_map`/`template_map`；hardening 11 | 完成 |
 | codec v2 / DB v2 / CLI | `tree-codec/2`（tag+text、custom registry、运行时拒绝）；`tree-db/2`（serialize_v2/deserialize_auto）；CLI payload 命令与自动 v1/v2 | generic 925；payload 710；CLI 303；fuzz 往返；payload fuzz v2 变异原子性 | 完成 |
 | 随机/差分/ASan | G13 payload 专项确定性 fuzz（6 组、每步生命周期守恒）；既有 fuzz 9 组；ASan/UBSan/LSan 复跑 | `TREE_PAYLOAD_FUZZ pass=95520 fail=0`；ASan 15,234/0；determinism ok | 完成 |
-| 性能基准与优化 | G14 五组新 benchmark（187→219 checks）；`unordered_set` 形状/图优化（canonical_hash 9.0→5.5ms） | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2650` | 完成 |
+| 性能基准与优化 | G14 五组新 benchmark（187→219 checks）；`unordered_set` 形状/图优化（canonical_hash 9.0→5.5ms） | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490` | 完成 |
 | 文档/KB/矩阵/示例 | `doc/tree/01..07`、KB47/KB README/ai README/tree README、AGENTS、05 生成矩阵、G16 可运行示例、G17 payload demo golden | `tree_matrix.py --check`；`examples_check.py` **TREE_EXAMPLE pass=28 fail=0**；`demo_check.py` **commands=88 lines=189** | 完成 |
 | 轮次/提交/推送 | G1–G18 每轮一条英文单行提交 + 推送（失败重试 ≤3 并记录）；PROGRESS 日志 | `git log`；`origin/master`；PROGRESS | 完成（G20 最终确认） |
 
@@ -76,7 +76,7 @@
 | `generic_check.py` | `TREE_GENERIC pass=925 fail=0`（+ ASan/UBSan/LSan 925/0） |
 | `payload_fuzz_check.py` | `TREE_PAYLOAD_FUZZ pass=95520 fail=0 seeds=6 steps=250`；ASan `pass=15234 fail=0 seeds=3 steps=80`；determinism ok |
 | `examples_check.py` | `TREE_EXAMPLE pass=28 fail=0`（27 必需步骤，两次运行输出一致，31 sources） |
-| `bench.py` | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2650`（2350–2950；quick n=10k≈427ms） |
+| `bench.py` | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490`（2350–2950；quick n=10k≈427ms） |
 | `hardening_check.py` | `hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
 | `demo_check.py` | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
 | `tree_matrix.py --check` | `files=29 components=29 algo=36 cli=33/35 docs=ok vs=7643/7486 errors=0` |
@@ -108,10 +108,11 @@
 | G16 | 文档/KB/矩阵同步 + 可运行示例 | 修正陈旧计数（bench 187/2218、hardening 8、cpp 26 等）；`TREE_EXAMPLE pass=28`；示例覆盖 8 类路径 |
 | G17 | CLI/demo payload 往返 + golden 刷新 | `pay.db` 36 条 payload 命令（i64/custom.point/udata.int、u64/i64 等价、clear/none、错误路径、dump v2、export/import、to/from-codec）；demo 52→88 命令、113→189 行；`demo_check` 从矩阵取命令数并校验 payload 节选 |
 | G18 | 全量审计/objective 升级/边界复核 | objective 254→539 检查（G 类/API、G13/G16/G17 门禁、G 轮次、矩阵 13 validation/8 gates/17 limits、docs/KB/AGENTS、审计短语）；G18 边界 4 条；矩阵/覆盖复核；本审计刷新 |
+| G19 | 全门禁回归 | smoke 68,077/0；payload 710/0（ASan 710/0）；generic 925/0（ASan 925/0）；payload fuzz 95,520/0（ASan 15,234/0）；fuzz 21,810/5,876；bench 219/0（2490ms）；hardening 11/0；demo 88/189；example 28/0；CLI 303/0；全部 repo/静态门禁通过；无源码修改 |
 
-提交（G1–G18，均已推送）：`af5ccfb2`（G1）、`158df732`（G2）、`0295ed13`（G3）、`3a1053b2`（G4）、`45ea5726`（G5）、
+提交（G1–G19，均已推送）：`af5ccfb2`（G1）、`158df732`（G2）、`0295ed13`（G3）、`3a1053b2`（G4）、`45ea5726`（G5）、
 `38dcffc1`（G6）、`418e83ae`（G7）、`f11d8148`（G8）、`de7c990c`（G9）、`bb02a326`（G10）、`6389737a`（G11）、
-`2f3895f3`（G12）、`76e927a9`（G13）、`f3784213`（G14）、`0bd2f377`（G15）、`f4ac6a06`（G16）、`edf1054b`（G17）、G18 提交见 `git log -1`。
+`2f3895f3`（G12）、`76e927a9`（G13）、`f3784213`（G14）、`0bd2f377`（G15）、`f4ac6a06`（G16）、`edf1054b`（G17）、`d5f7ddab`（G18）、G19 提交见 `git log -1`。
 
 ## 5.1 G18 全量审计：objective 升级、矩阵/覆盖复核与边界复核
 
@@ -135,6 +136,31 @@
   4) `walk_objects` 回调不得改拓扑、`walk_enter_leave` forest index=0、确定性 fuzz/示例仅在 Linux g++ 实测；
   5) 运行时负载不可 codec/DB v2、owned custom clone 失败降级 none、无异常契约（OOM 仍可抛 bad_alloc）。
 - 审计结论：旧 20 轮基线 + G1–G18 目标全部有实现/验证/文档/矩阵证据；G19 全回归与 G20 收尾待执行。
+
+## 5.2 G19 全回归（2026-12-30，最终门禁证据）
+
+| 门禁 | 结果 |
+| --- | --- |
+| `smoke.py` | `build ok (31 sources)`；`TREE_ALGO pass=68077 fail=0`；`real_headers=ok files=29`；PASS |
+| `payload_check.py` | `TREE_PAYLOAD pass=710 fail=0`；`--asan` 710/0；PASS |
+| `generic_check.py` | `TREE_GENERIC pass=925 fail=0`；`--asan` 925/0；PASS |
+| `payload_fuzz_check.py` | 普通 `TREE_PAYLOAD_FUZZ pass=95520 fail=0 seeds=6 steps=250` + determinism ok；`--asan` `pass=15234 fail=0 seeds=3 steps=80` |
+| `fuzz.py`（完整） | normal `pass=21810 fail=0 seeds=10 steps=120`；determinism ok；ASan `pass=5876 fail=0 seeds=4 steps=80`；PASS |
+| `bench.py` | `TREE_BENCH pass=219 fail=0 n=50000 total_ms=2489.878`（G19 standalone；新五组约 289ms） |
+| `hardening_check.py` | `hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
+| `demo_check.py` | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
+| `examples_check.py` | `examples: 27 required steps ok`；`determinism ok`；`TREE_EXAMPLE pass=28 fail=0`；PASS |
+| `actions_check.py` | `actions_check=ok actions=33 words=35 errors=0` |
+| `cli_smoke.py` | `TREE_CLI pass=303 fail=0`；PASS |
+| `tree_matrix.py --check` | `files=29 components=29 algo=36 cli=33/35 docs=ok vs=7643/7486 errors=0` |
+| `objective_check.py` | `tree_objective=ok checks=539 rounds=20 errors=0` |
+| `vs_project_sync.py --check` | `vs_project_sync=ok projects=3` |
+| `codebase_survey.py --check` | `codebase-map=ok packages=103 files=7391 actions=455` |
+| `portability64_audit.py --check` | `errors=0 warnings=1 status=pass`（既有 uri warning） |
+| `check_hygiene.py` | `scanned=9097 errors=0 warnings=0` |
+
+G19 未发现需修改源码/测试/文档的缺陷；全部为既有 G1–G18 状态复跑通过，回归期间无新增改动（仅本文档与
+PROGRESS/矩阵回归记录更新）。G20 收尾将确认 `origin/master`、工作树、hygiene、PROGRESS 状态并关闭目标。
 
 ## 6. 已知边界与不宣称项
 
