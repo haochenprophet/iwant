@@ -104,10 +104,86 @@ $ tree_cli get 3 --file restored.db
 id=3 parent=0 value=30 type=3 property=-4 label=-
 $ tree_cli validate --file restored.db
 ok
+$ tree_cli init --file pay.db
+ok
+$ tree_cli add-root 1 root --file pay.db
+1
+$ tree_cli add-child 1 2 child --file pay.db
+2
+$ tree_cli add-child 1 3 uchild --file pay.db
+3
+$ tree_cli set-payload 1 i64 42 --file pay.db
+ok
+$ tree_cli set-payload 2 custom.point 312c32 --file pay.db
+ok
+$ tree_cli set-payload 3 udata.int 2:9 --file pay.db
+ok
+$ tree_cli get-payload 1 --file pay.db
+id=1 tag=i64 text=42
+$ tree_cli get-payload 2 --file pay.db
+id=2 tag=custom.point text=312c32
+$ tree_cli get-payload 3 --file pay.db
+id=3 tag=udata.int text=2:9
+$ tree_cli find-payload i64 42 --file pay.db
+1
+$ tree_cli find-payload custom.point 312c32 --file pay.db
+2
+$ tree_cli find-payload udata.int 2:9 --file pay.db
+3
+$ tree_cli set-payload 1 u64 42 --file pay.db
+ok
+$ tree_cli find-payload i64 42 --file pay.db
+1
+$ tree_cli set-payload 1 i64 42 --file pay.db
+ok
+$ tree_cli clear-payload 3 --file pay.db
+ok
+$ tree_cli get-payload 3 --file pay.db
+id=3 tag=none text=-
+$ tree_cli find-payload none - --file pay.db
+3
+$ tree_cli set-payload 3 udata.int 2:9 --file pay.db
+ok
+$ tree_cli set-payload 1 custom.unknown 312c32 --file pay.db
+error: unknown custom payload tag
+$ tree_cli get-payload 99 --file pay.db
+error: unknown id
+$ tree_cli count --file pay.db
+nodes=3 roots=1
+$ tree_cli validate --file pay.db
+ok
+$ tree_cli dump --file pay.db
+tree-db/2
+count 3
+node 1 0 1 0 0 726f6f74 i64 42
+node 2 1 2 0 0 6368696c64 custom.point 312c32
+node 3 1 3 0 0 756368696c64 udata.int 2:9
+$ tree_cli export pay.db.bin --file pay.db
+ok
+$ tree_cli import pay.db.bin --file pay2.db
+ok
+$ tree_cli get-payload 2 --file pay2.db
+id=2 tag=custom.point text=312c32
+$ tree_cli get-payload 3 --file pay2.db
+id=3 tag=udata.int text=2:9
+$ tree_cli to-codec pay.tree --file pay.db
+ok
+$ tree_cli from-codec pay.tree --file pay3.db
+ok
+$ tree_cli get-payload 1 --file pay3.db
+id=1 tag=i64 text=42
+$ tree_cli get-payload 2 --file pay3.db
+id=2 tag=custom.point text=312c32
+$ tree_cli get-payload 3 --file pay3.db
+id=3 tag=udata.int text=2:9
+$ tree_cli find-payload udata.int 2:9 --file pay3.db
+3
+$ tree_cli validate --file pay3.db
+ok
 $ tree_cli demo
 demo: ordered trees ok (bst avl rb btree bplus treap splay)
 demo: containers ok (heap trie segment fenwick union-find leftist skew)
 demo: algorithms ok (lca=1 distance=4 hld_sum=21 lct_sum=21)
 demo: storage ok (db=2 codec=2)
 demo=ok checks=23
-tree demo: PASS commands=52
+tree demo: PASS commands=88

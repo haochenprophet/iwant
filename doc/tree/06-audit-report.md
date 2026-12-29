@@ -1,12 +1,12 @@
-# 06 Tree 库总审计报告（旧 20 轮 + 通用负载 G1–G16）
+# 06 Tree 库总审计报告（旧 20 轮 + 通用负载 G1–G17）
 
 > 审计对象：`src/tree` 通用树数据结构/算法库、`tree` CLI/动作表、`Ctree_db` 持久化、`tree_payload` 通用负载与
 > `Ctree_generic` 泛化算法、`Ctree_map`/`Ctree_payload_map`、验证/文档/VS/仓库门禁。
 > 审计依据：用户 20 轮目标（旧基础库 + 新通用负载 G1–G20）、`ai/tree-class/PROGRESS.md`、
 > `ai/tree-class/tree_matrix.json`、`doc/tree/01..07`、实际门禁输出。
 > 自动审计入口：`python3 ai/tree-class/tools/objective_check.py`（本报告 + 源码 + 矩阵 + PROGRESS 联动校验）。
-> 结论：旧 20 轮结构/算法/CLI/DB 基线保持全绿；新通用负载与泛化算法 G1–G16 均已落地并通过门禁（G17–G20
-> 为 CLI/演示/审计/回归/收尾）；已知边界与不宣称项见 §6 与 07 文档 §5。本报告在 G16 做文档口径刷新，
+> 结论：旧 20 轮结构/算法/CLI/DB 基线保持全绿；新通用负载与泛化算法 G1–G17 均已落地并通过门禁（G17–G20
+> 为 CLI/演示/审计/回归/收尾）；已知边界与不宣称项见 §6 与 07 文档 §5。本报告在 G16 做文档口径刷新、G17 做 CLI/demo payload 往返与 golden 刷新，
 > G18 审计与 G20 收尾会再次更新最终数字。
 
 ## 1. 旧 20 轮目标逐项核对（结构/算法/CLI/DB 基线）
@@ -23,7 +23,7 @@
 | Link-Cut Tree | `Ctree_lct`：动态森林 link/cut/connected/find_root/make_root/lca、路径聚合/加/nodes；G5 provider | harness 动态森林模型；独立 3,144 checks + 随机；fuzz；bench | 完成 |
 | 树序列化 | `Ctree_codec`：`tree-codec/1` 先序 child_count + hex 标签、严格解码/上限；G6 `tree-codec/2` payload 列 | harness；独立 8,662 checks；fuzz 变异；bench codec；CLI to/from-codec | 完成 |
 | Ctree_db | 自动 id/父子根顺序/索引、增删改移、`tree-db/1`、原子 save/load、`validate`；G7 `tree-db/2` payload | harness；独立 2,153+112 checks；fuzz；CLI 全链路；bench db；`path(0)` 缺陷已修 | 完成 |
-| CLI/动作表 | `Ctree` + `tree_action.h/.i`：33 actions / 35 words + 锚点、`TREE_*_HELP`、`--file`/`--recursive`、`lca/distance/path-stats/demo`；G8 payload 命令与自动 v2 | `actions_check=ok actions=33 words=35 errors=0`；`TREE_CLI pass=303 fail=0`；demo 52 命令 golden | 完成 |
+| CLI/动作表 | `Ctree` + `tree_action.h/.i`：33 actions / 35 words + 锚点、`TREE_*_HELP`、`--file`/`--recursive`、`lca/distance/path-stats/demo`；G8 payload 命令与自动 v2 | `actions_check=ok actions=33 words=35 errors=0`；`TREE_CLI pass=303 fail=0`；demo 88 命令 golden | 完成 |
 | 随机/差分/ASan 验证 | harness 68,077；`fuzz_main.cpp` 9 组；payload 专项 fuzz；各结构独立压力；ASan+UBSan+LSan | `smoke.py`、`fuzz.py`、`payload_fuzz_check.py`、`bench.py`、`hardening_check.py`、`demo_check.py` | 完成 |
 | 仓库门禁/工程同步 | `vs_project_sync`（7643 items / 7486 src）、`codebase_survey`、`portability64_audit`、`check_hygiene` | 每轮门禁输出；见 §4、§5 | 完成 |
 | 轮次跟踪 | `ai/tree-class/PROGRESS.md`：旧 20 行计划 + Round 1–20 日志 + G1–G16 日志 | `objective_check.py`；`PROGRESS.md` | 完成（G20 收尾） |
@@ -60,7 +60,7 @@
 - **工具/矩阵**：`tree_matrix.json`、`tools/tree_matrix.py`（生成/校验 05 与文档数字）、`tools/objective_check.py`、
   `PROGRESS.md`、`README.md`。
 - **文档 `doc/tree`**：`01`、`02`、`03`、`04`、`05`（生成）、`06`（本文件）、`07`（通用负载 G1–G16）；
-  `demo/run_demo.sh` + `expected_output.txt`（52 命令 / 113 行 golden）。
+  `demo/run_demo.sh` + `expected_output.txt`（88 命令 / 189 行 golden）。
 - **KB/仓库**：`ai/kb/47-tree-algorithm-library.md`、KB README、`ai/README.md`、`AGENTS.md`；
   VS `winIwant`（7643 items / 7486 src；ClCompile 3671 / ClInclude 3872 / None 95）；
   `codebase-map.json`（103 packages / 7391 文件 / 256,941 行 / 2845 class_decls / 455 action_rows / 250 docs）。
@@ -79,7 +79,7 @@
 | `examples_check.py` | `TREE_EXAMPLE pass=28 fail=0`（27 必需步骤，两次运行输出一致，31 sources） |
 | `bench.py` | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2650`（2350–2950；quick n=10k≈427ms） |
 | `hardening_check.py` | `hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
-| `demo_check.py` | `tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0` |
+| `demo_check.py` | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
 | `tree_matrix.py --check` | `files=29 components=29 algo=36 cli=33/35 docs=ok vs=7643/7486 errors=0` |
 | `objective_check.py` | `tree_objective=ok checks=254 rounds=20 errors=0`（旧 20 轮 + 当前矩阵/文档联动） |
 | `vs_project_sync.py --check` | `vs_project_sync=ok projects=3`（7643 items / 7486 src） |
@@ -107,8 +107,9 @@
 | G14 | 五组 benchmark + `unordered_set` 优化 | canonical_hash 9.0→5.5ms；find 21.6→10.8ms；哈希/输出不变 |
 | G15 | `tree_map` 纳入 hardening（11 文件） | 清理 insert 递归未使用 parent；无裸 long；tree 25,995→25,963 行 |
 | G16 | 文档/KB/矩阵同步 + 可运行示例 | 修正陈旧计数（bench 187/2218、hardening 8、cpp 26 等）；`TREE_EXAMPLE pass=28`；示例覆盖 8 类路径 |
+| G17 | CLI/demo payload 往返 + golden 刷新 | `pay.db` 36 条 payload 命令（i64/custom.point/udata.int、u64/i64 等价、clear/none、错误路径、dump v2、export/import、to/from-codec）；demo 52→88 命令、113→189 行；`demo_check` 从矩阵取命令数并校验 payload 节选 |
 
-提交（G1–G16，均已推送）：`af5ccfb2`（G1）、`158df732`（G2）、`0295ed13`（G3）、`3a1053b2`（G4）、`45ea5726`（G5）、
+提交（G1–G17，均已推送）：`af5ccfb2`（G1）、`158df732`（G2）、`0295ed13`（G3）、`3a1053b2`（G4）、`45ea5726`（G5）、
 `38dcffc1`（G6）、`418e83ae`（G7）、`f11d8148`（G8）、`de7c990c`（G9）、`bb02a326`（G10）、`6389737a`（G11）、
 `2f3895f3`（G12）、`76e927a9`（G13）、`f3784213`（G14）、`0bd2f377`（G15）、G16 提交见 `git log -1`。
 

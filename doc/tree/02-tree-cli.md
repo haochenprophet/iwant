@@ -86,16 +86,17 @@ tree_cli <action> [args] [--file <db>] [--recursive]
 
 - 一键运行：`sh doc/tree/demo/run_demo.sh`（未设置 `TREE_CLI` 时自动构建 `tree_cli`；设置
   `TREE_CLI=/path/to/tree_cli` 可复用已有二进制；构建信息走 stderr，临时目录退出即清理）。
-- 完整输出（113 行、52 条命令）保存为 `doc/tree/demo/expected_output.txt`，必须与演示 stdout
+- 完整输出（**189 行、88 条命令**）保存为 `doc/tree/demo/expected_output.txt`，必须与演示 stdout
   **逐字节一致**；`python3 ai/tree-class/validation/demo_check.py` 构建 CLI、运行演示、比对 golden，
-  并校验本节命令表/节选与 `ai/tree-class/tree_matrix.json` 一致。
+  并校验本节命令表/节选与 `ai/tree-class/tree_matrix.json` 一致（命令数取自 `demo_commands=88`）。
 - 演示覆盖：`init` → 建 3 根 + 4 子（含类型/属性/空标签）→ 查询（`get/roots/children/path/subtree/
   depth/parent/find-label/find-value/count/validate`）→ 算法动作（`lca/distance/path-stats`）→
   预期失败（成环 `move`、非叶 `remove`、未知 `get`）→ 移动/更新/设值/设标签/递归删除 → `dump` →
-  `export/import` → `to-codec/from-codec` → 内置 `demo`。
-- payload CLI 端到端流程（`set-payload`/`get-payload`/`find-payload`/`custom.point`/自动 v2 dump/export/
-  to-codec/from-codec）见 [07-generic-payload.md](07-generic-payload.md) §6.2；C++ 侧通用负载与 codec v2/DB v2
-  可运行示例见 §6.1（`examples_check.py`，`TREE_EXAMPLE pass=28`）。
+  `export/import` → `to-codec/from-codec` → **G17 payload 往返**（`pay.db`：i64/custom.point/udata.int
+  `set/get/find-payload`、u64/i64 数值等价、clear→`none -`、未知 custom/未知 id 错误、`dump` 输出
+  `tree-db/2`、`export`/`import` 与 `to-codec`/`from-codec` 后 payload 保真）→ 内置 `demo`。
+- payload CLI 端到端流程说明亦见 [07-generic-payload.md](07-generic-payload.md) §6.2；C++ 侧通用负载与
+  codec v2/DB v2 可运行示例见 §6.1（`examples_check.py`，`TREE_EXAMPLE pass=28`）。
 - 节选（均取自 golden，完整内容见 `expected_output.txt`）：
 
 ```text
@@ -111,17 +112,38 @@ count 3
 node 1 0 10 0 0 726f6f74206f6e65
 node 2 0 20 0 0 726f6f742074776f
 node 3 0 30 3 -4 -
+$ tree_cli set-payload 1 i64 42 --file pay.db
+ok
+$ tree_cli get-payload 2 --file pay.db
+id=2 tag=custom.point text=312c32
+$ tree_cli get-payload 3 --file pay.db
+id=3 tag=udata.int text=2:9
+$ tree_cli find-payload i64 42 --file pay.db
+1
+$ tree_cli dump --file pay.db
+tree-db/2
+count 3
+node 1 0 1 0 0 726f6f74 i64 42
+node 2 1 2 0 0 6368696c64 custom.point 312c32
+node 3 1 3 0 0 756368696c64 udata.int 2:9
+$ tree_cli export pay.db.bin --file pay.db
+ok
+$ tree_cli to-codec pay.tree --file pay.db
+ok
 $ tree_cli demo
 demo: ordered trees ok (bst avl rb btree bplus treap splay)
 demo: containers ok (heap trie segment fenwick union-find leftist skew)
 demo: algorithms ok (lca=1 distance=4 hld_sum=21 lct_sum=21)
 demo: storage ok (db=2 codec=2)
 demo=ok checks=23
-tree demo: PASS commands=52
+tree demo: PASS commands=88
 ```
 
-说明：上面 `dump` 是删除 4 子树后的 3 根状态；`count` 行取自删除前的 7 节点状态，因此两段来自不同步骤
-（golden 中顺序严格为：先 `count nodes=7`，后 `dump count 3`）。`demo` 不读写 `--file`。
+说明：上面第一段 `dump` 是删除 4 子树后的 3 根状态（`tree-db/1`）；`count` 行取自删除前的 7 节点状态，
+因此两段来自不同步骤（golden 中顺序严格为：先 `count nodes=7`，后 `dump count 3`）；第二段 `dump` 来自
+`pay.db`（3 节点均带 payload，自动 `tree-db/2`，9 列）。golden 中 payload 段顺序为：set/get/find 三类
+payload → u64/i64 数值等价 → clear/none → 错误路径 → count/validate → dump → export/import → to/from-codec。
+`demo` 不读写 `--file`。
 
 ## 5. 算法动作与 demo
 
@@ -213,7 +235,7 @@ python3 ai/tree-class/validation/smoke.py           # TREE_ALGO pass=68077 fail=
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2650
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok
-python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0
+python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0
 ```
 
 - `actions_check.py`：BITn 唯一/范围、命令词唯一、HELP 宏、表/枚举一致（每个 enum action 有表行且

@@ -82,7 +82,7 @@
 | bench.py | `python3 ai/tree-class/validation/bench.py` | TREE_BENCH pass=219 fail=0 n=50000 total_ms=2653 (standalone; 2350-2950 under load; new payload benches ~0.28s); n=10000~0.43s |
 | hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok (+ tree_map.cpp) |
 | ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 5876; no leaks/UB |
-| demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0 |
+| demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0 (+ payload round-trip) |
 | objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=250 rounds=20 errors=0 |
 | payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=710 fail=0 (+ ASan/UBSan 710/0) |
 | generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=925 fail=0 (+ ASan/UBSan 925/0) |

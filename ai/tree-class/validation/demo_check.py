@@ -6,11 +6,12 @@ Usage: python3 ai/tree-class/validation/demo_check.py
 Checks:
   - doc/tree/demo/run_demo.sh stdout equals doc/tree/demo/expected_output.txt
     byte for byte (freshly built tree_cli; no absolute temp paths in output);
-  - demo summary: `demo=ok checks=23` and `tree demo: PASS commands=N` consistent
-    with the number of `$ tree_cli` lines;
-  - doc/tree/02-tree-cli.md command table covers exactly the 31 CLI words in
-    ai/tree-class/tree_matrix.json (29 rows), and links the runnable demo files;
-  - the doc's excerpt lines are present in the golden transcript;
+  - demo summary: `demo=ok checks=23` and `tree demo: PASS commands=88` consistent
+    with the number of `$ tree_cli` lines (N read from tree_matrix.json);
+  - doc/tree/02-tree-cli.md command table covers exactly the 35 CLI words in
+    ai/tree-class/tree_matrix.json (33 rows), and links the runnable demo files;
+  - the doc's excerpt lines (including the G17 payload round-trip) are present in
+    the golden transcript;
   - default `sh doc/tree/demo/run_demo.sh` builds tree_cli itself (checked by
     `sh -n` and a TREE_CLI-less invocation is left to manual/CI use).
 """
@@ -78,6 +79,13 @@ def main():
             print("error: " + e)
         print("tree_demo=fail errors=%d" % len(ERRORS))
         return 1
+    try:
+        matrix = json.load(open(MATRIX, encoding="utf-8"))
+    except Exception as e:
+        fail("cannot read matrix: %s" % e)
+        matrix = {"cli": {"words": [], "actions": []}, "counts": {"demo_commands": 0}}
+    expected_commands = int(matrix["counts"]["demo_commands"])
+    pass_line = "tree demo: PASS commands=%d\n" % expected_commands
     env = dict(os.environ)
     env["TREE_CLI"] = BIN
     r = subprocess.run(["sh", DEMO], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -104,13 +112,10 @@ def main():
         n_cmds = len(re.findall(r"^\$ tree_cli ", golden, re.M))
         if int(m.group(1)) != n_cmds:
             fail("PASS commands=%s but transcript has %d command lines" % (m.group(1), n_cmds))
+        if int(m.group(1)) != expected_commands:
+            fail("PASS commands=%s but matrix demo_commands=%d" % (m.group(1), expected_commands))
     # docs / matrix word consistency
-    try:
-        matrix = json.load(open(MATRIX, encoding="utf-8"))
-        words = matrix["cli"]["words"]
-    except Exception as e:
-        fail("cannot read matrix: %s" % e)
-        words = []
+    words = matrix["cli"]["words"]
     doc = open(DOC02, encoding="utf-8").read()
     for needle in ("doc/tree/demo/run_demo.sh", "doc/tree/demo/expected_output.txt", "demo_check.py"):
         if needle not in doc:
@@ -135,7 +140,17 @@ def main():
         "$ tree_cli count --file tree.db\nnodes=7 roots=3\n",
         "node 3 0 30 3 -4 -\n",
         "$ tree_cli demo\n",
-        "tree demo: PASS commands=52\n",
+        pass_line,
+        "$ tree_cli set-payload 1 i64 42 --file pay.db\nok\n",
+        "$ tree_cli get-payload 2 --file pay.db\nid=2 tag=custom.point text=312c32\n",
+        "$ tree_cli get-payload 3 --file pay.db\nid=3 tag=udata.int text=2:9\n",
+        "$ tree_cli find-payload i64 42 --file pay.db\n1\n",
+        "$ tree_cli dump --file pay.db\ntree-db/2\ncount 3\n"
+        "node 1 0 1 0 0 726f6f74 i64 42\n"
+        "node 2 1 2 0 0 6368696c64 custom.point 312c32\n"
+        "node 3 1 3 0 0 756368696c64 udata.int 2:9\n",
+        "$ tree_cli export pay.db.bin --file pay.db\nok\n",
+        "$ tree_cli to-codec pay.tree --file pay.db\nok\n",
     ):
         if snippet not in doc:
             fail("doc/tree/02-tree-cli.md missing excerpt: %r" % snippet)

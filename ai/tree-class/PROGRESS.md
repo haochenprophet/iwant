@@ -348,7 +348,7 @@
 | G14 | Generic payload/map/algorithm benchmarks + optimizations; update bench gate | pending |
 | G15 | Strict-warning/portability hardening for new files; audit fixes; edge cases | done |
 | G16 | Docs/KB/AGENTS/README/matrix update: `07-generic-payload.md`, counts, examples | done |
-| G17 | Run CLI/DB/docs consistency, demo with payload round-trip, golden refresh | pending |
+| G17 | Run CLI/DB/docs consistency, demo with payload round-trip, golden refresh | done |
 | G18 | Full audit: objective checker update, matrix/coverage, edge/limits review | pending |
 | G19 | Full regression: smoke/payload/cli/fuzz/bench/hardening/demo/repo gates; fixes | pending |
 | G20 | Final docs/PROGRESS closeout, commit/push, remote verify, goal close | pending |
@@ -772,3 +772,21 @@
   unchanged (smoke 68,077/0, payload 710/0, generic 925/0, payload fuzz 95,520/0, bench 219/0,
   hardening 11/0, CLI 303/0, demo 52/0).
 - Commit: `Add runnable generic payload example and sync docs` (round G16).
+
+### Round G17 — CLI/DB/demo payload round-trip and golden refresh (done)
+- `doc/tree/demo/run_demo.sh`: added 36 payload commands to the 52-command demo (total **88 commands**,
+  **189 lines** golden): `pay.db` 3-node tree; `set-payload` i64 42 / custom.point 312c32 / udata.int 2:9;
+  `get-payload`/`find-payload` all three; u64↔i64 numeric equivalence; clear→`none -` and find none;
+  restore; error paths (`custom.unknown` → `error: unknown custom payload tag`, `get-payload 99` →
+  `error: unknown id`); count/validate; `dump` → `tree-db/2` 9 columns; export/import + get-payload;
+  to-codec/from-codec + get-payload/find-payload/validate.
+- Golden `doc/tree/demo/expected_output.txt` regenerated (88 `$ tree_cli` lines, final
+  `tree demo: PASS commands=88`); `demo_check.py` reads `demo_commands` from matrix, verifies 88/189,
+  checks 11 required excerpts including payload round-trip (set/get/find/dump v2/export/to-codec).
+- `doc/tree/02-tree-cli.md`: 189 行/88 命令, payload coverage, new excerpts, G17 notes; `demo_check`
+  command output; `tree_matrix.json` demo_commands 88 / demo_lines 189 / validation result; objective
+  golden `commands=88`; tool needles `commands=88`/`tree-db/2`/`custom.point`/`udata.int`; doc05 regenerated.
+- Docs 01/04/06/07, KB47/tree README/AGENTS updated; PROGRESS G17 done.
+- Verification: `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0`; `actions_check=ok
+  actions=33 words=35 errors=0`; `TREE_CLI pass=303 fail=0`; matrix/objective green; no src changes.
+- Commit: `Add payload round-trip to tree CLI demo and refresh golden` (round G17).

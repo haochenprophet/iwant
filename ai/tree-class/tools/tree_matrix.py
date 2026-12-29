@@ -251,6 +251,7 @@ def check_docs(m):
     ])
     must("doc/tree/02-tree-cli.md", [
         "demo=ok checks=23", "TREE_CLI pass=303", "TREE_ALGO pass=68077", "real_headers=ok files=29",
+        "commands=88", "tree-db/2", "custom.point", "udata.int",
     ])
     must("doc/tree/04-validation-and-fuzz.md", [
         "TREE_FUZZ normal pass=21810 fail=0", "TREE_FUZZ asan pass=5876 fail=0",

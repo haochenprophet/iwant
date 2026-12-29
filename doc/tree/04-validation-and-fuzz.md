@@ -20,7 +20,7 @@
 | 可运行示例 | `examples_check.py` + `ai/tree-class/examples/generic_payload_demo.cpp` | 8 类路径端到端示例：原生/Udata 32/custom/Object shared + walk_objects/generic 变换+哈希+iso/map 迭代器范围/codec v2/DB v2/生命周期守恒；两次运行输出逐字节一致 + 27 必需步骤 | `TREE_EXAMPLE pass=28 fail=0`（31 sources，determinism ok） |
 | 泛化算法 | `generic_check.py` + `generic_main.cpp` | `Ctree_generic` 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone/equal/谓词/同构/哈希/路径聚合/加权 DP/HLD+LCT 权重投影/codec v2/DB v2/Ctree_map+Ctree_payload_map 差分/迭代器范围/高级键/map_values/prune/zip/compare/canonical_hash + Ctree_algo/Ctree_iso 差分；深链/环/共享 | `TREE_GENERIC pass=925 fail=0` |
 | 目标审计 | `objective_check.py` | 对照 20 轮目标核对 26 类/CLI/脚本/文档/PROGRESS 20 行/矩阵计数/golden/审计报告 | `tree_objective=ok checks=N rounds=20 errors=0`（见 06-audit-report.md） |
-| 可运行演示 | `demo_check.py` + `doc/tree/demo/run_demo.sh` | 构建 `tree_cli`、运行 52 条命令端到端演示（建库/查询/算法动作/错误路径/移动/删除/dump/export/import/codec 桥/demo），与 golden 逐字节比对并校验 doc 02 命令表/节选 | `tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0` |
+| 可运行演示 | `demo_check.py` + `doc/tree/demo/run_demo.sh` | 构建 `tree_cli`、运行 88 条命令端到端演示（建库/查询/算法动作/错误路径/移动/删除/dump/export/import/codec 桥 + G17 payload 往返 i64/custom.point/udata.int/数值等价/clear/none/错误/dump v2/export/import/to-codec/from-codec + demo），与 189 行 golden 逐字节比对并校验 doc 02 命令表/节选 | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
 | Agent 独立压力 | 各轮 `/tmp` 独立测试（未入库） | 每结构 10^5–10^7 级检查、深链/星形/拷贝/损坏/ASan | 见 §3 |
 
 通用构建参数（stub Object + shadow include 根）：
@@ -211,6 +211,7 @@ python3 ai/tree-class/validation/fuzz.py --no-asan --seeds 2 --steps 30   # 快�
 python3 ai/tree-class/validation/payload_fuzz_check.py       # TREE_PAYLOAD_FUZZ pass=95520 fail=0 (+ determinism)
 python3 ai/tree-class/validation/payload_fuzz_check.py --asan # asan pass=15234 fail=0
 python3 ai/tree-class/validation/examples_check.py          # TREE_EXAMPLE pass=28 fail=0
+python3 ai/tree-class/validation/demo_check.py              # tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0
 python3 ai/tree-class/validation/bench.py --quick  # TREE_BENCH pass=219 fail=0 n=10000
 python3 ai/tree-class/validation/bench.py          # TREE_BENCH pass=219 fail=0 n=50000
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=11 warnings=0 m32=skipped

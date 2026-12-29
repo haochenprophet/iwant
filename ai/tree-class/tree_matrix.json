@@ -34,8 +34,8 @@
     "codebase_class_decls": 2845,
     "codebase_action_rows": 455,
     "codebase_docs": 250,
-    "demo_commands": 52,
-    "demo_lines": 113,
+    "demo_commands": 88,
+    "demo_lines": 189,
     "generic_methods": 40,
     "payload_fuzz_checks": 95520,
     "payload_fuzz_asan_checks": 15234,
@@ -678,7 +678,7 @@
     {
       "gate": "demo_check.py",
       "cmd": "python3 ai/tree-class/validation/demo_check.py",
-      "result": "tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0"
+      "result": "tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0 (+ payload round-trip)"
     },
     {
       "gate": "objective_check.py",
@@ -768,7 +768,7 @@
     "payload_fuzz": "python3 ai/tree-class/validation/payload_fuzz_check.py",
     "examples": "python3 ai/tree-class/validation/examples_check.py"
   },
-  "generic_round": 16,
+  "generic_round": 17,
   "generic_methods": [
     "value_of",
     "weight_of",

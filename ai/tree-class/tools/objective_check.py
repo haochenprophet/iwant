@@ -135,10 +135,10 @@ def main():
     matrix = read("ai/tree-class/tree_matrix.json")
     for needle in ('"cli_actions": 33', '"cli_words": 35', '"harness_assertions": 68077',
                    '"cli_checks": 303', '"fuzz_normal": 21810', '"fuzz_asan": 5876',
-                   '"bench_checks": 219', '"hardening_files": 11', '"demo_commands": 52'):
+                   '"bench_checks": 219', '"hardening_files": 11', '"demo_commands": 88'):
         check(needle in matrix, "matrix missing count %r" % needle)
     golden = read("doc/tree/demo/expected_output.txt")
-    check("tree demo: PASS commands=52" in golden and "demo=ok checks=23" in golden,
+    check("tree demo: PASS commands=88" in golden and "demo=ok checks=23" in golden,
           "golden transcript summary missing")
     check("demo_check.py" in read("doc/tree/02-tree-cli.md") and
           "run_demo.sh" in read("doc/tree/02-tree-cli.md"), "doc 02 missing demo references")

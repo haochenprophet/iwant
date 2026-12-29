@@ -22,7 +22,7 @@
 | `tools/objective_check.py` | 目标审计：26 类/CLI 33+35/脚本/文档/PROGRESS 20 轮/矩阵计数/golden/审计报告逐项核对（G18 纳入 payload fuzz/example 强制项） |
 | `validation/payload_check.py` + `payload_main.cpp` | 通用负载验证（710 检查；全序/哈希/Udata 32 类型/自定义 ops/Object 共享所有权/生命周期/ASan）：`TREE_PAYLOAD pass=710 fail=0` |
 | `validation/examples_check.py` + `examples/generic_payload_demo.cpp` | 可运行示例（28 检查、27 必需步骤、两次运行一致；原生/Udata 32/custom/Object shared+walk_objects/generic 变换+哈希+iso/map 迭代器范围/codec v2/DB v2/生命周期守恒）：`TREE_EXAMPLE pass=28 fail=0` |
-| `validation/demo_check.py` + `doc/tree/demo/` | 可运行端到端演示（52 条命令，建库/查询/算法动作/错误路径/移动/删除/dump/export/import/codec 桥/demo）；与 `expected_output.txt` 逐字节比对并校验 doc 02 命令表 |
+| `validation/demo_check.py` + `doc/tree/demo/` | 可运行端到端演示（88 条命令/189 行，建库/查询/算法动作/错误路径/移动/删除/dump/export/import/codec 桥 + G17 payload 往返 i64/custom.point/udata.int/数值等价/clear/none/错误/dump v2/export/import/to-codec/from-codec + demo）；与 `expected_output.txt` 逐字节比对并校验 doc 02 命令表 |
 
 ## 复跑
 
@@ -41,7 +41,7 @@ python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=710 fail
 python3 ai/tree-class/validation/generic_check.py   # TREE_GENERIC pass=925 fail=0 (+ --asan)
 python3 ai/tree-class/validation/payload_fuzz_check.py # TREE_PAYLOAD_FUZZ pass=95520 fail=0 (+ --asan 15234/0)
 python3 ai/tree-class/validation/examples_check.py  # TREE_EXAMPLE pass=28 fail=0 (deterministic)
-python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0
+python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0
 ```
 
 ## 边界

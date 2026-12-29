@@ -147,6 +147,44 @@ run roots --file restored.db
 run get 3 --file restored.db
 run validate --file restored.db
 
+# ---- payload round-trip: tree-db/2 + tree-codec/2 (G8/G17) ----
+run init --file pay.db
+run add-root 1 root --file pay.db
+run add-child 1 2 child --file pay.db
+run add-child 1 3 uchild --file pay.db
+run set-payload 1 i64 42 --file pay.db
+run set-payload 2 custom.point 312c32 --file pay.db
+run set-payload 3 udata.int 2:9 --file pay.db
+run get-payload 1 --file pay.db
+run get-payload 2 --file pay.db
+run get-payload 3 --file pay.db
+run find-payload i64 42 --file pay.db
+run find-payload custom.point 312c32 --file pay.db
+run find-payload udata.int 2:9 --file pay.db
+run set-payload 1 u64 42 --file pay.db
+run find-payload i64 42 --file pay.db
+run set-payload 1 i64 42 --file pay.db
+run clear-payload 3 --file pay.db
+run get-payload 3 --file pay.db
+run find-payload none - --file pay.db
+run set-payload 3 udata.int 2:9 --file pay.db
+run_fail set-payload 1 custom.unknown 312c32 --file pay.db
+run_fail get-payload 99 --file pay.db
+run count --file pay.db
+run validate --file pay.db
+run dump --file pay.db
+run export pay.db.bin --file pay.db
+run import pay.db.bin --file pay2.db
+run get-payload 2 --file pay2.db
+run get-payload 3 --file pay2.db
+run to-codec pay.tree --file pay.db
+run from-codec pay.tree --file pay3.db
+run get-payload 1 --file pay3.db
+run get-payload 2 --file pay3.db
+run get-payload 3 --file pay3.db
+run find-payload udata.int 2:9 --file pay3.db
+run validate --file pay3.db
+
 # ---- built-in deterministic showcase ----
 run demo
 
