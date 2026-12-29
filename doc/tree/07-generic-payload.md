@@ -119,7 +119,7 @@ tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &po
 | G1 | `tree_payload` | 类型/ops/全序/哈希/Udata 桥/注册表/测试（本文件） |
 | G2 | `tree_node` / `Ctree` | 节点 `payload` 成员、set/get/clear、Udata/void* 便捷接口、深拷贝与释放（已完成） |
 | G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影（G3 遍历/visitor/traits/搜索/加权聚合/transform/filter；G4 相等/谓词/同构/哈希；G5 路径/DP/HLD/LCT 投影） |
-| G6–G8 | codec / DB / CLI | `tree-codec/2`（G6）、`tree-db/2`（G7）、`get/set/clear/find-payload` 自动 v2（G8） |
+| G6–G8 | codec / DB / CLI | `tree-codec/2`（G6）、`tree-db/2`（G7）、`get/set/clear/find-payload` 与自动 v2 CLI（G8 已落地） |
 | G9–G11 | `tree_map` | `Ctree_map<K,V,Cmp>` 模板 + 运行时 `Ctree_payload_map`（任意键负载）、迭代/范围/order stats |
 | G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性、Object 负载、随机 fuzz/ASan、benchmark、严格告警 |
 | G16–G20 | 文档/审计/回归/收尾 | 01–07/KB/AGENTS/matrix、demo、审计、全门禁、提交推送 |
@@ -299,14 +299,39 @@ copy 独立性/provider 保留、晚设置 provider 只影响新登记、clear �
 
 测试（`generic_main.cpp` 395→480）：空 store v1/v2/auto、v1/v2 互斥与 `bad header`；payload 增删改查/未知 id/record 拷贝/get_node 拷贝/payload_of/clear；legacy 更新保留 payload；DB 拷贝/赋值独立；9 节点富树 v2 往返（legacy + int/bool/uint/real/string/bytes/Udata(null)/owned custom、字段/父子/索引/next_id、canonical 重编码）；v1 serialize 拒绝含 payload、pointer 运行时 payload 在内存可用但 v2/save 失败；缺 registry 失败原子与错误信息；auto v1/v2；畸形 v2（字段/标签/文本/payload/上限/空白/CRLF/空行）；save/load 自动 v1/v2 头与 registry、覆盖、空路径；普通与 `--asan` 均 `TREE_GENERIC pass=480 fail=0`。
 
-## 5. 已知边界（G7）
+## 4.7 G8：CLI payload 命令与 v1/v2 自动切换
+
+`Ctree` CLI（`tree_action.h/.i`、`tree.cpp`）在 G8 从 29 actions / 31 words 扩为 **33 actions / 35 words**：
+
+| 命令 | 语义 |
+| --- | --- |
+| `get-payload <id>` | 输出 `id=<id> tag=<tag> text=<token>`；`none` 为 `none -`；运行时负载（pointer/object/wstring 等）报不可序列化 |
+| `set-payload <id> <tag> <text>` | 用 `tree_payload_codec::decode` 解析 token 并写入；不改旧 value/label/type/property；内置 registry 支持 `custom.point`（`x,y` 文本的 hex token，如 `312c32`=1,2）；未知 id/坏 token/未知 custom 报错 |
+| `clear-payload <id>` | 清空 payload 为 none（旧字段不变） |
+| `find-payload <tag> <text>` | 解码目标后按 payload 规范相等查找并升序打印 ids；`none -` 查无负载节点；数值等价（i64/u64/udata.int）可命中 |
+
+自动格式与兼容：
+- `dump`：库内存在非 none payload → `tree-db/2`（9 列），否则保持 `tree-db/1`（字节不变）。
+- `export`：自动 v1/v2（`save_file`）；`import`/`--file` 载入走 `deserialize_auto`，v2 custom 用内置 registry。
+- `to-codec`：DB→Ctree 保留 payload 与旧 value/type/property/label；含 payload 写 `tree-codec/2`，否则 v1；
+  `from-codec` 用 `decode_auto` + 内置 registry，DB 重建保留 payload 与旧字段（id 按 CLI 既有“先根后子”规则重排）。
+- `update/set-value/set-label` 保留 payload；`get` 仍输出旧字段；`clear-payload` 全部清空后 `dump` 回 v1。
+- 限制：CLI 内置 registry 仅 `point`；其它 custom tag 的 DB/codec 文件在 CLI 中报未知 custom；完整自定义
+  类型请用 C++ API 传入自己的 `tree_payload_registry`。`to-codec` 仍为非原子直写。
+
+测试：`actions_check` 校验 33 BITn/35 words/33 HELP/锚点/`do_action`；`cli_smoke.py` 228→**303 检查**新增
+payload 命令（i64/u64/string/custom.point/udata.int、数值等价、none、未知 id/坏 token/未知 custom、旧字段
+保 payload）、自动 v2 dump/export/import/to-codec/from-codec 与 id 重排、未知 custom 文件失败保留目标、
+清空全部 payload 回 v1；普通 `TREE_CLI pass=303 fail=0`。
+
+## 5. 已知边界（G8）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
 - `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
 - 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
 - `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
-- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；CLI payload 命令/自动 v2 待 G8 落地。
+- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；G8 CLI payload 命令与自动 v2（内置 `point` registry）。
 - 数值 DP/路径聚合返回 `long long`（超范围按 64 位无符号回绕）；任意精度/任意类型累加请用 `fold_path`/`walk` 自定义 ctx；`max_path_sum`/`tree_max_independent_set` 对非法有符号溢出不做检测，仅保证不触发 C++ UB（输出为回绕值）。
 - DB 节点/记录仍保留旧 `value`/`label`/`type`/`property`，payload 与旧字段完全独立；payload 重载新节点 `value=0`，旧 `update_node/set_value/set_label` 不改 payload。
 - v2 不序列化旧 `Udata data` 与 `node_id`（与 v1 一致）；指针/对象/wstring 负载不可序列化，需要持久化时请改用 string/bytes/custom（提供 text ops）。

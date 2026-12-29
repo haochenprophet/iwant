@@ -20,7 +20,7 @@
 | Link-Cut Tree | `Ctree_lct`：动态森林 link/cut/connected/find_root/make_root/lca、路径聚合/加/nodes、点更新 | harness 动态森林模型；独立 3,144 checks + 随机；fuzz lct；bench lct | 完成 |
 | 树序列化 | `Ctree_codec`：`tree-codec/1` 先序 child_count + hex 标签、严格解码/上限/错误、迭代、所有权安全 | harness；独立 8,662 checks（含 4,000 fuzz、50k 深链）；fuzz codec 变异；CLI to/from-codec | 完成 |
 | tree_db | `Ctree_db`：自动 id、父子/根/兄弟顺序、标签/值索引、增删改移、`tree-db/1`、原子 `save_file/load_file`、`validate` | harness；独立 2,153+112 checks；fuzz db 模型/变异；CLI 全链路；bench db；fuzz 发现并修复 `path(0)` | 完成 |
-| CLI/动作表 | `Ctree` 命令对象 + `tree_action.h/.i`：29 BITn actions / 31 words + 锚点、`TREE_*_HELP`、`--file` 自动持久化、`--recursive`、`lca/distance/path-stats/demo` | `actions_check=ok`；`TREE_CLI pass=228 fail=0`；`demo_check` 52 命令 golden；`doc/tree/02-tree-cli.md` | 完成 |
+| CLI/动作表 | `Ctree` 命令对象 + `tree_action.h/.i`：33 BITn actions / 35 words + 锚点、`TREE_*_HELP`、`--file` 自动持久化、`--recursive`、`get/set/clear/find-payload`、`lca/distance/path-stats/demo` | `actions_check=ok`；`TREE_CLI pass=303 fail=0`；`demo_check` 52 命令 golden；`doc/tree/02-tree-cli.md` | 完成 |
 | 随机/差分/ASan 验证 | harness 68,077；`fuzz_main.cpp` 9 组（普通 21,810 / ASan 5,876）；各结构独立压力；ASan+UBSan+LSan 复跑 | `smoke.py`、`fuzz.py`、`bench.py`、`hardening_check.py`、`demo_check.py`；见 04 文档 | 完成 |
 | 文档/KB | `doc/tree/01..06`、`ai/kb/47-tree-algorithm-library.md`、README/AGENTS 链接、覆盖矩阵 05、本审计 06 | `tree_matrix.py --check`；`objective_check.py`；KB README | 完成 |
 | 仓库门禁/工程同步 | `vs_project_sync`（7637 items / 7480 src）、`codebase_survey`、`portability64_audit`、`keyword_matrix`、`check_hygiene`、VS filters | 每轮门禁输出；见 §5 | 完成 |
@@ -34,7 +34,7 @@
   Splay/heap/trie/segment/Fenwick/union-find），扩展索引与算法（LCA/HLD/LCT/RMQ/iso/centroid/codec/db/leftist/skew），
   以及 `Ctree` 命令对象与 `tree_action.h/.i`。
 - **验证**（`ai/tree-class/validation`）：`build.py`、`smoke.py`、`harness_main.cpp`（68,077 断言）、`actions_check.py`、
-  `cli_main.cpp`、`cli_smoke.py`（228 检查）、`fuzz_main.cpp` + `fuzz.py`（9 组）、`bench_main.cpp` + `bench.py`（187 检查）、
+  `cli_main.cpp`、`cli_smoke.py`（303 检查）、`fuzz_main.cpp` + `fuzz.py`（9 组）、`bench_main.cpp` + `bench.py`（187 检查）、
   `hardening_check.py`（8 核心文件严格告警）、`demo_check.py`。
 - **工具/矩阵**（`ai/tree-class`）：`tree_matrix.json`、`tools/tree_matrix.py`（覆盖矩阵校验/生成）、`tools/objective_check.py`（目标审计）、
   `PROGRESS.md`、`README.md`。
@@ -80,13 +80,13 @@
 | 证据 | 结果 |
 | --- | --- |
 | `smoke.py` | `TREE_ALGO pass=68077 fail=0`；`real_headers=ok files=26`；`build ok (28 sources)` |
-| `actions_check.py` | `actions_check=ok actions=29 words=31 errors=0` |
-| `cli_smoke.py` | `TREE_CLI pass=228 fail=0` |
+| `actions_check.py` | `actions_check=ok actions=33 words=35 errors=0` |
+| `cli_smoke.py` | `TREE_CLI pass=303 fail=0` |
 | `fuzz.py` | `TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120`；`asan pass=5876 fail=0 seeds=4 steps=80`；确定性 ok |
 | `bench.py` | `TREE_BENCH pass=187 fail=0 n=50000 total_ms=2218`（standalone；并发 fuzz 时 3146ms；100k≈4.25s，200k≈9.5s） |
 | `hardening_check.py` | `hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok` |
-| `demo_check.py` | `tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0` |
-| `tree_matrix.py --check` | `tree_matrix=ok files=26 components=26 algo=36 cli=29/31 docs=ok vs=7637/7480 errors=0` |
+| `demo_check.py` | `tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0` |
+| `tree_matrix.py --check` | `tree_matrix=ok files=28 components=28 algo=36 cli=33/35 docs=ok vs=7641/7484 errors=0` |
 | `objective_check.py` | `tree_objective=ok checks=250 rounds=20 errors=0`（见 §5） |
 | ASan/UBSan/LSan | harness 68,077、fuzz asan 5,876、bench n=2000 187、各结构独立测试均无泄漏/UB/越界报告 |
 

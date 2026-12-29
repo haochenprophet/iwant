@@ -100,8 +100,8 @@ python3 ai/tree-class/validation/smoke.py
 # TREE_ALGO pass=68077 fail=0
 # real_headers=ok files=28
 # tree validation: PASS
-python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=29 words=31 errors=0
-python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=228 fail=0
+python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=33 words=35 errors=0
+python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=303 fail=0
 ```
 
 - 团队 harness 新增 `test_rmq()` / `test_iso()` / `test_centroid()`：样例全对、随机差分、深链/星形、

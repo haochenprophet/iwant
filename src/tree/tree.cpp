@@ -553,6 +553,114 @@ static void tree_cli_error(const std::string &msg)
 	printf("error: %s\n", msg.c_str());
 }
 
+// Built-in CLI custom payload type `point`: text "x,y", hex token on the wire
+// (`custom.point <hex>`), owned allocations for decoded values.
+struct CliPoint
+{
+	int x;
+	int y;
+};
+
+static int tree_cli_point_compare(const void *a, size_t asize, const void *b, size_t bsize)
+{
+	const CliPoint *pa = (const CliPoint *)a;
+	const CliPoint *pb = (const CliPoint *)b;
+
+	if (asize != sizeof(CliPoint) || bsize != sizeof(CliPoint) || pa == nullptr || pb == nullptr)
+	{
+		return 0;
+	}
+	if (pa->x != pb->x) return (pa->x < pb->x) ? -1 : 1;
+	if (pa->y != pb->y) return (pa->y < pb->y) ? -1 : 1;
+	return 0;
+}
+
+static bool tree_cli_point_equal(const void *a, size_t asize, const void *b, size_t bsize)
+{
+	return tree_cli_point_compare(a, asize, b, bsize) == 0;
+}
+
+static unsigned long long tree_cli_point_hash(const void *a, size_t asize)
+{
+	const CliPoint *p = (const CliPoint *)a;
+
+	if (asize != sizeof(CliPoint) || p == nullptr) return 0;
+	return tree_payload::hash_combine((unsigned long long)(unsigned int)p->x,
+		(unsigned long long)(unsigned int)p->y);
+}
+
+static bool tree_cli_point_text(const void *a, size_t asize, std::string &out)
+{
+	const CliPoint *p = (const CliPoint *)a;
+	char buf[64];
+	int n;
+
+	if (asize != sizeof(CliPoint) || p == nullptr) return false;
+	n = snprintf(buf, sizeof(buf), "%d,%d", p->x, p->y);
+	if (n <= 0) return false;
+	out.assign(buf, (size_t)n);
+	return true;
+}
+
+static bool tree_cli_point_from_text(const std::string &text, void **out, size_t &out_size)
+{
+	int x = 0;
+	int y = 0;
+
+	if (sscanf(text.c_str(), "%d,%d", &x, &y) != 2 || out == nullptr) return false;
+	{
+		CliPoint *p = new CliPoint();
+
+		p->x = x;
+		p->y = y;
+		*out = p;
+		out_size = sizeof(CliPoint);
+	}
+	return true;
+}
+
+static void *tree_cli_point_clone(const void *a, size_t asize)
+{
+	const CliPoint *p = (const CliPoint *)a;
+
+	if (asize != sizeof(CliPoint) || p == nullptr) return nullptr;
+	{
+		CliPoint *copy = new CliPoint();
+
+		copy->x = p->x;
+		copy->y = p->y;
+		return copy;
+	}
+}
+
+static void tree_cli_point_destroy(void *a, size_t asize)
+{
+	(void)asize;
+	delete (CliPoint *)a;
+}
+
+static const tree_payload_ops tree_cli_point_ops = {
+	"point",
+	tree_cli_point_compare,
+	tree_cli_point_equal,
+	tree_cli_point_hash,
+	tree_cli_point_text,
+	tree_cli_point_from_text,
+	tree_cli_point_clone,
+	tree_cli_point_destroy
+};
+
+// Registry used by every CLI payload operation (set/find payload, DB load,
+// codec v2 decode). Only `point` is registered by default; other custom tags
+// require the C++ API with an application registry.
+static tree_payload_registry &tree_cli_payload_registry()
+{
+	static tree_payload_registry registry;
+
+	if (registry.find("point") == nullptr) registry.add(&tree_cli_point_ops);
+	return registry;
+}
+
 static void tree_cli_usage()
 {
 	printf("usage: tree_cli <action> [args] [--file <db>] [--recursive]\n");
@@ -564,7 +672,9 @@ static void tree_cli_usage()
 	printf("  tree_cli add-child 1 20 child --file tree.db\n");
 	printf("  tree_cli get 2 --file tree.db\n");
 	printf("  tree_cli path 2 --file tree.db\n");
-	printf("  tree_cli to-codec out.tree --file tree.db\n");
+	printf("  tree_cli set-payload 2 i64 42 --file tree.db\n");
+	printf("  tree_cli find-payload i64 42 --file tree.db\n");
+	printf("  tree_cli to-codec out.tree --file tree.db   (auto v1/v2)\n");
 	printf("  tree_cli from-codec out.tree --file copy.db\n");
 }
 
@@ -641,7 +751,7 @@ static bool tree_cli_load_db(Ctree_db &db, const std::string &path, std::string 
 		return false;
 	}
 	fclose(probe);
-	return db.load_file(path, &err);
+	return db.load_file(path, &err, &tree_cli_payload_registry());
 }
 
 static bool tree_cli_save_db(Ctree_db &db, const std::string &path, std::string &err)
@@ -730,7 +840,7 @@ static bool tree_cli_read_text(const std::string &path, std::string &out, std::s
 }
 
 // Convert a Ctree_db forest into a temporary Ctree, preserving root/child
-// order, values, labels, types and properties (node ids are not preserved).
+// order, legacy fields and generic payloads (node ids are not preserved).
 static bool tree_cli_db_to_ctree(const Ctree_db &db, Ctree &out, std::string &err,
 	std::map<long long, tree_node *> *id_map = nullptr)
 {
@@ -765,7 +875,8 @@ static bool tree_cli_db_to_ctree(const Ctree_db &db, Ctree &out, std::string &er
 			}
 			if (rec.parent == 0)
 			{
-				node = out.new_root(rec.value, rec.label);
+				node = rec.payload.is_none() ? out.new_root(rec.value, rec.label) :
+					out.new_root(rec.payload, rec.label);
 			}
 			else
 			{
@@ -776,13 +887,15 @@ static bool tree_cli_db_to_ctree(const Ctree_db &db, Ctree &out, std::string &er
 					err = "missing parent while converting";
 					return false;
 				}
-				node = out.new_child(it->second, rec.value, rec.label);
+				node = rec.payload.is_none() ? out.new_child(it->second, rec.value, rec.label) :
+					out.new_child(it->second, rec.payload, rec.label);
 			}
 			if (node == nullptr)
 			{
 				err = "cannot allocate tree node";
 				return false;
 			}
+			node->value = rec.value;
 			node->type = rec.type;
 			node->property = rec.property;
 			map[id] = node;
@@ -1019,12 +1132,14 @@ static bool tree_cli_ctree_to_db(const Ctree &tree, Ctree_db &db, std::string &e
 			err = "null root while converting";
 			return false;
 		}
-		id = db.add_root(root->value, root->label, root->type, root->property);
+		id = root->payload.is_none() ? db.add_root(root->value, root->label, root->type, root->property) :
+			db.add_root(root->payload, root->label, root->type, root->property);
 		if (id < 0)
 		{
 			err = "cannot add root while converting";
 			return false;
 		}
+		if (!root->payload.is_none() && root->value != 0) db.set_value(id, root->value);
 		root_ids.push_back(id);
 	}
 	for (size_t ri = 0; ri < root_ids.size(); ++ri)
@@ -1049,16 +1164,82 @@ static bool tree_cli_ctree_to_db(const Ctree &tree, Ctree_db &db, std::string &e
 					err = "null child while converting";
 					return false;
 				}
-				cid = db.add_child(nid, c->value, c->label, c->type, c->property);
+				cid = c->payload.is_none() ? db.add_child(nid, c->value, c->label, c->type, c->property) :
+					db.add_child(nid, c->payload, c->label, c->type, c->property);
 				if (cid < 0)
 				{
 					err = "cannot add child while converting";
 					return false;
 				}
+				if (!c->payload.is_none() && c->value != 0) db.set_value(cid, c->value);
 				stack.push_back(std::make_pair(c, cid));
 			}
 		}
 	}
+	return true;
+}
+
+static bool tree_cli_ctree_has_payload(const Ctree &tree)
+{
+	for (size_t ri = 0; ri < tree.root_count(); ++ri)
+	{
+		const tree_node *root = tree.root(ri);
+		std::vector<const tree_node *> stack;
+
+		if (root == nullptr) continue;
+		stack.push_back(root);
+		while (!stack.empty())
+		{
+			const tree_node *n = stack.back();
+
+			stack.pop_back();
+			if (!n->payload.is_none()) return true;
+			for (size_t ci = 0; ci < n->sub_node_count(); ++ci)
+			{
+				if (n->child(ci) != nullptr) stack.push_back(n->child(ci));
+			}
+		}
+	}
+	return false;
+}
+
+static bool tree_cli_db_has_payload(const Ctree_db &db)
+{
+	std::vector<long long> roots;
+	size_t i;
+
+	if (!db.roots(roots)) return false;
+	for (i = 0; i < roots.size(); ++i)
+	{
+		std::vector<long long> ids;
+		size_t k;
+
+		if (!db.subtree(roots[i], ids)) continue;
+		for (k = 0; k < ids.size(); ++k)
+		{
+			const tree_payload *p = db.payload_of(ids[k]);
+
+			if (p != nullptr && !p->is_none()) return true;
+		}
+	}
+	return false;
+}
+
+static bool tree_cli_all_ids(const Ctree_db &db, std::vector<long long> &ids)
+{
+	std::vector<long long> roots;
+	size_t i;
+
+	ids.clear();
+	if (!db.roots(roots)) return false;
+	for (i = 0; i < roots.size(); ++i)
+	{
+		std::vector<long long> sub;
+
+		if (!db.subtree(roots[i], sub)) return false;
+		ids.insert(ids.end(), sub.begin(), sub.end());
+	}
+	std::sort(ids.begin(), ids.end());
 	return true;
 }
 
@@ -1498,11 +1679,121 @@ int Ctree::do_action(void *a)
 		tree_cli_error(err.empty() ? "invalid store" : err);
 		return this->set_main_ret(-1);
 	}
+	if (this->action == (ACTION_T)TreeAtcion::get_payload)
+	{
+		long long id;
+		const tree_payload *payload;
+		std::string tag;
+		std::string text;
+
+		if (this->cli_args.size() != 1 || !tree_cli_parse_id(this->cli_args[0], id))
+		{
+			tree_cli_error("usage: get-payload <id>");
+			return this->set_main_ret(-1);
+		}
+		payload = db.payload_of(id);
+		if (payload == nullptr)
+		{
+			tree_cli_error("unknown id");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_payload_codec::encode(*payload, tag, text, &err))
+		{
+			tree_cli_error(err.empty() ? "payload is not serializable" :
+				"payload is not serializable: " + err);
+			return this->set_main_ret(-1);
+		}
+		printf("id=%lld tag=%s text=%s\n", id, tag.c_str(), text.c_str());
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::set_payload)
+	{
+		long long id;
+		tree_payload payload;
+
+		if (this->cli_args.size() != 3 || !tree_cli_parse_id(this->cli_args[0], id))
+		{
+			tree_cli_error("usage: set-payload <id> <tag> <text>");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_payload_codec::decode(this->cli_args[1], this->cli_args[2], payload,
+			&tree_cli_payload_registry(), &err))
+		{
+			tree_cli_error(err.empty() ? "invalid payload" : err);
+			return this->set_main_ret(-1);
+		}
+		if (!db.set_payload(id, std::move(payload)))
+		{
+			tree_cli_error("unknown id");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::clear_payload)
+	{
+		long long id;
+
+		if (this->cli_args.size() != 1 || !tree_cli_parse_id(this->cli_args[0], id))
+		{
+			tree_cli_error("usage: clear-payload <id>");
+			return this->set_main_ret(-1);
+		}
+		if (!db.clear_payload(id))
+		{
+			tree_cli_error("unknown id");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_save_db(db, this->cli_file, err))
+		{
+			tree_cli_error(err);
+			return this->set_main_ret(-1);
+		}
+		printf("ok\n");
+		return this->set_main_ret(0);
+	}
+	if (this->action == (ACTION_T)TreeAtcion::find_payload)
+	{
+		tree_payload target;
+		std::vector<long long> ids;
+		std::vector<long long> found;
+		size_t i;
+
+		if (this->cli_args.size() != 2)
+		{
+			tree_cli_error("usage: find-payload <tag> <text>");
+			return this->set_main_ret(-1);
+		}
+		if (!tree_payload_codec::decode(this->cli_args[0], this->cli_args[1], target,
+			&tree_cli_payload_registry(), &err))
+		{
+			tree_cli_error(err.empty() ? "invalid payload" : err);
+			return this->set_main_ret(-1);
+		}
+		if (!tree_cli_all_ids(db, ids))
+		{
+			tree_cli_error("cannot enumerate nodes");
+			return this->set_main_ret(-1);
+		}
+		for (i = 0; i < ids.size(); ++i)
+		{
+			const tree_payload *p = db.payload_of(ids[i]);
+
+			if (p != nullptr && *p == target) found.push_back(ids[i]);
+		}
+		tree_cli_print_ids(found);
+		return this->set_main_ret(0);
+	}
 	if (this->action == (ACTION_T)TreeAtcion::dump)
 	{
 		std::string text;
 
-		if (!db.serialize(text))
+		if (!(tree_cli_db_has_payload(db) ? db.serialize_v2(text) : db.serialize(text)))
 		{
 			tree_cli_error("serialize failed");
 			return this->set_main_ret(-1);
@@ -1534,7 +1825,7 @@ int Ctree::do_action(void *a)
 			tree_cli_error("usage: import <path>");
 			return this->set_main_ret(-1);
 		}
-		if (!loaded.load_file(this->cli_args[0], &err))
+		if (!loaded.load_file(this->cli_args[0], &err, &tree_cli_payload_registry()))
 		{
 			tree_cli_error(err.empty() ? "import failed" : err);
 			return this->set_main_ret(-1);
@@ -1558,7 +1849,9 @@ int Ctree::do_action(void *a)
 			tree_cli_error("usage: to-codec <path>");
 			return this->set_main_ret(-1);
 		}
-		if (!tree_cli_db_to_ctree(db, temp, err) || !Ctree_codec::encode(temp, text))
+		if (!tree_cli_db_to_ctree(db, temp, err) ||
+			!(tree_cli_ctree_has_payload(temp) ? Ctree_codec::encode_v2(temp, text) :
+				Ctree_codec::encode(temp, text)))
 		{
 			tree_cli_error(err.empty() ? "encode failed" : err);
 			return this->set_main_ret(-1);
@@ -1587,7 +1880,7 @@ int Ctree::do_action(void *a)
 			tree_cli_error(err);
 			return this->set_main_ret(-1);
 		}
-		if (!Ctree_codec::decode(text, temp, &err))
+		if (!Ctree_codec::decode_auto(text, temp, &err, 1000000, &tree_cli_payload_registry()))
 		{
 			tree_cli_error(err.empty() ? "decode failed" : err);
 			return this->set_main_ret(-1);

@@ -525,3 +525,29 @@
   strict-clean; matrix generic_methods=34 files=28 components=28; docs 01/04/07/KB/AGENTS/README/05 updated
   (23,335 lines; codebase lines 254,317; docs 250).
 - Commit: `Add tree-db v2 payload persistence and accessors` (round G7).
+
+### Round G8 — Payload-aware `Ctree` CLI + automatic v1/v2 switching (done)
+- `tree_action.h/.i`: 29 → **33 BITn actions / 35 words / 33 HELP macros**; new `get-payload` (query),
+  `set-payload`/`clear-payload` (modify), `find-payload` (query); dump/export/import/to-codec/from-codec
+  help updated for automatic v1/v2.
+- `tree.cpp`: built-in CLI custom payload registry (`point`: compare/equal/hash/to_text/from_text/clone/
+  destroy; `custom.point`, text `x,y`), used by set/find payload, `--file` load, import, codec v2 decode.
+  - `get-payload <id>` prints `id=<id> tag=<tag> text=<token>` (none `none -`; runtime-only payloads error).
+  - `set-payload <id> <tag> <text>` / `clear-payload <id>` modify only payload (preserve legacy
+    value/label/type/property; legacy update/set-value/set-label preserve payload and save via auto-v2).
+  - `find-payload <tag> <text>` decodes token and matches payload canonical equality (int/uint/Udata
+    numeric equivalence; `none -` matches payload-less nodes), ascending ids.
+  - `dump` selects v2 when any payload exists, else v1; `export`/`import` automated via `save_file`/
+    `load_file(registry)`; `to-codec` selects `tree-codec/2` when payloads exist, else v1; DB↔Ctree
+    conversion preserves payloads AND legacy value/type/property/label (restores value via set_value);
+    `from-codec` uses `decode_auto` + registry; unknown custom files fail cleanly/atomically.
+- Tests: `cli_smoke.py` 228 → **303 checks** (+75 payload/auto-v2 cases: i64/u64/string/custom.point/
+  udata.int, numeric equivalence, none, clear, unknown ids/bad tokens/unknown custom, legacy-field
+  independence, auto v2 dump/export/import/to-codec/from-codec with codec id remap, unknown-custom
+  file atomic failure, clear-all back to v1). `actions_check=ok actions=33 words=35`; `cli_smoke
+  TREE_CLI pass=303 fail=0`; `demo_check` 52 commands/113 lines/35 words golden unchanged.
+- Regression: smoke 30 sources / 68,077 / real_headers=28; payload 365/0; generic 480/0; hardening 10
+  files strict-clean; demo ok; objective 254 checks; matrix cli=33/35 files=28 components=28
+  generic_methods=34; docs 01/02/03/04/05/06/07, KB47/KB README/ai README/tree-class README/AGENTS
+  synchronized (23,641 lines; codebase 254,619 lines / 455 action rows).
+- Commit: `Add tree CLI payload commands and auto v2 switching` (round G8).

@@ -11,8 +11,9 @@
 - `Ctree` 既是通用森林容器（`list`/`owned_nodes`/`new_root`/`new_child`/迭代遍历等，见 01 文档），
   也是 `tree` 包的唯一命令对象：实现 `deal_cmd` / `do_action` / `set_action_parameter`，
   使用 `tree_action[]` 动作表与 `TREE_ACTION_COUNT`、`TREE_*_HELP` 宏。
-- 动作表：**29 个 BITn action / 31 个命令词 + 全零锚点行**（`tree_action.h` 枚举、`tree_action.i` 表）。
-  `help` 同时注册 `help`、`-h`、`--help` 三个词。
+- 动作表：**33 个 BITn action / 35 个命令词 + 全零锚点行**（`tree_action.h` 枚举、`tree_action.i` 表）。
+  `help` 同时注册 `help`、`-h`、`--help` 三个词；G8 新增 `get-payload`/`set-payload`/`clear-payload`/
+  `find-payload` 四个 payload 命令。
 - CLI 每次调用使用局部 `Ctree_db`：`--file <db>` 指定数据库文件；动作开始前载入（文件不存在视为空库，
   存在但损坏/不可读则报错且不改写），变更动作成功后自动保存；`export`/`import` 与
   `to-codec`/`from-codec` 提供文件/格式互操作。
@@ -39,6 +40,9 @@ tree_cli <action> [args] [--file <db>] [--recursive]
 - 成功输出：数值/ ids / `ok` / `nodes=<n> roots=<r>` / `get` 字段行；失败输出 `error: ...` 并以 1 退出。
 - 标签可为空字符串、含空格/换行/任意字节；`get` 与 `dump` 以十六进制输出标签（空标签为 `-`），
   避免控制字符破坏文本输出；`save`/`load` 的文件格式保持字节精确。
+- payload 命令的 `text` 是 `tree_payload_codec` 的无空白 token（如 `42`、`6162`、`2:9`、`312c32`）；
+  内置示例自定义类型 `custom.point`（`to_text` 为 `x,y`，token 是 `x,y` 的十六进制，如 `312c32` = `1,2`）。
+  其余 custom tag 需通过 C++ `tree_payload_registry` 使用（CLI 仅注册 `point`）。
 
 ## 3. 命令表
 
@@ -49,9 +53,12 @@ tree_cli <action> [args] [--file <db>] [--recursive]
 | `add-root` | `<value> [label] [type] [property]` | 新 id | 添加根；type/property 为 32 位有符号整数，默认 0 |
 | `add-child` | `<parent> <value> [label] [type] [property]` | 新 id | 父必须存在；子追加到父 children 末尾 |
 | `get` | `<id>` | `id=<id> parent=<p> value=<v> type=<t> property=<p> label=<hex>` | 标签 hex（空为 `-`） |
+| `get-payload` | `<id>` | `id=<id> tag=<tag> text=<token>` | 打印节点 payload 的 codec tag/text；none 为 `none -`；不可序列化负载报错 |
 | `update` | `<id> <value> [label] [type] [property]` | `ok` | 替换 value/label/type/property；省略即空/0 |
 | `set-value` | `<id> <value>` | `ok` | 仅改 value（维护值索引） |
 | `set-label` | `<id> <label>` | `ok` | 仅改 label（维护标签索引） |
+| `set-payload` | `<id> <tag> <text>` | `ok` | 解码 token 并设置 payload（保留旧 value/label/type/property）；内置 `custom.point` |
+| `clear-payload` | `<id>` | `ok` | 清空 payload（置 none）；旧字段不变 |
 | `move` | `<id> <new_parent>` | `ok` | `new_parent=0` 变根；拒绝自环/后代/未知；同父为无操作保序 |
 | `remove` | `<id> [--recursive]` | `ok` | 非叶无 `--recursive` 失败；未知 id 失败 |
 | `roots` | — | 空格分隔 ids | 根顺序 |
@@ -62,13 +69,14 @@ tree_cli <action> [args] [--file <db>] [--recursive]
 | `subtree` | `<id>` | 空格分隔 ids | 先序子树；未知失败 |
 | `find-label` | `<label>` | 空格分隔 ids | 按 id 升序；可为空标签 |
 | `find-value` | `<value>` | 空格分隔 ids | 按 id 升序；负值可用 |
+| `find-payload` | `<tag> <text>` | 空格分隔 ids | 解码 token 后按 payload 规范相等查找（如 int/uint 数值等价）；id 升序；`none -` 查无负载节点 |
 | `count` | — | `nodes=<n> roots=<r>` | 节点/根数量 |
 | `validate` | — | `ok` 或 `error: ...` | 存储不变量检查 |
-| `dump` | — | `tree-db/1` 文本 | 规范先序输出 |
-| `export` | `<path>` | `ok` | 原子写 `tree-db/1` 到 `<path>`（临时文件+fsync+rename） |
-| `import` | `<path>` | `ok` | 用 `tree-db/1` 文件替换当前库；有 `--file` 则写回 |
-| `to-codec` | `<path>` | `ok` | 把当前库转为 `tree-codec/1` 写入 `<path>` |
-| `from-codec` | `<path>` | `ok` | 从 `tree-codec/1` 文件重建当前库（重新分配 id） |
+| `dump` | — | `tree-db/1` 或 `tree-db/2` 文本 | 无 payload 输出 v1（字节不变）；含 payload 自动输出 v2（9 列） |
+| `export` | `<path>` | `ok` | 原子写：无 payload 写 `tree-db/1`，含 payload 自动写 `tree-db/2`（临时文件+fsync+rename） |
+| `import` | `<path>` | `ok` | 自动识别 `tree-db/1`/`tree-db/2` 并原子替换当前库（v2 custom 经内置 registry）；有 `--file` 则写回 |
+| `to-codec` | `<path>` | `ok` | 无 payload 写 `tree-codec/1`（字节不变）；含 payload 自动写 `tree-codec/2`（保留 payload/旧字段） |
+| `from-codec` | `<path>` | `ok` | 自动识别 `tree-codec/1`/`tree-codec/2` 重建当前库（id 先根后子重分配；custom 经内置 registry） |
 | `lca` | `<a> <b>` | 节点 id | 通过 `Ctree_lca` 求同一棵树内 LCA；跨树/未知失败；只读 |
 | `distance` | `<a> <b>` | 边数 | 通过 `Ctree_lca` 求边距离；跨树/未知失败；只读 |
 | `path-stats` | `<a> <b>` | `sum=<s> min=<m> max=<x>` | 通过 `Ctree_hld` 对节点 `value` 做路径聚合；跨树/未知失败；只读 |
@@ -159,25 +167,62 @@ demo=ok checks=23
 - `tree-codec/1`：见 `Ctree_codec`；`to-codec` 将 DB 森林转为 `Ctree`（保持根/子顺序、value、label、type、property）后编码；`from-codec` 解码 `Ctree` 再转为 DB（id 按先序重新分配；`next_id = max_id + 1`）。`to-codec` 的写出使用检查过的直接写文件（非原子），失败会删除半成品并报错。
 - `get`/`dump` 中的 label hex 与 `tree-db/1` 一致；空标签为 `-`。
 
+### 6.1 Payload 命令与自动 v2（G8）
+
+- 存储侧：`Ctree_db` 节点持有 `tree_payload`（见 07 文档）；CLI 的 `set-payload`/`clear-payload` 只改
+  payload，不改旧 `value/label/type/property`（`get` 仍显示旧字段；payload 单独用 `get-payload`）。
+  `update/set-value/set-label` 按 DB 语义保留 payload。
+- 自动格式：`dump`/`export` 在库内存在非 none payload 时切到 v2（`tree-db/2`），无 payload 保持 v1 字节
+  不变；`import`/`--file` 加载经 `deserialize_auto`（v2 custom 用内置 `point` registry）；`to-codec` 同理
+  在 v1/v2 间选择，`from-codec` 用 `decode_auto`。v2 转换保留旧 `value/type/property/label`（payload 节点
+  也保留旧 value，通过 `set_value` 恢复）；DB→Ctree→DB 会按 CLI 既有规则重排 id（先根后子）。
+- 示例（`pay.db` 中 node 1 旧值 10）：
+
+```text
+$ tree_cli set-payload 1 i64 42 --file pay.db
+ok
+$ tree_cli get-payload 1 --file pay.db
+id=1 tag=i64 text=42
+$ tree_cli find-payload i64 42 --file pay.db
+1
+$ tree_cli set-payload 2 custom.point 312c32 --file pay.db
+ok
+$ tree_cli get-payload 2 --file pay.db
+id=2 tag=custom.point text=312c32
+$ tree_cli to-codec pay.tree --file pay.db      # 写出 tree-codec/2
+ok
+$ tree_cli dump --file pay.db                   # 自动 tree-db/2
+tree-db/2
+count 2
+...
+```
+
+- 限制：CLI 内置 registry 只有 `point`；其它 custom tag 的 DB/codec 文件在 CLI 中会报 unknown custom
+  payload tag（C++ API 可传自定义 registry）。`get-payload` 对指针/对象/wstring 等运行时负载报
+  “payload is not serializable”。`to-codec` 仍为非原子直写（既有行为）。
+
 ## 7. 验证与边界
 
 ```bash
-python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=29 words=31 errors=0
-python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=228 fail=0
+python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=33 words=35 errors=0
+python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=303 fail=0
 python3 ai/tree-class/validation/smoke.py           # TREE_ALGO pass=68077 fail=0; real_headers=ok files=28
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=10 warnings=0 m32=skipped source_audit=ok
-python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0
+python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0
 ```
 
 - `actions_check.py`：BITn 唯一/范围、命令词唯一、HELP 宏、表/枚举一致（每个 enum action 有表行且
   `do_action` 引用）、锚点唯一且位于数组末尾、`TREE_ACTION_COUNT` 存在。
-- `cli_smoke.py`：临时目录黑盒调用 `tree_cli`，覆盖 228 检查：动作表/帮助、空库、建树、字段/类型/
+- `cli_smoke.py`：临时目录黑盒调用 `tree_cli`，覆盖 303 检查：动作表/帮助、空库、建树、字段/类型/
   属性、标签十六进制与空/换行标签、索引（label/value，更新/删除后同步）、移动/成环拒绝、叶/递归删除、
   `--file` 自动持久化、`-f`/`-r` 别名、`export`/`import`、`to-codec`/`from-codec`、`lca`/`distance`/
   `path-stats`（含负值/跨树/未知/缺参）、`demo` 精确输出、缺失文件=空库且不创建、损坏文件报错不改写、
-  `LLONG_MAX`/`INT_MIN`/`INT_MAX` 边界与溢出拒绝、未知选项/动作/多余参数。
+  `LLONG_MAX`/`INT_MIN`/`INT_MAX` 边界与溢出拒绝、未知选项/动作/多余参数；G8 payload 命令
+  `get/set/clear/find-payload`（i64/u64/string/custom.point/udata.int、数值等价、none、未知 id/坏 token/
+  未知 custom）、旧字段与 payload 互不影响、dump/export/import/to-codec/from-codec 自动 v2 与 id 重排、
+  未知 custom 文件失败保留目标、清空全部 payload 后 dump 回 v1。
 - 限制：未在完整 `Ciwant` 主程序注册命令（当前独立 `cli_main.cpp` 调用 `Ctree::deal_cmd`）；
   Windows 文件分支仅语法检查未实跑；`to-codec` 非原子写；`to-codec`/`from-codec` 转换深链依赖
   `Ctree::new_child`（Round 16 后建链不再 O(n²)，实际 O(n log n)，见 01 文档）；`--file` 缺失在只读动作上产生空库而非错误

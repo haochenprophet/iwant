@@ -7,16 +7,16 @@
     "cpp": 28,
     "h": 29,
     "i": 1,
-    "lines": 23335,
+    "lines": 23641,
     "components": 28,
     "algo_methods": 36,
-    "cli_actions": 29,
-    "cli_words": 31,
-    "cli_help_macros": 29,
+    "cli_actions": 33,
+    "cli_words": 35,
+    "cli_help_macros": 33,
     "harness_assertions": 68077,
     "real_headers": 28,
     "build_sources": 30,
-    "cli_checks": 228,
+    "cli_checks": 303,
     "fuzz_normal": 21810,
     "fuzz_asan": 5876,
     "bench_checks": 187,
@@ -30,9 +30,9 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7389,
-    "codebase_lines": 254317,
+    "codebase_lines": 254619,
     "codebase_class_decls": 2844,
-    "codebase_action_rows": 451,
+    "codebase_action_rows": 455,
     "codebase_docs": 250,
     "demo_commands": 52,
     "demo_lines": 113,
@@ -52,7 +52,7 @@
       "classes": [
         "Ctree"
       ],
-      "summary": "通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，29 actions/31 words）；G2 新增 payload 版 new_node/new_root/new_child 与 clone 深拷贝",
+      "summary": "通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，29 actions/31 words）；G2 新增 payload 版 new_node/new_root/new_child 与 clone 深拷贝；G8 CLI payload 命令 get/set/clear/find-payload、内置 point 自定义负载、dump/export/import/to-codec/from-codec 自动 v2 与 registry",
       "docs": [
         "01",
         "02"
@@ -513,9 +513,12 @@
       "add_root",
       "add_child",
       "get",
+      "get_payload",
       "update",
       "set_value",
       "set_label",
+      "set_payload",
+      "clear_payload",
       "move",
       "remove",
       "roots",
@@ -526,6 +529,7 @@
       "subtree",
       "find_label",
       "find_value",
+      "find_payload",
       "count",
       "validate",
       "dump",
@@ -546,9 +550,12 @@
       "add-root",
       "add-child",
       "get",
+      "get-payload",
       "update",
       "set-value",
       "set-label",
+      "set-payload",
+      "clear-payload",
       "move",
       "remove",
       "roots",
@@ -559,6 +566,7 @@
       "subtree",
       "find-label",
       "find-value",
+      "find-payload",
       "count",
       "validate",
       "dump",
@@ -577,9 +585,12 @@
       "TREE_ADD_ROOT_HELP",
       "TREE_ADD_CHILD_HELP",
       "TREE_GET_HELP",
+      "TREE_GET_PAYLOAD_HELP",
       "TREE_UPDATE_HELP",
       "TREE_SET_VALUE_HELP",
       "TREE_SET_LABEL_HELP",
+      "TREE_SET_PAYLOAD_HELP",
+      "TREE_CLEAR_PAYLOAD_HELP",
       "TREE_MOVE_HELP",
       "TREE_REMOVE_HELP",
       "TREE_ROOTS_HELP",
@@ -590,6 +601,7 @@
       "TREE_SUBTREE_HELP",
       "TREE_FIND_LABEL_HELP",
       "TREE_FIND_VALUE_HELP",
+      "TREE_FIND_PAYLOAD_HELP",
       "TREE_COUNT_HELP",
       "TREE_VALIDATE_HELP",
       "TREE_DUMP_HELP",
@@ -605,7 +617,7 @@
     "anchor": true,
     "table": "src/tree/tree_action.i",
     "demo_checks": 23,
-    "notes": "29 BITn actions / 31 words + anchor; --file auto load/save, --recursive; lca/distance/path-stats/demo"
+    "notes": "33 BITn actions / 35 words + anchor; --file auto load/save, --recursive; payload get/set/clear/find + auto v2 dump/export/codec/import; lca/distance/path-stats/demo"
   },
   "validation": [
     {
@@ -616,12 +628,12 @@
     {
       "gate": "actions_check.py",
       "cmd": "python3 ai/tree-class/validation/actions_check.py",
-      "result": "actions_check=ok actions=29 words=31 errors=0"
+      "result": "actions_check=ok actions=33 words=35 errors=0"
     },
     {
       "gate": "cli_smoke.py",
       "cmd": "python3 ai/tree-class/validation/cli_smoke.py",
-      "result": "TREE_CLI pass=228 fail=0"
+      "result": "TREE_CLI pass=303 fail=0"
     },
     {
       "gate": "fuzz.py",
@@ -723,7 +735,7 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 7,
+  "generic_round": 8,
   "generic_methods": [
     "value_of",
     "weight_of",

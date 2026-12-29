@@ -8,25 +8,25 @@
 | 项 | 值 |
 | --- | ---: |
 | `src/tree` 文件 | 28 `.cpp` + 29 `.h` + 1 `.i` |
-| `src/tree` 行数 | 23,335 |
+| `src/tree` 行数 | 23,641 |
 | 组件数 | 28 |
 | `Ctree_algo` 方法 | 36 |
 | `Ctree_generic` 方法（唯一名） | 34 |
-| CLI actions / words / HELP | 29 / 31 / 29 |
+| CLI actions / words / HELP | 33 / 35 / 33 |
 | 团队 harness 断言 | 68,077 |
 | 真实头检查 | 28 个 cpp（build 30 sources） |
-| CLI 黑盒检查 | 228 |
+| CLI 黑盒检查 | 303 |
 | Fuzz（普通 / ASan） | 21810 / 5876 |
 | Bench（检查 / n / 总耗时） | 187 / 50000 / 1978-3146 (typical 2218; load-dependent) ms |
 | 严格告警加固文件 | 10 |
 | VS 主工程 items / src | 7641 / 7484（ClCompile 3670 / ClInclude 3871 / None 95） |
-| codebase-map | 103 packages / 7389 files / 254317 lines / 2844 class_decls / 451 action_rows / 250 docs |
+| codebase-map | 103 packages / 7389 files / 254619 lines / 2844 class_decls / 455 action_rows / 250 docs |
 
 ## 2. 组件覆盖（28 个组件，覆盖全部 `src/tree` 文件）
 
 | 组件 | 类别 | 文件 | 类 | 说明 | 文档 |
 | --- | --- | --- | --- | --- | --- |
-| `Ctree` | container + command object | `tree.h`, `tree.cpp`, `tree_action.h`, `tree_action.i`, `Makefile` | `Ctree` | 通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，29 actions/31 words）；G2 新增 payload 版 new_node/new_root/new_child 与 clone 深拷贝 | 01, 02 |
+| `Ctree` | container + command object | `tree.h`, `tree.cpp`, `tree_action.h`, `tree_action.i`, `Makefile` | `Ctree` | 通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，29 actions/31 words）；G2 新增 payload 版 new_node/new_root/new_child 与 clone 深拷贝；G8 CLI payload 命令 get/set/clear/find-payload、内置 point 自定义负载、dump/export/import/to-codec/from-codec 自动 v2 与 registry | 01, 02 |
 | `tree_node` | node | `tree_node.h`, `tree_node.cpp` | `tree_node` | 有序多叉节点：parent/sub_node/value/label/type/property/data；防环挂接/摘除/重挂；迭代 traversal；G2 起带值语义 `tree_payload payload`（Udata/void*/Object*/custom/原生负载），set/get/clear、深拷贝与释放 | 01 |
 | `Ctree_algo` | static algorithms | `tree_algo.h`, `tree_algo.cpp` | `Ctree_algo` | 36 个静态通用树算法（遍历/度量/LCA/路径/直径/中心/质心/树 DP/二叉树判定/环检测） | 01 |
 | `Ctree_func` | legacy visitor | `tree_func.h`, `tree_func.cpp` | `Ctree_func` | 旧 visitor 兼容保留 | 01 |
@@ -63,20 +63,20 @@
 
 `value_of`, `weight_of`, `compare_nodes`, `equal_nodes`, `hash_node`, `walk`, `walk_forest`, `walk_enter_leave`, `find_if`, `count_if`, `any`, `all`, `sum_weights`, `min_weight`, `max_weight`, `transform_payloads`, `is_binary_tree`, `find_value`, `equal`, `is_bst`, `is_symmetric`, `content_hash`, `rooted_isomorphic`, `isomorphic`, `rooted_iso_hash`, `iso_hash`, `path_nodes`, `fold_path`, `path_sum`, `path_min`, `path_max`, `max_path_sum`, `tree_max_independent_set`, `filter_clone`
 
-## 4. CLI 动作表（29 actions / 31 words）
+## 4. CLI 动作表（33 actions / 35 words）
 
-- actions（`TreeAtcion`）：`help`, `init`, `add_root`, `add_child`, `get`, `update`, `set_value`, `set_label`, `move`, `remove`, `roots`, `children`, `parent`, `path`, `depth`, `subtree`, `find_label`, `find_value`, `count`, `validate`, `dump`, `export_`, `import`, `to_codec`, `from_codec`, `lca`, `distance`, `path_stats`, `demo`
-- words（`tree_action[]`）：`help`, `-h`, `--help`, `init`, `add-root`, `add-child`, `get`, `update`, `set-value`, `set-label`, `move`, `remove`, `roots`, `children`, `parent`, `path`, `depth`, `subtree`, `find-label`, `find-value`, `count`, `validate`, `dump`, `export`, `import`, `to-codec`, `from-codec`, `lca`, `distance`, `path-stats`, `demo`
+- actions（`TreeAtcion`）：`help`, `init`, `add_root`, `add_child`, `get`, `get_payload`, `update`, `set_value`, `set_label`, `set_payload`, `clear_payload`, `move`, `remove`, `roots`, `children`, `parent`, `path`, `depth`, `subtree`, `find_label`, `find_value`, `find_payload`, `count`, `validate`, `dump`, `export_`, `import`, `to_codec`, `from_codec`, `lca`, `distance`, `path_stats`, `demo`
+- words（`tree_action[]`）：`help`, `-h`, `--help`, `init`, `add-root`, `add-child`, `get`, `get-payload`, `update`, `set-value`, `set-label`, `set-payload`, `clear-payload`, `move`, `remove`, `roots`, `children`, `parent`, `path`, `depth`, `subtree`, `find-label`, `find-value`, `find-payload`, `count`, `validate`, `dump`, `export`, `import`, `to-codec`, `from-codec`, `lca`, `distance`, `path-stats`, `demo`
 - 表：`src/tree/tree_action.i`（全零锚点行，`TREE_ACTION_COUNT`）；`demo` 自检 checks=23。
-- 说明：29 BITn actions / 31 words + anchor; --file auto load/save, --recursive; lca/distance/path-stats/demo
+- 说明：33 BITn actions / 35 words + anchor; --file auto load/save, --recursive; payload get/set/clear/find + auto v2 dump/export/codec/import; lca/distance/path-stats/demo
 
 ## 5. 验证门禁与结果
 
 | 门禁 | 命令 | 结果 |
 | --- | --- | --- |
 | smoke.py | `python3 ai/tree-class/validation/smoke.py` | TREE_ALGO pass=68077 fail=0; real_headers=ok files=26; build ok (28 sources) |
-| actions_check.py | `python3 ai/tree-class/validation/actions_check.py` | actions_check=ok actions=29 words=31 errors=0 |
-| cli_smoke.py | `python3 ai/tree-class/validation/cli_smoke.py` | TREE_CLI pass=228 fail=0 |
+| actions_check.py | `python3 ai/tree-class/validation/actions_check.py` | actions_check=ok actions=33 words=35 errors=0 |
+| cli_smoke.py | `python3 ai/tree-class/validation/cli_smoke.py` | TREE_CLI pass=303 fail=0 |
 | fuzz.py | `python3 ai/tree-class/validation/fuzz.py` | TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120; asan pass=5876 fail=0 seeds=4 steps=80; determinism ok |
 | bench.py | `python3 ai/tree-class/validation/bench.py` | TREE_BENCH pass=187 fail=0 n=50000 total_ms=2218 (standalone; 1978-3146 under load); n=100k~4250; n=200k~9500 |
 | hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok |

@@ -308,6 +308,138 @@ def main():
         fails(["from-codec", bad_tree, "--file", cdb], "from-codec corrupt fails")
         fails(["to-codec", os.path.join(work, "no_such_dir", "x.tree"), "--file", db], "to-codec bad path fails")
 
+        # ---- payload commands, auto v2 dump/export/codec (round G8) ----
+        pay_db = os.path.join(work, "payload.db")
+        ok_line(["add-root", "10", "proot", "1", "2", "--file", pay_db], "1", "payload add root")
+        ok_line(["get-payload", "1", "--file", pay_db], "id=1 tag=none text=-", "payload none get")
+        ok_line(["set-payload", "1", "i64", "42", "--file", pay_db], "ok", "payload set i64")
+        ok_line(["get-payload", "1", "--file", pay_db], "id=1 tag=i64 text=42", "payload i64 get")
+        ok_line(["get", "1", "--file", pay_db],
+                "id=1 parent=0 value=10 type=1 property=2 label=70726f6f74",
+                "payload set keeps legacy fields")
+        ok_line(["add-child", "1", "20", "pchild", "--file", pay_db], "2", "payload add child")
+        ok_line(["set-payload", "2", "string", "6162", "--file", pay_db], "ok", "payload set string")
+        ok_line(["get-payload", "2", "--file", pay_db], "id=2 tag=string text=6162", "payload string get")
+        ok_line(["add-child", "1", "30", "pchild2", "--file", pay_db], "3", "payload add child 2")
+        ok_line(["set-payload", "3", "custom.point", "312c32", "--file", pay_db], "ok",
+                "payload set custom point")
+        ok_line(["get-payload", "3", "--file", pay_db], "id=3 tag=custom.point text=312c32",
+                "payload custom point get")
+        ok_line(["add-root", "40", "pint", "--file", pay_db], "4", "payload add root 2")
+        ok_line(["set-payload", "4", "udata.int", "2:9", "--file", pay_db], "ok", "payload set udata int")
+        ok_line(["get-payload", "4", "--file", pay_db], "id=4 tag=udata.int text=2:9",
+                "payload udata int get")
+        ok_line(["find-payload", "i64", "42", "--file", pay_db], "1", "payload find i64")
+        ok_line(["find-payload", "string", "6162", "--file", pay_db], "2", "payload find string")
+        ok_line(["find-payload", "custom.point", "312c32", "--file", pay_db], "3",
+                "payload find custom point")
+        ok_line(["find-payload", "udata.int", "2:9", "--file", pay_db], "4",
+                "payload find udata int")
+        ok_line(["find-payload", "i64", "99", "--file", pay_db], "", "payload find miss empty line")
+        ok_line(["find-payload", "none", "-", "--file", pay_db], "", "payload find none")
+        ok_line(["clear-payload", "2", "--file", pay_db], "ok", "payload clear")
+        ok_line(["get-payload", "2", "--file", pay_db], "id=2 tag=none text=-", "payload cleared get")
+        ok_line(["find-payload", "none", "-", "--file", pay_db], "2", "payload find none after clear")
+        ok_line(["find-payload", "string", "6162", "--file", pay_db], "", "payload find cleared miss")
+        ok_line(["set-payload", "1", "u64", "42", "--file", pay_db], "ok", "payload set u64")
+        ok_line(["find-payload", "i64", "42", "--file", pay_db], "1", "payload find numeric equivalence")
+        ok_line(["find-payload", "u64", "42", "--file", pay_db], "1", "payload find u64")
+        ok_line(["set-payload", "2", "i64", "7", "--file", pay_db], "ok", "payload reset int")
+        ok_line(["get-payload", "2", "--file", pay_db], "id=2 tag=i64 text=7", "payload reset get")
+        fails(["get-payload", "99", "--file", pay_db], "payload get unknown id")
+        fails(["get-payload", "0", "--file", pay_db], "payload get id 0 rejected")
+        fails(["get-payload", "--file", pay_db], "payload get missing id")
+        fails(["set-payload", "1", "bogus", "-", "--file", pay_db], "payload set bad tag")
+        fails(["set-payload", "1", "i64", "x", "--file", pay_db], "payload set bad text")
+        fails(["set-payload", "1", "i64", "1", "2", "--file", pay_db], "payload set extra arg")
+        fails(["set-payload", "99", "i64", "1", "--file", pay_db], "payload set unknown id")
+        fails(["set-payload", "0", "i64", "1", "--file", pay_db], "payload set id 0 rejected")
+        fails(["set-payload", "1", "custom.unknown", "312c32", "--file", pay_db], "payload set unknown custom")
+        fails(["set-payload", "1", "custom.point", "zz", "--file", pay_db], "payload set custom bad hex")
+        fails(["clear-payload", "99", "--file", pay_db], "payload clear unknown id")
+        fails(["clear-payload", "--file", pay_db], "payload clear missing id")
+        fails(["find-payload", "i64", "--file", pay_db], "payload find missing text")
+        fails(["find-payload", "i64", "x", "--file", pay_db], "payload find bad text")
+        fails(["find-payload", "bogus", "-", "--file", pay_db], "payload find bad tag")
+        # update/set-value/set-label keep payloads
+        ok_line(["update", "1", "11", "proot2", "2", "3", "--file", pay_db], "ok", "payload legacy update")
+        ok_line(["get-payload", "1", "--file", pay_db], "id=1 tag=u64 text=42",
+                "payload survives legacy update")
+        ok_line(["set-value", "1", "12", "--file", pay_db], "ok", "payload set-value")
+        ok_line(["set-label", "1", "pron", "--file", pay_db], "ok", "payload set-label")
+        ok_line(["get-payload", "1", "--file", pay_db], "id=1 tag=u64 text=42",
+                "payload survives set value/label")
+        # dump auto v2
+        dump_out = os.path.join(work, "payload_dump.txt")
+        rc, dtext = run(["dump", "--file", pay_db])
+        check(rc == 0 and dtext.startswith("tree-db/2\ncount 4\n") and " i64 7\n" in dtext and
+              " custom.point 312c32\n" in dtext and " u64 42\n" in dtext,
+              "payload dump auto v2", dtext[:160])
+        # export/import auto v2 with custom payloads
+        pay_exp = os.path.join(work, "payload_export.db")
+        ok_line(["export", pay_exp, "--file", pay_db], "ok", "payload export v2")
+        with open(pay_exp, "r", encoding="utf-8") as f:
+            pexp = f.read()
+        check(pexp.startswith("tree-db/2\ncount 4\n"), "payload export header v2", pexp[:80])
+        pay_imp = os.path.join(work, "payload_import.db")
+        ok_line(["import", pay_exp, "--file", pay_imp], "ok", "payload import v2")
+        ok_line(["get-payload", "3", "--file", pay_imp], "id=3 tag=custom.point text=312c32",
+                "payload import custom kept")
+        ok_line(["get-payload", "1", "--file", pay_imp], "id=1 tag=u64 text=42",
+                "payload import u64 kept")
+        ok_line(["get", "1", "--file", pay_imp],
+                "id=1 parent=0 value=12 type=2 property=3 label=70726f6e",
+                "payload import legacy fields kept")
+        # to-codec/from-codec auto v2 preserving payloads and legacy fields
+        pay_tree = os.path.join(work, "payload.tree")
+        ok_line(["to-codec", pay_tree, "--file", pay_db], "ok", "payload to-codec v2")
+        with open(pay_tree, "r", encoding="utf-8") as f:
+            ptext = f.read()
+        check(ptext.startswith("tree-codec/2\nroots 2\n") and " custom.point 312c32\n" in ptext and
+              " udata.int 2:9\n" in ptext and " u64 42\n" in ptext,
+              "payload to-codec writes v2", ptext[:160])
+        pay_db2 = os.path.join(work, "payload2.db")
+        ok_line(["from-codec", pay_tree, "--file", pay_db2], "ok", "payload from-codec v2")
+        ok_line(["count", "--file", pay_db2], "nodes=4 roots=2", "payload from-codec count")
+        ok_line(["get-payload", "4", "--file", pay_db2], "id=4 tag=custom.point text=312c32",
+                "payload codec custom roundtrip")
+        ok_line(["get-payload", "2", "--file", pay_db2], "id=2 tag=udata.int text=2:9",
+                "payload codec udata roundtrip")
+        ok_line(["get-payload", "3", "--file", pay_db2], "id=3 tag=i64 text=7",
+                "payload codec int child roundtrip")
+        ok_line(["get-payload", "1", "--file", pay_db2], "id=1 tag=u64 text=42",
+                "payload codec u64 roundtrip")
+        ok_line(["get", "1", "--file", pay_db2],
+                "id=1 parent=0 value=12 type=2 property=3 label=70726f6e",
+                "payload codec preserves legacy fields")
+        ok_line(["get", "4", "--file", pay_db2],
+                "id=4 parent=1 value=30 type=0 property=0 label=706368696c6432",
+                "payload codec preserves child legacy fields")
+        ok_line(["get", "2", "--file", pay_db2],
+                "id=2 parent=0 value=40 type=0 property=0 label=70696e74",
+                "payload codec preserves payload node legacy value")
+        ok_line(["find-payload", "udata.int", "2:9", "--file", pay_db2], "2",
+                "payload codec find after roundtrip")
+        # unknown custom tag in codec/DB file fails cleanly with CLI registry
+        bad_pay_tree = os.path.join(work, "bad_payload.tree")
+        with open(bad_pay_tree, "w", encoding="utf-8") as f:
+            f.write("tree-codec/2\nroots 1\nnode 1 0 0 0 - custom.unknown 31\n")
+        fails(["from-codec", bad_pay_tree, "--file", pay_db2], "payload codec unknown custom fails")
+        bad_pay_db = os.path.join(work, "bad_payload.db")
+        with open(bad_pay_db, "w", encoding="utf-8") as f:
+            f.write("tree-db/2\ncount 1\nnode 1 0 0 0 0 - custom.unknown 31\n")
+        fails(["count", "--file", bad_pay_db], "payload db unknown custom fails")
+        bad_pay_db2 = os.path.join(work, "bad_payload.db")
+        ok_line(["get-payload", "1", "--file", pay_db2], "id=1 tag=u64 text=42",
+                "payload codec failed unknown custom keeps target")
+        # clearing every payload returns dump to v1
+        clear_db = os.path.join(work, "payload_clear.db")
+        ok_line(["add-root", "1", "r", "--file", clear_db], "1", "clear-all add root")
+        ok_line(["set-payload", "1", "i64", "5", "--file", clear_db], "ok", "clear-all set payload")
+        ok_line(["clear-payload", "1", "--file", clear_db], "ok", "clear-all clear payload")
+        ok_out(["dump", "--file", clear_db], "tree-db/1\ncount 1\nnode 1 0 1 0 0 72\n",
+               "clear-all dump back to v1")
+
         # ---- labels with spaces/newlines through codec ----
         sp_db = os.path.join(work, "sp.db")
         ok_line(["add-root", "-5", "line\nbreak", "2", "3", "--file", sp_db], "1", "add special label")

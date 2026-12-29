@@ -67,13 +67,14 @@ def main():
           re.search(r"\{\s*0\s*,\s*0\s*,\s*EatcionRelation::none\s*,\s*nullptr\s*,\s*nullptr\s*,\s*nullptr\s*\}", table) is not None,
           "action table anchor/COUNT missing")
     words = re.findall(r'\(char \*\)"([^"]+)"\s*,\s*\(char \*\)TREE_\w+_HELP', table)
-    required_words = ["init", "add-root", "add-child", "get", "update", "set-value", "set-label", "move",
-                      "remove", "roots", "children", "parent", "path", "depth", "subtree", "find-label",
-                      "find-value", "count", "validate", "dump", "export", "import", "to-codec",
-                      "from-codec", "lca", "distance", "path-stats", "demo", "help"]
+    required_words = ["init", "add-root", "add-child", "get", "get-payload", "update", "set-value",
+                      "set-label", "set-payload", "clear-payload", "move", "remove", "roots", "children",
+                      "parent", "path", "depth", "subtree", "find-label", "find-value", "find-payload",
+                      "count", "validate", "dump", "export", "import", "to-codec", "from-codec", "lca",
+                      "distance", "path-stats", "demo", "help"]
     for w in required_words:
         check(w in words, "CLI word missing: " + w)
-    check(len(words) == 31, "CLI word count %d != 31" % len(words))
+    check(len(words) == 35, "CLI word count %d != 35" % len(words))
     check("checks == 23" in impl, "demo checks count missing/changed in tree.cpp")
 
     # 3) Validation/audit scripts.
@@ -132,8 +133,8 @@ def main():
 
     # 6) Matrix + demo/golden consistency.
     matrix = read("ai/tree-class/tree_matrix.json")
-    for needle in ('"cli_actions": 29', '"cli_words": 31', '"harness_assertions": 68077',
-                   '"cli_checks": 228', '"fuzz_normal": 21810', '"fuzz_asan": 5876',
+    for needle in ('"cli_actions": 33', '"cli_words": 35', '"harness_assertions": 68077',
+                   '"cli_checks": 303', '"fuzz_normal": 21810', '"fuzz_asan": 5876',
                    '"bench_checks": 187', '"hardening_files": 10', '"demo_commands": 52'):
         check(needle in matrix, "matrix missing count %r" % needle)
     golden = read("doc/tree/demo/expected_output.txt")
