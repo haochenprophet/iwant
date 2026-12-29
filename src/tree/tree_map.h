@@ -6,7 +6,9 @@
 
 #include <cstddef>
 #include <functional>
+#include <iterator>
 #include <set>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -65,6 +67,149 @@ namespace n_tree_map {
 			{
 			}
 		};
+
+		// Bidirectional iterator (G10). Dereferencing yields a lightweight proxy:
+		//   it->first   const Key&   (keys are read-only: map order cannot be broken)
+		//   it->second  Value&       (or const Value& for const_iterator)
+		//   it->key / it->value      aliases of first/second
+		// (*it).first/second/key/value work likewise; `.second`/`.value` are
+		// mutable through non-const iterators and do not affect key order.
+		// Iterators hold a node pointer plus the owner map (needed for --end()).
+		// AVL rotations never move nodes, so iterators to other nodes stay valid
+		// across insert/erase; erased nodes invalidate only their own iterators.
+		// end() is the null iterator; --end() walks to the maximum; ++end() and
+		// --begin() are undefined (the implementation stays memory-safe).
+		// Converting a non-const iterator to const_iterator is allowed.
+		template <bool IsConst>
+		class basic_iterator
+		{
+		public:
+			typedef std::bidirectional_iterator_tag iterator_category;
+			typedef Node value_type;
+			typedef std::ptrdiff_t difference_type;
+			typedef typename std::conditional<IsConst, const Value &, Value &>::type value_reference;
+			typedef typename std::conditional<IsConst, const Node &, Node &>::type node_reference;
+
+			struct reference
+			{
+				Node *node;
+				const Key &first;
+				value_reference second;
+				const Key &key;
+				value_reference value;
+
+				explicit reference(Node *n)
+					: node(n), first(n->key), second(n->value), key(n->key), value(n->value)
+				{
+				}
+				reference *operator -> () { return this; }
+				const reference *operator -> () const { return this; }
+			};
+			typedef reference pointer;
+			typedef reference reference_type;
+
+			basic_iterator() : node(nullptr), owner(nullptr) {}
+			explicit basic_iterator(Node *n, const Ctree_map *map = nullptr)
+				: node(n), owner(map)
+			{
+			}
+			template <bool OtherConst>
+			basic_iterator(const basic_iterator<OtherConst> &other,
+				typename std::enable_if<IsConst && !OtherConst, int>::type = 0)
+				: node(other.node_ptr()), owner(other.owner_ptr())
+			{
+			}
+
+			Node *node_ptr() const { return this->node; }
+			const Ctree_map *owner_ptr() const { return this->owner; }
+
+			reference operator * () const { return reference(this->node); }
+			reference operator -> () const { return reference(this->node); }
+
+			basic_iterator &operator ++ ()
+			{
+				if (this->node == nullptr) return *this;
+				if (this->node->right != nullptr)
+				{
+					this->node = this->node->right;
+					while (this->node->left != nullptr) this->node = this->node->left;
+				}
+				else
+				{
+					Node *p = this->node->parent;
+
+					while (p != nullptr && this->node == p->right)
+					{
+						this->node = p;
+						p = p->parent;
+					}
+					this->node = p;
+				}
+				return *this;
+			}
+
+			basic_iterator operator ++ (int)
+			{
+				basic_iterator tmp(*this);
+
+				++(*this);
+				return tmp;
+			}
+
+			basic_iterator &operator -- ()
+			{
+				if (this->node == nullptr)
+				{
+					if (this->owner == nullptr || this->owner->root == nullptr) return *this;
+					this->node = this->owner->root;
+					while (this->node->right != nullptr) this->node = this->node->right;
+					return *this;
+				}
+				if (this->node->left != nullptr)
+				{
+					this->node = this->node->left;
+					while (this->node->right != nullptr) this->node = this->node->right;
+				}
+				else
+				{
+					Node *p = this->node->parent;
+
+					while (p != nullptr && this->node == p->left)
+					{
+						this->node = p;
+						p = p->parent;
+					}
+					this->node = p;
+				}
+				return *this;
+			}
+
+			basic_iterator operator -- (int)
+			{
+				basic_iterator tmp(*this);
+
+				--(*this);
+				return tmp;
+			}
+
+			template <bool OtherConst>
+			bool operator == (const basic_iterator<OtherConst> &other) const
+			{
+				return this->node == other.node_ptr();
+			}
+			template <bool OtherConst>
+			bool operator != (const basic_iterator<OtherConst> &other) const
+			{
+				return this->node != other.node_ptr();
+			}
+
+		private:
+			Node *node;
+			const Ctree_map *owner;
+		};
+
+		typedef basic_iterator<false> iterator;
+		typedef basic_iterator<true> const_iterator;
 
 		Node *root;
 
@@ -569,6 +714,222 @@ namespace n_tree_map {
 			return true;
 		}
 
+		// ---- iterators / ranges (G10) ----
+		iterator begin()
+		{
+			Node *n = this->root;
+
+			if (n != nullptr)
+			{
+				while (n->left != nullptr) n = n->left;
+			}
+			return iterator(n, this);
+		}
+		const_iterator begin() const
+		{
+			Node *n = this->root;
+
+			if (n != nullptr)
+			{
+				while (n->left != nullptr) n = n->left;
+			}
+			return const_iterator(n, this);
+		}
+		iterator end() { return iterator(nullptr, this); }
+		const_iterator end() const { return const_iterator(nullptr, this); }
+		const_iterator cbegin() const
+		{
+			Node *n = this->root;
+
+			if (n != nullptr)
+			{
+				while (n->left != nullptr) n = n->left;
+			}
+			return const_iterator(n, this);
+		}
+		const_iterator cend() const { return const_iterator(nullptr, this); }
+
+		iterator lower_bound(const Key &key)
+		{
+			Node *n = this->root;
+			Node *best = nullptr;
+
+			while (n != nullptr)
+			{
+				if (!this->comp(n->key, key))
+				{
+					best = n;
+					n = n->left;
+				}
+				else
+				{
+					n = n->right;
+				}
+			}
+			return iterator(best, this);
+		}
+
+		const_iterator lower_bound(const Key &key) const
+		{
+			Node *n = this->root;
+			Node *best = nullptr;
+
+			while (n != nullptr)
+			{
+				if (!this->comp(n->key, key))
+				{
+					best = n;
+					n = n->left;
+				}
+				else
+				{
+					n = n->right;
+				}
+			}
+			return const_iterator(best, this);
+		}
+
+		iterator upper_bound(const Key &key)
+		{
+			Node *n = this->root;
+			Node *best = nullptr;
+
+			while (n != nullptr)
+			{
+				if (this->comp(key, n->key))
+				{
+					best = n;
+					n = n->left;
+				}
+				else
+				{
+					n = n->right;
+				}
+			}
+			return iterator(best, this);
+		}
+
+		const_iterator upper_bound(const Key &key) const
+		{
+			Node *n = this->root;
+			Node *best = nullptr;
+
+			while (n != nullptr)
+			{
+				if (this->comp(key, n->key))
+				{
+					best = n;
+					n = n->left;
+				}
+				else
+				{
+					n = n->right;
+				}
+			}
+			return const_iterator(best, this);
+		}
+
+		std::pair<iterator, iterator> equal_range(const Key &key)
+		{
+			return std::make_pair(this->lower_bound(key), this->upper_bound(key));
+		}
+
+		std::pair<const_iterator, const_iterator> equal_range(const Key &key) const
+		{
+			return std::make_pair(this->lower_bound(key), this->upper_bound(key));
+		}
+
+		iterator find_it(const Key &key)
+		{
+			return iterator(this->find_node(key), this);
+		}
+
+		const_iterator find_it(const Key &key) const
+		{
+			return const_iterator(this->find_node(key), this);
+		}
+
+		// Inclusive range [lo, hi] in Compare order (empty when hi < lo).
+		std::pair<iterator, iterator> range(const Key &lo, const Key &hi)
+		{
+			if (this->comp(hi, lo))
+			{
+				iterator e = this->lower_bound(lo);
+
+				return std::make_pair(e, e);
+			}
+			return std::make_pair(this->lower_bound(lo), this->upper_bound(hi));
+		}
+
+		std::pair<const_iterator, const_iterator> range(const Key &lo, const Key &hi) const
+		{
+			if (this->comp(hi, lo))
+			{
+				const_iterator e = this->lower_bound(lo);
+
+				return std::make_pair(e, e);
+			}
+			return std::make_pair(this->lower_bound(lo), this->upper_bound(hi));
+		}
+
+		// Number of keys in the inclusive range [lo, hi]; O(k + log n).
+		size_t range_count(const Key &lo, const Key &hi) const
+		{
+			const_iterator it;
+			const_iterator last;
+			size_t n = 0;
+
+			if (this->comp(hi, lo)) return 0;
+			it = this->lower_bound(lo);
+			last = this->upper_bound(hi);
+			while (it != last)
+			{
+				++it;
+				++n;
+			}
+			return n;
+		}
+
+		// Erase the element at pos; returns the iterator to the next element.
+		iterator erase(iterator pos)
+		{
+			Key key_copy;
+			iterator next;
+
+			if (pos.node_ptr() == nullptr) return this->end();
+			next = pos;
+			++next;
+			key_copy = pos.node_ptr()->key;
+			this->erase(key_copy);
+			return iterator(next.node_ptr(), this);
+		}
+
+		iterator erase(const_iterator pos)
+		{
+			return this->erase(iterator(pos.node_ptr(), this));
+		}
+
+		// Erase [first, last); returns last.
+		iterator erase(iterator first, iterator last)
+		{
+			while (first != last)
+			{
+				iterator next = first;
+				Key key_copy;
+
+				++next;
+				key_copy = first.node_ptr()->key;
+				this->erase(key_copy);
+				first = next;
+			}
+			return last;
+		}
+
+		iterator erase(const_iterator first, const_iterator last)
+		{
+			return this->erase(iterator(first.node_ptr(), this), iterator(last.node_ptr(), this));
+		}
+
 	private:
 		Compare comp;
 
@@ -900,6 +1261,9 @@ namespace n_tree_map {
 	{
 	public:
 		typedef Ctree_map<tree_payload, tree_payload, Ctree_payload_map_key_less> map_type;
+		typedef map_type::Node Node;
+		typedef map_type::iterator iterator;
+		typedef map_type::const_iterator const_iterator;
 
 		Ctree_payload_map();
 		explicit Ctree_payload_map(tree_payload_key_cmp cmp, void *ctx = nullptr);
@@ -940,6 +1304,32 @@ namespace n_tree_map {
 		bool successor(const tree_payload &key, tree_payload &out_key, tree_payload &out_value) const;
 		bool kth(size_t k, tree_payload &out_key, tree_payload &out_value) const;
 		size_t rank(const tree_payload &key) const;
+
+		// Bidirectional iterators/ranges (G10); dereference yields
+		// first/key (const tree_payload&) and second/value (tree_payload& for
+		// iterator, const tree_payload& for const_iterator).
+		iterator begin();
+		const_iterator begin() const;
+		iterator end();
+		const_iterator end() const;
+		const_iterator cbegin() const;
+		const_iterator cend() const;
+		iterator lower_bound(const tree_payload &key);
+		const_iterator lower_bound(const tree_payload &key) const;
+		iterator upper_bound(const tree_payload &key);
+		const_iterator upper_bound(const tree_payload &key) const;
+		std::pair<iterator, iterator> equal_range(const tree_payload &key);
+		std::pair<const_iterator, const_iterator> equal_range(const tree_payload &key) const;
+		iterator find_it(const tree_payload &key);
+		const_iterator find_it(const tree_payload &key) const;
+		std::pair<iterator, iterator> range(const tree_payload &lo, const tree_payload &hi);
+		std::pair<const_iterator, const_iterator> range(const tree_payload &lo,
+			const tree_payload &hi) const;
+		size_t range_count(const tree_payload &lo, const tree_payload &hi) const;
+		iterator erase(iterator pos);
+		iterator erase(const_iterator pos);
+		iterator erase(iterator first, iterator last);
+		iterator erase(const_iterator first, const_iterator last);
 
 		void inorder(std::vector<std::pair<tree_payload, tree_payload> > &out) const;
 		void inorder_keys(std::vector<tree_payload> &out) const;

@@ -7,7 +7,7 @@
     "cpp": 29,
     "h": 30,
     "i": 1,
-    "lines": 24809,
+    "lines": 25308,
     "components": 29,
     "algo_methods": 36,
     "cli_actions": 33,
@@ -30,7 +30,7 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7391,
-    "codebase_lines": 255787,
+    "codebase_lines": 256286,
     "codebase_class_decls": 2845,
     "codebase_action_rows": 455,
     "codebase_docs": 250,
@@ -478,7 +478,7 @@
         "Ctree_map",
         "Ctree_payload_map"
       ],
-      "summary": "C++11 AVL 泛化有序映射 Ctree_map<K,V,Compare>（唯一键、parent/height/size、insert/insert_or_assign/erase/find/get/[]/min/max/floor/ceil/predecessor/successor/kth/rank/inorder/validate/copy/move/swap；迭代校验/清理、父指针与 O(log n) 平衡）+ 运行时 Ctree_payload_map（tree_payload 键值、默认规范序或自定义 key cmp+ctx、Udata/void*/Object/custom 键、copy/move/validate；G10 增迭代器/范围/order stats）",
+      "summary": "C++11 AVL 泛化有序映射 Ctree_map<K,V,Compare>（唯一键、parent/height/size、insert/insert_or_assign/erase/find/get/[]/min/max/floor/ceil/predecessor/successor/kth/rank/inorder/validate/copy/move/swap；迭代校验/清理、父指针与 O(log n) 平衡）+ 运行时 Ctree_payload_map（tree_payload 键值、默认规范序或自定义 key cmp+ctx、Udata/void*/Object/custom 键、copy/move/validate；G10 增迭代器/范围/order stats）；G10 增双向 `iterator`/`const_iterator`（只读键代理 first/key、可写值 second/value、++/--、--end、iterator→const 转换）、begin/end/cbegin/cend/lower_bound/upper_bound/equal_range/find_it/range/range_count/erase(iterator/const_iterator/range) 与运行时 payload map 同位 API；迭代器稳定（AVL 旋转不搬节点）",
       "docs": [
         "01",
         "07"
@@ -690,7 +690,7 @@
     {
       "gate": "generic_check.py",
       "cmd": "python3 ai/tree-class/validation/generic_check.py",
-      "result": "TREE_GENERIC pass=668 fail=0 (+ ASan/UBSan 668/0)"
+      "result": "TREE_GENERIC pass=786 fail=0 (+ ASan/UBSan 786/0)"
     }
   ],
   "standalone": {
@@ -752,7 +752,7 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 9,
+  "generic_round": 10,
   "generic_methods": [
     "value_of",
     "weight_of",

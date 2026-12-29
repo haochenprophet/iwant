@@ -341,7 +341,7 @@
 | G7 | `Ctree_db` payload column + `tree-db/2`; Ctree↔DB payload round-trip; v1 compatible; tests | pending |
 | G8 | CLI payload actions (`get-payload`/`set-payload`/`clear-payload`/`find-payload`), auto v2 codec, demo; tests | pending |
 | G9 | Generic ordered map `Ctree_map<K,V,Cmp>` + runtime `Ctree_payload_map`; differential tests | done |
-| G10 | Generic map iterators/range/order stats + payload map advanced (Udata/void*/Object/custom keys); tests | pending |
+| G10 | Generic map iterators/range/order stats + payload map advanced (Udata/void*/Object/custom keys); tests | done |
 | G11 | Generic value transforms/pruning/zip/compare + canonical structural hashing; tests | pending |
 | G12 | `Udata` 32-type conformance + `Object*` payload ownership/visitor integration; tests | pending |
 | G13 | Payload randomized differential/fuzz + ASan/UBSan/LSan gate; lifetime/copy stress | pending |
@@ -581,3 +581,32 @@
   cli=33/35 vs=7643/7486; docs 01/03/04/05/06/07, KB47/KB README/READMEs/AGENTS/VS docs synced
   (codebase files 7391, lines 255,787, class_decls 2845, action_rows 455).
 - Commit: `Add generic AVL map and payload-key map` (round G9).
+
+### Round G10 — Map bidirectional iterators/ranges + advanced payload keys (done)
+- `tree_map.h`: `Ctree_map::iterator`/`const_iterator` (`basic_iterator<IsConst>`): deref proxy with
+  read-only `.first/.key` (const Key&) and mutable `.second/.value` (Value&; const for const_iterator),
+  chained `operator->`; `++/--` prefix/postfix, `--end()` to maximum, iterator→const_iterator conversion,
+  const comparison, `std::distance`/iterator_traits. `begin/end/cbegin/cend` (begin = leftmost node;
+  fixed from initial root bug), `lower_bound/upper_bound/equal_range/find_it`, inclusive `range(lo,hi)`
+  (empty if hi<lo), `range_count`, `erase(iterator)` (returns successor), `erase(const_iterator)`,
+  `erase(first,last)` (returns last), safe erase(end), iterator stability across other insert/erase
+  (AVL rotations keep nodes), map copy/move invalidates.
+- `Ctree_payload_map`: `Node`/`iterator`/`const_iterator` typedefs + same begin/end/cbegin/cend/bounds/
+  equal_range/find_it/range/range_count/erase(iterator|const_iterator|range) wrappers.
+- Tests (`generic_main.cpp` 668 → **786**, normal + ASan/UBSan/LSan: `TREE_GENERIC pass=786 fail=0`):
+  - Ctree_map: forward/reverse/const/conversion/postfix/value mutation/`find_it`/lb/ub/equal_range/range/
+    range_count/inverted/outside/iterator stability/erase iterator/range/const/end/empty/all; descending
+    comparator iterator semantics; string ranges; 2000-op random iterator differential vs std::map
+    (erase-by-iterator successor, find_it/lb/ub, range/range_count, forward/reverse walk, validate).
+  - Ctree_payload_map: 5-key iterator suite with cross int/uint/Udata bounds/ranges, stability, erase
+    iterator/range/const; 1500-op random iterator differential; Udata numeric equivalence (real/double/
+    llong), Udata string null/empty/native, Udata buffer null/empty/native bytes, wstring keys, typed
+    pointer-array key, mixed none/bool/int/string/bytes/wstring/pointer/object/custom strict order,
+    Object-name + ctx reverse/same-name distinct/copy ctx, pointer-target + ctx reverse/move ctx,
+    owned/borrowed custom key lookup/erase/copy lifetime.
+- Metrics: tree lines 24,809 → 25,308; files/components/VS/real_headers/build_sources unchanged;
+  codebase 256,286 lines.
+- Regression: smoke 31 sources / 68,077 / real_headers=29; payload 365/0; CLI 303/0; actions 33/35;
+  hardening 10 files strict-clean; demo 52; objective 254; matrix files=29 components=29 cli=33/35
+  vs=7643/7486; docs 01/03/04/05/06/07, KB/README/AGENTS synced.
+- Commit: `Add map iterators ranges and advanced payload keys` (round G10).

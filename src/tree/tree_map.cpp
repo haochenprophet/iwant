@@ -181,6 +181,115 @@ size_t Ctree_payload_map::rank(const tree_payload &key) const
 	return this->tree.rank(key);
 }
 
+Ctree_payload_map::iterator Ctree_payload_map::begin()
+{
+	return this->tree.begin();
+}
+
+Ctree_payload_map::const_iterator Ctree_payload_map::begin() const
+{
+	return this->tree.begin();
+}
+
+Ctree_payload_map::iterator Ctree_payload_map::end()
+{
+	return this->tree.end();
+}
+
+Ctree_payload_map::const_iterator Ctree_payload_map::end() const
+{
+	return this->tree.end();
+}
+
+Ctree_payload_map::const_iterator Ctree_payload_map::cbegin() const
+{
+	return this->tree.cbegin();
+}
+
+Ctree_payload_map::const_iterator Ctree_payload_map::cend() const
+{
+	return this->tree.cend();
+}
+
+Ctree_payload_map::iterator Ctree_payload_map::lower_bound(const tree_payload &key)
+{
+	return this->tree.lower_bound(key);
+}
+
+Ctree_payload_map::const_iterator Ctree_payload_map::lower_bound(const tree_payload &key) const
+{
+	return this->tree.lower_bound(key);
+}
+
+Ctree_payload_map::iterator Ctree_payload_map::upper_bound(const tree_payload &key)
+{
+	return this->tree.upper_bound(key);
+}
+
+Ctree_payload_map::const_iterator Ctree_payload_map::upper_bound(const tree_payload &key) const
+{
+	return this->tree.upper_bound(key);
+}
+
+std::pair<Ctree_payload_map::iterator, Ctree_payload_map::iterator>
+Ctree_payload_map::equal_range(const tree_payload &key)
+{
+	return this->tree.equal_range(key);
+}
+
+std::pair<Ctree_payload_map::const_iterator, Ctree_payload_map::const_iterator>
+Ctree_payload_map::equal_range(const tree_payload &key) const
+{
+	return this->tree.equal_range(key);
+}
+
+Ctree_payload_map::iterator Ctree_payload_map::find_it(const tree_payload &key)
+{
+	return this->tree.find_it(key);
+}
+
+Ctree_payload_map::const_iterator Ctree_payload_map::find_it(const tree_payload &key) const
+{
+	return this->tree.find_it(key);
+}
+
+std::pair<Ctree_payload_map::iterator, Ctree_payload_map::iterator>
+Ctree_payload_map::range(const tree_payload &lo, const tree_payload &hi)
+{
+	return this->tree.range(lo, hi);
+}
+
+std::pair<Ctree_payload_map::const_iterator, Ctree_payload_map::const_iterator>
+Ctree_payload_map::range(const tree_payload &lo, const tree_payload &hi) const
+{
+	return this->tree.range(lo, hi);
+}
+
+size_t Ctree_payload_map::range_count(const tree_payload &lo, const tree_payload &hi) const
+{
+	return this->tree.range_count(lo, hi);
+}
+
+Ctree_payload_map::iterator Ctree_payload_map::erase(iterator pos)
+{
+	return this->tree.erase(pos);
+}
+
+Ctree_payload_map::iterator Ctree_payload_map::erase(const_iterator pos)
+{
+	return this->tree.erase(pos);
+}
+
+Ctree_payload_map::iterator Ctree_payload_map::erase(iterator first, iterator last)
+{
+	return this->tree.erase(first, last);
+}
+
+Ctree_payload_map::iterator Ctree_payload_map::erase(const_iterator first, const_iterator last)
+{
+	return this->tree.erase(first, last);
+}
+
 void Ctree_payload_map::inorder(std::vector<std::pair<tree_payload, tree_payload> > &out) const
 {
 	this->tree.inorder(out);

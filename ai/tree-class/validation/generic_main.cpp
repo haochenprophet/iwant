@@ -3823,6 +3823,935 @@ static void test_payload_map()
 }
 
 
+
+// ---- G10: map iterators/ranges + advanced payload keys ---------------------
+
+struct MapNameCtx
+{
+	bool reverse;
+};
+
+static int map_payload_object_name_ctx_cmp(const tree_payload &a, const tree_payload &b, void *ctx)
+{
+	const MapNameCtx *mc = (const MapNameCtx *)ctx;
+	Object *oa = a.object();
+	Object *ob = b.object();
+	int c;
+
+	if (oa == nullptr || ob == nullptr) return a.compare(b);
+	if (oa->name == ob->name) c = 0;
+	else c = (oa->name < ob->name) ? -1 : 1;
+	if (mc != nullptr && mc->reverse) c = -c;
+	if (c != 0) return c;
+	return a.compare(b);
+}
+
+struct MapPtrCtx
+{
+	int sign;
+};
+
+static int map_payload_intptr_ctx_cmp(const tree_payload &a, const tree_payload &b, void *ctx)
+{
+	const int *pa = (const int *)a.pointer();
+	const int *pb = (const int *)b.pointer();
+	const MapPtrCtx *mc = (const MapPtrCtx *)ctx;
+	int c;
+
+	if (a.kind() != TreePayloadKind::pointer || b.kind() != TreePayloadKind::pointer ||
+		pa == nullptr || pb == nullptr)
+	{
+		return a.compare(b);
+	}
+	c = (*pa == *pb) ? 0 : ((*pa < *pb) ? -1 : 1);
+	if (mc != nullptr && mc->sign < 0) c = -c;
+	if (c != 0) return c;
+	return a.compare(b);
+}
+
+static void test_map_iterators()
+{
+	typedef Ctree_map<int, std::string> IntMap;
+
+	// ---- basic iteration / reverse / const / conversion / value mutation ----
+	{
+		IntMap m;
+		std::string sv;
+		int i;
+
+		for (i = 1; i <= 10; ++i) m.insert(i, "v" + std::to_string((long long)i));
+		check(m.validate(), "mit: validate base");
+		check(std::distance(m.begin(), m.end()) == 10, "mit: std::distance");
+		{
+			IntMap::iterator it = m.begin();
+			IntMap::iterator last = m.end();
+			int expect = 1;
+			bool ok = true;
+
+			for (; it != last; ++it, ++expect)
+			{
+				std::string want = "v" + std::to_string((long long)expect);
+
+				if (it->first != expect || it->second != want || it->key != expect ||
+					it->value != want || (*it).first != expect || (*it).key != expect)
+				{
+					ok = false;
+				}
+			}
+			check(ok && expect == 11, "mit: forward walk fields");
+		}
+		{
+			IntMap::iterator it = m.end();
+			int expect = 10;
+			bool ok = true;
+
+			while (it != m.begin())
+			{
+				--it;
+				if (it->first != expect ||
+					it->second != "v" + std::to_string((long long)expect)) ok = false;
+				--expect;
+			}
+			check(ok && expect == 0, "mit: reverse walk from end");
+		}
+		{
+			IntMap::iterator it = m.begin();
+			IntMap::iterator post = it++;
+			IntMap::iterator post2;
+
+			check(post->first == 1 && it->first == 2, "mit: postfix ++");
+			post2 = it--;
+			check(post2->first == 2 && it->first == 1, "mit: postfix --");
+			{
+				IntMap::iterator jt = m.begin();
+				IntMap::iterator kt;
+
+				++jt;
+				++jt;
+				kt = jt;
+				--kt;
+				check(kt->first == 2 && jt->first == 3, "mit: decrement mid");
+			}
+		}
+		{
+			const IntMap &cm = m;
+			IntMap::const_iterator cit = cm.begin();
+			IntMap::iterator it = m.begin();
+
+			check(cit == it && it == cit && cit->first == 1, "mit: const conversion/compare");
+			++cit;
+			check(cit->first == 2 && cit->second == "v2", "mit: const walk");
+			check(std::distance(cm.begin(), cm.end()) == 10 &&
+				std::distance(cm.cbegin(), cm.cend()) == 10, "mit: const distance");
+		}
+		{
+			IntMap::iterator it = m.find_it(3);
+
+			check(it != m.end() && it->first == 3 && it->second == "v3", "mit: find_it");
+			it->second = "changed";
+			check(m.get(3, sv) && sv == "changed", "mit: mutate second");
+			it->value = "v3b";
+			check(m.get(3, sv) && sv == "v3b", "mit: mutate value alias");
+			(*it).second = "v3c";
+			check(m.get(3, sv) && sv == "v3c" && m.validate(), "mit: mutate deref second");
+		}
+		// lower_bound / upper_bound / equal_range / find_it
+		{
+			check(m.find_it(5)->first == 5, "mit: find_it present");
+			check(m.find_it(5) != m.end(), "mit: find_it end compare");
+			check(m.find_it(99) == m.end() && m.find_it(0) == m.end(), "mit: find_it absent");
+			check(m.lower_bound(5)->first == 5 && m.lower_bound(4)->first == 4 &&
+				m.lower_bound(0)->first == 1 && m.lower_bound(11) == m.end(), "mit: lower_bound");
+			check(m.upper_bound(5)->first == 6 && m.upper_bound(10) == m.end() &&
+				m.upper_bound(0)->first == 1, "mit: upper_bound");
+			{
+				std::pair<IntMap::iterator, IntMap::iterator> er = m.equal_range(5);
+				std::pair<IntMap::iterator, IntMap::iterator> er2 = m.equal_range(0);
+
+				check(er.first->first == 5 && er.second->first == 6 &&
+					std::distance(er.first, er.second) == 1, "mit: equal_range present");
+				check(er2.first == er2.second && er2.first->first == 1, "mit: equal_range absent");
+			}
+			{
+				const IntMap &cm = m;
+
+				check(cm.find_it(5)->first == 5 && cm.find_it(5)->second == "v5",
+					"mit: const find_it");
+				check(cm.lower_bound(5)->first == 5 && cm.upper_bound(5)->first == 6,
+					"mit: const bounds");
+				check(std::distance(cm.equal_range(5).first, cm.equal_range(5).second) == 1,
+					"mit: const equal_range");
+			}
+		}
+		// ranges
+		{
+			std::pair<IntMap::iterator, IntMap::iterator> r = m.range(3, 6);
+			std::pair<IntMap::iterator, IntMap::iterator> r1 = m.range(3, 3);
+			std::pair<IntMap::iterator, IntMap::iterator> re = m.range(8, 2);
+			std::pair<IntMap::iterator, IntMap::iterator> ra = m.range(0, 100);
+			const IntMap &cm = m;
+
+			check(std::distance(r.first, r.second) == 4 && r.first->first == 3 &&
+				r.second->first == 7 && m.range_count(3, 6) == 4, "mit: range inclusive");
+			check(std::distance(r1.first, r1.second) == 1 && r1.first->first == 3 &&
+				m.range_count(3, 3) == 1, "mit: range single");
+			check(re.first == re.second && m.range_count(8, 2) == 0, "mit: range inverted empty");
+			check(std::distance(ra.first, ra.second) == 10 && m.range_count(0, 100) == 10,
+				"mit: range wide");
+			check(m.range(11, 20).first == m.end() && m.range_count(11, 20) == 0 &&
+				m.range(-5, 0).first == m.range(-5, 0).second &&
+				m.range(-5, 0).first->first == 1 && m.range_count(-5, 0) == 0,
+				"mit: range outside");
+			check(std::distance(cm.range(3, 6).first, cm.range(3, 6).second) == 4 &&
+				cm.range_count(3, 6) == 4, "mit: const range");
+		}
+		// iterator stability across other insert/erase
+		{
+			IntMap::iterator it5 = m.find_it(5);
+
+			check(m.insert(100, "v100") && m.erase(2) && it5 != m.end() &&
+				it5->first == 5 && it5->second == "v5", "mit: iterator stable");
+			++it5;
+			check(it5->first == 6, "mit: iterator increment after mutation");
+			check(it5->second == "v6" && m.erase(100) && m.insert(2, "v2") && m.validate(),
+				"mit: restore set");
+		}
+		// erase by iterator / range / const
+		{
+			IntMap::iterator it3 = m.find_it(3);
+			IntMap::iterator next = m.erase(it3);
+
+			check(next->first == 4 && !m.contains(3) && m.size() == 9 && m.validate(),
+				"mit: erase iterator");
+		}
+		{
+			std::pair<IntMap::iterator, IntMap::iterator> r = m.range(5, 7);
+			IntMap::iterator after = m.erase(r.first, r.second);
+
+			check(after->first == 8 && !m.contains(5) && !m.contains(6) && !m.contains(7) &&
+				m.size() == 6 && m.validate(), "mit: erase range");
+		}
+		{
+			IntMap::iterator after = m.erase(m.cbegin());
+
+			check(after->first == 2 && !m.contains(1) && m.size() == 5 && m.validate(),
+				"mit: erase const_iterator");
+			check(m.erase(m.end()) == m.end() && m.size() == 5, "mit: erase end");
+			check(m.erase(m.begin(), m.begin()) == m.begin() && m.size() == 5,
+				"mit: erase empty range");
+			m.erase(m.cbegin(), m.cend());
+			check(m.empty() && m.validate(), "mit: erase all by const range");
+		}
+	}
+	// ---- descending comparator iterator semantics ----
+	{
+		Ctree_map<long long, long long, MapDescLess> m;
+		Ctree_map<long long, long long, MapDescLess>::iterator it;
+		std::vector<long long> keys;
+		long long i;
+
+		for (i = 1; i <= 5; ++i) m.insert(i, i * 10);
+		for (it = m.begin(); it != m.end(); ++it) keys.push_back(it->first);
+		check(keys.size() == 5 && keys[0] == 5 && keys[1] == 4 && keys[2] == 3 &&
+			keys[3] == 2 && keys[4] == 1, "mit: desc iteration");
+		it = m.end();
+		--it;
+		check(it->first == 1, "mit: desc --end");
+		check(m.lower_bound(3)->first == 3 && m.upper_bound(3)->first == 2,
+			"mit: desc bounds");
+		{
+			std::pair<Ctree_map<long long, long long, MapDescLess>::iterator,
+				Ctree_map<long long, long long, MapDescLess>::iterator> er = m.equal_range(3);
+
+			check(er.first->first == 3 && er.second->first == 2 &&
+				std::distance(er.first, er.second) == 1, "mit: desc equal_range");
+		}
+		{
+			std::pair<Ctree_map<long long, long long, MapDescLess>::iterator,
+				Ctree_map<long long, long long, MapDescLess>::iterator> r = m.range(4, 2);
+
+			check(std::distance(r.first, r.second) == 3 && r.first->first == 4 &&
+				r.second->first == 1 && m.range_count(4, 2) == 3, "mit: desc range");
+			check(m.range(2, 4).first == m.range(2, 4).second && m.range_count(2, 4) == 0,
+				"mit: desc inverted range");
+		}
+		it = m.find_it(3);
+		check(it->first == 3 && (++it)->first == 2, "mit: desc find_it/++");
+		it = m.erase(m.find_it(3));
+		check(it->first == 2 && m.size() == 4 && m.validate(), "mit: desc erase iterator");
+	}
+	// ---- string keys iterator ranges ----
+	{
+		Ctree_map<std::string, int> m;
+
+		check(m.insert("banana", 2) && m.insert("apple", 1) && m.insert("cherry", 3),
+			"mit: string insert");
+		check(m.begin()->first == "apple" && m.lower_bound("b")->first == "banana" &&
+			m.upper_bound("banana")->first == "cherry", "mit: string bounds");
+		{
+			std::pair<Ctree_map<std::string, int>::iterator,
+				Ctree_map<std::string, int>::iterator> r = m.range("apple", "banana");
+
+			check(std::distance(r.first, r.second) == 2 && r.first->first == "apple" &&
+				r.second->first == "cherry" && m.range_count("a", "b") == 1,
+				"mit: string range");
+		}
+		check(m.find_it("cherry")->second == 3 && m.find_it("z") == m.end(), "mit: string find_it");
+	}
+	// ---- random iterator differential vs std::map ----
+	{
+		Ctree_map<long long, long long> m;
+		std::map<long long, long long> ref;
+		int iter;
+		bool ok = true;
+
+		for (iter = 0; iter < 2000 && ok; ++iter)
+		{
+			int op = (int)(rng_next() % 8);
+			long long key = (long long)(rng_next() % 101) - 50;
+			long long val = (long long)(rng_next() % 10000) - 5000;
+
+			if (op == 0 || op == 1)
+			{
+				if (m.insert(key, val) != ref.insert(std::make_pair(key, val)).second) ok = false;
+			}
+			else if (op == 2)
+			{
+				bool exp_new = (ref.find(key) == ref.end());
+
+				if (m.insert_or_assign(key, val) != exp_new) ok = false;
+				ref[key] = val;
+			}
+			else if (op == 3)
+			{
+				if (m.erase(key) != (ref.erase(key) > 0)) ok = false;
+			}
+			else if (op == 4)
+			{
+				if (!ref.empty())
+				{
+					size_t idx = (size_t)(rng_next() % (unsigned long long)ref.size());
+					Ctree_map<long long, long long>::iterator it = m.begin();
+					size_t k;
+
+					for (k = 0; k < idx; ++k) ++it;
+					{
+						long long erased_key = it->first;
+						Ctree_map<long long, long long>::iterator next = m.erase(it);
+						std::map<long long, long long>::iterator exp = ref.upper_bound(erased_key);
+
+						ref.erase(erased_key);
+						if (exp == ref.end())
+						{
+							if (next != m.end()) ok = false;
+						}
+						else if (next == m.end() || next->first != exp->first)
+						{
+							ok = false;
+						}
+					}
+				}
+			}
+			else if (op == 5)
+			{
+				Ctree_map<long long, long long>::iterator it = m.find_it(key);
+				std::map<long long, long long>::iterator exp = ref.find(key);
+				Ctree_map<long long, long long>::iterator lb = m.lower_bound(key);
+				std::map<long long, long long>::iterator elb = ref.lower_bound(key);
+				Ctree_map<long long, long long>::iterator ub = m.upper_bound(key);
+				std::map<long long, long long>::iterator eub = ref.upper_bound(key);
+
+				if ((it == m.end()) != (exp == ref.end())) ok = false;
+				if (exp != ref.end() && (it->first != exp->first || it->second != exp->second))
+					ok = false;
+				if ((lb == m.end()) != (elb == ref.end())) ok = false;
+				if (elb != ref.end() && (lb->first != elb->first || lb->second != elb->second))
+					ok = false;
+				if ((ub == m.end()) != (eub == ref.end())) ok = false;
+				if (eub != ref.end() && (ub->first != eub->first || ub->second != eub->second))
+					ok = false;
+			}
+			else if (op == 6)
+			{
+				long long lo = (long long)(rng_next() % 141) - 70;
+				long long hi = (long long)(rng_next() % 141) - 70;
+				std::pair<Ctree_map<long long, long long>::iterator,
+					Ctree_map<long long, long long>::iterator> r = m.range(lo, hi);
+				size_t n = 0;
+				size_t exp_n = 0;
+
+				if (lo <= hi)
+				{
+					std::map<long long, long long>::iterator it = ref.lower_bound(lo);
+
+					for (; it != ref.end() && it->first <= hi; ++it) ++exp_n;
+				}
+				for (; r.first != r.second; ++r.first) ++n;
+				if (n != exp_n || m.range_count(lo, hi) != exp_n) ok = false;
+			}
+			else
+			{
+				Ctree_map<long long, long long>::iterator it = m.begin();
+				std::map<long long, long long>::iterator sit = ref.begin();
+
+				for (; it != m.end() && sit != ref.end(); ++it, ++sit)
+				{
+					if (it->first != sit->first || it->second != sit->second) ok = false;
+				}
+				if (it != m.end() || sit != ref.end()) ok = false;
+			}
+			if (iter % 10 == 0 && ok)
+			{
+				if (!m.validate() || m.size() != ref.size()) { ok = false; break; }
+			}
+			if (iter % 40 == 0 && ok)
+			{
+				Ctree_map<long long, long long>::iterator it = m.end();
+				std::map<long long, long long>::iterator sit = ref.end();
+
+				while (it != m.begin() && sit != ref.begin())
+				{
+					--it;
+					--sit;
+					if (it->first != sit->first || it->second != sit->second) { ok = false; break; }
+				}
+				if (it != m.begin() || sit != ref.begin()) ok = false;
+			}
+		}
+		check(ok, "mit: random iterator differential vs std::map");
+		check(m.validate(), "mit: random final validate");
+	}
+}
+
+static void test_payload_map_advanced()
+{
+	// ---- iterators/range on payload map ----
+	{
+		Ctree_payload_map pm;
+		std::vector<tree_payload> keys;
+		tree_payload out;
+
+		check(pm.insert(tree_payload::make_int(1), tree_payload::make_string("one")) &&
+			pm.insert(tree_payload::make_int(3), tree_payload::make_string("three")) &&
+			pm.insert(tree_payload::make_int(5), tree_payload::make_string("five")) &&
+			pm.insert(tree_payload::make_int(7), tree_payload::make_string("seven")) &&
+			pm.insert(tree_payload::make_int(9), tree_payload::make_string("nine")) &&
+			pm.validate(), "pmit: base insert");
+		check(std::distance(pm.begin(), pm.end()) == 5, "pmit: distance");
+		{
+			Ctree_payload_map::iterator it = pm.begin();
+			int expect = 1;
+			bool ok = true;
+
+			for (; it != pm.end(); ++it, expect += 2)
+			{
+				if (it->first.as_int() != expect || it->key.as_int() != expect ||
+					it->second != tree_payload::make_string(expect == 1 ? "one" :
+						expect == 3 ? "three" : expect == 5 ? "five" :
+						expect == 7 ? "seven" : "nine") ||
+					it->value != it->second)
+				{
+					ok = false;
+				}
+			}
+			check(ok && expect == 11, "pmit: forward walk");
+		}
+		{
+			Ctree_payload_map::iterator it = pm.end();
+			int expect = 9;
+			bool ok = true;
+
+			while (it != pm.begin())
+			{
+				--it;
+				if (it->first.as_int() != expect) ok = false;
+				expect -= 2;
+			}
+			check(ok && expect == -1, "pmit: reverse walk");
+		}
+		{
+			const Ctree_payload_map &cpm = pm;
+			Ctree_payload_map::const_iterator cit = cpm.begin();
+			Ctree_payload_map::iterator it = pm.begin();
+
+			check(cit == it && it == cit && cit->first.as_int() == 1, "pmit: const conversion");
+			check(std::distance(cpm.begin(), cpm.end()) == 5, "pmit: const distance");
+		}
+		{
+			Ctree_payload_map::iterator it = pm.find_it(tree_payload::make_int(5));
+
+			check(it != pm.end() && it->first.as_int() == 5, "pmit: find_it");
+			it->second = tree_payload::make_string("FIVE");
+			check(pm.get_value(tree_payload::make_int(5), out) &&
+				out == tree_payload::make_string("FIVE"), "pmit: mutate second");
+			it->value = tree_payload::make_string("five");
+			check(pm.get_value(tree_payload::make_int(5), out) &&
+				out == tree_payload::make_string("five") && pm.validate(),
+				"pmit: mutate value alias");
+		}
+		// bounds via int/uint/Udata key forms
+		{
+			Udata u;
+
+			u = Udata();
+			u.type = UdataType::int_i;
+			u.data.i = 3;
+			check(pm.lower_bound(tree_payload::make_uint(3))->first.as_int() == 3 &&
+				pm.upper_bound(tree_payload::make_int(3))->first.as_int() == 5,
+				"pmit: bounds cross numeric");
+			{
+				std::pair<Ctree_payload_map::iterator, Ctree_payload_map::iterator> er =
+					pm.equal_range(tree_payload::make_udata(u));
+
+				check(std::distance(er.first, er.second) == 1 &&
+					er.first->first.as_int() == 3, "pmit: equal_range Udata");
+			}
+			check(pm.find_it(tree_payload::make_udata(u))->second ==
+				tree_payload::make_string("three"), "pmit: find_it Udata");
+			check(pm.find_it(tree_payload::make_int(100)) == pm.end() &&
+				pm.lower_bound(tree_payload::make_int(10)) == pm.end(),
+				"pmit: absent bounds");
+		}
+		// range
+		{
+			std::pair<Ctree_payload_map::iterator, Ctree_payload_map::iterator> r =
+				pm.range(tree_payload::make_int(3), tree_payload::make_int(7));
+			const Ctree_payload_map &cpm = pm;
+
+			check(std::distance(r.first, r.second) == 3 && r.first->first.as_int() == 3 &&
+				r.second->first.as_int() == 9 && pm.range_count(tree_payload::make_int(3),
+					tree_payload::make_uint(7)) == 3, "pmit: range");
+			check(pm.range(tree_payload::make_int(7), tree_payload::make_int(3)).first ==
+				pm.range(tree_payload::make_int(7), tree_payload::make_int(3)).second &&
+				pm.range_count(tree_payload::make_int(7), tree_payload::make_int(3)) == 0,
+				"pmit: inverted range");
+			check(std::distance(cpm.range(tree_payload::make_int(1), tree_payload::make_int(9)).first,
+				cpm.range(tree_payload::make_int(1), tree_payload::make_int(9)).second) == 5,
+				"pmit: const range");
+		}
+		// iterator stability + erase iterator/range/const
+		{
+			Ctree_payload_map::iterator it5 = pm.find_it(tree_payload::make_int(5));
+
+			check(pm.insert(tree_payload::make_int(11), tree_payload::make_string("eleven")) &&
+				pm.erase(tree_payload::make_int(1)) && it5 != pm.end() &&
+				it5->first.as_int() == 5 && it5->second == tree_payload::make_string("five"),
+				"pmit: stable iterator");
+			++it5;
+			check(it5->first.as_int() == 7, "pmit: increment stable");
+			check(pm.erase(tree_payload::make_int(11)) && pm.validate(), "pmit: cleanup 11");
+		}
+		{
+			Ctree_payload_map::iterator it3 = pm.find_it(tree_payload::make_int(3));
+			Ctree_payload_map::iterator next = pm.erase(it3);
+
+			check(next->first.as_int() == 5 && !pm.contains(tree_payload::make_int(3)) &&
+				pm.size() == 3 && pm.validate(), "pmit: erase iterator");
+		}
+		{
+			std::pair<Ctree_payload_map::iterator, Ctree_payload_map::iterator> r =
+				pm.range(tree_payload::make_int(5), tree_payload::make_int(9));
+			Ctree_payload_map::iterator after = pm.erase(r.first, r.second);
+
+			check(after == pm.end() && pm.empty() && pm.validate(), "pmit: erase range to end");
+		}
+		pm.clear();
+		check(pm.insert(tree_payload::make_int(1), tree_payload::make_string("a")) &&
+			pm.insert(tree_payload::make_int(2), tree_payload::make_string("b")) &&
+			pm.validate(), "pmit: reinsert");
+		check(pm.erase(pm.cbegin())->first.as_int() == 2 && pm.size() == 1 &&
+			pm.erase(pm.cbegin(), pm.cend()) == pm.end() && pm.empty() && pm.validate(),
+			"pmit: const erase/range");
+	}
+	// ---- random payload map iterator differential ----
+	{
+		Ctree_payload_map pm;
+		std::map<long long, std::string> ref;
+		int iter;
+		bool ok = true;
+
+		for (iter = 0; iter < 1500 && ok; ++iter)
+		{
+			int op = (int)(rng_next() % 7);
+			long long key = (long long)(rng_next() % 41) - 20;
+			int form = (int)(rng_next() % 3);
+			tree_payload pk = make_map_key(key, form);
+			std::string sv = "v" + std::to_string((long long)(rng_next() % 100));
+
+			if (op == 0 || op == 1)
+			{
+				if (pm.insert(pk, tree_payload::make_string(sv)) !=
+					ref.insert(std::make_pair(key, sv)).second) ok = false;
+			}
+			else if (op == 2)
+			{
+				bool exp_new = (ref.find(key) == ref.end());
+
+				if (pm.insert_or_assign(pk, tree_payload::make_string(sv)) != exp_new) ok = false;
+				ref[key] = sv;
+			}
+			else if (op == 3)
+			{
+				if (pm.erase(pk) != (ref.erase(key) > 0)) ok = false;
+			}
+			else if (op == 4)
+			{
+				if (!ref.empty())
+				{
+					size_t idx = (size_t)(rng_next() % (unsigned long long)ref.size());
+					long long lo = (long long)(rng_next() % 61) - 30;
+					long long hi = (long long)(rng_next() % 61) - 30;
+					Ctree_payload_map::iterator it = pm.begin();
+					size_t k;
+
+					for (k = 0; k < idx; ++k) ++it;
+					{
+						long long erased_key = it->first.as_int();
+						Ctree_payload_map::iterator next = pm.erase(it);
+						std::map<long long, std::string>::iterator exp = ref.upper_bound(erased_key);
+
+						ref.erase(erased_key);
+						if (exp == ref.end())
+						{
+							if (next != pm.end()) ok = false;
+						}
+						else if (next == pm.end() || next->first.as_int() != exp->first)
+						{
+							ok = false;
+						}
+					}
+					{
+						std::pair<Ctree_payload_map::iterator, Ctree_payload_map::iterator> r =
+							pm.range(make_map_key(lo, 0), make_map_key(hi, 1));
+						size_t n = 0;
+						size_t exp_n = 0;
+
+						if (lo <= hi)
+						{
+							std::map<long long, std::string>::iterator it2 = ref.lower_bound(lo);
+
+							for (; it2 != ref.end() && it2->first <= hi; ++it2) ++exp_n;
+						}
+						for (; r.first != r.second; ++r.first) ++n;
+						if (n != exp_n || pm.range_count(make_map_key(lo, 0),
+							make_map_key(hi, 1)) != exp_n) ok = false;
+					}
+				}
+			}
+			else if (op == 5)
+			{
+				Ctree_payload_map::iterator it = pm.find_it(pk);
+				std::map<long long, std::string>::iterator exp = ref.find(key);
+				Ctree_payload_map::iterator lb = pm.lower_bound(pk);
+				std::map<long long, std::string>::iterator elb = ref.lower_bound(key);
+
+				if ((it == pm.end()) != (exp == ref.end())) ok = false;
+				if (exp != ref.end() && (it->first.as_int() != exp->first ||
+					it->second != tree_payload::make_string(exp->second))) ok = false;
+				if ((lb == pm.end()) != (elb == ref.end())) ok = false;
+				if (elb != ref.end() && (lb->first.as_int() != elb->first ||
+					lb->second != tree_payload::make_string(elb->second))) ok = false;
+			}
+			else
+			{
+				Ctree_payload_map::iterator it = pm.begin();
+				std::map<long long, std::string>::iterator sit = ref.begin();
+
+				for (; it != pm.end() && sit != ref.end(); ++it, ++sit)
+				{
+					if (it->first.as_int() != sit->first ||
+						it->second != tree_payload::make_string(sit->second)) ok = false;
+				}
+				if (it != pm.end() || sit != ref.end()) ok = false;
+			}
+			if (iter % 5 == 0 && ok)
+			{
+				if (!pm.validate() || pm.size() != ref.size()) { ok = false; break; }
+			}
+		}
+		check(ok, "pmit: random differential vs std::map");
+		check(pm.validate(), "pmit: random final validate");
+	}
+
+	// ---- advanced keys: numeric / Udata families / wstring / pointer-array ----
+	{
+		Ctree_payload_map pm;
+		Udata u;
+		std::vector<tree_payload> keys;
+		tree_payload out;
+
+		check(pm.insert(tree_payload::make_int(2), tree_payload::make_string("two")) &&
+			!pm.insert(tree_payload::make_real(2.0), tree_payload::make_string("dup")) &&
+			!pm.insert(tree_payload::make_uint(2), tree_payload::make_string("dup")) &&
+			pm.insert(tree_payload::make_real(2.5), tree_payload::make_string("2.5")) &&
+			pm.insert(tree_payload::make_int(-1), tree_payload::make_string("-1")) &&
+			pm.insert(tree_payload::make_uint(ULLONG_MAX), tree_payload::make_string("umax")) &&
+			pm.size() == 4 && pm.validate(), "pma: numeric key equivalence");
+		u = Udata();
+		u.type = UdataType::double_d;
+		u.data.d = 2.0;
+		check(!pm.insert(tree_payload::make_udata(u), tree_payload::make_string("dup")) &&
+			pm.contains(tree_payload::make_udata(u)) &&
+			pm.contains(tree_payload::make_real(2.0)) &&
+			pm.get_value(tree_payload::make_int(2), out) && out == tree_payload::make_string("two"),
+			"pma: Udata double equals int key");
+		u = Udata();
+		u.type = UdataType::long_long_ll;
+		u.data.ll = 2;
+		check(pm.contains(tree_payload::make_udata(u)), "pma: Udata llong equals int key");
+		check(pm.rank(tree_payload::make_int(2)) == 1 &&
+			pm.rank(tree_payload::make_real(2.5)) == 2 &&
+			pm.rank(tree_payload::make_uint(ULLONG_MAX)) == 3, "pma: numeric rank order");
+		{
+			tree_payload k;
+			tree_payload v;
+
+			check(pm.kth(0, k, v) && k == tree_payload::make_int(-1) &&
+				v == tree_payload::make_string("-1") && pm.kth(3, k, v) &&
+				k == tree_payload::make_uint(ULLONG_MAX), "pma: numeric kth");
+		}
+	}
+	{
+		Ctree_payload_map pm;
+		std::string s_x = "x";
+		Udata su;
+		std::vector<tree_payload> keys;
+
+		su = Udata();
+		su.type = UdataType::std_string_ss;
+		su.data.ss = nullptr;
+		check(pm.insert(tree_payload::make_udata(su), tree_payload::make_string("null")) &&
+			pm.size() == 1, "pma: udata null string key");
+		su.data.ss = &s_x;
+		su.len = 0;
+		{
+			std::string empty;
+
+			su.data.ss = &empty;
+			check(pm.insert(tree_payload::make_udata(su), tree_payload::make_string("empty")) &&
+				pm.size() == 2 && !pm.insert(tree_payload::make_string(""),
+					tree_payload::make_string("dup")), "pma: udata empty string equals native empty");
+		}
+		su.data.ss = &s_x;
+		su.len = 1;
+		check(pm.insert(tree_payload::make_udata(su), tree_payload::make_string("x")) &&
+			pm.size() == 3 && !pm.insert(tree_payload::make_string("x"),
+				tree_payload::make_string("dup")) && pm.contains(tree_payload::make_string("x")),
+			"pma: udata string equals native string");
+		check(pm.contains(tree_payload::make_udata(su)) && pm.validate(), "pma: udata string contains");
+		pm.inorder_keys(keys);
+		check(keys.size() == 3, "pma: udata string keys size");
+	}
+	{
+		Ctree_payload_map pm;
+		char buf[2] = { 'a', 'b' };
+		char anchor = 0;
+		Udata bu;
+		std::vector<tree_payload> keys;
+
+		bu = Udata();
+		bu.type = UdataType::buffer;
+		bu.data.buffer.start = nullptr;
+		bu.data.buffer.end = nullptr;
+		check(pm.insert(tree_payload::make_udata(bu), tree_payload::make_string("null")) &&
+			pm.size() == 1, "pma: buffer null key");
+		bu.data.buffer.start = &anchor;
+		bu.data.buffer.end = &anchor;
+		check(pm.insert(tree_payload::make_udata(bu), tree_payload::make_string("empty")) &&
+			pm.size() == 2 && !pm.insert(tree_payload::make_bytes(""),
+				tree_payload::make_string("dup")), "pma: empty buffer equals bytes empty");
+		bu.data.buffer.start = buf;
+		bu.data.buffer.end = buf + 2;
+		check(pm.insert(tree_payload::make_udata(bu), tree_payload::make_string("ab")) &&
+			pm.size() == 3 && !pm.insert(tree_payload::make_bytes("ab"),
+				tree_payload::make_string("dup")) &&
+			pm.contains(tree_payload::make_bytes("ab")), "pma: buffer equals bytes");
+		check(pm.contains(tree_payload::make_udata(bu)) && pm.validate(), "pma: buffer contains");
+		pm.inorder_keys(keys);
+		check(keys.size() == 3, "pma: buffer keys size");
+	}
+	{
+		Ctree_payload_map wm;
+		std::vector<tree_payload> keys;
+
+		check(wm.insert(tree_payload::make_wstring(L"beta"), tree_payload::make_string("b")) &&
+			wm.insert(tree_payload::make_wstring(L"alpha"), tree_payload::make_string("a")) &&
+			wm.size() == 2 && wm.validate(), "pma: wstring keys");
+		wm.inorder_keys(keys);
+		check(keys.size() == 2 && keys[0] < keys[1] &&
+			wm.contains(tree_payload::make_wstring(L"alpha")), "pma: wstring order/contains");
+	}
+	{
+		int arr[2] = { 1, 2 };
+		Udata ua;
+		tree_payload pk;
+		Ctree_payload_map am;
+
+		ua = Udata();
+		ua.type = UdataType::int_ip;
+		ua.data.ip = arr;
+		ua.len = 2;
+		pk = tree_payload::make_udata(ua);
+		check(!pk.is_none(), "pma: typed pointer array payload");
+		check(am.insert(pk, tree_payload::make_string("arr")) && am.size() == 1 &&
+			am.contains(pk) && am.validate(), "pma: typed pointer array key");
+		check(am.erase(pk) && am.empty() && am.validate(), "pma: typed pointer array erase");
+	}
+	// ---- mixed canonical keys strictly ordered ----
+	{
+		Ctree_payload_map mix;
+		Object obj;
+		Point *cp = new Point();
+		std::vector<tree_payload> keys;
+		int a = 1;
+		size_t i;
+		bool ordered = true;
+
+		obj.name = "obj";
+		cp->x = 4;
+		cp->y = 5;
+		check(mix.insert(tree_payload::make_none(), tree_payload::make_string("none")) &&
+			mix.insert(tree_payload::make_bool(false), tree_payload::make_string("bf")) &&
+			mix.insert(tree_payload::make_bool(true), tree_payload::make_string("bt")) &&
+			mix.insert(tree_payload::make_int(-5), tree_payload::make_string("int")) &&
+			mix.insert(tree_payload::make_string("s"), tree_payload::make_string("str")) &&
+			mix.insert(tree_payload::make_bytes("b"), tree_payload::make_string("bytes")) &&
+			mix.insert(tree_payload::make_wstring(L"w"), tree_payload::make_string("wstr")) &&
+			mix.insert(tree_payload::make_pointer(&a), tree_payload::make_string("ptr")) &&
+			mix.insert(tree_payload::make_object(&obj), tree_payload::make_string("obj")) &&
+			mix.insert(tree_payload::make_custom(cp, sizeof(Point), &point_ops, true),
+				tree_payload::make_string("custom")) && mix.size() == 10 && mix.validate(),
+			"pma: mixed keys insert");
+		mix.inorder_keys(keys);
+		for (i = 1; i < keys.size(); ++i)
+		{
+			if (!(keys[i - 1].compare(keys[i]) < 0)) ordered = false;
+		}
+		check(keys.size() == 10 && ordered, "pma: mixed keys strictly ordered");
+		check(mix.contains(tree_payload::make_none()) &&
+			mix.contains(tree_payload::make_object(&obj)) &&
+			mix.contains(tree_payload::make_pointer(&a)), "pma: mixed contains");
+		{
+			Point q;
+			tree_payload out;
+
+			q.x = 4; q.y = 5;
+			check(mix.get_value(tree_payload::make_custom(&q, sizeof(Point), &point_ops, false),
+				out) && out == tree_payload::make_string("custom"), "pma: mixed custom get");
+		}
+	}
+	// ---- custom comparators with ctx + Object/pointer key semantics ----
+	{
+		MapNameCtx nctx;
+		Object oa;
+		Object ob;
+		Object oc;
+		Object od;
+		Ctree_payload_map om;
+		std::vector<tree_payload> keys;
+
+		nctx.reverse = true;
+		oa.name = "alpha";
+		ob.name = "beta";
+		oc.name = "alpha";
+		od.name = "gamma";
+		om = Ctree_payload_map(map_payload_object_name_ctx_cmp, &nctx);
+		check(om.key_comparator() == map_payload_object_name_ctx_cmp &&
+			om.key_comparator_ctx() == &nctx, "pma: object ctx accessor");
+		check(om.insert(tree_payload::make_object(&oa), tree_payload::make_string("A")) &&
+			om.insert(tree_payload::make_object(&ob), tree_payload::make_string("B")) &&
+			om.insert(tree_payload::make_object(&oc), tree_payload::make_string("C")) &&
+			om.insert(tree_payload::make_object(&od), tree_payload::make_string("D")) &&
+			om.size() == 4 && om.validate(), "pma: object reverse insert");
+		om.inorder_keys(keys);
+		check(keys.size() == 4 &&
+			((const Object *)keys[0].object())->name == "gamma" &&
+			((const Object *)keys[1].object())->name == "beta" &&
+			((const Object *)keys[2].object())->name == "alpha" &&
+			((const Object *)keys[3].object())->name == "alpha" &&
+			keys[2].object() != keys[3].object(), "pma: object reverse order + same-name distinct");
+		{
+			tree_payload out;
+
+			check(om.get_value(tree_payload::make_object(&oa), out) &&
+				out == tree_payload::make_string("A") &&
+				om.get_value(tree_payload::make_object(&oc), out) &&
+				out == tree_payload::make_string("C"), "pma: same-name object lookup");
+		}
+		{
+			Ctree_payload_map copy = om;
+
+			check(copy.key_comparator_ctx() == &nctx && copy.size() == 4 && copy.validate(),
+				"pma: object comparator copy");
+			check(copy.erase(tree_payload::make_object(&od)) && om.contains(tree_payload::make_object(&od)),
+				"pma: object copy independence");
+		}
+	}
+	{
+		MapPtrCtx pctx;
+		int a = 10;
+		int b = 20;
+		int c = 15;
+		Ctree_payload_map pm(map_payload_intptr_ctx_cmp, &pctx);
+		std::vector<tree_payload> keys;
+		Ctree_payload_map moved;
+
+		pctx.sign = -1;
+		check(pm.insert(tree_payload::make_pointer(&a), tree_payload::make_string("a")) &&
+			pm.insert(tree_payload::make_pointer(&b), tree_payload::make_string("b")) &&
+			pm.insert(tree_payload::make_pointer(&c), tree_payload::make_string("c")) &&
+			pm.size() == 3 && pm.validate(), "pma: ptr ctx insert");
+		pm.inorder_keys(keys);
+		check(keys.size() == 3 && *(const int *)keys[0].pointer() == 20 &&
+			*(const int *)keys[1].pointer() == 15 &&
+			*(const int *)keys[2].pointer() == 10, "pma: ptr ctx descending by value");
+		{
+			tree_payload out;
+
+			check(pm.get_value(tree_payload::make_pointer(&c), out) &&
+				out == tree_payload::make_string("c") && pm.validate(), "pma: ptr ctx get");
+		}
+		moved = std::move(pm);
+		check(pm.empty() && moved.size() == 3 && moved.key_comparator_ctx() == &pctx &&
+			moved.validate(), "pma: ptr ctx move keeps comparator");
+		{
+			std::vector<tree_payload> mkeys;
+
+			moved.inorder_keys(mkeys);
+			check(mkeys.size() == 3 && *(const int *)mkeys[0].pointer() == 20,
+				"pma: moved ordering kept");
+		}
+	}
+	// ---- borrowed/owned custom key lifetime ----
+	{
+		Ctree_payload_map pm;
+		Point *kp = new Point();
+		Point q;
+		tree_payload out;
+
+		kp->x = 7;
+		kp->y = 8;
+		q.x = 7;
+		q.y = 8;
+		check(pm.insert(tree_payload::make_custom(kp, sizeof(Point), &point_ops, true),
+			tree_payload::make_string("v")) && pm.size() == 1, "pma: owned custom key");
+		check(pm.contains(tree_payload::make_custom(&q, sizeof(Point), &point_ops, false)) &&
+			pm.get_value(tree_payload::make_custom(&q, sizeof(Point), &point_ops, false), out) &&
+			out == tree_payload::make_string("v"), "pma: borrowed lookup custom key");
+		{
+			Ctree_payload_map copy = pm;
+
+			check(copy.validate() && copy.contains(tree_payload::make_custom(&q, sizeof(Point),
+				&point_ops, false)), "pma: custom copy lookup");
+			check(copy.erase(tree_payload::make_custom(&q, sizeof(Point), &point_ops, false)) &&
+				pm.size() == 1, "pma: custom copy erase by borrowed");
+		}
+		check(pm.erase(tree_payload::make_custom(&q, sizeof(Point), &point_ops, false)) &&
+			pm.empty() && pm.validate(), "pma: custom erase by borrowed");
+	}
+}
+
+
 int main()
 {
 	test_orders_and_stats();
@@ -3842,6 +4771,8 @@ int main()
 	test_db_v2();
 	test_generic_map();
 	test_payload_map();
+	test_map_iterators();
+	test_payload_map_advanced();
 
 	std::printf("TREE_GENERIC pass=%d fail=%d\n", g_pass, g_fail);
 	return g_fail == 0 ? 0 : 1;

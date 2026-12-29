@@ -122,9 +122,9 @@ python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=303 fail=0
 | 动态最近标记节点（无删除标记） | `Ctree_centroid`（O(log n) mark/query） |
 | 需要取消标记/带权最短路 | 当前未实现（见限制）；用扩展或其它结构 |
 
-## G9 泛化有序映射（补充）
+## G9/G10 泛化有序映射（补充）
 
 `tree_map.h/.cpp` 新增 `Ctree_map<Key,Value,Compare>`（AVL 有序映射，唯一键/顺序统计/范围查询/迭代式 validate 与清理）与
-运行时 `Ctree_payload_map`（`tree_payload` 键值、默认规范全序或自定义 key 比较器、Udata/void*/Object/custom 键）。设计、API、
-差分/边界测试与限制见 [07-generic-payload.md](07-generic-payload.md) §4.8 与 [01-tree-algorithm-library.md](01-tree-algorithm-library.md) §3.9；
-G10 将在其上补迭代器/范围/order-stats 高级用例。
+运行时 `Ctree_payload_map`（`tree_payload` 键值、默认规范全序或自定义 key 比较器、Udata/void*/Object/custom 键）；G10 增
+双向迭代器（只读键/可写值代理）、范围查询与 `erase(iterator/range)`、高级 payload 键与随机迭代器差分。设计、API、
+差分/边界测试与限制见 [07-generic-payload.md](07-generic-payload.md) §4.8–4.9 与 [01-tree-algorithm-library.md](01-tree-algorithm-library.md) §3.9。
