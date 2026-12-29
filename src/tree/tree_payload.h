@@ -4,6 +4,7 @@
 #include "object/object.h"
 
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -109,6 +110,17 @@ namespace n_tree_payload {
 	bool udata_type_from_name(const char *name, UdataType &out);
 	bool udata_type_valid(UdataType type);
 
+	// Udata 32-type conformance helpers (G12): enum order is stable and
+	// udata_type_count() == 32 (none + 31 payload types). is_numeric covers
+	// bool/integer/real scalars (14); is_typed_pointer covers the 13 typed
+	// pointer-array types; is_codec_serializable is true for the 14 numeric
+	// types plus string and buffer (16).
+	size_t udata_type_count();
+	UdataType udata_type_at(size_t index);//none for an out-of-range index
+	bool udata_type_is_numeric(UdataType type);
+	bool udata_type_is_typed_pointer(UdataType type);
+	bool udata_type_is_codec_serializable(UdataType type);
+
 	// Simple tag -> ops resolver for custom payloads (codec/DB decode). It does
 	// not own or copy the ops tables; they must outlive the registry.
 	class tree_payload_registry
@@ -148,6 +160,15 @@ namespace n_tree_payload {
 		static tree_payload make_bytes(const std::string &value);
 		static tree_payload make_pointer(void *pointer);//borrowed identity
 		static tree_payload make_object(Object *object);//borrowed identity
+		// G12 Object* ownership: owned objects are shared-owned through a
+		// control block created by make_owned_object/make_object(obj,true):
+		// copies share the same Object identity (no deep clone), the last
+		// payload copy deletes it via the virtual destructor, and borrowed
+		// payloads never delete. A null object never becomes owned. Owned object
+		// payloads are runtime-only (codec/DB v2 reject them); format() shows
+		// object(owned,0x...) for owned and object(0x...) for borrowed.
+		static tree_payload make_owned_object(Object *object);
+		static tree_payload make_object(Object *object, bool owned);
 		// ops is required; owned requires ops->clone and ops->destroy. On invalid
 		// arguments returns none and sets *ok=false (if ok is non-null).
 		static tree_payload make_custom(void *data, size_t size,
@@ -226,6 +247,7 @@ namespace n_tree_payload {
 		std::string string_value_data;//string / bytes / Udata string / Udata buffer
 		std::wstring wstring_value_data;//wstring / Udata wstring
 		void *pointer_value;
+		std::shared_ptr<Object> object_owner;//G12 shared ownership for owned object payloads
 		size_t size_value;
 		const tree_payload_ops *ops_value;
 		bool owned_value;

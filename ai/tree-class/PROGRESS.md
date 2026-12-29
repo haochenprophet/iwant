@@ -343,7 +343,7 @@
 | G9 | Generic ordered map `Ctree_map<K,V,Cmp>` + runtime `Ctree_payload_map`; differential tests | done |
 | G10 | Generic map iterators/range/order stats + payload map advanced (Udata/void*/Object/custom keys); tests | done |
 | G11 | Generic value transforms/pruning/zip/compare + canonical structural hashing; tests | done |
-| G12 | `Udata` 32-type conformance + `Object*` payload ownership/visitor integration; tests | pending |
+| G12 | `Udata` 32-type conformance + `Object*` payload ownership/visitor integration; tests | done |
 | G13 | Payload randomized differential/fuzz + ASan/UBSan/LSan gate; lifetime/copy stress | pending |
 | G14 | Generic payload/map/algorithm benchmarks + optimizations; update bench gate | pending |
 | G15 | Strict-warning/portability hardening for new files; audit fixes; edge cases | pending |
@@ -640,3 +640,38 @@
   hardening 10 files strict-clean; demo 52; objective 254; matrix files=29 components=29 cli=33/35
   vs=7643/7486; docs 01/03/04/05/06/07, KB/README/AGENTS synced.
 - Commit: `Add generic value transforms prune zip compare and canonical hash` (round G11).
+
+### Round G12 — Udata 32-type conformance + Object* shared ownership and visitor (done)
+- `tree_payload.h/.cpp`:
+  - Public Udata conformance helpers: `udata_type_count()` (32), `udata_type_at`, `udata_type_is_numeric`
+    (14), `udata_type_is_typed_pointer` (13), `udata_type_is_codec_serializable` (16 = 14 numeric + string +
+    buffer); `udata_type_name/from_name/valid` verified across all 32 names; out-of-range invalid.
+  - Object* ownership: new `make_owned_object(Object*)` / `make_object(Object*, bool)` using a
+    `std::shared_ptr<Object>` control block with virtual-deleting custom deleter. Copies/assignments/containers
+    share the same Object identity; the last payload copy deletes it; borrowed objects are never deleted;
+    null objects never become owned. Move transfers; `format()` shows `object(owned,0x...)` for owned;
+    `is_owned()/object()/get_udata` work; object payloads remain runtime-only (codec/DB v2 reject).
+    `tree_payload` copy/swap/reset updated; `make_uda...` untouched.
+- `tree_generic.h/.cpp`:
+  - `tree_object_visit_fn`; `Ctree_visitor::visit_object(node,Object*,owned,depth,parent,index)` default
+    continue; `Ctree_generic::walk_objects(root/Ctree, order, visitor|fn, ctx?, stats?)` dispatches only
+    object-kind nodes (non-object nodes continue), follows walk skip/stop/invalid/stats semantics, iterative,
+    cycle/shared safe, forest root index = root position; also fixed walk forest root index (previously 0).
+  - `Ctree_generic` unique methods 39 → 40.
+- Tests:
+  - `payload_main.cpp` 365 → **710**: 32-type loop (make/type/len/tag/format/get_udata/copy/move/equal/hash/
+    order/codec serializable vs rejected), null string/wstring/buffer/void_p/pointer-array semantics,
+    malformed buffer ranges, invalid enums, 13 pointer-array content compare/hash; Object ownership
+    borrowed/owned/shared copies/last-delete/move/destructor/null/format/get_udata/codec rejection; normal
+    + ASan/UBSan/LSan: `TREE_PAYLOAD pass=710 fail=0`.
+  - `generic_main.cpp` 872 → **925**: walk_objects preorder/postorder tags/fields/owned/borrowed/null object,
+    visitor visit not called, callback overload, forest order/root index/depth, skip/stop/invalid/bad order/
+    null callback/stats; object payload through find_if/equal/compare/hash_node/canonical_hash/map_values/
+    filter_clone/prune_clone/zip_values/walk_objects; node set/replace/clear, Ctree copy/clear, DB memory copy
+    + v2 reject, payload map key/value, Ctree_map value lifetimes; ASan/LSan: `TREE_GENERIC pass=925 fail=0`.
+- Metrics: tree lines 25,802 → 25,995; generic_methods 39 → 40; payload 710; generic 925; codebase 256,973
+  lines; other counts unchanged.
+- Regression: smoke 31 sources / 68,077 / real_headers=29; CLI 303/0; actions 33/35; hardening 10 files
+  strict-clean; demo 52; objective 254; matrix files=29 components=29 cli=33/35 vs=7643/7486; docs
+  01/03/04/05/06/07, KB/README/AGENTS synced.
+- Commit: `Add Udata conformance and shared object payload visitor` (round G12).

@@ -134,3 +134,9 @@ python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=303 fail=0
 运行时 `Ctree_payload_map`（`tree_payload` 键值、默认规范全序或自定义 key 比较器、Udata/void*/Object/custom 键）；G10 增
 双向迭代器（只读键/可写值代理）、范围查询与 `erase(iterator/range)`、高级 payload 键与随机迭代器差分。设计、API、
 差分/边界测试与限制见 [07-generic-payload.md](07-generic-payload.md) §4.8–4.9 与 [01-tree-algorithm-library.md](01-tree-algorithm-library.md) §3.9。
+
+## G12 Udata 32 类型与 Object* 共享所有权/visitor（补充）
+
+`tree_payload` 增 Udata 32 类型 conformance 助手及 `Object*` 共享所有权（`make_owned_object`/`make_object(obj,owned)`，
+末次拷贝析构虚删除、借用不删除）；`Ctree_generic::walk_objects` + `Ctree_visitor::visit_object` 对 object 负载节点做
+order 感知分派（skip/stop/invalid/stats 同 walk）。详见 [07-generic-payload.md](07-generic-payload.md) §4.11。

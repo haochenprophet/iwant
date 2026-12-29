@@ -86,6 +86,11 @@ namespace n_tree_generic {
 	typedef bool (*tree_filter_fn)(void *ctx, const tree_node *node);
 	// Path fold callback (G5): index is 0-based along a->b; returns TreeVisitResult.
 	typedef int (*tree_path_fn)(void *ctx, const tree_node *node, size_t index);
+	// Object-payload visitor callback (G12): called only for nodes whose payload
+	// kind is object (object may be null; owned reflects shared ownership). It
+	// follows walk() return semantics (continue/skip/stop/invalid).
+	typedef int (*tree_object_visit_fn)(void *ctx, tree_node *node, Object *object,
+		bool owned, int depth, const tree_node *parent, size_t index);
 	// Value transform callback (G11): produce a new payload for one node. Return
 	// false to abort the whole operation (output is cleared).
 	typedef bool (*tree_value_fn)(void *ctx, const tree_node *node, tree_payload &out);
@@ -134,6 +139,11 @@ namespace n_tree_generic {
 		virtual int visit(tree_node *node, int depth, const tree_node *parent, size_t index);
 		virtual int enter(tree_node *node, int depth, const tree_node *parent, size_t index);
 		virtual int leave(tree_node *node, int depth, const tree_node *parent, size_t index);
+		// G12: object-payload hook used by walk_objects(). Default continues.
+		// `object` is node->payload.object() (may be null) and `owned` is
+		// node->payload.is_owned() (shared ownership for owned object payloads).
+		virtual int visit_object(tree_node *node, Object *object, bool owned, int depth,
+			const tree_node *parent, size_t index);
 	};
 
 	class Ctree_generic :public Object
@@ -168,6 +178,23 @@ namespace n_tree_generic {
 			void *ctx, tree_walk_stats *stats = nullptr);
 		static int walk_enter_leave(const n_tree::Ctree &tree, tree_enter_fn enter,
 			tree_leave_fn leave, void *ctx, tree_walk_stats *stats = nullptr);
+
+		// Object-payload traversal (G12): walks the whole tree in the requested
+		// order but dispatches only nodes whose payload kind is object to the
+		// object hook; other nodes are passed through (continue) so their
+		// subtrees are still traversed. Return values/stats follow walk()
+		// (skip on an object node skips its children, stop ends the walk, any
+		// other value marks it invalid). The visitor overload never calls
+		// visit(); it calls visit_object() for object nodes. Both overloads are
+		// iterative and cycle/shared-node safe like walk().
+		static int walk_objects(tree_node *root, TreeOrder order, Ctree_visitor &visitor,
+			tree_walk_stats *stats = nullptr);
+		static int walk_objects(const n_tree::Ctree &tree, TreeOrder order,
+			Ctree_visitor &visitor, tree_walk_stats *stats = nullptr);
+		static int walk_objects(tree_node *root, TreeOrder order,
+			tree_object_visit_fn fn, void *ctx, tree_walk_stats *stats = nullptr);
+		static int walk_objects(const n_tree::Ctree &tree, TreeOrder order,
+			tree_object_visit_fn fn, void *ctx, tree_walk_stats *stats = nullptr);
 
 		// OO visitor adapters (return values follow walk()).
 		static int walk(tree_node *root, TreeOrder order, Ctree_visitor &visitor,

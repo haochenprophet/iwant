@@ -7,7 +7,7 @@
     "cpp": 29,
     "h": 30,
     "i": 1,
-    "lines": 25802,
+    "lines": 25995,
     "components": 29,
     "algo_methods": 36,
     "cli_actions": 33,
@@ -30,13 +30,13 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7391,
-    "codebase_lines": 256780,
+    "codebase_lines": 256973,
     "codebase_class_decls": 2845,
     "codebase_action_rows": 455,
     "codebase_docs": 250,
     "demo_commands": 52,
     "demo_lines": 113,
-    "generic_methods": 39
+    "generic_methods": 40
   },
   "components": [
     {
@@ -445,7 +445,7 @@
         "tree_payload",
         "tree_payload_registry"
       ],
-      "summary": "通用节点负载：原生标量/字符串/字节串/Udata 桥/借用 void* 与 Object*/自定义 ops（compare/equal/hash/text/clone/destroy）；规范全序与一致哈希、注册表、RAII 深拷贝；G6 增 `tree_payload_codec`（tag+text 编解码：内置/Udata 标量与字符串/缓冲/custom to_text/from_text+registry；拒绝指针/对象/wstring/类型化数组）",
+      "summary": "通用节点负载：原生标量/字符串/字节串/Udata 桥/借用 void* 与 Object*/自定义 ops（compare/equal/hash/text/clone/destroy）；规范全序与一致哈希、注册表、RAII 深拷贝；G6 增 `tree_payload_codec`（tag+text 编解码：内置/Udata 标量与字符串/缓冲/custom to_text/from_text+registry；拒绝指针/对象/wstring/类型化数组）；G12 增 Udata 32 类型 conformance 助手（`udata_type_count/at/is_numeric/is_typed_pointer/is_codec_serializable`）与 `Object*` 共享所有权（`make_owned_object`/`make_object(obj,owned)`、shared_ptr 控制块、末次拷贝析构虚删除、借用不删除）",
       "docs": [
         "07"
       ]
@@ -461,8 +461,8 @@
         "Ctree_generic",
         "Ctree_visitor"
       ],
-      "methods": 39,
-      "summary": "任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）；G4 增 equal/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash（任意负载+traits+匹配 flags，AHU 精确同构/中心无根比较）及 is_binary_tree/find_value/is_bst/is_symmetric；G5 增 path_nodes/fold_path/path_sum/path_min/path_max/max_path_sum/tree_max_independent_set（traits 权重投影、迭代 DP、任意路径累加器、wrap 算术）；G11 增 map_values（值变换深克隆）/prune_clone（删除提升/剪枝）/zip_values（同形值合并）/compare（有序字典序比较）/canonical_hash（根/森林无序规范哈希）",
+      "methods": 40,
+      "summary": "任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）；G4 增 equal/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash（任意负载+traits+匹配 flags，AHU 精确同构/中心无根比较）及 is_binary_tree/find_value/is_bst/is_symmetric；G5 增 path_nodes/fold_path/path_sum/path_min/path_max/max_path_sum/tree_max_independent_set（traits 权重投影、迭代 DP、任意路径累加器、wrap 算术）；G11 增 map_values（值变换深克隆）/prune_clone（删除提升/剪枝）/zip_values（同形值合并）/compare（有序字典序比较）/canonical_hash（根/森林无序规范哈希）；G12 增 `walk_objects`（root/Ctree × visitor/回调，仅 object 负载节点分派，skip/stop/invalid 同 walk；`Ctree_visitor::visit_object` 钩子）",
       "docs": [
         "07"
       ]
@@ -685,12 +685,12 @@
     {
       "gate": "payload_check.py",
       "cmd": "python3 ai/tree-class/validation/payload_check.py",
-      "result": "TREE_PAYLOAD pass=365 fail=0 (+ ASan/UBSan 365/0)"
+      "result": "TREE_PAYLOAD pass=710 fail=0 (+ ASan/UBSan 710/0)"
     },
     {
       "gate": "generic_check.py",
       "cmd": "python3 ai/tree-class/validation/generic_check.py",
-      "result": "TREE_GENERIC pass=872 fail=0 (+ ASan/UBSan 872/0)"
+      "result": "TREE_GENERIC pass=925 fail=0 (+ ASan/UBSan 925/0)"
     }
   ],
   "standalone": {
@@ -752,7 +752,7 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 11,
+  "generic_round": 12,
   "generic_methods": [
     "value_of",
     "weight_of",
@@ -762,6 +762,7 @@
     "walk",
     "walk_forest",
     "walk_enter_leave",
+    "walk_objects",
     "find_if",
     "count_if",
     "any",

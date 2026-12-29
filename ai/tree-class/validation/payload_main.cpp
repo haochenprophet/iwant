@@ -1455,6 +1455,556 @@ static void test_payload_codec()
 }
 
 
+
+// ---- G12: Udata 32-type conformance + Object* ownership --------------------
+
+static void fill_udata_sample(UdataType type, int variant, Udata &u)
+{
+	static char c0[3] = { 'a', 'b', 'c' };
+	static char c1[3] = { 'a', 'b', 'c' };
+	static char c2[3] = { 'a', 'b', 'd' };
+	static unsigned char uc0[3] = { 1, 2, 3 };
+	static unsigned char uc1[3] = { 1, 2, 3 };
+	static unsigned char uc2[3] = { 1, 2, 4 };
+	static wchar_t wc0[3] = { L'a', L'b', L'c' };
+	static wchar_t wc1[3] = { L'a', L'b', L'c' };
+	static wchar_t wc2[3] = { L'a', L'b', L'd' };
+	static short s0[3] = { -1, 2, -3 };
+	static short s1[3] = { -1, 2, -3 };
+	static short s2[3] = { -1, 2, -4 };
+	static unsigned short us0[3] = { 1, 2, 3 };
+	static unsigned short us1[3] = { 1, 2, 3 };
+	static unsigned short us2[3] = { 1, 2, 4 };
+	static int i0[3] = { -5, 0, 7 };
+	static int i1[3] = { -5, 0, 7 };
+	static int i2[3] = { -5, 0, 8 };
+	static unsigned int ui0[3] = { 5, 0, 7 };
+	static unsigned int ui1[3] = { 5, 0, 7 };
+	static unsigned int ui2[3] = { 5, 0, 8 };
+	static long l0[3] = { -9, 0, 9 };
+	static long l1[3] = { -9, 0, 9 };
+	static long l2[3] = { -9, 0, 10 };
+	static unsigned long ul0[3] = { 9, 0, 9 };
+	static unsigned long ul1[3] = { 9, 0, 9 };
+	static unsigned long ul2[3] = { 9, 0, 10 };
+	static long long ll0[3] = { -11, 0, 11 };
+	static long long ll1[3] = { -11, 0, 11 };
+	static long long ll2[3] = { -11, 0, 12 };
+	static unsigned long long ull0[3] = { 11, 0, 11 };
+	static unsigned long long ull1[3] = { 11, 0, 11 };
+	static unsigned long long ull2[3] = { 11, 0, 12 };
+	static float f0[3] = { 1.5f, -2.5f, 0.0f };
+	static float f1[3] = { 1.5f, -2.5f, 0.0f };
+	static float f2[3] = { 1.5f, -2.5f, 1.0f };
+	static double d0[3] = { 1.25, -2.75, 0.0 };
+	static double d1[3] = { 1.25, -2.75, 0.0 };
+	static double d2[3] = { 1.25, -2.75, 1.0 };
+	static int anchor0 = 100;
+	static int anchor1 = 200;
+	static std::string str0("alpha\0beta", 10);
+	static std::string str1("alpha\0beta", 10);
+	static std::string str2("alpha\0betZ", 10);
+	static std::wstring ws0(L"wide");
+	static std::wstring ws1(L"wide");
+	static std::wstring ws2(L"widf");
+	static char buf0[3] = { 'x', 'y', 'z' };
+	static char buf1[3] = { 'x', 'y', 'z' };
+	static char buf2[3] = { 'x', 'y', 'w' };
+
+	u = Udata();
+	u.type = type;
+	u.len = 3;
+	switch (type)
+	{
+		case UdataType::none:
+			u.len = 0;
+			break;
+		case UdataType::bool_b:
+			u.data.b = (variant == 0 || variant == 1);
+			break;
+		case UdataType::char_c:
+			u.data.c = (variant == 2) ? (char)-7 : (char)-6;
+			break;
+		case UdataType::unsigned_char_uc:
+			u.data.uc = (variant == 2) ? 250 : 249;
+			break;
+		case UdataType::wchart_wc:
+			u.data.wc = (variant == 2) ? (wchar_t)0x4e2e : (wchar_t)0x4e2d;
+			break;
+		case UdataType::short_s:
+			u.data.s = (variant == 2) ? (short)-32001 : (short)-32000;
+			break;
+		case UdataType::unsigned_short_us:
+			u.data.us = (variant == 2) ? 65001 : 65000;
+			break;
+		case UdataType::int_i:
+			u.data.i = (variant == 2) ? -123456790 : -123456789;
+			break;
+		case UdataType::unsigned_int_ui:
+			u.data.ui = (variant == 2) ? 4000000001U : 4000000000U;
+			break;
+		case UdataType::long_l:
+			u.data.l = (variant == 2) ? -42001L : -42000L;
+			break;
+		case UdataType::unsigned_long_ul:
+			u.data.ul = (variant == 2) ? 124UL : 123UL;
+			break;
+		case UdataType::long_long_ll:
+			u.data.ll = (variant == 2) ? (LLONG_MIN + 1) : LLONG_MIN;
+			break;
+		case UdataType::unsigned_long_long_ull:
+			u.data.ull = (variant == 2) ? (ULLONG_MAX - 1) : ULLONG_MAX;
+			break;
+		case UdataType::float_f:
+			u.data.f = (variant == 2) ? 2.5f : 1.5f;
+			break;
+		case UdataType::double_d:
+			u.data.d = (variant == 2) ? -2.25 : -2.5;
+			break;
+		case UdataType::void_p:
+			u.data.p = (variant == 2) ? (void *)&anchor1 : (void *)&anchor0;
+			u.len = 3;
+			break;
+		case UdataType::char_cp:
+			u.data.cp = (variant == 2) ? c2 : (variant == 0 ? c0 : c1);
+			u.len = 3;
+			break;
+		case UdataType::unsigned_char_ucp:
+			u.data.ucp = (variant == 2) ? uc2 : (variant == 0 ? uc0 : uc1);
+			u.len = 3;
+			break;
+		case UdataType::wchart_wcp:
+			u.data.wcp = (variant == 2) ? wc2 : (variant == 0 ? wc0 : wc1);
+			u.len = 3;
+			break;
+		case UdataType::short_sp:
+			u.data.sp = (variant == 2) ? s2 : (variant == 0 ? s0 : s1);
+			u.len = 3;
+			break;
+		case UdataType::unsigned_short_usp:
+			u.data.usp = (variant == 2) ? us2 : (variant == 0 ? us0 : us1);
+			u.len = 3;
+			break;
+		case UdataType::int_ip:
+			u.data.ip = (variant == 2) ? i2 : (variant == 0 ? i0 : i1);
+			u.len = 3;
+			break;
+		case UdataType::unsigned_int_uip:
+			u.data.uip = (variant == 2) ? ui2 : (variant == 0 ? ui0 : ui1);
+			u.len = 3;
+			break;
+		case UdataType::long_lp:
+			u.data.lp = (variant == 2) ? l2 : (variant == 0 ? l0 : l1);
+			u.len = 3;
+			break;
+		case UdataType::unsigned_long_ulp:
+			u.data.ulp = (variant == 2) ? ul2 : (variant == 0 ? ul0 : ul1);
+			u.len = 3;
+			break;
+		case UdataType::long_long_llp:
+			u.data.llp = (variant == 2) ? ll2 : (variant == 0 ? ll0 : ll1);
+			u.len = 3;
+			break;
+		case UdataType::unsigned_long_long_ullp:
+			u.data.ullp = (variant == 2) ? ull2 : (variant == 0 ? ull0 : ull1);
+			u.len = 3;
+			break;
+		case UdataType::float_fp:
+			u.data.fp = (variant == 2) ? f2 : (variant == 0 ? f0 : f1);
+			u.len = 3;
+			break;
+		case UdataType::double_dp:
+			u.data.dp = (variant == 2) ? d2 : (variant == 0 ? d0 : d1);
+			u.len = 3;
+			break;
+		case UdataType::std_string_ss:
+			u.data.ss = (variant == 2) ? &str2 : (variant == 0 ? &str0 : &str1);
+			u.len = 5;
+			break;
+		case UdataType::std_wstring_sws:
+			u.data.sws = (variant == 2) ? &ws2 : (variant == 0 ? &ws0 : &ws1);
+			u.len = 5;
+			break;
+		case UdataType::buffer:
+			u.data.buffer.start = (variant == 2) ? buf2 : (variant == 0 ? buf0 : buf1);
+			u.data.buffer.end = (char *)u.data.buffer.start + 3;
+			u.len = 5;
+			break;
+	}
+}
+
+static void test_udata_conformance()
+{
+	size_t numeric_count = 0;
+	size_t typed_count = 0;
+	size_t serial_count = 0;
+	bool names_ok = true;
+	std::string all_names;
+
+	check(udata_type_count() == 32, "uconf: type count 32");
+	check(udata_type_at(0) == UdataType::none &&
+		udata_type_at(31) == UdataType::buffer &&
+		udata_type_at(32) == UdataType::none &&
+		udata_type_at((size_t)-1) == UdataType::none, "uconf: type_at bounds");
+	check(!udata_type_valid((UdataType)-1) && !udata_type_valid((UdataType)32) &&
+		udata_type_name((UdataType)-1) == std::string("invalid") &&
+		udata_type_name((UdataType)32) == std::string("invalid") &&
+		udata_type_name((UdataType)0) == std::string("none"), "uconf: invalid enum handling");
+	{
+		UdataType out = UdataType::none;
+
+		check(!udata_type_from_name(nullptr, out) && !udata_type_from_name("bogus", out) &&
+			udata_type_from_name("none", out) && out == UdataType::none, "uconf: from_name invalid");
+	}
+	for (size_t i = 0; i < udata_type_count(); ++i)
+	{
+		UdataType t = udata_type_at(i);
+		const char *name = udata_type_name(t);
+		UdataType back = UdataType::none;
+		std::string sep = "|";
+
+		if (name == nullptr || name[0] == '\0' || !udata_type_from_name(name, back) || back != t)
+			names_ok = false;
+		all_names += sep;
+		all_names += name;
+		if (udata_type_is_numeric(t)) ++numeric_count;
+		if (udata_type_is_typed_pointer(t)) ++typed_count;
+		if (udata_type_is_codec_serializable(t)) ++serial_count;
+		if (!udata_type_valid(t)) names_ok = false;
+	}
+	check(names_ok && all_names.find("|int|") != std::string::npos, "uconf: names roundtrip");
+	check(numeric_count == 14 && typed_count == 13 && serial_count == 16,
+		"uconf: trait counts 14/13/16");
+	check(!udata_type_is_numeric(UdataType::std_string_ss) &&
+		!udata_type_is_numeric(UdataType::int_ip) &&
+		!udata_type_is_typed_pointer(UdataType::void_p) &&
+		udata_type_is_typed_pointer(UdataType::double_dp) &&
+		!udata_type_is_codec_serializable(UdataType::std_wstring_sws) &&
+		!udata_type_is_codec_serializable(UdataType::void_p) &&
+		udata_type_is_codec_serializable(UdataType::std_string_ss) &&
+		udata_type_is_codec_serializable(UdataType::buffer) &&
+		!udata_type_is_codec_serializable(UdataType::none), "uconf: trait spot checks");
+
+	for (size_t i = 0; i < udata_type_count(); ++i)
+	{
+		UdataType t = udata_type_at(i);
+		const char *name = udata_type_name(t);
+		Udata u0;
+		Udata u1;
+		Udata u2;
+		Udata out;
+		tree_payload p0;
+		tree_payload p1;
+		tree_payload p2;
+		std::string err;
+		std::string tag;
+		std::string text;
+		std::string expect_tag = std::string("udata.") + name;
+		bool serial = udata_type_is_codec_serializable(t);
+
+		if (t == UdataType::none)
+		{
+			Udata un;
+
+			un = Udata();
+			un.type = UdataType::none;
+			check(tree_payload::make_udata(un).is_none(), "uconf: none payload");
+			check(!udata_type_is_codec_serializable(UdataType::none), "uconf: none not serializable");
+			continue;
+		}
+		fill_udata_sample(t, 0, u0);
+		fill_udata_sample(t, 1, u1);
+		fill_udata_sample(t, 2, u2);
+		p0 = tree_payload::make_udata(u0);
+		p1 = tree_payload::make_udata(u1);
+		p2 = tree_payload::make_udata(u2);
+		{
+			std::string label = std::string("uconf: ") + name;
+
+			check(p0.kind() == TreePayloadKind::udata && p0.is_udata() &&
+				p0.udata_type() == t && p0.udata_len() == u0.len &&
+				p0.type_tag() == expect_tag, (label + " type/len/tag").c_str());
+			check(p0.format().find(expect_tag + "(") == 0 &&
+				p0.format().find("?") == std::string::npos, (label + " format").c_str());
+			check(p0.get_udata(out) && out.type == t && out.len == u0.len &&
+				tree_payload::make_udata(out) == p0, (label + " get_udata").c_str());
+			check(p0 == p1 && p0.hash() == p1.hash() &&
+				!(p0 < p1) && !(p1 < p0), (label + " equal/hash variant1").c_str());
+			check(!(p0 == p2) && ((p0 < p2) || (p2 < p0)), (label + " changed variant2").c_str());
+			{
+				tree_payload c = p0;
+				tree_payload m;
+
+				check(c == p0 && c.hash() == p0.hash(), (label + " copy").c_str());
+				m = c;
+				check(m == p0, (label + " copy assign").c_str());
+				m = std::move(c);
+				check(m == p0, (label + " move assign").c_str());
+			}
+			if (serial)
+			{
+				tree_payload dec;
+
+				check(tree_payload_codec::encode(p0, tag, text, &err) &&
+					tag == expect_tag && !text.empty(), (label + " codec encode").c_str());
+				check(tree_payload_codec::decode(tag, text, dec, nullptr, &err) &&
+					dec == p0 && dec.hash() == p0.hash() && dec.udata_type() == t &&
+					dec.udata_len() == u0.len, (label + " codec roundtrip").c_str());
+			}
+			else
+			{
+				check(!tree_payload_codec::encode(p0, tag, text, &err) &&
+					tag.empty() && text.empty() && !err.empty(),
+					(label + " runtime-only rejected").c_str());
+			}
+		}
+	}
+	// Null variants for string/wstring/buffer/void_p/typed pointers.
+	{
+		Udata u;
+		tree_payload pn;
+		tree_payload pe;
+		std::string tag;
+		std::string text;
+		std::string err;
+
+		u = Udata();
+		u.type = UdataType::std_string_ss;
+		u.data.ss = nullptr;
+		u.len = 3;
+		pn = tree_payload::make_udata(u);
+		{
+			static std::string empty_str;
+
+			u.data.ss = &empty_str;
+		}
+		pe = tree_payload::make_udata(u);
+		check(pn.is_udata() && pn.udata_len() == 3 && pn != pe && pn < pe,
+			"uconf: null string distinct from empty");
+		{
+			tree_payload dec;
+			Udata out;
+
+			check(tree_payload_codec::encode(pn, tag, text, &err) &&
+				tree_payload_codec::decode(tag, text, dec, nullptr, &err) && dec == pn &&
+				dec.get_udata(out) && out.data.ss == nullptr && out.len == 3,
+				"uconf: null string codec");
+		}
+		u = Udata();
+		u.type = UdataType::std_wstring_sws;
+		u.data.sws = nullptr;
+		u.len = 2;
+		pn = tree_payload::make_udata(u);
+		{
+			static std::wstring empty_wstr;
+
+			u.data.sws = &empty_wstr;
+		}
+		pe = tree_payload::make_udata(u);
+		check(pn.is_udata() && pn != pe && pn < pe, "uconf: null wstring distinct from empty");
+		check(!tree_payload_codec::encode(pn, tag, text, &err), "uconf: null wstring rejected");
+		u = Udata();
+		u.type = UdataType::buffer;
+		u.data.buffer.start = nullptr;
+		u.data.buffer.end = nullptr;
+		u.len = 4;
+		pn = tree_payload::make_udata(u);
+		{
+			char anchor = 0;
+
+			u.data.buffer.start = &anchor;
+			u.data.buffer.end = &anchor;
+		}
+		pe = tree_payload::make_udata(u);
+		check(pn.is_udata() && pn.udata_len() == 4 && pn != pe && pn < pe,
+			"uconf: null buffer distinct from empty");
+		{
+			tree_payload dec;
+
+			check(tree_payload_codec::encode(pn, tag, text, &err) &&
+				tree_payload_codec::decode(tag, text, dec, nullptr, &err) && dec == pn,
+				"uconf: null buffer codec");
+		}
+		u = Udata();
+		u.type = UdataType::void_p;
+		u.data.p = nullptr;
+		pn = tree_payload::make_udata(u);
+		check(pn.is_udata() && pn.udata_type() == UdataType::void_p &&
+			pn.udata_view()->data.p == nullptr && !pn.is_none(), "uconf: null void_p payload");
+		u = Udata();
+		u.type = UdataType::int_ip;
+		u.data.ip = nullptr;
+		u.len = 2;
+		pn = tree_payload::make_udata(u);
+		{
+			int arr[2] = { 1, 2 };
+			Udata v;
+
+			v = Udata();
+			v.type = UdataType::int_ip;
+			v.data.ip = arr;
+			v.len = 2;
+			pe = tree_payload::make_udata(v);
+		}
+		check(pn.is_udata() && pn != pe && pn < pe && pn.udata_len() == 2,
+			"uconf: null pointer array sorts before non-null");
+		check(!tree_payload_codec::encode(pn, tag, text, &err), "uconf: null pointer array rejected");
+	}
+	// malformed buffer range (start > end or one null) becomes null, never deref
+	{
+		Udata u;
+		char b[2] = { 'a', 'b' };
+		tree_payload p;
+
+		u = Udata();
+		u.type = UdataType::buffer;
+		u.data.buffer.start = b + 2;
+		u.data.buffer.end = b;
+		p = tree_payload::make_udata(u);
+		check(p.is_udata() && p.udata_view()->data.buffer.start == nullptr &&
+			p.udata_view()->data.buffer.end == nullptr, "uconf: reversed buffer range nulled");
+		u.data.buffer.start = nullptr;
+		u.data.buffer.end = b;
+		p = tree_payload::make_udata(u);
+		check(p.is_udata() && p.udata_view()->data.buffer.start == nullptr,
+			"uconf: half-null buffer range nulled");
+	}
+	// invalid enum to make_udata -> none
+	{
+		Udata u;
+
+		u = Udata();
+		u.type = (UdataType)32;
+		check(tree_payload::make_udata(u).is_none(), "uconf: invalid enum -> none");
+		u.type = (UdataType)-1;
+		check(tree_payload::make_udata(u).is_none(), "uconf: negative enum -> none");
+	}
+}
+
+struct TrackedObject : public Object
+{
+	static int alive;
+	int id;
+	explicit TrackedObject(int id_) : id(id_)
+	{
+		this->name = "tracked";
+		++alive;
+	}
+	~TrackedObject()
+	{
+		--alive;
+	}
+};
+
+int TrackedObject::alive = 0;
+
+static void test_object_ownership()
+{
+	int base_alive = TrackedObject::alive;
+
+	// borrowed object is never deleted; copies stay borrowed
+	{
+		TrackedObject obj(1);
+		tree_payload p = tree_payload::make_object(&obj);
+		tree_payload copy = p;
+		Udata u;
+
+		check(base_alive + 1 == TrackedObject::alive, "oown: borrowed alive");
+		check(p.kind() == TreePayloadKind::object && p.object() == &obj && !p.is_owned(),
+			"oown: borrowed payload");
+		check(copy.object() == &obj && !copy.is_owned() && copy == p && copy.hash() == p.hash(),
+			"oown: borrowed copy");
+		check(p.format().find("object(0x") == 0, "oown: borrowed format");
+		check(p.get_udata(u) && u.type == UdataType::void_p && u.data.p == &obj,
+			"oown: borrowed get_udata");
+		p.clear();
+		copy.clear();
+		check(base_alive + 1 == TrackedObject::alive, "oown: borrowed clear does not delete");
+	}
+	check(TrackedObject::alive == base_alive, "oown: borrowed scope destroyed");
+
+	// owned object: shared ownership through copies; last copy deletes
+	{
+		TrackedObject *obj = new TrackedObject(2);
+		tree_payload p = tree_payload::make_owned_object(obj);
+		tree_payload p2;
+		tree_payload p3;
+
+		check(TrackedObject::alive == base_alive + 1, "oown: owned alive");
+		check(p.is_owned() && p.object() == obj && ((TrackedObject *)p.object())->id == 2,
+			"oown: owned payload");
+		check(p.format().find("object(owned,0x") == 0, "oown: owned format");
+		p2 = p;
+		p3 = p2;
+		check(TrackedObject::alive == base_alive + 1 && p2.is_owned() && p3.is_owned() &&
+			p2.object() == obj && p3.object() == obj && p2 == p && p3.hash() == p.hash(),
+			"oown: shared copies");
+		p.clear();
+		p2.clear();
+		check(TrackedObject::alive == base_alive + 1 && p3.object() == obj,
+			"oown: ownership persists until last copy");
+		p3.clear();
+		check(TrackedObject::alive == base_alive && p3.is_none() && p3.object() == nullptr,
+			"oown: last owner deletes");
+	}
+	// scope destruction and move
+	{
+		TrackedObject *obj = new TrackedObject(3);
+		tree_payload p = tree_payload::make_owned_object(obj);
+		tree_payload moved(std::move(p));
+
+		check(p.is_none() && p.object() == nullptr && !p.is_owned(), "oown: move source empty");
+		check(moved.is_owned() && moved.object() == obj && TrackedObject::alive == base_alive + 1,
+			"oown: move target owns");
+		{
+			tree_payload shared = moved;
+
+			check(shared.is_owned() && shared.object() == obj, "oown: move then copy shares");
+		}
+		check(TrackedObject::alive == base_alive + 1, "oown: copy scope keeps object");
+		moved.clear();
+		check(TrackedObject::alive == base_alive, "oown: moved clear deletes");
+	}
+	// overload make_object(obj, bool), null objects, compare/hash, codec rejection
+	{
+		TrackedObject *o1 = new TrackedObject(4);
+		TrackedObject *o2 = new TrackedObject(5);
+		TrackedObject borrowed(6);
+		tree_payload owned = tree_payload::make_object(o1, true);
+		tree_payload borrowed2 = tree_payload::make_object(o2, false);
+		tree_payload same = tree_payload::make_object(o1, false);
+		tree_payload null1 = tree_payload::make_object(nullptr);
+		tree_payload null2 = tree_payload::make_owned_object(nullptr);
+		std::string tag;
+		std::string text;
+		std::string err;
+
+		check(owned.is_owned() && owned.object() == o1, "oown: make_object owned overload");
+		check(!borrowed2.is_owned() && borrowed2.object() == o2, "oown: make_object borrowed overload");
+		check(same.object() == o1 && !same.is_owned() && same == owned && same.hash() == owned.hash(),
+			"oown: owned equals borrowed of same object");
+		check(null1.kind() == TreePayloadKind::object && null1.object() == nullptr &&
+			!null1.is_owned() && null2.object() == nullptr && !null2.is_owned() &&
+			null1 == null2, "oown: null object payloads");
+		check(tree_payload::make_object(&borrowed) < owned ||
+			owned < tree_payload::make_object(&borrowed), "oown: distinct object order");
+		check(!tree_payload_codec::encode(owned, tag, text, &err) && tag.empty() &&
+			text.empty() && !err.empty(), "oown: owned object codec rejected");
+		check(!tree_payload_codec::encode(null1, tag, text, &err), "oown: null object codec rejected");
+		borrowed2.clear();
+		check(TrackedObject::alive >= base_alive + 3, "oown: borrowed2 clear keeps objects");
+		owned.clear();
+		check(TrackedObject::alive == base_alive + 2, "oown: owned deleted, borrowed untouched");
+		// clean up o2 and borrowed scope
+		{
+			// o2 was only referenced by borrowed2 (now cleared); delete it explicitly
+			delete o2;
+		}
+	}
+	check(TrackedObject::alive == base_alive, "oown: final alive count");
+}
+
+
 int main()
 {
 	test_none_and_scalars();
@@ -1464,6 +2014,8 @@ int main()
 	test_lifecycle_and_order();
 	test_node_payload();
 	test_payload_codec();
+	test_udata_conformance();
+	test_object_ownership();
 
 	std::printf("TREE_PAYLOAD pass=%d fail=%d\n", g_pass, g_fail);
 	return g_fail == 0 ? 0 : 1;

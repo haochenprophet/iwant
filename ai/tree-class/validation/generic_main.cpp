@@ -5668,6 +5668,405 @@ static void test_g11_transforms()
 }
 
 
+
+// ---- G12: Object* ownership/visitor integration ----------------------------
+
+struct G12Object : public Object
+{
+	static int alive;
+	int tag;
+	explicit G12Object(int t) : tag(t)
+	{
+		this->name = "g12-object";
+		++alive;
+	}
+	~G12Object()
+	{
+		--alive;
+	}
+};
+
+int G12Object::alive = 0;
+
+struct G12Rec
+{
+	tree_node *node;
+	Object *object;
+	bool owned;
+	int depth;
+	const tree_node *parent;
+	size_t index;
+	int tag;
+	explicit G12Rec() : node(nullptr), object(nullptr), owned(false), depth(-1), parent(nullptr), index(0), tag(-1) {}
+};
+
+struct G12ObjectVisitor : public Ctree_visitor
+{
+	std::vector<G12Rec> recs;
+	int visit_calls;
+	int object_calls;
+	int skip_tag;
+	int stop_tag;
+	int bad_tag;
+
+	G12ObjectVisitor() : visit_calls(0), object_calls(0), skip_tag(-1), stop_tag(-1), bad_tag(-1) {}
+
+	int visit(tree_node *node, int depth, const tree_node *parent, size_t index)
+	{
+		(void)node;
+		(void)depth;
+		(void)parent;
+		(void)index;
+		++this->visit_calls;
+		return tree_visit_continue;
+	}
+
+	int visit_object(tree_node *node, Object *object, bool owned, int depth,
+		const tree_node *parent, size_t index)
+	{
+		G12Rec r;
+
+		++this->object_calls;
+		r.node = node;
+		r.object = object;
+		r.owned = owned;
+		r.depth = depth;
+		r.parent = parent;
+		r.index = index;
+		r.tag = (object != nullptr) ? ((G12Object *)object)->tag : -1;
+		this->recs.push_back(r);
+		if (this->bad_tag >= 0 && r.tag == this->bad_tag) return 7;
+		if (this->skip_tag >= 0 && r.tag == this->skip_tag) return tree_visit_skip;
+		if (this->stop_tag >= 0 && r.tag == this->stop_tag) return tree_visit_stop;
+		return tree_visit_continue;
+	}
+};
+
+struct G12CbCtx
+{
+	std::vector<G12Rec> recs;
+	int skip_tag;
+	int stop_tag;
+	int bad_tag;
+	G12CbCtx() : skip_tag(-1), stop_tag(-1), bad_tag(-1) {}
+};
+
+static int g12_object_cb(void *vctx, tree_node *node, Object *object, bool owned,
+	int depth, const tree_node *parent, size_t index)
+{
+	G12CbCtx *c = (G12CbCtx *)vctx;
+	G12Rec r;
+
+	r.node = node;
+	r.object = object;
+	r.owned = owned;
+	r.depth = depth;
+	r.parent = parent;
+	r.index = index;
+	r.tag = (object != nullptr) ? ((G12Object *)object)->tag : -1;
+	c->recs.push_back(r);
+	if (c->bad_tag >= 0 && r.tag == c->bad_tag) return 77;
+	if (c->skip_tag >= 0 && r.tag == c->skip_tag) return tree_visit_skip;
+	if (c->stop_tag >= 0 && r.tag == c->stop_tag) return tree_visit_stop;
+	return tree_visit_continue;
+}
+
+static bool g12_map_identity(void *vctx, const tree_node *node, tree_payload &out)
+{
+	(void)vctx;
+	out = node->payload;
+	return true;
+}
+
+static bool g12_zip_pick_a(void *vctx, const tree_payload &a, const tree_payload &b,
+	tree_payload &out)
+{
+	(void)vctx;
+	(void)b;
+	out = a;
+	return true;
+}
+
+static void test_g12_objects()
+{
+	int base_alive = G12Object::alive;
+
+	// ---- walk_objects: preorder / postorder / callback / forest / skip / stop / invalid ----
+	{
+		G12Object *a = new G12Object(1);
+		G12Object *b = new G12Object(2);
+		G12Object c(3);
+		G12Object *d = new G12Object(4);
+		Ctree t;
+		tree_node *r = t.new_root(tree_payload::make_int(1), "root");
+		tree_node *an = t.new_child(r, tree_payload::make_owned_object(a), "a");
+		tree_node *bn = t.new_child(an, tree_payload::make_owned_object(b), "b");
+		tree_node *cn;
+		tree_node *sn;
+		tree_node *dn;
+
+		t.new_child(bn, tree_payload::make_int(9), "x");
+		cn = t.new_child(an, tree_payload::make_object(&c), "c");
+		sn = t.new_child(r, tree_payload::make_string("s"), "s");
+		dn = t.new_child(r, tree_payload::make_owned_object(d), "d");
+		t.new_child(dn, tree_payload::make_object(nullptr), "nullobj");
+		t.new_child(dn, tree_payload::make_int(2), "n");
+		check(base_alive + 4 == G12Object::alive, "g12: tree objects alive");
+		{
+			G12ObjectVisitor v;
+			tree_walk_stats stats;
+			int rc = Ctree_generic::walk_objects(r, tree_preorder, v, &stats);
+
+			check(rc == tree_visit_continue && v.visit_calls == 0 && v.object_calls == 5,
+				"g12: walk_objects visitor dispatch count");
+			check(v.recs.size() == 5 && v.recs[0].tag == 1 && v.recs[1].tag == 2 &&
+				v.recs[2].tag == 3 && v.recs[3].tag == 4 && v.recs[4].tag == -1,
+				"g12: walk_objects preorder tags");
+			check(v.recs[0].node == an && v.recs[0].object == a && v.recs[0].owned &&
+				v.recs[0].depth == 1 && v.recs[0].parent == r && v.recs[0].index == 0,
+				"g12: walk_objects first record fields");
+			check(v.recs[1].node == bn && v.recs[1].parent == an && v.recs[1].depth == 2 &&
+				v.recs[1].owned && v.recs[1].index == 0, "g12: walk_objects nested record");
+			check(v.recs[2].node == cn && v.recs[2].object == &c && !v.recs[2].owned &&
+				v.recs[2].parent == an && v.recs[2].index == 1, "g12: walk_objects borrowed record");
+			check(v.recs[3].node == dn && v.recs[3].object == d && v.recs[3].owned &&
+				v.recs[3].parent == r && v.recs[3].index == 2, "g12: walk_objects owned record");
+			check(v.recs[4].node == dn->child(0) && v.recs[4].object == nullptr &&
+				!v.recs[4].owned && v.recs[4].parent == dn && v.recs[4].index == 0,
+				"g12: walk_objects null object record");
+			check(stats.visited == t.size() && stats.max_depth == 3, "g12: walk_objects stats");
+			(void)sn;
+		}
+		{
+			G12ObjectVisitor v;
+			int rc = Ctree_generic::walk_objects(r, tree_postorder, v);
+
+			check(rc == tree_visit_continue && v.object_calls == 5 &&
+				v.recs[0].tag == 2 && v.recs[1].tag == 3 && v.recs[2].tag == 1 &&
+				v.recs[3].tag == -1 && v.recs[4].tag == 4,
+				"g12: walk_objects postorder tags");
+		}
+		{
+			G12CbCtx c;
+			tree_walk_stats stats;
+			int rc = Ctree_generic::walk_objects(r, tree_preorder, g12_object_cb, &c, &stats);
+
+			check(rc == tree_visit_continue && c.recs.size() == 5 &&
+				c.recs[0].tag == 1 && c.recs[3].tag == 4 && c.recs[4].tag == -1 &&
+				stats.visited == t.size(), "g12: walk_objects callback");
+			check(Ctree_generic::walk_objects(r, tree_preorder, (tree_object_visit_fn)nullptr,
+				&c, &stats) == tree_walk_invalid, "g12: walk_objects null callback");
+		}
+		{
+			G12ObjectVisitor v;
+
+			v.skip_tag = 1;
+			check(Ctree_generic::walk_objects(r, tree_preorder, v) == tree_visit_continue &&
+				v.object_calls == 3 && v.recs[0].tag == 1 && v.recs[1].tag == 4 &&
+				v.recs[2].tag == -1, "g12: walk_objects skip subtree");
+		}
+		{
+			G12ObjectVisitor v;
+
+			v.stop_tag = 2;
+			check(Ctree_generic::walk_objects(r, tree_preorder, v) == tree_visit_stop &&
+				v.object_calls == 2 && v.recs[0].tag == 1 && v.recs[1].tag == 2,
+				"g12: walk_objects stop");
+		}
+		{
+			G12ObjectVisitor v;
+
+			v.bad_tag = 1;
+			check(Ctree_generic::walk_objects(r, tree_preorder, v) == tree_walk_invalid &&
+				v.object_calls == 1, "g12: walk_objects invalid return");
+		}
+		{
+			G12ObjectVisitor v;
+
+			check(Ctree_generic::walk_objects(r, (TreeOrder)9, v) == tree_walk_invalid &&
+				v.object_calls == 0, "g12: walk_objects bad order");
+		}
+		{
+			Ctree forest;
+			G12ObjectVisitor v;
+			G12Object f1(10);
+			G12Object f2(11);
+			G12Object *fo = new G12Object(12);
+			tree_node *fr1 = forest.new_root(tree_payload::make_object(&f1), "f1");
+
+			forest.new_child(fr1, tree_payload::make_int(1), "n");
+			forest.new_root(tree_payload::make_owned_object(fo), "f2");
+			forest.new_root(tree_payload::make_object(&f2), "f3");
+			check(Ctree_generic::walk_objects(forest, tree_preorder, v) == tree_visit_continue &&
+				v.object_calls == 3 && v.recs[0].tag == 10 && v.recs[1].tag == 12 &&
+				v.recs[2].tag == 11 && v.recs[0].parent == nullptr &&
+				v.recs[1].parent == nullptr && v.recs[2].parent == nullptr,
+				"g12: walk_objects forest order/parents");
+			check(v.recs[0].depth == 0 && v.recs[1].depth == 0 && v.recs[2].depth == 0 &&
+				v.recs[0].index == 0 && v.recs[1].index == 1 && v.recs[2].index == 2,
+				"g12: walk_objects forest indices");
+			{
+				G12CbCtx c;
+
+				check(Ctree_generic::walk_objects(forest, tree_preorder, g12_object_cb,
+					&c) == tree_visit_continue && c.recs.size() == 3 &&
+					c.recs[0].object == &f1 && c.recs[1].owned && c.recs[2].object == &f2,
+					"g12: walk_objects forest callback");
+			}
+			forest.clear();
+			check(base_alive + 6 == G12Object::alive, "g12: forest clear deletes owned only");
+		}
+		// Object-aware generic operations on the same tree
+		{
+			G12ObjectVisitor v;
+			Ctree clone = t;
+			Ctree mapped;
+			Ctree zi;
+			Ctree pr;
+			Ctree out;
+			tree_node *found;
+			unsigned long long h1 = 0;
+			unsigned long long h2 = 0;
+			int cmp = 9;
+
+			check(Ctree_generic::find_if(r, [](void *ctx, const tree_node *n) -> bool {
+				(void)ctx;
+				return n->payload.kind() == TreePayloadKind::object && n->payload.object() != nullptr &&
+					n->payload.is_owned();
+			}, nullptr) != nullptr, "g12: find_if lambda object");
+			(void)found;
+			check(Ctree_generic::equal(r, clone.root(0), nullptr, tree_match_values) &&
+				Ctree_generic::compare(r, clone.root(0), cmp) && cmp == 0,
+				"g12: object payload equal/compare");
+			check(Ctree_generic::hash_node(r, nullptr) == Ctree_generic::hash_node(clone.root(0), nullptr) &&
+				Ctree_generic::canonical_hash(r, h1) && Ctree_generic::canonical_hash(clone.root(0), h2) &&
+				h1 == h2, "g12: object payload hash/canonical");
+			check(Ctree_generic::map_values(r, g12_map_identity, nullptr, mapped) &&
+				mapped.size() == t.size() && mapped.root(0)->child(0)->payload.is_owned() &&
+				mapped.root(0)->child(0)->payload.object() == a,
+				"g12: map_values shares object identity");
+			check(Ctree_generic::filter_clone(r, [](void *ctx, const tree_node *n) -> bool {
+				(void)ctx;
+				return n->payload.kind() == TreePayloadKind::object || n->label == "root";
+			}, nullptr, out) > 0 && out.root(0)->payload == tree_payload::make_int(1) &&
+				out.root(0)->child(0)->payload.object() == a &&
+				out.root(0)->child(1)->payload.object() == d,
+				"g12: filter_clone shares object identity");
+			check(Ctree_generic::prune_clone(r, [](void *ctx, const tree_node *n) -> bool {
+				(void)ctx;
+				return n->payload.kind() == TreePayloadKind::object;
+			}, nullptr, pr) == 5 && pr.root_count() == 2 &&
+				pr.root(0)->payload.object() == a && pr.root(1)->payload.object() == d &&
+				pr.root(0)->sub_node_count() == 2 && pr.root(1)->sub_node_count() == 1,
+				"g12: prune_clone object payloads");
+			check(Ctree_generic::zip_values(r, clone.root(0), g12_zip_pick_a, nullptr, zi) &&
+				zi.size() == t.size() && zi.root(0)->child(0)->payload.object() == a,
+				"g12: zip_values object payloads");
+			check(Ctree_generic::walk_objects(mapped.root(0), tree_preorder, v) ==
+				tree_visit_continue && v.object_calls == 5, "g12: mapped walk_objects");
+			check(v.recs[0].object == a && v.recs[0].owned && v.recs[2].object == &c &&
+				!v.recs[2].owned, "g12: mapped ownership values");
+			clone.clear();
+			mapped.clear();
+			out.clear();
+			pr.clear();
+			zi.clear();
+			check(base_alive + 4 == G12Object::alive, "g12: derived trees keep objects alive");
+		}
+		// direct node payload lifecycle: set/replace/clear + Ctree copy sharing
+		{
+			Ctree nt;
+			tree_node *nr = nt.new_root(tree_payload::make_int(0), "nr");
+			Ctree nt_copy;
+			G12Object *x = new G12Object(20);
+
+			nr->set_payload(tree_payload::make_owned_object(x));
+			check(nr->has_payload() && nr->payload.is_owned() && nr->payload.object() == x &&
+				G12Object::alive == base_alive + 5, "g12: node owned payload");
+			nt_copy = nt;
+			check(nt_copy.root(0)->payload.object() == x && nt_copy.root(0)->payload.is_owned(),
+				"g12: Ctree copy shares object");
+			nt.clear();
+			check(nt_copy.root(0)->payload.object() == x &&
+				G12Object::alive == base_alive + 5, "g12: copy keeps object alive");
+			nt_copy.clear();
+			check(G12Object::alive == base_alive + 4, "g12: copy clear releases object");
+			// replace payload on a node releases last owner
+			{
+				Ctree rt;
+				tree_node *rr = rt.new_root(tree_payload::make_object(nullptr), "rr");
+				G12Object *y = new G12Object(21);
+
+				rr->set_payload(tree_payload::make_owned_object(y));
+				check(G12Object::alive == base_alive + 5, "g12: replace node payload alive");
+				rr->set_payload(tree_payload::make_int(1));
+				check(G12Object::alive == base_alive + 4, "g12: replace releases owned object");
+				rr->set_payload(tree_payload::make_owned_object(new G12Object(22)));
+				rr->clear_payload();
+				check(G12Object::alive == base_alive + 4, "g12: clear_payload releases owned object");
+			}
+		}
+		t.clear();
+		check(G12Object::alive == base_alive + 1, "g12: clear deletes owned, borrowed stack stays");
+		// borrowed object c is still alive (stack) and untouched
+		check(c.tag == 3, "g12: borrowed object intact");
+	}
+	check(G12Object::alive == base_alive, "g12: tree objects final alive");
+
+	// ---- ownership through DB / payload map / Ctree_map ----
+	{
+		Ctree_db db;
+		Ctree_db db2;
+		Ctree_payload_map pm;
+		Ctree_payload_map pm2;
+		G12Object *o1 = new G12Object(30);
+		G12Object *o2;
+		G12Object *o3;
+		std::string err;
+		std::string text;
+		long long id;
+
+		id = db.add_root(tree_payload::make_owned_object(o1), "root");
+		check(id == 1 && db.size() == 1 && G12Object::alive == base_alive + 1, "g12: db owned payload");
+		db2 = db;
+		check(G12Object::alive == base_alive + 1 && db2.size() == 1, "g12: db copy shares object");
+		db.clear();
+		check(G12Object::alive == base_alive + 1 && db2.payload_of(1)->object() == o1,
+			"g12: db copy holds ownership");
+		check(!db2.serialize_v2(text) && text.empty(), "g12: db v2 rejects object payload");
+		db2.clear();
+		check(G12Object::alive == base_alive, "g12: db clear releases object");
+		// payload map object keys/values
+		o2 = new G12Object(31);
+		o3 = new G12Object(32);
+		check(pm.insert(tree_payload::make_owned_object(o2), tree_payload::make_owned_object(o3)) &&
+			pm.size() == 1 && G12Object::alive == base_alive + 2, "g12: payload map owned key/value");
+		pm2 = pm;
+		check(G12Object::alive == base_alive + 2 && pm2.size() == 1, "g12: payload map copy shares");
+		pm.clear();
+		check(G12Object::alive == base_alive + 2 && pm2.validate(), "g12: payload map copy holds");
+		pm2.clear();
+		check(G12Object::alive == base_alive, "g12: payload map clear releases");
+		// template Ctree_map with owned object payload values
+		{
+			Ctree_map<int, tree_payload> om;
+			Ctree_map<int, tree_payload> om2;
+			G12Object *o4 = new G12Object(33);
+
+			check(om.insert(1, tree_payload::make_owned_object(o4)) && om.validate() &&
+				G12Object::alive == base_alive + 1, "g12: Ctree_map owned payload");
+			om2 = om;
+			om.clear();
+			check(G12Object::alive == base_alive + 1 &&
+				om2.find(1) != nullptr && om2.find(1)->object() == o4, "g12: Ctree_map copy holds");
+			om2.clear();
+			check(G12Object::alive == base_alive, "g12: Ctree_map clear releases");
+		}
+	}
+	check(G12Object::alive == base_alive, "g12: final alive count");
+}
+
+
 int main()
 {
 	test_orders_and_stats();
@@ -5690,6 +6089,7 @@ int main()
 	test_map_iterators();
 	test_payload_map_advanced();
 	test_g11_transforms();
+	test_g12_objects();
 
 	std::printf("TREE_GENERIC pass=%d fail=%d\n", g_pass, g_fail);
 	return g_fail == 0 ? 0 : 1;

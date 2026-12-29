@@ -126,32 +126,6 @@ namespace n_tree_payload {
 			NumView() : cls(num_none), s(0), u(0), d(0.0) {}
 		};
 
-		NumClass udata_scalar_class(UdataType type)
-		{
-			switch (type)
-			{
-				case UdataType::bool_b:
-				case UdataType::char_c:
-				case UdataType::wchart_wc:
-				case UdataType::short_s:
-				case UdataType::int_i:
-				case UdataType::long_l:
-				case UdataType::long_long_ll:
-					return num_signed;
-				case UdataType::unsigned_char_uc:
-				case UdataType::unsigned_short_us:
-				case UdataType::unsigned_int_ui:
-				case UdataType::unsigned_long_ul:
-				case UdataType::unsigned_long_long_ull:
-					return num_unsigned;
-				case UdataType::float_f:
-				case UdataType::double_d:
-					return num_real;
-				default:
-					return num_none;
-			}
-		}
-
 		NumView udata_scalar_view(const Udata &u)
 		{
 			NumView n;
@@ -240,35 +214,6 @@ namespace n_tree_payload {
 			if (a.cls == num_signed && b.cls == num_real) return -cmp_double_signed(b.d, a.s);
 			if (a.cls == num_unsigned && b.cls == num_real) return -cmp_double_unsigned(b.d, a.u);
 			return 0;
-		}
-
-		// True when a Udata scalar type is numerically comparable.
-		bool udata_type_is_numeric(UdataType type)
-		{
-			return udata_scalar_class(type) != num_none;
-		}
-
-		bool udata_type_is_typed_pointer(UdataType type)
-		{
-			switch (type)
-			{
-				case UdataType::char_cp:
-				case UdataType::unsigned_char_ucp:
-				case UdataType::wchart_wcp:
-				case UdataType::short_sp:
-				case UdataType::unsigned_short_usp:
-				case UdataType::int_ip:
-				case UdataType::unsigned_int_uip:
-				case UdataType::long_lp:
-				case UdataType::unsigned_long_ulp:
-				case UdataType::long_long_llp:
-				case UdataType::unsigned_long_long_ullp:
-				case UdataType::float_fp:
-				case UdataType::double_dp:
-					return true;
-				default:
-					return false;
-			}
 		}
 
 		const void *udata_typed_pointer(const Udata &u)
@@ -645,6 +590,70 @@ namespace n_tree_payload {
 		return false;
 	}
 
+	size_t udata_type_count()
+	{
+		return udata_name_count;
+	}
+
+	UdataType udata_type_at(size_t index)
+	{
+		if (index >= udata_name_count) return UdataType::none;
+		return (UdataType)index;
+	}
+
+	bool udata_type_is_numeric(UdataType type)
+	{
+		switch (type)
+		{
+			case UdataType::bool_b:
+			case UdataType::char_c:
+			case UdataType::unsigned_char_uc:
+			case UdataType::wchart_wc:
+			case UdataType::short_s:
+			case UdataType::unsigned_short_us:
+			case UdataType::int_i:
+			case UdataType::unsigned_int_ui:
+			case UdataType::long_l:
+			case UdataType::unsigned_long_ul:
+			case UdataType::long_long_ll:
+			case UdataType::unsigned_long_long_ull:
+			case UdataType::float_f:
+			case UdataType::double_d:
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	bool udata_type_is_typed_pointer(UdataType type)
+	{
+		switch (type)
+		{
+			case UdataType::char_cp:
+			case UdataType::unsigned_char_ucp:
+			case UdataType::wchart_wcp:
+			case UdataType::short_sp:
+			case UdataType::unsigned_short_usp:
+			case UdataType::int_ip:
+			case UdataType::unsigned_int_uip:
+			case UdataType::long_lp:
+			case UdataType::unsigned_long_ulp:
+			case UdataType::long_long_llp:
+			case UdataType::unsigned_long_long_ullp:
+			case UdataType::float_fp:
+			case UdataType::double_dp:
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	bool udata_type_is_codec_serializable(UdataType type)
+	{
+		return udata_type_is_numeric(type) || type == UdataType::std_string_ss ||
+			type == UdataType::buffer;
+	}
+
 	bool tree_payload_registry::add(const tree_payload_ops *ops)
 	{
 		size_t i;
@@ -766,6 +775,7 @@ namespace n_tree_payload {
 		std::swap(this->string_value_data, other.string_value_data);
 		std::swap(this->wstring_value_data, other.wstring_value_data);
 		std::swap(this->pointer_value, other.pointer_value);
+		std::swap(this->object_owner, other.object_owner);
 		std::swap(this->size_value, other.size_value);
 		std::swap(this->ops_value, other.ops_value);
 		std::swap(this->owned_value, other.owned_value);
@@ -779,6 +789,7 @@ namespace n_tree_payload {
 		{
 			this->ops_value->destroy(this->pointer_value, this->size_value);
 		}
+		this->object_owner.reset();
 		this->kind_value = TreePayloadKind::none;
 		this->udata_value = Udata();
 		this->int_value_data = 0;
@@ -861,6 +872,14 @@ namespace n_tree_payload {
 				this->ops_value = other.ops_value;
 				this->owned_value = false;
 			}
+			return;
+		}
+		if (other.kind_value == TreePayloadKind::object)
+		{
+			this->kind_value = TreePayloadKind::object;
+			this->pointer_value = other.pointer_value;
+			this->object_owner = other.object_owner;
+			this->owned_value = other.owned_value && other.object_owner != nullptr;
 			return;
 		}
 		this->kind_value = other.kind_value;
@@ -977,10 +996,25 @@ namespace n_tree_payload {
 
 	tree_payload tree_payload::make_object(Object *object)
 	{
+		return tree_payload::make_object(object, false);
+	}
+
+	tree_payload tree_payload::make_owned_object(Object *object)
+	{
+		return tree_payload::make_object(object, true);
+	}
+
+	tree_payload tree_payload::make_object(Object *object, bool owned)
+	{
 		tree_payload p;
 
 		p.kind_value = TreePayloadKind::object;
 		p.pointer_value = (void *)object;
+		if (owned && object != nullptr)
+		{
+			p.owned_value = true;
+			p.object_owner = std::shared_ptr<Object>(object, [](Object *o) { delete o; });
+		}
 		return p;
 	}
 
@@ -1787,7 +1821,8 @@ namespace n_tree_payload {
 			case TreePayloadKind::pointer:
 				return "pointer(" + format_pointer(this->pointer_value) + ")";
 			case TreePayloadKind::object:
-				return "object(" + format_pointer(this->pointer_value) + ")";
+				return std::string("object(") + (this->owned_value ? "owned," : "") +
+					format_pointer(this->pointer_value) + ")";
 			case TreePayloadKind::custom:
 			{
 				std::string out = "custom(";

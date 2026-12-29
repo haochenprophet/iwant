@@ -59,12 +59,12 @@ namespace n_tree_generic {
 
 		// ---- preorder ----
 		int walk_preorder(tree_node *root, tree_visit_fn visit, void *ctx,
-			std::set<const tree_node *> &seen, tree_walk_stats &stats)
+			std::set<const tree_node *> &seen, tree_walk_stats &stats, size_t root_index)
 		{
 			std::vector<Frame> stack;
 
 			if (root == nullptr) return tree_visit_continue;
-			stack.push_back(Frame(root, 0, nullptr, 0));
+			stack.push_back(Frame(root, 0, nullptr, root_index));
 			while (!stack.empty())
 			{
 				Frame &f = stack.back();
@@ -136,12 +136,12 @@ namespace n_tree_generic {
 
 		// ---- postorder ----
 		int walk_postorder(tree_node *root, tree_visit_fn visit, void *ctx,
-			std::set<const tree_node *> &seen, tree_walk_stats &stats)
+			std::set<const tree_node *> &seen, tree_walk_stats &stats, size_t root_index)
 		{
 			std::vector<Frame> stack;
 
 			if (root == nullptr) return tree_visit_continue;
-			stack.push_back(Frame(root, 0, nullptr, 0));
+			stack.push_back(Frame(root, 0, nullptr, root_index));
 			while (!stack.empty())
 			{
 				Frame &f = stack.back();
@@ -210,7 +210,7 @@ namespace n_tree_generic {
 
 		// ---- inorder (binary only) ----
 		int walk_inorder(tree_node *root, tree_visit_fn visit, void *ctx,
-			std::set<const tree_node *> &seen, tree_walk_stats &stats)
+			std::set<const tree_node *> &seen, tree_walk_stats &stats, size_t root_index)
 		{
 			std::vector<Frame> stack;
 
@@ -300,12 +300,12 @@ namespace n_tree_generic {
 
 		// ---- level order ----
 		int walk_level(tree_node *root, tree_visit_fn visit, void *ctx,
-			std::set<const tree_node *> &seen, tree_walk_stats &stats)
+			std::set<const tree_node *> &seen, tree_walk_stats &stats, size_t root_index)
 		{
 			std::deque<LevelFrame> queue;
 
 			if (root == nullptr) return tree_visit_continue;
-			queue.push_back(LevelFrame(root, 0, nullptr, 0));
+			queue.push_back(LevelFrame(root, 0, nullptr, root_index));
 			while (!queue.empty())
 			{
 				LevelFrame f = queue.front();
@@ -360,14 +360,14 @@ namespace n_tree_generic {
 		}
 
 		int walk_one(tree_node *root, TreeOrder order, tree_visit_fn visit, void *ctx,
-			std::set<const tree_node *> &seen, tree_walk_stats &stats)
+			std::set<const tree_node *> &seen, tree_walk_stats &stats, size_t root_index)
 		{
 			switch (order)
 			{
-				case tree_preorder: return walk_preorder(root, visit, ctx, seen, stats);
-				case tree_inorder: return walk_inorder(root, visit, ctx, seen, stats);
-				case tree_postorder: return walk_postorder(root, visit, ctx, seen, stats);
-				case tree_level_order: return walk_level(root, visit, ctx, seen, stats);
+				case tree_preorder: return walk_preorder(root, visit, ctx, seen, stats, root_index);
+				case tree_inorder: return walk_inorder(root, visit, ctx, seen, stats, root_index);
+				case tree_postorder: return walk_postorder(root, visit, ctx, seen, stats, root_index);
+				case tree_level_order: return walk_level(root, visit, ctx, seen, stats, root_index);
 				default:
 					stats.invalid = true;
 					return tree_walk_invalid;
@@ -394,7 +394,7 @@ namespace n_tree_generic {
 					++st.repeated;
 					continue;
 				}
-				res = walk_one(root, order, visit, ctx, seen, st);
+				res = walk_one(root, order, visit, ctx, seen, st, i);
 				if (res != tree_visit_continue) return res;
 			}
 			return tree_visit_continue;
@@ -743,6 +743,18 @@ namespace n_tree_generic {
 	int Ctree_visitor::leave(tree_node *node, int depth, const tree_node *parent, size_t index)
 	{
 		(void)node;
+		(void)depth;
+		(void)parent;
+		(void)index;
+		return tree_visit_continue;
+	}
+
+	int Ctree_visitor::visit_object(tree_node *node, Object *object, bool owned, int depth,
+		const tree_node *parent, size_t index)
+	{
+		(void)node;
+		(void)object;
+		(void)owned;
 		(void)depth;
 		(void)parent;
 		(void)index;
@@ -2448,6 +2460,103 @@ namespace n_tree_generic {
 		for (i = 0; i < hashes.size(); ++i) h = tree_payload::hash_combine(h, hashes[i]);
 		out = h;
 		return true;
+	}
+
+
+	// ------------------------------------------------------------------
+	// G12: object-payload visitor integration
+	// ------------------------------------------------------------------
+
+	namespace {
+
+		struct G12ObjectVisitorCtx
+		{
+			Ctree_visitor *visitor;
+			bool use_callback;
+			tree_object_visit_fn fn;
+			void *fn_ctx;
+		};
+
+		int g12_object_dispatch(void *vctx, tree_node *node, int depth,
+			const tree_node *parent, size_t index)
+		{
+			G12ObjectVisitorCtx *c = (G12ObjectVisitorCtx *)vctx;
+
+			if (node == nullptr || node->payload.kind() != TreePayloadKind::object)
+			{
+				return tree_visit_continue;
+			}
+			if (c->use_callback)
+			{
+				return c->fn(c->fn_ctx, node, node->payload.object(),
+					node->payload.is_owned(), depth, parent, index);
+			}
+			return c->visitor->visit_object(node, node->payload.object(),
+				node->payload.is_owned(), depth, parent, index);
+		}
+
+		int g12_object_walk(tree_node *root, TreeOrder order, Ctree_visitor *visitor,
+			tree_object_visit_fn fn, void *ctx, tree_walk_stats *stats)
+		{
+			G12ObjectVisitorCtx c;
+
+			c.visitor = visitor;
+			c.use_callback = (fn != nullptr);
+			c.fn = fn;
+			c.fn_ctx = ctx;
+			if (fn == nullptr && visitor == nullptr) return tree_walk_invalid;
+			return Ctree_generic::walk(root, order, g12_object_dispatch, &c, stats);
+		}
+
+	} // namespace
+
+	int Ctree_generic::walk_objects(tree_node *root, TreeOrder order, Ctree_visitor &visitor,
+		tree_walk_stats *stats)
+	{
+		return g12_object_walk(root, order, &visitor, nullptr, nullptr, stats);
+	}
+
+	int Ctree_generic::walk_objects(const n_tree::Ctree &tree, TreeOrder order,
+		Ctree_visitor &visitor, tree_walk_stats *stats)
+	{
+		G12ObjectVisitorCtx c;
+		std::vector<tree_node *> roots;
+		size_t i;
+
+		c.visitor = &visitor;
+		c.use_callback = false;
+		c.fn = nullptr;
+		c.fn_ctx = nullptr;
+		for (i = 0; i < tree.root_count(); ++i)
+		{
+			if (tree.root(i) != nullptr) roots.push_back(const_cast<tree_node *>(tree.root(i)));
+		}
+		return Ctree_generic::walk_forest(roots, order, g12_object_dispatch, &c, stats);
+	}
+
+	int Ctree_generic::walk_objects(tree_node *root, TreeOrder order,
+		tree_object_visit_fn fn, void *ctx, tree_walk_stats *stats)
+	{
+		return g12_object_walk(root, order, nullptr, fn, ctx, stats);
+	}
+
+	int Ctree_generic::walk_objects(const n_tree::Ctree &tree, TreeOrder order,
+		tree_object_visit_fn fn, void *ctx, tree_walk_stats *stats)
+	{
+		G12ObjectVisitorCtx c;
+		std::vector<tree_node *> roots;
+		size_t i;
+
+		c.visitor = nullptr;
+		c.use_callback = true;
+		c.fn = fn;
+		c.fn_ctx = ctx;
+		if (fn == nullptr) return tree_walk_invalid;
+		for (i = 0; i < tree.root_count(); ++i)
+		{
+			if (tree.root(i) != nullptr) roots.push_back(const_cast<tree_node *>(tree.root(i)));
+		}
+		return Ctree_generic::walk_forest(roots, order, g12_object_dispatch, &c, stats);
 	}
 
 } // namespace n_tree_generic
