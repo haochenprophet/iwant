@@ -686,7 +686,7 @@
     {
       "gate": "objective_check.py",
       "cmd": "python3 ai/tree-class/tools/objective_check.py",
-      "result": "tree_objective=ok checks=539 rounds=20 errors=0 (legacy + G1-G18 audit)"
+      "result": "tree_objective=ok checks=545 rounds=20 errors=0 (legacy + G1-G20 audit)"
     },
     {
       "gate": "payload_check.py",
@@ -776,7 +776,7 @@
     "payload_fuzz": "python3 ai/tree-class/validation/payload_fuzz_check.py",
     "examples": "python3 ai/tree-class/validation/examples_check.py"
   },
-  "generic_round": 19,
+  "generic_round": 20,
   "generic_methods": [
     "value_of",
     "weight_of",

@@ -592,7 +592,20 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 - 未发现需修复缺陷；回归期间无源码/测试改动。详细证据见 `06-audit-report.md` §5.2 与 PROGRESS G19。
 - 剩余 G20：最终文档/PROGRESS 收尾、提交推送、远端校验与目标关闭。
 
-## 5. 已知边界（G19）
+## 4.19 G20：最终收尾与目标关闭
+
+- PROGRESS 旧 20 轮 + G1–G20 全部 `done`；`objective_check.py` 升级为 545 检查（G1–G20 行/日志、审计
+  G19/G20 与收尾措辞），`tree_objective=ok checks=545 rounds=20 errors=0`。
+- 最终文档同步：`06-audit-report.md` 增 §5.2（G19 全回归）/§5.3（G20 收尾与远端确认），01/04/KB/README/
+  AGENTS 更新最终状态；`tree_matrix.json` snapshot 2026-12-30、`generic_round=20`、objective 结果 545；
+  `doc/tree/05` 重生成。
+- 最终验证沿用 G19 全回归（全部通过，见 06 §5.2）；G20 仅文档/PROGRESS/矩阵/objective 变更；最终复跑
+  matrix/objective/VS/survey/portability/hygiene 均为绿。
+- 提交与推送：G1–G20 提交齐全；推送按最多 3 次重试规则执行并确认 `origin/master`/干净工作树；若网络不可达
+  则保留本地并如实报告。目标在远端确认与最终证据收集后关闭。
+- 已知边界（17 条，`07 §5` / 矩阵 `limits`）保持；无新增未解决缺陷。2026-12-30 收尾。
+
+## 5. 已知边界（G20）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
@@ -605,7 +618,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 - `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
 - 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
 - `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
-- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；G8 CLI payload 命令与自动 v2；G9 `Ctree_map`+`Ctree_payload_map`；G10 双向迭代器/范围/高级键；G11 `map_values`/`prune_clone`/`zip_values`/`compare`/`canonical_hash`；G12 Udata 32 类型 conformance + `Object*` 共享所有权/`walk_objects`；G13 payload 专项 fuzz + ASan/LSan 生命周期压力；G14 五组基准 + `unordered_set` 形状/图优化；G15 严格告警/可移植性加固（`tree_map` 纳入 hardening，11 文件）；G16 文档/KB/矩阵 + 可运行示例；G17 CLI/demo payload 往返 + golden 88 命令；G18 审计/objective 539 检查 + 边界复核；G19 全门禁回归（全部通过）；G20 收尾/远端确认/关闭目标。
+- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；G8 CLI payload 命令与自动 v2；G9 `Ctree_map`+`Ctree_payload_map`；G10 双向迭代器/范围/高级键；G11 `map_values`/`prune_clone`/`zip_values`/`compare`/`canonical_hash`；G12 Udata 32 类型 conformance + `Object*` 共享所有权/`walk_objects`；G13 payload 专项 fuzz + ASan/LSan 生命周期压力；G14 五组基准 + `unordered_set` 形状/图优化；G15 严格告警/可移植性加固（`tree_map` 纳入 hardening，11 文件）；G16 文档/KB/矩阵 + 可运行示例；G17 CLI/demo payload 往返 + golden 88 命令；G18 审计/objective 539 检查 + 边界复核；G19 全门禁回归（全部通过）；G20 最终收尾/推送/远端确认/目标关闭。
 - 数值 DP/路径聚合返回 `long long`（超范围按 64 位无符号回绕）；任意精度/任意类型累加请用 `fold_path`/`walk` 自定义 ctx；`max_path_sum`/`tree_max_independent_set` 对非法有符号溢出不做检测，仅保证不触发 C++ UB（输出为回绕值）。
 - DB 节点/记录仍保留旧 `value`/`label`/`type`/`property`，payload 与旧字段完全独立；payload 重载新节点 `value=0`，旧 `update_node/set_value/set_label` 不改 payload。
 - v2 不序列化旧 `Udata data` 与 `node_id`（与 v1 一致）；指针/对象/wstring 负载不可序列化，需要持久化时请改用 string/bytes/custom（提供 text ops）。

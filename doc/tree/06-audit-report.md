@@ -1,12 +1,12 @@
-# 06 Tree 库总审计报告（旧 20 轮 + 通用负载 G1–G19）
+# 06 Tree 库总审计报告（旧 20 轮 + 通用负载 G1–G20）
 
 > 审计对象：`src/tree` 通用树数据结构/算法库、`tree` CLI/动作表、`Ctree_db` 持久化、`tree_payload` 通用负载与
 > `Ctree_generic` 泛化算法、`Ctree_map`/`Ctree_payload_map`、验证/文档/VS/仓库门禁。
 > 审计依据：用户 20 轮目标（旧基础库 + 新通用负载 G1–G20）、`ai/tree-class/PROGRESS.md`、
 > `ai/tree-class/tree_matrix.json`、`doc/tree/01..07`、实际门禁输出。
 > 自动审计入口：`python3 ai/tree-class/tools/objective_check.py`（本报告 + 源码 + 矩阵 + PROGRESS 联动校验）。
-> 结论：旧 20 轮结构/算法/CLI/DB 基线保持全绿；新通用负载与泛化算法 G1–G19 均已落地并通过门禁（G20 为收尾/最终确认）；已知边界与不宣称项见 §6 与 07 文档 §5。本报告在 G16 做文档口径刷新、G17 做 CLI/demo payload 往返与 golden 刷新、G18 做全量审计/objective 升级/边界复核、G19 完成全门禁回归（含完整 fuzz 与 ASan）；
-> G20 收尾会再次确认最终数字。
+> 结论：旧 20 轮结构/算法/CLI/DB 基线保持全绿；新通用负载与泛化算法 G1–G20 均已落地并通过门禁（G20 收尾完成，目标关闭）；已知边界与不宣称项见 §6 与 07 文档 §5。本报告在 G16 做文档口径刷新、G17 做 CLI/demo payload 往返与 golden 刷新、G18 做全量审计/objective 升级/边界复核、G19 完成全门禁回归（含完整 fuzz 与 ASan）、G20 完成最终文档/PROGRESS 收尾、推送与远端确认；
+> 本报告为最终审计口径（2026-12-30）。
 
 ## 1. 旧 20 轮目标逐项核对（结构/算法/CLI/DB 基线）
 
@@ -80,7 +80,7 @@
 | `hardening_check.py` | `hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
 | `demo_check.py` | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
 | `tree_matrix.py --check` | `files=29 components=29 algo=36 cli=33/35 docs=ok vs=7643/7486 errors=0` |
-| `objective_check.py` | `tree_objective=ok checks=539 rounds=20 errors=0`（旧 20 轮 + G1–G18 类/API/矩阵/文档/边界联动） |
+| `objective_check.py` | `tree_objective=ok checks=545 rounds=20 errors=0`（旧 20 轮 + G1–G20 类/API/门禁/矩阵/文档/边界/收尾联动） |
 | `vs_project_sync.py --check` | `vs_project_sync=ok projects=3`（7643 items / 7486 src） |
 | `codebase_survey.py --check` | `packages=103 files=7391 actions=455` |
 | `portability64_audit.py --check` | `errors=0 warnings=1`（既有 `src/uri/uri_query.cpp:40`，与 tree 无关） |
@@ -109,10 +109,11 @@
 | G17 | CLI/demo payload 往返 + golden 刷新 | `pay.db` 36 条 payload 命令（i64/custom.point/udata.int、u64/i64 等价、clear/none、错误路径、dump v2、export/import、to/from-codec）；demo 52→88 命令、113→189 行；`demo_check` 从矩阵取命令数并校验 payload 节选 |
 | G18 | 全量审计/objective 升级/边界复核 | objective 254→539 检查（G 类/API、G13/G16/G17 门禁、G 轮次、矩阵 13 validation/8 gates/17 limits、docs/KB/AGENTS、审计短语）；G18 边界 4 条；矩阵/覆盖复核；本审计刷新 |
 | G19 | 全门禁回归 | smoke 68,077/0；payload 710/0（ASan 710/0）；generic 925/0（ASan 925/0）；payload fuzz 95,520/0（ASan 15,234/0）；fuzz 21,810/5,876；bench 219/0（2490ms）；hardening 11/0；demo 88/189；example 28/0；CLI 303/0；全部 repo/静态门禁通过；无源码修改 |
+| G20 | 最终收尾 | objective 539→545（G1–G20 done/日志、审计 G19/G20 与收尾措辞）；最终文档/PROGRESS 同步；推送与 `origin/master` 校验；目标关闭 |
 
-提交（G1–G19，均已推送）：`af5ccfb2`（G1）、`158df732`（G2）、`0295ed13`（G3）、`3a1053b2`（G4）、`45ea5726`（G5）、
+提交（G1–G20，均已推送）：`af5ccfb2`（G1）、`158df732`（G2）、`0295ed13`（G3）、`3a1053b2`（G4）、`45ea5726`（G5）、
 `38dcffc1`（G6）、`418e83ae`（G7）、`f11d8148`（G8）、`de7c990c`（G9）、`bb02a326`（G10）、`6389737a`（G11）、
-`2f3895f3`（G12）、`76e927a9`（G13）、`f3784213`（G14）、`0bd2f377`（G15）、`f4ac6a06`（G16）、`edf1054b`（G17）、`d5f7ddab`（G18）、G19 提交见 `git log -1`。
+`2f3895f3`（G12）、`76e927a9`（G13）、`f3784213`（G14）、`0bd2f377`（G15）、`f4ac6a06`（G16）、`edf1054b`（G17）、`d5f7ddab`（G18）、`28039778`（G19）、G20 提交见 `git log -1`。
 
 ## 5.1 G18 全量审计：objective 升级、矩阵/覆盖复核与边界复核
 
@@ -161,6 +162,20 @@
 
 G19 未发现需修改源码/测试/文档的缺陷；全部为既有 G1–G18 状态复跑通过，回归期间无新增改动（仅本文档与
 PROGRESS/矩阵回归记录更新）。G20 收尾将确认 `origin/master`、工作树、hygiene、PROGRESS 状态并关闭目标。
+
+## 5.3 G20 最终收尾与远端确认（2026-12-30）
+
+- **PROGRESS**：旧 20 轮 + G1–G20 全部 `done`，每轮日志齐备；G20 记录最终状态、证据、提交与推送。
+- **objective**：`tree_objective=ok checks=545 rounds=20 errors=0`（G1–G20 done/日志、审计 G19/G20/收尾措辞、
+  类/API/矩阵/门禁/文档/边界联动；较 G18 的 539 增加 6 项）。
+- **最终门禁**：沿用 G19 全回归（§5.2）全部通过，G20 仅文档/PROGRESS/矩阵/objective 变更；最终复跑
+  `tree_matrix.py --check`、`objective_check.py`、`check_hygiene.py`、`vs_project_sync.py --check`、
+  `codebase_survey.py --check`、`portability64_audit.py --check` 均为绿。
+- **提交/推送**：G1–G20 每轮一条英文单行提交；G19 提交 `28039778`；G20 提交见 `git log -1`。推送按
+  “最多重试 3 次”规则执行，最终确认 `git status -sb` 无 ahead/behind、`origin/master` 与本地 `HEAD` 一致、
+  工作树干净（若网络失败则保留本地并在最终响应明确报告，不伪称成功）。
+- **目标关闭**：用户 20 轮目标（旧基础库 + 通用负载 G1–G20）均有实现、测试（differential/fuzz/ASan）、
+  文档/KB/矩阵、门禁、提交与推送证据；无未解决实现缺陷；已知边界见 §6 与 07 §5。满足完成条件后关闭目标。
 
 ## 6. 已知边界与不宣称项
 

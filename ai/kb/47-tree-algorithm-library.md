@@ -1,6 +1,6 @@
 # 47 Tree 通用数据结构与底层算法库
 
-> 快照：2026-12-30（G17）；旧 20 轮基线 commit `f04597da`，通用负载扩展 G1–G16 已落地（G17–G20 收尾）。
+> 快照：2026-12-30（G17）；旧 20 轮基线 commit `f04597da`，通用负载扩展 G1–G16 已落地（G20 收尾）。
 > 技术文档：[doc/tree/01-tree-algorithm-library.md](../../doc/tree/01-tree-algorithm-library.md)；
 > 验证：[ai/tree-class/validation](../../ai/tree-class/validation)；
 > 复跑：`python3 ai/tree-class/validation/smoke.py` → `TREE_ALGO pass=68077 fail=0`、`real_headers=ok files=29`、`TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490`、`hardening_check=ok files=11`。

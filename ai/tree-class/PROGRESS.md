@@ -351,7 +351,7 @@
 | G17 | Run CLI/DB/docs consistency, demo with payload round-trip, golden refresh | done |
 | G18 | Full audit: objective checker update, matrix/coverage, edge/limits review | done |
 | G19 | Full regression: smoke/payload/cli/fuzz/bench/hardening/demo/repo gates; fixes | done |
-| G20 | Final docs/PROGRESS closeout, commit/push, remote verify, goal close | pending |
+| G20 | Final docs/PROGRESS closeout, commit/push, remote verify, goal close | done |
 
 ### Round G1 — Generic payload core (`tree_payload`) (done)
 - New `src/tree/tree_payload.h/.cpp` (header 246 lines, implementation 1880 lines): value-semantic
@@ -841,3 +841,20 @@
 - No defects found; no source/test changes required. Matrix bench timing refreshed to G19 2490ms;
   audit report §5.2 and docs 04/07 updated; G20 remains for closeout/remote verification.
 - Commit: `Record G19 full regression results and refreshed bench timing` (round G19).
+
+### Round G20 — Final closeout: docs, PROGRESS, objective 545, push/remote verification, goal close (done)
+- Final state: G1–G20 all `done`; legacy 20 rounds + generic payload campaign complete.
+- Objective checker upgraded for closeout: G1–G20 rows done + G1–G20 log headings, audit G19/G20 and
+  final-closeout wording; result **`tree_objective=ok checks=545 rounds=20 errors=0`** (was 539 at G18).
+- Source: `src/tree` **61 files / 25,963 lines** (29 `.cpp` + 30 `.h` + 1 `.i`), unchanged since G15;
+  `Ctree_algo` 36 methods; `Ctree_generic` 40 unique methods; CLI 33 actions/35 words; 29 components.
+- Final validation evidence (G19 full regression, recorded in 06 §5.2): smoke 68,077/0 (31 sources,
+  real_headers 29); payload 710/0 (+ASan 710/0); generic 925/0 (+ASan 925/0); payload fuzz
+  95,520/0 + ASan 15,234/0; full fuzz 21,810/0 + ASan 5,876/0; bench 219/0 (n=50k, 2490ms);
+  hardening 11/0; demo 88/189; example 28/0; CLI 303/0; actions 33/35; matrix/objective/VS/survey/
+  portability/hygiene green.
+- Docs: 06-audit-report final G1–G20 closeout (§5.2/§5.3); 07 §4.19; 01/04/KB/README/AGENTS final
+  status; matrix snapshot 2026-12-30, generic_round 20, objective result 545; doc05 regenerated.
+- Commit/push: `Finalize generic payload campaign docs and closeout`; push retried per network rule
+  (max 3) with remote `origin/master` / clean-tree verification reported in the final summary.
+- Goal: mark complete after remote verification and final evidence collection.

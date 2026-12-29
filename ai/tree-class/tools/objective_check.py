@@ -167,14 +167,10 @@ def main():
     grows = re.findall(r"^\|\s*G(\d+)\s*\|\s*(.*?)\s*\|\s*(done|in progress|pending)\s*\|\s*$", progress, re.M)
     gby = {int(n): (target, status) for n, target, status in grows}
     check(len(gby) == 20, "PROGRESS G rows: %d != 20" % len(gby))
-    for r in range(1, 19):
+    for r in range(1, 21):
         target, status = gby.get(r, ("", ""))
         check(target != "" and status == "done", "PROGRESS G%d target/status=%r" % (r, status))
-    for r in range(19, 21):
-        target, status = gby.get(r, ("", ""))
-        check(target != "" and status in ("pending", "done", "in progress"),
-              "PROGRESS G%d row missing/bad status=%r" % (r, status))
-    for r in range(1, 19):
+    for r in range(1, 21):
         check(re.search(r"^### Round G%d\b" % r, progress, re.M) is not None,
               "PROGRESS G%d log heading missing" % r)
 
@@ -259,12 +255,17 @@ def main():
     check("边界复核" in read("ai/tree-class/tree_matrix.json"),
           "matrix limits not refreshed for G18")
     check("G18" in read("doc/tree/06-audit-report.md"), "audit report not refreshed for G18")
+    audit_tail = read("doc/tree/06-audit-report.md")
+    check("G19" in audit_tail and "G20" in audit_tail,
+          "audit report missing G19/G20 closeout")
+    check("收尾" in audit_tail and "最终" in audit_tail,
+          "audit report missing final closeout wording")
 
     # 7) Campaign objective phrases present in audit doc.
     audit = read("doc/tree/06-audit-report.md") if exists("doc/tree/06-audit-report.md") else ""
     for phrase in ("Red-Black", "B-tree", "B+", "Treap", "Splay", "LCA", "HLD", "Link-Cut",
                    "序列化", "Ctree_db", "CLI", "fuzz", "ASan", "PROGRESS",
-                   "G1", "G16", "G17", "G18", "TREE_PAYLOAD_FUZZ", "TREE_EXAMPLE",
+                   "G1", "G16", "G17", "G18", "G19", "G20", "TREE_PAYLOAD_FUZZ", "TREE_EXAMPLE",
                    "payload_fuzz", "examples_check", "walk_objects", "Udata",
                    "Ctree_generic", "Ctree_map", "25,963", "commands=88", "219", "11 文件"):
         check(phrase in audit, "audit report missing %r" % phrase)
