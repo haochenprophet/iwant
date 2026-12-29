@@ -17,6 +17,7 @@
 | 性能/加固 | `bench.py` + `hardening_check.py` | 219 项正确性+计时（n=50k/100k/200k）；11 核心文件严格告警与源码审计 | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2650`（2350–2950 load-dependent；新基准约 0.28s；quick n=10000≈0.43s）；`hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
 | 通用负载 | `payload_check.py` + `payload_main.cpp` | `tree_payload` 类型/全序/哈希/Udata 桥/自定义 ops/生命周期 + 节点/Ctree 集成 + payload codec + Udata 32 类型/Object* 共享所有权；普通+ASan/UBSan | `TREE_PAYLOAD pass=710 fail=0` |
 | 通用负载 fuzz | `payload_fuzz_check.py` + `payload_fuzz_main.cpp` | 随机 payload 不变量/全序/hash/codec、随机森林 v2/DB v2 往返与文本变异原子性、generic 变换/iso/map 差分、Udata 随机一致性、owned custom/Object 生命周期与每步 alloc/free、alive 平衡；确定性+ASan | `TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250`；`asan pass=15234 fail=0 seeds=3 steps=80`；determinism ok |
+| 可运行示例 | `examples_check.py` + `ai/tree-class/examples/generic_payload_demo.cpp` | 8 类路径端到端示例：原生/Udata 32/custom/Object shared + walk_objects/generic 变换+哈希+iso/map 迭代器范围/codec v2/DB v2/生命周期守恒；两次运行输出逐字节一致 + 27 必需步骤 | `TREE_EXAMPLE pass=28 fail=0`（31 sources，determinism ok） |
 | 泛化算法 | `generic_check.py` + `generic_main.cpp` | `Ctree_generic` 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone/equal/谓词/同构/哈希/路径聚合/加权 DP/HLD+LCT 权重投影/codec v2/DB v2/Ctree_map+Ctree_payload_map 差分/迭代器范围/高级键/map_values/prune/zip/compare/canonical_hash + Ctree_algo/Ctree_iso 差分；深链/环/共享 | `TREE_GENERIC pass=925 fail=0` |
 | 目标审计 | `objective_check.py` | 对照 20 轮目标核对 26 类/CLI/脚本/文档/PROGRESS 20 行/矩阵计数/golden/审计报告 | `tree_objective=ok checks=N rounds=20 errors=0`（见 06-audit-report.md） |
 | 可运行演示 | `demo_check.py` + `doc/tree/demo/run_demo.sh` | 构建 `tree_cli`、运行 52 条命令端到端演示（建库/查询/算法动作/错误路径/移动/删除/dump/export/import/codec 桥/demo），与 golden 逐字节比对并校验 doc 02 命令表/节选 | `tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0` |
@@ -62,6 +63,18 @@
 - **fuzz 发现并修复的真实缺陷**：`Ctree_db::path(0, out)` 曾因 `while (cur != 0)` 直接跳过循环而返回
   `true` 且空路径，与“未知 id 返回 false”的契约不符；已修 `src/tree/tree_db.cpp::path` 入口存在性检查，
   并在 harness 增加 `path(0)`/`path(-5)` 回归检查（断言数 67,995 → 68,077 中新增 2 条 DB 回归）。
+
+### 2.0 可运行示例（`examples_check.py` + `generic_payload_demo.cpp`，G16）
+
+- 文件：`ai/tree-class/examples/generic_payload_demo.cpp`（约 510 行）与 `examples_check.py`；构建 31 sources，
+  连续运行两次并校验 27 个必需 `example: ok <step>` 行、汇总与输出一致性。
+- 覆盖 8 类路径：原生 payload/int↔Udata 等价；Udata 32 助手/typed array/codec；owned custom Point + registry；
+  owned/borrowed/null `Object*` + `walk_objects` + Ctree 拷贝共享/清空计数；mixed 树 equal/compare/canonical_hash/
+  rooted_iso_hash/isomorphic/map_values/filter_clone/prune_clone/zip_values/walk/find_value/sum_weights；
+  `Ctree_map` 与 `Ctree_payload_map` 迭代器/lower_bound/range/inorder；codec v2 往返+再编码；DB v2 payload
+  重载/往返/再编码；末尾 alloc/free 与 alive 守恒。
+- 结果：**`TREE_EXAMPLE pass=28 fail=0`**；`examples: 27 required steps ok`；`determinism ok (two runs identical)`；
+  `tree example validation: PASS`。完整代码与输出见 [07-generic-payload.md](07-generic-payload.md) §6.1。
 
 ### 2.1 Payload fuzz 套件（`payload_fuzz_main.cpp` + `payload_fuzz_check.py`，G13）
 
@@ -197,6 +210,7 @@ python3 ai/tree-class/validation/fuzz.py           # TREE_FUZZ normal pass=21810
 python3 ai/tree-class/validation/fuzz.py --no-asan --seeds 2 --steps 30   # 快速冒烟
 python3 ai/tree-class/validation/payload_fuzz_check.py       # TREE_PAYLOAD_FUZZ pass=95520 fail=0 (+ determinism)
 python3 ai/tree-class/validation/payload_fuzz_check.py --asan # asan pass=15234 fail=0
+python3 ai/tree-class/validation/examples_check.py          # TREE_EXAMPLE pass=28 fail=0
 python3 ai/tree-class/validation/bench.py --quick  # TREE_BENCH pass=219 fail=0 n=10000
 python3 ai/tree-class/validation/bench.py          # TREE_BENCH pass=219 fail=0 n=50000
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=11 warnings=0 m32=skipped
@@ -209,6 +223,7 @@ python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=1
 - `fuzz.py` 默认同时编译/运行普通与 ASan，耗时约 5 分钟；CI/快速迭代用 `--no-asan` 或调小 seeds/steps。
 - `payload_fuzz_check.py` 是独立的 payload 专项 fuzz（G13）；默认普通跑 6×250 步、ASan 跑 3×80 步并校验
   确定性；可用 `--seeds/--steps/--asan-seeds/--asan-steps` 调整。
+- `examples_check.py` 是 G16 可运行示例门禁；`generic_payload_demo.cpp` 同时是 07 文档 §6.1 的完整示例源码。
 - 独立 agent 测试位于 `/tmp`，未入库；其数字作为验证证据记录在本表与各轮 `PROGRESS.md`。
 - 已知未覆盖：真实 `Ciwant` 主程序注册 CLI、>2^31 节点、多线程并发、Windows 持久化分支、与
   `src/algorithm/graph` 互操作。

@@ -1,8 +1,10 @@
 # 03 Tree 进阶通用算法：Euler RMQ、同构/哈希、点分治
 
-> 对应 Round 13：`Ctree_rmq`（`src/tree/tree_rmq.*`）、`Ctree_iso`（`src/tree/tree_iso.*`）、
+> 对应旧 Round 13：`Ctree_rmq`（`src/tree/tree_rmq.*`）、`Ctree_iso`（`src/tree/tree_iso.*`）、
 > `Ctree_centroid`（`src/tree/tree_centroid.*`）。总览见 [01-tree-algorithm-library.md](01-tree-algorithm-library.md)，
-> CLI 见 [02-tree-cli.md](02-tree-cli.md)，验证/性能见 [04-validation-and-fuzz.md](04-validation-and-fuzz.md)，能力覆盖矩阵见 [05-coverage-matrix.md](05-coverage-matrix.md)，KB 见 `ai/kb/47-tree-algorithm-library.md`。
+> CLI 见 [02-tree-cli.md](02-tree-cli.md)，验证/性能见 [04-validation-and-fuzz.md](04-validation-and-fuzz.md)，
+> 通用负载与泛化算法 G1–G16 见 [07-generic-payload.md](07-generic-payload.md)，能力覆盖矩阵见
+> [05-coverage-matrix.md](05-coverage-matrix.md)，KB 见 `ai/kb/47-tree-algorithm-library.md`。
 
 ## 1. `Ctree_rmq` — Euler 游程 + 稀疏表 RMQ 的 O(1) LCA
 
@@ -140,3 +142,16 @@ python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=303 fail=0
 `tree_payload` 增 Udata 32 类型 conformance 助手及 `Object*` 共享所有权（`make_owned_object`/`make_object(obj,owned)`，
 末次拷贝析构虚删除、借用不删除）；`Ctree_generic::walk_objects` + `Ctree_visitor::visit_object` 对 object 负载节点做
 order 感知分派（skip/stop/invalid/stats 同 walk）。详见 [07-generic-payload.md](07-generic-payload.md) §4.11。
+
+## G13–G16 通用负载验证/性能/加固与示例（补充）
+
+- G13：`payload_fuzz_check.py` + `payload_fuzz_main.cpp` 以确定性随机种子验证 payload 全序/hash/codec、随机树/DB
+  v2 往返与变异原子性、generic 变换/iso/map 差分、Udata 随机一致性与 owned custom/Object 生命周期守恒
+  （普通 95,520 / ASan 15,234 检查，零泄漏/零 UB）。
+- G14：`bench_main.cpp` 增 `payload_family`/`payload_map`/`template_map`/`generic_payload_ops`/`payload_codec_db`
+  五组基准（187→219 检查；n=50k 总耗时约 2.65s）；`tree_generic` 形状校验/图构建改用 `unordered_set`，
+  `canonical_hash` 9.0→5.5ms，语义与哈希值不变。
+- G15：`tree_map` 纳入 `hardening_check.py`（10→11 文件，严格告警零告警 + 源码审计）；清理 `tree_map.h` insert
+  递归未使用 `parent` 参数；全 `src/tree` 无裸 32 位 `long`。
+- G16：文档/KB/AGENTS/matrix 全量同步 + 可运行示例 `ai/tree-class/examples/generic_payload_demo.cpp`
+  （`TREE_EXAMPLE pass=28 fail=0`，27 必需步骤，两次运行一致）；详见 07 §4.15/§6.1 与 04 §2.0。

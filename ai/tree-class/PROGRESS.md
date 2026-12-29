@@ -347,7 +347,7 @@
 | G13 | Payload randomized differential/fuzz + ASan/UBSan/LSan gate; lifetime/copy stress | done |
 | G14 | Generic payload/map/algorithm benchmarks + optimizations; update bench gate | pending |
 | G15 | Strict-warning/portability hardening for new files; audit fixes; edge cases | done |
-| G16 | Docs/KB/AGENTS/README/matrix update: `07-generic-payload.md`, counts, examples | pending |
+| G16 | Docs/KB/AGENTS/README/matrix update: `07-generic-payload.md`, counts, examples | done |
 | G17 | Run CLI/DB/docs consistency, demo with payload round-trip, golden refresh | pending |
 | G18 | Full audit: objective checker update, matrix/coverage, edge/limits review | pending |
 | G19 | Full regression: smoke/payload/cli/fuzz/bench/hardening/demo/repo gates; fixes | pending |
@@ -744,3 +744,31 @@
 - Regression: hardening 11/0; generic 925/0; payload fuzz 95,520/0; smoke 68,077/0; payload 710/0;
   CLI 303/0; actions 33/35; demo 52; bench 219/0; objective 254; vs/survey/portability/hygiene green.
 - Commit: `Harden tree_map strict warnings and remove unused insert params` (round G15).
+
+### Round G16 — Docs/KB/AGENTS/README/matrix sync + runnable example (done)
+- New runnable example `ai/tree-class/examples/generic_payload_demo.cpp` (~510 lines) + gate
+  `ai/tree-class/validation/examples_check.py`: builds 31 sources (stub + all src/tree cpp), runs
+  twice for byte-identical output, checks 27 required `example: ok` steps; result
+  **`TREE_EXAMPLE pass=28 fail=0`**, 27 required steps, determinism ok.
+  Covers native payload/int↔Udata; Udata 32 helpers + typed array + runtime reject + Udata string
+  codec; owned custom Point + text codec/registry; owned/borrowed/null Object* + walk_objects +
+  Ctree copy sharing + clear counts; generic equal/compare/canonical_hash/rooted_iso_hash/
+  isomorphic/map_values/filter_clone/prune_clone/zip_values/walk/find_value/sum_weights;
+  Ctree_map + Ctree_payload_map iterators/lower_bound/range/inorder; codec v2 + DB v2 roundtrips;
+  final alloc/free + alive balance. Fixed during bring-up: buffer format check (`string[...]`),
+  dangling Udata string in sample, `sum_weights` out-param signature, `insert_or_assign` returns
+  false on replace (G9 contract).
+- Docs sweep: rewrote `doc/tree/06-audit-report.md` for current legacy+G1–G16 state (current counts,
+  gates, round summary, known limits); fixed stale 02 bench (187→219/≈2650ms), 01/04/KB/READMEs;
+  added G16/§6.1 runnable example + §6.2 CLI payload walkthrough to 07; doc04 §2.0 example gate;
+  doc03 G13–G16 summary; KB47 added tree_payload/tree_generic rows + current validation/hardening;
+  KB README/ai README/tree README removed duplicate/stale bench/hardening/220/190/26-cpp lines.
+- Matrix: snapshot 2026-12-30, generic_round 16, `example_checks=28`, validation entry
+  `examples_check.py`, gates payload_fuzz/examples, docs includes example, Ctree 33/35 actions,
+  summaries for tree_payload/Ctree_generic/Ctree_map; doc05 regenerated; tool needles for
+  `TREE_EXAMPLE pass=28`, `examples_check.py`, `generic_payload_demo.cpp`.
+- No src/tree changes: 61 files / 25,963 lines; VS 7643/7486; codebase 256,941 lines unchanged.
+- Regression: examples 28/0; matrix docs=ok; objective 254; example determinism; all prior gates
+  unchanged (smoke 68,077/0, payload 710/0, generic 925/0, payload fuzz 95,520/0, bench 219/0,
+  hardening 11/0, CLI 303/0, demo 52/0).
+- Commit: `Add runnable generic payload example and sync docs` (round G16).

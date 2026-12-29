@@ -93,6 +93,9 @@ tree_cli <action> [args] [--file <db>] [--recursive]
   depth/parent/find-label/find-value/count/validate`）→ 算法动作（`lca/distance/path-stats`）→
   预期失败（成环 `move`、非叶 `remove`、未知 `get`）→ 移动/更新/设值/设标签/递归删除 → `dump` →
   `export/import` → `to-codec/from-codec` → 内置 `demo`。
+- payload CLI 端到端流程（`set-payload`/`get-payload`/`find-payload`/`custom.point`/自动 v2 dump/export/
+  to-codec/from-codec）见 [07-generic-payload.md](07-generic-payload.md) §6.2；C++ 侧通用负载与 codec v2/DB v2
+  可运行示例见 §6.1（`examples_check.py`，`TREE_EXAMPLE pass=28`）。
 - 节选（均取自 golden，完整内容见 `expected_output.txt`）：
 
 ```text
@@ -208,7 +211,7 @@ python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=3
 python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=303 fail=0
 python3 ai/tree-class/validation/smoke.py           # TREE_ALGO pass=68077 fail=0; real_headers=ok files=29
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
-python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000
+python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2650
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok
 python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0
 ```

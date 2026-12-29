@@ -121,8 +121,8 @@ tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &po
 | G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影（G3 遍历/visitor/traits/搜索/加权聚合/transform/filter；G4 相等/谓词/同构/哈希；G5 路径/DP/HLD/LCT 投影） |
 | G6–G8 | codec / DB / CLI | `tree-codec/2`（G6）、`tree-db/2`（G7）、`get/set/clear/find-payload` 与自动 v2 CLI（G8 已落地） |
 | G9–G11 | `tree_map` / `tree_generic` | `Ctree_map`+`Ctree_payload_map`（G9 核心、G10 迭代器/范围/高级键）；G11 泛化值变换/剪枝提升/zip/compare/规范结构哈希（`Ctree_generic`） |
-| G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性 + `Object*` 共享所有权/visitor（G12）；G13 payload 专项确定性 fuzz + ASan/UBSan/LSan；G14 五组基准 + `unordered_set` 优化；G15 `tree_map` 纳入 hardening（11 文件）+ `tree_map.h` 内部参数清理 |
-| G16–G20 | 文档/审计/回归/收尾 | 01–07/KB/AGENTS/matrix、demo、审计、全门禁、提交推送 |
+| G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性 + `Object*` 共享所有权/visitor（G12）；G13 payload 专项确定性 fuzz + ASan/UBSan/LSan；G14 五组基准 + `unordered_set` 优化；G15 `tree_map` 纳入 hardening（11 文件）+ `tree_map.h` 内部参数清理（全部已落地） |
+| G16–G20 | 文档/示例/审计/回归/收尾 | G16 文档/KB/README/AGENTS/matrix 全量同步 + 可运行示例 `ai/tree-class/examples/generic_payload_demo.cpp`（`TREE_EXAMPLE pass=28`）；G17 CLI/demo/DB 一致性与 golden；G18 审计/objective 全量；G19 全回归；G20 收尾推送 |
 
 旧 `Ctree_algo` 36 方法保持原语义；新泛化算法位于 `Ctree_generic`（G3+）。旧 `value`/`label` 路径
 仍为默认回退：节点同时带旧字段与 `payload` 时，泛化算法按显式 traits → `payload` → 旧字段的顺序取值。
@@ -149,10 +149,10 @@ n->clear_payload(); n->has_payload();
 - 生命周期：节点析构/`Ctree::remove_*`/`clear()` 释放自身负载（拥有型 custom 调 `ops->destroy`）；
   未入 `owned_nodes` 的外部节点（`+=`/`add_root`）永不被 `Ctree` 删除，其负载随外部节点生命周期；
   `Ctree::clear()` 仅解除外部子节点链接。
-- 测试（`payload_main.cpp`，261 检查）：节点默认/旧构造、左值/右值构造、set/get/clear、
+- 测试（`payload_main.cpp`，G1 阶段 261 → 当前 **710** 检查）：节点默认/旧构造、左值/右值构造、set/get/clear、
   Udata 标量/字符串/buffer 深拷贝与回读、void*/Object*/custom 借用与拥有、`set_user_data` 拒绝
   owned 裸指针/缺 clone、节点拷贝深克隆与析构、`Ctree` 拷贝独立/释放/外部节点保留、克隆失败回退。
-- ASan/UBSan/LSan 通过：`TREE_PAYLOAD pass=261 fail=0`（普通与 `--asan`）。
+- ASan/UBSan/LSan 通过（G1 阶段 `pass=261`；当前 `TREE_PAYLOAD pass=710 fail=0`，普通与 `--asan`）。
 
 ## 4.2 G3：`Ctree_generic` 泛化遍历与变换
 
@@ -177,13 +177,13 @@ n->clear_payload(); n->has_payload();
 （>2 子→invalid）；重复/环引用计入 `stats.repeated` 并跳过；20k 深链迭代安全；回调不得在遍历中修改拓扑。
 `filter_clone` 输出节点由 `out` 拥有，`clear()` 释放其 payload；源树不被修改。
 
-测试（`generic_main.cpp` + `generic_check.py`，152 检查）：四种顺序与 `Ctree_algo` 交叉、深度/父/索引、
+测试（`generic_main.cpp` + `generic_check.py`，G3 阶段 152 → 当前 **925** 检查）：四种顺序与 `Ctree_algo` 交叉、深度/父/索引、
 skip/stop/invalid、中序非法度、环/共享/DAG、20k 深链、enter/leave 全事件序列、OO visitor、谓词/Udata/旧字段、
 traits 权重/比较/相等/哈希、溢出回绕、transform 成功/失败/owned custom、filter_clone 结构/旧字段/自定义
-payload 深拷贝/环/共享/forest；普通与 `--asan` 均 `TREE_GENERIC pass=152 fail=0`。
+payload 深拷贝/环/共享/forest；普通与 `--asan` 均 `TREE_GENERIC pass=925 fail=0`。
 
 ```bash
-python3 ai/tree-class/validation/generic_check.py          # TREE_GENERIC pass=152 fail=0
+python3 ai/tree-class/validation/generic_check.py          # TREE_GENERIC pass=925 fail=0
 python3 ai/tree-class/validation/generic_check.py --asan
 ```
 
@@ -514,7 +514,31 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   CLI 303/0；actions 33/35；demo 52；bench 219/0；objective 254；matrix `files=29 components=29 algo=36
   generic_methods=40 cli=33/35 vs=7643/7486`。
 
-## 5. 已知边界（G15）
+## 4.15 G16：文档/KB/矩阵全面同步 + 可运行示例
+
+- 新增可运行示例 **`ai/tree-class/examples/generic_payload_demo.cpp`**（约 510 行）与
+  **`ai/tree-class/validation/examples_check.py`**：以 stub Object + 全部 `src/tree/*.cpp` 构建（31 sources），
+  连续运行两次要求输出完全一致，并逐条校验 27 个必需步骤；结果 **`TREE_EXAMPLE pass=28 fail=0`**，
+  确定性 ok，`tree example validation: PASS`。示例覆盖：
+  1. 原生 payload 种类 + int↔Udata 数值等价、format/type_tag/hash；
+  2. Udata 32 类型助手、类型化指针数组内容相等、运行时负载拒绝、Udata string codec 往返；
+  3. owned custom Point 的 clone/compare/hash 与 text codec+registry；
+  4. owned/borrowed/null `Object*` 挂载、`walk_objects` visitor 分派、Ctree 拷贝共享、清空析构计数；
+  5. mixed payload 树的 equal/compare/canonical_hash/rooted_iso_hash/isomorphic、map_values/filter_clone/
+     prune_clone/zip_values、walk 计数、find_value+sum_weights；
+  6. `Ctree_map` 迭代器/lower_bound/range；`Ctree_payload_map` insert_or_assign（返回值约定：替换已有键
+     返回 false）/lower_bound/range_count/erase/inorder；
+  7. tree-codec/2 encode/decode_v2/decode_auto + 再编码一致（含 custom/Udata）；
+  8. tree-db/2 payload 重载、serialize_v2/deserialize_auto、payload 相等与再编码一致；
+  9. 末尾校验 custom alloc/free 与 Object alive 平衡。
+- 文档一致性清理：修正 02 的陈旧 bench 行（187→219/≈2650ms）、06 审计报告的 legacy 数字与 G1–G16 证据、
+  KB47/KB README/ai README/tree README 的重复/过期 bench/hardening 项、07 §6 验证命令；更新
+  `tree_matrix.json`（snapshot 2026-12-30、`example_checks=28`、`examples_check.py` validation、gates、
+  Ctree 33/35 actions、tree_payload/Ctree_generic/Ctree_map 摘要）并重生成 05。
+- 计数：`src/tree` 仍 61 文件 / 25,963 行；example 属验证资产不计入；VS 7643/7486 不变；codebase 256,941 行。
+- 回归：examples 28/0（determinism）；matrix docs=ok；objective 254；其余不受影响。
+
+## 5. 已知边界（G16）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
@@ -536,11 +560,87 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 - `equal`/`iso`/哈希拒绝含 null 子、环或共享节点的畸形树（返回 false/不循环）；`Ctree_algo` 旧实现未做此保护，泛化版本更安全但语义更严格。
 - 节点同时有旧字段与 `payload` 时，旧算法（`Ctree_algo` 等）仍读旧字段；`Ctree_generic`（G3+）按显式 traits → `payload` → 旧字段回退。
 
-## 6. 验证
+## 6. 验证与可运行示例
 
 ```bash
-python3 ai/tree-class/validation/payload_check.py          # G1/G2: TREE_PAYLOAD pass=261 fail=0
-python3 ai/tree-class/validation/payload_check.py --asan   # ASan+UBSan+LSan
-python3 ai/tree-class/validation/generic_check.py          # G3: TREE_GENERIC pass=152 fail=0
-python3 ai/tree-class/validation/smoke.py                  # 旧 harness 68,077 + 真实头 28 cpp
+# 核心/泛化/专项门禁（详见 04 文档）
+python3 ai/tree-class/validation/smoke.py            # TREE_ALGO pass=68077 fail=0; real_headers=ok files=29
+python3 ai/tree-class/validation/payload_check.py    # TREE_PAYLOAD pass=710 fail=0 (+ --asan)
+python3 ai/tree-class/validation/generic_check.py    # TREE_GENERIC pass=925 fail=0 (+ --asan)
+python3 ai/tree-class/validation/payload_fuzz_check.py # TREE_PAYLOAD_FUZZ pass=95520 fail=0; asan 15234/0
+python3 ai/tree-class/validation/examples_check.py   # TREE_EXAMPLE pass=28 fail=0
+python3 ai/tree-class/validation/hardening_check.py  # hardening_check=ok files=11 warnings=0
+python3 ai/tree-class/validation/bench.py            # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2650
+python3 ai/tree-class/validation/cli_smoke.py        # TREE_CLI pass=303 fail=0
+python3 ai/tree-class/tools/tree_matrix.py --check   # files=29 components=29 algo=36 cli=33/35 docs=ok
+python3 ai/tree-class/tools/objective_check.py       # tree_objective=ok checks=254 rounds=20 errors=0
 ```
+
+### 6.1 完整可运行示例（G16）
+
+源码：`ai/tree-class/examples/generic_payload_demo.cpp`；运行/校验：
+
+```bash
+python3 ai/tree-class/validation/examples_check.py
+# building: /tmp/iwant_tree_validation/tree_generic_example
+# examples: build ok (31 sources)
+# examples: 27 required steps ok
+# examples: determinism ok (two runs identical)
+# TREE_EXAMPLE pass=28 fail=0
+# tree example validation: PASS
+```
+
+示例输出（节选，完整 28 行 `example: ok ...` + 汇总）：
+
+```text
+example: ok native/int + Udata numeric equivalence
+example: ok Udata 32-type helpers
+example: ok Udata typed array content equality
+example: ok runtime-only typed array rejected by codec
+example: ok Udata string codec roundtrip
+example: ok owned custom clone/compare/hash
+example: ok custom payload text codec + registry
+example: ok owned Object payload attached
+example: ok walk_objects dispatch owned/borrowed/null
+example: ok Ctree copy shares owned object
+example: ok copy clear keeps shared object alive
+example: ok tree clear deletes owned, borrowed stack object intact
+example: ok Object shared ownership balanced
+example: ok equal(all)/compare(0)
+example: ok canonical hash / rooted iso hash / isomorphic
+example: ok map_values/filter_clone/prune_clone/zip_values
+example: ok walk preorder count
+example: ok find_value + sum_weights fallback
+example: ok Ctree_map iterators/lower_bound/range
+example: ok Ctree_payload_map insert_or_assign/lower_bound/range/erase
+example: ok payload map inorder keys/values
+example: ok codec v2 encode/decode_v2/decode_auto roundtrip
+example: ok codec v2 canonical re-encode
+example: ok db payload overloads
+example: ok db v2 serialize_v2/deserialize_auto payload equality
+example: ok db v2 canonical re-encode
+example: ok custom payload alloc/free balanced
+TREE_EXAMPLE pass=28 fail=0
+```
+
+要点：owned `Point`/`TrackedObject` 的 alloc/free 与 alive 在作用域结束后严格归零；`insert_or_assign`
+更新已有键返回 `false`（G9 约定）；`walk_objects` 只分派 object 负载节点，非 object 节点直接继续；
+codec/DB v2 使用 registry 还原 custom 与 Udata，二者再编码均按规范字节一致。
+
+### 6.2 CLI payload 流程（对应示例覆盖的存储/序列化路径）
+
+```bash
+tree_cli init --file pay.db
+tree_cli add-root 1 root --file pay.db             # id=1
+tree_cli add-child 1 2 child --file pay.db         # id=2
+tree_cli set-payload 1 i64 42 --file pay.db
+tree_cli set-payload 2 custom.point 312c32 --file pay.db   # 312c32 = "1,2"
+tree_cli get-payload 2 --file pay.db               # id=2 tag=custom.point text=312c32
+tree_cli find-payload i64 42 --file pay.db         # 1
+tree_cli dump --file pay.db                        # 自动 tree-db/2（9 列）
+tree_cli to-codec pay.tree --file pay.db           # tree-codec/2
+tree_cli from-codec pay.tree --file pay.db         # 重建并保持 payload/custom.point
+```
+
+完整命令表、错误路径与 golden 见 [02-tree-cli.md](02-tree-cli.md) 与 `doc/tree/demo/`；CLI 黑盒断言
+`TREE_CLI pass=303 fail=0`（`cli_smoke.py`）。

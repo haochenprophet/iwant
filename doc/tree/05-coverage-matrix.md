@@ -1,6 +1,6 @@
 # 05 Tree 能力覆盖矩阵
 
-> 自动生成：`python3 ai/tree-class/tools/tree_matrix.py --write-doc`（数据源 `ai/tree-class/tree_matrix.json`，快照 2026-12-28）。
+> 自动生成：`python3 ai/tree-class/tools/tree_matrix.py --write-doc`（数据源 `ai/tree-class/tree_matrix.json`，快照 2026-12-30）。
 > 手工修改请改 JSON；`--check` 会校验本文件与源码、文档、VS 工程、codebase-map 计数一致。总览见 01–07，KB 47。
 
 ## 1. 规模与计数
@@ -26,7 +26,7 @@
 
 | 组件 | 类别 | 文件 | 类 | 说明 | 文档 |
 | --- | --- | --- | --- | --- | --- |
-| `Ctree` | container + command object | `tree.h`, `tree.cpp`, `tree_action.h`, `tree_action.i`, `Makefile` | `Ctree` | 通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，29 actions/31 words）；G2 新增 payload 版 new_node/new_root/new_child 与 clone 深拷贝；G8 CLI payload 命令 get/set/clear/find-payload、内置 point 自定义负载、dump/export/import/to-codec/from-codec 自动 v2 与 registry | 01, 02 |
+| `Ctree` | container + command object | `tree.h`, `tree.cpp`, `tree_action.h`, `tree_action.i`, `Makefile` | `Ctree` | 通用有序树/森林容器（所有权/深拷贝/迭代遍历）+ tree 包命令对象（deal_cmd/do_action，33 actions/35 words）；G2 新增 payload 版 new_node/new_root/new_child 与 clone 深拷贝；G8 CLI payload 命令 get/set/clear/find-payload、内置 point 自定义负载、dump/export/import/to-codec/from-codec 自动 v2 与 registry | 01, 02 |
 | `tree_node` | node | `tree_node.h`, `tree_node.cpp` | `tree_node` | 有序多叉节点：parent/sub_node/value/label/type/property/data；防环挂接/摘除/重挂；迭代 traversal；G2 起带值语义 `tree_payload payload`（Udata/void*/Object*/custom/原生负载），set/get/clear、深拷贝与释放 | 01 |
 | `Ctree_algo` | static algorithms | `tree_algo.h`, `tree_algo.cpp` | `Ctree_algo` | 36 个静态通用树算法（遍历/度量/LCA/路径/直径/中心/质心/树 DP/二叉树判定/环检测） | 01 |
 | `Ctree_func` | legacy visitor | `tree_func.h`, `tree_func.cpp` | `Ctree_func` | 旧 visitor 兼容保留 | 01 |
@@ -52,9 +52,9 @@
 | `Ctree_segment` | segment tree | `tree_segment.h`, `tree_segment.cpp` | `Ctree_segment` | sum/min/max + point/range add 懒标记；const carry 查询 | 01 |
 | `Ctree_fenwick` | Fenwick tree | `tree_fenwick.h`, `tree_fenwick.cpp` | `Ctree_fenwick` | 前缀/区间和、非负数据 lower_bound | 01 |
 | `Ctree_union_find` | union-find | `tree_union_find.h`, `tree_union_find.cpp` | `Ctree_union_find` | 迭代路径压缩 + 按 rank 合并 | 01 |
-| `tree_payload` | generic payload | `tree_payload.h`, `tree_payload.cpp` | `tree_payload`, `tree_payload_registry` | 通用节点负载：原生标量/字符串/字节串/Udata 桥/借用 void* 与 Object*/自定义 ops（compare/equal/hash/text/clone/destroy）；规范全序与一致哈希、注册表、RAII 深拷贝；G6 增 `tree_payload_codec`（tag+text 编解码：内置/Udata 标量与字符串/缓冲/custom to_text/from_text+registry；拒绝指针/对象/wstring/类型化数组）；G12 增 Udata 32 类型 conformance 助手（`udata_type_count/at/is_numeric/is_typed_pointer/is_codec_serializable`）与 `Object*` 共享所有权（`make_owned_object`/`make_object(obj,owned)`、shared_ptr 控制块、末次拷贝析构虚删除、借用不删除） | 07 |
-| `Ctree_generic` | generic algorithms | `tree_generic.h`, `tree_generic.cpp` | `Ctree_generic`, `Ctree_visitor` | 任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）；G4 增 equal/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash（任意负载+traits+匹配 flags，AHU 精确同构/中心无根比较）及 is_binary_tree/find_value/is_bst/is_symmetric；G5 增 path_nodes/fold_path/path_sum/path_min/path_max/max_path_sum/tree_max_independent_set（traits 权重投影、迭代 DP、任意路径累加器、wrap 算术）；G11 增 map_values（值变换深克隆）/prune_clone（删除提升/剪枝）/zip_values（同形值合并）/compare（有序字典序比较）/canonical_hash（根/森林无序规范哈希）；G12 增 `walk_objects`（root/Ctree × visitor/回调，仅 object 负载节点分派，skip/stop/invalid 同 walk；`Ctree_visitor::visit_object` 钩子） | 07 |
-| `Ctree_map` | generic ordered map | `tree_map.h`, `tree_map.cpp` | `Ctree_map`, `Ctree_payload_map` | C++11 AVL 泛化有序映射 Ctree_map<K,V,Compare>（唯一键、parent/height/size、insert/insert_or_assign/erase/find/get/[]/min/max/floor/ceil/predecessor/successor/kth/rank/inorder/validate/copy/move/swap；迭代校验/清理、父指针与 O(log n) 平衡）+ 运行时 Ctree_payload_map（tree_payload 键值、默认规范序或自定义 key cmp+ctx、Udata/void*/Object/custom 键、copy/move/validate；G10 增迭代器/范围/order stats）；G10 增双向 `iterator`/`const_iterator`（只读键代理 first/key、可写值 second/value、++/--、--end、iterator→const 转换）、begin/end/cbegin/cend/lower_bound/upper_bound/equal_range/find_it/range/range_count/erase(iterator/const_iterator/range) 与运行时 payload map 同位 API；迭代器稳定（AVL 旋转不搬节点） | 01, 07 |
+| `tree_payload` | generic payload | `tree_payload.h`, `tree_payload.cpp` | `tree_payload`, `tree_payload_registry` | 通用节点负载：原生标量/字符串/字节串/Udata 桥/借用 void* 与 Object*/自定义 ops（compare/equal/hash/text/clone/destroy）；规范全序与一致哈希、注册表、RAII 深拷贝；G6 增 `tree_payload_codec`（tag+text 编解码：内置/Udata 标量与字符串/缓冲/custom to_text/from_text+registry；拒绝指针/对象/wstring/类型化数组）；G12 增 Udata 32 类型 conformance 助手（`udata_type_count/at/is_numeric/is_typed_pointer/is_codec_serializable`）与 `Object*` 共享所有权（`make_owned_object`/`make_object(obj,owned)`、shared_ptr 控制块、末次拷贝析构虚删除、借用不删除）；G13 增 payload 专项确定性 fuzz（`payload_fuzz_main.cpp`/`payload_fuzz_check.py`）；G14 增 payload/map/codec 基准；G16 增可运行示例 `ai/tree-class/examples/generic_payload_demo.cpp` + `examples_check.py` | 07 |
+| `Ctree_generic` | generic algorithms | `tree_generic.h`, `tree_generic.cpp` | `Ctree_generic`, `Ctree_visitor` | 任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）；G4 增 equal/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash（任意负载+traits+匹配 flags，AHU 精确同构/中心无根比较）及 is_binary_tree/find_value/is_bst/is_symmetric；G5 增 path_nodes/fold_path/path_sum/path_min/path_max/max_path_sum/tree_max_independent_set（traits 权重投影、迭代 DP、任意路径累加器、wrap 算术）；G11 增 map_values（值变换深克隆）/prune_clone（删除提升/剪枝）/zip_values（同形值合并）/compare（有序字典序比较）/canonical_hash（根/森林无序规范哈希）；G12 增 `walk_objects`（root/Ctree × visitor/回调，仅 object 负载节点分派，skip/stop/invalid 同 walk；`Ctree_visitor::visit_object` 钩子）；G14 形状校验/图构建改用 `unordered_set`（canonical_hash 9.0→5.5ms） | 07 |
+| `Ctree_map` | generic ordered map | `tree_map.h`, `tree_map.cpp` | `Ctree_map`, `Ctree_payload_map` | C++11 AVL 泛化有序映射 Ctree_map<K,V,Compare>（唯一键、parent/height/size、insert/insert_or_assign/erase/find/get/[]/min/max/floor/ceil/predecessor/successor/kth/rank/inorder/validate/copy/move/swap；迭代校验/清理、父指针与 O(log n) 平衡）+ 运行时 Ctree_payload_map（tree_payload 键值、默认规范序或自定义 key cmp+ctx、Udata/void*/Object/custom 键、copy/move/validate；G10 增迭代器/范围/order stats）；G10 增双向 `iterator`/`const_iterator`（只读键代理 first/key、可写值 second/value、++/--、--end、iterator→const 转换）、begin/end/cbegin/cend/lower_bound/upper_bound/equal_range/find_it/range/range_count/erase(iterator/const_iterator/range) 与运行时 payload map 同位 API；迭代器稳定（AVL 旋转不搬节点）；G15 纳入 hardening（文件 10→11）并清理 insert 递归未使用 parent 形参 | 01, 07 |
 
 ## 3. `Ctree_algo` 方法（36 个）
 
@@ -87,6 +87,7 @@
 | payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=710 fail=0 (+ ASan/UBSan 710/0) |
 | generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=925 fail=0 (+ ASan/UBSan 925/0) |
 | payload_fuzz_check.py | `python3 ai/tree-class/validation/payload_fuzz_check.py` | TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250 (determinism seeds=2 steps=30 ok); asan pass=15234 fail=0 seeds=3 steps=80 |
+| examples_check.py | `python3 ai/tree-class/validation/examples_check.py` | TREE_EXAMPLE pass=28 fail=0 (27 required steps, deterministic two runs, 31 sources) |
 
 ## 6. 独立压力测试（agent，/tmp，未入库）
 
@@ -127,9 +128,11 @@
 
 - `python3 ai/tree-class/tools/objective_check.py`（audit）
 - `python3 ai/tree-class/tools/tree_matrix.py --check`
+- `python3 ai/tree-class/validation/examples_check.py`（examples）
 - `python3 ai/tree-class/validation/generic_check.py`（generic）
 - `python3 ai/tree-class/tools/tree_matrix.py --check`（matrix）
 - `python3 ai/tree-class/validation/payload_check.py`（payload）
+- `python3 ai/tree-class/validation/payload_fuzz_check.py`（payload_fuzz）
 - `python3 ai/tools/check_hygiene.py`
 - `python3 ai/tools/codebase_survey.py --check`
 - `python3 ai/tools/vs_project_sync.py --check`
