@@ -8,6 +8,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -1128,7 +1129,7 @@ namespace n_tree_generic {
 		bool validate_shape(const tree_node *root, bool binary_limit)
 		{
 			std::vector<const tree_node *> stack;
-			std::set<const tree_node *> seen;
+			std::unordered_set<const tree_node *> seen;
 
 			if (root == nullptr) return true;
 			stack.push_back(root);
@@ -1161,22 +1162,21 @@ namespace n_tree_generic {
 		struct GenericGraph
 		{
 			std::vector<const tree_node *> nodes;
-			std::map<const tree_node *, size_t> index;
 			std::vector<std::vector<size_t> > children;//original child order
 			std::vector<std::vector<size_t> > adj;//undirected adjacency
 		};
 
 		bool build_generic_graph(const tree_node *root, GenericGraph &g)
 		{
+			std::unordered_set<const tree_node *> seen;
 			size_t i;
 
 			if (root == nullptr) return false;
 			g.nodes.clear();
-			g.index.clear();
 			g.children.clear();
 			g.adj.clear();
 			g.nodes.push_back(root);
-			g.index[root] = 0;
+			seen.insert(root);
 			g.children.push_back(std::vector<size_t>());
 			g.adj.push_back(std::vector<size_t>());
 			for (i = 0; i < g.nodes.size(); ++i)
@@ -1191,9 +1191,9 @@ namespace n_tree_generic {
 
 					if (*it == nullptr) return false;
 					c = (const tree_node *)*it;
-					if (g.index.count(c) != 0) return false;
+					if (seen.count(c) != 0) return false;
+					seen.insert(c);
 					ci = g.nodes.size();
-					g.index[c] = ci;
 					g.nodes.push_back(c);
 					g.children.push_back(std::vector<size_t>());
 					g.adj.push_back(std::vector<size_t>());

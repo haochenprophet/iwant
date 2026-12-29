@@ -2068,6 +2068,653 @@ namespace
 		}
 	}
 
+	struct BenchPoint
+	{
+		int x;
+		int y;
+	};
+
+	static int bench_point_compare(const void *a, size_t asize, const void *b, size_t bsize)
+	{
+		const BenchPoint *pa = (const BenchPoint *)a;
+		const BenchPoint *pb = (const BenchPoint *)b;
+
+		if (asize != sizeof(BenchPoint) || bsize != sizeof(BenchPoint) || pa == nullptr || pb == nullptr) return 0;
+		if (pa->x != pb->x) return (pa->x < pb->x) ? -1 : 1;
+		if (pa->y != pb->y) return (pa->y < pb->y) ? -1 : 1;
+		return 0;
+	}
+
+	static bool bench_point_equal(const void *a, size_t asize, const void *b, size_t bsize)
+	{
+		return bench_point_compare(a, asize, b, bsize) == 0;
+	}
+
+	static unsigned long long bench_point_hash(const void *a, size_t asize)
+	{
+		const BenchPoint *p = (const BenchPoint *)a;
+
+		if (asize != sizeof(BenchPoint) || p == nullptr) return 0;
+		return tree_payload::hash_combine((unsigned long long)(unsigned int)p->x,
+			(unsigned long long)(unsigned int)p->y);
+	}
+
+	static bool bench_point_to_text(const void *a, size_t asize, std::string &out)
+	{
+		const BenchPoint *p = (const BenchPoint *)a;
+		char buf[64];
+		int n;
+
+		if (asize != sizeof(BenchPoint) || p == nullptr) return false;
+		n = std::snprintf(buf, sizeof(buf), "%d,%d", p->x, p->y);
+		if (n <= 0) return false;
+		out.assign(buf, (size_t)n);
+		return true;
+	}
+
+	static bool bench_point_from_text(const std::string &text, void **out, size_t &out_size)
+	{
+		int x = 0;
+		int y = 0;
+
+		if (out == nullptr || std::sscanf(text.c_str(), "%d,%d", &x, &y) != 2) return false;
+		{
+			BenchPoint *p = new BenchPoint();
+
+			p->x = x;
+			p->y = y;
+			*out = p;
+			out_size = sizeof(BenchPoint);
+		}
+		return true;
+	}
+
+	static void *bench_point_clone(const void *a, size_t asize)
+	{
+		const BenchPoint *p = (const BenchPoint *)a;
+		BenchPoint *copy;
+
+		if (asize != sizeof(BenchPoint) || p == nullptr) return nullptr;
+		copy = new BenchPoint();
+		copy->x = p->x;
+		copy->y = p->y;
+		return copy;
+	}
+
+	static void bench_point_destroy(void *a, size_t asize)
+	{
+		(void)asize;
+		delete (BenchPoint *)a;
+	}
+
+	static const tree_payload_ops bench_point_ops = {
+		"benchpt", bench_point_compare, bench_point_equal, bench_point_hash,
+		bench_point_to_text, bench_point_from_text, bench_point_clone, bench_point_destroy
+	};
+
+	static long long payload_scale(long long n)
+	{
+		long long m = n / 10;
+
+		if (m < 1) m = 1;
+		if (m > 20000) m = 20000;
+		return m;
+	}
+
+	static long long map_scale(long long n)
+	{
+		long long m = n / 5;
+
+		if (m < 1) m = 1;
+		if (m > 30000) m = 30000;
+		return m;
+	}
+
+	static tree_payload bench_payload_for(long long i)
+	{
+		switch ((int)(i % 6))
+		{
+			case 0:
+				return tree_payload::make_int((long long)(i * 2654435761ULL));
+			case 1:
+			{
+				char buf[48];
+				int n = std::snprintf(buf, sizeof(buf), "key-%lld", i);
+
+				return tree_payload::make_string(std::string(buf, n > 0 ? (size_t)n : 0));
+			}
+			case 2:
+			{
+				Udata u;
+
+				u = Udata();
+				u.type = UdataType::int_i;
+				u.data.i = (int)((i * 17) % 100000);
+				u.len = 1;
+				return tree_payload::make_udata(u);
+			}
+			case 3:
+			{
+				Udata u;
+				std::string s("udata-");
+
+				s += std::to_string(i);
+				u = Udata();
+				u.type = UdataType::std_string_ss;
+				u.data.ss = &s;
+				u.len = 1;
+				return tree_payload::make_udata(u);
+			}
+			case 4:
+				return tree_payload::make_real((double)((i % 1000) - 500) / 8.0);
+			default:
+			{
+				if (i % 12 == 5)
+				{
+					BenchPoint *p = new BenchPoint();
+
+					p->x = (int)(i % 1000);
+					p->y = (int)((i * 7) % 1000);
+					return tree_payload::make_custom(p, sizeof(BenchPoint), &bench_point_ops, true);
+				}
+				return tree_payload::make_bytes("bytes-" + std::to_string(i));
+			}
+		}
+	}
+
+	static void bench_payload_family(long long n)
+	{
+		long long m = payload_scale(n);
+		BenchReporter rep("payload_family");
+		std::vector<tree_payload> vals;
+		std::vector<tree_payload> copies;
+		std::vector<tree_payload> sorted;
+		bool copy_ok = true;
+		bool hash_ok = true;
+		bool sort_ok = true;
+		bool codec_ok = true;
+		bool reencode_ok = true;
+		unsigned long long hash_acc = 0;
+		std::string tag;
+		std::string text;
+		std::string err;
+		tree_payload_registry registry;
+		BenchClock::time_point t0;
+
+		registry.add(&bench_point_ops);
+		vals.reserve((size_t)m);
+		t0 = BenchClock::now();
+		for (long long i = 0; i < m; ++i) vals.push_back(bench_payload_for(i));
+		rep.add_ms("build_ms", ms_since(t0));
+		rep.add_kv("m", m);
+
+		t0 = BenchClock::now();
+		copies = vals;
+		for (size_t i = 0; i < vals.size(); ++i)
+		{
+			if (!(copies[i] == vals[i]) || copies[i].hash() != vals[i].hash() ||
+				copies[i].type_tag() != vals[i].type_tag())
+			{
+				copy_ok = false;
+			}
+			hash_acc ^= copies[i].hash();
+		}
+		rep.add_ms("copy_hash_ms", ms_since(t0));
+		check(copy_ok, rep.name, "payload copy/hash mismatch");
+
+		t0 = BenchClock::now();
+		for (size_t i = 0; i < vals.size(); ++i)
+		{
+			unsigned long long h = vals[i].hash();
+
+			hash_acc ^= h;
+			if (h != vals[i].hash()) hash_ok = false;
+		}
+		rep.add_ms("hash_ms", ms_since(t0));
+		(void)hash_acc;
+
+		t0 = BenchClock::now();
+		sorted = vals;
+		std::sort(sorted.begin(), sorted.end());
+		for (size_t i = 1; i < sorted.size(); ++i)
+		{
+			if (sorted[i - 1] > sorted[i]) sort_ok = false;
+			if (sorted[i - 1] == sorted[i] && sorted[i - 1].hash() != sorted[i].hash()) hash_ok = false;
+		}
+		rep.add_ms("sort_ms", ms_since(t0));
+		check(sort_ok, rep.name, "payload sort order mismatch");
+		check(hash_ok, rep.name, "equal payload hash mismatch");
+
+		t0 = BenchClock::now();
+		for (size_t i = 0; i < vals.size(); ++i)
+		{
+			tree_payload dec;
+			std::string tag2;
+			std::string text2;
+
+			if (!tree_payload_codec::encode(vals[i], tag, text, &err) ||
+				!tree_payload_codec::decode(tag, text, dec, &registry, &err) ||
+				!(dec == vals[i]) || dec.hash() != vals[i].hash())
+			{
+				codec_ok = false;
+				break;
+			}
+			if ((i % 16) == 0 && (!tree_payload_codec::encode(dec, tag2, text2) || tag2 != tag || text2 != text))
+			{
+				reencode_ok = false;
+				break;
+			}
+		}
+		rep.add_ms("codec_ms", ms_since(t0));
+		check(codec_ok, rep.name, "payload codec roundtrip mismatch");
+		check(reencode_ok, rep.name, "payload codec reencode mismatch");
+		check(sorted.size() == (size_t)m && copies.size() == (size_t)m, rep.name, "payload size mismatch");
+	}
+
+	static void bench_payload_map(long long n)
+	{
+		long long m = map_scale(n);
+		BenchReporter rep("payload_map");
+		Ctree_payload_map pm;
+		std::map<long long, tree_payload> ref;
+		std::vector<long long> keys;
+		std::vector<tree_payload> order;
+		bool insert_ok = true;
+		bool find_ok = true;
+		bool erase_ok = true;
+		bool inorder_ok = true;
+		long long found = 0;
+		BenchClock::time_point t0;
+		size_t seed = 0x12345678u;
+
+		keys.reserve((size_t)m);
+		for (long long i = 0; i < m; ++i) keys.push_back(i);
+		for (long long i = m - 1; i > 0; --i)
+		{
+			size_t j;
+			long long tmp;
+
+			seed = seed * 1103515245u + 12345u;
+			j = (size_t)((seed >> 8) % (unsigned long long)(i + 1));
+			tmp = keys[(size_t)i];
+			keys[(size_t)i] = keys[j];
+			keys[j] = tmp;
+		}
+		rep.add_kv("m", m);
+
+		t0 = BenchClock::now();
+		for (size_t i = 0; i < keys.size(); ++i)
+		{
+			long long k = keys[i];
+			tree_payload pk;
+			tree_payload val = tree_payload::make_string("v-" + std::to_string(k));
+
+			if ((i % 2) == 0) pk = tree_payload::make_int(k);
+			else
+			{
+				Udata u;
+
+				u = Udata();
+				u.type = UdataType::int_i;
+				u.data.i = (int)k;
+				u.len = 1;
+				pk = tree_payload::make_udata(u);
+			}
+			if (pm.insert(pk, val) != ref.insert(std::make_pair(k, val)).second) insert_ok = false;
+		}
+		rep.add_ms("insert_ms", ms_since(t0));
+		check(insert_ok, rep.name, "payload map insert differential");
+		check(pm.size() == (size_t)m && pm.validate(), rep.name, "payload map insert size/validate");
+
+		pm.inorder_keys(order);
+		for (size_t i = 0; i < order.size(); ++i)
+		{
+			if (order[i].as_int() != (long long)i) inorder_ok = false;
+		}
+		check(inorder_ok, rep.name, "payload map inorder keys");
+
+		t0 = BenchClock::now();
+		for (size_t i = 0; i < keys.size(); ++i)
+		{
+			tree_payload pk;
+			const tree_payload *vp;
+
+			if ((i % 2) == 0) pk = tree_payload::make_int(keys[i]);
+			else
+			{
+				Udata u;
+
+				u = Udata();
+				u.type = UdataType::int_i;
+				u.data.i = (int)keys[i];
+				u.len = 1;
+				pk = tree_payload::make_udata(u);
+			}
+			vp = pm.find_value(pk);
+			if (vp == nullptr) find_ok = false;
+			else
+			{
+				if ((i % 64) == 0 && *vp != tree_payload::make_string("v-" + std::to_string(keys[i])))
+					find_ok = false;
+				++found;
+			}
+		}
+		rep.add_ms("find_ms", ms_since(t0));
+		check(find_ok && found == m, rep.name, "payload map find differential");
+		check(pm.find_value(tree_payload::make_int(-1)) == nullptr,
+			rep.name, "payload map missing key");
+
+		t0 = BenchClock::now();
+		for (size_t i = 0; i < keys.size(); ++i)
+		{
+			long long k = keys[i];
+			tree_payload pk;
+
+			if ((i % 2) == 0) pk = tree_payload::make_int(k);
+			else
+			{
+				Udata u;
+
+				u = Udata();
+				u.type = UdataType::int_i;
+				u.data.i = (int)k;
+				u.len = 1;
+				pk = tree_payload::make_udata(u);
+			}
+			if (pm.erase(pk) != (ref.erase(k) > 0)) erase_ok = false;
+		}
+		rep.add_ms("erase_ms", ms_since(t0));
+		check(erase_ok && pm.empty() && ref.empty() && pm.validate(), rep.name, "payload map erase differential");
+	}
+
+	static void bench_template_map(long long n)
+	{
+		long long m = map_scale(n);
+		BenchReporter rep("template_map");
+		Ctree_map<long long, long long> mm;
+		Ctree_map<long long, tree_payload> mp;
+		std::map<long long, long long> ref;
+		std::vector<long long> keys;
+		bool insert_ok = true;
+		bool find_ok = true;
+		bool erase_ok = true;
+		long long found = 0;
+		BenchClock::time_point t0;
+		size_t seed = 0x9e3779b9u;
+
+		keys.reserve((size_t)m);
+		for (long long i = 0; i < m; ++i) keys.push_back(i);
+		for (long long i = m - 1; i > 0; --i)
+		{
+			size_t j;
+			long long tmp;
+
+			seed = seed * 1103515245u + 12345u;
+			j = (size_t)((seed >> 8) % (unsigned long long)(i + 1));
+			tmp = keys[(size_t)i];
+			keys[(size_t)i] = keys[j];
+			keys[j] = tmp;
+		}
+		rep.add_kv("m", m);
+
+		t0 = BenchClock::now();
+		for (size_t i = 0; i < keys.size(); ++i)
+		{
+			long long k = keys[i];
+
+			if (mm.insert(k, k * 3) != ref.insert(std::make_pair(k, k * 3)).second) insert_ok = false;
+			if (!mp.insert(k, tree_payload::make_int(k * 5))) insert_ok = false;
+		}
+		rep.add_ms("insert_ms", ms_since(t0));
+		check(insert_ok && mm.validate() && mp.validate() && mm.size() == (size_t)m &&
+			mp.size() == (size_t)m, rep.name, "template map insert/validate");
+
+		t0 = BenchClock::now();
+		for (size_t i = 0; i < keys.size(); ++i)
+		{
+			long long v = 0;
+			tree_payload pv;
+
+			if (!mm.get(keys[i], v) || v != keys[i] * 3) find_ok = false;
+			if (!mp.get(keys[i], pv) || pv.as_int() != keys[i] * 5) find_ok = false;
+			++found;
+		}
+		rep.add_ms("find_ms", ms_since(t0));
+		check(find_ok && found == m, rep.name, "template map find");
+
+		t0 = BenchClock::now();
+		for (size_t i = 0; i < keys.size(); ++i)
+		{
+			long long k = keys[i];
+
+			if (mm.erase(k) != (ref.erase(k) > 0)) erase_ok = false;
+			if (!mp.erase(k)) erase_ok = false;
+		}
+		rep.add_ms("erase_ms", ms_since(t0));
+		check(erase_ok && mm.empty() && mp.empty() && ref.empty() && mm.validate() && mp.validate(),
+			rep.name, "template map erase");
+	}
+
+	static bool bench_map_identity(void *ctx, const tree_node *node, tree_payload &out)
+	{
+		(void)ctx;
+		out = node->payload;
+		return true;
+	}
+
+	static bool bench_keep_all(void *ctx, const tree_node *node)
+	{
+		(void)ctx;
+		(void)node;
+		return true;
+	}
+
+	static bool bench_zip_a(void *ctx, const tree_payload &a, const tree_payload &b, tree_payload &out)
+	{
+		(void)ctx;
+		(void)b;
+		out = a;
+		return true;
+	}
+
+	static int bench_visit_count(void *ctx, tree_node *node, int depth, const tree_node *parent, size_t index)
+	{
+		long long *counter = (long long *)ctx;
+
+		(void)node;
+		(void)depth;
+		(void)parent;
+		(void)index;
+		++(*counter);
+		return tree_visit_continue;
+	}
+
+	static Ctree bench_payload_tree(long long m, bool serializable)
+	{
+		Ctree t;
+		std::vector<tree_node *> nodes;
+		size_t n = (size_t)m;
+
+		nodes.reserve(n);
+		for (size_t i = 0; i < n; ++i)
+		{
+			tree_payload p = bench_payload_for((long long)i);
+			tree_node *node;
+
+			if (serializable && p.kind() == TreePayloadKind::bytes)
+			{
+				p = tree_payload::make_int((long long)i);
+			}
+			if (i == 0) node = t.new_root(p, "bench-root");
+			else node = t.new_child(nodes[(i - 1) / 2], p, "n" + std::to_string(i));
+			nodes.push_back(node);
+		}
+		return t;
+	}
+
+	static bool all_equal_payloads_bench(const tree_node *a, const tree_node *b)
+	{
+		return Ctree_generic::equal(a, b, nullptr, tree_match_all);
+	}
+
+	static void bench_generic_payload_ops(long long n)
+	{
+		long long m = payload_scale(n);
+		BenchReporter rep("generic_payload_ops");
+		Ctree t = bench_payload_tree(m, false);
+		Ctree clone = t;
+		Ctree mapped;
+		Ctree filtered;
+		Ctree pruned;
+		Ctree zipped;
+		unsigned long long h1 = 0;
+		unsigned long long h2 = 0;
+		int cmp = 7;
+		long long visited = 0;
+		BenchClock::time_point t0;
+
+		rep.add_kv("m", m);
+		check(Ctree_generic::equal(t.root(0), clone.root(0), nullptr, tree_match_all),
+			rep.name, "tree copy equal");
+
+		t0 = BenchClock::now();
+		check(Ctree_generic::map_values(t, bench_map_identity, nullptr, mapped) && mapped.size() == t.size(),
+			rep.name, "map_values ok");
+		rep.add_ms("map_values_ms", ms_since(t0));
+
+		t0 = BenchClock::now();
+		check(Ctree_generic::filter_clone(t, bench_keep_all, nullptr, filtered) == t.size(),
+			rep.name, "filter_clone ok");
+		rep.add_ms("filter_clone_ms", ms_since(t0));
+
+		t0 = BenchClock::now();
+		check(Ctree_generic::prune_clone(t, bench_keep_all, nullptr, pruned) == t.size(),
+			rep.name, "prune_clone ok");
+		rep.add_ms("prune_clone_ms", ms_since(t0));
+
+		t0 = BenchClock::now();
+		check(Ctree_generic::zip_values(t.root(0), clone.root(0), bench_zip_a, nullptr, zipped) &&
+			zipped.size() == t.size(), rep.name, "zip_values ok");
+		rep.add_ms("zip_values_ms", ms_since(t0));
+
+		t0 = BenchClock::now();
+		check(Ctree_generic::compare(t.root(0), clone.root(0), cmp) && cmp == 0,
+			rep.name, "compare equal");
+		check(Ctree_generic::walk(t, tree_preorder, bench_visit_count, &visited) == tree_visit_continue &&
+			visited == m, rep.name, "walk count");
+		rep.add_ms("compare_walk_ms", ms_since(t0));
+
+		t0 = BenchClock::now();
+		check(Ctree_generic::canonical_hash(t.root(0), h1) &&
+			Ctree_generic::rooted_iso_hash(t.root(0), h2) && h1 == h2,
+			rep.name, "canonical/iso hash");
+		rep.add_ms("canonical_hash_ms", ms_since(t0));
+
+		check(mapped.size() == t.size() && filtered.size() == t.size() &&
+			pruned.size() == t.size() && all_equal_payloads_bench(t.root(0), mapped.root(0)),
+			rep.name, "generic transform equality");
+	}
+
+	static void bench_payload_codec_db(long long n)
+	{
+		long long m = payload_scale(n);
+		BenchReporter rep("payload_codec_db");
+		Ctree t = bench_payload_tree(m, true);
+		Ctree decoded;
+		Ctree_db db;
+		Ctree_db db2;
+		std::string text;
+		std::string text2;
+		std::string err;
+		tree_payload_registry registry;
+		bool db_ok = true;
+		BenchClock::time_point t0;
+
+		registry.add(&bench_point_ops);
+		rep.add_kv("m", m);
+
+		t0 = BenchClock::now();
+		check(Ctree_codec::encode_v2(t, text) && !text.empty(), rep.name, "codec v2 encode");
+		rep.add_ms("encode_v2_ms", ms_since(t0));
+
+		t0 = BenchClock::now();
+		check(Ctree_codec::decode_v2(text, decoded, &err, 1000000, &registry) &&
+			Ctree_generic::equal(t.root(0), decoded.root(0), nullptr, tree_match_all),
+			rep.name, "codec v2 decode equal");
+		rep.add_ms("decode_v2_ms", ms_since(t0));
+
+		t0 = BenchClock::now();
+		check(Ctree_codec::encode_v2(decoded, text2) && text2 == text, rep.name, "codec v2 canonical");
+		rep.add_ms("reencode_v2_ms", ms_since(t0));
+
+		// Build DB by pre-order traversal, tracking each node's DB parent id.
+		t0 = BenchClock::now();
+		{
+			struct DbFrame
+			{
+				const tree_node *node;
+				long long parent_id;
+				DbFrame(const tree_node *n, long long p) : node(n), parent_id(p) {}
+			};
+			std::vector<DbFrame> stack;
+
+			if (t.root(0) != nullptr) stack.push_back(DbFrame(t.root(0), 0));
+			while (!stack.empty() && db_ok)
+			{
+				DbFrame f = stack.back();
+				long long id;
+
+				stack.pop_back();
+				if (f.node == nullptr) continue;
+				if (f.parent_id == 0)
+					id = db.add_root(f.node->payload, f.node->label, f.node->type, f.node->property);
+				else
+					id = db.add_child(f.parent_id, f.node->payload, f.node->label,
+						f.node->type, f.node->property);
+				if (id <= 0)
+				{
+					db_ok = false;
+					break;
+				}
+				if (f.node->value != 0) db.set_value(id, f.node->value);
+				for (size_t c = f.node->sub_node_count(); c > 0; --c)
+				{
+					const tree_node *child = f.node->child(c - 1);
+
+					if (child != nullptr) stack.push_back(DbFrame(child, id));
+				}
+			}
+		}
+		rep.add_ms("db_build_ms", ms_since(t0));
+		check(db_ok && db.validate() && db.size() == (size_t)m, rep.name, "db build/validate");
+
+		t0 = BenchClock::now();
+		check(db.serialize_v2(text), rep.name, "db serialize_v2");
+		rep.add_ms("db_serialize_ms", ms_since(t0));
+
+		t0 = BenchClock::now();
+		check(db2.deserialize_v2(text, &err, 1000000, &registry) && db2.size() == db.size() &&
+			db2.validate(), rep.name, "db deserialize_v2");
+		rep.add_ms("db_deserialize_ms", ms_since(t0));
+
+		t0 = BenchClock::now();
+		{
+			bool same = true;
+			std::string again;
+
+			for (long long id = 1; id <= (long long)db.size(); ++id)
+			{
+				const tree_payload *a = db.payload_of(id);
+				const tree_payload *b = db2.payload_of(id);
+
+				if (a == nullptr || b == nullptr || !(*a == *b)) same = false;
+			}
+			check(same, rep.name, "db payload equality");
+			check(db2.serialize_v2(again) && again == text, rep.name, "db reencode canonical");
+		}
+		rep.add_ms("db_verify_ms", ms_since(t0));
+	}
+
 	static bool parse_n(const char *text, long long &out)
 	{
 		unsigned long long value;
@@ -2172,6 +2819,11 @@ int main(int argc, char *argv[])
 	bench_meldable<Ctree_leftist>("meldable_leftist", meldable_values);
 	bench_meldable<Ctree_skew>("meldable_skew", meldable_values);
 	bench_misc(n);
+	bench_payload_family(n);
+	bench_payload_map(n);
+	bench_template_map(n);
+	bench_generic_payload_ops(n);
+	bench_payload_codec_db(n);
 
 	if (g_verbose)
 	{

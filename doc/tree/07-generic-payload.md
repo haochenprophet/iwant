@@ -121,7 +121,7 @@ tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &po
 | G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影（G3 遍历/visitor/traits/搜索/加权聚合/transform/filter；G4 相等/谓词/同构/哈希；G5 路径/DP/HLD/LCT 投影） |
 | G6–G8 | codec / DB / CLI | `tree-codec/2`（G6）、`tree-db/2`（G7）、`get/set/clear/find-payload` 与自动 v2 CLI（G8 已落地） |
 | G9–G11 | `tree_map` / `tree_generic` | `Ctree_map`+`Ctree_payload_map`（G9 核心、G10 迭代器/范围/高级键）；G11 泛化值变换/剪枝提升/zip/compare/规范结构哈希（`Ctree_generic`） |
-| G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性 + `Object*` 共享所有权/visitor（G12）；G13 已落地 payload 专项确定性 fuzz + ASan/UBSan/LSan 门禁与生命周期压力；G14 benchmark；G15 严格告警 |
+| G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性 + `Object*` 共享所有权/visitor（G12）；G13 payload 专项确定性 fuzz + ASan/UBSan/LSan；G14 五组 payload/map/generic/codec v2 基准（219 检查）+ `unordered_set` 优化（canonical_hash 9.0→5.5ms）；G15 严格告警/可移植性加固 |
 | G16–G20 | 文档/审计/回归/收尾 | 01–07/KB/AGENTS/matrix、demo、审计、全门禁、提交推送 |
 
 旧 `Ctree_algo` 36 方法保持原语义；新泛化算法位于 `Ctree_generic`（G3+）。旧 `value`/`label` 路径
@@ -471,14 +471,39 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 - 所有随机种子确定；失败最多打印前 25 条；ASan 设置 `ASAN_OPTIONS=detect_leaks=1:abort_on_error=1`、
   `UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`。缺陷：ASan 曾捕获测试外无泄漏；本套件运行零泄漏/零 UB。
 
-## 5. 已知边界（G13）
+## 4.13 G14：Payload/Map/泛化算法/Codec v2 基准与优化
+
+**benchmark 扩展（`bench_main.cpp`，187 → 219 检查）**
+- 新增五组（`m = n/10` 上限 20000；map `m = n/5` 上限 30000；n=50k 时 m=5000 / map=10000）：
+  1. `payload_family`：混合 int/string/Udata int/Udata string/real/bytes/owned custom 的构建、拷贝+hash、排序、
+     全量 codec 往返+再编码规范化（6 checks；n=50k total 16ms）；
+  2. `payload_map`：混合 int/Udata 键 `Ctree_payload_map` 对 `std::map` 随机顺序 insert/find/erase、inorder、
+     缺失键、value 抽查（6 checks；61ms）；
+  3. `template_map`：`Ctree_map<long long,long long>` 与 `Ctree_map<long long,tree_payload>` 随机操作（3 checks；41ms）；
+  4. `generic_payload_ops`：5000 节点平衡负载树的 `map_values` identity、`filter_clone`/`prune_clone` keep-all、
+     `zip_values` pick-a、`compare`、`walk`、`canonical_hash`/`rooted_iso_hash`（9 checks；85ms）；
+  5. `payload_codec_db`：5000 节点 custom/Udata/string/int 树的 v2 编解码/再编码 + DB 构建/序列化/反序列化/校验/
+     再编码（8 checks；84ms）。
+- 结果：`TREE_BENCH pass=219 fail=0 n=50000 total_ms=2653`（2350–2950 load-dependent；新五组约 280ms）；
+  `--quick` n=10000 ≈ 427ms；确定性正确性为主，不设硬性时间阈值。
+
+**优化（输出语义与哈希值不变）**
+- `tree_generic.cpp`：`validate_shape` 去重改为 `std::unordered_set`；`GenericGraph` 删除未使用的
+  `std::map<const tree_node*,size_t> index`，`build_generic_graph` 用局部 `unordered_set` 检测重复/环。
+  equal/compare/map_values/filter_clone/prune_clone/rooted_iso/isomorphic/canonical_hash 共用的形状校验与图构建
+  从 O(n log n) 降为均摊 O(1)。5000 节点 payload 树 `canonical_hash` 实测 9.0ms → **5.5ms（约 -39%）**；
+  generic 925 检查、payload fuzz 95,520 检查、smoke 68,077 检查确认结果/哈希不变。
+- benchmark `payload_map` find 改为单次 `find_value` + 抽查（原为双查+每键构造期望字符串），find 21.6→10.8ms。
+- 未改动树/哈希算法语义；`TREE_BENCH` 仍是正确性+规模行为基准，不承诺绝对性能。
+
+## 5. 已知边界（G14）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
 - `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
 - 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
 - `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
-- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；G8 CLI payload 命令与自动 v2；G9 `Ctree_map`+`Ctree_payload_map`；G10 双向迭代器/范围/高级键；G11 `map_values`/`prune_clone`/`zip_values`/`compare`/`canonical_hash`；G12 Udata 32 类型 conformance + `Object*` 共享所有权/`walk_objects`；G13 payload 专项 fuzz + ASan/LSan 生命周期压力；G14 benchmark；G15 严格告警/可移植性加固；G16–G20 文档/演示/审计/回归/收尾。
+- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；G8 CLI payload 命令与自动 v2；G9 `Ctree_map`+`Ctree_payload_map`；G10 双向迭代器/范围/高级键；G11 `map_values`/`prune_clone`/`zip_values`/`compare`/`canonical_hash`；G12 Udata 32 类型 conformance + `Object*` 共享所有权/`walk_objects`；G13 payload 专项 fuzz + ASan/LSan 生命周期压力；G14 五组基准 + `unordered_set` 形状/图优化；G15 严格告警/可移植性加固（含 `tree_map` 纳入 hardening）；G16–G20 文档/演示/审计/回归/收尾。
 - 数值 DP/路径聚合返回 `long long`（超范围按 64 位无符号回绕）；任意精度/任意类型累加请用 `fold_path`/`walk` 自定义 ctx；`max_path_sum`/`tree_max_independent_set` 对非法有符号溢出不做检测，仅保证不触发 C++ UB（输出为回绕值）。
 - DB 节点/记录仍保留旧 `value`/`label`/`type`/`property`，payload 与旧字段完全独立；payload 重载新节点 `value=0`，旧 `update_node/set_value/set_label` 不改 payload。
 - v2 不序列化旧 `Udata data` 与 `node_id`（与 v1 一致）；指针/对象/wstring 负载不可序列化，需要持久化时请改用 string/bytes/custom（提供 text ops）。

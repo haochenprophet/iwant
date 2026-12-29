@@ -14,7 +14,7 @@
 | 团队 harness | `python3 ai/tree-class/validation/smoke.py` | 旧 `Ctree`/`Ctree_algo` + 全部新结构/算法/DB/CLI 核心断言 + 真实头 `-fsyntax-only` | `TREE_ALGO pass=68077 fail=0`；`real_headers=ok files=29`；`build ok (31 sources)` |
 | 动作表/CLI 黑盒 | `actions_check.py` + `cli_smoke.py` | BITn/HELP/锚点/COUNT/`do_action` 覆盖；`tree_cli` 增删改移/索引/格式/算法动作/payload get-set-clear-find/自动 v2/demo/损坏文件 | `actions_check=ok actions=33 words=35 errors=0`；`TREE_CLI pass=303 fail=0` |
 | 随机差分/变异 fuzz | `python3 ai/tree-class/validation/fuzz.py` | 确定性 seed 的模型差分、输入变异、原子性、确定性校验；普通 + ASan/UBSan/LSan | `TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120`；`TREE_FUZZ asan pass=5876 fail=0 seeds=4 steps=80`；determinism ok |
-| 性能/加固 | `bench.py` + `hardening_check.py` | 187 项正确性+计时（n=50k/100k/200k）；10 核心文件严格告警与源码审计 | `TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000`（最终回归 2218 ms；并发 fuzz 时 3146 ms；100k≈4.3s、200k≈9.5s）；`hardening_check=ok files=10 warnings=0 m32=skipped source_audit=ok` |
+| 性能/加固 | `bench.py` + `hardening_check.py` | 219 项正确性+计时（n=50k/100k/200k）；10 核心文件严格告警与源码审计 | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2000`（最终回归 2218 ms；并发 fuzz 时 3146 ms；100k≈4.3s、200k≈9.5s）；`hardening_check=ok files=10 warnings=0 m32=skipped source_audit=ok` |
 | 通用负载 | `payload_check.py` + `payload_main.cpp` | `tree_payload` 类型/全序/哈希/Udata 桥/自定义 ops/生命周期 + 节点/Ctree 集成 + payload codec + Udata 32 类型/Object* 共享所有权；普通+ASan/UBSan | `TREE_PAYLOAD pass=710 fail=0` |
 | 通用负载 fuzz | `payload_fuzz_check.py` + `payload_fuzz_main.cpp` | 随机 payload 不变量/全序/hash/codec、随机森林 v2/DB v2 往返与文本变异原子性、generic 变换/iso/map 差分、Udata 随机一致性、owned custom/Object 生命周期与每步 alloc/free、alive 平衡；确定性+ASan | `TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250`；`asan pass=15234 fail=0 seeds=3 steps=80`；determinism ok |
 | 泛化算法 | `generic_check.py` + `generic_main.cpp` | `Ctree_generic` 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone/equal/谓词/同构/哈希/路径聚合/加权 DP/HLD+LCT 权重投影/codec v2/DB v2/Ctree_map+Ctree_payload_map 差分/迭代器范围/高级键/map_values/prune/zip/compare/canonical_hash + Ctree_algo/Ctree_iso 差分；深链/环/共享 | `TREE_GENERIC pass=925 fail=0` |
@@ -113,17 +113,39 @@
 
 ## 4. 性能基准与加固（Round 16）
 
-- 文件：`ai/tree-class/validation/bench_main.cpp`（约 2,180 行）+ `bench.py`（`-O2`，默认 `--n 50000`，`--quick`=10000）。
+- 文件：`ai/tree-class/validation/bench_main.cpp`（约 2,840 行）+ `bench.py`（`-O2`，默认 `--n 50000`，`--quick`=10000）。
 - 命令与结果：
 
 ```bash
-python3 ai/tree-class/validation/bench.py --quick   # TREE_BENCH pass=187 fail=0 n=10000 total_ms≈320
-python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000 (1.94–3.15s load-dependent)
-python3 ai/tree-class/validation/bench.py --n 100000 # TREE_BENCH pass=187 fail=0 n=100000 total_ms≈4250
-python3 ai/tree-class/validation/bench.py --n 200000 # TREE_BENCH pass=187 fail=0 n=200000 total_ms≈9500
+python3 ai/tree-class/validation/bench.py --quick   # TREE_BENCH pass=219 fail=0 n=10000 total_ms≈0.43s
+python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2.65s (2.35–2.95s load-dependent)
+python3 ai/tree-class/validation/bench.py --n 100000 # TREE_BENCH pass=219 fail=0 n=100000 total_ms≈4.5s
+python3 ai/tree-class/validation/bench.py --n 200000 # TREE_BENCH pass=219 fail=0 n=200000 total_ms≈10s
 ```
 
-- n=50,000 代表性分项（本机 2026-12-28，负载相关，仅供量级参考）：
+### 4.1 G14：payload / map / generic / codec v2 性能基准与优化
+
+新增五组 benchmark（`bench_main.cpp`；node 规模 `m=payload_scale(n)` = `n/10` 上限 20000，map 规模 `n/5` 上限 30000；`--quick` 时 m=1000/2000）：
+
+| benchmark | 内容 | checks | n=50k 代表耗时 |
+| --- | --- | --- | --- |
+| `payload_family` | m=5000 混合 payload（int/string/Udata int/Udata string/real/bytes/owned custom）构建、拷贝+hash、排序、全部 codec 往返+再编码规范化 | 6 | total 16ms（sort 6.8 / codec 6.6 / copy_hash 1.2） |
+| `payload_map` | m=10000 混合 int/Udata 键 `Ctree_payload_map` vs `std::map`：随机顺序 insert/find/erase、inorder、缺失键、value 抽查 | 6 | total 61ms（insert 22.4 / find 10.8 / erase 16.9） |
+| `template_map` | m=10000 `Ctree_map<long long,long long>` 与 `Ctree_map<long long,tree_payload>` 随机 insert/find/erase/validate | 3 | total 41ms（insert 13.3 / find 5.4 / erase 11.3） |
+| `generic_payload_ops` | m=5000 平衡负载树：map_values identity、filter_clone/prune_clone keep-all、zip pick-a、compare、walk、canonical_hash/rooted_iso_hash | 9 | total 85ms（map_values 12.8 / zip 10.7 / canonical_hash 5.5） |
+| `payload_codec_db` | m=5000 含 custom/Udata/string/int：v2 encode/decode/再编码 + DB 构建/建立/序列化 v2/反序列化/校验/再编码 | 8 | total 84ms（decode_v2 11.5 / db_deserialize 22.1 / db_verify 9.9） |
+
+新增 32 项检查（187 → **219**）；n=50k 总耗时 2653ms（其中五组新基准约 280ms），n=10k 约 427ms。
+
+**G14 优化（语义与哈希值不变）**
+- `tree_generic.cpp`：`validate_shape` 的去重集合由 `std::set` 改为 `std::unordered_set`；`GenericGraph` 删除未使用的
+  `std::map<const tree_node*,size_t> index`，`build_generic_graph` 用局部 `std::unordered_set` 做重复/环检测。
+  形状校验与图构建（equal/compare/map_values/filter_clone/prune_clone/hash/rooted_iso/isomorphic/canonical_hash 共用）
+  由 O(n log n) 成员查找降为均摊 O(1)；5000 节点 payload 树 `canonical_hash` 实测 9.0ms → **5.5ms（约 -39%）**，
+  结果与既有哈希完全一致（generic 925 检查 + payload fuzz 95,520 检查复验）。
+- `payload_map` benchmark 的 find 使用单次 `find_value`（原实现重复查询并每键构造期望字符串），测得 find 21.6ms → 10.8ms。
+
+- n=50,000 代表性分项（历史 2026-12-28 数据，负载相关，仅供量级参考；G14 后总耗时约 2.65s）：
 
 | benchmark | 主要耗时（ms） | 说明 |
 | --- | --- | --- |
@@ -171,8 +193,8 @@ python3 ai/tree-class/validation/fuzz.py           # TREE_FUZZ normal pass=21810
 python3 ai/tree-class/validation/fuzz.py --no-asan --seeds 2 --steps 30   # 快速冒烟
 python3 ai/tree-class/validation/payload_fuzz_check.py       # TREE_PAYLOAD_FUZZ pass=95520 fail=0 (+ determinism)
 python3 ai/tree-class/validation/payload_fuzz_check.py --asan # asan pass=15234 fail=0
-python3 ai/tree-class/validation/bench.py --quick  # TREE_BENCH pass=187 fail=0 n=10000
-python3 ai/tree-class/validation/bench.py          # TREE_BENCH pass=187 fail=0 n=50000
+python3 ai/tree-class/validation/bench.py --quick  # TREE_BENCH pass=219 fail=0 n=10000
+python3 ai/tree-class/validation/bench.py          # TREE_BENCH pass=219 fail=0 n=50000
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=10 warnings=0 m32=skipped
 ```
 

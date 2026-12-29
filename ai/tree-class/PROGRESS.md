@@ -699,3 +699,28 @@
   33/35; hardening 10 files; demo 52; objective 254; matrix files=29 components=29 generic_methods=40
   cli=33/35 vs=7643/7486.
 - Commit: `Add deterministic payload fuzz suite with ASan gate` (round G13).
+
+### Round G14 — Benchmark suite for payload/map/generic/codec v2 + optimization (done)
+- `bench_main.cpp` 187 → **219 checks**: added `payload_family` (6 checks; m=5000 mixed
+  int/string/Udata/real/bytes/owned custom: build, copy+hash, sort, codec roundtrip + canonical
+  re-encode), `payload_map` (6; m=10000 int/Udata keys vs std::map insert/find/erase/inorder/
+  missing/value spot), `template_map` (3; m=10000 Ctree_map<long long,long long> and
+  Ctree_map<long long,tree_payload>), `generic_payload_ops` (9; m=5000 tree map_values/filter/
+  prune/zip/compare/walk/canonical_hash), `payload_codec_db` (8; m=5000 custom/Udata/string/int
+  tree v2 codec + DB v2 build/serialize/deserialize/validate/re-encode). New 32 checks.
+- Measured n=50000: total 2653ms (2350–2950 load-dependent; five new benches ~280ms);
+  --quick n=10000 ~427ms; counts stable deterministic.
+- Optimization in `src/tree/tree_generic.cpp`: `validate_shape` uses `std::unordered_set` for
+  membership; `GenericGraph` dropped unused `std::map<const tree_node*,size_t> index`; graph
+  build uses local `unordered_set` for duplicate/cycle detection. Shared by equal/compare/
+  map_values/filter/prune/hash/iso/canonical_hash; O(n log n) membership → amortized O(1).
+  Measured 5000-node payload tree canonical_hash 9.0 → 5.5ms (~-39%); outputs/hashes unchanged
+  (generic 925/0, payload fuzz 95,520/0, smoke 68,077/0).
+- Benchmark cleanup: `payload_map` find uses single find_value (was double lookup + per-key
+  expected string), find 21.6 → 10.8ms.
+- Metrics: bench_checks 187→219; tree lines still 25,995 (net 0), files 61, generic_methods 40,
+  VS/codebase/real_headers unchanged. Docs 01/04/05/06/07, KB/READMEs/AGENTS/PROGRESS updated.
+- Regression: smoke 31 sources / 68,077 / real_headers=29; generic 925/0 (+ ASan 925/0);
+  payload fuzz normal 95,520/0 + determinism; hardening 10 files zero warnings; matrix
+  files=29 components=29 algo=36 generic_methods=40 cli=33/35 vs=7643/7486.
+- Commit: `Add payload map generic and codec benchmarks with set optimization` (round G14).
