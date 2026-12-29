@@ -244,10 +244,10 @@ def check_docs(m):
             if n not in text:
                 fail("%s: missing %r" % (rel, n))
     must("doc/tree/01-tree-algorithm-library.md", [
-        "TREE_ALGO pass=68077 fail=0", "real_headers=ok files=28", "68,077", "22,876",
+        "TREE_ALGO pass=68077 fail=0", "real_headers=ok files=28", "68,077", "23,335",
         "actions=29 words=31", "TREE_CLI pass=228", "TREE_BENCH pass=187", "n=50000",
         "hardening_check=ok files=10", "05-coverage-matrix.md", "07-generic-payload.md",
-        "TREE_PAYLOAD pass=365", "TREE_GENERIC pass=395", "generic_check.py", "tree_generic",
+        "TREE_PAYLOAD pass=365", "TREE_GENERIC pass=480", "generic_check.py", "tree_generic",
     ])
     must("doc/tree/02-tree-cli.md", [
         "demo=ok checks=23", "TREE_CLI pass=228", "TREE_ALGO pass=68077", "real_headers=ok files=28",
@@ -256,11 +256,11 @@ def check_docs(m):
         "TREE_FUZZ normal pass=21810 fail=0", "TREE_FUZZ asan pass=5876 fail=0",
         "TREE_BENCH pass=187", "n=50000", "hardening_check=ok files=10",
         "TREE_ALGO pass=68077", "TREE_CLI pass=228", "68,077",
-        "TREE_PAYLOAD pass=365", "TREE_GENERIC pass=395", "generic_check.py", "tree_generic",
+        "TREE_PAYLOAD pass=365", "TREE_GENERIC pass=480", "generic_check.py", "tree_generic",
     ])
     must("ai/kb/47-tree-algorithm-library.md", [
         "TREE_ALGO pass=68077", "real_headers=ok files=28", "TREE_BENCH pass=187",
-        "hardening_check=ok files=10", "22,876", "07-generic-payload.md",
+        "hardening_check=ok files=10", "23,335", "07-generic-payload.md",
     ])
     must("AGENTS.md", [
         "68,077", "TREE_ALGO pass=68077", "real_headers=ok files=28", "TREE_CLI pass=228",
@@ -271,13 +271,13 @@ def check_docs(m):
     must("ai/tree-class/README.md", [
         "68,077", "TREE_ALGO pass=68077", "real_headers=ok files=28", "TREE_CLI pass=228",
         "TREE_BENCH pass=187", "hardening_check=ok files=10", "actions=29 words=31",
-        "TREE_PAYLOAD pass=365", "TREE_GENERIC pass=395", "07-generic-payload.md", "generic_check.py",
+        "TREE_PAYLOAD pass=365", "TREE_GENERIC pass=480", "07-generic-payload.md", "generic_check.py",
     ])
     must("ai/kb/README.md", ["68,077", "7,484", "7,641", "doc/tree/05-coverage-matrix.md", "doc/tree/07-generic-payload.md"])
     must("ai/README.md", ["68,077", "21,810", "5,876"])
     must("doc/winIwant/01-vs-project-sync.md", ["7,641", "7,484", "3,670", "3,871", "**95**"])
     must("ai/kb/45-vs-project-sync.md", ["7,641", "7,484", "3,670", "3,871", "95"])
-    must("doc/tree/07-generic-payload.md", ["tree_payload", "TREE_PAYLOAD pass=365", "TreePayloadKind", "Ctree_generic", "TREE_GENERIC pass=395", "TreeMatchFlags", "rooted_isomorphic", "content_hash", "max_path_sum", "fold_path", "tree-codec/2", "decode_v2"])
+    must("doc/tree/07-generic-payload.md", ["tree_payload", "TREE_PAYLOAD pass=365", "TreePayloadKind", "Ctree_generic", "TREE_GENERIC pass=480", "TreeMatchFlags", "rooted_isomorphic", "content_hash", "max_path_sum", "fold_path", "tree-codec/2", "decode_v2", "tree-db/2", "deserialize_auto"])
     # codebase-map cross-check
     try:
         cm = json.loads(read("ai/kb/codebase-map.json"))

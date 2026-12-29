@@ -26,7 +26,9 @@ namespace n_tree_db {
 	static const size_t db_max_label = 1048576;
 	static const size_t db_max_file_bytes = (size_t)256 * 1024 * 1024;
 	static const size_t db_node_fields = 7;
+	static const size_t db_node_fields_v2 = 9;
 	static const char db_format_name[] = "tree-db/1";
+	static const char db_format_v2_name[] = "tree-db/2";
 
 	struct Db_field
 	{
@@ -314,11 +316,34 @@ const char *Ctree_db::format()
 	return db_format_name;
 }
 
+const char *Ctree_db::format_v2()
+{
+	return db_format_v2_name;
+}
+
 //Insert one node. All rejection checks run before the map/roots/indexes are
 //touched, so a failed add leaves the store untouched. Ids are allocated from
 //next_id_value, which is raised only after the node is fully linked.
 long long Ctree_db::add_node(long long parent, long long value, const std::string &label,
 	int type, int property)
+{
+	return this->add_node_impl(parent, value, label, type, property, tree_payload());
+}
+
+long long Ctree_db::add_node(long long parent, const tree_payload &payload,
+	const std::string &label, int type, int property)
+{
+	return this->add_node_impl(parent, 0, label, type, property, payload);
+}
+
+long long Ctree_db::add_node(long long parent, tree_payload &&payload,
+	const std::string &label, int type, int property)
+{
+	return this->add_node_impl(parent, 0, label, type, property, std::move(payload));
+}
+
+long long Ctree_db::add_node_impl(long long parent, long long value, const std::string &label,
+	int type, int property, tree_payload payload)
 {
 	std::map<long long, Node>::iterator parent_it = this->nodes.end();
 	std::pair<std::map<long long, Node>::iterator, bool> inserted;
@@ -341,6 +366,7 @@ long long Ctree_db::add_node(long long parent, long long value, const std::strin
 	node.type = type;
 	node.property = property;
 	node.label = label;
+	node.payload = std::move(payload);
 	inserted = this->nodes.insert(std::make_pair(id, node));
 	if (!inserted.second) return -1;
 	if (parent == 0)
@@ -361,6 +387,30 @@ long long Ctree_db::add_child(long long parent, long long value, const std::stri
 	int type, int property)
 {
 	return this->add_node(parent, value, label, type, property);
+}
+
+long long Ctree_db::add_root(const tree_payload &payload, const std::string &label,
+	int type, int property)
+{
+	return this->add_node(0, payload, label, type, property);
+}
+
+long long Ctree_db::add_root(tree_payload &&payload, const std::string &label,
+	int type, int property)
+{
+	return this->add_node(0, std::move(payload), label, type, property);
+}
+
+long long Ctree_db::add_child(long long parent, const tree_payload &payload,
+	const std::string &label, int type, int property)
+{
+	return this->add_node(parent, payload, label, type, property);
+}
+
+long long Ctree_db::add_child(long long parent, tree_payload &&payload,
+	const std::string &label, int type, int property)
+{
+	return this->add_node(parent, std::move(payload), label, type, property);
 }
 
 bool Ctree_db::contains(long long id) const
@@ -408,6 +458,7 @@ bool Ctree_db::get_node(long long id, Ctree_db_node &out) const
 	out.type = it->second.type;
 	out.property = it->second.property;
 	out.label = it->second.label;
+	out.payload = it->second.payload;
 	return true;
 }
 
@@ -477,6 +528,52 @@ bool Ctree_db::set_label(long long id, const std::string &label)
 	}
 	it->second.label = label;
 	this->by_label.insert(std::make_pair(label, id));
+	return true;
+}
+
+//Replace a node's payload (payload is independent of the legacy value/label
+//indexes). Unknown ids return false and leave the store untouched.
+bool Ctree_db::set_payload(long long id, const tree_payload &payload)
+{
+	std::map<long long, Node>::iterator it = this->nodes.find(id);
+
+	if (it == this->nodes.end()) return false;
+	it->second.payload = payload;
+	return true;
+}
+
+bool Ctree_db::set_payload(long long id, tree_payload &&payload)
+{
+	std::map<long long, Node>::iterator it = this->nodes.find(id);
+
+	if (it == this->nodes.end()) return false;
+	it->second.payload = std::move(payload);
+	return true;
+}
+
+bool Ctree_db::get_payload(long long id, tree_payload &out) const
+{
+	std::map<long long, Node>::const_iterator it = this->nodes.find(id);
+
+	if (it == this->nodes.end()) return false;
+	out = it->second.payload;
+	return true;
+}
+
+const tree_payload *Ctree_db::payload_of(long long id) const
+{
+	std::map<long long, Node>::const_iterator it = this->nodes.find(id);
+
+	if (it == this->nodes.end()) return nullptr;
+	return &it->second.payload;
+}
+
+bool Ctree_db::clear_payload(long long id)
+{
+	std::map<long long, Node>::iterator it = this->nodes.find(id);
+
+	if (it == this->nodes.end()) return false;
+	it->second.payload = tree_payload();
 	return true;
 }
 
@@ -1015,6 +1112,11 @@ bool Ctree_db::serialize(std::string &out) const
 
 	out.clear();
 	if (!this->validate(nullptr)) return false;
+	for (std::map<long long, Node>::const_iterator pit = this->nodes.begin();
+		pit != this->nodes.end(); ++pit)
+	{
+		if (!pit->second.payload.is_none()) return false;
+	}
 	out += db_format_name;
 	out += "\ncount ";
 	db_append_size(out, this->nodes.size());
@@ -1235,6 +1337,296 @@ bool Ctree_db::deserialize(const std::string &text, std::string *err, size_t max
 	return true;
 }
 
+
+//Serialize the whole forest as `tree-db/2` (same preorder/validation rules as
+//v1 plus payload_tag/payload_text columns). Any unencodable payload (pointer,
+//object, wstring, custom without to_text, oversized text) fails and clears out.
+bool Ctree_db::serialize_v2(std::string &out) const
+{
+	std::vector<long long> stack;
+	size_t visited = 0;
+	size_t i;
+
+	out.clear();
+	if (!this->validate(nullptr)) return false;
+	out += db_format_v2_name;
+	out += "\ncount ";
+	db_append_size(out, this->nodes.size());
+	out.push_back('\n');
+	for (i = this->roots_list.size(); i > 0; --i)
+	{
+		stack.push_back(this->roots_list[i - 1]);
+	}
+	while (!stack.empty())
+	{
+		long long cur = stack.back();
+		std::map<long long, Node>::const_iterator it;
+		const std::vector<long long> *children;
+		std::string ptag;
+		std::string ptext;
+		std::string perr;
+
+		stack.pop_back();
+		it = this->nodes.find(cur);
+		if (it == this->nodes.end())
+		{
+			out.clear();
+			return false;
+		}
+		if (it->second.label.size() > db_max_label)
+		{
+			out.clear();
+			return false;
+		}
+		if (!tree_payload_codec::encode(it->second.payload, ptag, ptext, &perr))
+		{
+			out.clear();
+			return false;
+		}
+		if (ptag.empty() || ptext.empty() ||
+			ptag.find(' ') != std::string::npos || ptext.find(' ') != std::string::npos ||
+			ptag.find('\t') != std::string::npos || ptext.find('\t') != std::string::npos)
+		{
+			out.clear();
+			return false;
+		}
+		out += "node ";
+		db_append_ll(out, it->second.id);
+		out.push_back(' ');
+		db_append_ll(out, it->second.parent);
+		out.push_back(' ');
+		db_append_ll(out, it->second.value);
+		out.push_back(' ');
+		db_append_ll(out, (long long)it->second.type);
+		out.push_back(' ');
+		db_append_ll(out, (long long)it->second.property);
+		out.push_back(' ');
+		db_append_label(out, it->second.label);
+		out.push_back(' ');
+		out += ptag;
+		out.push_back(' ');
+		out += ptext;
+		out.push_back('\n');
+		++visited;
+		if (visited > this->nodes.size())
+		{
+			out.clear();
+			return false;
+		}
+		children = &it->second.children;
+		for (i = children->size(); i > 0; --i)
+		{
+			stack.push_back((*children)[i - 1]);
+		}
+		if (stack.size() > this->nodes.size())
+		{
+			out.clear();
+			return false;
+		}
+	}
+	if (visited != this->nodes.size())
+	{
+		out.clear();
+		return false;
+	}
+	return true;
+}
+
+//Parse a `tree-db/2` document atomically (same rules as v1 plus strict 9-field
+//node lines and payload decode through tree_payload_codec/registry).
+bool Ctree_db::deserialize_v2(const std::string &text, std::string *err,
+	size_t max_nodes, const tree_payload_registry *registry)
+{
+	enum Db_state
+	{
+		db_expect_header = 0,
+		db_expect_count = 1,
+		db_expect_nodes = 2,
+	};
+	Ctree_db tmp;
+	std::string label;
+	size_t pos = 0;
+	size_t line_no = 0;
+	size_t count = 0;
+	size_t created = 0;
+	size_t limit = (max_nodes < db_max_nodes) ? max_nodes : db_max_nodes;
+	long long max_id = 0;
+	int state = db_expect_header;
+
+	if (err != nullptr) err->clear();
+	while (pos < text.size())
+	{
+		size_t end = pos;
+		size_t len;
+		const char *line;
+		size_t nfields;
+		Db_field fields[db_node_fields_v2];
+
+		while (end < text.size() && text[end] != '\n') ++end;
+		len = end - pos;
+		if (len > 0 && text[pos + len - 1] == '\r') --len;
+		line = text.data() + pos;
+		pos = (end < text.size()) ? end + 1 : end;
+		++line_no;
+		if (len == 0) continue;
+		if (line[0] == ' ' || line[0] == '\t' || line[len - 1] == ' ' || line[len - 1] == '\t')
+		{
+			if (state == db_expect_header) return db_fail(err, "bad header", line_no);
+			if (state == db_expect_count) return db_fail(err, "bad count", line_no);
+			return db_fail(err, "bad node line", line_no);
+		}
+		if (state == db_expect_header)
+		{
+			if (len != sizeof(db_format_v2_name) - 1 ||
+				std::memcmp(line, db_format_v2_name, len) != 0)
+			{
+				return db_fail(err, "bad header", line_no);
+			}
+			state = db_expect_count;
+			continue;
+		}
+		if (state == db_expect_count)
+		{
+			nfields = db_split_fields(line, len, fields, 2);
+			if (nfields != 2 || !db_field_equals(fields[0], "count") ||
+				!db_parse_size(fields[1], count, limit))
+			{
+				return db_fail(err, "bad count", line_no);
+			}
+			state = db_expect_nodes;
+			continue;
+		}
+		if (created >= count) return db_fail(err, "unexpected extra line", line_no);
+		nfields = db_split_fields(line, len, fields, db_node_fields_v2);
+		if (nfields != db_node_fields_v2 || !db_field_equals(fields[0], "node"))
+		{
+			return db_fail(err, "bad node line", line_no);
+		}
+		{
+			long long id;
+			long long parent;
+			long long value;
+			long long type_value;
+			long long property_value;
+			std::map<long long, Node>::iterator parent_it = tmp.nodes.end();
+			Node node;
+			std::string ptag(fields[7].ptr, fields[7].len);
+			std::string ptext(fields[8].ptr, fields[8].len);
+			std::string perr;
+
+			if (!db_parse_ll(fields[1], id) || id <= 0 || id > LLONG_MAX - 1)
+			{
+				return db_fail(err, "invalid id", line_no);
+			}
+			if (tmp.nodes.find(id) != tmp.nodes.end())
+			{
+				return db_fail(err, "duplicate id", line_no);
+			}
+			if (!db_parse_ll(fields[2], parent) || parent < 0)
+			{
+				return db_fail(err, "invalid parent", line_no);
+			}
+			if (parent != 0)
+			{
+				if (parent == id) return db_fail(err, "invalid parent", line_no);
+				parent_it = tmp.nodes.find(parent);
+				if (parent_it == tmp.nodes.end())
+				{
+					return db_fail(err, "parent not found", line_no);
+				}
+			}
+			if (!db_parse_ll(fields[3], value))
+			{
+				return db_fail(err, "invalid value", line_no);
+			}
+			if (!db_parse_ll(fields[4], type_value) ||
+				type_value < INT_MIN || type_value > INT_MAX)
+			{
+				return db_fail(err, "invalid type", line_no);
+			}
+			if (!db_parse_ll(fields[5], property_value) ||
+				property_value < INT_MIN || property_value > INT_MAX)
+			{
+				return db_fail(err, "invalid property", line_no);
+			}
+			if (!db_parse_label(fields[6], label))
+			{
+				return db_fail(err, "invalid label", line_no);
+			}
+			if (created + 1 > count || created + 1 > db_max_nodes)
+			{
+				return db_fail(err, "too many nodes", line_no);
+			}
+			if (!tree_payload_codec::decode(ptag, ptext, node.payload, registry, &perr))
+			{
+				std::string reason = "invalid payload";
+
+				if (!perr.empty())
+				{
+					reason += ": ";
+					reason += perr;
+				}
+				return db_fail(err, reason.c_str(), line_no);
+			}
+			node.id = id;
+			node.parent = parent;
+			node.value = value;
+			node.type = (int)type_value;
+			node.property = (int)property_value;
+			node.label = label;
+			tmp.nodes.insert(std::make_pair(id, node));
+			if (parent == 0)
+				tmp.roots_list.push_back(id);
+			else
+				parent_it->second.children.push_back(id);
+			tmp.insert_indexes(id, node);
+			if (id > max_id) max_id = id;
+			++created;
+		}
+	}
+	if (state == db_expect_header) return db_fail(err, "bad header", 0);
+	if (state == db_expect_count) return db_fail(err, "bad count", 0);
+	if (created != count) return db_fail(err, "missing nodes", line_no);
+	tmp.next_id_value = tmp.nodes.empty() ? 1 : (max_id + 1);
+	if (!tmp.validate(err)) return false;
+	*this = tmp;
+	if (err != nullptr) err->clear();
+	return true;
+}
+
+//First non-empty line (without trailing CR) for deserialize_auto.
+static std::string db_peek_header(const std::string &text)
+{
+	size_t pos = 0;
+
+	while (pos < text.size())
+	{
+		size_t end = pos;
+		size_t len;
+
+		while (end < text.size() && text[end] != '\n') ++end;
+		len = end - pos;
+		if (len > 0 && text[pos + len - 1] == '\r') --len;
+		if (len != 0) return std::string(text.data() + pos, len);
+		pos = (end < text.size()) ? end + 1 : end;
+	}
+	return std::string();
+}
+
+//Auto-detect tree-db/1 vs tree-db/2 by the first non-empty line; both paths
+//are atomic so failures leave the current store untouched.
+bool Ctree_db::deserialize_auto(const std::string &text, std::string *err,
+	size_t max_nodes, const tree_payload_registry *registry)
+{
+	std::string header = db_peek_header(text);
+
+	if (err != nullptr) err->clear();
+	if (header == db_format_name) return this->deserialize(text, err, max_nodes);
+	if (header == db_format_v2_name) return this->deserialize_v2(text, err, max_nodes, registry);
+	if (err != nullptr) *err = "bad header";
+	return false;
+}
+
 //Atomic save: serialize, write the complete text to <path>.tmp, flush, sync
 //to disk, close (all results checked), then replace <path> with one rename.
 //Any failure removes the temporary file and leaves the old target untouched.
@@ -1252,10 +1644,23 @@ bool Ctree_db::save_file(const std::string &path, std::string *err) const
 		if (err != nullptr) *err = "empty path";
 		return false;
 	}
-	if (!this->serialize(text))
 	{
-		if (err != nullptr) *err = "serialize failed";
-		return false;
+		bool has_payload = false;
+		std::map<long long, Node>::const_iterator pit;
+
+		for (pit = this->nodes.begin(); pit != this->nodes.end(); ++pit)
+		{
+			if (!pit->second.payload.is_none())
+			{
+				has_payload = true;
+				break;
+			}
+		}
+		if (!(has_payload ? this->serialize_v2(text) : this->serialize(text)))
+		{
+			if (err != nullptr) *err = "serialize failed";
+			return false;
+		}
 	}
 	temp = path;
 	temp += ".tmp";
@@ -1326,7 +1731,8 @@ bool Ctree_db::save_file(const std::string &path, std::string *err) const
 //Read the whole file in 64 KiB chunks (cap 256 MiB), then deserialize
 //atomically: on any open/read/close/parse error the old store is kept and *err
 //receives a short reason. A successful load clears *err.
-bool Ctree_db::load_file(const std::string &path, std::string *err)
+bool Ctree_db::load_file(const std::string &path, std::string *err,
+	const tree_payload_registry *registry)
 {
 	std::string text;
 	char buf[64 * 1024];
@@ -1371,7 +1777,7 @@ bool Ctree_db::load_file(const std::string &path, std::string *err)
 		code = errno;
 		return db_fail_errno(err, "close failed", path, code);
 	}
-	return this->deserialize(text, err);
+	return this->deserialize_auto(text, err, 1000000, registry);
 }
 
 #ifndef TREE_DB_TEST

@@ -7,7 +7,7 @@
     "cpp": 28,
     "h": 29,
     "i": 1,
-    "lines": 22876,
+    "lines": 23335,
     "components": 28,
     "algo_methods": 36,
     "cli_actions": 29,
@@ -30,7 +30,7 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7389,
-    "codebase_lines": 253858,
+    "codebase_lines": 254317,
     "codebase_class_decls": 2844,
     "codebase_action_rows": 451,
     "codebase_docs": 250,
@@ -324,7 +324,7 @@
       "classes": [
         "Ctree_db"
       ],
-      "summary": "通用持久化树存储：自动 id、索引、增删改移、tree-db/1、原子 load/save",
+      "summary": "通用持久化树存储：自动 id、索引、增删改移、tree-db/1、原子 load/save；G7 payload 持久化（节点/记录含 tree_payload；`tree-db/2` + `serialize_v2/deserialize_v2/deserialize_auto`；v1 serialize 拒绝含 payload 存储；save/load 自动 v2/registry）",
       "docs": [
         "01"
       ]
@@ -661,7 +661,7 @@
     {
       "gate": "generic_check.py",
       "cmd": "python3 ai/tree-class/validation/generic_check.py",
-      "result": "TREE_GENERIC pass=395 fail=0 (+ ASan/UBSan 395/0)"
+      "result": "TREE_GENERIC pass=480 fail=0 (+ ASan/UBSan 480/0)"
     }
   ],
   "standalone": {
@@ -723,7 +723,7 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 6,
+  "generic_round": 7,
   "generic_methods": [
     "value_of",
     "weight_of",

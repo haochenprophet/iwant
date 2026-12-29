@@ -2,6 +2,7 @@
 #define TREE_DB_H
 
 #include "object/object.h"
+#include "tree_payload.h"
 
 #include <map>
 #include <string>
@@ -18,6 +19,7 @@ namespace n_tree_db {
 		int type;
 		int property;
 		std::string label;
+		tree_payload payload;//G7: generic node payload (none for legacy nodes)
 		Ctree_db_node();
 	};
 
@@ -37,6 +39,20 @@ namespace n_tree_db {
 	// lowercase hex bytes ("-" for empty). decode/load are atomic: on failure the
 	// current store is left unchanged and *err receives a short reason.
 	// Limits: 1,000,000 nodes, 1 MiB labels, id <= LLONG_MAX-1.
+	//
+	// G7 payload persistence: every node owns a tree_payload copy (none for
+	// legacy nodes). `tree-db/2` appends payload columns to each node line:
+	//   node <id> <parent> <value> <type> <property> <label> <payload_tag> <payload_text>
+	// governed by tree_payload_codec (custom payloads need a registry on load;
+	// runtime-only pointer/object/wstring payloads make v2 serialization fail).
+	// `serialize` remains v1-only and refuses a store containing payloads
+	// (clears out, returns false) so no data can be silently dropped;
+	// `serialize_v2` always writes v2. `deserialize` stays v1-only,
+	// `deserialize_v2` is strict v2, and `deserialize_auto` dispatches by
+	// header (atomic in all cases). `save_file` writes v2 when any payload is
+	// present and v1 otherwise; `load_file` auto-detects and accepts a registry
+	// for custom payloads. add/set/get/payload_of own payload copies; the
+	// legacy update_node/set_value/set_label leave payloads untouched.
 	class Ctree_db :public Object
 	{
 	public:
@@ -48,6 +64,7 @@ namespace n_tree_db {
 		size_t my_size() {return sizeof(Ctree_db); }
 
 		static const char *format();
+		static const char *format_v2();
 
 		// Insert a node; parent=0 adds a root, otherwise parent must exist.
 		// Returns the new positive id, or -1 on invalid parent/label/limit.
@@ -57,6 +74,25 @@ namespace n_tree_db {
 			int type = 0, int property = 0);
 		long long add_child(long long parent, long long value = 0,
 			const std::string &label = "", int type = 0, int property = 0);
+		// Payload nodes (G7): the new node's legacy value is 0 and its payload is
+		// copied/moved into the store; label/type/property behave as above.
+		long long add_node(long long parent, const tree_payload &payload,
+			const std::string &label = "", int type = 0, int property = 0);
+		long long add_node(long long parent, tree_payload &&payload,
+			const std::string &label = "", int type = 0, int property = 0);
+		long long add_root(const tree_payload &payload,
+			const std::string &label = "", int type = 0, int property = 0);
+		long long add_root(tree_payload &&payload,
+			const std::string &label = "", int type = 0, int property = 0);
+		long long add_child(long long parent, const tree_payload &payload,
+			const std::string &label = "", int type = 0, int property = 0);
+		long long add_child(long long parent, tree_payload &&payload,
+			const std::string &label = "", int type = 0, int property = 0);
+		bool set_payload(long long id, const tree_payload &payload);
+		bool set_payload(long long id, tree_payload &&payload);
+		bool get_payload(long long id, tree_payload &out) const;
+		const tree_payload *payload_of(long long id) const;//nullptr if unknown
+		bool clear_payload(long long id);
 
 		bool contains(long long id) const;
 		size_t size() const;
@@ -96,14 +132,28 @@ namespace n_tree_db {
 
 		// Text serialization / deserialization (`tree-db/1`). deserialize is
 		// atomic (old state kept on failure); max_nodes defaults to 1,000,000.
+		// serialize refuses stores containing payloads (v1 cannot represent them).
 		bool serialize(std::string &out) const;
 		bool deserialize(const std::string &text, std::string *err = nullptr,
 			size_t max_nodes = 1000000);
+		// Payload-aware `tree-db/2` (G7). serialize_v2 always writes v2 and is
+		// atomic/clears out on failure; deserialize_v2 is strict v2; auto detects
+		// tree-db/1 vs tree-db/2 and is atomic in both cases.
+		bool serialize_v2(std::string &out) const;
+		bool deserialize_v2(const std::string &text, std::string *err = nullptr,
+			size_t max_nodes = 1000000,
+			const tree_payload_registry *registry = nullptr);
+		bool deserialize_auto(const std::string &text, std::string *err = nullptr,
+			size_t max_nodes = 1000000,
+			const tree_payload_registry *registry = nullptr);
 		// File persistence: save atomically via a same-directory temp file +
 		// rename (checked write/flush/fsync); load reads the whole file (cap
-		// 256 MiB) then deserializes atomically. Errors set *err and return false.
+		// 256 MiB) then deserializes atomically. save_file selects v2 when any
+		// payload is present; load_file auto-detects v1/v2. Errors set *err and
+		// return false.
 		bool save_file(const std::string &path, std::string *err = nullptr) const;
-		bool load_file(const std::string &path, std::string *err = nullptr);
+		bool load_file(const std::string &path, std::string *err = nullptr,
+			const tree_payload_registry *registry = nullptr);
 	private:
 		struct Node
 		{
@@ -113,6 +163,7 @@ namespace n_tree_db {
 			int type;
 			int property;
 			std::string label;
+			tree_payload payload;
 			std::vector<long long> children;
 			Node();
 		};
@@ -121,6 +172,8 @@ namespace n_tree_db {
 		std::multimap<std::string, long long> by_label;
 		std::multimap<long long, long long> by_value;
 		long long next_id_value;
+		long long add_node_impl(long long parent, long long value, const std::string &label,
+			int type, int property, tree_payload payload);
 		void detach_from_parent(long long id);
 		void erase_indexes(long long id, const Node &node);
 		void insert_indexes(long long id, const Node &node);

@@ -502,3 +502,26 @@
   hardening 10 files strict-clean; matrix files=28 components=28 generic_methods=34; docs 01/04/07/KB/AGENTS/
   README/05 updated (22,876 lines; codebase lines 253,858; docs 250).
 - Commit: `Add tree payload codec and tree-codec v2 serialization` (round G6).
+
+### Round G7 — `tree-db/2` payload persistence + registry resolver (done)
+- `Ctree_db` (`tree_db.h/.cpp`): `Ctree_db_node.payload`, `Node.payload`; payload overloads
+  `add_node/add_root/add_child` (const&/&&, legacy value=0), `set_payload` (&/&&), `get_payload`, `payload_of`,
+  `clear_payload`; `get_node` copies payload; DB copy/assignment deep-copies payloads (owned custom cloned);
+  legacy `update_node/set_value/set_label` preserve payloads; records/legacy fields unchanged.
+- Persistence: `format_v2()` = `tree-db/2`; `serialize_v2` (9 columns: `node id parent value type property label
+  payload_tag payload_text`, preorder, tree_payload_codec, fail clears out); `deserialize_v2(text,err,max_nodes,
+  registry)` strict 9-field + registry; `deserialize_auto` header dispatch; atomic tmp-store assign for both.
+  `serialize` stays v1 byte-identical and refuses stores containing payloads (no silent data loss);
+  `deserialize` v1-only. `save_file` auto-selects v2 when payloads exist, else v1; `load_file(path,err,registry)`
+  auto-detects; temp+fsync+rename unchanged. Runtime-only payloads stay usable in memory but fail v2/save.
+- Tests (`generic_main.cpp` 395→**480**): empty v1/v2/auto, mutual rejection + `bad header`; payload
+  add/get/set/clear/payload_of/unknown ids/record copy/get_node copy; legacy updates preserve payload; DB copy/
+  assignment independence; 9-node rich tree v2 roundtrip (legacy + int/bool/uint/real/string/bytes/Udata null/
+  owned custom; fields/parents/indexes/next_id; canonical re-encode; v1 serialize refusal; auto v1/v2); missing
+  registry atomic failure; pointer payload in-memory OK but v2/save fail; malformed v2 (columns/tags/text/limits/
+  whitespace/CRLF/blank); save/load auto v1/v2 headers + registry + overwrite + empty paths. Normal and
+  ASan/UBSan/LSan: `TREE_GENERIC pass=480 fail=0`.
+- Regression: smoke 30 sources / 68,077 / real_headers=28; payload 365/0; CLI 228/0; hardening 10 files
+  strict-clean; matrix generic_methods=34 files=28 components=28; docs 01/04/07/KB/AGENTS/README/05 updated
+  (23,335 lines; codebase lines 254,317; docs 250).
+- Commit: `Add tree-db v2 payload persistence and accessors` (round G7).

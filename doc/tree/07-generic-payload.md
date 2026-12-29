@@ -119,7 +119,7 @@ tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &po
 | G1 | `tree_payload` | 类型/ops/全序/哈希/Udata 桥/注册表/测试（本文件） |
 | G2 | `tree_node` / `Ctree` | 节点 `payload` 成员、set/get/clear、Udata/void* 便捷接口、深拷贝与释放（已完成） |
 | G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影（G3 遍历/visitor/traits/搜索/加权聚合/transform/filter；G4 相等/谓词/同构/哈希；G5 路径/DP/HLD/LCT 投影） |
-| G6–G8 | codec / DB / CLI | `tree-codec/2`（G6 已落地 payload 列 + registry）、`tree-db/2`（G7）、`get/set/clear/find-payload` 自动 v2（G8） |
+| G6–G8 | codec / DB / CLI | `tree-codec/2`（G6）、`tree-db/2`（G7）、`get/set/clear/find-payload` 自动 v2（G8） |
 | G9–G11 | `tree_map` | `Ctree_map<K,V,Cmp>` 模板 + 运行时 `Ctree_payload_map`（任意键负载）、迭代/范围/order stats |
 | G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性、Object 负载、随机 fuzz/ASan、benchmark、严格告警 |
 | G16–G20 | 文档/审计/回归/收尾 | 01–07/KB/AGENTS/matrix、demo、审计、全门禁、提交推送 |
@@ -281,15 +281,34 @@ copy 独立性/provider 保留、晚设置 provider 只影响新登记、clear �
   `decode_auto`、空森林、畸形字段/头/payload/根/子/节点上限/空白、CRLF/空行、2000 深链、运行时负载拒绝；
   普通与 `--asan` 均 `TREE_PAYLOAD pass=365`、`TREE_GENERIC pass=395`。
 
-## 5. 已知边界（G6）
+## 4.6 G7：`tree-db/2` payload 持久化
+
+`Ctree_db` 每个节点/记录现在持有 `tree_payload payload`（旧节点为 none），新增 API：
+
+| API | 语义 |
+| --- | --- |
+| `add_node/add_root/add_child(parent?, payload, label?, type?, property?)` | payload 重载（const&/&&）：新节点旧 `value=0`，payload 拷入/移入 store；label/type/property/索引语义同旧 |
+| `set_payload(id, payload)` / `get_payload(id, out)` / `payload_of(id)` / `clear_payload(id)` | 替换/读取（get 返回拷贝）/指针查看（未知 nullptr）/清空；未知 id 返回 false |
+| `Ctree_db_node.payload` | `get_node` 返回 payload 拷贝（不别名 store） |
+| `serialize`（`tree-db/1`） | 保持 v1 字节格式；若 store 含任何非 none payload → 清空 out 并返回 false（禁止静默丢数据） |
+| `serialize_v2`（`tree-db/2`） | 始终 v2：`node <id> <parent> <value> <type> <property> <label> <payload_tag> <payload_text>`；先序；payload 经 `tree_payload_codec`；不可序列化/超限→清空 out false |
+| `deserialize_v2(text,err,max_nodes,registry)` | 严格 9 字段 + payload 解码；custom 需 registry；原子（临时 store，失败保留原 store）；短原因含行号与 payload 原因 |
+| `deserialize_auto(text,err,max_nodes,registry)` | 按首非空行 `tree-db/1`→`deserialize`、`tree-db/2`→`deserialize_v2`；其它 `bad header`；两者均原子 |
+| `save_file` / `load_file(path,err,registry)` | save 自动：含 payload 写 v2，否则仍写 v1；load 自动识别并透传 registry；原子 temp+fsync+rename 不变 |
+| 旧 `update_node/set_value/set_label` | 仅改旧字段/索引，**保留 payload**；DB 拷贝/赋值深拷贝 payload（owned custom 走 clone） |
+
+测试（`generic_main.cpp` 395→480）：空 store v1/v2/auto、v1/v2 互斥与 `bad header`；payload 增删改查/未知 id/record 拷贝/get_node 拷贝/payload_of/clear；legacy 更新保留 payload；DB 拷贝/赋值独立；9 节点富树 v2 往返（legacy + int/bool/uint/real/string/bytes/Udata(null)/owned custom、字段/父子/索引/next_id、canonical 重编码）；v1 serialize 拒绝含 payload、pointer 运行时 payload 在内存可用但 v2/save 失败；缺 registry 失败原子与错误信息；auto v1/v2；畸形 v2（字段/标签/文本/payload/上限/空白/CRLF/空行）；save/load 自动 v1/v2 头与 registry、覆盖、空路径；普通与 `--asan` 均 `TREE_GENERIC pass=480 fail=0`。
+
+## 5. 已知边界（G7）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
 - `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
 - 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
 - `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
-- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2` payload 序列化（v1 兼容）；DB/CLI 仍为旧格式（G7/G8 落地）。
+- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；CLI payload 命令/自动 v2 待 G8 落地。
 - 数值 DP/路径聚合返回 `long long`（超范围按 64 位无符号回绕）；任意精度/任意类型累加请用 `fold_path`/`walk` 自定义 ctx；`max_path_sum`/`tree_max_independent_set` 对非法有符号溢出不做检测，仅保证不触发 C++ UB（输出为回绕值）。
+- DB 节点/记录仍保留旧 `value`/`label`/`type`/`property`，payload 与旧字段完全独立；payload 重载新节点 `value=0`，旧 `update_node/set_value/set_label` 不改 payload。
 - v2 不序列化旧 `Udata data` 与 `node_id`（与 v1 一致）；指针/对象/wstring 负载不可序列化，需要持久化时请改用 string/bytes/custom（提供 text ops）。
 - `Ctree_hld::build(root, weight, ctx)` 要求 `weight` 非空（传 null 等同默认旧值语义但不建议）；`Ctree_lct` provider 只影响尚未登记的节点，已登记值需 `clear()` 重登或 `point_set`。
 - `isomorphic` 精确算法使用 `compare_nodes` 形成值等价类；若只提供 `traits.equal_node` 而无 `compare_node`，iso 会按默认 payload 序分组（请为自定义等价提供 `compare_node`；`equal`/`is_bst`/`is_symmetric` 则使用 `equal_node`/`compare_node`）。

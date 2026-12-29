@@ -6,6 +6,7 @@
 #include <climits>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -2606,6 +2607,322 @@ static void test_codec_v2()
 	}
 }
 
+
+// ---- G7: tree-db/2 payload persistence ------------------------------------
+
+static void test_db_v2()
+{
+	tree_payload_registry reg;
+	std::string out;
+	std::string err;
+
+	check(reg.add(&point_ops), "db v2 registry add point");
+	check(std::string(Ctree_db::format()) == "tree-db/1", "db v1 format");
+	check(std::string(Ctree_db::format_v2()) == "tree-db/2", "db v2 format");
+
+	// empty store formats
+	{
+		Ctree_db empty;
+		Ctree_db loaded;
+
+		check(empty.serialize(out) && out == "tree-db/1\ncount 0\n", "db v1 empty unchanged");
+		check(empty.serialize_v2(out) && out == "tree-db/2\ncount 0\n", "db v2 empty");
+		check(empty.deserialize_auto(out, &err) && empty.empty(), "db v2 empty auto");
+		check(loaded.deserialize_auto("tree-db/1\ncount 0\n") && loaded.empty(), "db v1 empty auto");
+		check(!loaded.deserialize_v2("tree-db/1\ncount 0\n", &err) &&
+			err.find("bad header") != std::string::npos, "db deserialize_v2 rejects v1");
+		check(!loaded.deserialize("tree-db/2\ncount 0\n", &err) &&
+			err.find("bad header") != std::string::npos, "db deserialize rejects v2");
+		check(!loaded.deserialize_auto("tree-db/9\ncount 0\n", &err) && err == "bad header",
+			"db auto bad header");
+	}
+
+	// payload add/get/set/clear/copy + legacy compatibility
+	{
+		Ctree_db db;
+		Ctree_db_node rec;
+		Point *pt = new Point();
+		long long b = 0;
+		long long c = 0;
+		long long d = 0;
+		Udata ud;
+		tree_payload p;
+
+		pt->x = 6;
+		pt->y = 7;
+		ud = Udata();
+		ud.type = UdataType::int_i;
+		ud.data.i = -9;
+		ud.len = 2;
+		b = db.add_root(100, "root", 1, 2);
+		c = db.add_child(b, tree_payload::make_int(-7), "a", 3, 4);
+		d = db.add_child(b, tree_payload::make_string("hello\n"), "b");
+		db.add_child(c, tree_payload::make_udata(ud), "udata");
+		db.add_child(c, tree_payload::make_custom(pt, sizeof(Point), &point_ops, true), "custom");
+		db.add_child(d, tree_payload::make_bytes(std::string("\x00\xff", 2)), "bytes");
+		check(b > 0 && c > 0 && d > 0 && db.size() == 6, "db payload add");
+		check(db.get_node(b, rec) && rec.value == 100 && rec.label == "root" &&
+			rec.type == 1 && rec.property == 2 && rec.payload.is_none(), "db legacy node payload none");
+		check(db.get_node(c, rec) && rec.value == 0 && rec.payload == tree_payload::make_int(-7) &&
+			rec.type == 3 && rec.property == 4 && rec.label == "a", "db payload node fields");
+		check(db.get_node(d, rec) && rec.payload == tree_payload::make_string("hello\n"),
+			"db string payload");
+		check(db.get_payload(c, p) && p == tree_payload::make_int(-7), "db get_payload");
+		check(db.payload_of(c) != nullptr && *db.payload_of(c) == tree_payload::make_int(-7) &&
+			db.payload_of(999) == nullptr, "db payload_of");
+		check(db.get_node((long long)(c + 1), rec) && rec.label == "b", "db child ids sequential");
+		{
+			long long uid = db.add_child(c, tree_payload::make_udata(ud), "u2");
+			Ctree_db_node urec;
+
+			check(uid > 0 && db.get_node(uid, urec) && urec.payload.is_udata(), "db add Udata payload");
+			{
+				Udata uout;
+
+				check(urec.payload.get_udata(uout) && uout.data.i == -9 && uout.len == 2,
+					"db stored Udata payload");
+			}
+		}
+		// returned record payload is a copy and does not alias the store
+		rec.payload = tree_payload::make_int(12345);
+		check(db.get_payload(c, p) && p == tree_payload::make_int(-7), "db get_node payload copy");
+		// set/clear payload
+		check(db.set_payload(c, tree_payload::make_string("new")), "db set_payload lvalue");
+		check(db.get_payload(c, p) && p == tree_payload::make_string("new"), "db set_payload value");
+		check(db.set_payload(c, tree_payload::make_string("mv")), "db set_payload rvalue");
+		check(db.get_payload(c, p) && p == tree_payload::make_string("mv"), "db set_payload rvalue value");
+		check(db.clear_payload(c) && db.get_payload(c, p) && p.is_none(), "db clear_payload");
+		check(!db.set_payload(999, tree_payload::make_int(1)) &&
+			!db.set_payload(999, tree_payload()) &&
+			!db.get_payload(999, p) && !db.clear_payload(999), "db payload accessors unknown");
+		// legacy update preserves payload
+		check(db.set_payload(c, tree_payload::make_int(-7)), "db restore payload");
+		check(db.update_node(c, 55, "a2", 8, 9), "db legacy update payload node");
+		check(db.set_value(c, 56) && db.set_label(c, "a3"), "db set value/label payload node");
+		check(db.get_node(c, rec) && rec.value == 56 && rec.label == "a3" &&
+			rec.payload == tree_payload::make_int(-7), "db legacy updates preserve payload");
+		// copy/assignment deep-copy payloads (owned custom cloned)
+		{
+			Ctree_db copy = db;
+			Ctree_db assigned;
+
+			assigned = db;
+			check(copy.size() == db.size() && assigned.size() == db.size(), "db payload copy sizes");
+			check(copy.set_payload(c, tree_payload::make_string("copy-only")), "db copy set payload");
+			check(db.get_payload(c, p) && p == tree_payload::make_int(-7), "db copy independent payload");
+			check(assigned.get_payload(c, p) && p == tree_payload::make_int(-7),
+				"db assigned independent payload");
+		}
+	}
+
+	// v1 serialize refuses payloads; v2 roundtrip; v1-only behavior
+	{
+		Ctree_db db;
+		Ctree_db_node rec;
+		Point *pt = new Point();
+		Udata ud;
+		std::string v2a;
+		std::string v2b;
+		Ctree_db loaded;
+
+		pt->x = -2;
+		pt->y = 9;
+		ud = Udata();
+		ud.type = UdataType::std_string_ss;
+		ud.data.ss = nullptr;
+		ud.len = 4;
+		db.add_root(10, "root", 1, -1);
+		{
+			long long a = db.add_child(1, tree_payload::make_int(42), "a", 2, 3);
+
+			db.add_child(a, tree_payload::make_udata(ud), "ud-null");
+			db.add_child(a, tree_payload::make_custom(pt, sizeof(Point), &point_ops, true), "pt");
+		}
+		db.add_root(tree_payload::make_bool(false), "bool");
+		db.add_root(tree_payload::make_uint(ULLONG_MAX), "uint");
+		db.add_root(tree_payload::make_real(-0.0), "real");
+		db.add_root(tree_payload::make_string(std::string("x\0y\n", 4)), "str");
+		db.add_root(tree_payload::make_bytes(std::string("\xff", 1)), "bytes");
+		check(db.size() == 9, "db v2 tree size");
+		check(!db.serialize(out) && out.empty(), "db v1 serialize refuses payload store");
+		check(db.serialize_v2(v2a) && v2a.find("tree-db/2\ncount 9\n") == 0, "db v2 serialize header");
+		{
+			Ctree_db fresh;
+
+			check(fresh.deserialize_v2(v2a, &err, 1000000, &reg), "db v2 deserialize");
+			check(fresh.size() == 9 && fresh.root_count() == 6, "db v2 shape");
+			{
+				Ctree_db_node r1;
+				Ctree_db_node r2;
+				Ctree_db_node r3;
+
+				check(fresh.get_node(1, r1) && r1.value == 10 && r1.label == "root" &&
+					r1.payload.is_none() && r1.type == 1 && r1.property == -1, "db v2 legacy root");
+				check(fresh.get_node(2, r2) && r2.parent == 1 && r2.payload == tree_payload::make_int(42) &&
+					r2.label == "a" && r2.type == 2 && r2.property == 3, "db v2 int child");
+				check(fresh.get_node(3, r3) && r3.parent == 2 && r3.payload.is_udata(), "db v2 udata child");
+				{
+					Udata uout;
+
+					check(r3.payload.get_udata(uout) && uout.type == UdataType::std_string_ss &&
+						uout.data.ss == nullptr && uout.len == 4, "db v2 udata null preserved");
+				}
+				check(fresh.get_node(4, r3) && r3.parent == 2 &&
+					r3.payload.kind() == TreePayloadKind::custom && r3.payload.is_owned() &&
+					((const Point *)r3.payload.custom_data())->x == -2 &&
+					((const Point *)r3.payload.custom_data())->y == 9, "db v2 custom owned preserved");
+				check(fresh.get_node(5, r3) && r3.payload == tree_payload::make_bool(false), "db v2 bool");
+				check(fresh.get_node(6, r3) && r3.payload == tree_payload::make_uint(ULLONG_MAX), "db v2 uint");
+				check(fresh.get_node(7, r3) && r3.payload == tree_payload::make_real(-0.0), "db v2 real");
+				check(fresh.get_node(8, r3) && r3.payload == tree_payload::make_string(std::string("x\0y\n", 4)),
+					"db v2 string");
+				check(fresh.get_node(9, r3) && r3.payload == tree_payload::make_bytes(std::string("\xff", 1)),
+					"db v2 bytes");
+			}
+			check(fresh.serialize_v2(v2b) && v2b == v2a, "db v2 re-serialize canonical");
+			check(fresh.validate(), "db v2 loaded validate");
+			{
+				std::vector<long long> ids;
+
+				check(fresh.find_value(10, ids) == 1 && ids[0] == 1, "db v2 legacy value index");
+				check(fresh.find_label("root", ids) == 1 && ids[0] == 1, "db v2 label index");
+			}
+			check(Ctree_db::format_v2() != nullptr, "db v2 format pointer");
+		}
+		// missing registry for custom payload fails atomically
+		{
+			Ctree_db keep;
+			Ctree_db target;
+			std::string before;
+
+			keep.add_root(tree_payload::make_int(1), "keep");
+			target.add_root(tree_payload::make_int(2), "target");
+			keep.serialize_v2(before);
+			check(!target.deserialize_v2(v2a, &err) && err.find("registry") != std::string::npos,
+				"db v2 custom requires registry");
+			check(target.size() == 1 && target.get_node(1, rec) && rec.label == "target",
+				"db v2 failed decode atomic");
+			check(target.serialize_v2(out) && out != before, "db v2 failed decode kept target");
+			check(!target.deserialize_auto(v2a, &err) && target.size() == 1 &&
+				target.get_node(1, rec) && rec.label == "target", "db auto v2 custom requires registry atomic");
+			check(target.deserialize_auto(v2a, &err, 1000000, &reg) && target.size() == 9,
+				"db auto v2 with registry");
+		}
+		// v1 auto compatibility: a legacy DB auto-decodes via deserialize_auto
+		{
+			Ctree_db legacy;
+			Ctree_db target;
+			std::string v1;
+
+			legacy.add_root(7, "legacy-root");
+			legacy.serialize(v1);
+			check(target.deserialize_auto(v1, &err) && target.size() == 1 &&
+				target.get_node(1, rec) && rec.value == 7 && rec.payload.is_none(),
+				"db auto v1 legacy");
+			check(!target.deserialize_v2(v1, &err), "db v2 decode rejects v1");
+		}
+	}
+
+	// runtime-only payloads: in-memory ok, v2 serialize/save fail cleanly
+	{
+		Ctree_db db;
+		int local = 0;
+
+		db.add_root(tree_payload::make_pointer(&local));
+		check(db.serialize_v2(out) == false && out.empty(), "db v2 serialize pointer fails");
+		check(!db.save_file("/tmp/iwant_tree_db_g7_should_not_exist.dat", &err) && !err.empty(),
+			"db save pointer payload fails");
+	}
+
+	// malformed v2 documents
+	{
+		Ctree_db dec;
+		std::string base = "tree-db/2\ncount 1\nnode 1 0 0 0 0 - i64 5\n";
+
+		check(dec.deserialize_v2(base, &err) && dec.size() == 1 &&
+			dec.payload_of(1) != nullptr && dec.payload_of(1)->as_int() == 5,
+			"db v2 minimal");
+		check(!dec.deserialize_v2("tree-db/2\ncount 1\nnode 1 0 0 0 0 - i64\n", &err),
+			"db v2 missing payload columns");
+		check(!dec.deserialize_v2("tree-db/2\ncount 1\nnode 1 0 0 0 0 - none - extra\n", &err),
+			"db v2 extra column");
+		check(!dec.deserialize_v2("tree-db/2\ncount 1\nnode 1 0 0 0 0 - bogus -\n", &err),
+			"db v2 bad payload tag");
+		check(!dec.deserialize_v2("tree-db/2\ncount 1\nnode 1 0 0 0 0 - i64 x\n", &err),
+			"db v2 bad payload text");
+		check(!dec.deserialize_v2("tree-db/2\ncount 1\nnode 1 0 0 0 0 -\n", &err),
+			"db v2 7-column v1 line");
+		check(!dec.deserialize_v2("tree-db/2\ncount 2\nnode 1 0 0 0 0 - none -\n", &err),
+			"db v2 missing nodes");
+		check(!dec.deserialize_v2("tree-db/2\ncount 1\nnode 1 0 0 0 0 - none -\nnode 2 0 0 0 0 - none -\n", &err),
+			"db v2 extra node");
+		check(!dec.deserialize_v2("tree-db/2\ncount 1\nnode 1 0 0 0 0 - none -\n", &err, 0),
+			"db v2 max_nodes limit");
+		check(!dec.deserialize_v2("tree-db/2\ncount 1\nnode 1 0 0 0 0 zz none -\n", &err),
+			"db v2 bad label");
+		check(!dec.deserialize_v2(" tree-db/2\ncount 0\n", &err), "db v2 leading space");
+		check(dec.deserialize_v2("tree-db/2\r\ncount 1\r\nnode 1 0 0 0 0 - string 6162\r\n", &err) &&
+			dec.payload_of(1) != nullptr && dec.payload_of(1)->string_value() == "ab",
+			"db v2 CRLF");
+		check(dec.deserialize_v2("\ntree-db/2\n\ncount 1\nnode 1 0 0 0 0 - none -\n", &err),
+			"db v2 blank lines");
+	}
+
+	// save_file/load_file auto-format and registry
+	{
+		const char *path = "/tmp/iwant_tree_db_g7_payload.dat";
+		Ctree_db db;
+		Ctree_db loaded;
+		Ctree_db legacy;
+		Point *pt = new Point();
+		std::string text;
+
+		pt->x = 3;
+		pt->y = 4;
+		std::remove(path);
+		db.add_root(1, "root");
+		db.add_child(1, tree_payload::make_int(11), "int");
+		db.add_child(1, tree_payload::make_custom(pt, sizeof(Point), &point_ops, true), "pt");
+		check(db.save_file(path, &err) && err.empty(), "db save payload v2");
+		{
+			std::FILE *fp = std::fopen(path, "rb");
+			char head[16] = { 0 };
+
+			check(fp != nullptr && std::fread(head, 1, 9, fp) == 9 &&
+				std::memcmp(head, "tree-db/2", 9) == 0, "db save payload writes v2 header");
+			if (fp != nullptr) std::fclose(fp);
+		}
+		check(!loaded.load_file(path, &err) && err.find("registry") != std::string::npos,
+			"db load v2 custom without registry fails");
+		check(loaded.load_file(path, &err, &reg) && err.empty() && loaded.size() == 3 &&
+			loaded.payload_of(2) != nullptr && loaded.payload_of(2)->as_int() == 11 &&
+			loaded.payload_of(3) != nullptr && loaded.payload_of(3)->kind() == TreePayloadKind::custom &&
+			((const Point *)loaded.payload_of(3)->custom_data())->x == 3 &&
+			((const Point *)loaded.payload_of(3)->custom_data())->y == 4, "db load v2 payload with registry");
+		// legacy store still saves as v1 and loads via auto
+		legacy.add_root(5, "legacy");
+		check(legacy.save_file(path, &err) && err.empty(), "db save legacy v1");
+		{
+			std::FILE *fp = std::fopen(path, "rb");
+			char head[16] = { 0 };
+
+			check(fp != nullptr && std::fread(head, 1, 9, fp) == 9 &&
+				std::memcmp(head, "tree-db/1", 9) == 0, "db save legacy writes v1 header");
+			if (fp != nullptr) std::fclose(fp);
+		}
+		check(loaded.load_file(path, &err, &reg) && loaded.size() == 1 &&
+			loaded.payload_of(1)->is_none(), "db load legacy v1 auto");
+		// overwrite existing file with payload v2 through load and re-save
+		check(db.save_file(path, &err) && loaded.load_file(path, &err, &reg) &&
+			loaded.serialize_v2(text) && db.serialize_v2(out) && text == out,
+			"db save/load v2 roundtrip canonical");
+		std::remove(path);
+		check(!db.save_file("", &err) && !err.empty() && !loaded.load_file("", &err) && !err.empty(),
+			"db v2 empty path errors");
+	}
+}
+
+
 int main()
 {
 	test_orders_and_stats();
@@ -2622,6 +2939,7 @@ int main()
 	test_weighted_dp_and_paths();
 	test_hld_lct_weight_projection();
 	test_codec_v2();
+	test_db_v2();
 
 	std::printf("TREE_GENERIC pass=%d fail=%d\n", g_pass, g_fail);
 	return g_fail == 0 ? 0 : 1;
