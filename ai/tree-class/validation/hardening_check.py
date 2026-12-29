@@ -36,6 +36,7 @@ HARDEN_FILES = [
     "tree_codec.cpp",
     "tree_payload.cpp",
     "tree_generic.cpp",
+    "tree_map.cpp",
 ]
 ERRORS = []
 

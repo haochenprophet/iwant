@@ -3,7 +3,7 @@
 > 快照：2026-12-27；基线 commit `f04597da`（此前 tree 工作已回退，本轮从旧桩重新做底层算法）。
 > 技术文档：[doc/tree/01-tree-algorithm-library.md](../../doc/tree/01-tree-algorithm-library.md)；
 > 验证：[ai/tree-class/validation](../../ai/tree-class/validation)；
-> 复跑：`python3 ai/tree-class/validation/smoke.py` → `TREE_ALGO pass=68077 fail=0`、`real_headers=ok files=29`、`TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2000`、`hardening_check=ok files=10`。
+> 复跑：`python3 ai/tree-class/validation/smoke.py` → `TREE_ALGO pass=68077 fail=0`、`real_headers=ok files=29`、`TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2650`、`hardening_check=ok files=11`。
 
 ## 1. 一句话结论
 
@@ -42,7 +42,7 @@
 | `src/tree/tree_union_find.h/.cpp` | `Ctree_union_find`：迭代路径压缩 + 按 rank |
 | `src/tree/tree_func.*` | 旧 visitor（未改） |
 
-合计 `src/tree` **29 `.cpp` + 30 `.h` + 1 `.i` = 25,995 行**；`#include "tree/tree.h"` 为伞形入口。
+合计 `src/tree` **29 `.cpp` + 30 `.h` + 1 `.i` = 25,963 行**；`#include "tree/tree.h"` 为伞形入口。
 
 ## 3. `Ctree_algo` 方法速查（36 个）
 
@@ -80,8 +80,8 @@ python3 ai/tree-class/validation/smoke.py
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=33 words=35 errors=0
 python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=303 fail=0
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
-python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2000
-python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=10 warnings=0 m32=skipped source_audit=ok
+python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2650
+python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok
 python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0
 python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=710 fail=0
 python3 ai/tree-class/validation/generic_check.py   # TREE_GENERIC pass=925 fail=0

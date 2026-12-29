@@ -346,7 +346,7 @@
 | G12 | `Udata` 32-type conformance + `Object*` payload ownership/visitor integration; tests | done |
 | G13 | Payload randomized differential/fuzz + ASan/UBSan/LSan gate; lifetime/copy stress | done |
 | G14 | Generic payload/map/algorithm benchmarks + optimizations; update bench gate | pending |
-| G15 | Strict-warning/portability hardening for new files; audit fixes; edge cases | pending |
+| G15 | Strict-warning/portability hardening for new files; audit fixes; edge cases | done |
 | G16 | Docs/KB/AGENTS/README/matrix update: `07-generic-payload.md`, counts, examples | pending |
 | G17 | Run CLI/DB/docs consistency, demo with payload round-trip, golden refresh | pending |
 | G18 | Full audit: objective checker update, matrix/coverage, edge/limits review | pending |
@@ -724,3 +724,23 @@
   payload fuzz normal 95,520/0 + determinism; hardening 10 files zero warnings; matrix
   files=29 components=29 algo=36 generic_methods=40 cli=33/35 vs=7643/7486.
 - Commit: `Add payload map generic and codec benchmarks with set optimization` (round G14).
+
+### Round G15 — Strict-warning/portability hardening for tree_map and G12+ code (done)
+- `hardening_check.py`: added `tree_map.cpp` (instantiates `tree_map.h` with `tree_payload` key/value)
+  to `HARDEN_FILES` → 10 → **11**; strict `-Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror`
+  zero warnings; source audit over all `src/tree` clean; `hardening_check=ok files=11 warnings=0
+  m32=skipped source_audit=ok`.
+- `tree_map.h` cleanup (from G9 TODO): removed unused `parent` parameters from `insert_rec`,
+  `insert_move_rec`, `insert_or_assign_rec`, `insert_or_assign_move_rec`; simplified public
+  `insert`/`insert`/`insert_or_assign`/`insert_or_assign` (single root call + root parent fixup).
+  `tree_map.cpp` compiles clean even **without** `-Wno-unused-parameter`; behavior unchanged
+  (generic 925/0, payload fuzz 95,520/0 + determinism).
+- Portability: no bare `long`/platform width assumptions in `tree_map`; `portability64_audit.py --check`
+  errors=0 warnings=1 (pre-existing unrelated uri warning).
+- Metrics: tree lines 25,995 → **25,963** (−32; 61 files, 29 cpp + 30 h + 1 i); codebase-map 256,941
+  lines; hardening_files 10 → 11; generic_methods 40; VS 7643/7486; class_decls 2845.
+- Docs: 01/02/04/05/06/07, KB47/KB README/ai README/tree README, AGENTS, objective_check
+  (`hardening_files: 11`), matrix + tool needles.
+- Regression: hardening 11/0; generic 925/0; payload fuzz 95,520/0; smoke 68,077/0; payload 710/0;
+  CLI 303/0; actions 33/35; demo 52; bench 219/0; objective 254; vs/survey/portability/hygiene green.
+- Commit: `Harden tree_map strict warnings and remove unused insert params` (round G15).

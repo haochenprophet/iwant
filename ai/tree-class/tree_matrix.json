@@ -7,7 +7,7 @@
     "cpp": 29,
     "h": 30,
     "i": 1,
-    "lines": 25995,
+    "lines": 25963,
     "components": 29,
     "algo_methods": 36,
     "cli_actions": 33,
@@ -22,7 +22,7 @@
     "bench_checks": 219,
     "bench_n": 50000,
     "bench_total_ms": "2350-2950 (typical 2653; load-dependent; +payload/map/generic/codec benches ~0.28s)",
-    "hardening_files": 10,
+    "hardening_files": 11,
     "vs_items": 7643,
     "vs_src": 7486,
     "vs_clcompile": 3671,
@@ -30,7 +30,7 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7391,
-    "codebase_lines": 256973,
+    "codebase_lines": 256941,
     "codebase_class_decls": 2845,
     "codebase_action_rows": 455,
     "codebase_docs": 250,
@@ -667,7 +667,7 @@
     {
       "gate": "hardening_check.py",
       "cmd": "python3 ai/tree-class/validation/hardening_check.py",
-      "result": "hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok"
+      "result": "hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok (+ tree_map.cpp)"
     },
     {
       "gate": "ASan/UBSan/LSan",
@@ -759,7 +759,7 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 14,
+  "generic_round": 15,
   "generic_methods": [
     "value_of",
     "weight_of",

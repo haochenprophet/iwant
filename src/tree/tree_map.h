@@ -257,16 +257,8 @@ namespace n_tree_map {
 		bool insert(const Key &key, const Value &value)
 		{
 			bool inserted = false;
-			Node *nr;
 
-			if (this->root == nullptr)
-			{
-				this->root = this->insert_rec(nullptr, nullptr, key, value, inserted);
-				if (this->root != nullptr) this->root->parent = nullptr;
-				return inserted;
-			}
-			nr = this->insert_rec(this->root, nullptr, key, value, inserted);
-			this->root = nr;
+			this->root = this->insert_rec(this->root, key, value, inserted);
 			if (this->root != nullptr) this->root->parent = nullptr;
 			return inserted;
 		}
@@ -274,16 +266,8 @@ namespace n_tree_map {
 		bool insert(Key &&key, Value &&value)
 		{
 			bool inserted = false;
-			Node *nr;
 
-			if (this->root == nullptr)
-			{
-				this->root = this->insert_move_rec(nullptr, nullptr, key, value, inserted);
-				if (this->root != nullptr) this->root->parent = nullptr;
-				return inserted;
-			}
-			nr = this->insert_move_rec(this->root, nullptr, key, value, inserted);
-			this->root = nr;
+			this->root = this->insert_move_rec(this->root, key, value, inserted);
 			if (this->root != nullptr) this->root->parent = nullptr;
 			return inserted;
 		}
@@ -291,16 +275,8 @@ namespace n_tree_map {
 		bool insert_or_assign(const Key &key, const Value &value)
 		{
 			bool inserted = false;
-			Node *nr;
 
-			if (this->root == nullptr)
-			{
-				this->root = this->insert_or_assign_rec(nullptr, nullptr, key, value, inserted);
-				if (this->root != nullptr) this->root->parent = nullptr;
-				return inserted;
-			}
-			nr = this->insert_or_assign_rec(this->root, nullptr, key, value, inserted);
-			this->root = nr;
+			this->root = this->insert_or_assign_rec(this->root, key, value, inserted);
 			if (this->root != nullptr) this->root->parent = nullptr;
 			return inserted;
 		}
@@ -308,16 +284,8 @@ namespace n_tree_map {
 		bool insert_or_assign(Key &&key, Value &&value)
 		{
 			bool inserted = false;
-			Node *nr;
 
-			if (this->root == nullptr)
-			{
-				this->root = this->insert_or_assign_move_rec(nullptr, nullptr, key, value, inserted);
-				if (this->root != nullptr) this->root->parent = nullptr;
-				return inserted;
-			}
-			nr = this->insert_or_assign_move_rec(this->root, nullptr, key, value, inserted);
-			this->root = nr;
+			this->root = this->insert_or_assign_move_rec(this->root, key, value, inserted);
 			if (this->root != nullptr) this->root->parent = nullptr;
 			return inserted;
 		}
@@ -1044,7 +1012,7 @@ namespace n_tree_map {
 			return nullptr;
 		}
 
-		Node *insert_rec(Node *n, Node *parent, const Key &key, const Value &value, bool &inserted)
+		Node *insert_rec(Node *n, const Key &key, const Value &value, bool &inserted)
 		{
 			if (n == nullptr)
 			{
@@ -1053,13 +1021,13 @@ namespace n_tree_map {
 			}
 			if (this->comp(key, n->key))
 			{
-				n->left = this->insert_rec(n->left, n, key, value, inserted);
+				n->left = this->insert_rec(n->left, key, value, inserted);
 				if (!inserted) return n;
 				if (n->left != nullptr) n->left->parent = n;
 			}
 			else if (this->comp(n->key, key))
 			{
-				n->right = this->insert_rec(n->right, n, key, value, inserted);
+				n->right = this->insert_rec(n->right, key, value, inserted);
 				if (!inserted) return n;
 				if (n->right != nullptr) n->right->parent = n;
 			}
@@ -1071,7 +1039,7 @@ namespace n_tree_map {
 			return this->rebalance(n);
 		}
 
-		Node *insert_move_rec(Node *n, Node *parent, Key &key, Value &value, bool &inserted)
+		Node *insert_move_rec(Node *n, Key &key, Value &value, bool &inserted)
 		{
 			if (n == nullptr)
 			{
@@ -1080,13 +1048,13 @@ namespace n_tree_map {
 			}
 			if (this->comp(key, n->key))
 			{
-				n->left = this->insert_move_rec(n->left, n, key, value, inserted);
+				n->left = this->insert_move_rec(n->left, key, value, inserted);
 				if (!inserted) return n;
 				if (n->left != nullptr) n->left->parent = n;
 			}
 			else if (this->comp(n->key, key))
 			{
-				n->right = this->insert_move_rec(n->right, n, key, value, inserted);
+				n->right = this->insert_move_rec(n->right, key, value, inserted);
 				if (!inserted) return n;
 				if (n->right != nullptr) n->right->parent = n;
 			}
@@ -1098,7 +1066,7 @@ namespace n_tree_map {
 			return this->rebalance(n);
 		}
 
-		Node *insert_or_assign_rec(Node *n, Node *parent, const Key &key, const Value &value, bool &inserted)
+		Node *insert_or_assign_rec(Node *n, const Key &key, const Value &value, bool &inserted)
 		{
 			if (n == nullptr)
 			{
@@ -1107,13 +1075,13 @@ namespace n_tree_map {
 			}
 			if (this->comp(key, n->key))
 			{
-				n->left = this->insert_or_assign_rec(n->left, n, key, value, inserted);
+				n->left = this->insert_or_assign_rec(n->left, key, value, inserted);
 				if (!inserted) return n;
 				if (n->left != nullptr) n->left->parent = n;
 			}
 			else if (this->comp(n->key, key))
 			{
-				n->right = this->insert_or_assign_rec(n->right, n, key, value, inserted);
+				n->right = this->insert_or_assign_rec(n->right, key, value, inserted);
 				if (!inserted) return n;
 				if (n->right != nullptr) n->right->parent = n;
 			}
@@ -1126,7 +1094,7 @@ namespace n_tree_map {
 			return this->rebalance(n);
 		}
 
-		Node *insert_or_assign_move_rec(Node *n, Node *parent, Key &key, Value &value, bool &inserted)
+		Node *insert_or_assign_move_rec(Node *n, Key &key, Value &value, bool &inserted)
 		{
 			if (n == nullptr)
 			{
@@ -1135,13 +1103,13 @@ namespace n_tree_map {
 			}
 			if (this->comp(key, n->key))
 			{
-				n->left = this->insert_or_assign_move_rec(n->left, n, key, value, inserted);
+				n->left = this->insert_or_assign_move_rec(n->left, key, value, inserted);
 				if (!inserted) return n;
 				if (n->left != nullptr) n->left->parent = n;
 			}
 			else if (this->comp(n->key, key))
 			{
-				n->right = this->insert_or_assign_move_rec(n->right, n, key, value, inserted);
+				n->right = this->insert_or_assign_move_rec(n->right, key, value, inserted);
 				if (!inserted) return n;
 				if (n->right != nullptr) n->right->parent = n;
 			}
