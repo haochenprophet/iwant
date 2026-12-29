@@ -2013,4 +2013,441 @@ namespace n_tree_generic {
 		return true;
 	}
 
+
+	// ------------------------------------------------------------------
+	// G11: generic value transforms, pruning, zip, compare, canonical hash
+	// ------------------------------------------------------------------
+
+	namespace {
+
+		bool g11_map_root_append(const tree_node *root, tree_value_fn fn, void *ctx,
+			Ctree &out, std::set<const tree_node *> &seen)
+		{
+			struct G11MapFrame
+			{
+				const tree_node *src;
+				tree_node *parent;
+			};
+			std::vector<G11MapFrame> stack;
+			G11MapFrame first;
+
+			if (root == nullptr) return true;
+			first.src = root;
+			first.parent = nullptr;
+			stack.push_back(first);
+			while (!stack.empty())
+			{
+				G11MapFrame f = stack.back();
+				tree_payload np;
+				tree_node *node;
+				size_t i;
+
+				stack.pop_back();
+				if (f.src == nullptr) continue;
+				if (seen.count(f.src) != 0) continue;
+				seen.insert(f.src);
+				if (!fn(ctx, f.src, np)) return false;
+				node = (f.parent == nullptr) ? out.new_root(std::move(np), f.src->label) :
+					out.new_child(f.parent, std::move(np), f.src->label);
+				if (node == nullptr) return false;
+				node->value = f.src->value;
+				node->type = f.src->type;
+				node->property = f.src->property;
+				for (i = f.src->sub_node_count(); i > 0; --i)
+				{
+					G11MapFrame child;
+
+					child.src = f.src->child(i - 1);
+					child.parent = node;
+					if (child.src != nullptr) stack.push_back(child);
+				}
+			}
+			return true;
+		}
+
+		size_t g11_prune_root_append(const tree_node *root, tree_filter_fn keep, void *ctx,
+			Ctree &out, std::set<const tree_node *> &seen, bool &ok)
+		{
+			struct G11PruneFrame
+			{
+				const tree_node *src;
+				tree_node *parent;
+			};
+			std::vector<G11PruneFrame> stack;
+			G11PruneFrame first;
+			size_t kept = 0;
+
+			if (root == nullptr) return 0;
+			first.src = root;
+			first.parent = nullptr;
+			stack.push_back(first);
+			while (!stack.empty())
+			{
+				G11PruneFrame f = stack.back();
+				bool keep_me;
+				tree_node *node = nullptr;
+				tree_node *child_parent;
+				size_t i;
+
+				stack.pop_back();
+				if (f.src == nullptr) continue;
+				if (seen.count(f.src) != 0) continue;
+				seen.insert(f.src);
+				keep_me = keep(ctx, f.src);
+				if (keep_me)
+				{
+					if (f.src->payload.is_none())
+					{
+						node = (f.parent == nullptr) ? out.new_root(f.src->value, f.src->label) :
+							out.new_child(f.parent, f.src->value, f.src->label);
+					}
+					else
+					{
+						tree_payload cp = f.src->payload;
+
+						node = (f.parent == nullptr) ? out.new_root(std::move(cp), f.src->label) :
+							out.new_child(f.parent, std::move(cp), f.src->label);
+					}
+					if (node == nullptr)
+					{
+						ok = false;
+						return kept;
+					}
+					node->value = f.src->value;
+					node->type = f.src->type;
+					node->property = f.src->property;
+					++kept;
+				}
+				child_parent = keep_me ? node : f.parent;
+				for (i = f.src->sub_node_count(); i > 0; --i)
+				{
+					G11PruneFrame child;
+
+					child.src = f.src->child(i - 1);
+					child.parent = child_parent;
+					if (child.src != nullptr) stack.push_back(child);
+				}
+			}
+			return kept;
+		}
+
+		//Compare two non-null well-formed roots. Returns false for malformed
+		//input; out is written only on success (caller validates null cases).
+		bool g11_compare_root(const tree_node *a, const tree_node *b, int &out,
+			const tree_traits *traits, unsigned flags)
+		{
+			std::vector<std::pair<const tree_node *, const tree_node *> > stack;
+
+			if (!validate_shape(a, false) || !validate_shape(b, false)) return false;
+			stack.push_back(std::make_pair(a, b));
+			while (!stack.empty())
+			{
+				const tree_node *x = stack.back().first;
+				const tree_node *y = stack.back().second;
+				size_t nx = x->sub_node_count();
+				size_t ny = y->sub_node_count();
+				size_t i;
+
+				stack.pop_back();
+				if (flags & tree_match_values)
+				{
+					int c = Ctree_generic::compare_nodes(x, y, traits);
+
+					if (c != 0)
+					{
+						out = (c < 0) ? -1 : 1;
+						return true;
+					}
+				}
+				if (flags & tree_match_labels)
+				{
+					if (x->label != y->label)
+					{
+						out = (x->label < y->label) ? -1 : 1;
+						return true;
+					}
+				}
+				if (flags & tree_match_type_property)
+				{
+					if (x->type != y->type)
+					{
+						out = (x->type < y->type) ? -1 : 1;
+						return true;
+					}
+					if (x->property != y->property)
+					{
+						out = (x->property < y->property) ? -1 : 1;
+						return true;
+					}
+				}
+				if (nx != ny)
+				{
+					out = (nx < ny) ? -1 : 1;
+					return true;
+				}
+				for (i = nx; i > 0; --i)
+				{
+					stack.push_back(std::make_pair(x->child(i - 1), y->child(i - 1)));
+				}
+			}
+			out = 0;
+			return true;
+		}
+
+	} // namespace
+
+	bool Ctree_generic::map_values(const tree_node *root, tree_value_fn fn, void *ctx,
+		Ctree &out)
+	{
+		std::set<const tree_node *> seen;
+
+		out.clear();
+		if (fn == nullptr) return false;
+		if (root == nullptr) return true;
+		if (!validate_shape(root, false)) return false;
+		if (!g11_map_root_append(root, fn, ctx, out, seen))
+		{
+			out.clear();
+			return false;
+		}
+		return true;
+	}
+
+	bool Ctree_generic::map_values(const n_tree::Ctree &tree, tree_value_fn fn, void *ctx,
+		Ctree &out)
+	{
+		std::set<const tree_node *> seen;
+		size_t i;
+
+		out.clear();
+		if (fn == nullptr) return false;
+		for (i = 0; i < tree.root_count(); ++i)
+		{
+			const tree_node *root = tree.root(i);
+
+			if (root == nullptr) continue;
+			if (seen.count(root) != 0) continue;
+			if (!validate_shape(root, false))
+			{
+				out.clear();
+				return false;
+			}
+			if (!g11_map_root_append(root, fn, ctx, out, seen))
+			{
+				out.clear();
+				return false;
+			}
+		}
+		return true;
+	}
+
+	size_t Ctree_generic::prune_clone(const tree_node *root, tree_filter_fn keep,
+		void *ctx, Ctree &out)
+	{
+		std::set<const tree_node *> seen;
+		bool ok = true;
+		size_t kept;
+
+		out.clear();
+		if (keep == nullptr || root == nullptr) return 0;
+		kept = g11_prune_root_append(root, keep, ctx, out, seen, ok);
+		if (!ok)
+		{
+			out.clear();
+			return 0;
+		}
+		return kept;
+	}
+
+	size_t Ctree_generic::prune_clone(const n_tree::Ctree &tree, tree_filter_fn keep,
+		void *ctx, Ctree &out)
+	{
+		std::set<const tree_node *> seen;
+		size_t total = 0;
+		size_t i;
+
+		out.clear();
+		if (keep == nullptr) return 0;
+		for (i = 0; i < tree.root_count(); ++i)
+		{
+			const tree_node *root = tree.root(i);
+			bool ok = true;
+			size_t kept;
+
+			if (root == nullptr) continue;
+			if (seen.count(root) != 0) continue;
+			kept = g11_prune_root_append(root, keep, ctx, out, seen, ok);
+			if (!ok)
+			{
+				out.clear();
+				return 0;
+			}
+			total += kept;
+		}
+		return total;
+	}
+
+	bool Ctree_generic::zip_values(const tree_node *a, const tree_node *b, tree_zip_fn fn,
+		void *ctx, Ctree &out)
+	{
+		struct G11ZipFrame
+		{
+			const tree_node *a;
+			const tree_node *b;
+			tree_node *parent;
+		};
+		std::vector<G11ZipFrame> stack;
+
+		out.clear();
+		if (fn == nullptr) return false;
+		if (a == nullptr && b == nullptr) return true;
+		if (a == nullptr || b == nullptr) return false;
+		if (!validate_shape(a, false) || !validate_shape(b, false)) return false;
+		{
+			G11ZipFrame first;
+
+			first.a = a;
+			first.b = b;
+			first.parent = nullptr;
+			stack.push_back(first);
+		}
+		while (!stack.empty())
+		{
+			G11ZipFrame f = stack.back();
+			tree_payload np;
+			tree_node *node;
+			size_t na;
+			size_t nb;
+			size_t i;
+
+			stack.pop_back();
+			if (!fn(ctx, value_of(f.a), value_of(f.b), np))
+			{
+				out.clear();
+				return false;
+			}
+			node = (f.parent == nullptr) ? out.new_root(std::move(np), f.a->label) :
+				out.new_child(f.parent, std::move(np), f.a->label);
+			if (node == nullptr)
+			{
+				out.clear();
+				return false;
+			}
+			node->value = f.a->value;
+			node->type = f.a->type;
+			node->property = f.a->property;
+			na = f.a->sub_node_count();
+			nb = f.b->sub_node_count();
+			if (na != nb)
+			{
+				out.clear();
+				return false;
+			}
+			for (i = na; i > 0; --i)
+			{
+				G11ZipFrame child;
+
+				child.a = f.a->child(i - 1);
+				child.b = f.b->child(i - 1);
+				child.parent = node;
+				stack.push_back(child);
+			}
+		}
+		return true;
+	}
+
+	bool Ctree_generic::compare(const tree_node *a, const tree_node *b, int &out,
+		const tree_traits *traits, unsigned flags)
+	{
+		if (a == nullptr && b == nullptr)
+		{
+			out = 0;
+			return true;
+		}
+		if (a == nullptr)
+		{
+			if (!validate_shape(b, false)) return false;
+			out = -1;
+			return true;
+		}
+		if (b == nullptr)
+		{
+			if (!validate_shape(a, false)) return false;
+			out = 1;
+			return true;
+		}
+		return g11_compare_root(a, b, out, traits, flags);
+	}
+
+	bool Ctree_generic::compare(const n_tree::Ctree &a, const n_tree::Ctree &b, int &out,
+		const tree_traits *traits, unsigned flags)
+	{
+		size_t n = (a.root_count() > b.root_count()) ? a.root_count() : b.root_count();
+		size_t i;
+
+		for (i = 0; i < n; ++i)
+		{
+			const tree_node *ra = (i < a.root_count()) ? a.root(i) : nullptr;
+			const tree_node *rb = (i < b.root_count()) ? b.root(i) : nullptr;
+			int c = 0;
+
+			if (i >= a.root_count())
+			{
+				out = -1;
+				return true;
+			}
+			if (i >= b.root_count())
+			{
+				out = 1;
+				return true;
+			}
+			if (ra == nullptr && rb == nullptr) continue;
+			if (!Ctree_generic::compare(ra, rb, c, traits, flags))
+			{
+				return false;
+			}
+			if (c != 0)
+			{
+				out = c;
+				return true;
+			}
+		}
+		out = 0;
+		return true;
+	}
+
+	bool Ctree_generic::canonical_hash(const tree_node *root, unsigned long long &out,
+		const tree_traits *traits, unsigned flags)
+	{
+		GenericGraph g;
+
+		if (root == nullptr) return false;
+		if (!build_generic_graph(root, g)) return false;
+		if (!rooted_hash_compute(g, 0, traits, flags, out)) return false;
+		return true;
+	}
+
+	bool Ctree_generic::canonical_hash(const n_tree::Ctree &tree, unsigned long long &out,
+		const tree_traits *traits, unsigned flags)
+	{
+		std::vector<unsigned long long> hashes;
+		unsigned long long h = hash_tagged(0, "gforest_canon");
+		size_t i;
+
+		for (i = 0; i < tree.root_count(); ++i)
+		{
+			const tree_node *root = tree.root(i);
+			unsigned long long rh = 0;
+
+			if (root == nullptr) continue;
+			if (!Ctree_generic::canonical_hash(root, rh, traits, flags)) return false;
+			hashes.push_back(rh);
+		}
+		std::sort(hashes.begin(), hashes.end());
+		h = tree_payload::hash_combine(h, (unsigned long long)hashes.size());
+		for (i = 0; i < hashes.size(); ++i) h = tree_payload::hash_combine(h, hashes[i]);
+		out = h;
+		return true;
+	}
+
 } // namespace n_tree_generic

@@ -122,6 +122,12 @@ python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=303 fail=0
 | 动态最近标记节点（无删除标记） | `Ctree_centroid`（O(log n) mark/query） |
 | 需要取消标记/带权最短路 | 当前未实现（见限制）；用扩展或其它结构 |
 
+## G11 泛化值变换/剪枝/zip/比较/规范哈希（补充）
+
+`Ctree_generic` 增 `map_values`/`prune_clone`/`zip_values`/`compare`/`canonical_hash`：值变换深克隆、删除提升式
+剪枝、同形 zip、带 flags 的字典序比较、根无序规范结构哈希（森林根序无关）。语义与差分测试见
+[07-generic-payload.md](07-generic-payload.md) §4.10。
+
 ## G9/G10 泛化有序映射（补充）
 
 `tree_map.h/.cpp` 新增 `Ctree_map<Key,Value,Compare>`（AVL 有序映射，唯一键/顺序统计/范围查询/迭代式 validate 与清理）与

@@ -120,7 +120,7 @@ tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &po
 | G2 | `tree_node` / `Ctree` | 节点 `payload` 成员、set/get/clear、Udata/void* 便捷接口、深拷贝与释放（已完成） |
 | G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影（G3 遍历/visitor/traits/搜索/加权聚合/transform/filter；G4 相等/谓词/同构/哈希；G5 路径/DP/HLD/LCT 投影） |
 | G6–G8 | codec / DB / CLI | `tree-codec/2`（G6）、`tree-db/2`（G7）、`get/set/clear/find-payload` 与自动 v2 CLI（G8 已落地） |
-| G9–G11 | `tree_map` | `Ctree_map<K,V,Cmp>` 模板 + 运行时 `Ctree_payload_map`（任意键负载）、迭代/范围/order stats（G9 核心 AVL 映射/有序查询/校验/差分；G10 已落地双向迭代器/范围/erase(iterator)/payload 高级键；G11 结构变换） |
+| G9–G11 | `tree_map` / `tree_generic` | `Ctree_map`+`Ctree_payload_map`（G9 核心、G10 迭代器/范围/高级键）；G11 泛化值变换/剪枝提升/zip/compare/规范结构哈希（`Ctree_generic`） |
 | G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性、Object 负载、随机 fuzz/ASan、benchmark、严格告警 |
 | G16–G20 | 文档/审计/回归/收尾 | 01–07/KB/AGENTS/matrix、demo、审计、全门禁、提交推送 |
 
@@ -297,7 +297,7 @@ copy 独立性/provider 保留、晚设置 provider 只影响新登记、clear �
 | `save_file` / `load_file(path,err,registry)` | save 自动：含 payload 写 v2，否则仍写 v1；load 自动识别并透传 registry；原子 temp+fsync+rename 不变 |
 | 旧 `update_node/set_value/set_label` | 仅改旧字段/索引，**保留 payload**；DB 拷贝/赋值深拷贝 payload（owned custom 走 clone） |
 
-测试（`generic_main.cpp` 395→480）：空 store v1/v2/auto、v1/v2 互斥与 `bad header`；payload 增删改查/未知 id/record 拷贝/get_node 拷贝/payload_of/clear；legacy 更新保留 payload；DB 拷贝/赋值独立；9 节点富树 v2 往返（legacy + int/bool/uint/real/string/bytes/Udata(null)/owned custom、字段/父子/索引/next_id、canonical 重编码）；v1 serialize 拒绝含 payload、pointer 运行时 payload 在内存可用但 v2/save 失败；缺 registry 失败原子与错误信息；auto v1/v2；畸形 v2（字段/标签/文本/payload/上限/空白/CRLF/空行）；save/load 自动 v1/v2 头与 registry、覆盖、空路径；普通与 `--asan` 均 `TREE_GENERIC pass=786 fail=0`。
+测试（`generic_main.cpp` 395→480）：空 store v1/v2/auto、v1/v2 互斥与 `bad header`；payload 增删改查/未知 id/record 拷贝/get_node 拷贝/payload_of/clear；legacy 更新保留 payload；DB 拷贝/赋值独立；9 节点富树 v2 往返（legacy + int/bool/uint/real/string/bytes/Udata(null)/owned custom、字段/父子/索引/next_id、canonical 重编码）；v1 serialize 拒绝含 payload、pointer 运行时 payload 在内存可用但 v2/save 失败；缺 registry 失败原子与错误信息；auto v1/v2；畸形 v2（字段/标签/文本/payload/上限/空白/CRLF/空行）；save/load 自动 v1/v2 头与 registry、覆盖、空路径；普通与 `--asan` 均 `TREE_GENERIC pass=872 fail=0`。
 
 ## 4.7 G8：CLI payload 命令与 v1/v2 自动切换
 
@@ -348,7 +348,7 @@ payload 命令（i64/u64/string/custom.point/udata.int、数值等价、none、�
 - 键/值独立持有 payload 拷贝（owned custom 走 clone；borrowed raw pointer 保持借用语义）；`find_value` 返回
   可写指针（改值不影响键序）；未知键/失败查询失败且保留 out。
 
-测试（`generic_main.cpp` 480 → **668**；`TREE_GENERIC pass=786 fail=0` 普通 + ASan/UBSan/LSan）：
+测试（`generic_main.cpp` 480 → **668**；`TREE_GENERIC pass=872 fail=0` 普通 + ASan/UBSan/LSan）：
 - `Ctree_map`：空/基本增删改查/重复/`operator[]`/min/max/floor/ceil/pred/succ/kth/rank/inorder/失败保 out；
   1..31 有序插入 AVL 高度界与全删；降序比较器（inorder/kth/rank/pred/succ/floor/ceil）；string 键；
   Point 键/值（自定义比较器）；拷贝/赋值/移动/自赋值；手工破坏 height/size/parent/顺序/环/共享节点后
@@ -384,7 +384,7 @@ Udata string/null/empty/native string 与 Udata buffer/null/empty/native bytes�
 比较器+ctx（反序、同名不同对象按地址区分、拷贝保持 ctx）；指针目标值比较器+ctx（反序、move 保持 ctx）；
 owned/borrowed custom 键查找/删除/拷贝生命周期。
 
-测试（`generic_main.cpp` 668 → **786**；`TREE_GENERIC pass=786 fail=0` 普通 + ASan/UBSan/LSan）：
+测试（`generic_main.cpp` 668 → **786**；`TREE_GENERIC pass=872 fail=0` 普通 + ASan/UBSan/LSan）：
 - `Ctree_map`：前后向遍历/const/转换/后缀/值修改/`find_it`/边界/equal_range/range/range_count/越界空范围/
   迭代器跨插入删除稳定；按下标删除与范围删除、const 删除、清空；降序比较器迭代语义（lb/ub/equal_range/
   range/erase）；string 键范围；**2000 次随机操作对 `std::map` 的迭代器差分**（随机按迭代器删除并核对
@@ -394,19 +394,40 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   后继核对、find_it/lb、range/range_count、整表遍历、周期性 validate）；数值/Udata/wstring/typed-array/
   混合键/Object+ctx/pointer+ctx/owned-borrowed 生命周期。
 
-## 5. 已知边界（G10）
+## 4.10 G11：泛化值变换、剪枝提升、zip、compare 与规范结构哈希
+
+`Ctree_generic` 新增 5 个 API（唯一方法名 34 → **39**；全部迭代实现、深链安全）：
+
+| API | 语义 |
+| --- | --- |
+| `map_values(root/Ctree, tree_value_fn fn, ctx, out)` | 深克隆有序结构，保留标签/type/property/旧 value；每个节点 payload 由 `fn(ctx,src,out)` 生成（回调可看 `value_of`）；null 根/空森林→空 out true；畸形（null 子/环/共享）或回调 false→清空 out false；森林共享根只克隆一次 |
+| `prune_clone(root/Ctree, tree_filter_fn keep, ctx, out)` | 保留 `keep=true` 节点；被删节点的保留后代**提升**到最近保留祖先（无则成根），顺序保持；深拷贝 payload/旧字段；返回保留数（null 根/空森林/null keep 返回 0 并清空 out）；环/共享只访问一次，null 子跳过；迭代 |
+| `zip_values(a, b, tree_zip_fn fn, ctx, out)` | 要求 a/b 有序形状一致（逐节点 child_count 相同）；每节点值 = `fn(ctx, value_of(a), value_of(b))`，标签/type/property/旧 value 取自 a；两侧 null→空 out true；单侧 null/形状不符/畸形/回调 false→清空 out false |
+| `compare(a, b, int &out, traits, flags)` | 有序树字典序：逐节点依次比较值（flags）、label（flags）、type/property（flags）、child_count、子节点（按序）；null==null→0、null<非空（非空侧仍校验）；畸形→false 且 out 不变；forest 重载按根序再根数；`out==0` 当且仅当同 flags 的 `equal` 成立 |
+| `canonical_hash(root/Ctree, out, traits, flags)` | 根无序规范结构哈希（等价于 `rooted_iso_hash`，子序无关、metadata 按 flags）；森林重载对非空根哈希排序折叠（根序无关、跳过 null 根、空森林稳定哈希）；畸形 false；迭代 |
+
+测试（`generic_main.cpp` 786 → **872**，普通 + ASan/UBSan/LSan：`TREE_GENERIC pass=872 fail=0`）：
+- `map_values`：describe 覆盖 int/string/Udata/custom/legacy 且逐节点核对标签/type/property/旧 value/新 payload；数值+legacy+Udata 增量；回调失败/恒失败/null 回调/非数值失败清空；null 根；数值/字符串/`Udata` 森林；null 子/环拒绝；20k 深链。
+- `prune_clone`：根提升（4 根/5 节点，顺序 keep1..keep4）、保留父下子提升（[keep1,keep2,keep3]）、keep all 等价 base（owned custom/Udata/string/legacy 深拷贝）、keep none、null 参数、森林根提升、环/共享安全、null 子跳过；**50 组随机树 vs 递归暴力提升差分**；20k 深链保留偶数（10k 节点）。
+- `zip_values`：字符串/混合 join 与数值 sum（metadata/旧 value 取自 a、标签子序）、形状不符/回调 abort/null/null 回调/畸形/环拒绝、交换子值验证顺序、5000 深链自 zip。
+- `compare`：相等/克隆/纯结构、值/label/type/property flags、子序、child_count、null 语义、畸形保 out、traits 比较器、森林根序/根数、**60 组随机 compare==equal(all) 与反对称**、6 树传递性、20k 深链等/差。
+- `canonical_hash`：根哈希==`rooted_iso_hash`、子序无关、labels/type flags、trait hash、null/环拒绝；森林根序无关/空森林稳定/值差异；与 `rooted_isomorphic` 语义一致。
+
+## 5. 已知边界（G11）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
 - `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
 - 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
 - `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
-- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；G8 CLI payload 命令与自动 v2；G9 `Ctree_map`+`Ctree_payload_map`；G10 双向迭代器/范围/`erase(iterator)`/payload 高级键；G11 结构变换/规范化哈希。
+- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；G8 CLI payload 命令与自动 v2；G9 `Ctree_map`+`Ctree_payload_map`；G10 双向迭代器/范围/高级键；G11 `map_values`/`prune_clone`/`zip_values`/`compare`/`canonical_hash`；G12 将做 Udata 32 类型一致性与 Object*/visitor 集成，G13 payload fuzz/ASan。
 - 数值 DP/路径聚合返回 `long long`（超范围按 64 位无符号回绕）；任意精度/任意类型累加请用 `fold_path`/`walk` 自定义 ctx；`max_path_sum`/`tree_max_independent_set` 对非法有符号溢出不做检测，仅保证不触发 C++ UB（输出为回绕值）。
 - DB 节点/记录仍保留旧 `value`/`label`/`type`/`property`，payload 与旧字段完全独立；payload 重载新节点 `value=0`，旧 `update_node/set_value/set_label` 不改 payload。
 - v2 不序列化旧 `Udata data` 与 `node_id`（与 v1 一致）；指针/对象/wstring 负载不可序列化，需要持久化时请改用 string/bytes/custom（提供 text ops）。
 - 迭代器代理的 `operator->` 返回临时代理对象（标准链式 `operator->`）；不要在 `auto&&`/长期引用中保存 `it->first` 以外的临时引用，键只读。迭代器在 map 拷贝/移动/销毁后失效；`--begin()`/`++end()` 为未定义。
 - `Ctree_map` 的 `validate` 为迭代实现，可安全检测环/共享节点；但 find/迭代/修改操作假定 `root` 结构有效（人工破坏后请先修复或丢弃）。
+- `compare` 的 child_count 比较位于节点 metadata 之后、子节点之前：两侧子数不同时直接按子数定序，不再比较共同子节点的值；这是本 API 明确定义的字典序（`compare==0` 与 `equal` 同 flags 一致）。`canonical_hash` 是根无序哈希（碰撞概率同 `iso_hash`），精确判定请用 `rooted_isomorphic`/`isomorphic`。
+- `prune_clone`/`zip_values`/`map_values` 的 `map_values` 对森林共享根只克隆一次；`prune_clone` 环/共享按首次访问保留或提升，之后重复引用跳过。
 - `Ctree_hld::build(root, weight, ctx)` 要求 `weight` 非空（传 null 等同默认旧值语义但不建议）；`Ctree_lct` provider 只影响尚未登记的节点，已登记值需 `clear()` 重登或 `point_set`。
 - `isomorphic` 精确算法使用 `compare_nodes` 形成值等价类；若只提供 `traits.equal_node` 而无 `compare_node`，iso 会按默认 payload 序分组（请为自定义等价提供 `compare_node`；`equal`/`is_bst`/`is_symmetric` 则使用 `equal_node`/`compare_node`）。
 - `equal`/`iso`/哈希拒绝含 null 子、环或共享节点的畸形树（返回 false/不循环）；`Ctree_algo` 旧实现未做此保护，泛化版本更安全但语义更严格。

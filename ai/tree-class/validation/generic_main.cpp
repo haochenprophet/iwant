@@ -4752,6 +4752,922 @@ static void test_payload_map_advanced()
 }
 
 
+
+// ---- G11: value transforms, pruning, zip, compare, canonical hashing -------
+
+struct G11IncCtx
+{
+	long long delta;
+	int fail_at;
+	int calls;
+	G11IncCtx() : delta(0), fail_at(-1), calls(0) {}
+};
+
+static bool g11_map_inc(void *vctx, const tree_node *node, tree_payload &out)
+{
+	G11IncCtx *c = (G11IncCtx *)vctx;
+	tree_payload v = Ctree_generic::value_of(node);
+	long long x = 0;
+
+	++c->calls;
+	if (c->fail_at >= 0 && v.is_numeric() && v.as_int() == c->fail_at) return false;
+	if (!v.to_int(x)) return false;
+	out = tree_payload::make_int(x + c->delta);
+	return true;
+}
+
+static tree_payload g11_describe_value(const tree_node *node)
+{
+	tree_payload v = Ctree_generic::value_of(node);
+
+	if (v.kind() == TreePayloadKind::custom && v.ops() != nullptr &&
+		v.ops()->to_text != nullptr)
+	{
+		std::string text;
+
+		if (v.ops()->to_text(v.custom_data(), v.custom_size(), text))
+		{
+			return tree_payload::make_string(text);
+		}
+	}
+	return tree_payload::make_string(v.format());
+}
+
+static bool g11_map_describe(void *vctx, const tree_node *node, tree_payload &out)
+{
+	(void)vctx;
+	out = g11_describe_value(node);
+	return true;
+}
+
+static bool g11_map_fail_always(void *vctx, const tree_node *node, tree_payload &out)
+{
+	(void)vctx;
+	(void)node;
+	out = tree_payload::make_string("unused");
+	return false;
+}
+
+static bool g11_keep_all(void *vctx, const tree_node *node)
+{
+	(void)vctx;
+	(void)node;
+	return true;
+}
+
+static bool g11_keep_even(void *vctx, const tree_node *node)
+{
+	(void)vctx;
+	return (Ctree_generic::value_of(node).as_int() % 2) == 0;
+}
+
+static bool g11_keep_startswith(void *vctx, const tree_node *node)
+{
+	const char *prefix = (const char *)vctx;
+	size_t n = std::strlen(prefix);
+
+	return node->label.size() >= n && node->label.compare(0, n, prefix) == 0;
+}
+
+static bool g11_zip_sum(void *vctx, const tree_payload &a, const tree_payload &b,
+	tree_payload &out)
+{
+	long long x = 0;
+	long long y = 0;
+
+	(void)vctx;
+	if (!a.to_int(x) || !b.to_int(y)) return false;
+	out = tree_payload::make_int(x + y);
+	return true;
+}
+
+static bool g11_zip_join(void *vctx, const tree_payload &a, const tree_payload &b,
+	tree_payload &out)
+{
+	(void)vctx;
+	out = tree_payload::make_string(a.format() + "+" + b.format());
+	return true;
+}
+
+static bool g11_zip_sum_abort(void *vctx, const tree_payload &a, const tree_payload &b,
+	tree_payload &out)
+{
+	int fail_at = *(const int *)vctx;
+	long long x = 0;
+	long long y = 0;
+
+	if (a.to_int(x) && b.to_int(y))
+	{
+		if (x == fail_at) return false;
+		out = tree_payload::make_int(x + y);
+		return true;
+	}
+	return false;
+}
+
+static void g11_brute_prune(Ctree &out, const tree_node *src, tree_node *parent,
+	tree_filter_fn keep, void *ctx)
+{
+	bool k = keep(ctx, src);
+	tree_node *on = parent;
+	size_t i;
+
+	if (k)
+	{
+		on = (parent == nullptr) ? out.new_root(src->value, src->label) :
+			out.new_child(parent, src->value, src->label);
+		if (on != nullptr)
+		{
+			on->type = src->type;
+			on->property = src->property;
+		}
+	}
+	for (i = 0; i < src->sub_node_count(); ++i)
+	{
+		g11_brute_prune(out, src->child(i), k ? on : parent, keep, ctx);
+	}
+}
+
+static bool g11_forest_equal(const Ctree &a, const Ctree &b)
+{
+	size_t i;
+
+	if (a.root_count() != b.root_count()) return false;
+	for (i = 0; i < a.root_count(); ++i)
+	{
+		if (!Ctree_generic::equal(a.root(i), b.root(i), nullptr, tree_match_all)) return false;
+	}
+	return true;
+}
+
+static void test_g11_transforms()
+{
+	// ---- shared test tree with ints, strings, Udata, custom, legacy-only ----
+	Ctree base;
+	tree_node *r = base.new_root(tree_payload::make_int(1), "r");
+
+	r->type = 1;
+	r->property = 2;
+	tree_node *a = base.new_child(r, tree_payload::make_int(2), "a");
+	tree_node *s = base.new_child(a, tree_payload::make_string("hello"), "s");
+	Udata u;
+	tree_node *un;
+	Point *bp = new Point();
+	tree_node *b;
+	tree_node *leg;
+
+	u = Udata();
+	u.type = UdataType::int_i;
+	u.data.i = 5;
+	un = base.new_child(a, tree_payload::make_udata(u), "u");
+	leg = base.new_child(r, 9, "legacy");
+	leg->type = 4;
+	leg->property = -5;
+	bp->x = 6;
+	bp->y = 7;
+	b = base.new_child(r, tree_payload::make_custom(bp, sizeof(Point), &point_ops, true), "b");
+	(void)s;
+	(void)un;
+	(void)leg;
+	(void)b;
+
+	// ---- map_values: describe (all payload families), metadata/legacy preserved ----
+	{
+		Ctree out;
+		size_t i;
+
+		check(Ctree_generic::map_values(r, g11_map_describe, nullptr, out), "g11: map_values describe");
+		check(out.root_count() == 1 && out.size() == base.size(),
+			"g11: map_values shape");
+		{
+			std::vector<tree_node *> src_nodes;
+			std::vector<tree_node *> dst_nodes;
+
+			Ctree_algo::preorder(const_cast<tree_node *>(r), src_nodes);
+			Ctree_algo::preorder(const_cast<tree_node *>(out.root(0)), dst_nodes);
+			check(src_nodes.size() == dst_nodes.size(), "g11: map_values node count");
+			for (i = 0; i < src_nodes.size() && i < dst_nodes.size(); ++i)
+			{
+				if (dst_nodes[i]->label != src_nodes[i]->label ||
+					dst_nodes[i]->type != src_nodes[i]->type ||
+					dst_nodes[i]->property != src_nodes[i]->property ||
+					dst_nodes[i]->value != src_nodes[i]->value ||
+					dst_nodes[i]->payload != g11_describe_value(src_nodes[i]))
+				{
+					check(false, "g11: map_values node mismatch");
+					break;
+				}
+			}
+			if (i == src_nodes.size()) check(true, "g11: map_values fields+values");
+		}
+		check(Ctree_generic::map_values(r, g11_map_describe, nullptr, out), "g11: map_values idempotent target reuse");
+		check(base.root(0)->payload == tree_payload::make_int(1), "g11: original unchanged");
+	}
+	// ---- map_values: inc on numeric/Udata/legacy; failure; null/fn; forest ----
+	{
+		Ctree out;
+		Ctree t;
+		G11IncCtx ictx;
+		long long v = 0;
+		tree_node *tr;
+		tree_node *tleg;
+
+		ictx.delta = 5;
+		check(Ctree_generic::map_values(base.root(0), g11_map_inc, &ictx, out) == false,
+			"g11: map_values inc fails on nonnumeric");
+		check(out.empty(), "g11: map_values failure clears out");
+		tr = t.new_root(tree_payload::make_int(10), "root");
+		t.new_child(tr, tree_payload::make_int(1), "c1");
+		tleg = t.new_child(tr, 20, "legacy");
+		tleg->type = 2;
+		{
+			Udata uu;
+
+			uu = Udata();
+			uu.type = UdataType::int_i;
+			uu.data.i = 30;
+			t.new_child(tr, tree_payload::make_udata(uu), "ud");
+		}
+		ictx.calls = 0;
+		check(Ctree_generic::map_values(tr, g11_map_inc, &ictx, out) && ictx.calls == 4,
+			"g11: map_values inc numeric");
+		{
+			std::vector<tree_node *> nodes;
+
+			Ctree_algo::preorder(const_cast<tree_node *>(out.root(0)), nodes);
+			check(nodes.size() == 4 && nodes[0]->payload == tree_payload::make_int(15) &&
+				nodes[1]->payload == tree_payload::make_int(6) &&
+				nodes[2]->payload == tree_payload::make_int(25) &&
+				nodes[2]->value == 20 && nodes[2]->type == 2 &&
+				nodes[3]->payload == tree_payload::make_int(35),
+				"g11: map_values inc results/legacy");
+		}
+		ictx.fail_at = 10;
+		check(!Ctree_generic::map_values(tr, g11_map_inc, &ictx, out) && out.empty(),
+			"g11: map_values callback abort");
+		check(!Ctree_generic::map_values(tr, nullptr, &ictx, out) && out.empty(),
+			"g11: map_values null callback");
+		check(Ctree_generic::map_values((const tree_node *)nullptr, g11_map_inc, &ictx, out) &&
+			out.empty(), "g11: map_values null root");
+		check(!Ctree_generic::map_values(tr, g11_map_fail_always, nullptr, out) && out.empty(),
+			"g11: map_values always-fail");
+		// forest
+		{
+			Ctree forest;
+			Ctree fout;
+			long long v1 = 0;
+
+			(void)v1;
+			forest.new_root(tree_payload::make_int(7), "f1");
+			forest.new_root(tree_payload::make_int(8), "f2");
+			ictx = G11IncCtx();
+			ictx.delta = 1;
+			check(Ctree_generic::map_values(forest, g11_map_inc, &ictx, fout) &&
+				fout.root_count() == 2 && fout.size() == 2,
+				"g11: map_values forest");
+			check(fout.root(0)->payload == tree_payload::make_int(8) &&
+				fout.root(1)->payload == tree_payload::make_int(9), "g11: map_values forest values");
+			(void)v;
+		}
+	}
+	// ---- map_values malformed + deep chain ----
+	{
+		Ctree out;
+		G11IncCtx ictx;
+		tree_node bad;
+		tree_node cyc;
+		tree_node ch;
+
+		ictx.delta = 1;
+		bad.value = 1;
+		bad.sub_node.push_back((void *)nullptr);
+		check(!Ctree_generic::map_values(&bad, g11_map_inc, &ictx, out) && out.empty(),
+			"g11: map_values null child rejected");
+		cyc.value = 1;
+		ch.value = 2;
+		cyc.sub_node.push_back((void *)&ch);
+		ch.parent = &cyc;
+		ch.sub_node.push_back((void *)&cyc);
+		cyc.parent = &ch;
+		check(!Ctree_generic::map_values(&cyc, g11_map_inc, &ictx, out) && out.empty(),
+			"g11: map_values cycle rejected");
+		cyc.sub_node.clear();
+		ch.sub_node.clear();
+		cyc.parent = nullptr;
+		ch.parent = nullptr;
+	}
+	{
+		Ctree deep;
+		Ctree out;
+		G11IncCtx ictx;
+		tree_node *cur = deep.new_root(tree_payload::make_int(0));
+		int i;
+
+		for (i = 1; i < 20000; ++i) cur = deep.new_child(cur, tree_payload::make_int(i));
+		ictx.delta = 1;
+		check(Ctree_generic::map_values(deep.root(0), g11_map_inc, &ictx, out),
+			"g11: map_values deep chain");
+		check(out.size() == 20000 && out.root(0)->payload == tree_payload::make_int(1),
+			"g11: map_values deep chain values");
+	}
+
+	// ---- prune_clone: promotion order, root promotion, forest, payload copy ----
+	{
+		Ctree tree;
+		Ctree out;
+		tree_node *rt = tree.new_root(tree_payload::make_int(1), "drop-root");
+		tree_node *p = tree.new_child(rt, tree_payload::make_int(2), "drop-p");
+		tree_node *k1 = tree.new_child(p, tree_payload::make_int(3), "keep1");
+		tree_node *k2 = tree.new_child(p, tree_payload::make_int(5), "keep2");
+		tree_node *k3 = tree.new_child(rt, tree_payload::make_int(7), "keep3");
+		tree_node *p2 = tree.new_child(rt, tree_payload::make_int(8), "drop-p2");
+		tree_node *k4 = tree.new_child(p2, tree_payload::make_int(9), "keep4");
+		size_t kept;
+
+		tree.new_child(k1, tree_payload::make_int(4), "keep1c");
+		kept = Ctree_generic::prune_clone(rt, g11_keep_startswith, (void *)"keep", out);
+		check(kept == 5 && out.root_count() == 4 && out.size() == 5,
+			"g11: prune promotion counts");
+		check(out.root(0)->label == "keep1" && out.root(0)->child(0)->label == "keep1c" &&
+			out.root(1)->label == "keep2" && out.root(2)->label == "keep3" &&
+			out.root(3)->label == "keep4", "g11: prune promotion roots/order");
+		check(k1 != nullptr && k2 != nullptr && k3 != nullptr && k4 != nullptr, "g11: prune nodes");
+		(void)p2;
+	}
+	{
+		Ctree tree;
+		tree_node *rt = tree.new_root(tree_payload::make_int(1), "keep-root");
+		tree_node *x = tree.new_child(rt, tree_payload::make_int(2), "drop-x");
+		tree_node *k1 = tree.new_child(x, tree_payload::make_int(3), "keep1");
+		tree_node *k2 = tree.new_child(x, tree_payload::make_int(4), "keep2");
+		tree_node *k3 = tree.new_child(rt, tree_payload::make_int(5), "keep3");
+		Ctree out;
+		size_t kept;
+
+		kept = Ctree_generic::prune_clone(rt, g11_keep_startswith, (void *)"keep", out);
+		check(kept == 4 && out.size() == 4 && out.root_count() == 1 &&
+			out.root(0)->label == "keep-root" &&
+			out.root(0)->sub_node_count() == 3 && out.root(0)->child(0)->label == "keep1" &&
+			out.root(0)->child(1)->label == "keep2" && out.root(0)->child(2)->label == "keep3",
+			"g11: prune child promotion under kept parent");
+		(void)k1;
+		(void)k2;
+		(void)k3;
+	}
+	{
+		// payload copy (custom owned, Udata, string binary, legacy), keep all
+		Ctree out;
+		size_t kept;
+
+		kept = Ctree_generic::prune_clone(r, g11_keep_all, nullptr, out);
+		check(kept == base.size() && out.root_count() == 1 && out.size() == base.size() &&
+			g11_forest_equal(base, out), "g11: prune keep all equals base");
+		check(Ctree_generic::prune_clone(base.root(0), g11_keep_all, nullptr, out) ==
+			base.size() && g11_forest_equal(base, out),
+			"g11: prune payload copy reuse");
+		// keep none
+		{
+			Ctree none_out;
+
+			check(Ctree_generic::prune_clone(base.root(0), g11_keep_startswith,
+				(void *)"zzz", none_out) == 0 && none_out.empty(),
+				"g11: prune keep none");
+		}
+		// null args
+		{
+			Ctree nout;
+
+			check(Ctree_generic::prune_clone((const tree_node *)nullptr, g11_keep_all,
+				nullptr, nout) == 0 && nout.empty(), "g11: prune null root");
+			check(Ctree_generic::prune_clone(r, nullptr, nullptr, nout) == 0 && nout.empty(),
+				"g11: prune null keep");
+		}
+		// forest + promoted roots + shared roots skipped
+		{
+			Ctree forest;
+			Ctree fout;
+			Ctree_db db;
+			tree_node *fr1 = forest.new_root(tree_payload::make_int(1), "drop-f1");
+			tree_node *fk = forest.new_child(fr1, tree_payload::make_int(2), "keep-f1");
+			tree_node *fr2 = forest.new_root(tree_payload::make_int(3), "keep-f2");
+			size_t cnt;
+
+			(void)fk;
+			(void)fr2;
+			forest.new_root(tree_payload::make_int(4), "drop-f3");
+			cnt = Ctree_generic::prune_clone(forest, g11_keep_startswith, (void *)"keep", fout);
+			check(cnt == 2 && fout.root_count() == 2 && fout.root(0)->label == "keep-f1" &&
+				fout.root(1)->label == "keep-f2", "g11: prune forest roots");
+			(void)db;
+		}
+		// cycles / null children: safe, no infinite loop
+		{
+			tree_node cyc;
+			tree_node ch;
+			Ctree cout;
+
+			cyc.value = 1;
+			cyc.label = "keep-cyc";
+			ch.value = 2;
+			ch.label = "keep-ch";
+			cyc.sub_node.push_back((void *)&ch);
+			ch.parent = &cyc;
+			ch.sub_node.push_back((void *)&cyc);
+			cyc.parent = &ch;
+			check(Ctree_generic::prune_clone(&cyc, g11_keep_all, nullptr, cout) == 2 &&
+				cout.size() == 2, "g11: prune cycle safe");
+			cyc.sub_node.clear();
+			ch.sub_node.clear();
+			cyc.parent = nullptr;
+			ch.parent = nullptr;
+		}
+		{
+			tree_node root;
+			Ctree cout;
+
+			root.value = 5;
+			root.label = "keep";
+			root.sub_node.push_back((void *)nullptr);
+			check(Ctree_generic::prune_clone(&root, g11_keep_all, nullptr, cout) == 1 &&
+				cout.size() == 1, "g11: prune null child skipped");
+			root.sub_node.clear();
+		}
+	}
+	// ---- prune differential vs recursive brute ----
+	{
+		int iter;
+		bool ok = true;
+
+		for (iter = 0; iter < 50 && ok; ++iter)
+		{
+			Ctree x;
+			Ctree got;
+			Ctree exp;
+			tree_node *root = build_legacy_random_tree(x, 1 + (int)(rng_next() % 12));
+			size_t got_n;
+			size_t exp_n = 0;
+
+			g11_brute_prune(exp, root, nullptr, g11_keep_even, nullptr);
+			{
+				std::vector<tree_node *> nodes;
+
+				Ctree_algo::preorder(root, nodes);
+				for (size_t k = 0; k < nodes.size(); ++k)
+				{
+					if (g11_keep_even(nullptr, nodes[k])) ++exp_n;
+				}
+			}
+			got_n = Ctree_generic::prune_clone(root, g11_keep_even, nullptr, got);
+			if (got_n != exp_n || got.size() != exp_n || !g11_forest_equal(exp, got))
+			{
+				ok = false;
+			}
+		}
+		check(ok, "g11: prune random differential vs brute");
+	}
+	// ---- prune deep chain ----
+	{
+		Ctree deep;
+		Ctree out;
+		tree_node *cur = deep.new_root(tree_payload::make_int(1));
+		int i;
+
+		for (i = 2; i <= 20000; ++i) cur = deep.new_child(cur, tree_payload::make_int(i));
+		check(Ctree_generic::prune_clone(deep.root(0), g11_keep_even, nullptr, out) == 10000 &&
+			out.size() == 10000 && out.root_count() == 1 &&
+			out.root(0)->payload == tree_payload::make_int(2), "g11: prune deep chain");
+	}
+
+	// ---- zip_values ----
+	{
+		Ctree a;
+		Ctree b;
+		Ctree out;
+		tree_node *ar = a.new_root(tree_payload::make_int(1), "ra");
+		tree_node *br = b.new_root(tree_payload::make_int(10), "rb");
+
+		ar->type = 1;
+		ar->property = 2;
+		br->type = 8;
+		br->property = 9;
+		tree_node *ac1 = a.new_child(ar, tree_payload::make_int(2), "a1");
+		tree_node *bc1 = b.new_child(br, tree_payload::make_int(20), "b1");
+		tree_node *ac2 = a.new_child(ar, tree_payload::make_int(3), "a2");
+		tree_node *bc2 = b.new_child(br, tree_payload::make_int(30), "b2");
+		tree_node *acl = a.new_child(ac1, tree_payload::make_string("x"), "ax");
+		tree_node *bcl = b.new_child(bc1, tree_payload::make_string("y"), "by");
+		std::vector<tree_node *> nodes;
+
+		(void)ac2;
+		(void)bc2;
+		check(Ctree_generic::zip_values(ar, br, g11_zip_sum, nullptr, out) == false &&
+			out.empty(), "g11: zip mismatch (strings not sums) clears out");
+		check(Ctree_generic::zip_values(ar, br, g11_zip_join, nullptr, out) &&
+			out.size() == 4 && out.root(0)->label == "ra" &&
+			out.root(0)->type == 1 && out.root(0)->property == 2 &&
+			out.root(0)->payload == tree_payload::make_string("int(1)+int(10)") &&
+			out.root(0)->child(0)->payload ==
+				tree_payload::make_string("int(2)+int(20)") &&
+			out.root(0)->child(0)->child(0)->payload ==
+				tree_payload::make_string("string[1]:78+string[1]:79"),
+			"g11: zip join values + metadata from a");
+		check(out.root(0)->child(1)->label == "a2" &&
+			out.root(0)->child(1)->payload == tree_payload::make_string("int(3)+int(30)") &&
+			out.root(0)->child(1)->value == 0, "g11: zip child metadata");
+		(void)acl;
+		(void)bcl;
+		// numeric sum on numeric-only trees + legacy value in a
+		{
+			Ctree x;
+			Ctree y;
+			Ctree z;
+			tree_node *xr = x.new_root(5, "rx");
+			tree_node *yr = y.new_root(7, "ry");
+
+			xr->type = 2;
+			xr->property = 3;
+			tree_node *xc = x.new_child(xr, 6, "cx");
+
+			y.new_child(yr, 8, "cy");
+			check(Ctree_generic::zip_values(xr, yr, g11_zip_sum, nullptr, z) &&
+				z.size() == 2 && z.root(0)->payload == tree_payload::make_int(12) &&
+				z.root(0)->value == 5 && z.root(0)->type == 2 &&
+				z.root(0)->property == 3 && z.root(0)->label == "rx" &&
+				z.root(0)->child(0)->payload == tree_payload::make_int(14) &&
+				z.root(0)->child(0)->value == 6, "g11: zip legacy sum");
+			(void)xc;
+		}
+		// callback abort, nulls, malformed, shape mismatch, deep
+		{
+			Ctree z;
+			int fail = 2;
+			tree_node bad;
+			tree_node cyc;
+			tree_node ch;
+			Ctree small;
+			Ctree big;
+
+			check(!Ctree_generic::zip_values(ar, br, g11_zip_sum_abort, &fail, z) && z.empty(),
+				"g11: zip callback abort clears out");
+			check(!Ctree_generic::zip_values(ar, nullptr, g11_zip_join, nullptr, z) && z.empty(),
+				"g11: zip one null false");
+			check(Ctree_generic::zip_values((const tree_node *)nullptr,
+				(const tree_node *)nullptr, g11_zip_join, nullptr, z) && z.empty(),
+				"g11: zip both null empty true");
+			check(!Ctree_generic::zip_values(ar, br, nullptr, nullptr, z) && z.empty(),
+				"g11: zip null callback");
+			bad.value = 1;
+			bad.sub_node.push_back((void *)nullptr);
+			check(!Ctree_generic::zip_values(&bad, &bad, g11_zip_join, nullptr, z) && z.empty(),
+				"g11: zip malformed null child");
+			cyc.value = 1;
+			ch.value = 2;
+			cyc.sub_node.push_back((void *)&ch);
+			ch.parent = &cyc;
+			ch.sub_node.push_back((void *)&cyc);
+			cyc.parent = &ch;
+			check(!Ctree_generic::zip_values(&cyc, &cyc, g11_zip_join, nullptr, z) && z.empty(),
+				"g11: zip cycle rejected");
+			cyc.sub_node.clear();
+			ch.sub_node.clear();
+			cyc.parent = nullptr;
+			ch.parent = nullptr;
+			small.new_root(1, "s");
+			big.new_root(1, "s");
+			big.new_child(big.root(0), 2, "extra");
+			check(!Ctree_generic::zip_values(small.root(0), big.root(0), g11_zip_join,
+				nullptr, z) && z.empty(), "g11: zip shape mismatch");
+			// swapped child order (same counts, different shape? same shape but values swapped)
+			{
+				Ctree t1;
+				Ctree t2;
+				Ctree zo;
+				tree_node *r1 = t1.new_root(1, "r");
+				tree_node *r2 = t2.new_root(1, "r");
+
+				t1.new_child(r1, 2, "x");
+				t1.new_child(r1, 3, "y");
+				t2.new_child(r2, 4, "x");
+				t2.new_child(r2, 5, "y");
+				check(Ctree_generic::zip_values(r1, r2, g11_zip_sum, nullptr, zo) &&
+					zo.root(0)->child(0)->payload == tree_payload::make_int(6) &&
+					zo.root(0)->child(1)->payload == tree_payload::make_int(8),
+					"g11: zip ordered child values");
+			}
+		}
+		// zip self deep chain
+		{
+			Ctree deep;
+			Ctree z;
+			tree_node *cur = deep.new_root(tree_payload::make_int(1));
+			int i;
+
+			for (i = 2; i <= 5000; ++i) cur = deep.new_child(cur, tree_payload::make_int(i));
+			check(Ctree_generic::zip_values(deep.root(0), deep.root(0), g11_zip_sum,
+				nullptr, z) && z.size() == 5000 &&
+				z.root(0)->payload == tree_payload::make_int(2), "g11: zip deep chain");
+		}
+	}
+	// ---- compare ----
+	{
+		Ctree x;
+		Ctree y;
+		int c = 99;
+		tree_node *xr = x.new_root(tree_payload::make_int(1), "r");
+		tree_node *yr = y.new_root(tree_payload::make_int(1), "r");
+
+		xr->type = 2;
+		xr->property = 3;
+		yr->type = 2;
+		yr->property = 3;
+		tree_node *x1 = x.new_child(xr, tree_payload::make_int(2), "a");
+		tree_node *y1 = y.new_child(yr, tree_payload::make_int(2), "a");
+		Ctree xc = x;
+
+		(void)x1;
+		(void)y1;
+		check(Ctree_generic::compare(xr, yr, c, nullptr, tree_match_all) && c == 0,
+			"g11: compare equal");
+		check(Ctree_generic::compare(xr, xc.root(0), c, nullptr, tree_match_all) && c == 0,
+			"g11: compare clone equal");
+		check(Ctree_generic::compare(xr, yr, c, nullptr, 0) && c == 0, "g11: compare pure shape equal");
+		yr->child(0)->set_payload(tree_payload::make_int(5));
+		check(Ctree_generic::compare(xr, yr, c) && c == -1, "g11: compare value less");
+		check(Ctree_generic::compare(yr, xr, c) && c == 1, "g11: compare value greater");
+		check(Ctree_generic::compare(xr, yr, c, nullptr, 0) && c == 0,
+			"g11: compare ignores value with flags 0");
+		yr->child(0)->set_payload(tree_payload::make_int(2));
+		yr->label = "z";
+		check(Ctree_generic::compare(xr, yr, c) && c == 0, "g11: compare ignores label default");
+		check(Ctree_generic::compare(xr, yr, c, nullptr, tree_match_labels) && c == -1,
+			"g11: compare label flag");
+		yr->label = "r";
+		yr->type = 9;
+		check(Ctree_generic::compare(xr, yr, c, nullptr, tree_match_labels) && c == 0,
+			"g11: compare ignores type default");
+		check(Ctree_generic::compare(xr, yr, c, nullptr,
+			tree_match_values | tree_match_type_property) && c == -1, "g11: compare type flag");
+		yr->type = 2;
+		yr->property = 8;
+		check(Ctree_generic::compare(xr, yr, c, nullptr,
+			tree_match_values | tree_match_type_property) && c == -1, "g11: compare property flag");
+		yr->property = 3;
+		// child order / shape
+		{
+			Ctree s1;
+			Ctree s2;
+			tree_node *r1 = s1.new_root(1, "r");
+			tree_node *r2 = s2.new_root(1, "r");
+
+			s1.new_child(r1, 2, "a");
+			s1.new_child(r1, 3, "b");
+			s2.new_child(r2, 3, "b");
+			s2.new_child(r2, 2, "a");
+			check(Ctree_generic::compare(r1, r2, c) && c == -1, "g11: compare child order");
+			check(Ctree_generic::compare(r2, r1, c) && c == 1, "g11: compare child order reverse");
+		}
+		{
+			Ctree s1;
+			Ctree s2;
+			tree_node *r1 = s1.new_root(1, "r");
+			tree_node *r2 = s2.new_root(1, "r");
+
+			s1.new_child(r1, 2, "a");
+			s2.new_child(r2, 2, "a");
+			s2.new_child(r2, 3, "b");
+			check(Ctree_generic::compare(r1, r2, c, nullptr, 0) && c == -1,
+				"g11: compare child count");
+		}
+		// null semantics + malformed
+		check(Ctree_generic::compare((const tree_node *)nullptr,
+			(const tree_node *)nullptr, c) && c == 0, "g11: compare null/null");
+		check(Ctree_generic::compare((const tree_node *)nullptr, xr, c) && c == -1,
+			"g11: compare null < nonnull");
+		check(Ctree_generic::compare(xr, (const tree_node *)nullptr, c) && c == 1,
+			"g11: compare nonnull > null");
+		{
+			tree_node bad;
+			tree_node cyc;
+			tree_node ch;
+			int before = 77;
+
+			bad.value = 1;
+			bad.sub_node.push_back((void *)nullptr);
+			c = before;
+			check(!Ctree_generic::compare(&bad, &bad, c) && c == before,
+				"g11: compare malformed keeps out");
+			cyc.value = 1;
+			ch.value = 2;
+			cyc.sub_node.push_back((void *)&ch);
+			ch.parent = &cyc;
+			ch.sub_node.push_back((void *)&cyc);
+			cyc.parent = &ch;
+			check(!Ctree_generic::compare(&cyc, &cyc, c) && c == before,
+				"g11: compare cycle rejected");
+			cyc.sub_node.clear();
+			ch.sub_node.clear();
+			cyc.parent = nullptr;
+			ch.parent = nullptr;
+		}
+		// traits compare
+		{
+			Ctree ta;
+			Ctree tb;
+			tree_traits traits;
+
+			ta.new_root(tree_payload::make_int(9), "a");
+			tb.new_root(tree_payload::make_int(1), "b");
+			traits.compare_node = cmp_by_label;
+			check(Ctree_generic::compare(ta.root(0), tb.root(0), c) && c == 1,
+				"g11: compare default values");
+			check(Ctree_generic::compare(ta.root(0), tb.root(0), c, &traits) && c == -1,
+				"g11: compare traits");
+		}
+		// forest compare
+		{
+			Ctree f1;
+			Ctree f2;
+			Ctree f3;
+			int fc = 0;
+
+			f1.new_root(1, "a");
+			f1.new_root(2, "b");
+			f2.new_root(1, "a");
+			f2.new_root(2, "b");
+			f3.new_root(1, "a");
+			check(Ctree_generic::compare(f1, f2, fc) && fc == 0, "g11: forest compare equal");
+			check(Ctree_generic::compare(f3, f1, fc) && fc == -1, "g11: forest compare shorter");
+			check(Ctree_generic::compare(f1, f3, fc) && fc == 1, "g11: forest compare longer");
+			f2.root(1)->set_payload(tree_payload::make_int(3));
+			check(Ctree_generic::compare(f1, f2, fc) && fc == -1, "g11: forest compare root values");
+		}
+		// random: compare==0 iff equal(all); antisymmetry; transitivity
+		{
+			int iter;
+			bool ok = true;
+
+			for (iter = 0; iter < 60 && ok; ++iter)
+			{
+				Ctree t1;
+				Ctree t2;
+				tree_node *r1 = build_legacy_random_tree(t1, 1 + (int)(rng_next() % 10));
+				tree_node *r2 = build_legacy_random_tree(t2, 1 + (int)(rng_next() % 10));
+				int c12 = 0;
+				int c21 = 0;
+				bool eq = Ctree_generic::equal(r1, r2, nullptr, tree_match_all);
+
+				if (!Ctree_generic::compare(r1, r2, c12, nullptr, tree_match_all) ||
+					!Ctree_generic::compare(r2, r1, c21, nullptr, tree_match_all))
+				{
+					ok = false;
+					break;
+				}
+				if ((c12 == 0) != eq || c12 != -c21) ok = false;
+			}
+			check(ok, "g11: random compare/equal/antisymmetry");
+			{
+				std::vector<Ctree *> trees;
+				int i;
+				int j;
+				bool trans = true;
+
+				for (i = 0; i < 6; ++i)
+				{
+					Ctree *t = new Ctree();
+					int n = 1 + (int)(rng_next() % 8);
+
+					build_legacy_random_tree(*t, n);
+					trees.push_back(t);
+				}
+				for (i = 0; i < 6 && trans; ++i)
+				{
+					for (j = 0; j < 6 && trans; ++j)
+					{
+						for (int k = 0; k < 6; ++k)
+						{
+							int cij = 0;
+							int cjk = 0;
+							int cik = 0;
+
+							Ctree_generic::compare(trees[(size_t)i]->root(0),
+								trees[(size_t)j]->root(0), cij);
+							if (cij <= 0)
+							{
+								Ctree_generic::compare(trees[(size_t)j]->root(0),
+									trees[(size_t)k]->root(0), cjk);
+								if (cjk <= 0)
+								{
+									Ctree_generic::compare(trees[(size_t)i]->root(0),
+										trees[(size_t)k]->root(0), cik);
+									if (cik > 0) trans = false;
+								}
+							}
+						}
+					}
+				}
+				for (i = 0; i < (int)trees.size(); ++i) delete trees[(size_t)i];
+				check(trans, "g11: random compare transitivity");
+			}
+		}
+		// deep compare
+		{
+			Ctree d1;
+			Ctree d2;
+			tree_node *c1 = d1.new_root(0);
+			tree_node *c2 = d2.new_root(0);
+			int i;
+			int dc = 0;
+
+			for (i = 1; i < 20000; ++i)
+			{
+				c1 = d1.new_child(c1, i);
+				c2 = d2.new_child(c2, i);
+			}
+			check(Ctree_generic::compare(d1.root(0), d2.root(0), dc) && dc == 0,
+				"g11: compare deep equal");
+			c2->set_payload(tree_payload::make_int(999999));
+			check(Ctree_generic::compare(d1.root(0), d2.root(0), dc) && dc == -1,
+				"g11: compare deep diff");
+		}
+	}
+	// ---- canonical_hash ----
+	{
+		Ctree a;
+		tree_node *r1 = a.new_root(1, "r");
+		tree_node *a1 = a.new_child(r1, 2, "a");
+		tree_node *a2 = a.new_child(r1, 3, "b");
+		Ctree b;
+		tree_node *r2 = b.new_root(1, "r");
+		tree_node *b2 = b.new_child(r2, 3, "b");
+		tree_node *b1 = b.new_child(r2, 2, "a");
+		unsigned long long h1 = 0;
+		unsigned long long h2 = 0;
+		unsigned long long h3 = 0;
+		unsigned long long hr = 0;
+
+		(void)a1;
+		(void)a2;
+		(void)b1;
+		(void)b2;
+		check(Ctree_generic::canonical_hash(r1, h1) &&
+			Ctree_generic::rooted_iso_hash(r1, hr) && h1 == hr, "g11: canonical root == rooted iso hash");
+		check(Ctree_generic::canonical_hash(r1, h1) && Ctree_generic::canonical_hash(r2, h2) &&
+			h1 == h2, "g11: canonical child order independent");
+		check(Ctree_generic::canonical_hash(r1, h1, nullptr, tree_match_labels) &&
+			Ctree_generic::canonical_hash(r2, h2, nullptr, tree_match_labels) && h1 == h2,
+			"g11: canonical labels equal");
+		r2->label = "z";
+		check(Ctree_generic::canonical_hash(r1, h1) &&
+			Ctree_generic::canonical_hash(r2, h2) && h1 == h2,
+			"g11: canonical default ignores label");
+		check(Ctree_generic::canonical_hash(r1, h1, nullptr, tree_match_labels) &&
+			Ctree_generic::canonical_hash(r2, h2, nullptr, tree_match_labels) && h1 != h2,
+			"g11: canonical labels flag differs");
+		check(!Ctree_generic::canonical_hash((const tree_node *)nullptr, h1), "g11: canonical null root");
+		{
+			tree_node cyc;
+			tree_node ch;
+
+			cyc.value = 1;
+			ch.value = 2;
+			cyc.sub_node.push_back((void *)&ch);
+			ch.parent = &cyc;
+			ch.sub_node.push_back((void *)&cyc);
+			cyc.parent = &ch;
+			check(!Ctree_generic::canonical_hash(&cyc, h1), "g11: canonical cycle rejected");
+			cyc.sub_node.clear();
+			ch.sub_node.clear();
+			cyc.parent = nullptr;
+			ch.parent = nullptr;
+		}
+		// forest: root order independent; empty stable; malformed root fails
+		{
+			Ctree f1;
+			Ctree f2;
+			Ctree empty;
+			unsigned long long fh1 = 0;
+			unsigned long long fh2 = 0;
+
+			f1.new_root(1, "x");
+			f1.new_root(tree_payload::make_string("s"), "y");
+			f2.new_root(tree_payload::make_string("s"), "y");
+			f2.new_root(1, "x");
+			check(Ctree_generic::canonical_hash(f1, fh1) &&
+				Ctree_generic::canonical_hash(f2, fh2) && fh1 == fh2,
+				"g11: canonical forest root order independent");
+			check(Ctree_generic::canonical_hash(empty, fh1) &&
+				Ctree_generic::canonical_hash(empty, fh2) && fh1 == fh2,
+				"g11: canonical empty forest stable");
+			f2.root(0)->set_payload(tree_payload::make_string("t"));
+			check(Ctree_generic::canonical_hash(f1, fh1) &&
+				Ctree_generic::canonical_hash(f2, fh2) && fh1 != fh2,
+				"g11: canonical forest value diff");
+			(void)h3;
+		}
+	}
+}
+
+
 int main()
 {
 	test_orders_and_stats();
@@ -4773,6 +5689,7 @@ int main()
 	test_payload_map();
 	test_map_iterators();
 	test_payload_map_advanced();
+	test_g11_transforms();
 
 	std::printf("TREE_GENERIC pass=%d fail=%d\n", g_pass, g_fail);
 	return g_fail == 0 ? 0 : 1;

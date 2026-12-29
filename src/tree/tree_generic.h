@@ -86,6 +86,13 @@ namespace n_tree_generic {
 	typedef bool (*tree_filter_fn)(void *ctx, const tree_node *node);
 	// Path fold callback (G5): index is 0-based along a->b; returns TreeVisitResult.
 	typedef int (*tree_path_fn)(void *ctx, const tree_node *node, size_t index);
+	// Value transform callback (G11): produce a new payload for one node. Return
+	// false to abort the whole operation (output is cleared).
+	typedef bool (*tree_value_fn)(void *ctx, const tree_node *node, tree_payload &out);
+	// Zip callback (G11): combine the effective values of two shape-compatible
+	// nodes into out; return false to abort (output is cleared).
+	typedef bool (*tree_zip_fn)(void *ctx, const tree_payload &a, const tree_payload &b,
+		tree_payload &out);
 
 	// What `equal`, `content_hash`, and the isomorphism functions compare besides
 	// shape. Default = values only (generic payload semantics); pass
@@ -286,6 +293,56 @@ namespace n_tree_generic {
 		// empty tree -> out=0, true.
 		static bool tree_max_independent_set(const tree_node *root, long long &out,
 			const tree_traits *traits = nullptr);
+
+		// ---- Generic value transforms, pruning, zip, compare, canonical hash (G11) ----
+		//
+		// map_values: deep clone preserving ordered structure, labels, type/property
+		// and legacy value; each node payload is replaced by fn(ctx, node, out).
+		// fn sees the original node (value_of for effective value). Null root /
+		// empty forest -> empty out, true. Malformed input (null child/cycle/shared)
+		// or fn failure -> out cleared, false. Shared roots in a forest are cloned
+		// once (first occurrence). Iterative (deep-chain safe).
+		static bool map_values(const tree_node *root, tree_value_fn fn, void *ctx, n_tree::Ctree &out);
+		static bool map_values(const n_tree::Ctree &tree, tree_value_fn fn, void *ctx,
+			n_tree::Ctree &out);
+		// prune_clone: keep nodes where keep(ctx,node) is true; nodes that are
+		// dropped have their kept descendants promoted to the nearest kept
+		// ancestor (or become roots). Order is preserved; the kept payload and
+		// legacy fields are deep-copied. Returns the number of kept nodes (0 for
+		// null root/empty forest or a null callback, with out cleared). Cycles and
+		// shared nodes are visited once (skipped on repeat); null children are
+		// skipped. Iterative.
+		static size_t prune_clone(const tree_node *root, tree_filter_fn keep, void *ctx,
+			n_tree::Ctree &out);
+		static size_t prune_clone(const n_tree::Ctree &tree, tree_filter_fn keep, void *ctx,
+			n_tree::Ctree &out);
+		// zip_values: build a deep clone of a's ordered shape with each node value
+		// = fn(ctx, value_of(a), value_of(b)); labels/type/property/legacy value
+		// come from a. Requires identical ordered shape (same child counts in
+		// order); both null -> empty out, true; one null / shape mismatch /
+		// malformed / callback failure -> out cleared, false. Iterative.
+		static bool zip_values(const tree_node *a, const tree_node *b, tree_zip_fn fn,
+			void *ctx, n_tree::Ctree &out);
+		// compare: lexicographic ordered-tree comparison under the same flags as
+		// equal(). Returns -1/0/1 in out; out==0 iff equal(a,b,traits,flags).
+		// Per node: values (if flagged), label (if flagged), type then property
+		// (if flagged), child_count, then children in order. null == null -> 0;
+		// null < non-null (the non-null side is still validated). Malformed input
+		// -> false and out unchanged. Forest overload compares roots in order then
+		// root counts. Iterative.
+		static bool compare(const tree_node *a, const tree_node *b, int &out,
+			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
+		static bool compare(const n_tree::Ctree &a, const n_tree::Ctree &b, int &out,
+			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
+		// canonical_hash: rooted unordered structural hash (same construction as
+		// rooted_iso_hash; child order independent, metadata per flags). The
+		// forest overload hashes the sorted multiset of non-null root hashes, so
+		// root order is also irrelevant (empty forest has a stable hash; null
+		// roots are skipped; malformed roots fail). Iterative.
+		static bool canonical_hash(const tree_node *root, unsigned long long &out,
+			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
+		static bool canonical_hash(const n_tree::Ctree &tree, unsigned long long &out,
+			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
 
 		// Filtered deep clone into `out` (cleared first; nodes owned by out).
 		// Preorder: a dropped node drops its whole subtree; kept nodes deep-copy

@@ -342,7 +342,7 @@
 | G8 | CLI payload actions (`get-payload`/`set-payload`/`clear-payload`/`find-payload`), auto v2 codec, demo; tests | pending |
 | G9 | Generic ordered map `Ctree_map<K,V,Cmp>` + runtime `Ctree_payload_map`; differential tests | done |
 | G10 | Generic map iterators/range/order stats + payload map advanced (Udata/void*/Object/custom keys); tests | done |
-| G11 | Generic value transforms/pruning/zip/compare + canonical structural hashing; tests | pending |
+| G11 | Generic value transforms/pruning/zip/compare + canonical structural hashing; tests | done |
 | G12 | `Udata` 32-type conformance + `Object*` payload ownership/visitor integration; tests | pending |
 | G13 | Payload randomized differential/fuzz + ASan/UBSan/LSan gate; lifetime/copy stress | pending |
 | G14 | Generic payload/map/algorithm benchmarks + optimizations; update bench gate | pending |
@@ -610,3 +610,33 @@
   hardening 10 files strict-clean; demo 52; objective 254; matrix files=29 components=29 cli=33/35
   vs=7643/7486; docs 01/03/04/05/06/07, KB/README/AGENTS synced.
 - Commit: `Add map iterators ranges and advanced payload keys` (round G10).
+
+### Round G11 — Value transforms/pruning/zip/compare + canonical structural hash (done)
+- `tree_generic.h/.cpp`: new `tree_value_fn`/`tree_zip_fn`; `Ctree_generic` unique methods 34 → **39**:
+  - `map_values(root/Ctree, fn, ctx, out)`: deep clone preserving order/labels/type/property/legacy value;
+    per-node payload from `fn(ctx,src,out)`; null root/empty forest true; malformed or callback false clears
+    out; shared forest roots cloned once; iterative.
+  - `prune_clone(root/Ctree, keep, ctx, out)`: kept nodes deep-copied; dropped nodes' kept descendants
+    promoted to nearest kept ancestor or become roots; order preserved; returns kept count (null args → 0,
+    out cleared); cycle/shared visited once; null children skipped; iterative.
+  - `zip_values(a,b,fn,ctx,out)`: requires identical ordered shape; per-node value from
+    `fn(value_of(a), value_of(b))`; labels/type/property/legacy value from a; both-null true; one-null/
+    shape mismatch/malformed/abort → out cleared false.
+  - `compare(root/Ctree,out,traits,flags)`: lexicographic ordered-tree comparison: values→label→type→
+    property→child_count→children; null==null 0, null<nonnull (other validated); malformed false/out
+    unchanged; forest by roots then root count; out==0 iff equal() with same flags.
+  - `canonical_hash(root/Ctree,out,traits,flags)`: rooted unordered structural hash (same as
+    rooted_iso_hash); forest hashes sorted non-null root hashes (root-order independent, stable empty
+    forest, malformed root false); iterative.
+- Tests (`generic_main.cpp` 786 → **872**, normal + ASan/UBSan/LSan: `TREE_GENERIC pass=872 fail=0`):
+  map_values describe/inc/abort/null/forest/malformed/20k chain; prune promotion/root promotion/child
+  promotion/forest/payload copy/cycle/shared/null child/50 random vs recursive brute/20k chain;
+  zip join/sum/abort/shape/null/malformed/order/5000 chain; compare flags/order/count/null/malformed/
+  traits/forest/60 random equal+antisymmetry/transitivity/20k chain; canonical_hash root/forest/flags/
+  null/cycle/empty. ASan found and fixed two leaked test Points.
+- Metrics: tree lines 25,308 → 25,802; generic_methods 34 → 39; other file/VS/component counts unchanged;
+  codebase 256,780 lines.
+- Regression: smoke 31 sources / 68,077 / real_headers=29; payload 365/0; CLI 303/0; actions 33/35;
+  hardening 10 files strict-clean; demo 52; objective 254; matrix files=29 components=29 cli=33/35
+  vs=7643/7486; docs 01/03/04/05/06/07, KB/README/AGENTS synced.
+- Commit: `Add generic value transforms prune zip compare and canonical hash` (round G11).

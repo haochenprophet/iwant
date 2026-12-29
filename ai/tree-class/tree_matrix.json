@@ -7,7 +7,7 @@
     "cpp": 29,
     "h": 30,
     "i": 1,
-    "lines": 25308,
+    "lines": 25802,
     "components": 29,
     "algo_methods": 36,
     "cli_actions": 33,
@@ -30,13 +30,13 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7391,
-    "codebase_lines": 256286,
+    "codebase_lines": 256780,
     "codebase_class_decls": 2845,
     "codebase_action_rows": 455,
     "codebase_docs": 250,
     "demo_commands": 52,
     "demo_lines": 113,
-    "generic_methods": 34
+    "generic_methods": 39
   },
   "components": [
     {
@@ -461,8 +461,8 @@
         "Ctree_generic",
         "Ctree_visitor"
       ],
-      "methods": 34,
-      "summary": "任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）；G4 增 equal/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash（任意负载+traits+匹配 flags，AHU 精确同构/中心无根比较）及 is_binary_tree/find_value/is_bst/is_symmetric；G5 增 path_nodes/fold_path/path_sum/path_min/path_max/max_path_sum/tree_max_independent_set（traits 权重投影、迭代 DP、任意路径累加器、wrap 算术）",
+      "methods": 39,
+      "summary": "任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）；G4 增 equal/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash（任意负载+traits+匹配 flags，AHU 精确同构/中心无根比较）及 is_binary_tree/find_value/is_bst/is_symmetric；G5 增 path_nodes/fold_path/path_sum/path_min/path_max/max_path_sum/tree_max_independent_set（traits 权重投影、迭代 DP、任意路径累加器、wrap 算术）；G11 增 map_values（值变换深克隆）/prune_clone（删除提升/剪枝）/zip_values（同形值合并）/compare（有序字典序比较）/canonical_hash（根/森林无序规范哈希）",
       "docs": [
         "07"
       ]
@@ -690,7 +690,7 @@
     {
       "gate": "generic_check.py",
       "cmd": "python3 ai/tree-class/validation/generic_check.py",
-      "result": "TREE_GENERIC pass=786 fail=0 (+ ASan/UBSan 786/0)"
+      "result": "TREE_GENERIC pass=872 fail=0 (+ ASan/UBSan 872/0)"
     }
   ],
   "standalone": {
@@ -752,7 +752,7 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 10,
+  "generic_round": 11,
   "generic_methods": [
     "value_of",
     "weight_of",
@@ -787,6 +787,11 @@
     "path_max",
     "max_path_sum",
     "tree_max_independent_set",
+    "map_values",
+    "prune_clone",
+    "zip_values",
+    "compare",
+    "canonical_hash",
     "filter_clone"
   ]
 }

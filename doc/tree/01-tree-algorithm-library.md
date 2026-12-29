@@ -16,9 +16,9 @@
 | 兼容保留 | `Ctree_func` 旧 visitor 与旧 `tree_node` 字段/操作符；旧 `traversal` 从“只访问直接子节点且恒返回 0”修为真实递归计数；`Ctree_db` 旧桩已替换为真实通用持久化树存储（保留类名/命名空间/`my_init`） | `tree_func.*`、`tree_db.*`、`tree_node.cpp` |
 | 泛化有序映射（G9/G10） | `Ctree_map<Key,Value,Compare>`（header-only AVL：唯一键、parent/height/size、insert/insert_or_assign/erase/find/get/[]/min/max/floor/ceil/predecessor/successor/kth/rank/inorder/validate/copy/move/swap；G10 双向 `iterator/const_iterator`、begin/end/lower_bound/upper_bound/equal_range/find_it/range/range_count/erase(iterator/range)）+ `Ctree_payload_map`（`tree_payload` 键值、默认规范序/自定义 cmp+ctx、Udata/void*/Object/custom 键、get_value/find_value、同套迭代器/范围、copy/move/validate） | `tree_map.h/.cpp` |
 | 命令面 | `Ctree` 命令对象 + `tree_action.h/.i`（33 个 BITn action / 35 个命令词：`init/add-root/add-child/get/get-payload/update/set-value/set-label/set-payload/clear-payload/move/remove/roots/children/parent/path/depth/subtree/find-label/find-value/find-payload/count/validate/dump/export/import/to-codec/from-codec/lca/distance/path-stats/demo/help`；`--file` 自动加载/保存、`--recursive`；payload 命令与 v1/v2 自动切换） | `src/tree/tree_action.h/.i`、`tree.cpp`、`ai/tree-class/validation/cli_smoke.py` |
-| 验证 | 68,077 条断言 + 303 条 CLI 断言 + fuzz（普通 21,810 / ASan 5,876 检查）+ 性能基准 187 检查（n=50k 约 2s）+ 严格告警加固 10 文件；真实头文件 `-fsyntax-only`（28 个 cpp）；ASan/UBSan 复跑通过；通用负载 `tree_payload` 365 检查 + 泛化算法 `Ctree_generic` 786 检查（含 codec v2 / DB v2）（含 ASan） | `ai/tree-class/validation/` |
+| 验证 | 68,077 条断言 + 303 条 CLI 断言 + fuzz（普通 21,810 / ASan 5,876 检查）+ 性能基准 187 检查（n=50k 约 2s）+ 严格告警加固 10 文件；真实头文件 `-fsyntax-only`（28 个 cpp）；ASan/UBSan 复跑通过；通用负载 `tree_payload` 365 检查 + 泛化算法 `Ctree_generic` 872 检查（含 codec v2 / DB v2）（含 ASan） | `ai/tree-class/validation/` |
 
-`src/tree` 当前 **29 `.cpp` + 30 `.h` + 1 `.i` = 25,308 行**（2026-12-29 快照）。`#include "tree/tree.h"` 为伞形入口，包含全部新算法/结构；`all_h_include.h` 通过它可见。
+`src/tree` 当前 **29 `.cpp` + 30 `.h` + 1 `.i` = 25,802 行**（2026-12-29 快照）。`#include "tree/tree.h"` 为伞形入口，包含全部新算法/结构；`all_h_include.h` 通过它可见。
 
 > **通用负载泛化（2026-12-29 起，G1–G20）**：新增 `tree_payload.h/.cpp`（`src/tree/tree_payload.{h,cpp}`），节点负载支持任意数据类型——原生标量/字符串/字节串、`Udata`/`u_data` 桥、借用 `void*`/`Object*`、自定义 C++ 结构（`tree_payload_ops`）——并提供规范全序、一致哈希、深拷贝/所有权与注册表；详见 [07-generic-payload.md](07-generic-payload.md)。旧 `value`/`label`/`type`/`property` 与 `tree-codec/1`、`tree-db/1` 保持兼容。
 
@@ -102,10 +102,19 @@ equal_range/find_it/range/range_count`、`erase(iterator/const_iterator/range)`�
 差分，`Ctree_payload_map` 增 1500 次随机迭代器差分及 Udata string/buffer/wstring/typed-array、Object/pointer
 自定义比较器+ctx、混合键严格序、owned/borrowed custom 生命周期测试。
 
-测试在 `generic_main.cpp`（`TREE_GENERIC pass=786`）：5000 次随机 `Ctree_map` 操作对 `std::map` 差分、AVL
+测试在 `generic_main.cpp`（`TREE_GENERIC pass=872`）：5000 次随机 `Ctree_map` 操作对 `std::map` 差分、AVL
 高度界、全部查询/错误语义、手工破坏 `validate` 检测、拷贝/移动；3000 次 `Ctree_payload_map` 随机差分（int/uint/
 Udata 三种键形式）+ Udata/string/bytes/custom/pointer/Object 键与自定义比较器、`find_value` 改值、拷贝独立；
 2000/1500 次随机迭代器差分与高级键/生命周期用例。
+
+## 3.10 泛化值变换/剪枝/zip/比较/规范哈希（G11）
+
+`Ctree_generic` 新增（方法名 34 → 39，全部迭代、深链安全）：`map_values`（深克隆并逐一变换 payload，
+保留旧字段；畸形/回调失败清空 out）、`prune_clone`（保留节点、删除节点提升保留后代到最近保留祖先或成根，
+返回保留数；环/共享安全）、`zip_values`（同有序形状两树按节点合并值，metadata 取自 a；形状不符/失败清空）、
+`compare`（同 flags 的有序字典序：值→label→type/property→child_count→子节点；`out==0` 当且仅当 `equal`；
+forest 重载按根序/根数）、`canonical_hash`（根无序规范结构哈希；森林按根哈希排序折叠、根序无关）。
+详细语义、边界与测试见 `07-generic-payload.md` §4.10。
 
 
 ## 4. 专用树结构
@@ -158,12 +167,12 @@ python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=10 warnings=0 m32=skipped source_audit=ok
 python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=35 docs=ok errors=0
 python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=365 fail=0
-python3 ai/tree-class/validation/generic_check.py   # TREE_GENERIC pass=786 fail=0 (+ --asan)
+python3 ai/tree-class/validation/generic_check.py   # TREE_GENERIC pass=872 fail=0 (+ --asan)
 ```
 
 - 构建：`g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror`（关闭 `-Wno-unused-parameter`），使用 `ai/iwant-class/validation/stub` 的 Object/Udata 桩；真实头文件用 shadow include 根（排除 `src/debug`，避免遮蔽系统 `<debug/debug.h>`）逐文件 `-fsyntax-only`。
 - 断言覆盖：旧 `tree_node`/`Ctree_func` API；`Ctree_leftist`/`Ctree_skew` 随机 push/pop/merge 对照 `std::multiset`、破坏性合并所有权、拷贝独立性、深形状；`Ctree_rmq` 全对/随机差分/Ctree_lca 交叉；`Ctree_iso` 同构/非同构/flags/哈希/非法/深链；`Ctree_centroid` 质心树/随机最近标记暴力/拷贝 marks/深链/星形；`Ctree` 所有权/深拷贝/森林遍历；`Ctree_algo` 全部 36 方法（含空树/单节点/负值/损坏结构）；5,001 节点深链不爆栈；BST/AVL/RB/B-tree/B+ tree/Treap/Splay 随机对照 `std::set` + 退化有序插入；`Ctree_lca` 对全部/随机节点对差分 `Ctree_algo`；`Ctree_hld` 路径/子树/更新随机差分暴力模型；`Ctree_lct` 动态森林随机 link/cut/路径/根/LCA 差分暴力邻接；`Ctree_codec` 随机森林/特殊标签/损坏输入往返；`Ctree_db` 增删改移/序列化/损坏/文件持久化/深链；堆随机对照；Trie 空串/剪枝/8,000 字符长词；线段树懒标记随机对照暴力；Fenwick 前缀/区间/`lower_bound`；并查集随机连通分量；BST/AVL/RB/B-tree/B+ tree/Treap/Splay/Trie 深拷贝独立性。
-- 额外验证（本轮）：ASan+UBSan+LSan 全 harness 通过（`pass=68077 fail=0`，无泄漏）；`actions_check.py` 静态校验动作表（BITn/词唯一/HELP/锚点/COUNT/do_action 覆盖）与 `cli_smoke.py` 黑盒 CLI 303 条（含 G8 payload 命令与自动 v2）；`fuzz.py` 确定性随机差分/输入变异（普通 21,810 checks、ASan/UBSan/LSan 5,876 checks，seed 可复现，详见 [04-validation-and-fuzz.md](04-validation-and-fuzz.md)）；fuzz 发现并修复 `Ctree_db::path(0)` 返回 true 的契约缺陷（新增 harness 回归）；`bench.py` 性能/正确性基准（n=50k 约 2.0–2.2 s，负载下 1.94–2.43 s；n=100k 约 4.25 s；深链/星形/DB/codec/LCT/centroid/iso/有序树/可合并堆/杂项）；`hardening_check.py` 对 10 个核心文件 `-Wpedantic -Wconversion -Wsign-conversion -Wshadow` 零告警 + 源码审计；`demo_check.py` 运行 `doc/tree/demo/run_demo.sh` 52 条命令演示并与 golden 逐字节比对、校验 doc 02 命令表一致；`payload_check.py` 验证通用负载核心与 payload codec（`TREE_PAYLOAD pass=365 fail=0`，ASan/UBSan 通过）；`generic_check.py` 验证泛化算法（`TREE_GENERIC pass=786 fail=0`，含 20k 深链、环/共享节点、skip/stop、traits、transform、filter_clone、equal/is_bst/is_symmetric/同构/哈希及与 Ctree_algo/Ctree_iso 的随机差分）。
+- 额外验证（本轮）：ASan+UBSan+LSan 全 harness 通过（`pass=68077 fail=0`，无泄漏）；`actions_check.py` 静态校验动作表（BITn/词唯一/HELP/锚点/COUNT/do_action 覆盖）与 `cli_smoke.py` 黑盒 CLI 303 条（含 G8 payload 命令与自动 v2）；`fuzz.py` 确定性随机差分/输入变异（普通 21,810 checks、ASan/UBSan/LSan 5,876 checks，seed 可复现，详见 [04-validation-and-fuzz.md](04-validation-and-fuzz.md)）；fuzz 发现并修复 `Ctree_db::path(0)` 返回 true 的契约缺陷（新增 harness 回归）；`bench.py` 性能/正确性基准（n=50k 约 2.0–2.2 s，负载下 1.94–2.43 s；n=100k 约 4.25 s；深链/星形/DB/codec/LCT/centroid/iso/有序树/可合并堆/杂项）；`hardening_check.py` 对 10 个核心文件 `-Wpedantic -Wconversion -Wsign-conversion -Wshadow` 零告警 + 源码审计；`demo_check.py` 运行 `doc/tree/demo/run_demo.sh` 52 条命令演示并与 golden 逐字节比对、校验 doc 02 命令表一致；`payload_check.py` 验证通用负载核心与 payload codec（`TREE_PAYLOAD pass=365 fail=0`，ASan/UBSan 通过）；`generic_check.py` 验证泛化算法（`TREE_GENERIC pass=872 fail=0`，含 20k 深链、环/共享节点、skip/stop、traits、transform、filter_clone、equal/is_bst/is_symmetric/同构/哈希及与 Ctree_algo/Ctree_iso 的随机差分）。
 - 未验证/不宣称：Windows/MSVC 实编；完整 `all_h_include`/Object 全宇宙链接；`Ctree_db` 的 Windows 文件持久化分支实跑；通用负载已接入节点/Ctree（G2）、泛化算法（G3–G5）、`tree-codec/2`（G6）、`tree-db/2`（G7）与 CLI payload 命令/自动 v2（G8）；`TREE_TEST`/各 `*_TEST` 独立 main 在真实环境下的编译；`src/algorithm` 与 `src/tree` 的合并基线；大数据量性能基准（复杂度为算法分析）。
 
 ## 6. 与前次 tree 工作的边界
