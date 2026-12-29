@@ -337,7 +337,7 @@
 | G3 | `tree_generic` traits + visitor/traversal/fold/transform/filter over arbitrary payloads; tests | done |
 | G4 | Generic predicates/search/equality/hash/isomorphism (`find_if`, `equal`, `is_bst`, `is_symmetric`, iso/hash); tests | done |
 | G5 | Generic weighted DP/path aggregates + HLD/LCT weight projection; arbitrary accumulator folds; tests | done |
-| G6 | `tree-codec/2` payload serialization + registry resolver; v1 byte-compatible; tests | pending |
+| G6 | `tree-codec/2` payload serialization + registry resolver; v1 byte-compatible; tests | done |
 | G7 | `Ctree_db` payload column + `tree-db/2`; Ctree↔DB payload round-trip; v1 compatible; tests | pending |
 | G8 | CLI payload actions (`get-payload`/`set-payload`/`clear-payload`/`find-payload`), auto v2 codec, demo; tests | pending |
 | G9 | Generic ordered map `Ctree_map<K,V,Cmp>` + runtime `Ctree_payload_map`; differential tests | pending |
@@ -479,3 +479,26 @@
   strict-clean; matrix generic_methods=34 files=28 components=28; docs 01/04/07/KB/AGENTS/README/05
   updated (21,715 lines; codebase lines 252,697; docs 250).
 - Commit: `Add Ctree_generic weighted DP path and HLD LCT weight providers` (round G5).
+
+### Round G6 — `tree-codec/2` payload serialization + registry resolver (done)
+- `tree_payload_codec` (tree_payload.h/.cpp): tag+text codec for one payload.
+  - Built-ins: none/bool/i64/u64/f64 (16-hex IEEE-754 bits)/string/bytes (hex, `-` empty).
+  - Udata bridge: `udata.<type>` = `<len>:<data>`; signed/unsigned decimals for integer/bool/wchar,
+    float/double bits, string/buffer `-`(null)/`.`(empty)/hex; len exact; rejects wstring/void*/arrays.
+  - custom.<tag>: hex of ops->to_text; decode requires registry + from_text/clone/destroy; clear errors.
+  - Runtime-only wstring/pointer/object rejected; tag ≤128 (custom base ≤64, chars `[A-Za-z0-9_.-]`),
+    text ≤1 MiB, Udata len ≤1,000,000; strict range/hex/decimal validation.
+- `Ctree_codec`: `format_v2()` (`tree-codec/2`); `encode_v2(root/Ctree)`; `decode_v2(text,out,err,max_nodes,
+  registry)`; `decode_auto` header dispatch; v1 format/encode/decode byte-identical and v1-only; v2 line =
+  8 fields (`... <label> <payload_tag> <payload_text>`); same structural limits/rules; legacy `data`/`node_id`
+  still not serialized; failure clears out + short reason; O(1) root/child construction kept.
+- Tests: payload suite 261→365 (all native/Udata scalar/string/buffer/len/null/empty tokens, custom
+  registry/errors, malformed tokens/ranges/hex, limits, runtime-only rejects); generic suite 332→395
+  (v1/v2 mutual exclusion + decode_auto, rich payload forest with owned custom/Udata/legacy nodes,
+  re-encode canonical, equal(match_all), missing registry clears out, encode failures clear out, malformed
+  v2 documents/fields/whitespace/CRLF/blank lines/max_nodes, 2000-deep chain). Normal + ASan/UBSan:
+  `TREE_PAYLOAD pass=365 fail=0`, `TREE_GENERIC pass=395 fail=0`.
+- Regression: smoke 30 sources / 68,077 / real_headers=28; payload 365/0; generic 395/0 (+ASan); CLI 228/0;
+  hardening 10 files strict-clean; matrix files=28 components=28 generic_methods=34; docs 01/04/07/KB/AGENTS/
+  README/05 updated (22,876 lines; codebase lines 253,858; docs 250).
+- Commit: `Add tree payload codec and tree-codec v2 serialization` (round G6).

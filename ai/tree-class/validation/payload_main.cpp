@@ -162,6 +162,17 @@ static const tree_payload_ops point_no_clone_ops = {
 	point_destroy
 };
 
+static const tree_payload_ops point_no_text_ops = {
+	"point_notext",
+	point_compare,
+	point_equal,
+	point_hash,
+	nullptr,
+	nullptr,
+	point_clone,
+	point_destroy
+};
+
 // ---- custom type without tag / invalid tag ----------------------------------
 static const tree_payload_ops bad_tag_ops = {
 	"bad:tag",
@@ -1164,6 +1175,286 @@ static void test_node_payload()
 	}
 }
 
+
+static bool codec_roundtrip(const tree_payload &p, const tree_payload_registry *reg, const char *name)
+{
+	std::string tag;
+	std::string text;
+	std::string err;
+	tree_payload out;
+
+	if (!tree_payload_codec::encode(p, tag, text, &err))
+	{
+		std::printf("FAIL: %s encode: %s\n", name, err.c_str());
+		++g_fail;
+		return false;
+	}
+	if (tag != p.type_tag())
+	{
+		std::printf("FAIL: %s tag mismatch %s vs %s\n", name, tag.c_str(), p.type_tag().c_str());
+		++g_fail;
+		return false;
+	}
+	if (!tree_payload_codec::decode(tag, text, out, reg, &err))
+	{
+		std::printf("FAIL: %s decode: %s\n", name, err.c_str());
+		++g_fail;
+		return false;
+	}
+	if (!(out == p) || out.hash() != p.hash() || out.type_tag() != p.type_tag())
+	{
+		std::printf("FAIL: %s roundtrip mismatch: %s vs %s\n", name, out.format().c_str(), p.format().c_str());
+		++g_fail;
+		return false;
+	}
+	++g_pass;
+	return true;
+}
+
+static void test_payload_codec()
+{
+	tree_payload_registry reg;
+	std::string tag;
+	std::string text;
+	std::string err;
+	tree_payload out;
+
+	check(reg.add(&point_ops), "codec registry add point");
+	check(reg.add(&point_no_clone_ops), "codec registry add point no clone");
+	check(reg.add(&point_no_text_ops), "codec registry add point no text");
+
+	// native values
+	codec_roundtrip(tree_payload::make_none(), nullptr, "codec none");
+	codec_roundtrip(tree_payload::make_bool(false), nullptr, "codec bool false");
+	codec_roundtrip(tree_payload::make_bool(true), nullptr, "codec bool true");
+	codec_roundtrip(tree_payload::make_int(0), nullptr, "codec int 0");
+	codec_roundtrip(tree_payload::make_int(-1), nullptr, "codec int -1");
+	codec_roundtrip(tree_payload::make_int(LLONG_MIN), nullptr, "codec int min");
+	codec_roundtrip(tree_payload::make_int(LLONG_MAX), nullptr, "codec int max");
+	codec_roundtrip(tree_payload::make_uint(ULLONG_MAX), nullptr, "codec uint max");
+	codec_roundtrip(tree_payload::make_real(1.5), nullptr, "codec real 1.5");
+	codec_roundtrip(tree_payload::make_real(-0.0), nullptr, "codec real -0");
+	codec_roundtrip(tree_payload::make_real(HUGE_VAL), nullptr, "codec real inf");
+	codec_roundtrip(tree_payload::make_real(-HUGE_VAL), nullptr, "codec real -inf");
+	codec_roundtrip(tree_payload::make_real(std::nan("")), nullptr, "codec real nan");
+	codec_roundtrip(tree_payload::make_string(""), nullptr, "codec string empty");
+	codec_roundtrip(tree_payload::make_string(std::string("a\0b\n", 4)), nullptr, "codec string binary");
+	codec_roundtrip(tree_payload::make_bytes(""), nullptr, "codec bytes empty");
+	codec_roundtrip(tree_payload::make_bytes(std::string("\xff\0\x01", 3)), nullptr, "codec bytes binary");
+	check(tree_payload_codec::encode(tree_payload::make_string(""), tag, text) && tag == "string" && text == "-",
+		"codec string empty token");
+	check(tree_payload_codec::encode(tree_payload::make_bytes(std::string("ab", 2)), tag, text) &&
+		tag == "bytes" && text == "6162", "codec bytes hex token");
+	check(tree_payload_codec::encode(tree_payload::make_int(-5), tag, text) && tag == "i64" && text == "-5",
+		"codec int token");
+	check(tree_payload_codec::encode(tree_payload::make_real(1.0), tag, text) && tag == "f64" && text.size() == 16,
+		"codec real token length");
+	check(tree_payload_codec::encode(tree_payload::make_none(), tag, text) && tag == "none" && text == "-",
+		"codec none token");
+
+	// custom payloads require to_text/from_text/clone/destroy + registry
+	{
+		Point p;
+		tree_payload cp;
+		tree_payload cyc;
+
+		p.x = -7;
+		p.y = 42;
+		cp = tree_payload::make_custom(&p, sizeof(Point), &point_ops, false);
+		check(tree_payload_codec::encode(cp, tag, text) && tag == "custom.point" && text == "2d372c3432",
+			"codec custom text hex");
+		check(tree_payload_codec::decode(tag, text, cyc, &reg, &err) && cyc.kind() == TreePayloadKind::custom &&
+			cyc.is_owned() && cyc.custom_size() == sizeof(Point) &&
+			((const Point *)cyc.custom_data())->x == -7 &&
+			((const Point *)cyc.custom_data())->y == 42, "codec custom decode");
+		check(!tree_payload_codec::decode(tag, text, cyc, nullptr, &err), "codec custom needs registry");
+		check(tree_payload_codec::decode(tag, text, cyc, nullptr, &err) == false && err.find("registry") != std::string::npos,
+			"codec custom registry error message");
+		check(!tree_payload_codec::decode("custom.missing", text, cyc, &reg, &err), "codec custom unknown tag");
+		check(!tree_payload_codec::decode("custom.point_noclone", "312c32", cyc, &reg, &err),
+			"codec custom lacks clone rejected");
+		check(!tree_payload_codec::decode("custom.point_notext", "312c32", cyc, &reg, &err),
+			"codec custom lacks from_text rejected");
+		check(!tree_payload_codec::decode("custom.", "312c32", cyc, &reg, &err), "codec empty custom tag");
+		check(!tree_payload_codec::decode("custom.bad:tag", "312c32", cyc, &reg, &err),
+			"codec invalid custom tag");
+		check(!tree_payload_codec::decode("custom.point", "zz", cyc, &reg, &err), "codec custom bad hex");
+		{
+			tree_payload broken = tree_payload::make_custom(&p, sizeof(Point), &point_no_text_ops, false);
+
+			check(!tree_payload_codec::encode(broken, tag, text, &err), "codec custom without to_text rejected");
+			check(err.find("to_text") != std::string::npos, "codec missing to_text message");
+		}
+	}
+	// Udata bridge roundtrips: every serializable scalar type + len
+	{
+		Udata u;
+		tree_payload p;
+
+		u = Udata(); u.type = UdataType::bool_b; u.data.b = true; u.len = 3;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata bool");
+		u = Udata(); u.type = UdataType::char_c; u.data.c = (char)-5;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata char");
+		u = Udata(); u.type = UdataType::unsigned_char_uc; u.data.uc = 250;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata uchar");
+		u = Udata(); u.type = UdataType::wchart_wc; u.data.wc = (wchar_t)0x4e2d;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata wchar");
+		u = Udata(); u.type = UdataType::short_s; u.data.s = (short)-32000;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata short");
+		u = Udata(); u.type = UdataType::unsigned_short_us; u.data.us = 65000;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata ushort");
+		u = Udata(); u.type = UdataType::int_i; u.data.i = -123456789;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata int");
+		u = Udata(); u.type = UdataType::unsigned_int_ui; u.data.ui = 4000000000U;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata uint");
+		u = Udata(); u.type = UdataType::long_l; u.data.l = -42L;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata long");
+		u = Udata(); u.type = UdataType::unsigned_long_ul; u.data.ul = 123UL;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata ulong");
+		u = Udata(); u.type = UdataType::long_long_ll; u.data.ll = LLONG_MIN;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata llong");
+		u = Udata(); u.type = UdataType::unsigned_long_long_ull; u.data.ull = ULLONG_MAX;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata ullong");
+		u = Udata(); u.type = UdataType::float_f; u.data.f = 1.5f;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata float");
+		u = Udata(); u.type = UdataType::double_d; u.data.d = -2.25;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata double");
+		u = Udata(); u.type = UdataType::std_string_ss; u.data.ss = nullptr; u.len = 4;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata string null");
+		{
+			std::string es;
+			Udata eu;
+
+			eu = Udata(); eu.type = UdataType::std_string_ss; eu.data.ss = &es; eu.len = 5;
+			codec_roundtrip(tree_payload::make_udata(eu), nullptr, "codec udata string empty");
+		}
+		{
+			std::string s("line\nhas space", 15);
+			Udata su;
+
+			su = Udata(); su.type = UdataType::std_string_ss; su.data.ss = &s; su.len = 99;
+			codec_roundtrip(tree_payload::make_udata(su), nullptr, "codec udata string content");
+		}
+		u = Udata(); u.type = UdataType::buffer; u.data.buffer.start = nullptr; u.data.buffer.end = nullptr; u.len = 2;
+		codec_roundtrip(tree_payload::make_udata(u), nullptr, "codec udata buffer null");
+		{
+			char b[1] = { 'x' };
+			Udata bu;
+
+			bu = Udata(); bu.type = UdataType::buffer; bu.data.buffer.start = b; bu.data.buffer.end = b + 1; bu.len = 7;
+			codec_roundtrip(tree_payload::make_udata(bu), nullptr, "codec udata buffer content");
+		}
+		{
+			char b[2] = { 'a', 'b' };
+			Udata bu;
+			const Udata *view;
+
+			bu = Udata(); bu.type = UdataType::buffer; bu.data.buffer.start = b; bu.data.buffer.end = b; bu.len = 0;
+			p = tree_payload::make_udata(bu);
+			codec_roundtrip(p, nullptr, "codec udata buffer empty");
+			(void)view;
+		}
+	}
+	// serialization tags for Udata tokens
+	{
+		Udata u;
+		tree_payload p;
+
+		u = Udata(); u.type = UdataType::int_i; u.data.i = 9; u.len = 2;
+		p = tree_payload::make_udata(u);
+		check(tree_payload_codec::encode(p, tag, text) && tag == "udata.int" && text == "2:9",
+			"codec udata int token");
+		u = Udata(); u.type = UdataType::std_string_ss; u.data.ss = nullptr; u.len = 3;
+		p = tree_payload::make_udata(u);
+		check(tree_payload_codec::encode(p, tag, text) && tag == "udata.string" && text == "3:-",
+			"codec udata null string token");
+		u = Udata(); u.type = UdataType::buffer; u.data.buffer.start = nullptr; u.data.buffer.end = nullptr; u.len = 1;
+		p = tree_payload::make_udata(u);
+		check(tree_payload_codec::encode(p, tag, text) && tag == "udata.buffer" && text == "1:-",
+			"codec udata null buffer token");
+	}
+	// runtime-only payloads are rejected
+	{
+		Object obj;
+		int local = 0;
+		Udata u;
+		std::wstring ws = L"wide";
+
+		check(!tree_payload_codec::encode(tree_payload::make_wstring(L"w"), tag, text, &err) &&
+			tag.empty() && text.empty(), "codec wstring rejected");
+		check(!tree_payload_codec::encode(tree_payload::make_pointer(&local), tag, text, &err),
+			"codec pointer rejected");
+		check(!tree_payload_codec::encode(tree_payload::make_object(&obj), tag, text, &err),
+			"codec object rejected");
+		u = Udata(); u.type = UdataType::std_wstring_sws; u.data.sws = &ws;
+		check(!tree_payload_codec::encode(tree_payload::make_udata(u), tag, text, &err),
+			"codec udata wstring rejected");
+		u = Udata(); u.type = UdataType::void_p; u.data.p = &local;
+		check(!tree_payload_codec::encode(tree_payload::make_udata(u), tag, text, &err),
+			"codec udata void_p rejected");
+		u = Udata(); u.type = UdataType::int_ip; u.data.ip = &local; u.len = 1;
+		check(!tree_payload_codec::encode(tree_payload::make_udata(u), tag, text, &err),
+			"codec udata int array rejected");
+		check(!tree_payload_codec::decode("udata.voidp", "1:0x1", out, nullptr, &err),
+			"codec decode udata void_p rejected");
+		check(!tree_payload_codec::decode("udata.wstring", "1:-", out, nullptr, &err),
+			"codec decode udata wstring rejected");
+		check(!tree_payload_codec::decode("wstring", "-", out, nullptr, &err), "codec decode wstring rejected");
+		check(!tree_payload_codec::decode("ptr", "-", out, nullptr, &err), "codec decode ptr rejected");
+		check(!tree_payload_codec::decode("object", "-", out, nullptr, &err), "codec decode object rejected");
+	}
+	// malformed tokens
+	{
+		check(!tree_payload_codec::decode("bogus", "-", out, nullptr, &err), "codec unknown tag");
+		check(!tree_payload_codec::decode("none", "x", out, nullptr, &err), "codec none bad text");
+		check(!tree_payload_codec::decode("bool", "2", out, nullptr, &err), "codec bad bool");
+		check(!tree_payload_codec::decode("i64", "+1", out, nullptr, &err), "codec i64 plus rejected");
+		check(!tree_payload_codec::decode("i64", "9223372036854775808", out, nullptr, &err), "codec i64 overflow");
+		check(!tree_payload_codec::decode("u64", "-1", out, nullptr, &err), "codec u64 negative");
+		check(!tree_payload_codec::decode("u64", "18446744073709551616", out, nullptr, &err), "codec u64 overflow");
+		check(!tree_payload_codec::decode("f64", "0", out, nullptr, &err), "codec f64 short");
+		check(!tree_payload_codec::decode("f64", "zzzzzzzzzzzzzzzz", out, nullptr, &err), "codec f64 nonhex");
+		check(!tree_payload_codec::decode("string", "abc", out, nullptr, &err), "codec odd hex");
+		check(!tree_payload_codec::decode("string", "zz", out, nullptr, &err), "codec bad hex");
+		check(!tree_payload_codec::decode("string", ".", out, nullptr, &err), "codec native string dot rejected");
+		check(!tree_payload_codec::decode("string", "61 62", out, nullptr, &err), "codec space rejected");
+		check(!tree_payload_codec::decode("i64", "", out, nullptr, &err), "codec empty text rejected");
+		check(!tree_payload_codec::decode("bad tag", "-", out, nullptr, &err), "codec bad tag chars");
+		check(!tree_payload_codec::decode("udata.int", "9", out, nullptr, &err), "codec udata missing len");
+		check(!tree_payload_codec::decode("udata.int", "x:9", out, nullptr, &err), "codec udata bad len");
+		check(!tree_payload_codec::decode("udata.int", "1:999999999999999999999", out, nullptr, &err),
+			"codec udata int overflow");
+		check(!tree_payload_codec::decode("udata.bool", "1:2", out, nullptr, &err), "codec udata bool range");
+		check(!tree_payload_codec::decode("udata.uchar", "1:256", out, nullptr, &err), "codec udata uchar range");
+		check(!tree_payload_codec::decode("udata.char", "1:200", out, nullptr, &err), "codec udata char range");
+		check(!tree_payload_codec::decode("udata.short", "1:40000", out, nullptr, &err), "codec udata short range");
+		check(!tree_payload_codec::decode("udata.int", "1:1 x", out, nullptr, &err), "codec udata trailing junk");
+		check(!tree_payload_codec::decode("udata.int", "1000001:1", out, nullptr, &err), "codec udata len limit");
+		check(!tree_payload_codec::decode("udata.string", "1:zz", out, nullptr, &err), "codec udata string bad hex");
+		check(!tree_payload_codec::decode("udata.buffer", "1:zz", out, nullptr, &err), "codec udata buffer bad hex");
+		check(!tree_payload_codec::decode("udata.string", "1:616", out, nullptr, &err), "codec udata string odd hex");
+		check(!tree_payload_codec::decode("udata.float", "1:0000000", out, nullptr, &err), "codec udata float short");
+		check(!tree_payload_codec::decode("udata.double", "1:000000000000000", out, nullptr, &err),
+			"codec udata double short");
+	}
+	// limits
+	{
+		std::string big(600000, 'a');
+		Udata u;
+
+		check(!tree_payload_codec::encode(tree_payload::make_string(big), tag, text, &err) &&
+			err.find("large") != std::string::npos, "codec string too large rejected");
+		u = Udata(); u.type = UdataType::int_i; u.data.i = 1; u.len = 1000001;
+		check(!tree_payload_codec::encode(tree_payload::make_udata(u), tag, text, &err),
+			"codec udata len too large rejected");
+		check(!tree_payload_codec::decode("udata.int", "1000001:1", out, nullptr, &err),
+			"codec udata decode len too large");
+		check(!tree_payload_codec::decode("custom." + std::string(200, 'a'), "31", out, &reg, &err),
+			"codec custom tag too long");
+	}
+}
+
+
 int main()
 {
 	test_none_and_scalars();
@@ -1172,6 +1463,7 @@ int main()
 	test_udata();
 	test_lifecycle_and_order();
 	test_node_payload();
+	test_payload_codec();
 
 	std::printf("TREE_PAYLOAD pass=%d fail=%d\n", g_pass, g_fail);
 	return g_fail == 0 ? 0 : 1;

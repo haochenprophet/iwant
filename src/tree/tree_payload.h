@@ -237,6 +237,38 @@ namespace n_tree_payload {
 		std::string format_udata_content() const;
 	};
 
+	// Serialization codec for one payload (G6): tag + whitespace-free text token.
+	//
+	// Supported encodings (tag -> text):
+	//   none -> "-"; bool -> "0"/"1"; i64 -> signed decimal; u64 -> unsigned decimal;
+	//   f64 -> 16 lowercase hex digits of the IEEE-754 binary64 bit pattern;
+	//   string/bytes -> "-" for empty, otherwise even-length hex bytes;
+	//   custom.<tag> -> "-" for empty text, otherwise hex of ops->to_text bytes;
+	//   udata.<type> -> "<len>:<data>" where data is: signed/unsigned decimal for
+	//     integer/bool/wchar scalars, 8 (float) or 16 (double) hex digits for
+	//     IEEE-754 bits, "-" for null / "." for empty / hex for non-empty
+	//     std_string_ss and buffer contents. len is preserved exactly.
+	// Runtime-only payloads are rejected with an explicit error: wstring, pointer,
+	// object, Udata wstring and all Udata pointer/array types.
+	// Limits: tag <= 128 bytes (without "custom."/"udata." prefix); text token
+	// <= max_text bytes (1 MiB); udata len <= max_udata_len (1,000,000).
+	// decode() resolves custom.<tag> through registry (required for custom) and
+	// requires ops->from_text, ops->clone and ops->destroy on the resolved ops.
+	// Empty input/output strings are cleared on failure and *err receives a short
+	// reason when non-null.
+	class tree_payload_codec
+	{
+	public:
+		static const size_t max_text = 1048576;
+		static const size_t max_tag = 128;
+		static const size_t max_udata_len = 1000000;
+		static bool encode(const tree_payload &value, std::string &tag,
+			std::string &text, std::string *err = nullptr);
+		static bool decode(const std::string &tag, const std::string &text,
+			tree_payload &out, const tree_payload_registry *registry = nullptr,
+			std::string *err = nullptr);
+	};
+
 	bool operator == (const tree_payload &a, const tree_payload &b);
 	bool operator != (const tree_payload &a, const tree_payload &b);
 	bool operator < (const tree_payload &a, const tree_payload &b);

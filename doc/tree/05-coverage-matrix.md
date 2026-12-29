@@ -8,7 +8,7 @@
 | 项 | 值 |
 | --- | ---: |
 | `src/tree` 文件 | 28 `.cpp` + 29 `.h` + 1 `.i` |
-| `src/tree` 行数 | 21,715 |
+| `src/tree` 行数 | 22,876 |
 | 组件数 | 28 |
 | `Ctree_algo` 方法 | 36 |
 | `Ctree_generic` 方法（唯一名） | 34 |
@@ -20,7 +20,7 @@
 | Bench（检查 / n / 总耗时） | 187 / 50000 / 1978-3146 (typical 2218; load-dependent) ms |
 | 严格告警加固文件 | 10 |
 | VS 主工程 items / src | 7641 / 7484（ClCompile 3670 / ClInclude 3871 / None 95） |
-| codebase-map | 103 packages / 7389 files / 252697 lines / 2844 class_decls / 451 action_rows / 250 docs |
+| codebase-map | 103 packages / 7389 files / 253858 lines / 2844 class_decls / 451 action_rows / 250 docs |
 
 ## 2. 组件覆盖（28 个组件，覆盖全部 `src/tree` 文件）
 
@@ -43,7 +43,7 @@
 | `Ctree_lct` | dynamic tree (LCT) | `tree_lct.h`, `tree_lct.cpp` | `Ctree_lct` | Link-Cut Tree 动态森林：link/cut/connected/find_root/make_root/lca、路径聚合/加/nodes；G5 `set_weight_provider(fn,ctx)` 懒登记权重投影（clear 保留、拷贝保留、仅影响之后登记节点） | 01 |
 | `Ctree_iso` | tree isomorphism/hash | `tree_iso.h`, `tree_iso.cpp` | `Ctree_iso` | AHU 精确有根/无根同构 + 64-bit 结构哈希（metadata flags） | 03 |
 | `Ctree_centroid` | centroid decomposition | `tree_centroid.h`, `tree_centroid.cpp` | `Ctree_centroid` | 点分治 + 质心树 + 动态最近标记（mark/nearest_marked O(log n)）+ 全量 validate | 03 |
-| `Ctree_codec` | serialization | `tree_codec.h`, `tree_codec.cpp` | `Ctree_codec` | tree-codec/1 文本序列化：先序 child_count + hex 标签；严格校验/上限/错误 | 01 |
+| `Ctree_codec` | serialization | `tree_codec.h`, `tree_codec.cpp` | `Ctree_codec` | tree-codec/1 文本序列化：先序 child_count + hex 标签；严格校验/上限/错误；G6 增 `tree-codec/2` payload 列（`encode_v2`/`decode_v2`/`decode_auto`，v1 字节兼容并保持 v1-only） | 01 |
 | `Ctree_db` | persistent store | `tree_db.h`, `tree_db.cpp` | `Ctree_db` | 通用持久化树存储：自动 id、索引、增删改移、tree-db/1、原子 load/save | 01 |
 | `Ctree_heap` | heap | `tree_heap.h`, `tree_heap.cpp` | `Ctree_heap` | min/max 二叉堆；push/pop O(log n)、build O(n)、heap_sort | 01 |
 | `Ctree_leftist` | meldable heap | `tree_leftist.h`, `tree_leftist.cpp` | `Ctree_leftist` | 左偏堆：dist/size、破坏性 merge；O(log n) 最坏；迭代全操作 | 01 |
@@ -52,7 +52,7 @@
 | `Ctree_segment` | segment tree | `tree_segment.h`, `tree_segment.cpp` | `Ctree_segment` | sum/min/max + point/range add 懒标记；const carry 查询 | 01 |
 | `Ctree_fenwick` | Fenwick tree | `tree_fenwick.h`, `tree_fenwick.cpp` | `Ctree_fenwick` | 前缀/区间和、非负数据 lower_bound | 01 |
 | `Ctree_union_find` | union-find | `tree_union_find.h`, `tree_union_find.cpp` | `Ctree_union_find` | 迭代路径压缩 + 按 rank 合并 | 01 |
-| `tree_payload` | generic payload | `tree_payload.h`, `tree_payload.cpp` | `tree_payload`, `tree_payload_registry` | 通用节点负载：原生标量/字符串/字节串/Udata 桥/借用 void* 与 Object*/自定义 ops（compare/equal/hash/text/clone/destroy）；规范全序与一致哈希、注册表、RAII 深拷贝 | 07 |
+| `tree_payload` | generic payload | `tree_payload.h`, `tree_payload.cpp` | `tree_payload`, `tree_payload_registry` | 通用节点负载：原生标量/字符串/字节串/Udata 桥/借用 void* 与 Object*/自定义 ops（compare/equal/hash/text/clone/destroy）；规范全序与一致哈希、注册表、RAII 深拷贝；G6 增 `tree_payload_codec`（tag+text 编解码：内置/Udata 标量与字符串/缓冲/custom to_text/from_text+registry；拒绝指针/对象/wstring/类型化数组） | 07 |
 | `Ctree_generic` | generic algorithms | `tree_generic.h`, `tree_generic.cpp` | `Ctree_generic`, `Ctree_visitor` | 任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）；G4 增 equal/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash（任意负载+traits+匹配 flags，AHU 精确同构/中心无根比较）及 is_binary_tree/find_value/is_bst/is_symmetric；G5 增 path_nodes/fold_path/path_sum/path_min/path_max/max_path_sum/tree_max_independent_set（traits 权重投影、迭代 DP、任意路径累加器、wrap 算术） | 07 |
 
 ## 3. `Ctree_algo` 方法（36 个）
@@ -83,8 +83,8 @@
 | ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 5876; no leaks/UB |
 | demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0 |
 | objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=250 rounds=20 errors=0 |
-| payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=261 fail=0 (+ ASan/UBSan 261/0) |
-| generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=332 fail=0 (+ ASan/UBSan 332/0) |
+| payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=365 fail=0 (+ ASan/UBSan 365/0) |
+| generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=395 fail=0 (+ ASan/UBSan 395/0) |
 
 ## 6. 独立压力测试（agent，/tmp，未入库）
 

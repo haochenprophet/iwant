@@ -1923,4 +1923,761 @@ namespace n_tree_payload {
 		return a.compare(b) >= 0;
 	}
 
+
+	// ------------------------------------------------------------------
+	// Payload text codec (G6)
+	// ------------------------------------------------------------------
+
+	const size_t tree_payload_codec::max_text;
+	const size_t tree_payload_codec::max_tag;
+	const size_t tree_payload_codec::max_udata_len;
+
+	namespace {
+
+		void pc_err(std::string *err, const char *msg)
+		{
+			if (err != nullptr) *err = msg;
+		}
+
+		bool pc_valid_tag_token(const std::string &tag)
+		{
+			size_t i;
+
+			if (tag.empty() || tag.size() > 128) return false;
+			for (i = 0; i < tag.size(); ++i)
+			{
+				char c = tag[i];
+
+				if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+					(c >= '0' && c <= '9') || c == '_' || c == '.' || c == '-')
+				{
+					continue;
+				}
+				return false;
+			}
+			return true;
+		}
+
+		bool pc_has_space(const std::string &s)
+		{
+			size_t i;
+
+			for (i = 0; i < s.size(); ++i)
+			{
+				char c = s[i];
+
+				if (c == ' ' || c == '\t' || c == '\r' || c == '\n') return true;
+			}
+			return false;
+		}
+
+		bool pc_hex_encode(const void *data, size_t size, std::string &out)
+		{
+			static const char digits[] = "0123456789abcdef";
+			const unsigned char *p = (const unsigned char *)data;
+			size_t i;
+
+			out.clear();
+			if (size == 0)
+			{
+				out = "-";
+				return true;
+			}
+			if (size > tree_payload_codec::max_text / 2) return false;
+			out.reserve(size * 2);
+			for (i = 0; i < size; ++i)
+			{
+				out.push_back(digits[(p[i] >> 4) & 0x0f]);
+				out.push_back(digits[p[i] & 0x0f]);
+			}
+			return true;
+		}
+
+		int pc_hex_digit(char c)
+		{
+			if (c >= '0' && c <= '9') return c - '0';
+			if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+			if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+			return -1;
+		}
+
+		// Decode "-" (empty), "." (empty-marker when allow_dot), or even hex.
+		bool pc_hex_decode(const std::string &token, std::string &out, bool allow_dot)
+		{
+			size_t i;
+
+			out.clear();
+			if (token == "-")
+			{
+				if (allow_dot) return true;
+				return true;
+			}
+			if (allow_dot && token == ".") return true;
+			if (token.empty() || (token.size() & 1) != 0) return false;
+			if (token.size() > tree_payload_codec::max_text) return false;
+			out.resize(token.size() / 2);
+			for (i = 0; i < out.size(); ++i)
+			{
+				int hi = pc_hex_digit(token[i * 2]);
+				int lo = pc_hex_digit(token[i * 2 + 1]);
+
+				if (hi < 0 || lo < 0)
+				{
+					out.clear();
+					return false;
+				}
+				out[i] = (char)((hi << 4) | lo);
+			}
+			return true;
+		}
+
+		bool pc_parse_ll(const std::string &token, long long &out)
+		{
+			char *end = nullptr;
+			long long v;
+
+			if (token.empty() || pc_has_space(token)) return false;
+			if (token[0] == '-')
+			{
+				if (token.size() < 2 || token[1] < '0' || token[1] > '9') return false;
+			}
+			else if (token[0] < '0' || token[0] > '9')
+			{
+				return false;
+			}
+			errno = 0;
+			v = std::strtoll(token.c_str(), &end, 10);
+			if (errno == ERANGE || end != token.c_str() + token.size()) return false;
+			out = v;
+			return true;
+		}
+
+		bool pc_parse_ull(const std::string &token, unsigned long long &out)
+		{
+			char *end = nullptr;
+			unsigned long long v;
+
+			if (token.empty() || pc_has_space(token)) return false;
+			if (token[0] < '0' || token[0] > '9') return false;
+			errno = 0;
+			v = std::strtoull(token.c_str(), &end, 10);
+			if (errno == ERANGE || end != token.c_str() + token.size()) return false;
+			out = v;
+			return true;
+		}
+
+		bool pc_hex_bits(const std::string &token, unsigned long long &out, size_t bytes)
+		{
+			size_t i;
+			unsigned long long v = 0;
+
+			if (token.size() != bytes * 2) return false;
+			for (i = 0; i < token.size(); ++i)
+			{
+				int d = pc_hex_digit(token[i]);
+
+				if (d < 0) return false;
+				v = (v << 4) | (unsigned long long)d;
+			}
+			out = v;
+			return true;
+		}
+
+		bool pc_encode_double(double d, std::string &out)
+		{
+			unsigned long long bits = 0;
+			char buf[32];
+			int n;
+
+			if (sizeof(double) != sizeof(bits)) return false;
+			std::memcpy(&bits, &d, sizeof(d));
+			n = std::snprintf(buf, sizeof(buf), "%016llx", bits);
+			if (n <= 0) return false;
+			out.assign(buf, (size_t)n);
+			return true;
+		}
+
+		bool pc_decode_double(const std::string &token, double &out)
+		{
+			unsigned long long bits = 0;
+
+			if (sizeof(double) != sizeof(bits)) return false;
+			if (!pc_hex_bits(token, bits, 8)) return false;
+			std::memcpy(&out, &bits, sizeof(out));
+			return true;
+		}
+
+		bool pc_encode_float(float f, std::string &out)
+		{
+			unsigned int bits = 0;
+			char buf[32];
+			int n;
+
+			if (sizeof(float) != sizeof(bits)) return false;
+			std::memcpy(&bits, &f, sizeof(f));
+			n = std::snprintf(buf, sizeof(buf), "%08x", bits);
+			if (n <= 0) return false;
+			out.assign(buf, (size_t)n);
+			return true;
+		}
+
+		bool pc_decode_float(const std::string &token, float &out)
+		{
+			unsigned long long bits = 0;
+
+			if (sizeof(float) * 2 != 8) return false;
+			if (!pc_hex_bits(token, bits, 4)) return false;
+			{
+				unsigned int b32 = (unsigned int)bits;
+
+				std::memcpy(&out, &b32, sizeof(out));
+			}
+			return true;
+		}
+
+		template <typename T>
+		bool pc_range_signed(const std::string &token, T &out)
+		{
+			long long v = 0;
+
+			if (!pc_parse_ll(token, v)) return false;
+			if (v < (long long)std::numeric_limits<T>::min() ||
+				v > (long long)std::numeric_limits<T>::max()) return false;
+			out = (T)v;
+			return true;
+		}
+
+		template <typename T>
+		bool pc_range_unsigned(const std::string &token, T &out)
+		{
+			unsigned long long v = 0;
+
+			if (!pc_parse_ull(token, v)) return false;
+			if (v > (unsigned long long)std::numeric_limits<T>::max()) return false;
+			out = (T)v;
+			return true;
+		}
+
+		bool pc_encode_udata(const tree_payload &value, std::string &tag, std::string &text)
+		{
+			const Udata *u = value.udata_view();
+			std::string data;
+			char buf[64];
+			int n;
+
+			if (u == nullptr) return false;
+			if (!udata_type_valid(u->type) || u->type == UdataType::none) return false;
+			if (u->len > tree_payload_codec::max_udata_len) return false;
+			tag = "udata.";
+			tag += udata_type_name(u->type);
+			switch (u->type)
+			{
+				case UdataType::bool_b:
+					data = u->data.b ? "1" : "0";
+					break;
+				case UdataType::char_c:
+					n = std::snprintf(buf, sizeof(buf), "%lld", (long long)(signed char)u->data.c);
+					data.assign(buf, (size_t)n);
+					break;
+				case UdataType::unsigned_char_uc:
+					n = std::snprintf(buf, sizeof(buf), "%llu", (unsigned long long)u->data.uc);
+					data.assign(buf, (size_t)n);
+					break;
+				case UdataType::wchart_wc:
+					n = std::snprintf(buf, sizeof(buf), "%lld", (long long)u->data.wc);
+					data.assign(buf, (size_t)n);
+					break;
+				case UdataType::short_s:
+					n = std::snprintf(buf, sizeof(buf), "%lld", (long long)u->data.s);
+					data.assign(buf, (size_t)n);
+					break;
+				case UdataType::unsigned_short_us:
+					n = std::snprintf(buf, sizeof(buf), "%llu", (unsigned long long)u->data.us);
+					data.assign(buf, (size_t)n);
+					break;
+				case UdataType::int_i:
+					n = std::snprintf(buf, sizeof(buf), "%lld", (long long)u->data.i);
+					data.assign(buf, (size_t)n);
+					break;
+				case UdataType::unsigned_int_ui:
+					n = std::snprintf(buf, sizeof(buf), "%llu", (unsigned long long)u->data.ui);
+					data.assign(buf, (size_t)n);
+					break;
+				case UdataType::long_l:
+					n = std::snprintf(buf, sizeof(buf), "%lld", (long long)u->data.l);
+					data.assign(buf, (size_t)n);
+					break;
+				case UdataType::unsigned_long_ul:
+					n = std::snprintf(buf, sizeof(buf), "%llu", (unsigned long long)u->data.ul);
+					data.assign(buf, (size_t)n);
+					break;
+				case UdataType::long_long_ll:
+					n = std::snprintf(buf, sizeof(buf), "%lld", u->data.ll);
+					data.assign(buf, (size_t)n);
+					break;
+				case UdataType::unsigned_long_long_ull:
+					n = std::snprintf(buf, sizeof(buf), "%llu", u->data.ull);
+					data.assign(buf, (size_t)n);
+					break;
+				case UdataType::float_f:
+					if (!pc_encode_float(u->data.f, data)) return false;
+					break;
+				case UdataType::double_d:
+					if (!pc_encode_double(u->data.d, data)) return false;
+					break;
+				case UdataType::std_string_ss:
+					if (u->data.ss == nullptr)
+					{
+						data = "-";
+					}
+					else if (value.string_value().empty())
+					{
+						data = ".";
+					}
+					else if (!pc_hex_encode(value.string_value().data(), value.string_value().size(), data))
+					{
+						return false;
+					}
+					break;
+				case UdataType::buffer:
+					if (u->data.buffer.start == nullptr && u->data.buffer.end == nullptr)
+					{
+						data = "-";
+					}
+					else if (value.string_value().empty())
+					{
+						data = ".";
+					}
+					else if (!pc_hex_encode(value.string_value().data(), value.string_value().size(), data))
+					{
+						return false;
+					}
+					break;
+				default:
+					return false;//wstring, pointer arrays and void* are runtime-only
+			}
+			n = std::snprintf(buf, sizeof(buf), "%llu", (unsigned long long)u->len);
+			if (n <= 0) return false;
+			text.assign(buf, (size_t)n);
+			text.push_back(':');
+			text += data;
+			return text.size() <= tree_payload_codec::max_text;
+		}
+
+		bool pc_decode_udata(const std::string &tag, const std::string &text, tree_payload &out)
+		{
+			const char *name;
+			UdataType type;
+			Udata u;
+			size_t colon;
+			unsigned long long len = 0;
+			std::string token;
+
+			if (tag.compare(0, 6, "udata.") != 0) return false;
+			name = tag.c_str() + 6;
+			if (!udata_type_from_name(name, type)) return false;
+			if (type == UdataType::none || type == UdataType::std_wstring_sws ||
+				type == UdataType::void_p || type == UdataType::std_string_ss ||
+				type == UdataType::buffer)
+			{
+				//string/buffer handled below; wstring/void*/arrays rejected
+			}
+			if (type == UdataType::std_wstring_sws || type == UdataType::void_p)
+			{
+				return false;
+			}
+			if (udata_type_is_typed_pointer(type)) return false;
+			colon = text.find(':');
+			if (colon == std::string::npos) return false;
+			{
+				std::string len_token = text.substr(0, colon);
+
+				if (!pc_parse_ull(len_token, len)) return false;
+				if (len > (unsigned long long)tree_payload_codec::max_udata_len) return false;
+			}
+			token = text.substr(colon + 1);
+			if (token.empty() || pc_has_space(token)) return false;
+			u = Udata();
+			u.type = type;
+			u.len = (size_t)len;
+			switch (type)
+			{
+				case UdataType::bool_b:
+					if (token != "0" && token != "1") return false;
+					u.data.b = (token == "1");
+					break;
+				case UdataType::char_c:
+				{
+					signed char c = 0;
+
+					if (!pc_range_signed(token, c)) return false;
+					u.data.c = (char)c;
+					break;
+				}
+				case UdataType::unsigned_char_uc:
+				{
+					unsigned char c = 0;
+
+					if (!pc_range_unsigned(token, c)) return false;
+					u.data.uc = c;
+					break;
+				}
+				case UdataType::wchart_wc:
+				{
+					wchar_t wc = 0;
+
+					if (!pc_range_signed(token, wc)) return false;
+					u.data.wc = wc;
+					break;
+				}
+				case UdataType::short_s:
+				{
+					short v = 0;
+
+					if (!pc_range_signed(token, v)) return false;
+					u.data.s = v;
+					break;
+				}
+				case UdataType::unsigned_short_us:
+				{
+					unsigned short v = 0;
+
+					if (!pc_range_unsigned(token, v)) return false;
+					u.data.us = v;
+					break;
+				}
+				case UdataType::int_i:
+				{
+					int v = 0;
+
+					if (!pc_range_signed(token, v)) return false;
+					u.data.i = v;
+					break;
+				}
+				case UdataType::unsigned_int_ui:
+				{
+					unsigned int v = 0;
+
+					if (!pc_range_unsigned(token, v)) return false;
+					u.data.ui = v;
+					break;
+				}
+				case UdataType::long_l:
+					if (!pc_range_signed(token, u.data.l)) return false;
+					break;
+				case UdataType::unsigned_long_ul:
+					if (!pc_range_unsigned(token, u.data.ul)) return false;
+					break;
+				case UdataType::long_long_ll:
+					if (!pc_parse_ll(token, u.data.ll)) return false;
+					break;
+				case UdataType::unsigned_long_long_ull:
+					if (!pc_parse_ull(token, u.data.ull)) return false;
+					break;
+				case UdataType::float_f:
+					if (!pc_decode_float(token, u.data.f)) return false;
+					break;
+				case UdataType::double_d:
+					if (!pc_decode_double(token, u.data.d)) return false;
+					break;
+				case UdataType::std_string_ss:
+				{
+					std::string content;
+
+					if (token == "-")
+					{
+						u.data.ss = nullptr;
+					}
+					else if (token == ".")
+					{
+						content.clear();
+						u.data.ss = &content;
+					}
+					else
+					{
+						if (!pc_hex_decode(token, content, false)) return false;
+						u.data.ss = &content;
+					}
+					out = tree_payload::make_udata(u);
+					return !out.is_none();
+				}
+				case UdataType::buffer:
+				{
+					static char empty_anchor = 0;
+					std::string content;
+
+					if (token == "-")
+					{
+						u.data.buffer.start = nullptr;
+						u.data.buffer.end = nullptr;
+					}
+					else if (token == ".")
+					{
+						u.data.buffer.start = &empty_anchor;
+						u.data.buffer.end = &empty_anchor;
+					}
+					else
+					{
+						if (!pc_hex_decode(token, content, false)) return false;
+						{
+							char *base = content.empty() ? &empty_anchor : &content[0];
+
+							u.data.buffer.start = base;
+							u.data.buffer.end = base + content.size();
+						}
+					}
+					out = tree_payload::make_udata(u);
+					return !out.is_none();
+				}
+				default:
+					return false;
+			}
+			out = tree_payload::make_udata(u);
+			return !out.is_none();
+		}
+
+		bool pc_decode_builtin(const std::string &tag, const std::string &text,
+			tree_payload &out)
+		{
+			if (tag == "none")
+			{
+				if (text != "-") return false;
+				out = tree_payload::make_none();
+				return true;
+			}
+			if (tag == "bool")
+			{
+				if (text != "0" && text != "1") return false;
+				out = tree_payload::make_bool(text == "1");
+				return true;
+			}
+			if (tag == "i64")
+			{
+				long long v = 0;
+
+				if (!pc_parse_ll(text, v)) return false;
+				out = tree_payload::make_int(v);
+				return true;
+			}
+			if (tag == "u64")
+			{
+				unsigned long long v = 0;
+
+				if (!pc_parse_ull(text, v)) return false;
+				out = tree_payload::make_uint(v);
+				return true;
+			}
+			if (tag == "f64")
+			{
+				double d = 0.0;
+
+				if (!pc_decode_double(text, d)) return false;
+				out = tree_payload::make_real(d);
+				return true;
+			}
+			if (tag == "string" || tag == "bytes")
+			{
+				std::string content;
+
+				if (!pc_hex_decode(text, content, false)) return false;
+				out = (tag == "string") ? tree_payload::make_string(content) :
+					tree_payload::make_bytes(content);
+				return true;
+			}
+			return false;
+		}
+
+	} // namespace
+
+	bool tree_payload_codec::encode(const tree_payload &value, std::string &tag,
+		std::string &text, std::string *err)
+	{
+		tag.clear();
+		text.clear();
+		if (err != nullptr) err->clear();
+		switch (value.kind())
+		{
+			case TreePayloadKind::none:
+				tag = "none";
+				text = "-";
+				return true;
+			case TreePayloadKind::boolean:
+				tag = "bool";
+				text = value.bool_value() ? "1" : "0";
+				return true;
+			case TreePayloadKind::integer:
+			{
+				char buf[32];
+				int n = std::snprintf(buf, sizeof(buf), "%lld", value.int_value());
+
+				if (n <= 0) return false;
+				tag = "i64";
+				text.assign(buf, (size_t)n);
+				return true;
+			}
+			case TreePayloadKind::unsigned_integer:
+			{
+				char buf[32];
+				int n = std::snprintf(buf, sizeof(buf), "%llu", value.uint_value());
+
+				if (n <= 0) return false;
+				tag = "u64";
+				text.assign(buf, (size_t)n);
+				return true;
+			}
+			case TreePayloadKind::real:
+				tag = "f64";
+				if (!pc_encode_double(value.real_value(), text))
+				{
+					pc_err(err, "double layout unsupported");
+					return false;
+				}
+				return true;
+			case TreePayloadKind::string:
+			case TreePayloadKind::bytes:
+				tag = (value.kind() == TreePayloadKind::string) ? "string" : "bytes";
+				if (!pc_hex_encode(value.string_value().data(), value.string_value().size(), text))
+				{
+					pc_err(err, "payload text too large");
+					return false;
+				}
+				return true;
+			case TreePayloadKind::wstring:
+				pc_err(err, "wstring payload is not serializable");
+				return false;
+			case TreePayloadKind::pointer:
+			case TreePayloadKind::object:
+				pc_err(err, "pointer/object payload is not serializable");
+				return false;
+			case TreePayloadKind::custom:
+			{
+				const tree_payload_ops *ops = value.ops();
+
+				if (ops == nullptr || ops->tag == nullptr ||
+					!pc_valid_tag_token(ops->tag))
+				{
+					pc_err(err, "invalid custom ops");
+					return false;
+				}
+				if (ops->to_text == nullptr)
+				{
+					pc_err(err, "custom payload has no to_text");
+					return false;
+				}
+				tag = "custom.";
+				tag += ops->tag;
+				if (tag.size() > tree_payload_codec::max_tag + 7)
+				{
+					pc_err(err, "custom tag exceeds limit");
+					return false;
+				}
+				{
+					std::string raw;
+
+					if (!ops->to_text(value.custom_data(), value.custom_size(), raw))
+					{
+						pc_err(err, "custom to_text failed");
+						return false;
+					}
+					if (!pc_hex_encode(raw.data(), raw.size(), text))
+					{
+						pc_err(err, "payload text too large");
+						return false;
+					}
+				}
+				return true;
+			}
+			case TreePayloadKind::udata:
+				if (!pc_encode_udata(value, tag, text))
+				{
+					tag.clear();
+					text.clear();
+					pc_err(err, "udata payload is not serializable");
+					return false;
+				}
+				return true;
+		}
+		pc_err(err, "unsupported payload");
+		return false;
+	}
+
+	bool tree_payload_codec::decode(const std::string &tag, const std::string &text,
+		tree_payload &out, const tree_payload_registry *registry, std::string *err)
+	{
+		out = tree_payload();
+		if (err != nullptr) err->clear();
+		if (!pc_valid_tag_token(tag))
+		{
+			pc_err(err, "invalid payload tag");
+			return false;
+		}
+		if (text.empty() || text.size() > max_text || pc_has_space(text) ||
+			pc_has_space(tag))
+		{
+			pc_err(err, "invalid payload text");
+			return false;
+		}
+		if (tag.compare(0, 7, "custom.") == 0)
+		{
+			std::string custom_tag = tag.substr(7);
+			const tree_payload_ops *ops;
+			std::string raw;
+			void *data = nullptr;
+			size_t size = 0;
+			bool ok = false;
+
+			if (custom_tag.empty() || custom_tag.size() > 64 ||
+				!pc_valid_tag_token(custom_tag))
+			{
+				pc_err(err, "invalid custom tag");
+				return false;
+			}
+			if (registry == nullptr)
+			{
+				pc_err(err, "custom payload requires registry");
+				return false;
+			}
+			ops = registry->find(custom_tag.c_str());
+			if (ops == nullptr)
+			{
+				pc_err(err, "unknown custom payload tag");
+				return false;
+			}
+			if (ops->from_text == nullptr || ops->destroy == nullptr || ops->clone == nullptr)
+			{
+				pc_err(err, "custom ops lack from_text/clone/destroy");
+				return false;
+			}
+			if (!pc_hex_decode(text, raw, false))
+			{
+				pc_err(err, "invalid custom payload hex");
+				return false;
+			}
+			if (!ops->from_text(raw, &data, size))
+			{
+				pc_err(err, "custom from_text failed");
+				return false;
+			}
+			out = tree_payload::make_custom(data, size, ops, true, &ok);
+			if (!ok)
+			{
+				if (data != nullptr) ops->destroy(data, size);
+				pc_err(err, "custom payload creation failed");
+				return false;
+			}
+			return true;
+		}
+		if (tag.compare(0, 6, "udata.") == 0)
+		{
+			if (pc_decode_udata(tag, text, out)) return true;
+			out = tree_payload();
+			pc_err(err, "invalid udata payload");
+			return false;
+		}
+		if (pc_decode_builtin(tag, text, out)) return true;
+		out = tree_payload();
+		pc_err(err, "unsupported payload tag");
+		return false;
+	}
+
 } // namespace n_tree_payload

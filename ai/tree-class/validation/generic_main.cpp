@@ -95,8 +95,42 @@ static void point_destroy(void *a, size_t as)
 	delete (Point *)a;
 }
 
+static bool gpoint_to_text(const void *a, size_t as, std::string &out)
+{
+	const Point *p = (const Point *)a;
+	char buf[64];
+	int n;
+
+	if (as != sizeof(Point) || p == nullptr) return false;
+	n = std::snprintf(buf, sizeof(buf), "%d,%d", p->x, p->y);
+	if (n <= 0) return false;
+	out.assign(buf, (size_t)n);
+	return true;
+}
+
+static bool gpoint_from_text(const std::string &text, void **out, size_t &out_size)
+{
+	int x = 0;
+	int y = 0;
+
+	if (std::sscanf(text.c_str(), "%d,%d", &x, &y) != 2) return false;
+	{
+		Point *p = new Point();
+
+		p->x = x;
+		p->y = y;
+		*out = p;
+		out_size = sizeof(Point);
+	}
+	return true;
+}
+
 static const tree_payload_ops point_ops = {
-	"gpoint", point_cmp, point_eq, point_hash, nullptr, nullptr, point_clone, point_destroy
+	"gpoint", point_cmp, point_eq, point_hash, gpoint_to_text, gpoint_from_text, point_clone, point_destroy
+};
+
+static const tree_payload_ops point_no_text_ops = {
+	"gpoint_notext", point_cmp, point_eq, point_hash, nullptr, nullptr, point_clone, point_destroy
 };
 
 // ---- traversal callback contexts -------------------------------------------
@@ -2297,6 +2331,281 @@ static void test_hld_lct_weight_projection()
 	}
 }
 
+
+// ---- G6: tree-codec/2 payload-aware serialization --------------------------
+
+static void test_codec_v2()
+{
+	tree_payload_registry reg;
+	std::string out;
+	std::string err;
+
+	check(reg.add(&point_ops), "codec v2 registry add point");
+	check(std::string(Ctree_codec::format()) == "tree-codec/1", "codec v1 format");
+	check(std::string(Ctree_codec::format_v2()) == "tree-codec/2", "codec v2 format");
+
+	// v1 unchanged and strictly v1-only
+	{
+		Ctree legacy;
+		tree_node *r = legacy.new_root(5, "root");
+
+		r->type = 1;
+		r->property = 2;
+		std::string v1;
+		std::string v2;
+		Ctree dec;
+		Ctree dec2;
+
+		legacy.new_child(r, 6, "child");
+		check(Ctree_codec::encode(legacy, v1) && v1.find("tree-codec/1\n") == 0, "v1 encode header");
+		check(Ctree_codec::decode(v1, dec) && dec.root_count() == 1 &&
+			dec.root(0)->value == 5 && dec.root(0)->label == "root" &&
+			dec.root(0)->type == 1 && dec.root(0)->property == 2, "v1 decode roundtrip");
+		check(Ctree_codec::encode_v2(legacy, v2) && v2.find("tree-codec/2\n") == 0, "v2 encode header");
+		check(!Ctree_codec::decode(v2, dec, &err), "v1 decode rejects v2");
+		check(v1.find("tree-codec/2") == std::string::npos, "v1 output stays v1");
+		check(!Ctree_codec::decode_v2(v1, dec, &err), "decode_v2 rejects v1");
+		check(Ctree_codec::decode_auto(v1, dec) && dec.root_count() == 1 &&
+			dec.root(0)->value == 5 && dec.root(0)->label == "root", "decode_auto v1");
+		check(Ctree_codec::decode_auto(v2, dec2) && dec2.root_count() == 1 &&
+			dec2.root(0)->value == 5 && dec2.root(0)->label == "root" &&
+			dec2.root(0)->payload.is_none() && dec2.root(0)->child(0)->value == 6,
+			"decode_auto v2 legacy payload");
+		check(Ctree_generic::equal(legacy.root(0), dec2.root(0), nullptr, tree_match_all),
+			"v2 legacy roundtrip equal");
+		check(!Ctree_codec::decode_auto(std::string("tree-codec/9\nroots 0\n"), dec, &err) &&
+			err == "bad header", "decode_auto bad header");
+		check(!Ctree_codec::decode_auto(std::string(""), dec, &err) && err == "bad header",
+			"decode_auto empty");
+	}
+
+	// rich payload tree roundtrip through v2 with registry
+	{
+		Ctree t;
+		tree_node *r = t.new_root(tree_payload::make_int(10), "root");
+
+		r->type = 1;
+		r->property = -2;
+		tree_node *b = t.new_child(r, tree_payload::make_bool(true), "bool");
+		tree_node *u = t.new_child(r, tree_payload::make_uint(ULLONG_MAX), "uint");
+		tree_node *re = t.new_child(r, tree_payload::make_real(-0.0), "real");
+		tree_node *s = t.new_child(r, tree_payload::make_string(std::string("a\0b\n", 4)), "str");
+		tree_node *by = t.new_child(r, tree_payload::make_bytes(std::string("\xff\0\x01", 3)), "bytes");
+		Udata ud;
+		tree_node *un;
+		Point pt;
+		tree_node *cp;
+		std::string v2;
+		Ctree dec;
+		std::string v2b;
+		tree_node *legacy;
+
+		legacy = t.new_child(r, 77, "legacy");
+		legacy->type = 5;
+		legacy->property = -6;
+		legacy->data.data.ll = 123;
+		ud = Udata();
+		ud.type = UdataType::int_i;
+		ud.data.i = -9;
+		ud.len = 3;
+		un = t.new_child(r, tree_payload::make_udata(ud), "udata-int");
+		{
+			std::string us = "u\nstr";
+			Udata su;
+
+			su = Udata();
+			su.type = UdataType::std_string_ss;
+			su.data.ss = &us;
+			su.len = 11;
+			t.new_child(un, tree_payload::make_udata(su), "udata-str");
+		}
+		{
+			char buf[3] = { 'a', '\0', 'b' };
+			Udata bu;
+
+			bu = Udata();
+			bu.type = UdataType::buffer;
+			bu.data.buffer.start = buf;
+			bu.data.buffer.end = buf + 3;
+			bu.len = 3;
+			t.new_child(un, tree_payload::make_udata(bu), "udata-buf");
+		}
+		pt.x = 4;
+		pt.y = 5;
+		cp = t.new_child(un, tree_payload::make_custom(&pt, sizeof(Point), &point_ops, false), "custom");
+		check(b != nullptr && u != nullptr && re != nullptr && s != nullptr && by != nullptr &&
+			legacy != nullptr && un != nullptr && cp != nullptr, "codec v2 tree built");
+
+		check(Ctree_codec::encode_v2(t, v2) && v2.find("tree-codec/2\nroots 1\n") == 0,
+			"v2 encode rich tree");
+		check(Ctree_codec::encode_v2(t.root(0), out) && out == v2, "v2 encode single root equals forest");
+		check(Ctree_codec::decode_v2(v2, dec, &err, 1000000, &reg), "v2 decode rich tree");
+		check(dec.root_count() == 1 && dec.root(0)->sub_node_count() == 7, "v2 decode shape");
+		check(dec.root(0)->payload == tree_payload::make_int(10) &&
+			dec.root(0)->label == "root" && dec.root(0)->type == 1 && dec.root(0)->property == -2,
+			"v2 decode root fields");
+		check(dec.root(0)->child(0)->payload == tree_payload::make_bool(true) &&
+			dec.root(0)->child(1)->payload == tree_payload::make_uint(ULLONG_MAX) &&
+			dec.root(0)->child(2)->payload == tree_payload::make_real(-0.0) &&
+			dec.root(0)->child(3)->payload == tree_payload::make_string(std::string("a\0b\n", 4)) &&
+			dec.root(0)->child(4)->payload == tree_payload::make_bytes(std::string("\xff\0\x01", 3)),
+			"v2 decode scalar/string/bytes payloads");
+		check(dec.root(0)->child(5)->payload.is_none() && dec.root(0)->child(5)->value == 77 &&
+			dec.root(0)->child(5)->label == "legacy" && dec.root(0)->child(5)->type == 5 &&
+			dec.root(0)->child(5)->property == -6 && dec.root(0)->child(5)->data.data.ll == 0,
+			"v2 decode legacy node fields (data not serialized)");
+		{
+			Udata uout;
+
+			check(dec.root(0)->child(6)->payload.is_udata() &&
+				dec.root(0)->child(6)->get_udata(uout) && uout.type == UdataType::int_i &&
+				uout.data.i == -9 && uout.len == 3, "v2 decode udata int + len");
+			check(dec.root(0)->child(6)->child(0)->get_udata(uout) &&
+				uout.type == UdataType::std_string_ss && uout.data.ss != nullptr &&
+				*uout.data.ss == "u\nstr" && uout.len == 11, "v2 decode udata string");
+			check(dec.root(0)->child(6)->child(1)->get_udata(uout) &&
+				uout.type == UdataType::buffer && uout.len == 3 &&
+				(uout.data.buffer.end != nullptr) &&
+				(size_t)((const char *)uout.data.buffer.end - (const char *)uout.data.buffer.start) == 3,
+				"v2 decode udata buffer");
+			check(dec.root(0)->child(6)->child(2)->payload.kind() == TreePayloadKind::custom &&
+				dec.root(0)->child(6)->child(2)->payload.is_owned() &&
+				dec.root(0)->child(6)->child(2)->payload == t.root(0)->child(6)->child(2)->payload,
+				"v2 decode custom owned payload");
+		}
+		check(Ctree_generic::equal(t.root(0), dec.root(0), nullptr, tree_match_all),
+			"v2 rich roundtrip equal");
+		check(Ctree_codec::encode_v2(dec, v2b) && v2b == v2, "v2 re-encode canonical");
+		check(Ctree_codec::decode_auto(v2, dec, &err, 1000000, &reg) &&
+			Ctree_generic::equal(t.root(0), dec.root(0), nullptr, tree_match_all),
+			"decode_auto v2 rich");
+		// empty forest
+		{
+			Ctree empty;
+			Ctree de;
+
+			check(Ctree_codec::encode_v2(empty, out) && out == "tree-codec/2\nroots 0\n",
+				"v2 empty forest encode");
+			check(Ctree_codec::decode_v2(out, de) && de.root_count() == 0 && de.empty(),
+				"v2 empty forest decode");
+		}
+	}
+
+	// custom payloads require registry; missing registry fails and clears out
+	{
+		Ctree t;
+		Point pt;
+		Ctree dec;
+		Ctree existing;
+
+		pt.x = 1;
+		pt.y = 2;
+		t.new_root(tree_payload::make_custom(&pt, sizeof(Point), &point_ops, false));
+		check(Ctree_codec::encode_v2(t, out), "v2 custom encode");
+		existing.new_root(tree_payload::make_int(1));
+		check(!Ctree_codec::decode_v2(out, existing, &err) && existing.empty(),
+			"v2 custom without registry fails and clears out");
+		check(err.find("registry") != std::string::npos, "v2 custom registry error");
+		check(!Ctree_codec::decode_auto(out, dec, &err) && dec.empty(), "decode_auto v2 custom needs registry");
+		check(Ctree_codec::decode_auto(out, dec, &err, 1000000, &reg) && dec.root_count() == 1,
+			"decode_auto v2 custom with registry");
+	}
+
+	// runtime-only / failing payloads make encode_v2 fail with out cleared
+	{
+		Ctree t;
+		int local = 0;
+		Object obj;
+		std::wstring ws = L"w";
+		Udata u;
+		Point pt;
+		std::string big(600000, 'q');
+
+		t.new_root(tree_payload::make_int(1));
+		t.root(0)->set_payload(tree_payload::make_pointer(&local));
+		check(!Ctree_codec::encode_v2(t, out) && out.empty(), "v2 encode pointer payload fails");
+		t.root(0)->set_payload(tree_payload::make_object(&obj));
+		check(!Ctree_codec::encode_v2(t, out) && out.empty(), "v2 encode object payload fails");
+		t.root(0)->set_payload(tree_payload::make_wstring(L"x"));
+		check(!Ctree_codec::encode_v2(t, out) && out.empty(), "v2 encode wstring payload fails");
+		u = Udata();
+		u.type = UdataType::void_p;
+		u.data.p = &local;
+		t.root(0)->set_payload(tree_payload::make_udata(u));
+		check(!Ctree_codec::encode_v2(t, out) && out.empty(), "v2 encode udata pointer fails");
+		t.root(0)->set_payload(tree_payload::make_custom(&pt, sizeof(Point), &point_no_text_ops, false));
+		check(!Ctree_codec::encode_v2(t, out) && out.empty(), "v2 encode custom no to_text fails");
+		t.root(0)->set_payload(tree_payload::make_string(big));
+		check(!Ctree_codec::encode_v2(t, out) && out.empty(), "v2 encode oversized payload fails");
+		t.root(0)->set_payload(tree_payload::make_int(2));
+		{
+			Ctree with_null;
+
+			with_null.new_root(tree_payload::make_int(1));
+			with_null.list.push_back(nullptr);
+			check(!Ctree_codec::encode_v2(with_null, out) && out.empty(), "v2 encode null root fails");
+		}
+		(void)ws;
+	}
+
+	// malformed v2 documents
+	{
+		Ctree dec;
+		std::string base = "tree-codec/2\nroots 1\nnode 1 0 0 0 - none -\n";
+
+		check(Ctree_codec::decode_v2(base, dec), "v2 minimal valid");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 - none -\n", dec, &err),
+			"v2 missing field rejected");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 0 - none - extra\n", dec, &err),
+			"v2 extra field rejected");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 0 - bogus -\n", dec, &err),
+			"v2 bad payload tag rejected");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 0 - i64 x\n", dec, &err),
+			"v2 bad payload text rejected");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 0 - none x\n", dec, &err),
+			"v2 none payload bad text");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 0 - none 62 63\n", dec, &err),
+			"v2 payload split into extra fields");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 0 -\n", dec, &err),
+			"v2 6-field v1 line rejected");
+		check(!Ctree_codec::decode_v2("tree-codec/1\nroots 1\nnode 1 0 0 0 - none -\n", dec, &err),
+			"v2 wrong header rejected");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 2\nnode 1 0 0 0 - none -\n", dec, &err),
+			"v2 missing root rejected");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 0 - none -\nnode 2 0 0 0 - none -\n", dec, &err),
+			"v2 extra root rejected");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 2 - none -\nnode 2 1 0 0 - none -\n", dec, &err),
+			"v2 missing child rejected");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 0 - none -\n", dec, &err, 0),
+			"v2 max_nodes limit");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\n node 1 0 0 0 - none -\n", dec, &err),
+			"v2 leading whitespace rejected");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 0 - none - \n", dec, &err),
+			"v2 trailing whitespace rejected");
+		check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 0 zz none -\n", dec, &err),
+			"v2 bad label rejected");
+		check(Ctree_codec::decode_v2("tree-codec/2\r\nroots 1\r\nnode 1 0 0 0 - i64 7\r\n", dec) &&
+			dec.root(0)->payload == tree_payload::make_int(7), "v2 CRLF accepted");
+		check(Ctree_codec::decode_v2("\ntree-codec/2\n\nroots 1\nnode 1 0 0 0 - none -\n", dec),
+			"v2 blank lines accepted");
+		check(Ctree_codec::decode_auto("tree-codec/1\nroots 1\nnode 1 0 0 0 -\n", dec), "decode_auto v1 minimal");
+	}
+	// deep chain v2
+	{
+		Ctree deep;
+		tree_node *root = deep.new_root(tree_payload::make_int(0));
+		tree_node *cur = root;
+		std::string text;
+		Ctree dec;
+		int i;
+
+		for (i = 1; i < 2000; ++i) cur = deep.new_child(cur, tree_payload::make_int(i));
+		check(Ctree_codec::encode_v2(deep, text) && Ctree_codec::decode_v2(text, dec) &&
+			dec.size() == 2000 && dec.root(0)->payload == tree_payload::make_int(0),
+			"v2 deep chain roundtrip");
+	}
+}
+
 int main()
 {
 	test_orders_and_stats();
@@ -2312,6 +2621,7 @@ int main()
 	test_iso_and_hash();
 	test_weighted_dp_and_paths();
 	test_hld_lct_weight_projection();
+	test_codec_v2();
 
 	std::printf("TREE_GENERIC pass=%d fail=%d\n", g_pass, g_fail);
 	return g_fail == 0 ? 0 : 1;

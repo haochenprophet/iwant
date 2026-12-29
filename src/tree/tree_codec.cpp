@@ -9,6 +9,7 @@
 #include <cstring>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace n_tree_codec {
@@ -19,6 +20,7 @@ namespace n_tree_codec {
 	static const size_t codec_max_nodes = 1000000;
 	static const size_t codec_max_label = 1048576;
 	static const char codec_format_name[] = "tree-codec/1";
+	static const char codec_format_v2_name[] = "tree-codec/2";
 
 	struct Codec_field
 	{
@@ -299,6 +301,283 @@ namespace n_tree_codec {
 		return false;
 	}
 
+
+	// ---- v2 payload-aware helpers (G6) ----
+	static tree_node *codec_new_root_payload(n_tree::Ctree &out, long long value,
+		const std::string &label, tree_payload &payload)
+	{
+		tree_list saved;
+		tree_node *node;
+
+		(void)value;//node->value is set by the caller through the legacy constructor path
+		saved.swap(out.list);
+		node = out.new_root(std::move(payload), label);
+		out.list.splice(out.list.begin(), saved);
+		return node;
+	}
+
+	static tree_node *codec_new_child_payload(n_tree::Ctree &out, tree_node *parent,
+		long long value, const std::string &label, tree_payload &payload)
+	{
+		tree_node *saved_parent = parent->parent;
+		tree_sub_node saved_children;
+		tree_node *node;
+
+		(void)value;
+		parent->parent = nullptr;
+		saved_children.swap(parent->sub_node);
+		node = out.new_child(parent, std::move(payload), label);
+		parent->parent = saved_parent;
+		parent->sub_node.splice(parent->sub_node.begin(), saved_children);
+		return node;
+	}
+
+	//Encode one v2 document. Payload encode failures (runtime-only payload,
+	//missing to_text, oversized text, etc.) clear out and return false.
+	static bool codec_encode_roots_v2_impl(const std::vector<const tree_node *> &roots,
+		std::string &out)
+	{
+		std::set<const tree_node *> seen;
+		std::vector<const tree_node *> stack;
+		size_t i;
+		size_t count = 0;
+
+		if (roots.size() > codec_max_nodes) return false;
+		for (i = roots.size(); i > 0; --i)
+		{
+			if (roots[i - 1] == nullptr) return false;
+			stack.push_back(roots[i - 1]);
+		}
+		out += codec_format_v2_name;
+		out += "\nroots ";
+		codec_append_size(out, roots.size());
+		out.push_back('\n');
+		while (!stack.empty())
+		{
+			const tree_node *node = stack.back();
+			tree_sub_node::const_reverse_iterator cit;
+			std::string ptag;
+			std::string ptext;
+			std::string perr;
+
+			stack.pop_back();
+			if (node == nullptr || seen.count(node) != 0) return false;
+			if (count >= codec_max_nodes) return false;
+			++count;
+			if (node->label.size() > codec_max_label) return false;
+			if (node->sub_node.size() > codec_max_nodes - count) return false;
+			if (!tree_payload_codec::encode(node->payload, ptag, ptext, &perr)) return false;
+			if (ptag.empty() || ptext.empty() ||
+				ptag.find(' ') != std::string::npos || ptext.find(' ') != std::string::npos ||
+				ptag.find('\t') != std::string::npos || ptext.find('\t') != std::string::npos)
+			{
+				return false;
+			}
+			seen.insert(node);
+			out += "node ";
+			codec_append_ll(out, node->value);
+			out.push_back(' ');
+			codec_append_ll(out, (long long)node->type);
+			out.push_back(' ');
+			codec_append_ll(out, (long long)node->property);
+			out.push_back(' ');
+			codec_append_size(out, node->sub_node.size());
+			out.push_back(' ');
+			codec_append_label(out, node->label);
+			out.push_back(' ');
+			out += ptag;
+			out.push_back(' ');
+			out += ptext;
+			out.push_back('\n');
+			for (cit = node->sub_node.rbegin(); cit != node->sub_node.rend(); ++cit)
+			{
+				const tree_node *child = (const tree_node *)*cit;
+
+				if (child == nullptr) return false;
+				stack.push_back(child);
+			}
+		}
+		return true;
+	}
+
+	static bool codec_encode_roots_v2(const std::vector<const tree_node *> &roots,
+		std::string &out)
+	{
+		if (codec_encode_roots_v2_impl(roots, out)) return true;
+		out.clear();
+		return false;
+	}
+
+	static bool codec_fail_v2(std::string *err, const std::string &reason, size_t line)
+	{
+		return codec_fail(err, reason.c_str(), line);
+	}
+
+	//Parse a v2 document into out. Same iterative construction/validation rules
+	//as v1 plus strict 8-field node lines and payload decode via registry.
+	static bool codec_decode_v2_impl(const std::string &text, n_tree::Ctree &out,
+		std::string *err, size_t max_nodes, const tree_payload_registry *registry)
+	{
+		enum Codec_state
+		{
+			codec_expect_header = 0,
+			codec_expect_roots = 1,
+			codec_expect_nodes = 2,
+		};
+		std::vector<Codec_frame> stack;
+		std::string label;
+		size_t roots = 0;
+		size_t roots_created = 0;
+		size_t created = 0;
+		size_t pos = 0;
+		size_t line_no = 0;
+		int state = codec_expect_header;
+
+		while (pos < text.size())
+		{
+			size_t end = pos;
+			size_t len;
+			size_t next;
+			const char *line;
+			size_t nfields;
+			Codec_field fields[9];
+
+			while (end < text.size() && text[end] != '\n') ++end;
+			len = end - pos;
+			if (len > 0 && text[pos + len - 1] == '\r') --len;
+			line = text.data() + pos;
+			next = (end < text.size()) ? end + 1 : end;
+			pos = next;
+			++line_no;
+			if (len == 0) continue;
+			if (line[0] == ' ' || line[0] == '\t' || line[len - 1] == ' ' || line[len - 1] == '\t')
+			{
+				if (state == codec_expect_header) return codec_fail(err, "bad header", line_no);
+				if (state == codec_expect_roots) return codec_fail(err, "bad roots", line_no);
+				return codec_fail(err, "bad node line", line_no);
+			}
+			if (state == codec_expect_header)
+			{
+				if (len != sizeof(codec_format_v2_name) - 1 ||
+					std::memcmp(line, codec_format_v2_name, len) != 0)
+				{
+					return codec_fail(err, "bad header", line_no);
+				}
+				state = codec_expect_roots;
+				continue;
+			}
+			if (state == codec_expect_roots)
+			{
+				nfields = codec_split_fields(line, len, fields, 2);
+				if (nfields != 2 || !codec_field_equals(fields[0], "roots") ||
+					!codec_parse_size(fields[1], roots, max_nodes))
+				{
+					return codec_fail(err, "bad roots", line_no);
+				}
+				state = codec_expect_nodes;
+				continue;
+			}
+			nfields = codec_split_fields(line, len, fields, 8);
+			if (nfields != 8 || !codec_field_equals(fields[0], "node"))
+			{
+				return codec_fail(err, "bad node line", line_no);
+			}
+			{
+				long long value;
+				long long type_value;
+				long long property_value;
+				size_t child_count;
+				std::string tag(fields[6].ptr, fields[6].len);
+				std::string ptext(fields[7].ptr, fields[7].len);
+				std::string perr;
+				tree_payload payload;
+				tree_node *node;
+
+				if (!codec_parse_ll(fields[1], value)) return codec_fail(err, "invalid value", line_no);
+				if (!codec_parse_ll(fields[2], type_value) ||
+					type_value < INT_MIN || type_value > INT_MAX)
+				{
+					return codec_fail(err, "invalid type", line_no);
+				}
+				if (!codec_parse_ll(fields[3], property_value) ||
+					property_value < INT_MIN || property_value > INT_MAX)
+				{
+					return codec_fail(err, "invalid property", line_no);
+				}
+				if (!codec_parse_size(fields[4], child_count, max_nodes))
+				{
+					return codec_fail(err, "invalid child count", line_no);
+				}
+				if (!codec_parse_label(fields[5], label)) return codec_fail(err, "invalid label", line_no);
+				if (!tree_payload_codec::decode(tag, ptext, payload, registry, &perr))
+				{
+					std::string reason = "invalid payload";
+
+					if (!perr.empty())
+					{
+						reason += ": ";
+						reason += perr;
+					}
+					return codec_fail_v2(err, reason, line_no);
+				}
+				while (!stack.empty() && stack.back().remaining == 0) stack.pop_back();
+				if (created >= max_nodes) return codec_fail(err, "too many nodes", line_no);
+				if (stack.empty())
+				{
+					if (roots_created >= roots)
+					{
+						return codec_fail(err, "unexpected extra node", line_no);
+					}
+					node = codec_new_root_payload(out, value, label, payload);
+					if (node == nullptr) return codec_fail(err, "cannot create root", line_no);
+					++roots_created;
+				}
+				else
+				{
+					node = codec_new_child_payload(out, stack.back().node, value, label, payload);
+					if (node == nullptr) return codec_fail(err, "cannot create child", line_no);
+					--stack.back().remaining;
+				}
+				node->value = value;
+				node->type = (int)type_value;
+				node->property = (int)property_value;
+				++created;
+				{
+					Codec_frame frame;
+
+					frame.node = node;
+					frame.remaining = child_count;
+					stack.push_back(frame);
+				}
+			}
+		}
+		if (state == codec_expect_header) return codec_fail(err, "bad header", 0);
+		if (state == codec_expect_roots) return codec_fail(err, "bad roots", 0);
+		while (!stack.empty() && stack.back().remaining == 0) stack.pop_back();
+		if (!stack.empty()) return codec_fail(err, "missing children", line_no);
+		if (roots_created != roots) return codec_fail(err, "missing nodes", line_no);
+		return true;
+	}
+
+	//First non-empty line (without trailing CR) for decode_auto header detection.
+	static std::string codec_peek_header(const std::string &text)
+	{
+		size_t pos = 0;
+
+		while (pos < text.size())
+		{
+			size_t end = pos;
+			size_t len;
+
+			while (end < text.size() && text[end] != '\n') ++end;
+			len = end - pos;
+			if (len > 0 && text[pos + len - 1] == '\r') --len;
+			if (len != 0) return std::string(text.data() + pos, len);
+			pos = (end < text.size()) ? end + 1 : end;
+		}
+		return std::string();
+	}
+
 	//Parse one document into out. The caller has already cleared out and will
 	//clear it again on failure. Parsing and construction are iterative: a deep
 	//chain never recurses, and claimed root/child counts never preallocate.
@@ -500,6 +779,70 @@ bool Ctree_codec::decode(const std::string &text, n_tree::Ctree &out,
 		return false;
 	}
 	return true;
+}
+
+
+const char *Ctree_codec::format_v2()
+{
+	return codec_format_v2_name;
+}
+
+bool Ctree_codec::encode_v2(const tree_node *root, std::string &out)
+{
+	std::vector<const tree_node *> roots;
+
+	out.clear();
+	if (root == nullptr) return false;
+	roots.push_back(root);
+	return codec_encode_roots_v2(roots, out);
+}
+
+bool Ctree_codec::encode_v2(const n_tree::Ctree &tree, std::string &out)
+{
+	std::vector<const tree_node *> roots;
+	tree_list::const_iterator it;
+
+	out.clear();
+	if (tree.list.size() > codec_max_nodes) return false;
+	for (it = tree.list.begin(); it != tree.list.end(); ++it)
+	{
+		if (*it == nullptr) return false;
+		roots.push_back(*it);
+	}
+	return codec_encode_roots_v2(roots, out);
+}
+
+bool Ctree_codec::decode_v2(const std::string &text, n_tree::Ctree &out,
+	std::string *err, size_t max_nodes, const tree_payload_registry *registry)
+{
+	out.clear();
+	if (err != nullptr) err->clear();
+	if (!codec_decode_v2_impl(text, out, err, max_nodes, registry))
+	{
+		out.clear();
+		if (err != nullptr && err->empty()) err->assign("decode failed");
+		return false;
+	}
+	return true;
+}
+
+bool Ctree_codec::decode_auto(const std::string &text, n_tree::Ctree &out,
+	std::string *err, size_t max_nodes, const tree_payload_registry *registry)
+{
+	std::string header = codec_peek_header(text);
+
+	out.clear();
+	if (err != nullptr) err->clear();
+	if (header == codec_format_name)
+	{
+		return Ctree_codec::decode(text, out, err, max_nodes);
+	}
+	if (header == codec_format_v2_name)
+	{
+		return Ctree_codec::decode_v2(text, out, err, max_nodes, registry);
+	}
+	if (err != nullptr) err->assign("bad header");
+	return false;
 }
 
 #ifndef TREE_CODEC_TEST

@@ -7,7 +7,7 @@
     "cpp": 28,
     "h": 29,
     "i": 1,
-    "lines": 21715,
+    "lines": 22876,
     "components": 28,
     "algo_methods": 36,
     "cli_actions": 29,
@@ -30,7 +30,7 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7389,
-    "codebase_lines": 252697,
+    "codebase_lines": 253858,
     "codebase_class_decls": 2844,
     "codebase_action_rows": 451,
     "codebase_docs": 250,
@@ -309,7 +309,7 @@
       "classes": [
         "Ctree_codec"
       ],
-      "summary": "tree-codec/1 文本序列化：先序 child_count + hex 标签；严格校验/上限/错误",
+      "summary": "tree-codec/1 文本序列化：先序 child_count + hex 标签；严格校验/上限/错误；G6 增 `tree-codec/2` payload 列（`encode_v2`/`decode_v2`/`decode_auto`，v1 字节兼容并保持 v1-only）",
       "docs": [
         "01"
       ]
@@ -445,7 +445,7 @@
         "tree_payload",
         "tree_payload_registry"
       ],
-      "summary": "通用节点负载：原生标量/字符串/字节串/Udata 桥/借用 void* 与 Object*/自定义 ops（compare/equal/hash/text/clone/destroy）；规范全序与一致哈希、注册表、RAII 深拷贝",
+      "summary": "通用节点负载：原生标量/字符串/字节串/Udata 桥/借用 void* 与 Object*/自定义 ops（compare/equal/hash/text/clone/destroy）；规范全序与一致哈希、注册表、RAII 深拷贝；G6 增 `tree_payload_codec`（tag+text 编解码：内置/Udata 标量与字符串/缓冲/custom to_text/from_text+registry；拒绝指针/对象/wstring/类型化数组）",
       "docs": [
         "07"
       ]
@@ -656,12 +656,12 @@
     {
       "gate": "payload_check.py",
       "cmd": "python3 ai/tree-class/validation/payload_check.py",
-      "result": "TREE_PAYLOAD pass=261 fail=0 (+ ASan/UBSan 261/0)"
+      "result": "TREE_PAYLOAD pass=365 fail=0 (+ ASan/UBSan 365/0)"
     },
     {
       "gate": "generic_check.py",
       "cmd": "python3 ai/tree-class/validation/generic_check.py",
-      "result": "TREE_GENERIC pass=332 fail=0 (+ ASan/UBSan 332/0)"
+      "result": "TREE_GENERIC pass=395 fail=0 (+ ASan/UBSan 395/0)"
     }
   ],
   "standalone": {
@@ -723,7 +723,7 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 5,
+  "generic_round": 6,
   "generic_methods": [
     "value_of",
     "weight_of",
