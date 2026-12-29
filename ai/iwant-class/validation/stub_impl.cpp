@@ -12,8 +12,8 @@ Object::Object()
 	this->action = 0;
 	this->before = nullptr;
 	this->after = nullptr;
-	this->range_start.ull = 0;
-	this->range_amount.ull = 0;
+	this->range_start.data.ull = 0;
+	this->range_amount.data.ull = 0;
 }
 
 Object::~Object()

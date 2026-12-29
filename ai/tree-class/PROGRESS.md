@@ -321,3 +321,59 @@
   network recovery: `git push origin master`.
 - Campaign work complete: all 20 rounds shipped code/tests/docs/gates and passed final regression; goal closed
   with the final metadata-only push pending network recovery.
+
+## Generic payload & algorithm generalization campaign (2026-12-29, 20 rounds)
+
+> Goal: generalize `src/tree` so tree nodes carry **any data type** — `Udata`/`u_data`,
+> borrowed/owned `void*`/`Object*`, custom C++ structs with ops — and generic algorithms,
+> codec/DB/CLI, ordered maps and validation work over arbitrary payloads while keeping
+> the legacy `value`/`label`/`type`/`property` API and formats byte-compatible.
+> Design: `doc/tree/07-generic-payload.md`; new modules `tree_payload`, `tree_generic`, `tree_map`.
+
+| Round | Target | Status |
+| ---: | --- | --- |
+| G1 | `tree_payload` core: typed value/ops/Udata+void*+Object+custom, ownership, compare/equal/hash/format, registry; tests | done |
+| G2 | `tree_node`/`Ctree` payload integration: set/get/clear, Udata/void*, deep clone, lifetime, new_* helpers; tests | pending |
+| G3 | `tree_generic` traits + visitor/traversal/fold/transform/filter over arbitrary payloads; tests | pending |
+| G4 | Generic predicates/search/equality/hash/isomorphism (`find_if`, `equal`, `is_bst`, `is_symmetric`, iso/hash); tests | pending |
+| G5 | Generic weighted DP/path aggregates + HLD/LCT weight projection; arbitrary accumulator folds; tests | pending |
+| G6 | `tree-codec/2` payload serialization + registry resolver; v1 byte-compatible; tests | pending |
+| G7 | `Ctree_db` payload column + `tree-db/2`; Ctree↔DB payload round-trip; v1 compatible; tests | pending |
+| G8 | CLI payload actions (`get-payload`/`set-payload`/`clear-payload`/`find-payload`), auto v2 codec, demo; tests | pending |
+| G9 | Generic ordered map `Ctree_map<K,V,Cmp>` + runtime `Ctree_payload_map`; differential tests | pending |
+| G10 | Generic map iterators/range/order stats + payload map advanced (Udata/void*/Object/custom keys); tests | pending |
+| G11 | Generic value transforms/pruning/zip/compare + canonical structural hashing; tests | pending |
+| G12 | `Udata` 32-type conformance + `Object*` payload ownership/visitor integration; tests | pending |
+| G13 | Payload randomized differential/fuzz + ASan/UBSan/LSan gate; lifetime/copy stress | pending |
+| G14 | Generic payload/map/algorithm benchmarks + optimizations; update bench gate | pending |
+| G15 | Strict-warning/portability hardening for new files; audit fixes; edge cases | pending |
+| G16 | Docs/KB/AGENTS/README/matrix update: `07-generic-payload.md`, counts, examples | pending |
+| G17 | Run CLI/DB/docs consistency, demo with payload round-trip, golden refresh | pending |
+| G18 | Full audit: objective checker update, matrix/coverage, edge/limits review | pending |
+| G19 | Full regression: smoke/payload/cli/fuzz/bench/hardening/demo/repo gates; fixes | pending |
+| G20 | Final docs/PROGRESS closeout, commit/push, remote verify, goal close | pending |
+
+### Round G1 — Generic payload core (`tree_payload`) (done)
+- New `src/tree/tree_payload.h/.cpp` (header 246 lines, implementation 1880 lines): value-semantic
+  `tree_payload` with kinds none/bool/i64/u64/f64/string/wstring/bytes/pointer/Object/custom/Udata;
+  factories; deep-copy/move/swap/clear; `tree_payload_ops` (tag, compare/equal/hash/to_text/from_text/
+  clone/destroy) for arbitrary C++ types; `tree_payload_registry` tag resolver; Udata bridge
+  (`make_udata`/`get_udata`/`udata_view`) preserving all 32 UdataType tags + len, deep-copying
+  string/wstring/buffer content, decoded union members safely (avoids Udata's broken cmp_t/cmp_by_type).
+- Canonical total order (none<numeric<string<wstring<bytes<pointer<object<typed-pointer-arrays<custom)
+  with exact cross-type numeric compare (LLONG/ULLONG/2^63/2^64 boundaries, NaN total order, -0.0==+0.0),
+  null-string/wide/buffer distinction, element-wise Udata pointer-array compare, custom tag/ops compare;
+  equality == compare==0 and hash consistent with equality across numeric/Udata/string/wstring/bytes.
+- Stub fidelity: `ai/iwant-class/validation/stub/object/object.h` Udata mirror extended to real
+  `data/data.h` fields/enum (no Udata methods used by tree); stub_impl `range_*.data.ull` fixed.
+- Tests: `ai/tree-class/validation/payload_main.cpp` (620+ lines, 190 checks) + `payload_check.py`
+  (normal + `--asan`): all scalar/string/bytes/wstring/pointer/Object/custom/Udata kinds, boundaries,
+  clone/destroy counters, clone-failure, registry, copy/move/swap, order antisymmetry/transitivity/
+  hash consistency. Result: `TREE_PAYLOAD pass=190 fail=0` normal and ASan/UBSan/LSan.
+- Verification: `smoke.py` build ok (29 sources), `TREE_ALGO pass=68077 fail=0`, `real_headers=ok
+  files=27`; `hardening_check` now 9 files (tree_payload strict-clean); payload_check 190/0.
+- Docs/KB/matrix/VS: new `doc/tree/07-generic-payload.md`; docs 01–04/KB47/README/AGENTS updated to
+  27 cpp/28 h/19,077 lines/components=27/real_headers=27/sources=29/hardening=9/VS 7639/7482/ClCompile
+  3669/ClInclude 3870/docs=250; `tree_matrix` + 05 regenerated; VS projects synced (+2 items each);
+  survey docs=250/files=7387/lines=250059.
+- Commit: `Add generic tree payload core with Udata bridge and tests` (round G1).

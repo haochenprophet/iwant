@@ -5,7 +5,9 @@
    -Wpedantic -Wconversion -Wsign-conversion -Wshadow (plus -Wall -Wextra -Werror).
 2) Source audit: no #ifdef, no atoi/atol/system/popen, no bare 32-bit `long`
    for data (the only allowed `unsigned long` is the Win32 DWORD branch in
-   tree_db.cpp, where DWORD is 32-bit on LLP64).
+   tree_db.cpp, where DWORD is 32-bit on LLP64; tree_payload.cpp may name the
+   exact Udata `long`/`unsigned long` tags/array element types, widening to
+   long long / unsigned long long for all numeric work).
 3) 32-bit probe: when g++ -m32 has 32-bit libstdc++ headers available, compile
    the same file set in 32-bit mode; otherwise report m32=skipped (source-level
    portability is covered by ai/tools/portability64_audit.py).
@@ -32,6 +34,7 @@ HARDEN_FILES = [
     "tree_skew.cpp",
     "tree_db.cpp",
     "tree_codec.cpp",
+    "tree_payload.cpp",
 ]
 ERRORS = []
 
@@ -103,6 +106,19 @@ def main():
             code = line.split("//", 1)[0]
             if re.search(r"(?<!long )\blong\b", code) and "long long" not in code:
                 if "unsigned long" in code and base == "tree_db.cpp" and ("win_code" in code or "code)" in code or "DWORD" in code):
+                    continue
+                # tree_payload.cpp must handle the exact Udata long/unsigned-long
+                # tags (UdataType::long_l / unsigned_long_ul) and the "long" type-name
+                # table; values are always widened to long long / unsigned long long.
+                # These are the only allowed bare-long mentions outside tree_db.
+                if base == "tree_payload.cpp" and (
+                    '"long", "ulong"' in code or
+                    "UdataType::long_l" in code or "UdataType::unsigned_long_ul" in code or
+                    "cmp_elem_array<long>" in code or "cmp_elem_array<unsigned long>" in code or
+                    "hash_elem_array<long>" in code or "hash_elem_array<unsigned long>" in code or
+                    "cmp_elem_array<long long>" in code or "hash_elem_array<long long>" in code or
+                    "cmp_elem_array<unsigned long long>" in code or "hash_elem_array<unsigned long long>" in code
+                ):
                     continue
                 fail("bare long at %s:%d: %s" % (base, i, line.strip()))
     # 3) 32-bit compile probe

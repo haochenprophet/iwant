@@ -3860,6 +3860,7 @@
     <ClCompile Include="..\..\src\tree\tree_rmq.cpp" />
     <ClCompile Include="..\..\src\tree\tree_leftist.cpp" />
     <ClCompile Include="..\..\src\tree\tree_skew.cpp" />
+    <ClCompile Include="..\..\src\tree\tree_payload.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7731,6 +7732,7 @@
     <ClInclude Include="..\..\src\tree\tree_rmq.h" />
     <ClInclude Include="..\..\src\tree\tree_leftist.h" />
     <ClInclude Include="..\..\src\tree\tree_skew.h" />
+    <ClInclude Include="..\..\src\tree\tree_payload.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />

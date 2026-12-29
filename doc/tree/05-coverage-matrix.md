@@ -1,27 +1,27 @@
 # 05 Tree 能力覆盖矩阵
 
 > 自动生成：`python3 ai/tree-class/tools/tree_matrix.py --write-doc`（数据源 `ai/tree-class/tree_matrix.json`，快照 2026-12-28）。
-> 手工修改请改 JSON；`--check` 会校验本文件与源码、文档、VS 工程、codebase-map 计数一致。总览见 01–04，KB 47。
+> 手工修改请改 JSON；`--check` 会校验本文件与源码、文档、VS 工程、codebase-map 计数一致。总览见 01–07，KB 47。
 
 ## 1. 规模与计数
 
 | 项 | 值 |
 | --- | ---: |
-| `src/tree` 文件 | 26 `.cpp` + 27 `.h` + 1 `.i` |
-| `src/tree` 行数 | 16,948 |
-| 组件数 | 26 |
+| `src/tree` 文件 | 27 `.cpp` + 28 `.h` + 1 `.i` |
+| `src/tree` 行数 | 19,077 |
+| 组件数 | 27 |
 | `Ctree_algo` 方法 | 36 |
 | CLI actions / words / HELP | 29 / 31 / 29 |
 | 团队 harness 断言 | 68,077 |
-| 真实头检查 | 26 个 cpp（build 28 sources） |
+| 真实头检查 | 27 个 cpp（build 29 sources） |
 | CLI 黑盒检查 | 228 |
 | Fuzz（普通 / ASan） | 21810 / 5876 |
 | Bench（检查 / n / 总耗时） | 187 / 50000 / 1978-3146 (typical 2218; load-dependent) ms |
-| 严格告警加固文件 | 8 |
-| VS 主工程 items / src | 7637 / 7480（ClCompile 3668 / ClInclude 3869 / None 95） |
-| codebase-map | 103 packages / 7385 files / 247930 lines / 2843 class_decls / 451 action_rows / 249 docs |
+| 严格告警加固文件 | 9 |
+| VS 主工程 items / src | 7639 / 7482（ClCompile 3669 / ClInclude 3870 / None 95） |
+| codebase-map | 103 packages / 7387 files / 250059 lines / 2843 class_decls / 451 action_rows / 250 docs |
 
-## 2. 组件覆盖（26 个组件，覆盖全部 `src/tree` 文件）
+## 2. 组件覆盖（27 个组件，覆盖全部 `src/tree` 文件）
 
 | 组件 | 类别 | 文件 | 类 | 说明 | 文档 |
 | --- | --- | --- | --- | --- | --- |
@@ -51,6 +51,7 @@
 | `Ctree_segment` | segment tree | `tree_segment.h`, `tree_segment.cpp` | `Ctree_segment` | sum/min/max + point/range add 懒标记；const carry 查询 | 01 |
 | `Ctree_fenwick` | Fenwick tree | `tree_fenwick.h`, `tree_fenwick.cpp` | `Ctree_fenwick` | 前缀/区间和、非负数据 lower_bound | 01 |
 | `Ctree_union_find` | union-find | `tree_union_find.h`, `tree_union_find.cpp` | `Ctree_union_find` | 迭代路径压缩 + 按 rank 合并 | 01 |
+| `tree_payload` | generic payload | `tree_payload.h`, `tree_payload.cpp` | `tree_payload`, `tree_payload_registry` | 通用节点负载：原生标量/字符串/字节串/Udata 桥/借用 void* 与 Object*/自定义 ops（compare/equal/hash/text/clone/destroy）；规范全序与一致哈希、注册表、RAII 深拷贝 | 07 |
 
 ## 3. `Ctree_algo` 方法（36 个）
 
@@ -76,6 +77,7 @@
 | ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 5876; no leaks/UB |
 | demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0 |
 | objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=250 rounds=20 errors=0 |
+| payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=190 fail=0 (+ ASan/UBSan 190/0) |
 
 ## 6. 独立压力测试（agent，/tmp，未入库）
 
@@ -117,6 +119,7 @@
 - `python3 ai/tree-class/tools/objective_check.py`（audit）
 - `python3 ai/tree-class/tools/tree_matrix.py --check`
 - `python3 ai/tree-class/tools/tree_matrix.py --check`（matrix）
+- `python3 ai/tree-class/validation/payload_check.py`（payload）
 - `python3 ai/tools/check_hygiene.py`
 - `python3 ai/tools/codebase_survey.py --check`
 - `python3 ai/tools/vs_project_sync.py --check`

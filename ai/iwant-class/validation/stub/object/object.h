@@ -18,10 +18,95 @@ using std::string;
 using std::wstring;
 using std::endl;
 
-union Udata
+// Udata/u_data compatibility mirror of src/data/data.h (fields/enum only; the
+// validation stub does not implement Udata methods). Tree payload code uses
+// these fields to bridge Udata values without linking src/data/data.cpp.
+typedef struct data_buffer_struct
 {
-	struct { long l; } data;
+	void *start;
+	void *end;
+} data_buffer;
+
+enum class UdataType
+{
+	none = 0,
+	bool_b,
+	char_c,
+	unsigned_char_uc,
+	wchart_wc,
+	short_s,
+	unsigned_short_us,
+	int_i,
+	unsigned_int_ui,
+	long_l,
+	unsigned_long_ul,
+	long_long_ll,
+	unsigned_long_long_ull,
+	float_f,
+	double_d,
+	void_p,
+	char_cp,
+	unsigned_char_ucp,
+	wchart_wcp,
+	short_sp,
+	unsigned_short_usp,
+	int_ip,
+	unsigned_int_uip,
+	long_lp,
+	unsigned_long_ulp,
+	long_long_llp,
+	unsigned_long_long_ullp,
+	float_fp,
+	double_dp,
+	std_string_ss,
+	std_wstring_sws,
+	buffer
+};
+
+typedef union union_data
+{
+	bool b;
+	char c;
+	unsigned char uc;
+	wchar_t wc;
+	short s;
+	unsigned short us;
+	int i;
+	unsigned int ui;
+	long l;
+	unsigned long ul;
+	long long ll;
 	unsigned long long ull;
+	float f;
+	double d;
+	void *p;
+	char *cp;
+	unsigned char *ucp;
+	wchar_t *wcp;
+	short *sp;
+	unsigned short *usp;
+	int *ip;
+	unsigned int *uip;
+	long *lp;
+	unsigned long *ulp;
+	long long *llp;
+	unsigned long long *ullp;
+	float *fp;
+	double *dp;
+	std::string *ss;
+	std::wstring *sws;
+	void *data;
+	data_buffer buffer;
+} u_data;
+
+class Udata
+{
+public:
+	UdataType type;
+	u_data data;
+	size_t len;
+public:
+	Udata() { this->data.ull = 0; this->type = UdataType::none; this->len = 1; }
 };
 
 class Ccmd

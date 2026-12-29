@@ -47,7 +47,7 @@
       "winIwant",
       "xml"
     ],
-    "doc_markdown": 249,
+    "doc_markdown": 250,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -121,8 +121,8 @@
   "space": {
     "action_rows": 451,
     "action_tables": 15,
-    "cpp_h_files": 7385,
-    "cpp_h_lines": 247930,
+    "cpp_h_files": 7387,
+    "cpp_h_lines": 250059,
     "deal_cmd_overrides": 17,
     "do_action_overrides": 15,
     "object_class_declarations": 2843,

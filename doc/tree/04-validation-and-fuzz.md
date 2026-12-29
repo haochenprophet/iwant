@@ -11,10 +11,11 @@
 
 | 层 | 入口 | 内容 | 当前结果（2026-12-27） |
 | --- | --- | --- | --- |
-| 团队 harness | `python3 ai/tree-class/validation/smoke.py` | 旧 `Ctree`/`Ctree_algo` + 全部新结构/算法/DB/CLI 核心断言 + 真实头 `-fsyntax-only` | `TREE_ALGO pass=68077 fail=0`；`real_headers=ok files=26`；`build ok (28 sources)` |
+| 团队 harness | `python3 ai/tree-class/validation/smoke.py` | 旧 `Ctree`/`Ctree_algo` + 全部新结构/算法/DB/CLI 核心断言 + 真实头 `-fsyntax-only` | `TREE_ALGO pass=68077 fail=0`；`real_headers=ok files=27`；`build ok (29 sources)` |
 | 动作表/CLI 黑盒 | `actions_check.py` + `cli_smoke.py` | BITn/HELP/锚点/COUNT/`do_action` 覆盖；`tree_cli` 增删改移/索引/格式/算法动作/demo/损坏文件 | `actions_check=ok actions=29 words=31 errors=0`；`TREE_CLI pass=228 fail=0` |
 | 随机差分/变异 fuzz | `python3 ai/tree-class/validation/fuzz.py` | 确定性 seed 的模型差分、输入变异、原子性、确定性校验；普通 + ASan/UBSan/LSan | `TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120`；`TREE_FUZZ asan pass=5876 fail=0 seeds=4 steps=80`；determinism ok |
-| 性能/加固 | `bench.py` + `hardening_check.py` | 187 项正确性+计时（n=50k/100k/200k）；8 核心文件严格告警与源码审计 | `TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000`（最终回归 2218 ms；并发 fuzz 时 3146 ms；100k≈4.3s、200k≈9.5s）；`hardening_check=ok files=8 warnings=0 m32=skipped source_audit=ok` |
+| 性能/加固 | `bench.py` + `hardening_check.py` | 187 项正确性+计时（n=50k/100k/200k）；9 核心文件严格告警与源码审计 | `TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000`（最终回归 2218 ms；并发 fuzz 时 3146 ms；100k≈4.3s、200k≈9.5s）；`hardening_check=ok files=9 warnings=0 m32=skipped source_audit=ok` |
+| 通用负载 | `payload_check.py` + `payload_main.cpp` | `tree_payload` 类型/全序/哈希/Udata 桥/自定义 ops/生命周期；普通+ASan/UBSan | `TREE_PAYLOAD pass=190 fail=0` |
 | 目标审计 | `objective_check.py` | 对照 20 轮目标核对 26 类/CLI/脚本/文档/PROGRESS 20 行/矩阵计数/golden/审计报告 | `tree_objective=ok checks=N rounds=20 errors=0`（见 06-audit-report.md） |
 | 可运行演示 | `demo_check.py` + `doc/tree/demo/run_demo.sh` | 构建 `tree_cli`、运行 52 条命令端到端演示（建库/查询/算法动作/错误路径/移动/删除/dump/export/import/codec 桥/demo），与 golden 逐字节比对并校验 doc 02 命令表/节选 | `tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0` |
 | Agent 独立压力 | 各轮 `/tmp` 独立测试（未入库） | 每结构 10^5–10^7 级检查、深链/星形/拷贝/损坏/ASan | 见 §3 |
@@ -136,14 +137,14 @@ python3 ai/tree-class/validation/bench.py --n 200000 # TREE_BENCH pass=187 fail=
 ## 5. 复跑与限制
 
 ```bash
-python3 ai/tree-class/validation/smoke.py          # TREE_ALGO pass=68077 fail=0; real_headers=ok files=26
+python3 ai/tree-class/validation/smoke.py          # TREE_ALGO pass=68077 fail=0; real_headers=ok files=27
 python3 ai/tree-class/validation/actions_check.py  # actions_check=ok actions=29 words=31 errors=0
 python3 ai/tree-class/validation/cli_smoke.py      # TREE_CLI pass=228 fail=0
 python3 ai/tree-class/validation/fuzz.py           # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 python3 ai/tree-class/validation/fuzz.py --no-asan --seeds 2 --steps 30   # 快速冒烟
 python3 ai/tree-class/validation/bench.py --quick  # TREE_BENCH pass=187 fail=0 n=10000
 python3 ai/tree-class/validation/bench.py          # TREE_BENCH pass=187 fail=0 n=50000
-python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=8 warnings=0 m32=skipped
+python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=9 warnings=0 m32=skipped
 ```
 
 - 所有 fuzz/独立测试在 Linux x86_64 + g++ 下运行；Windows/MSVC 未实编，`Ctree_db` 的 Windows 文件分支

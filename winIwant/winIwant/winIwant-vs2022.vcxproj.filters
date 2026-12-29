@@ -11343,6 +11343,9 @@
     <ClCompile Include="..\..\src\tree\tree_skew.cpp">
       <Filter>src\tree</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\tree\tree_payload.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h">
@@ -22950,6 +22953,9 @@
       <Filter>src\tree</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\tree\tree_skew.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\tree\tree_payload.h">
       <Filter>src\tree</Filter>
     </ClInclude>
   </ItemGroup>

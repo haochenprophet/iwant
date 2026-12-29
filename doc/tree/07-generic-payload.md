@@ -1,0 +1,145 @@
+# 07 Tree 通用负载（tree_payload）与算法泛化
+
+> 目标：让 `src/tree` 适配**任意数据类型**的树形结构运算。节点可以通过 `Udata`/`u_data`、
+> 借出/拥有的 `void*`、`Object*`、自定义 C++ 结构（带 ops 回调）或原生标量/字符串/字节串承载数据；
+> 泛化算法、序列化、DB、CLI、有序映射与验证都在同一负载抽象上工作，同时保持旧
+> `value`/`label`/`type`/`property` API 与 `tree-codec/1`、`tree-db/1` 字节兼容。
+>
+> 设计/实现轮次：G1–G20（见 `ai/tree-class/PROGRESS.md` 的 Generic payload campaign 表）。
+> 验证入口：`python3 ai/tree-class/validation/payload_check.py`（普通 / `--asan`）。
+
+## 1. 设计原则
+
+1. **值语义、显式所有权**：`tree_payload` 可拷贝、可移动、可 `swap`；字符串/字节串/`Udata`
+   文本与缓冲深拷贝；拥有型自定义负载通过 `ops->clone`/`ops->destroy` 管理生命周期；借用型指针
+   只复制地址，生命周期由调用方保证（与仓库 `key_value`/`Orelation`/`ObjectRelation` 一致）。
+2. **类型安全、无 UB**：不依赖 `Udata` 内部有缺陷的 `cmp_t`/`cmp_by_type`；对每个 `UdataType`
+   按活动联合成员取值；对空指针、畸形 buffer、NaN、`-0.0`、边界整数与浮点比较做显式处理。
+3. **全序且哈希一致**：`compare()` 是规范全序，`equal(a,b) <=> compare(a,b)==0`；对内置类型，
+   `hash()` 与相等语义一致（跨 `bool/int/uint/real/Udata` 数值表示、跨原生/`Udata` 字符串/宽串/字节）。
+4. **可扩展**：自定义类型只需提供 `tree_payload_ops`（tag + 可选 compare/equal/hash/text/clone/destroy）；
+   注册表 `tree_payload_registry` 为 `tree-codec/2`、`tree-db/2` 的反序列化提供 tag→ops 解析。
+5. **增量兼容**：旧字段 `tree_node::value/label/type/property/data` 保留；新负载作为可选增强层，
+   旧算法/格式/CLI 行为不变；新能力以新版本格式或新动作/新 API 显式启用。
+
+## 2. `tree_payload` 类型模型
+
+| 种类（`TreePayloadKind`） | 工厂 | 存储/所有权 | tag |
+| --- | --- | --- | --- |
+| `none` | `make_none()` | 空 | `none` |
+| `boolean` | `make_bool(b)` | 内联 bool | `bool` |
+| `integer` | `make_int(i64)` | 内联有符号 64 位 | `i64` |
+| `unsigned_integer` | `make_uint(u64)` | 内联无符号 64 位 | `u64` |
+| `real` | `make_real(double)` | 内联 double | `f64` |
+| `string` | `make_string(str)` | 拥有 `std::string`（可含 NUL） | `string` |
+| `wstring` | `make_wstring(wstr)` | 拥有 `std::wstring` | `wstring` |
+| `bytes` | `make_bytes(data,size)` / `make_bytes(str)` | 拥有二进制字节串 | `bytes` |
+| `pointer` | `make_pointer(void*)` | 借用地址，身份语义 | `ptr` |
+| `object` | `make_object(Object*)` | 借用 `Object*`，身份语义 | `object` |
+| `custom` | `make_custom(data,size,ops,owned)` | 借用或拥有（`ops->clone/destroy`） | `custom.<tag>` |
+| `udata` | `make_udata(Udata)` | 复制 `Udata` 元数据；字符串/宽串/buffer 内容深拷贝 | `udata.<type>` |
+
+`udata` 桥接保留原始 `UdataType` 与 `len`：标量/指针/数组按原类型解码；`std_string_ss`、
+`std_wstring_sws`、`buffer` 复制所指内容并在 `to_udata`/`get_udata` 时把指针指向负载内部副本
+（`udata_view()` 返回同一视图）。`null` 字符串/宽串/buffer 与空内容严格区分（排在最前）。
+`pointer`/`object`/自定义指针与 `Udata` 指针数组保持借用语义，不 dereference 所有权。
+
+### 2.1 规范全序（`compare`）
+
+```
+none < numeric < string < wstring < bytes < pointer < object < udata 类型化指针数组 < custom
+```
+
+- **numeric**：原生 `bool/int/uint/real` + `Udata` 数值标量；按数学值跨类型比较
+  （`int 5 == uint 5 == real 5.0`）；`-0.0 == +0.0`；NaN 与 NaN 相等且排在所有数之前（稳定全序）。
+  整数/浮点边界（`LLONG_MIN/MAX`、`ULLONG_MAX`、`2^63`、`2^64`）按精确规则比较，不经 `long double` 丢失精度。
+- **string / wstring / bytes**：原生与 `Udata` 内容互通；`Udata` null 排最前且不等于空；字节按无符号比较。
+- **pointer**：原生 `pointer` 与 `Udata void_p` 同族，按地址；**object** 单独按地址。
+- **udata 类型化指针数组**：同 `UdataType` 才内容比较（逐元素、`min(len)`、再 `len`）；不同元素类型按类型名排序。
+- **custom**：按 `tag` 字典序；同 tag 时用 `ops->compare`（否则 `ops->equal`/指针身份），哈希用 `ops->hash`（否则地址）。
+
+`hash()` 与相等一致：数值统一按有符号 64 位可表示 / 无符号高半区 / 其他 double 位型三类归一化；
+字符串/宽串/字节按内容 + 家族标签；`udata` 标量与原生数值同哈希；`string`/`bytes`/`wstring` 与对应 `Udata` 互通。
+
+### 2.2 生命周期与失败语义
+
+- 拷贝构造/赋值：内置种类深拷贝；借用负载复制指针；**拥有型 custom 调用 `ops->clone`**。
+  `clone == nullptr` 时拷贝结果为 `none`（`make_custom(owned=true)` 要求 `clone` + `destroy` 同时存在，否则拒绝）。
+- 析构/`clear()`/重新赋值：拥有型 custom 调用 `ops->destroy`；移动后源为 `none`。
+- `Udata` 桥接时源字符串/buffer 之后被修改或释放不影响负载；`to_udata()` 返回的内部指针仅在
+  负载存活且未修改期间有效（与 `Udata` 借用语义一致）。
+- 空指针/畸形范围/未知 `UdataType` 均安全降级（`none` 或 null 视图），不解引用非法地址。
+
+## 3. API 速览
+
+```cpp
+#include "tree/tree_payload.h"
+
+tree_payload p = tree_payload::make_string("hello");
+tree_payload q = tree_payload::make_udata(udata);      // Udata -> payload
+long long v;
+if (p.to_int(v)) { /* ... */ }                          // 严格转换
+double d = p.as_real();                                 // 宽松投影（不可表示时为 0）
+int c = p.compare(q);                                   // 全序 <0/0/>0
+if (p == q) { /* equal == (compare==0) */ }
+unsigned long long h = p.hash();                        // 与相等一致
+Udata out;
+p.get_udata(out);                                       // payload -> Udata
+std::string tag = p.type_tag();                         // "i64"/"udata.string"/"custom.point"...
+std::string text = p.format();                          // 调试文本
+```
+
+自定义类型：
+
+```cpp
+struct Point { int x, y; };
+int cmp(const void *a, size_t an, const void *b, size_t bn);
+bool eq(const void *, size_t, const void *, size_t);
+unsigned long long hsh(const void *, size_t);
+bool to_text(const void *, size_t, std::string &);
+bool from_text(const std::string &, void **, size_t &);
+void *clone(const void *, size_t);
+void destroy(void *, size_t);
+static const tree_payload_ops point_ops = {
+    "point", cmp, eq, hsh, to_text, from_text, clone, destroy
+};
+tree_payload borrowed = tree_payload::make_custom(&pt, sizeof(pt), &point_ops, false);
+tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &point_ops, true);
+```
+
+- `ops->tag` 必须为 `[A-Za-z0-9_.-]{1,64}`（不能含 `:`），生命周期覆盖负载。
+- `to_text/from_text` 在 G6 的 `tree-codec/2`/`tree-db/2` 中用于自定义负载序列化；`from_text`
+  分配的内存必须可由 `destroy` 释放。
+- 自定义类型若参与哈希/有序映射，`equal`/`compare`/`hash` 必须互相一致（推荐三者都提供）。
+
+## 4. 与其他模块的关系（G1 起逐步落地）
+
+| 轮次 | 模块 | 内容 |
+| --- | --- | --- |
+| G1 | `tree_payload` | 类型/ops/全序/哈希/Udata 桥/注册表/测试（本文件） |
+| G2 | `tree_node` / `Ctree` | 节点 `payload` 成员、set/get/clear、Udata/void* 便捷接口、深拷贝与释放 |
+| G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影 |
+| G6–G8 | codec / DB / CLI | `tree-codec/2`、`tree-db/2`（payload 列 + resolver）、`get/set/clear/find-payload`、自动 v2 |
+| G9–G11 | `tree_map` | `Ctree_map<K,V,Cmp>` 模板 + 运行时 `Ctree_payload_map`（任意键负载）、迭代/范围/order stats |
+| G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性、Object 负载、随机 fuzz/ASan、benchmark、严格告警 |
+| G16–G20 | 文档/审计/回归/收尾 | 01–07/KB/AGENTS/matrix、demo、审计、全门禁、提交推送 |
+
+旧 `Ctree_algo` 36 方法保持原语义；新泛化算法位于 `Ctree_generic`（G3+）。旧 `value`/`label` 路径
+仍为默认回退：节点同时带旧字段与 `payload` 时，泛化算法按显式 traits → `payload` → 旧字段的顺序取值。
+
+## 5. 已知边界（G1）
+
+- 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
+  `clone`/`destroy`，不自动补全缺失回调。
+- `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
+- 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
+- `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
+- G1 尚未扩展 `tree_node`/codec/DB/CLI；这些在 G2+ 落地并更新 01–06 文档与矩阵。
+
+## 6. 验证
+
+```bash
+python3 ai/tree-class/validation/payload_check.py          # G1: TREE_PAYLOAD pass=190 fail=0
+python3 ai/tree-class/validation/payload_check.py --asan   # ASan+UBSan+LSan
+python3 ai/tree-class/validation/smoke.py                  # 旧 harness 68,077 + 真实头 27 cpp
+```

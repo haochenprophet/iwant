@@ -4,36 +4,36 @@
   "round": 17,
   "source_root": "src/tree",
   "counts": {
-    "cpp": 26,
-    "h": 27,
+    "cpp": 27,
+    "h": 28,
     "i": 1,
-    "lines": 16948,
-    "components": 26,
+    "lines": 19077,
+    "components": 27,
     "algo_methods": 36,
     "cli_actions": 29,
     "cli_words": 31,
     "cli_help_macros": 29,
     "harness_assertions": 68077,
-    "real_headers": 26,
-    "build_sources": 28,
+    "real_headers": 27,
+    "build_sources": 29,
     "cli_checks": 228,
     "fuzz_normal": 21810,
     "fuzz_asan": 5876,
     "bench_checks": 187,
     "bench_n": 50000,
     "bench_total_ms": "1978-3146 (typical 2218; load-dependent)",
-    "hardening_files": 8,
-    "vs_items": 7637,
-    "vs_src": 7480,
-    "vs_clcompile": 3668,
-    "vs_clinclude": 3869,
+    "hardening_files": 9,
+    "vs_items": 7639,
+    "vs_src": 7482,
+    "vs_clcompile": 3669,
+    "vs_clinclude": 3870,
     "vs_none": 95,
     "codebase_packages": 103,
-    "codebase_files": 7385,
-    "codebase_lines": 247930,
+    "codebase_files": 7387,
+    "codebase_lines": 250059,
     "codebase_class_decls": 2843,
     "codebase_action_rows": 451,
-    "codebase_docs": 249,
+    "codebase_docs": 250,
     "demo_commands": 52,
     "demo_lines": 113
   },
@@ -432,6 +432,22 @@
       "docs": [
         "01"
       ]
+    },
+    {
+      "name": "tree_payload",
+      "kind": "generic payload",
+      "files": [
+        "tree_payload.h",
+        "tree_payload.cpp"
+      ],
+      "classes": [
+        "tree_payload",
+        "tree_payload_registry"
+      ],
+      "summary": "通用节点负载：原生标量/字符串/字节串/Udata 桥/借用 void* 与 Object*/自定义 ops（compare/equal/hash/text/clone/destroy）；规范全序与一致哈希、注册表、RAII 深拷贝",
+      "docs": [
+        "07"
+      ]
     }
   ],
   "algo_methods": [
@@ -618,6 +634,11 @@
       "gate": "objective_check.py",
       "cmd": "python3 ai/tree-class/tools/objective_check.py",
       "result": "tree_objective=ok checks=250 rounds=20 errors=0"
+    },
+    {
+      "gate": "payload_check.py",
+      "cmd": "python3 ai/tree-class/validation/payload_check.py",
+      "result": "TREE_PAYLOAD pass=190 fail=0 (+ ASan/UBSan 190/0)"
     }
   ],
   "standalone": {
@@ -647,7 +668,8 @@
     "ai/tree-class/PROGRESS.md",
     "doc/tree/demo/run_demo.sh",
     "doc/tree/demo/expected_output.txt",
-    "doc/tree/06-audit-report.md"
+    "doc/tree/06-audit-report.md",
+    "doc/tree/07-generic-payload.md"
   ],
   "limits": [
     "CLI 未在完整 Ciwant 主程序注册（独立 cli_main.cpp 调用 Ctree::deal_cmd）",
@@ -674,6 +696,7 @@
       "python3 ai/tools/vs_project_sync.py --check",
       "python3 ai/tools/portability64_audit.py --check"
     ],
-    "audit": "python3 ai/tree-class/tools/objective_check.py"
+    "audit": "python3 ai/tree-class/tools/objective_check.py",
+    "payload": "python3 ai/tree-class/validation/payload_check.py"
   }
 }
