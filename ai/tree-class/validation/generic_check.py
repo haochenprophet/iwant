@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Build and run the generic tree algorithm validation program (round G3+).
+
+Usage: python3 ai/tree-class/validation/generic_check.py [--asan]
+Default build: /tmp/iwant_tree_validation/tree_generic_test
+"""
+import argparse
+import glob
+import os
+import shutil
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+HERE = os.path.dirname(os.path.abspath(__file__))
+STUB = os.path.join(ROOT, "ai", "iwant-class", "validation", "stub")
+SHADOW = "/tmp/iwant_tree_incroot"
+
+
+def compiler(requested):
+    if requested:
+        return requested
+    env = os.environ.get("CXX")
+    if env:
+        return env
+    for c in ("g++", "clang++"):
+        if shutil.which(c):
+            return c
+    return None
+
+
+def make_shadow():
+    if os.path.isdir(SHADOW):
+        return
+    os.makedirs(SHADOW)
+    for name in os.listdir(os.path.join(ROOT, "src")):
+        if name == "debug":
+            continue
+        p = os.path.join(ROOT, "src", name)
+        if os.path.isdir(p):
+            os.symlink(p, os.path.join(SHADOW, name))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--asan", action="store_true", help="build with ASan+UBSan")
+    ap.add_argument("--compiler", default="")
+    ap.add_argument("--quick", action="store_true", help="accepted for symmetry")
+    args = ap.parse_args()
+    cxx = compiler(args.compiler)
+    if not cxx:
+        print("generic validation: no C++ compiler")
+        return 2
+    make_shadow()
+    out_dir = "/tmp/iwant_tree_validation"
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, "tree_generic_test_asan" if args.asan else "tree_generic_test")
+    srcs = [os.path.join(HERE, "generic_main.cpp"),
+            os.path.join(ROOT, "ai", "iwant-class", "validation", "stub_impl.cpp")]
+    srcs += sorted(glob.glob(os.path.join(ROOT, "src", "tree", "*.cpp")))
+    cmd = [cxx, "-std=gnu++11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
+           "-Wno-unused-parameter", "-DLINUX_OS=1", "-DWINDOWS_OS=0",
+           "-DWHERE_I=((void)0)", "-I", STUB, "-I", SHADOW,
+           "-I", os.path.join(ROOT, "src", "tree")]
+    if args.asan:
+        cmd += ["-fsanitize=address,undefined", "-fno-omit-frame-pointer"]
+    cmd += ["-o", out] + srcs
+    print("building:", out)
+    r = subprocess.run(cmd)
+    if r.returncode != 0:
+        print("generic validation: build failed rc=%d" % r.returncode)
+        return r.returncode
+    print("generic validation: build ok (%d sources%s)" % (len(srcs), ", ASan/UBSan" if args.asan else ""))
+    env = dict(os.environ)
+    if args.asan:
+        env["ASAN_OPTIONS"] = "detect_leaks=1:abort_on_error=1"
+        env["UBSAN_OPTIONS"] = "halt_on_error=1:print_stacktrace=1"
+    p = subprocess.run([out], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+    lines = p.stdout.splitlines()
+    for line in lines[-20:]:
+        print(line)
+    ok = p.returncode == 0 and "TREE_GENERIC pass=" in p.stdout and " fail=0" in p.stdout
+    if not ok:
+        print("generic validation: FAILED rc=%d" % p.returncode)
+        return 1
+    print("tree generic validation: PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

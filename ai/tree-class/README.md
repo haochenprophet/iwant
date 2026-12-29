@@ -1,7 +1,7 @@
 # ai/tree-class — Tree 通用数据结构与算法验证工作区
 
 > 对应 `src/tree` 底层树数据结构/算法库（2026-12-22；基线 commit `f04597da`）。
-> 设计/API/复杂度：`doc/tree/01-tree-algorithm-library.md`、`doc/tree/02-tree-cli.md`、`doc/tree/03-tree-advanced-algorithms.md`、`doc/tree/04-validation-and-fuzz.md`、`doc/tree/05-coverage-matrix.md`、`doc/tree/06-audit-report.md`、`doc/tree/07-generic-payload.md`；KB：`ai/kb/47-tree-algorithm-library.md`。
+> 设计/API/复杂度：`doc/tree/01-tree-algorithm-library.md`、`doc/tree/02-tree-cli.md`、`doc/tree/03-tree-advanced-algorithms.md`、`doc/tree/04-validation-and-fuzz.md`、`doc/tree/05-coverage-matrix.md`、`doc/tree/06-audit-report.md`、`doc/tree/07-generic-payload.md`（含 G3 泛化算法）；KB：`ai/kb/47-tree-algorithm-library.md`。
 
 ## 目录
 
@@ -14,8 +14,9 @@
 | `validation/cli_smoke.py` + `cli_main.cpp` | 构建并黑盒测试 `tree_cli`（228 检查：增删改移/索引/序列化/import/export/codec/lca/distance/path-stats/demo/损坏文件/错误参数） |
 | `validation/fuzz_main.cpp` + `fuzz.py` | 确定性随机差分 + 输入变异 fuzz（9 组：ordered/heaps/lca_rmq/hld/lct/centroid/iso/codec/db；普通 21,810 / ASan 5,876 checks；可复现 seed、确定性校验） |
 | `validation/bench_main.cpp` + `bench.py` | 性能 + 正确性基准（187 检查；n=10k/50k/100k/200k；chain/star/LCA/RMQ/HLD/DB/codec/LCT/centroid/iso/有序树/可合并堆/杂项；n=50k≈2s） |
-| `validation/hardening_check.py` | 严格告警加固（9 核心文件 `-Wpedantic -Wconversion -Wsign-conversion -Wshadow` 零告警）+ 源码审计 + 32 位探测 |
+| `validation/hardening_check.py` | 严格告警加固（10 核心文件 `-Wpedantic -Wconversion -Wsign-conversion -Wshadow` 零告警）+ 源码审计 + 32 位探测 |
 | `tools/tree_matrix.py` + `tree_matrix.json` | 能力覆盖矩阵（26 组件 / 36 算法 / 29 actions / 31 words / 验证数字 / VS 计数 / 限制）；`--check` 与源码/文档/VS/codebase-map 交叉校验，`--write-doc` 生成 `doc/tree/05-coverage-matrix.md` |
+| `validation/generic_check.py` + `generic_main.cpp` | 泛化算法验证（152 检查；遍历/visitor/skip-stop/环/深链/traits/搜索/加权聚合/transform/filter_clone/ASan）：`TREE_GENERIC pass=152 fail=0` |
 | `tools/objective_check.py` | 目标审计：26 类/CLI 29+31/脚本/文档/PROGRESS 20 轮/矩阵计数/golden/审计报告逐项核对 |
 | `validation/payload_check.py` + `payload_main.cpp` | 通用负载验证（190 检查；全序/哈希/Udata 桥/自定义 ops/生命周期/ASan）：`TREE_PAYLOAD pass=261 fail=0` |
 | `validation/demo_check.py` + `doc/tree/demo/` | 可运行端到端演示（52 条命令，建库/查询/算法动作/错误路径/移动/删除/dump/export/import/codec 桥/demo）；与 `expected_output.txt` 逐字节比对并校验 doc 02 命令表 |
@@ -24,16 +25,17 @@
 
 ```bash
 python3 ai/tree-class/validation/smoke.py
-# tree validation: build ok (29 sources)
+# tree validation: build ok (30 sources)
 # TREE_ALGO pass=68077 fail=0
-# real_headers=ok files=27
+# real_headers=ok files=28
 # tree validation: PASS
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=29 words=31 errors=0
 python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=228 fail=0
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=187 fail=0 n=50000 total_ms≈2000
-python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=9 warnings=0 m32=skipped source_audit=ok
+python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=10 warnings=0 m32=skipped source_audit=ok
 python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=261 fail=0 (+ --asan)
+python3 ai/tree-class/validation/generic_check.py   # TREE_GENERIC pass=152 fail=0 (+ --asan)
 python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=52 lines=113 words=31 docs=ok errors=0
 ```
 

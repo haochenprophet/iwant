@@ -4,38 +4,39 @@
   "round": 17,
   "source_root": "src/tree",
   "counts": {
-    "cpp": 27,
-    "h": 28,
+    "cpp": 28,
+    "h": 29,
     "i": 1,
-    "lines": 19355,
-    "components": 27,
+    "lines": 20654,
+    "components": 28,
     "algo_methods": 36,
     "cli_actions": 29,
     "cli_words": 31,
     "cli_help_macros": 29,
     "harness_assertions": 68077,
-    "real_headers": 27,
-    "build_sources": 29,
+    "real_headers": 28,
+    "build_sources": 30,
     "cli_checks": 228,
     "fuzz_normal": 21810,
     "fuzz_asan": 5876,
     "bench_checks": 187,
     "bench_n": 50000,
     "bench_total_ms": "1978-3146 (typical 2218; load-dependent)",
-    "hardening_files": 9,
-    "vs_items": 7639,
-    "vs_src": 7482,
-    "vs_clcompile": 3669,
-    "vs_clinclude": 3870,
+    "hardening_files": 10,
+    "vs_items": 7641,
+    "vs_src": 7484,
+    "vs_clcompile": 3670,
+    "vs_clinclude": 3871,
     "vs_none": 95,
     "codebase_packages": 103,
-    "codebase_files": 7387,
-    "codebase_lines": 250337,
-    "codebase_class_decls": 2843,
+    "codebase_files": 7389,
+    "codebase_lines": 251636,
+    "codebase_class_decls": 2844,
     "codebase_action_rows": 451,
     "codebase_docs": 250,
     "demo_commands": 52,
-    "demo_lines": 113
+    "demo_lines": 113,
+    "generic_methods": 17
   },
   "components": [
     {
@@ -448,6 +449,23 @@
       "docs": [
         "07"
       ]
+    },
+    {
+      "name": "Ctree_generic",
+      "kind": "generic algorithms",
+      "files": [
+        "tree_generic.h",
+        "tree_generic.cpp"
+      ],
+      "classes": [
+        "Ctree_generic",
+        "Ctree_visitor"
+      ],
+      "methods": 17,
+      "summary": "任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）",
+      "docs": [
+        "07"
+      ]
     }
   ],
   "algo_methods": [
@@ -639,6 +657,11 @@
       "gate": "payload_check.py",
       "cmd": "python3 ai/tree-class/validation/payload_check.py",
       "result": "TREE_PAYLOAD pass=261 fail=0 (+ ASan/UBSan 261/0)"
+    },
+    {
+      "gate": "generic_check.py",
+      "cmd": "python3 ai/tree-class/validation/generic_check.py",
+      "result": "TREE_GENERIC pass=152 fail=0 (+ ASan/UBSan 152/0)"
     }
   ],
   "standalone": {
@@ -697,7 +720,27 @@
       "python3 ai/tools/portability64_audit.py --check"
     ],
     "audit": "python3 ai/tree-class/tools/objective_check.py",
-    "payload": "python3 ai/tree-class/validation/payload_check.py"
+    "payload": "python3 ai/tree-class/validation/payload_check.py",
+    "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 2
+  "generic_round": 3,
+  "generic_methods": [
+    "value_of",
+    "weight_of",
+    "compare_nodes",
+    "equal_nodes",
+    "hash_node",
+    "walk",
+    "walk_forest",
+    "walk_enter_leave",
+    "find_if",
+    "count_if",
+    "any",
+    "all",
+    "sum_weights",
+    "min_weight",
+    "max_weight",
+    "transform_payloads",
+    "filter_clone"
+  ]
 }

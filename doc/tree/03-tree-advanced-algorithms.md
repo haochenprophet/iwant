@@ -96,9 +96,9 @@ centroid_ancestors/reset_marks/mark/nearest_marked/marked_count/validate`；
 
 ```bash
 python3 ai/tree-class/validation/smoke.py
-# tree validation: build ok (29 sources)
+# tree validation: build ok (30 sources)
 # TREE_ALGO pass=68077 fail=0
-# real_headers=ok files=27
+# real_headers=ok files=28
 # tree validation: PASS
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=29 words=31 errors=0
 python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=228 fail=0
@@ -106,7 +106,7 @@ python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=228 fail=0
 
 - 团队 harness 新增 `test_rmq()` / `test_iso()` / `test_centroid()`：样例全对、随机差分、深链/星形、
   非法拒绝、拷贝、mark/最近标记暴力、`validate`；ASan+UBSan+LSan 复跑通过。
-- 三份独立测试（/tmp，未入库）数字见上；当前总 harness 断言 68,077（Round 13 时为 67,995）；`real_headers=ok files=27`（Round 13 时为 24）。
+- 三份独立测试（/tmp，未入库）数字见上；当前总 harness 断言 68,077（Round 13 时为 67,995）；`real_headers=ok files=28`（Round 13 时为 24）。
 - 未验证/不宣称：Windows/MSVC 实编；完整 Object 全宇宙链接；极端 >2^31 节点；多线程并发 build/查询。
 
 ## 5. 选型建议

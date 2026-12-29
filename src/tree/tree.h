@@ -91,6 +91,7 @@ using namespace n_tree;
 // Umbrella: including tree/tree.h exposes the generic tree algorithms and
 // the specialized data structures of the tree package.
 #include "tree_algo.h"
+#include "tree_generic.h"
 #include "tree_bst.h"
 #include "tree_rb.h"
 #include "tree_btree.h"

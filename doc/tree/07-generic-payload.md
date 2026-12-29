@@ -118,7 +118,7 @@ tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &po
 | --- | --- | --- |
 | G1 | `tree_payload` | 类型/ops/全序/哈希/Udata 桥/注册表/测试（本文件） |
 | G2 | `tree_node` / `Ctree` | 节点 `payload` 成员、set/get/clear、Udata/void* 便捷接口、深拷贝与释放（已完成） |
-| G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影 |
+| G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影（G3 已落地遍历/visitor/traits/搜索/加权聚合/transform/filter） |
 | G6–G8 | codec / DB / CLI | `tree-codec/2`、`tree-db/2`（payload 列 + resolver）、`get/set/clear/find-payload`、自动 v2 |
 | G9–G11 | `tree_map` | `Ctree_map<K,V,Cmp>` 模板 + 运行时 `Ctree_payload_map`（任意键负载）、迭代/范围/order stats |
 | G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性、Object 负载、随机 fuzz/ASan、benchmark、严格告警 |
@@ -154,20 +154,54 @@ n->clear_payload(); n->has_payload();
   owned 裸指针/缺 clone、节点拷贝深克隆与析构、`Ctree` 拷贝独立/释放/外部节点保留、克隆失败回退。
 - ASan/UBSan/LSan 通过：`TREE_PAYLOAD pass=261 fail=0`（普通与 `--asan`）。
 
-## 5. 已知边界（G2）
+## 4.2 G3：`Ctree_generic` 泛化遍历与变换
+
+任何 `tree_node` 树（旧字段或 `payload` 混合）都可用 `Ctree_generic` 运算。节点有效值 =
+`node->payload`（非 `none`）否则旧 `value` 的 i64 负载；`tree_traits` 可覆盖
+`compare_node/equal_node/hash_node/weight_node`（`ctx` 传入），优先级：显式 traits → `payload` → 旧字段
+（`weight_of` 在 payload 非数值时回退旧 `value`）。
+
+| API | 语义 |
+| --- | --- |
+| `value_of(node)` | 有效负载（payload 或旧 value）；null → none |
+| `weight_of/compare_nodes/equal_nodes/hash_node` | traits 感知的节点值操作；null 节点有确定顺序/哈希 |
+| `walk(root/Ctree/roots, order, visit, ctx, stats)` | 迭代先/中/后/层序；`tree_visit_continue/skip/stop`；返回 0/2/-1；`stats` 记录 visited/entered/skipped/repeated/max_depth/stopped/invalid |
+| `walk_enter_leave(root/Ctree, enter, leave, ctx, stats)` | DFS enter 前/leave 后；enter skip 跳过子树仍 leave；enter stop 不 leave；leave stop 停止 |
+| `Ctree_visitor` + OO `walk` 重载 | 面向对象访问器（`visit`/`enter`/`leave` 虚函数） |
+| `find_if/count_if/any/all` | 先序、环安全；null 根：nullptr/0/false/true |
+| `sum_weights/min_weight/max_weight` | 权重投影聚合；min/max 空树返回 false 且不改 out；sum 溢出按 64 位无符号回绕（无有符号 UB） |
+| `transform_payloads(root/Ctree, fn, ctx, count)` | 先序原地替换 payload（move 语义，owned custom 不额外 clone）；false 时回调须不改 `value`，节点恢复原状态并停止；`count` 为成功数 |
+| `filter_clone(root/Ctree, keep, ctx, out)` | 保留节点/子树深拷贝到 `out`（先清空）；被丢弃节点整棵子树丢弃；丢根→0；环/共享节点只克隆一次；保留旧字段与 payload |
+
+遍历规则与边界：入根 parent=nullptr/depth=0，子索引为 `sub_node` 位置（null 子占位跳过）；中序仅限二叉树
+（>2 子→invalid）；重复/环引用计入 `stats.repeated` 并跳过；20k 深链迭代安全；回调不得在遍历中修改拓扑。
+`filter_clone` 输出节点由 `out` 拥有，`clear()` 释放其 payload；源树不被修改。
+
+测试（`generic_main.cpp` + `generic_check.py`，152 检查）：四种顺序与 `Ctree_algo` 交叉、深度/父/索引、
+skip/stop/invalid、中序非法度、环/共享/DAG、20k 深链、enter/leave 全事件序列、OO visitor、谓词/Udata/旧字段、
+traits 权重/比较/相等/哈希、溢出回绕、transform 成功/失败/owned custom、filter_clone 结构/旧字段/自定义
+payload 深拷贝/环/共享/forest；普通与 `--asan` 均 `TREE_GENERIC pass=152 fail=0`。
+
+```bash
+python3 ai/tree-class/validation/generic_check.py          # TREE_GENERIC pass=152 fail=0
+python3 ai/tree-class/validation/generic_check.py --asan
+```
+
+## 5. 已知边界（G3）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
 - `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
 - 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
 - `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
-- G2 已接入 `tree_node`/`Ctree`；codec/DB/CLI 仍为旧字段/no-payload（G6+ 落地）；泛化算法 `Ctree_generic` 在 G3+ 落地。
+- G2 已接入 `tree_node`/`Ctree`；G3 已落地 `Ctree_generic` 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；codec/DB/CLI 仍为旧字段/no-payload（G6+ 落地）；G4 将补全 equal/is_bst/is_symmetric/isomorphic/hash 泛化。
 - 节点同时有旧字段与 `payload` 时，旧算法（`Ctree_algo` 等）仍读旧字段；`Ctree_generic`（G3+）按显式 traits → `payload` → 旧字段回退。
 
 ## 6. 验证
 
 ```bash
-python3 ai/tree-class/validation/payload_check.py          # G1: TREE_PAYLOAD pass=261 fail=0
+python3 ai/tree-class/validation/payload_check.py          # G1/G2: TREE_PAYLOAD pass=261 fail=0
 python3 ai/tree-class/validation/payload_check.py --asan   # ASan+UBSan+LSan
-python3 ai/tree-class/validation/smoke.py                  # 旧 harness 68,077 + 真实头 27 cpp
+python3 ai/tree-class/validation/generic_check.py          # G3: TREE_GENERIC pass=152 fail=0
+python3 ai/tree-class/validation/smoke.py                  # 旧 harness 68,077 + 真实头 28 cpp
 ```

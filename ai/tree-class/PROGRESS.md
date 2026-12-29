@@ -334,7 +334,7 @@
 | ---: | --- | --- |
 | G1 | `tree_payload` core: typed value/ops/Udata+void*+Object+custom, ownership, compare/equal/hash/format, registry; tests | done |
 | G2 | `tree_node`/`Ctree` payload integration: set/get/clear, Udata/void*, deep clone, lifetime, new_* helpers; tests | done |
-| G3 | `tree_generic` traits + visitor/traversal/fold/transform/filter over arbitrary payloads; tests | pending |
+| G3 | `tree_generic` traits + visitor/traversal/fold/transform/filter over arbitrary payloads; tests | done |
 | G4 | Generic predicates/search/equality/hash/isomorphism (`find_if`, `equal`, `is_bst`, `is_symmetric`, iso/hash); tests | pending |
 | G5 | Generic weighted DP/path aggregates + HLD/LCT weight projection; arbitrary accumulator folds; tests | pending |
 | G6 | `tree-codec/2` payload serialization + registry resolver; v1 byte-compatible; tests | pending |
@@ -400,5 +400,31 @@
   normal + ASan/UBSan/LSan.
 - Verification: `smoke.py` TREE_ALGO 68077 fail=0, real_headers files=27, build 29 sources; payload_check
   261/0 (+ --asan); docs 01/04/07/KB/AGENTS/README + matrix updated (19,355 lines; codebase lines 250,337).
-- Commit: `Add tree_node and Ctree generic payload integration` (round G2); push attempts 1-3 failed
-  (GnuTLS -110 / connect timeout ×2) — commit left local `ahead 1`, retry at start of the next round.
+- Commit: `Add tree_node and Ctree generic payload integration` (round G2); pushed at start of G3 (`158df732`).
+
+### Round G3 — Generic algorithms: traversal, visitor, traits, transform, filter (done)
+- New `src/tree/tree_generic.h/.cpp` (196 + 1088 lines): `Ctree_generic` + `tree_traits` + `Ctree_visitor`
+  + `tree_walk_stats`/`TreeOrder`/`TreeVisitResult`; added to umbrella `tree.h`.
+- Value semantics: `value_of(node)` = payload when present else legacy `value` i64; `weight_of` (traits →
+  payload numeric → legacy value), `compare_nodes/equal_nodes/hash_node` (traits override; default payload
+  canonical order/hash; null ordering). Traits: `compare_node/equal_node/hash_node/weight_node` + ctx.
+- Traversal (`walk`, `walk_forest`, `walk(Ctree&)`, `walk_enter_leave`): iterative pre/in/post/level with
+  `tree_visit_continue/skip/stop` and invalid result detection; cycle/shared-node safe (`stats.repeated`);
+  null-child index preservation; binary-only inorder (degree>2 → invalid); enter/leave DFS (enter skip still
+  leaves, enter stop no leave, leave stop stops); OO `Ctree_visitor` adapters; `stats` visited/entered/left/
+  skipped/repeated/max_depth/stopped/invalid. 20k deep chain iterative-safe.
+- Predicates/aggregates: `find_if/count_if/any/all` (preorder, cycle-safe, null semantics); `sum_weights`
+  (64-bit unsigned wrap, no signed UB), `min_weight/max_weight` (empty leaves out unchanged).
+- Transform/filter: `transform_payloads(root/Ctree)` moves payload in/out (owned custom not cloned; on false
+  callback must leave value unmodified, node restored, walk stops; legacy-only nodes stay payload-free);
+  `filter_clone(root/Ctree)` deep-clones kept nodes/subtrees into cleared owned Ctree (dropped node drops
+  subtree; legacy value/label/type/property/data copied; payload cloned; cycle/shared-safe; forest).
+- Tests: `ai/tree-class/validation/generic_main.cpp` (~1170 lines) + `generic_check.py` (normal + `--asan`):
+  152 checks covering orders vs `Ctree_algo`, depths/parents/indexes, skip/stop/invalid/bad-order, inorder
+  >2 children, cycles/shared/20k deep chain, enter/leave events, OO visitor, predicates/Udata/legacy,
+  traits weight/compare/equal/hash, overflow wrap, transform success/failure/owned-custom, filter_clone
+  structure/legacy/custom clone/cycle/shared/forest. `TREE_GENERIC pass=152 fail=0` normal + ASan/UBSan/LSan.
+- Verification: smoke 30 sources / 68,077 / real_headers=28; payload 261/0; generic 152/0 (+ASan); CLI 228/0;
+  demo 52; hardening 10 files strict-clean; matrix files=28 components=28 vs=7641/7484; VS synced; survey
+  files=7389 lines=251636 class_decls=2844 docs=250; docs 01/04/07/KB/AGENTS/README updated (20,654 lines).
+- Commit: `Add Ctree_generic traversal visitor traits transform filter` (round G3).
