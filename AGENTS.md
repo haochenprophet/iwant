@@ -105,7 +105,7 @@ python ai/tree-class/validation/payload_check.py          # TREE_PAYLOAD pass=71
 python ai/tree-class/validation/generic_check.py          # TREE_GENERIC pass=925 fail=0 (+ --asan)
 python ai/tree-class/validation/payload_fuzz_check.py     # TREE_PAYLOAD_FUZZ pass=95520 fail=0; asan 15234/0
 python ai/tree-class/validation/examples_check.py        # TREE_EXAMPLE pass=28 fail=0 (examples/generic_payload_demo.cpp)
-python ai/tree-class/tools/objective_check.py              # tree_objective=ok checks=N rounds=20 errors=0
+python ai/tree-class/tools/objective_check.py              # tree_objective=ok checks=539 rounds=20 errors=0
 # SPEC knowledge stack: E:\spec (outside git); refresh: python ai/tools/spec_fetch.py && python ai/tools/spec_learn.py
 
 # POSIX branch compiles (not run)

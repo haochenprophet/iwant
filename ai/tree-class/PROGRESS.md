@@ -338,18 +338,18 @@
 | G4 | Generic predicates/search/equality/hash/isomorphism (`find_if`, `equal`, `is_bst`, `is_symmetric`, iso/hash); tests | done |
 | G5 | Generic weighted DP/path aggregates + HLD/LCT weight projection; arbitrary accumulator folds; tests | done |
 | G6 | `tree-codec/2` payload serialization + registry resolver; v1 byte-compatible; tests | done |
-| G7 | `Ctree_db` payload column + `tree-db/2`; Ctree↔DB payload round-trip; v1 compatible; tests | pending |
-| G8 | CLI payload actions (`get-payload`/`set-payload`/`clear-payload`/`find-payload`), auto v2 codec, demo; tests | pending |
+| G7 | `Ctree_db` payload column + `tree-db/2`; Ctree↔DB payload round-trip; v1 compatible; tests | done |
+| G8 | CLI payload actions (`get-payload`/`set-payload`/`clear-payload`/`find-payload`), auto v2 codec, demo; tests | done |
 | G9 | Generic ordered map `Ctree_map<K,V,Cmp>` + runtime `Ctree_payload_map`; differential tests | done |
 | G10 | Generic map iterators/range/order stats + payload map advanced (Udata/void*/Object/custom keys); tests | done |
 | G11 | Generic value transforms/pruning/zip/compare + canonical structural hashing; tests | done |
 | G12 | `Udata` 32-type conformance + `Object*` payload ownership/visitor integration; tests | done |
 | G13 | Payload randomized differential/fuzz + ASan/UBSan/LSan gate; lifetime/copy stress | done |
-| G14 | Generic payload/map/algorithm benchmarks + optimizations; update bench gate | pending |
+| G14 | Generic payload/map/algorithm benchmarks + optimizations; update bench gate | done |
 | G15 | Strict-warning/portability hardening for new files; audit fixes; edge cases | done |
 | G16 | Docs/KB/AGENTS/README/matrix update: `07-generic-payload.md`, counts, examples | done |
 | G17 | Run CLI/DB/docs consistency, demo with payload round-trip, golden refresh | done |
-| G18 | Full audit: objective checker update, matrix/coverage, edge/limits review | pending |
+| G18 | Full audit: objective checker update, matrix/coverage, edge/limits review | done |
 | G19 | Full regression: smoke/payload/cli/fuzz/bench/hardening/demo/repo gates; fixes | pending |
 | G20 | Final docs/PROGRESS closeout, commit/push, remote verify, goal close | pending |
 
@@ -790,3 +790,32 @@
 - Verification: `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0`; `actions_check=ok
   actions=33 words=35 errors=0`; `TREE_CLI pass=303 fail=0`; matrix/objective green; no src changes.
 - Commit: `Add payload round-trip to tree CLI demo and refresh golden` (round G17).
+
+### Round G18 — Full audit: objective checker, matrix/coverage, edge/limits review (done)
+- `objective_check.py` upgraded from legacy 254 checks to **G1–G18 + legacy** coverage:
+  - G classes/headers (`tree_payload`, `tree_payload_registry`, `tree_payload_codec`,
+    `Ctree_generic`, `Ctree_visitor`, `Ctree_map`, `Ctree_payload_map`) and API symbols
+    (`udata_type_count`, `udata_type_is_codec_serializable`, `make_owned_object`, `is_owned`,
+    `make_udata/get_udata`, `make_custom`, `walk_objects`, `visit_object`, `tree_object_visit_fn`,
+    `map_values`, `prune_clone`, `zip_values`, `canonical_hash`, `rooted_isomorphic`, `max_path_sum`,
+    `lower_bound`, `range_count`);
+  - G13/G14/G16/G17 gates/scripts/assets `payload_fuzz_main/check`, `examples_check`,
+    `generic_payload_demo.cpp`, `doc/tree/07`;
+  - PROGRESS G1–G18 rows done + G1–G18 logs (G19/G20 pending);
+  - matrix counts (payload 710, generic 925, payload fuzz 95,520/15,234, example 28/27 steps,
+    bench 219, hardening 11, demo 88/189, lines 25,963, components 29, algo 36, generic methods 40),
+    components/files exist, 13 validation entries (12 automated gates + ASan), 8 gate groups, limits≥16;
+  - docs/KB/README/AGENTS consistency for all G gates, `commands=88`, example, API phrases;
+  - audit report G1–G18 phrases and boundary review markers.
+  Result: **`tree_objective=ok checks=539 rounds=20 errors=0`**.
+- Edge/limits review: added 4 G18 boundary entries + refreshed matrix `limits` (17 items) and
+  `07-generic-payload.md` §5: payload/Object ownership not thread-safe; `Ctree_map` key/value/Compare
+  requirements + comparator lifetime; codec limits (tag 128/base 64/text 1 MiB/udata len 1e6,
+  v2 1e6 nodes/label 1 MiB); `walk_objects`/`walk_enter_leave` callback/index rules; runtime-only
+  payload rejection and owned-custom clone-failure degradation; deterministic fuzz/example Linux-only.
+- Matrix/coverage review: snapshot 2026-12-30, generic_round 18; counts unchanged (61 files/25,963
+  lines/29 cpp/30 h/1 i; 29 components; 36 algos; 40 generic methods; 33/35 CLI); 12 validation
+  entries; 17 limits; 9 gates; all component files exist.
+- `06-audit-report.md` refreshed to G18 final audit (current counts, objective 539, G18 section,
+  review checklist); `07` §4.17/§5 G18; docs/README/KB/AGENTS objective count synced; doc05 regenerated.
+- Commit: `Update objective audit for G18 payload gates and limits` (round G18).

@@ -83,7 +83,7 @@
 | hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok (+ tree_map.cpp) |
 | ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 5876; no leaks/UB |
 | demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0 (+ payload round-trip) |
-| objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=250 rounds=20 errors=0 |
+| objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=539 rounds=20 errors=0 (legacy + G1-G18 audit) |
 | payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=710 fail=0 (+ ASan/UBSan 710/0) |
 | generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=925 fail=0 (+ ASan/UBSan 925/0) |
 | payload_fuzz_check.py | `python3 ai/tree-class/validation/payload_fuzz_check.py` | TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250 (determinism seeds=2 steps=30 ok); asan pass=15234 fail=0 seeds=3 steps=80 |
@@ -123,6 +123,11 @@
 - Ctree_centroid 仅支持标记单调累积 + reset_marks（无单点取消）；centroid_root 为 O(n) 扫描
 - tree_db/HLD/LCT 的 long long 运算在极端溢出下按补码/段树语义，未做饱和；测试值域安全
 - CLI to-codec 写出非原子；--file 缺失在只读动作上产生空库
+- G18 边界复核：`tree_payload` owned `Object*` 的 shared_ptr 控制块与 payload 拷贝/引用计数不是线程安全的（无原子/锁；多线程共享同一 payload 需外部同步）
+- G18 边界复核：`Ctree_map<Key,Value,Compare>` 要求 Key/Value 可拷贝构造/赋值且 Compare 满足严格弱序；`Ctree_payload_map` 的 comparator/ctx 生命周期须覆盖 map 使用期，非线程安全
+- G18 边界复核：`tree_payload_codec` 限制 tag≤128、custom tag≤64、text≤1 MiB、Udata len≤1,000,000；codec v2 单树≤1,000,000 节点、label≤1 MiB；超限/缺 to_text 显式失败
+- G18 边界复核：`walk_objects` 与 walk 同回调约束（遍历中不得改拓扑）；`walk_enter_leave` forest 根 index 仍为 0；`payload_fuzz`/示例确定性验证在 Linux g++ 下执行，Windows 未实跑
+- G18 边界复核：`tree_payload` 运行时负载（指针/对象/wstring/类型化数组）不可 codec/DB v2；owned custom 在 copy 时 clone 失败会降级为 none（旧字段仍复制）；DB/CLI v2 对不可序列化负载显式报错
 
 ## 8. 一致性门禁
 

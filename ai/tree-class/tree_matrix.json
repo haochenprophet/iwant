@@ -39,7 +39,10 @@
     "generic_methods": 40,
     "payload_fuzz_checks": 95520,
     "payload_fuzz_asan_checks": 15234,
-    "example_checks": 28
+    "example_checks": 28,
+    "payload_checks": 710,
+    "generic_checks": 925,
+    "example_steps": 27
   },
   "components": [
     {
@@ -683,7 +686,7 @@
     {
       "gate": "objective_check.py",
       "cmd": "python3 ai/tree-class/tools/objective_check.py",
-      "result": "tree_objective=ok checks=250 rounds=20 errors=0"
+      "result": "tree_objective=ok checks=539 rounds=20 errors=0 (legacy + G1-G18 audit)"
     },
     {
       "gate": "payload_check.py",
@@ -749,7 +752,12 @@
     "Ctree_iso 哈希为 64-bit 结构指纹（理论碰撞，精确判定用 isomorphic）；只走 sub_node 可达树",
     "Ctree_centroid 仅支持标记单调累积 + reset_marks（无单点取消）；centroid_root 为 O(n) 扫描",
     "tree_db/HLD/LCT 的 long long 运算在极端溢出下按补码/段树语义，未做饱和；测试值域安全",
-    "CLI to-codec 写出非原子；--file 缺失在只读动作上产生空库"
+    "CLI to-codec 写出非原子；--file 缺失在只读动作上产生空库",
+    "G18 边界复核：`tree_payload` owned `Object*` 的 shared_ptr 控制块与 payload 拷贝/引用计数不是线程安全的（无原子/锁；多线程共享同一 payload 需外部同步）",
+    "G18 边界复核：`Ctree_map<Key,Value,Compare>` 要求 Key/Value 可拷贝构造/赋值且 Compare 满足严格弱序；`Ctree_payload_map` 的 comparator/ctx 生命周期须覆盖 map 使用期，非线程安全",
+    "G18 边界复核：`tree_payload_codec` 限制 tag≤128、custom tag≤64、text≤1 MiB、Udata len≤1,000,000；codec v2 单树≤1,000,000 节点、label≤1 MiB；超限/缺 to_text 显式失败",
+    "G18 边界复核：`walk_objects` 与 walk 同回调约束（遍历中不得改拓扑）；`walk_enter_leave` forest 根 index 仍为 0；`payload_fuzz`/示例确定性验证在 Linux g++ 下执行，Windows 未实跑",
+    "G18 边界复核：`tree_payload` 运行时负载（指针/对象/wstring/类型化数组）不可 codec/DB v2；owned custom 在 copy 时 clone 失败会降级为 none（旧字段仍复制）；DB/CLI v2 对不可序列化负载显式报错"
   ],
   "gates": {
     "matrix": "python3 ai/tree-class/tools/tree_matrix.py --check",
@@ -768,7 +776,7 @@
     "payload_fuzz": "python3 ai/tree-class/validation/payload_fuzz_check.py",
     "examples": "python3 ai/tree-class/validation/examples_check.py"
   },
-  "generic_round": 17,
+  "generic_round": 18,
   "generic_methods": [
     "value_of",
     "weight_of",

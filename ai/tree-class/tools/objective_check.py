@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Objective audit for the tree 20-round campaign (round 19).
+"""Objective audit for the tree 20-round campaign (round 19) and the G1-G18
+generic-payload extension.
 
 Verifies that every requested deliverable exists, is wired into the package and
-validation/docs/gates, and that PROGRESS tracks all 20 rounds.
+validation/docs/gates, that PROGRESS tracks all 20 legacy rounds plus G1-G18,
+and that the G13/G16/G17 gates, boundaries and audit report are present.
 
 Usage: python3 ai/tree-class/tools/objective_check.py
 """
@@ -56,6 +58,31 @@ def main():
             check(('"%s"' % name) in read("ai/tree-class/tree_matrix.json"),
                   "%s: not listed in coverage matrix" % name)
 
+    # 1b) G1-G18 generic payload / generic algorithm / map classes and API.
+    g_classes = [
+        ("tree_payload", "tree_payload"), ("tree_payload_registry", "tree_payload"),
+        ("tree_payload_codec", "tree_payload"), ("Ctree_generic", "tree_generic"),
+        ("Ctree_visitor", "tree_generic"), ("Ctree_map", "tree_map"),
+        ("Ctree_payload_map", "tree_map"),
+    ]
+    for name, stem in g_classes:
+        h = "src/tree/%s.h" % stem
+        c = "src/tree/%s.cpp" % stem
+        check(exists(h), "%s: missing header %s" % (name, h))
+        text = (read(h) if exists(h) else "") + (read(c) if exists(c) else "")
+        check(re.search(r"\b(?:class|struct)\s+" + re.escape(name) + r"\b", text) is not None,
+              "%s: declaration not found" % name)
+    for needle in ("udata_type_count", "udata_type_is_codec_serializable", "make_owned_object",
+                   "is_owned", "make_udata", "get_udata", "make_custom", "tree_payload_codec"):
+        check(needle in read("src/tree/tree_payload.h"), "tree_payload.h missing " + needle)
+    for needle in ("walk_objects", "visit_object", "tree_object_visit_fn", "map_values",
+                   "prune_clone", "zip_values", "canonical_hash", "rooted_isomorphic", "max_path_sum"):
+        check(needle in read("src/tree/tree_generic.h"), "tree_generic.h missing " + needle)
+    for needle in ("Ctree_map", "Ctree_payload_map", "lower_bound", "range_count"):
+        check(needle in read("src/tree/tree_map.h"), "tree_map.h missing " + needle)
+    check("void" not in read("src/tree/tree_payload.cpp") or "Object" in read("src/tree/tree_payload.cpp"),
+          "tree_payload.cpp Object ownership integration missing")
+
     # 2) CLI/action table.
     for rel in ("src/tree/tree_action.h", "src/tree/tree_action.i"):
         check(exists(rel), "missing %s" % rel)
@@ -85,6 +112,12 @@ def main():
         "ai/tree-class/validation/fuzz_main.cpp", "ai/tree-class/validation/fuzz.py",
         "ai/tree-class/validation/bench_main.cpp", "ai/tree-class/validation/bench.py",
         "ai/tree-class/validation/hardening_check.py", "ai/tree-class/validation/demo_check.py",
+        "ai/tree-class/validation/payload_main.cpp", "ai/tree-class/validation/payload_check.py",
+        "ai/tree-class/validation/generic_main.cpp", "ai/tree-class/validation/generic_check.py",
+        "ai/tree-class/validation/payload_fuzz_main.cpp",
+        "ai/tree-class/validation/payload_fuzz_check.py",
+        "ai/tree-class/validation/examples_check.py",
+        "ai/tree-class/examples/generic_payload_demo.cpp",
         "ai/tree-class/tools/tree_matrix.py", "ai/tree-class/tools/objective_check.py",
         "ai/tree-class/tree_matrix.json",
     ]
@@ -98,7 +131,8 @@ def main():
         "doc/tree/05-coverage-matrix.md", "doc/tree/06-audit-report.md",
         "ai/kb/47-tree-algorithm-library.md", "ai/tree-class/README.md",
         "ai/tree-class/PROGRESS.md", "doc/tree/demo/run_demo.sh",
-        "doc/tree/demo/expected_output.txt",
+        "doc/tree/demo/expected_output.txt", "doc/tree/07-generic-payload.md",
+        "ai/tree-class/examples/generic_payload_demo.cpp",
     ]
     for rel in docs:
         check(exists(rel), "missing doc: " + rel)
@@ -130,6 +164,19 @@ def main():
               "PROGRESS round %d log heading missing" % r)
     for needle in ("Round 15", "Round 16", "Round 17", "Round 18", "Round 19"):
         check(needle in progress, "PROGRESS missing " + needle)
+    grows = re.findall(r"^\|\s*G(\d+)\s*\|\s*(.*?)\s*\|\s*(done|in progress|pending)\s*\|\s*$", progress, re.M)
+    gby = {int(n): (target, status) for n, target, status in grows}
+    check(len(gby) == 20, "PROGRESS G rows: %d != 20" % len(gby))
+    for r in range(1, 19):
+        target, status = gby.get(r, ("", ""))
+        check(target != "" and status == "done", "PROGRESS G%d target/status=%r" % (r, status))
+    for r in range(19, 21):
+        target, status = gby.get(r, ("", ""))
+        check(target != "" and status in ("pending", "done", "in progress"),
+              "PROGRESS G%d row missing/bad status=%r" % (r, status))
+    for r in range(1, 19):
+        check(re.search(r"^### Round G%d\b" % r, progress, re.M) is not None,
+              "PROGRESS G%d log heading missing" % r)
 
     # 6) Matrix + demo/golden consistency.
     matrix = read("ai/tree-class/tree_matrix.json")
@@ -137,16 +184,89 @@ def main():
                    '"cli_checks": 303', '"fuzz_normal": 21810', '"fuzz_asan": 5876',
                    '"bench_checks": 219', '"hardening_files": 11', '"demo_commands": 88'):
         check(needle in matrix, "matrix missing count %r" % needle)
+    import json as _json
+    try:
+        mjson = _json.loads(matrix)
+    except Exception as e:
+        mjson = {}
+        check(False, "matrix JSON unreadable: %s" % e)
+    mc = mjson.get("counts", {})
+    for key, val in (("lines", 25963), ("components", 29), ("algo_methods", 36),
+                     ("generic_methods", 40), ("payload_checks", 710),
+                     ("generic_checks", 925), ("payload_fuzz_checks", 95520),
+                     ("payload_fuzz_asan_checks", 15234), ("example_checks", 28),
+                     ("example_steps", 27), ("hardening_files", 11), ("demo_lines", 189)):
+        check(mc.get(key) == val, "matrix count %s=%r != %r" % (key, mc.get(key), val))
+    comps = mjson.get("components", [])
+    check(len(comps) == 29, "matrix components=%d != 29" % len(comps))
+    cnames = set(c.get("name", "") for c in comps)
+    for name in ("tree_payload", "Ctree_generic", "Ctree_map"):
+        check(name in cnames, "matrix missing component " + name)
+    for comp in comps:
+        for rel in comp.get("files", []):
+            check(exists("src/tree/" + rel), "matrix component %s missing file %s" % (comp.get("name"), rel))
+    vgates = set(v.get("gate", "") for v in mjson.get("validation", []))
+    for gate in ("smoke.py", "actions_check.py", "cli_smoke.py", "fuzz.py", "bench.py",
+                 "hardening_check.py", "demo_check.py", "payload_check.py",
+                 "generic_check.py", "payload_fuzz_check.py", "examples_check.py",
+                 "objective_check.py"):
+        check(gate in vgates, "matrix validation missing gate " + gate)
+    gates = mjson.get("gates", {})
+    for key in ("matrix", "audit", "payload", "generic", "payload_fuzz", "examples"):
+        check(key in gates, "matrix gates missing " + key)
+    check(len(mjson.get("limits", [])) >= 16, "matrix limits review incomplete")
     golden = read("doc/tree/demo/expected_output.txt")
     check("tree demo: PASS commands=88" in golden and "demo=ok checks=23" in golden,
           "golden transcript summary missing")
     check("demo_check.py" in read("doc/tree/02-tree-cli.md") and
           "run_demo.sh" in read("doc/tree/02-tree-cli.md"), "doc 02 missing demo references")
 
+    # 6b) G13-G18 gates/docs/KB/README consistency.
+    needles_all = ("TREE_PAYLOAD pass=710", "TREE_GENERIC pass=925",
+                   "TREE_PAYLOAD_FUZZ pass=95520", "TREE_EXAMPLE pass=28",
+                   "TREE_BENCH pass=219", "hardening_check=ok files=11")
+    for rel in ("doc/tree/01-tree-algorithm-library.md", "doc/tree/04-validation-and-fuzz.md",
+                "doc/tree/06-audit-report.md", "doc/tree/07-generic-payload.md",
+                "ai/kb/47-tree-algorithm-library.md", "ai/tree-class/README.md",
+                "AGENTS.md"):
+        text = read(rel)
+        for needle in needles_all:
+            check(needle in text, "%s missing %r" % (rel, needle))
+        check("payload_fuzz_check.py" in text, "%s missing payload_fuzz gate" % rel)
+        check("examples_check.py" in text, "%s missing examples gate" % rel)
+    for rel in ("doc/tree/02-tree-cli.md", "doc/tree/04-validation-and-fuzz.md",
+                "doc/tree/06-audit-report.md", "doc/tree/07-generic-payload.md",
+                "ai/kb/47-tree-algorithm-library.md", "ai/tree-class/README.md",
+                "AGENTS.md"):
+        text = read(rel)
+        check("88" in text and "189" in text and "payload" in text.lower(),
+              "%s missing G17 demo payload round-trip counts" % rel)
+    check("commands=88" in read("doc/tree/02-tree-cli.md") and
+          "commands=88" in read("doc/tree/06-audit-report.md"),
+          "doc02/doc06 missing commands=88")
+    doc07 = read("doc/tree/07-generic-payload.md")
+    for needle in ("generic_payload_demo.cpp", "TREE_EXAMPLE pass=28", "walk_objects",
+                   "make_owned_object", "udata_type_count", "Ctree_payload_map",
+                   "tree-codec/2", "tree-db/2", "G18", "边界复核"):
+        check(needle in doc07, "doc07 missing G-level phrase %r" % needle)
+    for rel in ("doc/tree/04-validation-and-fuzz.md", "AGENTS.md"):
+        check("generic_payload_demo.cpp" in read(rel), "%s missing example path" % rel)
+    # Edge/limits review markers (G18).
+    for needle in ("已知边界", "insert_or_assign", "walk_enter_leave", "线程安全",
+                   "严格弱序", "Udata", "异常", "walk_objects", "tree_payload_codec",
+                   "运行时负载"):
+        check(needle in doc07, "doc07 boundaries review missing %r" % needle)
+    check("边界复核" in read("ai/tree-class/tree_matrix.json"),
+          "matrix limits not refreshed for G18")
+    check("G18" in read("doc/tree/06-audit-report.md"), "audit report not refreshed for G18")
+
     # 7) Campaign objective phrases present in audit doc.
     audit = read("doc/tree/06-audit-report.md") if exists("doc/tree/06-audit-report.md") else ""
     for phrase in ("Red-Black", "B-tree", "B+", "Treap", "Splay", "LCA", "HLD", "Link-Cut",
-                   "序列化", "Ctree_db", "CLI", "fuzz", "ASan", "PROGRESS"):
+                   "序列化", "Ctree_db", "CLI", "fuzz", "ASan", "PROGRESS",
+                   "G1", "G16", "G17", "G18", "TREE_PAYLOAD_FUZZ", "TREE_EXAMPLE",
+                   "payload_fuzz", "examples_check", "walk_objects", "Udata",
+                   "Ctree_generic", "Ctree_map", "25,963", "commands=88", "219", "11 文件"):
         check(phrase in audit, "audit report missing %r" % phrase)
     check("tree_objective" in audit or "objective_check" in audit, "audit report missing gate result")
 

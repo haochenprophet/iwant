@@ -266,7 +266,7 @@ def check_docs(m):
     must("AGENTS.md", [
         "68,077", "TREE_ALGO pass=68077", "real_headers=ok files=29", "TREE_CLI pass=303",
         "21,810/5,876", "bench 219 checks at n=50k", "strict-hardening 11 files", "7643 items / 7486",
-        "actions=33 words=35", "tree_matrix.py --check", "objective_check.py", "payload_fuzz_check.py", "TREE_PAYLOAD_FUZZ pass=95520", "examples_check.py", "TREE_EXAMPLE pass=28",
+        "actions=33 words=35", "tree_matrix.py --check", "objective_check.py", "checks=539", "payload_fuzz_check.py", "TREE_PAYLOAD_FUZZ pass=95520", "examples_check.py", "TREE_EXAMPLE pass=28",
         "doc/tree/06-audit-report.md", "doc/tree/07-generic-payload.md", "payload_check.py", "generic_check.py", "tree_payload payload", "tree_generic",
     ])
     must("ai/tree-class/README.md", [
