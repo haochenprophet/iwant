@@ -7,7 +7,7 @@
     "cpp": 28,
     "h": 29,
     "i": 1,
-    "lines": 21379,
+    "lines": 21715,
     "components": 28,
     "algo_methods": 36,
     "cli_actions": 29,
@@ -30,13 +30,13 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7389,
-    "codebase_lines": 252361,
+    "codebase_lines": 252697,
     "codebase_class_decls": 2844,
     "codebase_action_rows": 451,
     "codebase_docs": 250,
     "demo_commands": 52,
     "demo_lines": 113,
-    "generic_methods": 27
+    "generic_methods": 34
   },
   "components": [
     {
@@ -249,7 +249,7 @@
       "classes": [
         "Ctree_hld"
       ],
-      "summary": "重链剖分 + 内部懒标记段树；路径聚合/加、点/子树操作",
+      "summary": "重链剖分 + 内部懒标记段树；路径聚合/加、点/子树操作；G5 `build(root, weight_fn, ctx)` payload 权重投影重载（默认仍读 node->value）",
       "docs": [
         "01"
       ]
@@ -264,7 +264,7 @@
       "classes": [
         "Ctree_lct"
       ],
-      "summary": "Link-Cut Tree 动态森林：link/cut/connected/find_root/make_root/lca、路径聚合/加/nodes",
+      "summary": "Link-Cut Tree 动态森林：link/cut/connected/find_root/make_root/lca、路径聚合/加/nodes；G5 `set_weight_provider(fn,ctx)` 懒登记权重投影（clear 保留、拷贝保留、仅影响之后登记节点）",
       "docs": [
         "01"
       ]
@@ -461,8 +461,8 @@
         "Ctree_generic",
         "Ctree_visitor"
       ],
-      "methods": 27,
-      "summary": "任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）；G4 增 equal/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash（任意负载+traits+匹配 flags，AHU 精确同构/中心无根比较）及 is_binary_tree/find_value/is_bst/is_symmetric",
+      "methods": 34,
+      "summary": "任意负载泛化算法：value_of/weight/compare/equal/hash（traits 覆盖+旧字段回退）；迭代遍历 pre/in/post/level（skip/stop/环/共享节点/20k 深链）；enter/leave、OO visitor、find_if/count_if/any/all、sum/min/max、transform_payloads、filter_clone（深拷贝/过滤/环安全）；G4 增 equal/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash（任意负载+traits+匹配 flags，AHU 精确同构/中心无根比较）及 is_binary_tree/find_value/is_bst/is_symmetric；G5 增 path_nodes/fold_path/path_sum/path_min/path_max/max_path_sum/tree_max_independent_set（traits 权重投影、迭代 DP、任意路径累加器、wrap 算术）",
       "docs": [
         "07"
       ]
@@ -661,7 +661,7 @@
     {
       "gate": "generic_check.py",
       "cmd": "python3 ai/tree-class/validation/generic_check.py",
-      "result": "TREE_GENERIC pass=251 fail=0 (+ ASan/UBSan 251/0)"
+      "result": "TREE_GENERIC pass=332 fail=0 (+ ASan/UBSan 332/0)"
     }
   ],
   "standalone": {
@@ -723,7 +723,7 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 4,
+  "generic_round": 5,
   "generic_methods": [
     "value_of",
     "weight_of",
@@ -751,6 +751,13 @@
     "isomorphic",
     "rooted_iso_hash",
     "iso_hash",
+    "path_nodes",
+    "fold_path",
+    "path_sum",
+    "path_min",
+    "path_max",
+    "max_path_sum",
+    "tree_max_independent_set",
     "filter_clone"
   ]
 }

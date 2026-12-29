@@ -336,7 +336,7 @@
 | G2 | `tree_node`/`Ctree` payload integration: set/get/clear, Udata/void*, deep clone, lifetime, new_* helpers; tests | done |
 | G3 | `tree_generic` traits + visitor/traversal/fold/transform/filter over arbitrary payloads; tests | done |
 | G4 | Generic predicates/search/equality/hash/isomorphism (`find_if`, `equal`, `is_bst`, `is_symmetric`, iso/hash); tests | done |
-| G5 | Generic weighted DP/path aggregates + HLD/LCT weight projection; arbitrary accumulator folds; tests | pending |
+| G5 | Generic weighted DP/path aggregates + HLD/LCT weight projection; arbitrary accumulator folds; tests | done |
 | G6 | `tree-codec/2` payload serialization + registry resolver; v1 byte-compatible; tests | pending |
 | G7 | `Ctree_db` payload column + `tree-db/2`; Ctree↔DB payload round-trip; v1 compatible; tests | pending |
 | G8 | CLI payload actions (`get-payload`/`set-payload`/`clear-payload`/`find-payload`), auto v2 codec, demo; tests | pending |
@@ -451,3 +451,31 @@
   hardening 10 files strict-clean; matrix files=28 components=28 generic_methods=27 vs=7641/7484; docs
   01/04/07/KB/AGENTS/README/05 updated (21,379 lines; codebase lines 252,361 docs 250).
 - Commit: `Add Ctree_generic equality predicates isomorphism and hashing` (round G4).
+
+### Round G5 — Generic weighted DP, path folds/aggregates, HLD/LCT weight projection (done)
+- `tree_generic.h/.cpp` extended: `tree_path_fn`; `path_nodes`; `fold_path`; `path_sum/path_min/path_max`;
+  `max_path_sum`; `tree_max_independent_set` (unique method names 27 → **34**).
+  - `path_nodes`: root orientation (parent ignored), validates well-formed, parent-map LCA, a..b inclusive
+    order; null/unknown/cycle → false; clears out.
+  - `fold_path`: arbitrary accumulator over path; stop early returns true; invalid callback/missing path false;
+    `*count` processed nodes.
+  - path aggregates use `weight_of`; sum wraps 64-bit unsigned (no signed UB); min/max signed; failures leave out.
+  - `max_path_sum` (may be negative single node; empty→0) and MIS (≥0; empty→0) iterative reverse-graph DP via
+    `GenericGraph`; malformed → false/out unchanged; matches `Ctree_algo` legacy formulas (random differential).
+- `Ctree_hld`: new `build(tree_node*, tree_hld_weight_fn weight, void *ctx)` payload weight projection overload
+  (initial position values from provider; default `build(root)` still reads `node->value`); structure/query API
+  unchanged; provider ctx forwarded.
+- `Ctree_lct`: `tree_lct_weight_fn` provider + `set_weight_provider(fn,ctx)`, `weight_provider()`,
+  `weight_provider_ctx()`; `ensure()` uses provider for newly registered nodes only; `clear()` keeps provider;
+  copy ctor/assignment copy provider/ctx; default `node->value` unchanged.
+- Tests (`generic_main.cpp` 251 → **332** checks): path_nodes/fold_path/path_sum/min/max (negatives, traits,
+  Udata, overflow wrap, failure leaves out), max_path_sum/MIS (known/null/single-negative/custom+label traits/
+  Udata/malformed/20k deep chain), random 80 legacy trees DP + 3200 path queries vs Ctree_algo/brute; HLD
+  provider build (initial values, 5×5 path aggregates vs brute, subtree sums, path_add/point_set, rebuild,
+  default build legacy, provider ctx); LCT provider (links, 5×5 aggregates vs brute, value_at, copy
+  independence/provider retention, late provider only affects new registrations, clear keeps provider,
+  re-registration uses provider). Normal + ASan/UBSan/LSan: `TREE_GENERIC pass=332 fail=0`.
+- Regression: smoke 30 sources / 68,077 / real_headers=28; payload 261/0; CLI 228/0; hardening 10 files
+  strict-clean; matrix generic_methods=34 files=28 components=28; docs 01/04/07/KB/AGENTS/README/05
+  updated (21,715 lines; codebase lines 252,697; docs 250).
+- Commit: `Add Ctree_generic weighted DP path and HLD LCT weight providers` (round G5).

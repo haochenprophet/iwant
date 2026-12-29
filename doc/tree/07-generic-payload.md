@@ -118,7 +118,7 @@ tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &po
 | --- | --- | --- |
 | G1 | `tree_payload` | 类型/ops/全序/哈希/Udata 桥/注册表/测试（本文件） |
 | G2 | `tree_node` / `Ctree` | 节点 `payload` 成员、set/get/clear、Udata/void* 便捷接口、深拷贝与释放（已完成） |
-| G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影（G3 遍历/visitor/traits/搜索/加权聚合/transform/filter；G4 相等/谓词/同构/哈希） |
+| G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影（G3 遍历/visitor/traits/搜索/加权聚合/transform/filter；G4 相等/谓词/同构/哈希；G5 路径/DP/HLD/LCT 投影） |
 | G6–G8 | codec / DB / CLI | `tree-codec/2`、`tree-db/2`（payload 列 + resolver）、`get/set/clear/find-payload`、自动 v2 |
 | G9–G11 | `tree_map` | `Ctree_map<K,V,Cmp>` 模板 + 运行时 `Ctree_payload_map`（任意键负载）、迭代/范围/order stats |
 | G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性、Object 负载、随机 fuzz/ASan、benchmark、严格告警 |
@@ -221,14 +221,45 @@ root 位置、路径/星形、Udata/自定义 payload、flags、畸形/null；�
 （is_bst/is_symmetric/equal）与 70 组×5 flags 对 `Ctree_iso`（rooted/unrooted iso）差分；哈希与 iso
 一致性；普通与 `--asan` 均 `TREE_GENERIC pass=251 fail=0`。
 
-## 5. 已知边界（G4）
+## 4.4 G5：加权 DP、路径累加器与 HLD/LCT 权重投影
+
+权重统一由 `weight_of(node, traits)`（traits → 数值 payload → 旧 `value`）投影；所有函数迭代实现、
+要求良构树（null 子/环/共享 → false；聚合 out 不变）：
+
+| API | 语义 |
+| --- | --- |
+| `path_nodes(root,a,b,out)` | `root` 定根、忽略 `parent`；`a..b` 含两端顺序（a→b）；单点/同点；未知/不可达/畸形 false；out 先清空 |
+| `fold_path(root,a,b,fn,ctx,count)` | 任意累加器；`fn(ctx,node,index)` 返回 continue/skip/stop；stop 提前结束仍 true；非法返回/missing path false；`count` 处理数 |
+| `path_sum/min/max(root,a,b,out,traits)` | 路径权重聚合；sum 按 64 位无符号回绕；min/max 普通有符号比较 |
+| `max_path_sum(root,out,traits)` | 任意简单路径最大节点权和；空树 out=0 true；单节点可为负；迭代后序 DP；与 `Ctree_algo::max_path_sum` 旧值语义一致 |
+| `tree_max_independent_set(root,out,traits)` | 最大权独立集（空集允许，结果 ≥0）；空树 0；与 `Ctree_algo` 一致 |
+| `Ctree_hld::build(root, weight, ctx)` | payload 权重投影构建 HLD；默认 `build(root)` 仍读 `node->value`；路径/子树/点更新接口不变 |
+| `Ctree_lct::set_weight_provider(fn, ctx)` | 懒登记时取 `fn(ctx,node)` 作为初始值；仅影响之后登记节点；`clear()` 保留 provider；拷贝/赋值复制 provider/ctx；`weight_provider()/weight_provider_ctx()` 查询 |
+
+实现：`path_nodes` 先验证良构再建 parent map 求 LCA 并拼路径；`max_path_sum`/MIS 使用 `GenericGraph` 的
+BFS 索引逆序（子节点索引恒大于父节点）迭代 DP；`wrap_add_ll` 用无符号加法避免有符号溢出 UB；20k 深链
+（路径/DP/路径聚合）全部通过。HLD `build(root, weight, ctx)` 在初始位置权重处读取 provider；LCT `ensure`
+在新建池节点时使用 provider。两者仍为 `long long` 数值聚合（任意大/复合数据类型可通过 traits 投影或
+`fold_path` 自定义累加器实现）。
+
+测试（`generic_main.cpp` 增至 332 检查）：path_nodes（祖先/兄弟/根/同点/未知/null/环）、fold_path
+（完整/stop/非法/空回调/单点）、path_sum/min/max（含负值、traits 按 label、Udata、溢出回绕、失败保留 out）；
+max_path_sum/MIS（known/null/单负/custom traits/label traits/Udata/畸形/20k 深链 iter）；随机 80 组旧树
+DP 与 3200 次路径与 `Ctree_algo`/暴力差分；HLD provider（初始值、全对 5×5 路径聚合与暴力一致、subtree_sum、
+path_add/point_set、重建、默认 build、provider ctx）；LCT provider（全对路径聚合与暴力一致、value_at、
+copy 独立性/provider 保留、晚设置 provider 只影响新登记、clear 保留 provider、重新登记生效）；普通与
+`--asan` 均 `TREE_GENERIC pass=332 fail=0`。
+
+## 5. 已知边界（G5）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
 - `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
 - 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
 - `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
-- G2 已接入 `tree_node`/`Ctree`；G3 已落地遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 已落地 equal/is_binary_tree/find_value/is_bst/is_symmetric/content_hash/rooted_isomorphic/isomorphic/rooted_iso_hash/iso_hash；codec/DB/CLI 仍为旧字段/no-payload（G6+ 落地）。
+- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT payload 权重投影；codec/DB/CLI 仍为旧字段/no-payload（G6+ 落地）。
+- 数值 DP/路径聚合返回 `long long`（超范围按 64 位无符号回绕）；任意精度/任意类型累加请用 `fold_path`/`walk` 自定义 ctx；`max_path_sum`/`tree_max_independent_set` 对非法有符号溢出不做检测，仅保证不触发 C++ UB（输出为回绕值）。
+- `Ctree_hld::build(root, weight, ctx)` 要求 `weight` 非空（传 null 等同默认旧值语义但不建议）；`Ctree_lct` provider 只影响尚未登记的节点，已登记值需 `clear()` 重登或 `point_set`。
 - `isomorphic` 精确算法使用 `compare_nodes` 形成值等价类；若只提供 `traits.equal_node` 而无 `compare_node`，iso 会按默认 payload 序分组（请为自定义等价提供 `compare_node`；`equal`/`is_bst`/`is_symmetric` 则使用 `equal_node`/`compare_node`）。
 - `equal`/`iso`/哈希拒绝含 null 子、环或共享节点的畸形树（返回 false/不循环）；`Ctree_algo` 旧实现未做此保护，泛化版本更安全但语义更严格。
 - 节点同时有旧字段与 `payload` 时，旧算法（`Ctree_algo` 等）仍读旧字段；`Ctree_generic`（G3+）按显式 traits → `payload` → 旧字段回退。

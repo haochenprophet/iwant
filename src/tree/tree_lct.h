@@ -9,6 +9,10 @@
 
 namespace n_tree_lct {
 
+	// Optional weight projection applied when a node is first registered (G5).
+	// Initial value = provider(ctx, node) when set, otherwise node->value.
+	typedef long long (*tree_lct_weight_fn)(void *ctx, const tree_node *node);
+
 	// Link-Cut Tree over caller-owned tree_node nodes: a dynamic forest supporting
 	// link/cut, connectivity, path aggregates sum/min/max/add, point set/add,
 	// path node listing, evert (make_root), find_root and lca with respect to the
@@ -33,6 +37,12 @@ namespace n_tree_lct {
 		bool contains(const tree_node *node) const;
 		size_t size() const { return this->pool.size(); }
 		void clear();
+		// Set/clear the lazy-registration weight provider (G5). It affects only
+		// nodes registered afterwards (use clear() to re-register existing nodes);
+		// clear() keeps the provider; copy/assignment copies it.
+		void set_weight_provider(tree_lct_weight_fn provider, void *ctx = nullptr);
+		tree_lct_weight_fn weight_provider() const { return this->provider; }
+		void *weight_provider_ctx() const { return this->provider_ctx; }
 
 		// Add an undirected edge between two different trees (false when null,
 		// same node, or already connected). Direction only affects the resulting
@@ -77,6 +87,8 @@ namespace n_tree_lct {
 		};
 		std::vector<Node> pool;
 		std::map<const tree_node *, int> index;
+		tree_lct_weight_fn provider;
+		void *provider_ctx;
 
 		int ensure(const tree_node *node);
 		bool is_root(int x) const;

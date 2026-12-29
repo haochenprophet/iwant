@@ -136,6 +136,11 @@ void Ctree_hld::clear()
 //is not a tree: everything built so far is cleared and false is returned.
 bool Ctree_hld::build(tree_node *root)
 {
+	return this->build(root, nullptr, nullptr);
+}
+
+bool Ctree_hld::build(tree_node *root, tree_hld_weight_fn weight, void *ctx)
+{
 	std::vector<size_t> parent_index;
 	std::vector<size_t> pending;
 	std::vector<size_t> child_begin;
@@ -274,11 +279,12 @@ bool Ctree_hld::build(tree_node *root)
 		return false;
 	}
 
-	//Initial values in position order; node->value is read only here.
+	//Initial values in position order; node->value is read only here, unless a
+	//payload-aware weight provider was supplied.
 	values.assign(n, 0);
 	for (i = 0; i < n; ++i)
 	{
-		values[this->position[i]] = this->nodes[i]->value;
+		values[this->position[i]] = (weight != nullptr) ? weight(ctx, this->nodes[i]) : this->nodes[i]->value;
 	}
 	this->seg.build(values);
 	if (this->seg.size() != n)

@@ -10,8 +10,13 @@
 
 namespace n_tree_hld {
 
+	// Optional weight projection used by the payload-aware build overload (G5):
+	// initial node weight = weight(ctx, node); when null, node->value is used.
+	typedef long long (*tree_hld_weight_fn)(void *ctx, const tree_node *node);
+
 	// Static heavy-light decomposition over a rooted tree_node tree with node
-	// values (initial value = node->value). build(root) walks child links
+	// values (initial value = node->value, or weight(ctx,node) for the provider
+	// overload). build(root) walks child links
 	// iteratively (rejects cycles/shared nodes/null children) and assigns
 	// parent/depth/subtree-size/heavy-child/head/position (heavy-first DFS order,
 	// so every subtree is a contiguous position range). An internal lazy segment
@@ -32,6 +37,9 @@ namespace n_tree_hld {
 
 		// Returns false (and clears the index) on cycle, shared node or null child.
 		bool build(tree_node *root);
+		// Payload-aware build: initial value of each node is weight(ctx, node)
+		// (weight must be non-null); structural semantics are identical.
+		bool build(tree_node *root, tree_hld_weight_fn weight, void *ctx);
 		void clear();
 		bool empty() const { return this->nodes.empty(); }
 		size_t size() const { return this->nodes.size(); }

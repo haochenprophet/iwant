@@ -84,6 +84,8 @@ namespace n_tree_generic {
 	// its original payload (or legacy-only payload-free state) and the walk stops.
 	typedef bool (*tree_transform_fn)(void *ctx, const tree_node *node, tree_payload &value);
 	typedef bool (*tree_filter_fn)(void *ctx, const tree_node *node);
+	// Path fold callback (G5): index is 0-based along a->b; returns TreeVisitResult.
+	typedef int (*tree_path_fn)(void *ctx, const tree_node *node, size_t index);
 
 	// What `equal`, `content_hash`, and the isomorphism functions compare besides
 	// shape. Default = values only (generic payload semantics); pass
@@ -248,6 +250,42 @@ namespace n_tree_generic {
 			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
 		static bool iso_hash(const tree_node *root, unsigned long long &out,
 			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
+
+		// ---- Generic weighted DP, path folds and aggregates (G5) ----
+		//
+		// Weights come from weight_of(node, traits) (traits -> numeric payload ->
+		// legacy value). All functions are iterative (deep-chain safe) and require
+		// a well-formed tree (non-null children, no cycles/shared nodes); malformed
+		// input returns false and leaves aggregate outputs unchanged unless stated.
+		// max_path_sum/tree_max_independent_set reproduce Ctree_algo's formulas on
+		// legacy value nodes and add >64-bit-safe wrapping arithmetic (unsigned
+		// accumulation, no signed-overflow UB; results wrap modulo 2^64).
+		//
+		// Path operations: root defines the tree orientation (parent pointers are
+		// ignored); out/iterations follow a..b inclusive in order from a to b.
+		// Null root/a/b or nodes not reachable from root -> false. path_sum wraps
+		// modulo 2^64; path_min/path_max are ordinary signed comparisons.
+		static bool path_nodes(const tree_node *root, const tree_node *a, const tree_node *b,
+			std::vector<const tree_node *> &out);
+		// Fold arbitrary accumulator over a..b: stop ends early and still returns
+		// true; an invalid callback result or missing path returns false; *count
+		// receives the number of processed nodes.
+		static bool fold_path(const tree_node *root, const tree_node *a, const tree_node *b,
+			tree_path_fn fn, void *ctx, size_t *count = nullptr);
+		static bool path_sum(const tree_node *root, const tree_node *a, const tree_node *b,
+			long long &out, const tree_traits *traits = nullptr);
+		static bool path_min(const tree_node *root, const tree_node *a, const tree_node *b,
+			long long &out, const tree_traits *traits = nullptr);
+		static bool path_max(const tree_node *root, const tree_node *a, const tree_node *b,
+			long long &out, const tree_traits *traits = nullptr);
+		// Maximum node-weight sum over any simple path; empty tree -> out=0, true;
+		// single node -> its weight (may be negative).
+		static bool max_path_sum(const tree_node *root, long long &out,
+			const tree_traits *traits = nullptr);
+		// Maximum-weight independent set of a tree; empty set allowed (result >= 0);
+		// empty tree -> out=0, true.
+		static bool tree_max_independent_set(const tree_node *root, long long &out,
+			const tree_traits *traits = nullptr);
 
 		// Filtered deep clone into `out` (cleared first; nodes owned by out).
 		// Preorder: a dropped node drops its whole subtree; kept nodes deep-copy

@@ -1755,4 +1755,262 @@ namespace n_tree_generic {
 		}
 	}
 
+
+	// ------------------------------------------------------------------
+	// G5: weighted DP, path folds and aggregates
+	// ------------------------------------------------------------------
+
+	namespace {
+
+		long long wrap_add_ll(long long a, long long b)
+		{
+			return (long long)((unsigned long long)a + (unsigned long long)b);
+		}
+
+	} // namespace
+
+	bool Ctree_generic::path_nodes(const tree_node *root, const tree_node *a, const tree_node *b,
+		std::vector<const tree_node *> &out)
+	{
+		std::map<const tree_node *, const tree_node *> parent;
+		std::vector<const tree_node *> stack;
+		std::vector<const tree_node *> up_a;
+		std::vector<const tree_node *> up_b;
+		std::set<const tree_node *> on_a;
+		const tree_node *cur;
+		const tree_node *lca = nullptr;
+		size_t i;
+
+		out.clear();
+		if (root == nullptr || a == nullptr || b == nullptr) return false;
+		if (!validate_shape(root, false)) return false;
+		parent[root] = nullptr;
+		stack.push_back(root);
+		while (!stack.empty())
+		{
+			const tree_node *n = stack.back();
+
+			stack.pop_back();
+			for (tree_sub_node::const_iterator it = n->sub_node.begin(); it != n->sub_node.end(); ++it)
+			{
+				const tree_node *c = (const tree_node *)*it;
+
+				parent[c] = n;
+				stack.push_back(c);
+			}
+		}
+		if (parent.count(a) == 0 || parent.count(b) == 0) return false;
+		cur = a;
+		while (cur != nullptr)
+		{
+			up_a.push_back(cur);
+			on_a.insert(cur);
+			cur = (parent[cur] == nullptr) ? nullptr : parent[cur];
+		}
+		cur = b;
+		while (cur != nullptr)
+		{
+			up_b.push_back(cur);
+			cur = (parent[cur] == nullptr) ? nullptr : parent[cur];
+		}
+		for (i = 0; i < up_b.size(); ++i)
+		{
+			if (on_a.count(up_b[i]) != 0)
+			{
+				lca = up_b[i];
+				break;
+			}
+		}
+		if (lca == nullptr) return false;
+		for (i = 0; i < up_a.size(); ++i)
+		{
+			out.push_back(up_a[i]);
+			if (up_a[i] == lca) break;
+		}
+		{
+			std::vector<const tree_node *> tail;
+
+			for (i = 0; i < up_b.size(); ++i)
+			{
+				if (up_b[i] == lca) break;
+				tail.push_back(up_b[i]);
+			}
+			for (i = tail.size(); i > 0; --i) out.push_back(tail[i - 1]);
+		}
+		return true;
+	}
+
+	bool Ctree_generic::fold_path(const tree_node *root, const tree_node *a, const tree_node *b,
+		tree_path_fn fn, void *ctx, size_t *count)
+	{
+		std::vector<const tree_node *> nodes;
+		size_t i;
+		size_t processed = 0;
+
+		if (count != nullptr) *count = 0;
+		if (fn == nullptr) return false;
+		if (!Ctree_generic::path_nodes(root, a, b, nodes)) return false;
+		for (i = 0; i < nodes.size(); ++i)
+		{
+			int res = fn(ctx, nodes[i], i);
+
+			if (res != tree_visit_continue && res != tree_visit_skip && res != tree_visit_stop)
+			{
+				if (count != nullptr) *count = processed;
+				return false;
+			}
+			++processed;
+			if (res == tree_visit_stop) break;
+		}
+		if (count != nullptr) *count = processed;
+		return true;
+	}
+
+	bool Ctree_generic::path_sum(const tree_node *root, const tree_node *a, const tree_node *b,
+		long long &out, const tree_traits *traits)
+	{
+		std::vector<const tree_node *> nodes;
+		unsigned long long sum = 0;
+		size_t i;
+
+		if (!Ctree_generic::path_nodes(root, a, b, nodes)) return false;
+		for (i = 0; i < nodes.size(); ++i)
+		{
+			sum += (unsigned long long)Ctree_generic::weight_of(nodes[i], traits);
+		}
+		out = (long long)sum;
+		return true;
+	}
+
+	bool Ctree_generic::path_min(const tree_node *root, const tree_node *a, const tree_node *b,
+		long long &out, const tree_traits *traits)
+	{
+		std::vector<const tree_node *> nodes;
+		long long best = 0;
+		size_t i;
+
+		if (!Ctree_generic::path_nodes(root, a, b, nodes) || nodes.empty()) return false;
+		best = Ctree_generic::weight_of(nodes[0], traits);
+		for (i = 1; i < nodes.size(); ++i)
+		{
+			long long w = Ctree_generic::weight_of(nodes[i], traits);
+
+			if (w < best) best = w;
+		}
+		out = best;
+		return true;
+	}
+
+	bool Ctree_generic::path_max(const tree_node *root, const tree_node *a, const tree_node *b,
+		long long &out, const tree_traits *traits)
+	{
+		std::vector<const tree_node *> nodes;
+		long long best = 0;
+		size_t i;
+
+		if (!Ctree_generic::path_nodes(root, a, b, nodes) || nodes.empty()) return false;
+		best = Ctree_generic::weight_of(nodes[0], traits);
+		for (i = 1; i < nodes.size(); ++i)
+		{
+			long long w = Ctree_generic::weight_of(nodes[i], traits);
+
+			if (w > best) best = w;
+		}
+		out = best;
+		return true;
+	}
+
+	bool Ctree_generic::max_path_sum(const tree_node *root, long long &out,
+		const tree_traits *traits)
+	{
+		GenericGraph g;
+		std::vector<long long> gain;
+		long long best = 0;
+		bool have = false;
+		size_t i;
+
+		if (root == nullptr)
+		{
+			out = 0;
+			return true;
+		}
+		if (!build_generic_graph(root, g)) return false;
+		gain.assign(g.nodes.size(), 0);
+		for (i = g.nodes.size(); i > 0; --i)
+		{
+			size_t u = i - 1;
+			long long w = Ctree_generic::weight_of(g.nodes[u], traits);
+			long long top1 = 0;
+			long long top2 = 0;
+			long long through;
+			size_t k;
+
+			for (k = 0; k < g.children[u].size(); ++k)
+			{
+				long long cg = gain[g.children[u][k]];
+
+				if (cg < 0) cg = 0;
+				if (cg >= top1)
+				{
+					top2 = top1;
+					top1 = cg;
+				}
+				else if (cg > top2)
+				{
+					top2 = cg;
+				}
+			}
+			through = wrap_add_ll(wrap_add_ll(w, top1), top2);
+			if (!have || through > best)
+			{
+				best = through;
+				have = true;
+			}
+			gain[u] = wrap_add_ll(w, top1);
+		}
+		out = best;
+		return true;
+	}
+
+	bool Ctree_generic::tree_max_independent_set(const tree_node *root, long long &out,
+		const tree_traits *traits)
+	{
+		GenericGraph g;
+		std::vector<long long> include_dp;
+		std::vector<long long> exclude_dp;
+		long long answer;
+		size_t i;
+
+		if (root == nullptr)
+		{
+			out = 0;
+			return true;
+		}
+		if (!build_generic_graph(root, g)) return false;
+		include_dp.assign(g.nodes.size(), 0);
+		exclude_dp.assign(g.nodes.size(), 0);
+		for (i = g.nodes.size(); i > 0; --i)
+		{
+			size_t u = i - 1;
+			long long inc = Ctree_generic::weight_of(g.nodes[u], traits);
+			long long exc = 0;
+			size_t k;
+
+			for (k = 0; k < g.children[u].size(); ++k)
+			{
+				size_t c = g.children[u][k];
+				long long ci = include_dp[c];
+				long long ce = exclude_dp[c];
+
+				inc = wrap_add_ll(inc, ce);
+				exc = wrap_add_ll(exc, (ci > ce) ? ci : ce);
+			}
+			include_dp[u] = inc;
+			exclude_dp[u] = exc;
+		}
+		answer = (include_dp[0] > exclude_dp[0]) ? include_dp[0] : exclude_dp[0];
+		out = (answer > 0) ? answer : 0;
+		return true;
+	}
+
 } // namespace n_tree_generic

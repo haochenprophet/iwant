@@ -22,6 +22,8 @@ int Ctree_lct::my_init(void *p)
 {
 	this->name = "Ctree_lct";
 	this->alias = "tree_lct";
+	this->provider = nullptr;
+	this->provider_ctx = nullptr;
 	return 0;
 }
 
@@ -38,6 +40,8 @@ Ctree_lct::Ctree_lct(const Ctree_lct &other)
 	this->my_init();
 	this->pool = other.pool;
 	this->index = other.index;
+	this->provider = other.provider;
+	this->provider_ctx = other.provider_ctx;
 }
 
 Ctree_lct &Ctree_lct::operator = (const Ctree_lct &other)
@@ -47,6 +51,8 @@ Ctree_lct &Ctree_lct::operator = (const Ctree_lct &other)
 		this->my_init();
 		this->pool = other.pool;
 		this->index = other.index;
+		this->provider = other.provider;
+		this->provider_ctx = other.provider_ctx;
 	}
 	return *this;
 }
@@ -65,11 +71,18 @@ bool Ctree_lct::contains(const tree_node *node) const
 }
 
 //Drop every registered node and its internal state; nothing is deleted.
-//Later operations register a node again from its current node->value.
+//Later operations register a node again from its current node->value (or the
+//configured weight provider); the provider itself is retained.
 void Ctree_lct::clear()
 {
 	this->pool.clear();
 	this->index.clear();
+}
+
+void Ctree_lct::set_weight_provider(tree_lct_weight_fn provider, void *ctx)
+{
+	this->provider = provider;
+	this->provider_ctx = ctx;
 }
 
 //Join two different trees. a is everted and hung below b, so the combined
@@ -339,7 +352,8 @@ bool Ctree_lct::value_at(const tree_node *node, long long &out)
 }
 
 //Register node on first use: the new slot is an isolated node whose value is
-//taken from node->value. A null node is rejected with -1.
+//taken from the weight provider when set, otherwise node->value. A null node is
+//rejected with -1.
 int Ctree_lct::ensure(const tree_node *node)
 {
 	std::map<const tree_node *, int>::const_iterator it;
@@ -354,7 +368,7 @@ int Ctree_lct::ensure(const tree_node *node)
 	fresh.ch[1] = -1;
 	fresh.fa = -1;
 	fresh.rev = false;
-	fresh.val = node->value;
+	fresh.val = (this->provider != nullptr) ? this->provider(this->provider_ctx, node) : node->value;
 	fresh.sum = fresh.val;
 	fresh.mn = fresh.val;
 	fresh.mx = fresh.val;

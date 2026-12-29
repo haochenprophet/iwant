@@ -1745,6 +1745,558 @@ static void test_iso_and_hash()
 	}
 }
 
+
+// ---- G5: weighted DP, path folds/aggregates, HLD/LCT weight projection ------
+
+struct FoldPathCtx
+{
+	long long sum;
+	int count;
+	std::string text;
+	int stop_index;
+	int invalid_index;
+	FoldPathCtx() : sum(0), count(0), stop_index(-1), invalid_index(-1) {}
+};
+
+static int fold_path_visit(void *vctx, const tree_node *node, size_t index)
+{
+	FoldPathCtx *c = (FoldPathCtx *)vctx;
+	tree_payload v = Ctree_generic::value_of(node);
+
+	++c->count;
+	c->sum += v.is_numeric() ? v.as_int() : 0;
+	if (!c->text.empty()) c->text += ",";
+	c->text += describe_node(node);
+	if (c->invalid_index >= 0 && (int)index == c->invalid_index) return 55;
+	if (c->stop_index >= 0 && (int)index == c->stop_index) return tree_visit_stop;
+	return tree_visit_continue;
+}
+
+// Projection shared by generic traits and HLD/LCT providers: custom Point -> x*y,
+// numeric payload -> value, otherwise legacy node->value.
+static long long project_weight(const tree_node *node)
+{
+	if (!node->payload.is_none())
+	{
+		if (node->payload.kind() == TreePayloadKind::custom &&
+			node->payload.custom_size() == sizeof(Point))
+		{
+			const Point *p = (const Point *)node->payload.custom_data();
+
+			return (long long)p->x * (long long)p->y;
+		}
+		if (node->payload.is_numeric()) return node->payload.as_int();
+	}
+	return node->value;
+}
+
+static long long weight_proj_traits(const tree_node *node, void *ctx)
+{
+	(void)ctx;
+	return project_weight(node);
+}
+
+static long long weight_proj_provider(void *ctx, const tree_node *node)
+{
+	(void)ctx;
+	return project_weight(node);
+}
+
+static long long weight_proj_offset(void *ctx, const tree_node *node)
+{
+	long long offset = *((long long *)ctx);
+
+	return project_weight(node) + offset;
+}
+
+static void brute_path(const tree_node *root, const tree_node *a, const tree_node *b,
+	long long &sum, long long &mn, long long &mx)
+{
+	std::vector<const tree_node *> nodes;
+	size_t i;
+	bool first = true;
+
+	sum = 0;
+	mn = 0;
+	mx = 0;
+	Ctree_generic::path_nodes(root, a, b, nodes);
+	for (i = 0; i < nodes.size(); ++i)
+	{
+		long long w = project_weight(nodes[i]);
+
+		sum += w;
+		if (first || w < mn) mn = w;
+		if (first || w > mx) mx = w;
+		first = false;
+	}
+}
+
+static void test_weighted_dp_and_paths()
+{
+	// tree: root 1; a 2 (-> 4, -> 5); b 3 (-> 6)
+	Ctree t;
+	tree_node *r = t.new_root(tree_payload::make_int(1));
+	tree_node *a = t.new_child(r, tree_payload::make_int(2));
+	tree_node *b = t.new_child(r, tree_payload::make_int(3));
+	tree_node *a1 = t.new_child(a, tree_payload::make_int(4));
+	tree_node *a2 = t.new_child(a, tree_payload::make_int(5));
+	tree_node *b1 = t.new_child(b, tree_payload::make_int(6));
+	std::vector<const tree_node *> path;
+	long long out = 0;
+
+	check(Ctree_generic::path_nodes(r, a1, b1, path) && path.size() == 5 &&
+		path[0] == a1 && path[1] == a && path[2] == r && path[3] == b && path[4] == b1,
+		"path_nodes a1..b1");
+	check(Ctree_generic::path_nodes(r, a2, a1, path) && path.size() == 3 &&
+		path[0] == a2 && path[1] == a && path[2] == a1, "path_nodes siblings");
+	check(Ctree_generic::path_nodes(r, r, b1, path) && path.size() == 3 &&
+		path[0] == r && path[1] == b && path[2] == b1, "path_nodes root..b1");
+	check(Ctree_generic::path_nodes(r, a1, a1, path) && path.size() == 1 && path[0] == a1,
+		"path_nodes same node");
+	{
+		tree_node external;
+
+		external.value = 9;
+		check(!Ctree_generic::path_nodes(r, a1, &external, path), "path_nodes unknown node");
+		check(!Ctree_generic::path_nodes((const tree_node *)nullptr, a1, b1, path), "path_nodes null root");
+		check(!Ctree_generic::path_nodes(r, (const tree_node *)nullptr, b1, path), "path_nodes null a");
+		check(!Ctree_generic::path_nodes(r, a1, (const tree_node *)nullptr, path), "path_nodes null b");
+	}
+	{
+		tree_node cyc;
+		tree_node ch;
+
+		cyc.value = 1;
+		ch.value = 2;
+		cyc.sub_node.push_back((void *)&ch);
+		ch.parent = &cyc;
+		ch.sub_node.push_back((void *)&cyc);
+		cyc.parent = &ch;
+		check(!Ctree_generic::path_nodes(&cyc, &cyc, &ch, path), "path_nodes rejects cycle");
+		cyc.sub_node.clear();
+		ch.sub_node.clear();
+		cyc.parent = nullptr;
+		ch.parent = nullptr;
+	}
+
+	// fold_path arbitrary accumulator
+	{
+		FoldPathCtx fc;
+		size_t count = 0;
+
+		check(Ctree_generic::fold_path(r, a1, b1, fold_path_visit, &fc, &count),
+			"fold_path complete");
+		check(count == 5 && fc.count == 5 && fc.sum == 16 &&
+			fc.text == "i:4,i:2,i:1,i:3,i:6", "fold_path accumulator");
+		fc = FoldPathCtx();
+		fc.stop_index = 2;
+		check(Ctree_generic::fold_path(r, a1, b1, fold_path_visit, &fc, &count),
+			"fold_path early stop return");
+		check(count == 3 && fc.sum == 7 && fc.text == "i:4,i:2,i:1", "fold_path early stop result");
+		fc = FoldPathCtx();
+		fc.invalid_index = 1;
+		check(!Ctree_generic::fold_path(r, a1, b1, fold_path_visit, &fc, &count),
+			"fold_path invalid callback");
+		check(count == 1, "fold_path invalid count");
+		check(!Ctree_generic::fold_path(r, a1, b1, nullptr, &fc, &count), "fold_path null fn");
+		check(!Ctree_generic::fold_path(r, a1, (const tree_node *)nullptr, fold_path_visit, &fc, &count),
+			"fold_path missing path");
+		check(Ctree_generic::fold_path(r, a1, a1, fold_path_visit, &fc, &count) && count == 1,
+			"fold_path same node");
+	}
+
+	// path_sum/min/max
+	check(Ctree_generic::path_sum(r, a1, b1, out) && out == 16, "path_sum int");
+	out = 77;
+	check(Ctree_generic::path_min(r, a1, b1, out) && out == 1, "path_min int");
+	out = 77;
+	check(Ctree_generic::path_max(r, a1, b1, out) && out == 6, "path_max int");
+	check(Ctree_generic::path_sum(r, a1, a1, out) && out == 4, "path_sum single");
+	check(Ctree_generic::path_min(r, a1, a1, out) && out == 4 && Ctree_generic::path_max(r, a1, a1, out) && out == 4,
+		"path_min/max single");
+	{
+		Ctree lt;
+		tree_node *lr = lt.new_root(0, "aaa");
+		tree_node *l1 = lt.new_child(lr, 0, "b");
+		tree_node *l2 = lt.new_child(lr, 0, "cc");
+		tree_traits traits;
+
+		traits.weight_node = weight_from_label;
+		check(Ctree_generic::path_sum(lr, l1, l2, out, &traits) && out == 6, "path_sum traits labels");
+		check(Ctree_generic::path_min(lr, l1, l2, out, &traits) && out == 1, "path_min traits labels");
+		check(Ctree_generic::path_max(lr, l1, l2, out, &traits) && out == 3, "path_max traits labels");
+	}
+	{
+		Ctree neg;
+		tree_node *nr = neg.new_root(tree_payload::make_int(-10));
+		tree_node *n1 = neg.new_child(nr, tree_payload::make_int(-20));
+		tree_node *n2 = neg.new_child(nr, tree_payload::make_int(5));
+
+		check(Ctree_generic::path_sum(nr, n1, n2, out) && out == -25, "path_sum negative");
+		check(Ctree_generic::path_min(nr, n1, n2, out) && out == -20, "path_min negative");
+		check(Ctree_generic::path_max(nr, n1, n2, out) && out == 5, "path_max negative");
+	}
+	{
+		Ctree ov;
+		tree_node *oroot = ov.new_root(tree_payload::make_int(LLONG_MAX));
+		tree_node *oleaf = ov.new_child(oroot, tree_payload::make_int(1));
+
+		check(Ctree_generic::path_sum(oroot, oroot, oleaf, out) && out == LLONG_MIN, "path_sum wrap");
+	}
+	out = 321;
+	check(!Ctree_generic::path_sum(r, a1, (const tree_node *)nullptr, out) && out == 321,
+		"path_sum missing leaves out");
+
+	// max_path_sum / MIS: known tree root1 -> a2(->-5, ->10), b3
+	{
+		Ctree dp;
+		tree_node *dr = dp.new_root(tree_payload::make_int(1));
+		tree_node *da = dp.new_child(dr, tree_payload::make_int(2));
+		tree_node *db = dp.new_child(dr, tree_payload::make_int(3));
+
+		dp.new_child(da, tree_payload::make_int(-5));
+		dp.new_child(da, tree_payload::make_int(10));
+		check(Ctree_generic::max_path_sum(dr, out) && out == 16, "max_path_sum known");
+		check(Ctree_generic::tree_max_independent_set(dr, out) && out == 13, "MIS known");
+		(void)db;
+	}
+	check(Ctree_generic::max_path_sum((const tree_node *)nullptr, out) && out == 0,
+		"max_path_sum null");
+	check(Ctree_generic::tree_max_independent_set((const tree_node *)nullptr, out) && out == 0,
+		"MIS null");
+	{
+		Ctree single;
+		tree_node *sr = single.new_root(tree_payload::make_int(-5));
+
+		check(Ctree_generic::max_path_sum(sr, out) && out == -5, "max_path_sum single negative");
+		check(Ctree_generic::tree_max_independent_set(sr, out) && out == 0, "MIS single negative");
+	}
+	// custom payload + traits weights: root 6; child 20 (-> 9), child 1
+	{
+		Ctree pt;
+		Point p1;
+		Point p2;
+		Point p3;
+		Point p4;
+		tree_node *pr;
+		tree_traits traits;
+
+		p1.x = 2; p1.y = 3;
+		p2.x = 4; p2.y = 5;
+		p3.x = 1; p3.y = 1;
+		p4.x = 3; p4.y = 3;
+		pr = pt.new_root(tree_payload::make_custom(&p1, sizeof(Point), &point_ops, false));
+		{
+			tree_node *pa = pt.new_child(pr, tree_payload::make_custom(&p2, sizeof(Point), &point_ops, false));
+
+			pt.new_child(pa, tree_payload::make_custom(&p4, sizeof(Point), &point_ops, false));
+		}
+		pt.new_child(pr, tree_payload::make_custom(&p3, sizeof(Point), &point_ops, false));
+		traits.weight_node = weight_point;
+		check(Ctree_generic::max_path_sum(pr, out, &traits) && out == 36, "max_path_sum custom traits");
+		check(Ctree_generic::tree_max_independent_set(pr, out, &traits) && out == 21,
+			"MIS custom traits");
+	}
+	// traits by label length: root "aa", children "b","ccc"
+	{
+		Ctree lt;
+		tree_node *lr = lt.new_root(0, "aa");
+		tree_node *l1 = lt.new_child(lr, 0, "b");
+		tree_node *l2 = lt.new_child(lr, 0, "ccc");
+		tree_traits traits;
+
+		traits.weight_node = weight_from_label;
+		check(Ctree_generic::max_path_sum(lr, out, &traits) && out == 6, "max_path_sum label traits");
+		check(Ctree_generic::tree_max_independent_set(lr, out, &traits) && out == 4,
+			"MIS label traits");
+		(void)l1;
+		(void)l2;
+	}
+	// Udata numeric weights
+	{
+		Ctree ut;
+		Udata u;
+		tree_node *ur;
+
+		u = Udata();
+		u.type = UdataType::int_i;
+		u.data.i = 9;
+		ur = ut.new_root(tree_payload::make_udata(u));
+		ut.new_child(ur, tree_payload::make_int(4));
+		check(Ctree_generic::max_path_sum(ur, out) && out == 13, "max_path_sum Udata");
+		check(Ctree_generic::tree_max_independent_set(ur, out) && out == 9, "MIS Udata");
+	}
+	// malformed -> false, out unchanged
+	{
+		tree_node cyc;
+		tree_node ch;
+
+		cyc.value = 1;
+		ch.value = 2;
+		cyc.sub_node.push_back((void *)&ch);
+		ch.parent = &cyc;
+		ch.sub_node.push_back((void *)&cyc);
+		cyc.parent = &ch;
+		out = 123;
+		check(!Ctree_generic::max_path_sum(&cyc, out) && out == 123, "max_path_sum malformed");
+		check(!Ctree_generic::tree_max_independent_set(&cyc, out) && out == 123, "MIS malformed");
+		cyc.sub_node.clear();
+		ch.sub_node.clear();
+		cyc.parent = nullptr;
+		ch.parent = nullptr;
+	}
+	// deep chain 20k: iterative DP and path
+	{
+		Ctree deep;
+		tree_node *root = deep.new_root(tree_payload::make_int(1));
+		tree_node *cur = root;
+		int i;
+
+		for (i = 1; i < 20000; ++i) cur = deep.new_child(cur, tree_payload::make_int(1));
+		check(Ctree_generic::max_path_sum(root, out) && out == 20000, "deep max_path_sum");
+		check(Ctree_generic::tree_max_independent_set(root, out) && out == 10000, "deep MIS");
+		check(Ctree_generic::path_sum(root, root, cur, out) && out == 20000, "deep path_sum");
+		check(Ctree_generic::path_min(root, root, cur, out) && out == 1 &&
+			Ctree_generic::path_max(root, root, cur, out) && out == 1, "deep path min/max");
+		{
+			std::vector<const tree_node *> dp_path;
+
+			check(Ctree_generic::path_nodes(root, cur, root, dp_path) && dp_path.size() == 20000 &&
+				dp_path.front() == cur && dp_path.back() == root, "deep path_nodes");
+		}
+	}
+
+	// random differential vs Ctree_algo: DP and path aggregates
+	{
+		int iter;
+		bool ok_dp = true;
+		bool ok_path = true;
+
+		for (iter = 0; iter < 80; ++iter)
+		{
+			Ctree x;
+			int n = 1 + (int)(rng_next() % 12);
+			int i;
+			std::vector<tree_node *> pool;
+			tree_node *root = build_legacy_random_tree(x, n);
+			long long expected;
+
+			Ctree_algo::preorder(root, pool);
+			expected = Ctree_algo::max_path_sum(root);
+			if (!Ctree_generic::max_path_sum(root, out) || out != expected) ok_dp = false;
+			expected = Ctree_algo::tree_max_independent_set(root);
+			if (!Ctree_generic::tree_max_independent_set(root, out) || out != expected) ok_dp = false;
+			for (i = 0; i < 40; ++i)
+			{
+				const tree_node *pa = pool[(size_t)(rng_next() % (unsigned long long)pool.size())];
+				const tree_node *pb = pool[(size_t)(rng_next() % (unsigned long long)pool.size())];
+				std::vector<tree_node *> ref;
+				std::vector<const tree_node *> got;
+				long long rsum = 0;
+				long long rmin = 0;
+				long long rmax = 0;
+				bool first = true;
+				size_t k;
+
+				if (!Ctree_generic::path_nodes(root, pa, pb, got)) ok_path = false;
+				Ctree_algo::path_between(pa, pb, ref);
+				if (ref.size() != got.size()) ok_path = false;
+				else
+				{
+					for (k = 0; k < ref.size(); ++k)
+					{
+						if ((const tree_node *)ref[k] != got[k]) ok_path = false;
+					}
+				}
+				for (k = 0; k < got.size(); ++k)
+				{
+					long long w = got[k]->value;
+
+					rsum += w;
+					if (first || w < rmin) rmin = w;
+					if (first || w > rmax) rmax = w;
+					first = false;
+				}
+				if (!Ctree_generic::path_sum(root, pa, pb, out) || out != rsum) ok_path = false;
+				if (!Ctree_generic::path_min(root, pa, pb, out) || out != rmin) ok_path = false;
+				if (!Ctree_generic::path_max(root, pa, pb, out) || out != rmax) ok_path = false;
+			}
+		}
+		check(ok_dp, "random DP matches Ctree_algo");
+		check(ok_path, "random path nodes/aggregates match brute/Ctree_algo");
+	}
+}
+
+static void test_hld_lct_weight_projection()
+{
+	// payload tree: root 10 -> a 20 (-> c 7, -> d Point(2,3)=6), b -5
+	Ctree t;
+	tree_node *r = t.new_root(tree_payload::make_int(10), "r");
+	tree_node *a = t.new_child(r, tree_payload::make_int(20), "a");
+	tree_node *b = t.new_child(r, tree_payload::make_int(-5), "b");
+	tree_node *c = t.new_child(a, tree_payload::make_int(7), "c");
+	tree_node *nodes[5];
+	Point pt;
+	tree_node *d;
+	tree_traits traits;
+	long long out = 0;
+
+	pt.x = 2;
+	pt.y = 3;
+	d = t.new_child(a, tree_payload::make_custom(&pt, sizeof(Point), &point_ops, false), "d");
+	nodes[0] = r;
+	nodes[1] = a;
+	nodes[2] = b;
+	nodes[3] = c;
+	nodes[4] = d;
+	traits.weight_node = weight_proj_traits;
+
+	// generic traits projection path aggregates and DP
+	{
+		int i;
+		int j;
+		bool ok = true;
+
+		for (i = 0; i < 5; ++i)
+		{
+			for (j = 0; j < 5; ++j)
+			{
+				long long bs = 0;
+				long long bmn = 0;
+				long long bmx = 0;
+				long long s = 0;
+				long long mn = 0;
+				long long mx = 0;
+
+				brute_path(r, nodes[i], nodes[j], bs, bmn, bmx);
+				if (!Ctree_generic::path_sum(r, nodes[i], nodes[j], s, &traits) ||
+					s != bs || !Ctree_generic::path_min(r, nodes[i], nodes[j], mn, &traits) ||
+					mn != bmn || !Ctree_generic::path_max(r, nodes[i], nodes[j], mx, &traits) ||
+					mx != bmx) ok = false;
+			}
+		}
+		check(ok, "generic traits path aggregates match brute");
+		check(Ctree_generic::max_path_sum(r, out, &traits) && out == 37,
+			"generic max_path_sum projection");
+		check(Ctree_generic::tree_max_independent_set(r, out, &traits) && out == 23,
+			"generic MIS projection");
+	}
+
+	// HLD provider build
+	{
+		Ctree_hld hld;
+		long long v = 0;
+		int i;
+		int j;
+		bool ok = true;
+
+		check(hld.build(r, weight_proj_provider, nullptr) && !hld.empty() && hld.size() == 5,
+			"hld payload build");
+		check(hld.value_at(r, v) && v == 10 && hld.value_at(a, v) && v == 20 &&
+			hld.value_at(b, v) && v == -5 && hld.value_at(c, v) && v == 7 &&
+			hld.value_at(d, v) && v == 6, "hld payload initial values");
+		for (i = 0; i < 5; ++i)
+		{
+			for (j = 0; j < 5; ++j)
+			{
+				long long bs = 0;
+				long long bmn = 0;
+				long long bmx = 0;
+				long long s = 0;
+				long long mn = 0;
+				long long mx = 0;
+
+				brute_path(r, nodes[i], nodes[j], bs, bmn, bmx);
+				if (!hld.path_sum(nodes[i], nodes[j], s) || s != bs ||
+					!hld.path_min(nodes[i], nodes[j], mn) || mn != bmn ||
+					!hld.path_max(nodes[i], nodes[j], mx) || mx != bmx) ok = false;
+			}
+		}
+		check(ok, "hld payload all-pairs path aggregates");
+		check(hld.subtree_sum(r, v) && v == 38 && hld.subtree_sum(a, v) && v == 33 &&
+			hld.subtree_sum(d, v) && v == 6, "hld payload subtree sums");
+		// point/path updates after provider build
+		check(hld.path_add(a, c, 5), "hld provider path_add");
+		check(hld.path_sum(r, c, v) && v == 47, "hld provider path_add sum");
+		check(hld.point_set(d, 100), "hld provider point_set");
+		check(hld.value_at(d, v) && v == 100, "hld provider point_set value");
+		// rebuild resets provider weights
+		check(hld.build(r, weight_proj_provider, nullptr) && hld.value_at(d, v) && v == 6,
+			"hld rebuild provider resets");
+		// default build ignores payload values
+		check(hld.build(r) && hld.value_at(r, v) && v == 0 && hld.value_at(d, v) && v == 0,
+			"hld default build uses legacy value");
+		// provider ctx is forwarded
+		{
+			long long offset = 1;
+
+			check(hld.build(r, weight_proj_offset, &offset), "hld provider with ctx");
+			check(hld.value_at(d, v) && v == 7 && hld.path_sum(r, d, v) && v == 7 + 11 + 21,
+				"hld provider ctx applied");
+		}
+	}
+
+	// LCT provider registration
+	{
+		Ctree_lct lct;
+		long long v = 0;
+		int i;
+		int j;
+		bool ok = true;
+
+		lct.set_weight_provider(weight_proj_provider, nullptr);
+		check(lct.weight_provider() == weight_proj_provider && lct.weight_provider_ctx() == nullptr,
+			"lct provider setter/getter");
+		check(lct.link(r, a) && lct.link(r, b) && lct.link(a, c) && lct.link(a, d),
+			"lct payload links");
+		for (i = 0; i < 5; ++i)
+		{
+			for (j = 0; j < 5; ++j)
+			{
+				long long bs = 0;
+				long long bmn = 0;
+				long long bmx = 0;
+				long long s = 0;
+				long long mn = 0;
+				long long mx = 0;
+
+				brute_path(r, nodes[i], nodes[j], bs, bmn, bmx);
+				if (!lct.path_sum(nodes[i], nodes[j], s) || s != bs ||
+					!lct.path_min(nodes[i], nodes[j], mn) || mn != bmn ||
+					!lct.path_max(nodes[i], nodes[j], mx) || mx != bmx) ok = false;
+			}
+		}
+		check(ok, "lct payload all-pairs path aggregates");
+		check(lct.value_at(d, v) && v == 6 && lct.value_at(b, v) && v == -5, "lct payload values");
+		{
+			Ctree_lct copy = lct;
+
+			check(copy.weight_provider() == weight_proj_provider && copy.size() == lct.size(),
+				"lct copy provider");
+			check(copy.point_set(a, 50) && lct.value_at(a, v) && v == 20 && copy.value_at(a, v) && v == 50,
+				"lct copy independent values");
+			(void)v;
+		}
+	}
+	// provider timing: only nodes registered after set_weight_provider use it;
+	// clear() keeps provider; copy preserves it
+	{
+		Ctree_lct late;
+		long long v = 0;
+
+		check(late.link(r, a), "lct late initial link (legacy weights)");
+		check(late.value_at(r, v) && v == 0, "lct late legacy value before provider");
+		late.set_weight_provider(weight_proj_provider, nullptr);
+		check(late.link(a, c), "lct late link with provider");
+		check(late.path_sum(r, c, v) && v == 7, "lct provider only new registrations");
+		check(late.weight_provider() == weight_proj_provider, "lct clear keeps provider? before clear");
+		late.clear();
+		check(late.weight_provider() == weight_proj_provider && late.size() == 0, "lct clear keeps provider");
+		check(late.link(a, d), "lct relink after clear");
+		check(late.path_sum(a, d, v) && v == 26, "lct re-registration uses provider");
+	}
+}
+
 int main()
 {
 	test_orders_and_stats();
@@ -1758,6 +2310,8 @@ int main()
 	test_filter_clone();
 	test_equality_and_predicates();
 	test_iso_and_hash();
+	test_weighted_dp_and_paths();
+	test_hld_lct_weight_projection();
 
 	std::printf("TREE_GENERIC pass=%d fail=%d\n", g_pass, g_fail);
 	return g_fail == 0 ? 0 : 1;
