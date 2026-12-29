@@ -36,7 +36,9 @@
     "codebase_docs": 250,
     "demo_commands": 52,
     "demo_lines": 113,
-    "generic_methods": 40
+    "generic_methods": 40,
+    "payload_fuzz_checks": 95520,
+    "payload_fuzz_asan_checks": 15234
   },
   "components": [
     {
@@ -691,6 +693,11 @@
       "gate": "generic_check.py",
       "cmd": "python3 ai/tree-class/validation/generic_check.py",
       "result": "TREE_GENERIC pass=925 fail=0 (+ ASan/UBSan 925/0)"
+    },
+    {
+      "gate": "payload_fuzz_check.py",
+      "cmd": "python3 ai/tree-class/validation/payload_fuzz_check.py",
+      "result": "TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250 (determinism seeds=2 steps=30 ok); asan pass=15234 fail=0 seeds=3 steps=80"
     }
   ],
   "standalone": {
@@ -752,7 +759,7 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py"
   },
-  "generic_round": 12,
+  "generic_round": 13,
   "generic_methods": [
     "value_of",
     "weight_of",

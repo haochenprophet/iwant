@@ -344,7 +344,7 @@
 | G10 | Generic map iterators/range/order stats + payload map advanced (Udata/void*/Object/custom keys); tests | done |
 | G11 | Generic value transforms/pruning/zip/compare + canonical structural hashing; tests | done |
 | G12 | `Udata` 32-type conformance + `Object*` payload ownership/visitor integration; tests | done |
-| G13 | Payload randomized differential/fuzz + ASan/UBSan/LSan gate; lifetime/copy stress | pending |
+| G13 | Payload randomized differential/fuzz + ASan/UBSan/LSan gate; lifetime/copy stress | done |
 | G14 | Generic payload/map/algorithm benchmarks + optimizations; update bench gate | pending |
 | G15 | Strict-warning/portability hardening for new files; audit fixes; edge cases | pending |
 | G16 | Docs/KB/AGENTS/README/matrix update: `07-generic-payload.md`, counts, examples | pending |
@@ -675,3 +675,27 @@
   strict-clean; demo 52; objective 254; matrix files=29 components=29 cli=33/35 vs=7643/7486; docs
   01/03/04/05/06/07, KB/README/AGENTS synced.
 - Commit: `Add Udata conformance and shared object payload visitor` (round G12).
+
+### Round G13 — Payload randomized fuzz + ASan/UBSan/LSan gate + lifetime stress (done)
+- New `ai/tree-class/validation/payload_fuzz_main.cpp` (~1,080 lines) and `payload_fuzz_check.py`;
+  standalone deterministic fuzz with `--seeds/--steps` (normal default 6×250), `--asan` (3×80),
+  `--compiler`, and determinism verification (seeds=2 steps=30 identical stdout).
+- Six per-step groups: payload invariants across all kinds/32 Udata/custom text ops/object/pointer
+  (copy/move/assign, hash/format, codec roundtrip+canonical re-encode/runtime reject, pairwise
+  compare antisymmetry/equal⇔compare0/hash, int↔Udata equivalence); tree-codec/2 random tree
+  roundtrip/equal(all)/decode_auto/re-encode + 1–3 byte mutation atomicity/garbage; tree-db/2 random
+  DB roundtrip/re-encode/payload equality + mutation atomicity/validate/garbage; generic random tree
+  copy/map_values identity/filter_clone/prune_clone keep-all/zip pick-a/compare/canonical_hash/sibling
+  swap structure iso + Ctree_map 20-op and Ctree_payload_map 16-op std::map differentials; lifetime
+  stress with owned FuzzPoint alloc/free counters and owned FuzzObj alive counters through Ctree/DB/
+  payload map/Ctree_map copies/clears/map_values (per-step balance); mutation/edge Udata + garbage
+  decoders.
+- Results: `TREE_PAYLOAD_FUZZ pass=95520 fail=0 seeds=6 steps=250` (normal, determinism ok);
+  ASan/UBSan/LSan `pass=15234 fail=0 seeds=3 steps=80`; no leaks/UB. Counts in matrix validation
+  `payload_fuzz_check.py` + `payload_fuzz_checks`/`payload_fuzz_asan_checks`.
+- No src/tree changes → files 61 / 25,995 lines / VS / real_headers 29 unchanged; codebase counts unchanged.
+- Docs: 04 §1/§2.1/§5, 07 §4.12 + plan row, 01/KB47/KB README/READMEs/AGENTS gate lines, 05 regenerated.
+- Regression: payload 710/0; generic 925/0; smoke 31 sources / 68,077 / real_headers=29; CLI 303/0; actions
+  33/35; hardening 10 files; demo 52; objective 254; matrix files=29 components=29 generic_methods=40
+  cli=33/35 vs=7643/7486.
+- Commit: `Add deterministic payload fuzz suite with ASan gate` (round G13).

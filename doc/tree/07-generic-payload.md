@@ -121,7 +121,7 @@ tree_payload owned = tree_payload::make_custom(new Point(pt), sizeof(Point), &po
 | G3–G5 | `tree_generic` | traits、访问器/遍历/fold/transform、查找/相等/同构、加权 DP/路径聚合、HLD/LCT 权重投影（G3 遍历/visitor/traits/搜索/加权聚合/transform/filter；G4 相等/谓词/同构/哈希；G5 路径/DP/HLD/LCT 投影） |
 | G6–G8 | codec / DB / CLI | `tree-codec/2`（G6）、`tree-db/2`（G7）、`get/set/clear/find-payload` 与自动 v2 CLI（G8 已落地） |
 | G9–G11 | `tree_map` / `tree_generic` | `Ctree_map`+`Ctree_payload_map`（G9 核心、G10 迭代器/范围/高级键）；G11 泛化值变换/剪枝提升/zip/compare/规范结构哈希（`Ctree_generic`） |
-| G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性 + `Object*` 共享所有权/visitor（G12 已落地）；G13 随机 fuzz/ASan 与生命周期压力；G14 benchmark；G15 严格告警 |
+| G12–G15 | 集成/测试/性能/加固 | `Udata` 32 类型一致性 + `Object*` 共享所有权/visitor（G12）；G13 已落地 payload 专项确定性 fuzz + ASan/UBSan/LSan 门禁与生命周期压力；G14 benchmark；G15 严格告警 |
 | G16–G20 | 文档/审计/回归/收尾 | 01–07/KB/AGENTS/matrix、demo、审计、全门禁、提交推送 |
 
 旧 `Ctree_algo` 36 方法保持原语义；新泛化算法位于 `Ctree_generic`（G3+）。旧 `value`/`label` 路径
@@ -450,14 +450,35 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   `Ctree`/`tree_node`/DB/payload map/`Ctree_map` 生命周期计数；普通与 ASan/UBSan/LSan：
   `TREE_GENERIC pass=925 fail=0`。
 
-## 5. 已知边界（G12）
+## 4.12 G13：Payload 专项确定性 fuzz + ASan/UBSan/LSan 门禁
+
+新增 `ai/tree-class/validation/payload_fuzz_main.cpp` + `payload_fuzz_check.py`（不加入 src 计数）：
+
+- 默认普通 `seeds=6 steps=250` → **`TREE_PAYLOAD_FUZZ pass=95520 fail=0`**；ASan/UBSan/LSan
+  `seeds=3 steps=80` → **`pass=15234 fail=0`**；`seeds=2 steps=30` 两次 stdout 完全一致（确定性）。
+- 每步六组：
+  1. payload 不变量（随机全类型含 32 Udata/custom text ops/object/pointer）：copy/move/assign、hash/format、
+     codec 往返+再编码规范化/运行时拒绝、两两 compare 反对称/equal⇔0/hash 一致、int↔Udata 数值等价；
+  2. tree-codec/2：随机树 v2 往返/equal(all)/decode_auto/再编码一致；1–3 字节变异后失败清空或合法可重编码；
+     随机垃圾拒绝；
+  3. tree-db/2：随机 DB v2 往返/再编码/payload 相等；变异/auto 变异成功 validate、失败原子保留；垃圾原子失败；
+  4. generic：随机树 copy/`map_values` identity/`filter_clone`/`prune_clone` keep-all/`zip_values` pick-a 均
+     equal(all)、compare/canonical_hash==rooted_iso_hash、兄弟交换结构 iso；`Ctree_map` 20 步与
+     `Ctree_payload_map` 16 步（int/uint/Udata 键）对 `std::map` 随机差分；
+  5. 生命周期：owned custom（alloc/free 计数）与 owned `FuzzObj`（alive 计数）经 Ctree/DB/payload map/
+     `Ctree_map` 拷贝/清空/`map_values` 后每步平衡；
+  6. 变异/边界：随机 tag/text 解 payload、垃圾解 codec/DB（原子）、随机 Udata 一致性。
+- 所有随机种子确定；失败最多打印前 25 条；ASan 设置 `ASAN_OPTIONS=detect_leaks=1:abort_on_error=1`、
+  `UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`。缺陷：ASan 曾捕获测试外无泄漏；本套件运行零泄漏/零 UB。
+
+## 5. 已知边界（G13）
 
 - 自定义类型的 `compare/equal/hash/to_text` 一致性由调用方保证；负载层只校验 tag 与 owned 所需的
   `clone`/`destroy`，不自动补全缺失回调。
 - `Udata` 类型化指针数组按调用方给出的 `len` 访问；`len` 必须与实际数组一致（与 `Udata` 原契约相同）。
 - 指针/对象/`wstring`/类型化指针数组为运行时负载，G6 序列化会显式拒绝（不静默丢失）。
 - `tree_payload` 不使用异常类；仅标准容器分配失败可抛 `std::bad_alloc`（与仓库其它 `std::string` 用法一致）。
-- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；G8 CLI payload 命令与自动 v2；G9 `Ctree_map`+`Ctree_payload_map`；G10 双向迭代器/范围/高级键；G11 `map_values`/`prune_clone`/`zip_values`/`compare`/`canonical_hash`；G12 Udata 32 类型 conformance + `Object*` 共享所有权/`walk_objects`；G13 将做 payload 随机 fuzz/ASan 与生命周期压力。
+- G2 已接入 `tree_node`/`Ctree`；G3 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone；G4 相等/谓词/精确同构/哈希；G5 路径 fold/聚合、加权 DP、HLD/LCT 权重投影；G6 `tree-codec/2`；G7 `tree-db/2` payload 持久化；G8 CLI payload 命令与自动 v2；G9 `Ctree_map`+`Ctree_payload_map`；G10 双向迭代器/范围/高级键；G11 `map_values`/`prune_clone`/`zip_values`/`compare`/`canonical_hash`；G12 Udata 32 类型 conformance + `Object*` 共享所有权/`walk_objects`；G13 payload 专项 fuzz + ASan/LSan 生命周期压力；G14 benchmark；G15 严格告警/可移植性加固；G16–G20 文档/演示/审计/回归/收尾。
 - 数值 DP/路径聚合返回 `long long`（超范围按 64 位无符号回绕）；任意精度/任意类型累加请用 `fold_path`/`walk` 自定义 ctx；`max_path_sum`/`tree_max_independent_set` 对非法有符号溢出不做检测，仅保证不触发 C++ UB（输出为回绕值）。
 - DB 节点/记录仍保留旧 `value`/`label`/`type`/`property`，payload 与旧字段完全独立；payload 重载新节点 `value=0`，旧 `update_node/set_value/set_label` 不改 payload。
 - v2 不序列化旧 `Udata data` 与 `node_id`（与 v1 一致）；指针/对象/wstring 负载不可序列化，需要持久化时请改用 string/bytes/custom（提供 text ops）。
