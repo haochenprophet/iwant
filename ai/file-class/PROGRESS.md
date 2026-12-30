@@ -1,0 +1,28 @@
+# File Tree 10 轮战役进度（2026-12-30 起）
+
+目标：给 `src/file` 增加世界级文件树子系统（`CfileTree`，基于 `src/tree` 实现），管理/遍历任意目录与属性，10 轮审计优化并验证推送。
+
+| 轮 | 主题 | 状态 |
+| --- | --- | --- |
+| R1 | 架构/核心：`CfileTree` + `tree` 选项 + `ftree` 子命令 + `src/tree` 集成 + 验证门禁 + 文档 | done |
+| R2 | 语义与安全加固：根/快照路径无关、`--`、POSIX fd-safe 操作（openat/*at/renameat2）、漂移/限额/根链接/稀疏/深链测试 | done |
+| R3 | 第二轮深度审计：代码评审、Windows 分支与可移植性、边界/错误路径、全量静态门禁 | pending |
+| R4 | 性能/规模：大目录/深树基准、热点优化与内存评估 | pending |
+| R5 | 模糊/属性测试：随机目录 + 随机操作模型差分、ASan/UBSan/debug 深水区 | pending |
+| R6 | 构建/依赖：Makefile 全量依赖、file 工程/Windows 语法检查、验证壳完善 | pending |
+| R7 | 文档/KB/目录/数据：15 篇、12/11/10/README/SKILL、CLI 表/命令目录/数据再生成 | pending |
+| R8 | 仓库全门禁：file/tree/repo 全量门禁与快照链（codebase/VS/matrix/objective） | pending |
+| R9 | 最终回归与修复：所有门禁、差分/fuzz/bench 复跑、文档复核 | pending |
+| R10 | 收尾：审计报告、提交推送、远端确认、目标关闭 | pending |
+
+## R1（done）
+- 新增 `src/file/fileTree.h/.cpp`（`CfileTree`，基于 `Ctree/tree_node/tree_payload/Ctree_algo/Ctree_generic`）、`ftree` 动作、`tree` 选项；`src/tree` 进入 file 验证壳/VS 工程/Makefile 依赖计划。
+- 验证：`file_tree_check.py`（normal/ASan/debug）API 179、CLI/差分 166；`file_action_check` 74/73/73；`vs_project_sync` 7645/7488（file 783/19）；`codebase-map` 7393/262,410/2846/456/252；tree gates（matrix/objective）绿。
+- 提交：`64707c58 Add CfileTree and ftree command using tree package`（推送受网络影响，待重试）。
+
+## R2（done）
+- 根 label 归一 `.`、快照哈希路径无关（`dir`/`dir/`/`dir/.`/`.` 同哈希）、根隐藏位清零、根 `--follow` 失败为 root 失败；`--` 终止符；严格数值/模式解析。
+- POSIX 操作改为 `openat(O_NOFOLLOW)` 逐段解析 + `mkdirat/fstatat/fchmod/utimensat/unlinkat/renameat2(RENAME_NOREPLACE)`；递归删除不跟随链接；只读文件 touch/chmod 回退；`EMFILE` 显式报错。
+- 测试升至 API **264** / CLI **190**：限额边界、漂移/diff/check(live)、根链接、符号链接目录、只读文件/目录、`--`、>4GiB 稀疏文件、250 层深链删除。
+- 指标：`fileTree.cpp` 4,440 行；`src/file` 8,396 行；`codebase-map` 262,769 行；tree gates 绿。
+- 提交：`Fix file-tree root semantics and POSIX operation safety`（R2）。

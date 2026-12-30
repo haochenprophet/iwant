@@ -2,7 +2,7 @@
 
 > **File Tree（2026-12-30）**：新增 `fileTree.cpp` 与 `src/tree` 依赖，验证壳的共享桩升级为 file+tree 超集；
 > Linux 主门禁 `python3 ai/file-class/validation/file_tree_check.py`（`--asan` / `--debug` / `--quick` / `--skip-build --exe`）：
-> API `TREE_FILE_API pass=179 fail=0`，CLI/差分 `TREE_FILE_CHECK pass=166 fail=0`。Windows `build.ps1` 同步生成
+> API `TREE_FILE_API pass=264 fail=0`，CLI/差分 `TREE_FILE_CHECK pass=190 fail=0`（R2）。Windows `build.ps1` 同步生成
 > `file_class_test.exe` 与 `file_tree_test.exe`（含 `tree_main.cpp`），Windows 分支未在本 Linux 会话实跑。
 
 > 目的：在没有完整 iwant 构建环境（缺 Windows SDK、缺 Linux 工具链、`object/` 依赖 mysql/openssl 等重包）

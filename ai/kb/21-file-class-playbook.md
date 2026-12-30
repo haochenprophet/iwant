@@ -11,7 +11,7 @@
 | 项 | 值 |
 | --- | --- |
 | 起点 | `src/file`：7 文件 / 1,370 行 / 3 类 / 43 动作 |
-| 终点（2026-12-30 File Tree 后） | **19 文件 / 9 类 / 73 动作**；`file.cpp` 1,313 行；6 个 worker 共 5,591 行（`fileTree.cpp` 4,081 行） |
+| 终点（2026-12-30 File Tree 后） | **19 文件 / 9 类 / 73 动作**；`file.cpp` 1,313 行；6 个 worker 共 5,591 行（`fileTree.cpp` 4,440 行） |
 | 新增命令 | 30 条：29 条（write/append/truncate/touch/stat/type/times/chmod/du/head/tail/wc/od/grep/mkdir/rmdir/walk/tree/glob/sha256/verify/cmp/realpath/normalize/basename/dirname/ext/join/temp）+ `ftree`（File Tree 子系统） |
 | 修复 | 12 处既有缺陷 + 17 项 C++ 边界 + 11 项安全 = **40 项** |
 | 验证 | 编译 0 warning；smoke 60/60；security 12/12；bat 39/39；Linux-musl 6/6；Linux File Tree 门禁 API 179 + CLI 166（normal/ASan/_GLIBCXX_DEBUG） |
@@ -192,7 +192,7 @@ python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DL
 
 ## File Tree 扩展（2026-12-30 R1）
 
-- 新增 `CfileTree`（`src/file/fileTree.h/.cpp`，299 + 4,081 行）与 `ftree` 动作；`tree` 无选项保持旧输出，新增 `--depth/--limit/--follow/--no-hidden/--attrs/--json/--sort`；`ftree` 提供 `tree/stat/find/lca/hash/check/mkdir/touch/remove/rename/chmod/times`。
+- 新增 `CfileTree`（`src/file/fileTree.h/.cpp`，299 + 4,440 行）与 `ftree` 动作；`tree` 无选项保持旧输出，新增 `--depth/--limit/--follow/--no-hidden/--attrs/--json/--sort`；`ftree` 提供 `tree/stat/find/lca/hash/check/mkdir/touch/remove/rename/chmod/times`。
 - 以 `src/tree` 为容器与算法库：`Ctree` 所有权、`tree_node` 父子/标签、`Ctree_algo` 遍历/LCA/距离、`Ctree_generic` 快照哈希/相等、`tree_payload` owned custom metadata（`filetree.meta.v1`）。
 - 验证门禁：`python3 ai/file-class/validation/file_tree_check.py [--asan|--debug]`（Linux，API 179 + CLI/差分 166）；`build.ps1` 已把 `fileTree.cpp` 与 `src/tree/*.cpp` 纳入验证壳，`tree_main.cpp` 提供 `--api-selftest`。
 - 安全：默认不跟随链接；`--follow` 用 dev/ino 防环；`max_entries`/深度硬上限；操作拒绝 `..`/绝对路径/根/符号链接中间件；递归删除不跟随链接。

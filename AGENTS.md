@@ -12,7 +12,7 @@ every capability is a package (`src/<pkg>/`) with a namespace (`n_<pkg>`), a com
 All classes derive from `Object`; actions are dispatched from the command line through `deal_cmd`.
 
 Baseline for the `file` package (before 2026-11-28): 7 files, 1,370 lines, 3 classes, 43 actions.
-Current: **19 files, 9 classes, 73 actions, `file.cpp` 1,313 lines, 6 workers 5,591 lines** (File Tree: `CfileTree`/`fileTree.*` + `ftree`; see `doc/file/file-class/15-file-tree.md`).
+Current: **19 files, 9 classes, 73 actions, `file.cpp` 1,313 lines, 6 workers 5,950 lines** (File Tree: `CfileTree`/`fileTree.*` + `ftree`; see `doc/file/file-class/15-file-tree.md`).
 Tag `file-class-baseline` marks the pre-change state.
 
 ## 2. Hard conventions (do not break)
@@ -106,7 +106,7 @@ python ai/tree-class/validation/generic_check.py          # TREE_GENERIC pass=92
 python ai/tree-class/validation/payload_fuzz_check.py     # TREE_PAYLOAD_FUZZ pass=95520 fail=0; asan 15234/0
 python ai/tree-class/validation/examples_check.py        # TREE_EXAMPLE pass=28 fail=0 (examples/generic_payload_demo.cpp)
 python ai/tree-class/validation/robustness_check.py      # TREE_ROBUSTNESS pass=692 fail=0 (O1; + --asan/--debug)
-python ai/file-class/validation/file_tree_check.py       # TREE_FILE_CHECK pass=166 + TREE_FILE_API pass=179 (Linux; + --asan/--debug)
+python ai/file-class/validation/file_tree_check.py       # TREE_FILE_CHECK pass=190 + TREE_FILE_API pass=264 (Linux; + --asan/--debug)
 python ai/tree-class/tools/objective_check.py              # tree_objective=ok checks=704 rounds=20 errors=0
 # SPEC knowledge stack: E:\spec (outside git); refresh: python ai/tools/spec_fetch.py && python ai/tools/spec_learn.py
 

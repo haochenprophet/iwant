@@ -116,7 +116,8 @@ static void tf_api_basic(const std::string &root)
 	tf_check(ft.root() != nullptr, "basic: root node");
 	if (ft.root() == nullptr) return;
 	tf_check(ft.size() == 17, "basic: size=17", std::to_string(ft.size()).c_str());
-	tf_check(ft.root()->label == "root", "basic: root label");
+	tf_check(ft.root()->label == ".", "basic: root internal label");
+	tf_check(ft.name_of(ft.root()) == "root", "basic: root display name");
 	tf_check(ft.stats().files == 7, "basic: files=7", std::to_string(ft.stats().files).c_str());
 	tf_check(ft.stats().directories == 5, "basic: dirs=5", std::to_string(ft.stats().directories).c_str());
 	tf_check(ft.stats().symlinks == 5, "basic: symlinks=5", std::to_string(ft.stats().symlinks).c_str());
@@ -472,11 +473,227 @@ static void tf_api_operations(const std::string &base)
 	tf_check(!tf_lexists(dir + "/escape"), "ops: symlink removed");
 	tf_check(tf_lexists(outside + "/keep.txt"), "ops: symlink target preserved");
 
+	/* symlink directory handling and no-follow path resolution */
+	tf_symlink(outside, dir + "/lsub");
+	tf_check(ft.rebuild() == 0, "ops: rebuild lsub");
+	tf_check(ft.chmod_path("lsub", 0600, &err) == -1, "ops: chmod symlink dir rejected");
+	tf_check(ft.set_times_path("lsub", 1000, &err) == -1, "ops: times symlink dir rejected");
+	tf_check(ft.touch_file("lsub", &err) == -1, "ops: touch symlink dir rejected");
+	tf_check(ft.remove_path("lsub/x", false, &err) == -1, "ops: remove via symlink dir rejected");
+	tf_check(ft.rename_path("lsub", "lsub2", &err) == 0, "ops: rename symlink itself");
+	tf_check(tf_lexists(dir + "/lsub2") && tf_lexists(outside + "/keep.txt"), "ops: renamed symlink, target kept");
+	tf_check(ft.rename_path("lsub2", "lsub3", &err) == 0, "ops: rename symlink back");
+	tf_symlink(outside, dir + "/escape");
+	tf_check(ft.rebuild() == 0, "ops: rebuild escape 2");
+	tf_check(ft.rename_path("lsub3", "escape/x", &err) == -1, "ops: rename into symlink rejected");
+	tf_check(!tf_lexists(outside + "/x"), "ops: rename escape not created");
+	tf_check(ft.remove_path("lsub3", false, &err) == 0, "ops: remove symlink dir");
+	tf_check(ft.remove_path("escape", false, &err) == 0, "ops: remove escape 2");
+	tf_check(!tf_lexists(dir + "/lsub3") && tf_lexists(outside + "/keep.txt"), "ops: symlink dir removed, target kept");
+
+	/* non-recursive remove of non-empty directory */
+	tf_mkdir(dir + "/nr");
+	tf_write(dir + "/nr/child", "c");
+	tf_check(ft.rebuild() == 0, "ops: rebuild nr");
+	tf_check(ft.remove_path("nr", false, &err) == -1, "ops: non-empty remove rejected");
+	tf_check(tf_lexists(dir + "/nr/child"), "ops: non-empty child preserved");
+	tf_check(ft.remove_path("nr", true, &err) == 0, "ops: recursive remove nr");
+	tf_check(!tf_lexists(dir + "/nr"), "ops: nr removed");
+
+	/* read-only file touch/chmod fallback; read-only dir failure */
+	tf_write(dir + "/ro.txt", "r");
+	::chmod((dir + "/ro.txt").c_str(), 0000);
+	tf_check(ft.rebuild() == 0, "ops: rebuild ro");
+	tf_check(ft.touch_file("ro.txt", &err) == 0, "ops: touch read-only file (owner)", err.c_str());
+	tf_check(ft.chmod_path("ro.txt", 0644, &err) == 0, "ops: chmod from mode 0000", err.c_str());
+	{
+		struct stat st;
+
+		tf_check(::lstat((dir + "/ro.txt").c_str(), &st) == 0 && (st.st_mode & 0777) == 0644,
+			"ops: chmod 0000 restored");
+	}
+	tf_mkdir(dir + "/rodir");
+	::chmod((dir + "/rodir").c_str(), 0555);
+	tf_check(ft.rebuild() == 0, "ops: rebuild rodir");
+	tf_check(ft.make_directory("rodir/x", false, &err) == -1, "ops: mkdir in read-only dir rejected");
+	tf_check(!tf_lexists(dir + "/rodir/x"), "ops: read-only child not created");
+	::chmod((dir + "/rodir").c_str(), 0755);
+	tf_check(ft.remove_path("rodir", false, &err) == 0, "ops: remove empty rodir");
+	tf_check(ft.remove_path("ro.txt", false, &err) == 0, "ops: remove ro.txt");
+
+	/* root refusals for every mutator */
+	tf_check(ft.rename_path(".", "x", &err) == -1, "ops: rename root rejected");
+	tf_check(ft.chmod_path(".", 0700, &err) == -1, "ops: chmod root rejected");
+	tf_check(ft.set_times_path(".", 1000, &err) == -1, "ops: times root rejected");
+	tf_check(ft.touch_file(".", &err) == -1, "ops: touch root rejected");
+
 	tf_check(ft.remove_path(".", false, &err) == -1, "ops: remove root rejected");
 	tf_check(ft.remove_path("..", false, &err) == -1, "ops: remove .. rejected");
 	tf_check(ft.remove_path("missing", false, &err) == -1, "ops: remove missing rejected");
 	tf_check(ft.remove_path("a.txt", false, &err) == 0, "ops: remove a.txt");
 	tf_check(ft.check(false, issues) && issues.empty(), "ops: final check ok");
+}
+
+static void tf_api_drift(const std::string &base)
+{
+	std::string dir = base + "/drift";
+	std::string sub = dir + "/sub";
+	CfileTree a;
+	CfileTree b;
+	FileTreeOptions opt;
+	std::vector<tree_node *> all;
+	std::vector<FileTreeChange> changes;
+	std::vector<std::string> issues;
+	unsigned long long h1 = 0;
+	unsigned long long h2 = 0;
+	unsigned long long h3 = 0;
+
+	tf_mkdir(dir);
+	tf_mkdir(sub);
+	tf_write(dir + "/a.txt", "a");
+	tf_write(dir + "/b.log", "b");
+	tf_write(sub + "/c.txt", "c");
+	tf_check(a.build(dir, opt) == 0, "drift: build");
+	tf_check(a.snapshot_hash(h1), "drift: hash");
+	tf_check(b.build(dir + "/.", opt) == 0, "drift: build alt path");
+	tf_check(b.snapshot_hash(h2) && h2 == h1, "drift: hash path independent",
+		(h1 == h2) ? "same" : "different");
+	tf_check(a.same_snapshot(b), "drift: same snapshot alt path");
+	tf_check(a.diff(b, changes) && changes.empty(), "drift: diff identical empty");
+	{
+		CfileTree copy(a);
+		std::vector<FileTreeChange> d2;
+
+		tf_check(copy.same_snapshot(a) && copy.diff(a, d2) && d2.empty(), "drift: copy equal");
+	}
+	tf_check(a.check(true, issues) && issues.empty(), "drift: live clean");
+
+	/* content/metadata change */
+	::chmod((dir + "/a.txt").c_str(), 0640);
+	::utime((dir + "/a.txt").c_str(), nullptr);
+	tf_check(b.rebuild() == 0, "drift: rebuild after chmod");
+	tf_check(!a.same_snapshot(b), "drift: changed snapshot");
+	tf_check(a.diff(b, changes) && changes.size() == 1 &&
+		changes[0].kind == FileTreeChangeKind::changed && changes[0].path == "a.txt",
+		"drift: diff changed a.txt",
+		std::to_string(changes.size()).c_str());
+	tf_check(!a.check(true, issues), "drift: live detects change");
+	{
+		bool found = false;
+
+		for (size_t i = 0; i < issues.size(); ++i)
+		{
+			if (issues[i].find("changed in filesystem: a.txt") != std::string::npos) found = true;
+		}
+		tf_check(found, "drift: live issue names a.txt");
+	}
+	tf_check(a.check(false, issues) && issues.empty(), "drift: internal check still ok");
+	tf_check(a.rebuild() == 0 && a.check(true, issues) && issues.empty(), "drift: rebuild clears live drift");
+
+	/* add entry */
+	tf_write(dir + "/new.txt", "new");
+	tf_check(b.rebuild() == 0, "drift: rebuild after add");
+	tf_check(a.diff(b, changes) && changes.size() == 2, "drift: diff add count=2 (root+new)",
+		std::to_string(changes.size()).c_str());
+	{
+		bool has_new = false;
+
+		for (size_t i = 0; i < changes.size(); ++i)
+		{
+			if (changes[i].kind == FileTreeChangeKind::added && changes[i].path == "new.txt") has_new = true;
+		}
+		tf_check(has_new, "drift: diff reports added new.txt");
+		tf_check(!a.check(true, issues) && !issues.empty(), "drift: live detects add");
+	}
+	tf_check(a.rebuild() == 0, "drift: rebuild after add 2");
+
+	/* remove entry */
+	::unlink((dir + "/b.log").c_str());
+	tf_check(b.rebuild() == 0, "drift: rebuild after remove");
+	tf_check(a.diff(b, changes), "drift: diff after remove");
+	{
+		bool removed = false;
+
+		for (size_t i = 0; i < changes.size(); ++i)
+		{
+			if (changes[i].kind == FileTreeChangeKind::removed && changes[i].path == "b.log") removed = true;
+		}
+		tf_check(removed, "drift: diff reports removed b.log");
+	}
+	tf_check(a.snapshot_hash(h3) && h3 != h1, "drift: hash changed after mutations");
+	tf_check(!a.check(true, issues), "drift: live detects removal");
+}
+
+static void tf_api_limits(const std::string &root)
+{
+	CfileTree ft;
+	FileTreeOptions opt;
+	std::vector<std::string> issues;
+
+	opt.max_entries = 1;
+	tf_check(ft.build(root, opt) == 0, "limits: limit1 build");
+	tf_check(ft.size() == 1 && ft.truncated() && !ft.errors().empty(), "limits: limit1 root only+truncated");
+	opt.max_entries = 2;
+	tf_check(ft.build(root, opt) == 0, "limits: limit2 build");
+	tf_check(ft.size() == 2 && ft.truncated(), "limits: limit2 exactly 2",
+		std::to_string(ft.size()).c_str());
+	opt.max_entries = 5;
+	tf_check(ft.build(root, opt) == 0, "limits: limit5 build");
+	tf_check(ft.size() == 5 && ft.truncated(), "limits: limit5 exactly 5",
+		std::to_string(ft.size()).c_str());
+	opt.max_entries = 17;
+	tf_check(ft.build(root, opt) == 0, "limits: limit17 build");
+	tf_check(ft.size() == 17 && !ft.truncated(), "limits: limit17 exact no truncation",
+		std::to_string(ft.size()).c_str());
+	tf_check(!ft.errors().empty() == false, "limits: limit17 no errors");
+	opt.max_entries = 16;
+	tf_check(ft.build(root, opt) == 0, "limits: limit16 build");
+	tf_check(ft.size() == 16 && ft.truncated(), "limits: limit16 truncation",
+		std::to_string(ft.size()).c_str());
+	tf_check(!ft.check(false, issues), "limits: truncated check fails");
+}
+
+static void tf_api_root_links(const std::string &base)
+{
+	std::string root = base + "/root";
+	std::string linkroot = base + "/linkroot";
+	std::string dangroot = base + "/dangroot";
+	CfileTree ft;
+	FileTreeOptions opt;
+	std::vector<std::string> issues;
+
+	tf_symlink("root", linkroot);
+	tf_symlink("nowhere", dangroot);
+	tf_check(ft.build(linkroot, opt) == 0, "rootlink: no-follow build");
+	tf_check(ft.root() != nullptr && ft.meta(ft.root())->kind == FileTreeKind::symlink &&
+		ft.size() == 1, "rootlink: no-follow symlink only");
+	tf_check(ft.errors().empty(), "rootlink: no-follow no errors");
+	tf_check(ft.build(dangroot, opt) == 0, "rootlink: dangling no-follow build");
+	tf_check(ft.root() != nullptr && ft.size() == 1 &&
+		ft.meta(ft.root())->kind == FileTreeKind::symlink, "rootlink: dangling no-follow root");
+	opt.follow_symlinks = true;
+	tf_check(ft.build(dangroot, opt) == -1, "rootlink: dangling follow fails");
+	tf_check(!ft.built() && !ft.errors().empty(), "rootlink: dangling follow error");
+	tf_check(ft.build(linkroot, opt) == 0, "rootlink: follow link root build");
+	tf_check(ft.root() != nullptr && ft.meta(ft.root())->kind == FileTreeKind::directory &&
+		ft.size() == 18, "rootlink: follow link root tree",
+		std::to_string(ft.size()).c_str());
+	tf_check((ft.meta(ft.root())->flags & file_tree_flag_followed) != 0, "rootlink: follow root flag");
+	tf_check(ft.errors().size() == 1, "rootlink: follow dangling child error",
+		std::to_string(ft.errors().size()).c_str());
+	tf_check(!ft.check(false, issues), "rootlink: follow root check fails on dangling error");
+	{
+		std::string clean = base + "/cleanroot";
+		std::string cleanlink = base + "/cleanlink";
+
+		tf_mkdir(clean);
+		tf_write(clean + "/x.txt", "x");
+		tf_symlink("cleanroot", cleanlink);
+		tf_check(ft.build(cleanlink, opt) == 0, "rootlink: clean follow build");
+		tf_check(ft.errors().empty() && ft.size() == 2, "rootlink: clean follow tree",
+			std::to_string(ft.size()).c_str());
+		tf_check(ft.check(false, issues) && issues.empty(), "rootlink: clean follow check");
+	}
 }
 
 static void tf_api_errors(const std::string &base)
@@ -565,6 +782,9 @@ int main(int argc, char *argv[])
 			tf_api_basic(root);
 			tf_api_copy_and_hash(root);
 			tf_api_options(root);
+			tf_api_limits(root);
+			tf_api_drift(base);
+			tf_api_root_links(base);
 			tf_api_operations(base);
 			tf_api_errors(base);
 			(void)copyroot;

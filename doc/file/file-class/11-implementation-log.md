@@ -280,3 +280,14 @@ python3 ai/tools/codebase_survey.py --check                    -> ok (7393 files
 python3 ai/tree-class/tools/tree_matrix.py --check             -> ok
 python3 ai/tree-class/tools/objective_check.py                 -> 704/0
 ```
+
+### 11.1 R2（2026-12-30）：根/快照语义与 POSIX 操作安全
+
+| 项 | 内容 |
+| --- | --- |
+| 根语义 | 根节点内部 label 归一 `.`（`name_of(root)` 返回 basename）；根隐藏位清零；快照 traits 跳过根 label，比较非根 name + 元数据；`--follow` 根链接无法跟随直接返回 -1 |
+| 快照一致性 | `snapshot_hash` 改用 `Ctree_generic::content_hash(..., tree_match_values)` + 自定义 traits（含非根 name 与元数据），`dir`/`dir/`/`dir/.`/`.` 哈希一致；`same_snapshot`/`diff` 同规则；`diff`/`check(live)` 覆盖 chmod、增删条目漂移 |
+| 选项解析 | `--` 终止符；参数值严格十进制/八进制校验（拒绝空白/符号/溢出）；未知选项与不适用选项均报错 |
+| POSIX 操作加固 | `make_directory/touch_file/remove_path/rename_path/chmod_path/set_times_path` 改为 `open(root)+openat(O_NOFOLLOW|O_DIRECTORY)` 逐段解析 + `mkdirat/fstatat/fchmod/utimensat/unlinkat/renameat2(RENAME_NOREPLACE)`；递归删除以 fd 遍历且不跟随链接；`touch` 对 owner 只读文件可更新时间，`chmod 0000` 走 `fchmodat` 回退；`EMFILE` 显式报错 |
+| 新增测试 | API 179→**264**：限额边界 1/2/5/17/18、漂移/diff/check(live)、根链接/悬空根、符号链接目录、非空目录不递归删除、只读文件/目录、根拒绝；CLI 166→**190**：哈希路径无关、`--`、限额 JSON、mtime 排序、链接根、绝对路径 LCA、帮助、只读文件/目录、>4GiB 稀疏文件、250 层递归删除 |
+| 结果 | Linux normal/ASan/UBSan/`_GLIBCXX_DEBUG`：API 264/0，CLI 190/0；`fileTree.cpp` 4,440 行，`src/file` 8,396 行；`codebase-map` 262,769 行；tree_matrix/objective 绿 |

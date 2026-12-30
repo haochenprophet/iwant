@@ -67,7 +67,7 @@ file mkdir d1\d2 -p                :: -p 必须出现在 argv[3]
 file cut a.txt 0 100 out.bin       :: start size out 按位置
 ```
 
-File Tree 子系统（`file tree` / `file ftree`）在位置参数之外显式解析长选项：`--depth N`、`--limit N`、`--follow`、`--no-hidden`、`--attrs`、`--json`、`--sort ...`、`--type ...`、`--min-size/--max-size`、`--ignore-case`、`--recursive`、`--parents`、`--live`、`--help`；选项可出现在位置参数前后，未知选项报错。不支持 `--opt=value`、短选项合并或 `--` 终止符。`silent` 仍由 `get_cmd` 在任意位置识别。
+File Tree 子系统（`file tree` / `file ftree`）在位置参数之外显式解析长选项：`--depth N`、`--limit N`、`--follow`、`--no-hidden`、`--attrs`、`--json`、`--sort ...`、`--type ...`、`--min-size/--max-size`、`--ignore-case`、`--recursive`、`--parents`、`--live`、`--help`；选项可出现在位置参数前后，未知选项报错。不支持 `--opt=value`、短选项合并；`--` 终止符可用（其后的参数一律视为位置参数，用于以 `-` 开头的名字）。`silent` 仍由 `get_cmd` 在任意位置识别。
 
 ### 1.5 平台差异
 
@@ -86,6 +86,7 @@ File Tree 子系统（`file tree` / `file ftree`）在位置参数之外显式�
 
 - 数据与绝大多数错误都写 **stdout**（历史实现如此），`stderr` 仅用于少量运行期告警。
 - File Tree 命令把**数据写 stdout、构建/选项诊断写 stderr**（`silent` 抑制 stderr），便于 `file tree ... > tree.txt` 保持纯净。
+- `tree` 无选项时节点按名称排序；根路径的尾斜杠/`/.` 归一后快照哈希一致（`ftree hash dir`、`dir/`、`dir/.`、`cd dir && ftree hash .` 相同）。`--follow` 下根链接无法跟随时按 root 失败退出 1。
 - 因此脚本里建议同时重定向：`file stat x > out.txt 2>&1`。
 
 ### 2.2 退出码总表
@@ -555,7 +556,8 @@ file ftree <command> <dir> [args] [options]
 | `chmod` | `ftree chmod <dir> <rel> <mode>` | 八进制 0..07777；拒绝链接 |
 | `times` | `ftree times <dir> <rel> <time>` | 设置 mtime（0..253402300799）；拒绝链接 |
 
-- 通用选项与 `tree` 相同（`--depth/--limit/--follow/--no-hidden/--attrs/--json/--sort`），另支持 `--type/--min-size/--max-size/--ignore-case/--recursive/--parents/--live/--help`；每个子命令仅接受适用选项。
+- 通用选项与 `tree` 相同（`--depth/--limit/--follow/--no-hidden/--attrs/--json/--sort`），另支持 `--type/--min-size/--max-size/--ignore-case/--recursive/--parents/--live/--help`；每个子命令仅接受适用选项；`--` 之后一律按位置参数解析。
+- 写类操作（`mkdir/touch/remove/rename/chmod/times`）在 POSIX 上使用 `openat(O_NOFOLLOW)` 逐段解析 + `*at` 系统调用，拒绝 `..`/绝对路径/根/符号链接中间件；递归删除不跟随链接；`rename` 不覆盖已有目标（Linux `renameat2(RENAME_NOREPLACE)`）。
 - `ftree` 成功退出 0，参数/操作/`check` 失败退出 1；管理操作成功行：`ftree_op=ok op=<cmd> path=<rel> entries=<n>`。
 - 详细设计与安全边界见 [`15-file-tree.md`](15-file-tree.md)。
 

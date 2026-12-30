@@ -470,6 +470,122 @@ def test_cli_operations(exe, base):
           os.path.isfile(os.path.join(outside, "keep.txt")), "op: recursive remove symlink safe", (rc, text(err)))
 
 
+def test_cli_round2(exe, base, root):
+    # snapshot hash is independent of how the same directory path is spelled
+    rc1, o1, _ = run(exe, ["ftree", "hash", root])
+    rc2, o2, _ = run(exe, ["ftree", "hash", root + "/"])
+    rc3, o3, _ = run(exe, ["ftree", "hash", root + "/."])
+    rc4, o4, _ = run(exe, ["ftree", "hash", "."], cwd=root)
+    check(rc1 == rc2 == rc3 == rc4 == 0 and o1 == o2 == o3 == o4, "r2: hash path independent",
+          (o1, o2, o3, o4))
+
+    # -- option terminator: names starting with '-'
+    dashdir = os.path.join(base, "-dashdir")
+    os.makedirs(dashdir, exist_ok=True)
+    write_file(os.path.join(dashdir, "-file"), b"d")
+    rc, out, err = run(exe, ["tree", "--", "-dashdir"], cwd=base)
+    check(rc == 1 and text(out).splitlines() == ["-dashdir", "  -file"], "r2: -- dir tree", (rc, text(out), text(err)))
+    rc, out, err = run(exe, ["ftree", "find", ".", "--", "-file"], cwd=dashdir)
+    check(rc == 0 and text(out).strip() == "./-file", "r2: -- find pattern", (rc, text(out), text(err)))
+
+    # --limit boundary values
+    for lim, expect_entries, trunc in ((1, 1, True), (2, 2, True), (18, 18, False), (17, 17, True)):
+        rc, out, err = run(exe, ["tree", root, "--limit", str(lim), "--json"])
+        try:
+            j = json.loads(text(out))
+            check(rc == expect_entries - 1 and j["stats"]["entries"] == expect_entries and
+                  j["stats"]["truncated"] is trunc, "r2: limit %d" % lim,
+                  (rc, j["stats"]["entries"], j["stats"]["truncated"]))
+        except Exception as e:
+            check(False, "r2: limit %d json" % lim, repr(e) + text(out)[:200])
+    rc, out, err = run(exe, ["ftree", "check", root, "--limit", "5"])
+    check(rc != 0 and "tree_check=fail" in text(out), "r2: check truncated fails", (rc, text(out), text(err)))
+
+    # --sort mtime: newest first
+    mdir = os.path.join(base, "mtimes")
+    os.makedirs(mdir, exist_ok=True)
+    for name, t in (("old", 1000000000), ("mid", 1000000100), ("new", 1000000200)):
+        p = os.path.join(mdir, name)
+        write_file(p, name.encode())
+        os.utime(p, (t, t))
+    rc, out, err = run(exe, ["tree", mdir, "--sort", "mtime", "--json"])
+    j = json.loads(text(out))
+    names = [c["name"] for c in j["tree"]["children"]]
+    check(rc == 3 and names == ["new", "mid", "old"], "r2: sort mtime desc", (rc, names))
+
+    # symlink roots (relative to base)
+    os.symlink("root", os.path.join(base, "linkroot"))
+    os.symlink("nowhere", os.path.join(base, "dangroot"))
+    rc, out, err = run(exe, ["tree", os.path.join(base, "linkroot")])
+    check(rc == 0 and text(out).strip() == os.path.join(base, "linkroot"), "r2: link root no-follow", (rc, text(out), text(err)))
+    rc, out, err = run(exe, ["tree", os.path.join(base, "linkroot"), "--follow"])
+    check(rc == 18 and "  a.txt" in text(out), "r2: link root follow", (rc, len(text(out).splitlines())))
+    rc, out, err = run(exe, ["tree", os.path.join(base, "dangroot"), "--follow"])
+    check(rc != 0 and "Error:" in text(err), "r2: dangling link root follow fails", (rc, text(out), text(err)))
+    rc, out, err = run(exe, ["tree", os.path.join(base, "dangroot")])
+    check(rc == 0 and text(out).strip() == os.path.join(base, "dangroot"), "r2: dangling link root no-follow", (rc, text(out)))
+    clean = os.path.join(base, "cleanroot")
+    os.makedirs(clean, exist_ok=True)
+    write_file(os.path.join(clean, "clean.txt"), b"c")
+    os.symlink("cleanroot", os.path.join(base, "linkroot2"))
+    rc, out, err = run(exe, ["ftree", "check", os.path.join(base, "linkroot2"), "--follow"])
+    check(rc == 0 and "tree_check=ok" in text(out), "r2: check follow link root", (rc, text(out), text(err)))
+    rc, out, err = run(exe, ["ftree", "stat", root, "--follow"])
+    kv = dict(line.split("=", 1) for line in text(out).splitlines() if "=" in line)
+    check(rc == 0 and kv.get("errors") == "1", "r2: stat follow dangling error count", kv)
+
+    # absolute path lookup in lca
+    rc, out, err = run(exe, ["ftree", "lca", root, os.path.join(root, "dir1", "sub", "deep.txt"),
+                             os.path.join(root, "dir1", "f1.bin")])
+    kv = dict(line.split("=", 1) for line in text(out).splitlines() if "=" in line)
+    check(rc == 0 and kv.get("lca") == "dir1" and kv.get("distance") == "3", "r2: lca absolute paths", kv)
+
+    # help output
+    rc, out, err = run(exe, ["ftree", "--help"])
+    check(rc == 0 and "file ftree" in text(out) and "mkdir" in text(out), "r2: ftree help", (rc, text(out)[:80]))
+    rc, out, err = run(exe, ["tree", "--help"])
+    check(rc == 0 and "tree <DirName>" in text(out), "r2: tree help", (rc, text(out)[:80]))
+
+    # read-only file touch/chmod fallback and read-only dir failure (non-root)
+    if os.geteuid() != 0:
+        rof = os.path.join(root, "ro.txt")
+        write_file(rof, b"r")
+        os.chmod(rof, 0)
+        rc, out, err = run(exe, ["ftree", "touch", root, "ro.txt"])
+        check(rc == 0, "r2: touch read-only file", (rc, text(err)))
+        rc, out, err = run(exe, ["ftree", "chmod", root, "ro.txt", "0644"])
+        check(rc == 0 and statmod.S_IMODE(os.lstat(rof).st_mode) == 0o644, "r2: chmod from 0000", (rc, text(err)))
+        os.unlink(rof)
+        ro_dir = os.path.join(root, "rodir")
+        os.makedirs(ro_dir)
+        os.chmod(ro_dir, 0o555)
+        rc, out, err = run(exe, ["ftree", "mkdir", root, "rodir/x"])
+        check(rc != 0 and not os.path.exists(os.path.join(ro_dir, "x")), "r2: mkdir in read-only dir", (rc, text(err)))
+        os.chmod(ro_dir, 0o755)
+        os.rmdir(ro_dir)
+
+    # sparse >4GiB file: 64-bit size in stat/JSON
+    sdir = os.path.join(base, "sparse")
+    os.makedirs(sdir)
+    sp = os.path.join(sdir, "big.bin")
+    write_file(sp, b"data")
+    try:
+        with open(sp, "r+b") as f:
+            f.truncate((5 * 1024 * 1024 * 1024) + 7)
+        rc, out, err = run(exe, ["tree", sdir, "--json"])
+        j = json.loads(text(out))
+        node = json_nodes(j)["big.bin"]
+        check(rc == 1 and node["size"] == (5 * 1024 * 1024 * 1024) + 7 and
+              j["stats"]["bytes"] == node["size"], "r2: sparse 64-bit size", (rc, node["size"], j["stats"]["bytes"]))
+    except OSError as e:
+        print("skip sparse 64-bit test: %s" % e)
+    finally:
+        try:
+            os.unlink(sp)
+        except OSError:
+            pass
+
+
 def test_differential(exe, base, seed=12345, count=6):
     rng = random.Random(seed)
     for idx in range(count):
@@ -593,6 +709,10 @@ def test_deep(exe, base):
     check(rc == 0 and "tree_check=ok" in text(out), "deep: check", (rc, text(out)[:200], text(err)[:200]))
     rc, out, err = run(exe, ["tree", root])
     check(rc == 251 and text(out).count("\n") == 252, "deep: tree", (rc, len(text(out).splitlines())))
+    rc, out, err = run(exe, ["ftree", "remove", root, "d", "--recursive"])
+    check(rc == 0 and not os.path.exists(os.path.join(root, "d")), "deep: recursive remove 250 levels", (rc, text(err)[:200]))
+    rc, out, err = run(exe, ["ftree", "stat", root])
+    check(rc == 0 and "entries=1" in text(out), "deep: root empty after remove", text(out))
 
 
 def main():
@@ -624,6 +744,7 @@ def main():
         test_cli_queries(exe, root)
         test_cli_errors(exe, base)
         test_cli_operations(exe, base)
+        test_cli_round2(exe, base, root)
         test_names_and_json(exe, base)
         test_deep(exe, base)
         if not args.quick:

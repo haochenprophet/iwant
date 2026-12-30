@@ -20,6 +20,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <sys/types.h>
 #include <unistd.h>
 #include <utime.h>
@@ -429,20 +430,36 @@ namespace n_fileTree {
 
 		int snapshot_traits_compare(const tree_node *a, const tree_node *b, void *ctx)
 		{
+			int c;
+
 			(void)ctx;
-			return snapshot_compare_impl(meta_ptr_of(a), meta_ptr_of(b));
+			c = snapshot_compare_impl(meta_ptr_of(a), meta_ptr_of(b));
+			if (c != 0) return c;
+			if (a != nullptr && b != nullptr && a->parent != nullptr && b->parent != nullptr)
+			{
+				return cmp_str(a->label, b->label);
+			}
+			return 0;
 		}
 
 		bool snapshot_traits_equal(const tree_node *a, const tree_node *b, void *ctx)
 		{
-			(void)ctx;
-			return (snapshot_compare_impl(meta_ptr_of(a), meta_ptr_of(b)) == 0) ? true : false;
+			return (snapshot_traits_compare(a, b, ctx) == 0) ? true : false;
 		}
 
 		unsigned long long snapshot_traits_hash(const tree_node *a, void *ctx)
 		{
+			unsigned long long h;
+
 			(void)ctx;
-			return snapshot_meta_hash(meta_ptr_of(a));
+			h = snapshot_meta_hash(meta_ptr_of(a));
+			if (a != nullptr && a->parent != nullptr)
+			{
+				h = fnv_mix(h, "label", 5);
+				h = fnv_u64(h, (unsigned long long)a->label.size());
+				h = fnv_mix(h, a->label.data(), a->label.size());
+			}
+			return h;
 		}
 
 		n_tree_generic::tree_traits snapshot_traits()
@@ -1284,6 +1301,7 @@ namespace n_fileTree {
 	std::string CfileTree::name_of(const tree_node *node) const
 	{
 		if (node == nullptr) return std::string();
+		if (node == this->root()) return root_label_of(this->root_path_);
 		return node->label;
 	}
 
@@ -1427,8 +1445,8 @@ namespace n_fileTree {
 		}
 		try
 		{
-			std::string label = root_label_of(this->root_path_);
-			InspectResult root_info = inspect_path(this->root_path_, label, this->options_.follow_symlinks);
+			std::string label = ".";
+			InspectResult root_info = inspect_path(this->root_path_, root_label_of(this->root_path_), this->options_.follow_symlinks);
 			tree_node *r;
 			size_t max_depth_eff;
 			std::set<std::pair<unsigned long long, unsigned long long> > visited;
@@ -1445,7 +1463,17 @@ namespace n_fileTree {
 			{
 				add_error(this->errors_, this->options_, this->root_path_, root_info.operation, root_info.code);
 				root_info.meta.flags |= file_tree_flag_error;
+				if (this->options_.follow_symlinks && root_info.meta.kind == FileTreeKind::symlink)
+				{
+					/* --follow was requested but the root link itself could not be
+					   followed (e.g. dangling): treat as a root failure. */
+					return -1;
+				}
 			}
+			/* The root node is always included regardless of --no-hidden and its
+			   name is normalized to "." in snapshots; the hidden bit therefore
+			   depends on how the root path was spelled and is cleared here. */
+			root_info.meta.flags &= ~(unsigned int)file_tree_flag_hidden;
 			r = this->tree_.new_root(0, label);
 			if (r == nullptr || !set_node_from_meta(r, root_info.meta))
 			{
@@ -1802,7 +1830,7 @@ namespace n_fileTree {
 		if (r == nullptr) return false;
 		traits = snapshot_traits();
 		return n_tree_generic::Ctree_generic::content_hash(this->tree_, out, &traits,
-			(unsigned)(n_tree_generic::tree_match_values | n_tree_generic::tree_match_labels));
+			(unsigned)n_tree_generic::tree_match_values);
 	}
 
 	bool CfileTree::same_snapshot(const CfileTree &other) const
@@ -1814,7 +1842,7 @@ namespace n_fileTree {
 		if (ra == nullptr || rb == nullptr) return false;
 		traits = snapshot_traits();
 		return n_tree_generic::Ctree_generic::equal(ra, rb, &traits,
-			(unsigned)(n_tree_generic::tree_match_values | n_tree_generic::tree_match_labels));
+			(unsigned)n_tree_generic::tree_match_values);
 	}
 
 	bool CfileTree::diff(const CfileTree &other, std::vector<FileTreeChange> &out) const
@@ -1856,7 +1884,7 @@ namespace n_fileTree {
 				const FileTreeMeta *bm = meta_of(bn);
 				std::string detail;
 
-				if (an->label != bn->label) detail = "name";
+				if (an != this->root() && an->label != bn->label) detail = "name";
 				if (snapshot_compare_impl(am, bm) != 0)
 				{
 					if (!detail.empty()) detail += ",";
@@ -2197,7 +2225,7 @@ namespace n_fileTree {
 			if (indent_open) append_indent(out, depth);
 			out += "{\n";
 			append_indent(out, depth + 1);
-			out += "\"name\": " + json_quote(node->label) + ",\n";
+			out += "\"name\": " + json_quote(tree.name_of(node)) + ",\n";
 			append_indent(out, depth + 1);
 			out += "\"path\": " + json_quote(path) + ",\n";
 			append_indent(out, depth + 1);
@@ -2324,7 +2352,7 @@ namespace n_fileTree {
 			const FileTreeMeta *m = CfileTree::meta_of(node);
 
 			append_indent(out, depth);
-			out += "{\"name\": " + json_quote(node->label) +
+			out += "{\"name\": " + json_quote(tree.name_of(node)) +
 				", \"path\": " + json_quote(tree.path_of(node)) +
 				", \"relative_path\": " + json_quote(tree.relative_path_of(node)) +
 				", \"kind\": " + json_quote(kind_name(m != nullptr ? m->kind : FileTreeKind::unknown)) +
@@ -2704,92 +2732,196 @@ namespace n_fileTree {
 			return true;
 		}
 #else
-		bool remove_tree_posix(const std::string &path, bool recursive, std::string &error)
+		int open_root_dir_posix(const std::string &root, std::string &error)
 		{
-			struct Item
+			int fd = ::open(root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+
+			if (fd < 0) error = os_error("cannot open root directory", root, errno);
+			return fd;
+		}
+
+		//Open parts[0..count) relative to root using openat(O_NOFOLLOW|O_DIRECTORY)
+		//at every component. With create=true, missing components are created with
+		//mkdirat as the walk advances; existing non-directory/symlink components
+		//fail instead of being followed.
+		int open_rel_dir_posix(const std::string &root, const std::vector<std::string> &parts,
+			size_t count, bool create, std::string &error)
+		{
+			int fd = open_root_dir_posix(root, error);
+			size_t i;
+
+			if (fd < 0) return -1;
+			for (i = 0; i < count; ++i)
 			{
-				std::string path;
-				bool expand;
+				int next = ::openat(fd, parts[i].c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
 
-				Item(const std::string &p, bool e) : path(p), expand(e) {}
-			};
-			std::vector<Item> stack;
-
-			stack.push_back(Item(path, false));
-			while (!stack.empty())
-			{
-				Item it = stack.back();
-				struct stat st;
-
-				stack.pop_back();
-				if (::lstat(it.path.c_str(), &st) != 0)
+				if (next < 0 && create && errno == ENOENT)
 				{
-					error = os_error("cannot access", it.path, errno);
-					return false;
-				}
-				if (it.expand)
-				{
-					if (::rmdir(it.path.c_str()) != 0)
+					if (::mkdirat(fd, parts[i].c_str(), 0755) != 0 && errno != EEXIST)
 					{
-						error = os_error("cannot remove", it.path, errno);
+						int code = errno;
+
+						::close(fd);
+						error = os_error("cannot create directory", join_relative(parts, i + 1), code);
+						return -1;
+					}
+					next = ::openat(fd, parts[i].c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+				}
+				if (next < 0)
+				{
+					int code = errno;
+
+					::close(fd);
+					error = os_error("cannot open directory", join_relative(parts, i + 1), code);
+					return -1;
+				}
+				::close(fd);
+				fd = next;
+			}
+			return fd;
+		}
+
+		//Remove one directory entry relative to parent_fd. Never follows symlinks:
+		//the final entry is inspected with fstatat(AT_SYMLINK_NOFOLLOW); recursion
+		//opens subdirectories with openat(O_NOFOLLOW|O_DIRECTORY). Each recursion
+		//level keeps one directory fd (a very deep tree is bounded by the process
+		//descriptor limit; EMFILE is reported as an error).
+		bool remove_tree_at_posix(int parent_fd, const std::string &name, const std::string &display,
+			bool recursive, int depth, std::string &error)
+		{
+			struct stat st;
+
+			if (::fstatat(parent_fd, name.c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0)
+			{
+				error = os_error("cannot access", display, errno);
+				return false;
+			}
+			if (S_ISDIR(st.st_mode))
+			{
+				DIR *d;
+				int dfd;
+				std::vector<std::string> names;
+				size_t i;
+
+				if (!recursive)
+				{
+					if (::unlinkat(parent_fd, name.c_str(), AT_REMOVEDIR) != 0)
+					{
+						error = os_error("cannot remove", display, errno);
 						return false;
 					}
-					continue;
+					return true;
 				}
-				if (S_ISDIR(st.st_mode))
+				if (depth > FILE_TREE_HARD_DEPTH_MAX)
 				{
-					if (!recursive)
+					error = "directory depth limit reached while removing: " + display;
+					return false;
+				}
+				dfd = ::openat(parent_fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+				if (dfd < 0)
+				{
+					error = os_error("cannot open directory", display, errno);
+					return false;
+				}
+				d = ::fdopendir(dfd);
+				if (d == nullptr)
+				{
+					int code = errno;
+
+					::close(dfd);
+					error = os_error("cannot read directory", display, code);
+					return false;
+				}
+				for (;;)
+				{
+					struct dirent *e;
+					std::string child;
+
+					errno = 0;
+					e = ::readdir(d);
+					if (e == nullptr)
 					{
-						if (::rmdir(it.path.c_str()) != 0)
+						if (errno != 0)
 						{
-							error = os_error("cannot remove", it.path, errno);
+							error = os_error("cannot read directory", display, errno);
+							::closedir(d);
 							return false;
 						}
-						continue;
+						break;
 					}
+					child.assign(e->d_name);
+					if (is_dot_or_dotdot(child)) continue;
+					names.push_back(child);
+				}
+				for (i = 0; i < names.size(); ++i)
+				{
+					if (!remove_tree_at_posix(::dirfd(d), names[i], join_path(display, names[i]),
+						true, depth + 1, error))
 					{
-						DIR *d = ::opendir(it.path.c_str());
-						struct dirent *e;
-
-						if (d == nullptr)
-						{
-							error = os_error("cannot open directory", it.path, errno);
-							return false;
-						}
-						stack.push_back(Item(it.path, true));
-						for (;;)
-						{
-							std::string name;
-
-							errno = 0;
-							e = ::readdir(d);
-							if (e == nullptr)
-							{
-								if (errno != 0)
-								{
-									error = os_error("cannot read directory", it.path, errno);
-									::closedir(d);
-									return false;
-								}
-								break;
-							}
-							name.assign(e->d_name);
-							if (is_dot_or_dotdot(name)) continue;
-							stack.push_back(Item(join_path(it.path, name), false));
-						}
 						::closedir(d);
+						return false;
 					}
 				}
-				else
+				::closedir(d);
+				if (::unlinkat(parent_fd, name.c_str(), AT_REMOVEDIR) != 0)
 				{
-					if (::unlink(it.path.c_str()) != 0)
+					error = os_error("cannot remove", display, errno);
+					return false;
+				}
+				return true;
+			}
+			if (::unlinkat(parent_fd, name.c_str(), 0) != 0)
+			{
+				error = os_error("cannot remove", display, errno);
+				return false;
+			}
+			return true;
+		}
+
+		bool rename_noreplace_posix(int src_parent, const std::string &src_name,
+			int dst_parent, const std::string &dst_name, const std::string &display_src,
+			const std::string &display_dst, std::string &error)
+		{
+#if LINUX_OS
+			{
+				long rc;
+				unsigned int flags = 1u;//RENAME_NOREPLACE
+
+				rc = ::syscall(SYS_renameat2, src_parent, src_name.c_str(), dst_parent,
+					dst_name.c_str(), flags);
+				if (rc == 0) return true;
+				{
+					int code = errno;
+
+					if (code != ENOSYS && code != EINVAL)
 					{
-						error = os_error("cannot remove", it.path, errno);
+						if (code == EEXIST) error = "destination already exists: " + display_dst;
+						else error = os_error("cannot rename", display_src, code);
 						return false;
 					}
 				}
 			}
-			return true;
+#endif
+			{
+				struct stat st;
+
+				if (::fstatat(dst_parent, dst_name.c_str(), &st, AT_SYMLINK_NOFOLLOW) == 0)
+				{
+					error = "destination already exists: " + display_dst;
+					return false;
+				}
+				if (errno != ENOENT)
+				{
+					error = os_error("cannot access", display_dst, errno);
+					return false;
+				}
+				if (::renameat(src_parent, src_name.c_str(), dst_parent, dst_name.c_str()) != 0)
+				{
+					error = os_error("cannot rename", display_src, errno);
+					return false;
+				}
+				return true;
+			}
 		}
 #endif
 
@@ -2870,13 +3002,13 @@ namespace n_fileTree {
 		}
 		path = (i == 0) ? this->root_path_ : this->path_of(cur);
 		start = i;
+#if WINDOWS_OS
 		for (i = start; i < parts.size(); ++i)
 		{
 			int code = 0;
 			bool ok;
 
 			path = join_path(path, parts[i]);
-#if WINDOWS_OS
 			ok = CreateDirectoryA(path.c_str(), nullptr) ? true : false;
 			if (!ok) code = (int)GetLastError();
 			if (!ok && (code == ERROR_ALREADY_EXISTS || code == ERROR_FILE_EXISTS))
@@ -2889,22 +3021,59 @@ namespace n_fileTree {
 					ok = true;
 				}
 			}
-#else
-			ok = (::mkdir(path.c_str(), 0755) == 0) ? true : false;
-			if (!ok) code = errno;
-			if (!ok && code == EEXIST)
-			{
-				struct stat st;
-
-				if (::lstat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) ok = true;
-			}
-#endif
 			if (!ok)
 			{
 				set_err(err_out, os_error("cannot create directory", path, code));
 				return -1;
 			}
 		}
+#else
+		{
+			int pfd = open_rel_dir_posix(this->root_path_, parts, start, false, diag);
+			int code;
+
+			if (pfd < 0)
+			{
+				set_err(err_out, diag);
+				return -1;
+			}
+			for (i = start; i < parts.size(); ++i)
+			{
+				int next = -1;
+
+				if (::mkdirat(pfd, parts[i].c_str(), 0755) != 0)
+				{
+					code = errno;
+					if (code != EEXIST)
+					{
+						::close(pfd);
+						(void)this->rebuild();
+						set_err(err_out, os_error("cannot create directory", join_relative(parts, i + 1), code));
+						return -1;
+					}
+				}
+				next = ::openat(pfd, parts[i].c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+				if (next < 0)
+				{
+					code = errno;
+					::close(pfd);
+					(void)this->rebuild();
+					set_err(err_out, os_error("cannot open directory", join_relative(parts, i + 1), code));
+					return -1;
+				}
+				if (i + 1 < parts.size())
+				{
+					::close(pfd);
+					pfd = next;
+				}
+				else
+				{
+					::close(next);
+				}
+			}
+			::close(pfd);
+		}
+#endif
 		if (this->rebuild() != 0)
 		{
 			set_err(err_out, "directory created but tree refresh failed: " + this->root_path_);
@@ -2981,24 +3150,60 @@ namespace n_fileTree {
 		}
 #else
 		{
-			int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_NOFOLLOW, 0644);
+			int pfd = open_rel_dir_posix(this->root_path_, parts, parts.size() - 1, false, diag);
+			struct stat st;
+			int code;
 
-			if (fd < 0)
+			if (pfd < 0)
 			{
-				set_err(err_out, os_error("cannot touch", path, errno));
+				set_err(err_out, diag);
 				return -1;
 			}
-			if (::futimens(fd, nullptr) != 0)
+			if (::fstatat(pfd, leaf.c_str(), &st, AT_SYMLINK_NOFOLLOW) == 0)
 			{
-				int code = errno;
+				if (S_ISLNK(st.st_mode) || !S_ISREG(st.st_mode))
+				{
+					::close(pfd);
+					set_err(err_out, "refusing to touch a non-regular entry: " + rel_path);
+					return -1;
+				}
+				if (::utimensat(pfd, leaf.c_str(), nullptr, AT_SYMLINK_NOFOLLOW) != 0)
+				{
+					code = errno;
+					::close(pfd);
+					set_err(err_out, os_error("cannot set file time", path, code));
+					return -1;
+				}
+				::close(pfd);
+			}
+			else if (errno == ENOENT)
+			{
+				int fd = ::openat(pfd, leaf.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0644);
 
+				if (fd < 0)
+				{
+					code = errno;
+					::close(pfd);
+					set_err(err_out, os_error("cannot touch", path, code));
+					return -1;
+				}
+				if (::futimens(fd, nullptr) != 0)
+				{
+					code = errno;
+					::close(fd);
+					::close(pfd);
+					(void)this->rebuild();
+					set_err(err_out, os_error("cannot set file time", path, code));
+					return -1;
+				}
 				::close(fd);
-				set_err(err_out, os_error("cannot set file time", path, code));
-				return -1;
+				::close(pfd);
 			}
-			if (::close(fd) != 0)
+			else
 			{
-				set_err(err_out, os_error("cannot close", path, errno));
+				code = errno;
+				::close(pfd);
+				set_err(err_out, os_error("cannot access", path, code));
 				return -1;
 			}
 		}
@@ -3036,9 +3241,6 @@ namespace n_fileTree {
 		path = this->path_of(node);
 #if WINDOWS_OS
 		if (!remove_tree_windows(path, recursive, 0, diag))
-#else
-		if (!remove_tree_posix(path, recursive, diag))
-#endif
 		{
 			std::string message = diag;
 
@@ -3046,6 +3248,28 @@ namespace n_fileTree {
 			set_err(err_out, message);
 			return -1;
 		}
+#else
+		{
+			int pfd = open_rel_dir_posix(this->root_path_, parts, parts.size() - 1, false, diag);
+			bool ok;
+
+			if (pfd < 0)
+			{
+				set_err(err_out, diag);
+				return -1;
+			}
+			ok = remove_tree_at_posix(pfd, parts[parts.size() - 1], path, recursive, 0, diag);
+			::close(pfd);
+			if (!ok)
+			{
+				std::string message = diag;
+
+				(void)this->rebuild();
+				set_err(err_out, message);
+				return -1;
+			}
+		}
+#endif
 		if (this->rebuild() != 0)
 		{
 			set_err(err_out, "path removed but tree refresh failed: " + this->root_path_);
@@ -3145,10 +3369,57 @@ namespace n_fileTree {
 			return -1;
 		}
 #else
-		if (::rename(old_full.c_str(), target_path.c_str()) != 0)
 		{
-			set_err(err_out, os_error("cannot rename", old_full, errno));
-			return -1;
+			int spfd = open_rel_dir_posix(this->root_path_, parts, parts.size() - 1, false, diag);
+			int tpfd;
+			struct stat st;
+			int code;
+
+			if (spfd < 0)
+			{
+				set_err(err_out, diag);
+				return -1;
+			}
+			tpfd = open_rel_dir_posix(this->root_path_, new_parts, new_parts.size() - 1, false, diag);
+			if (tpfd < 0)
+			{
+				::close(spfd);
+				set_err(err_out, diag);
+				return -1;
+			}
+			if (::fstatat(spfd, parts[parts.size() - 1].c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0)
+			{
+				code = errno;
+				::close(spfd);
+				::close(tpfd);
+				set_err(err_out, os_error("cannot access", old_full, code));
+				return -1;
+			}
+			if (::fstatat(tpfd, new_parts[new_parts.size() - 1].c_str(), &st, AT_SYMLINK_NOFOLLOW) == 0)
+			{
+				::close(spfd);
+				::close(tpfd);
+				set_err(err_out, "destination already exists: " + target_path);
+				return -1;
+			}
+			code = errno;
+			if (code != ENOENT)
+			{
+				::close(spfd);
+				::close(tpfd);
+				set_err(err_out, os_error("cannot access", target_path, code));
+				return -1;
+			}
+			if (!rename_noreplace_posix(spfd, parts[parts.size() - 1], tpfd, new_parts[new_parts.size() - 1],
+				old_full, target_path, diag))
+			{
+				::close(spfd);
+				::close(tpfd);
+				set_err(err_out, diag);
+				return -1;
+			}
+			::close(spfd);
+			::close(tpfd);
 		}
 #endif
 		if (this->rebuild() != 0)
@@ -3212,10 +3483,63 @@ namespace n_fileTree {
 			}
 		}
 #else
-		if (::chmod(path.c_str(), (mode_t)mode) != 0)
 		{
-			set_err(err_out, os_error("cannot chmod", path, errno));
-			return -1;
+			int pfd = open_rel_dir_posix(this->root_path_, parts, parts.size() - 1, false, diag);
+			int fd;
+			int code;
+
+			if (pfd < 0)
+			{
+				set_err(err_out, diag);
+				return -1;
+			}
+			fd = ::openat(pfd, parts[parts.size() - 1].c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+			if (fd >= 0)
+			{
+				if (::fchmod(fd, (mode_t)mode) != 0)
+				{
+					code = errno;
+					::close(fd);
+					::close(pfd);
+					set_err(err_out, os_error("cannot chmod", path, code));
+					return -1;
+				}
+				::close(fd);
+				::close(pfd);
+			}
+			else
+			{
+				struct stat st;
+
+				code = errno;
+				if (code == ELOOP)
+				{
+					::close(pfd);
+					set_err(err_out, "refusing to chmod a symlink: " + rel_path);
+					return -1;
+				}
+				if (::fstatat(pfd, parts[parts.size() - 1].c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0)
+				{
+					code = errno;
+					::close(pfd);
+					set_err(err_out, os_error("cannot access", path, code));
+					return -1;
+				}
+				if (S_ISLNK(st.st_mode))
+				{
+					::close(pfd);
+					set_err(err_out, "refusing to chmod a symlink: " + rel_path);
+					return -1;
+				}
+				if (::fchmodat(pfd, parts[parts.size() - 1].c_str(), (mode_t)mode, 0) != 0)
+				{
+					code = errno;
+					::close(pfd);
+					set_err(err_out, os_error("cannot chmod", path, code));
+					return -1;
+				}
+				::close(pfd);
+			}
 		}
 #endif
 		if (this->rebuild() != 0)
@@ -3289,17 +3613,41 @@ namespace n_fileTree {
 		}
 #else
 		{
+			int pfd = open_rel_dir_posix(this->root_path_, parts, parts.size() - 1, false, diag);
+			struct stat st;
 			struct timespec ts[2];
+			int code;
 
+			if (pfd < 0)
+			{
+				set_err(err_out, diag);
+				return -1;
+			}
+			if (::fstatat(pfd, parts[parts.size() - 1].c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0)
+			{
+				code = errno;
+				::close(pfd);
+				set_err(err_out, os_error("cannot access", path, code));
+				return -1;
+			}
+			if (S_ISLNK(st.st_mode))
+			{
+				::close(pfd);
+				set_err(err_out, "refusing to set times on a symlink: " + rel_path);
+				return -1;
+			}
 			ts[0].tv_sec = 0;
 			ts[0].tv_nsec = UTIME_OMIT;
 			ts[1].tv_sec = (time_t)mtime;
 			ts[1].tv_nsec = 0;
-			if (::utimensat(AT_FDCWD, path.c_str(), ts, AT_SYMLINK_NOFOLLOW) != 0)
+			if (::utimensat(pfd, parts[parts.size() - 1].c_str(), ts, AT_SYMLINK_NOFOLLOW) != 0)
 			{
-				set_err(err_out, os_error("cannot set file time", path, errno));
+				code = errno;
+				::close(pfd);
+				set_err(err_out, os_error("cannot set file time", path, code));
 				return -1;
 			}
+			::close(pfd);
 		}
 #endif
 		if (this->rebuild() != 0)
@@ -3392,11 +3740,22 @@ namespace n_fileTree {
 		bool parse_cli(int argc, char *argv[], int start, CliParsed &out, std::string &diag)
 		{
 			int i;
+			bool end_options = false;
 
 			for (i = start; i < argc; ++i)
 			{
 				std::string arg = (argv[i] != nullptr) ? std::string(argv[i]) : std::string();
 
+				if (!end_options && arg == "--")
+				{
+					end_options = true;
+					continue;
+				}
+				if (end_options)
+				{
+					out.pos.push_back(arg);
+					continue;
+				}
 				if (arg == "silent") continue;
 				if (arg == "-h")
 				{
@@ -3570,7 +3929,7 @@ namespace n_fileTree {
 				"  times <dir> <rel> <unix_time>       set mtime (0..253402300799)\n"
 				"options: --depth N --limit N --follow --no-hidden --attrs --json\n"
 				"         --sort name|size|mtime|none --type f|d|l --min-size N --max-size N\n"
-				"         --ignore-case --recursive --parents --live --help\n";
+				"         --ignore-case --recursive --parents --live --help; use -- before names starting with -\n";
 		}
 
 		bool build_for_cli(CfileTree &tree, const std::string &root, const FileTreeOptions &opt,
