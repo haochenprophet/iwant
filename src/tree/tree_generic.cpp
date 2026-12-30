@@ -2419,6 +2419,21 @@ namespace n_tree_generic {
 		size_t n = (a.root_count() > b.root_count()) ? a.root_count() : b.root_count();
 		size_t i;
 
+		//Validate every non-null root up front, including roots beyond a shared
+		//prefix or beyond the shorter forest: malformed input must return false
+		//with *out unchanged, even when the ordered comparison would decide early.
+		for (i = 0; i < a.root_count(); ++i)
+		{
+			const tree_node *ra = a.root(i);
+
+			if (ra != nullptr && !validate_shape(ra, false)) return false;
+		}
+		for (i = 0; i < b.root_count(); ++i)
+		{
+			const tree_node *rb = b.root(i);
+
+			if (rb != nullptr && !validate_shape(rb, false)) return false;
+		}
 		for (i = 0; i < n; ++i)
 		{
 			const tree_node *ra = (i < a.root_count()) ? a.root(i) : nullptr;

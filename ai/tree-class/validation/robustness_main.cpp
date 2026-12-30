@@ -1072,6 +1072,565 @@ static void test_generic_traversal_audit()
 	}
 }
 
+static int trait_type_cmp(const tree_node *a, const tree_node *b, void *ctx)
+{
+	(void)ctx;
+	if (a->type < b->type) return -1;
+	if (a->type > b->type) return 1;
+	return 0;
+}
+
+static bool trait_type_eq(const tree_node *a, const tree_node *b, void *ctx)
+{
+	(void)ctx;
+	return a->type == b->type;
+}
+
+static unsigned long long trait_type_hash(const tree_node *a, void *ctx)
+{
+	(void)ctx;
+	return tree_payload::hash_combine(0x74797065ULL, (unsigned long long)(unsigned int)a->type);
+}
+
+static int trait_reverse_cmp(const tree_node *a, const tree_node *b, void *ctx)
+{
+	(void)ctx;
+	return Ctree_generic::compare_nodes(b, a, nullptr);
+}
+
+static tree_payload make_i(int x)
+{
+	return tree_payload::make_int(x);
+}
+
+struct PredAuditCtx
+{
+	int calls;
+	int mod;
+	PredAuditCtx(int m = 2) : calls(0), mod(m) {}
+};
+
+static bool pred_audit_mod(void *ctx, const tree_node *n)
+{
+	PredAuditCtx *pc = (PredAuditCtx *)ctx;
+	tree_payload v = Ctree_generic::value_of(n);
+
+	pc->calls++;
+	return v.is_numeric() && (v.as_int() % pc->mod) == 0;
+}
+
+static bool pred_audit_positive(void *ctx, const tree_node *n)
+{
+	PredAuditCtx *pc = (PredAuditCtx *)ctx;
+
+	pc->calls++;
+	return Ctree_generic::value_of(n).as_real() > 0.0;
+}
+
+static void test_generic_compare_iso_hash()
+{
+	// ---- G11 compare/equal/content_hash flags & forest malformed roots ----
+	{
+		Ctree t;
+		tree_node *r = t.new_root(make_i(10), "root");
+
+		t.new_child(r, make_i(20), "a");
+		t.new_child(r, make_i(30), "b");
+		r->type = 1;
+		r->property = 2;
+		{
+			Ctree c = t;
+			bool ok = true;
+
+			for (unsigned fl = 0; fl < 8; ++fl)
+			{
+				int cmp = 9;
+				unsigned long long h1 = 0;
+				unsigned long long h2 = 0;
+
+				if (!Ctree_generic::equal(t.root(0), c.root(0), nullptr, fl)) ok = false;
+				if (!Ctree_generic::compare(t.root(0), c.root(0), cmp, nullptr, fl) || cmp != 0)
+					ok = false;
+				if (!Ctree_generic::content_hash(t.root(0), h1, nullptr, fl) ||
+					!Ctree_generic::content_hash(c.root(0), h2, nullptr, fl) || h1 != h2)
+					ok = false;
+			}
+			check(ok, "gcmp: equal/compare/content_hash consistent for copies across flags");
+		}
+		// Value change only.
+		{
+			Ctree v = t;
+
+			v.root(0)->set_payload(make_i(11));
+			check(!Ctree_generic::equal(t.root(0), v.root(0), nullptr, tree_match_values) &&
+				Ctree_generic::equal(t.root(0), v.root(0), nullptr, tree_match_labels) &&
+				Ctree_generic::equal(t.root(0), v.root(0), nullptr, tree_match_type_property),
+				"gcmp: flags select value/label/type_property");
+			{
+				int cmp = 9;
+
+				check(Ctree_generic::compare(t.root(0), v.root(0), cmp, nullptr,
+					tree_match_values) && cmp < 0, "gcmp: value compare order");
+			}
+		}
+		// Label change only; type/property change only.
+		{
+			Ctree l = t;
+			Ctree tp = t;
+			int cmp = 9;
+
+			l.root(0)->label = "other";
+			tp.root(0)->type = 9;
+			check(!Ctree_generic::equal(t.root(0), l.root(0), nullptr, tree_match_labels) &&
+				Ctree_generic::equal(t.root(0), l.root(0), nullptr, tree_match_values) &&
+				Ctree_generic::equal(t.root(0), l.root(0), nullptr, tree_match_type_property),
+				"gcmp: label flag isolation");
+			check(!Ctree_generic::equal(t.root(0), tp.root(0), nullptr, tree_match_type_property) &&
+				Ctree_generic::equal(t.root(0), tp.root(0), nullptr, tree_match_values),
+				"gcmp: type/property flag isolation");
+			check(Ctree_generic::compare(t.root(0), l.root(0), cmp, nullptr,
+				tree_match_labels) && cmp > 0, "gcmp: label compare order");
+		}
+		// Child-count ordering happens after metadata and before children.
+		{
+			Ctree more;
+			tree_node *mr = more.new_root(make_i(10), "root");
+			int cmp = 0;
+
+			more.new_child(mr, make_i(1), "x");
+			more.new_child(mr, make_i(2), "y");
+			more.new_child(mr, make_i(3), "z");
+			check(Ctree_generic::compare(t.root(0), more.root(0), cmp, nullptr,
+				tree_match_default) && cmp < 0, "gcmp: child count ordering");
+		}
+	}
+	// Forest compare: malformed roots anywhere must fail atomically (out unchanged).
+	{
+		Ctree a;
+		Ctree b;
+		Ctree bad;
+		tree_node *r1 = a.new_root(make_i(1), "a1");
+		tree_node *r2 = b.new_root(make_i(2), "b1");
+		tree_node *r3 = b.new_root(make_i(3), "b2");
+		int out = 7;
+
+		(void)r1;
+		(void)r2;
+		(void)r3;
+		check(Ctree_generic::compare(a, b, out) && out < 0, "gcmp: forest valid count mismatch");
+		// Extra malformed root in b.
+		{
+			Ctree b2 = b;
+			tree_node *badroot = b2.root(1);
+
+			badroot->sub_node.push_back((void *)badroot);//self cycle
+			out = 7;
+			check(!Ctree_generic::compare(a, b2, out) && out == 7,
+				"gcmp: forest compare rejects malformed extra root (a<b)");
+			out = 7;
+			check(!Ctree_generic::compare(b2, a, out) && out == 7,
+				"gcmp: forest compare rejects malformed extra root (b>a)");
+		}
+		// Malformed trailing root after an early difference at root 0.
+		{
+			Ctree c1;
+			Ctree c2;
+
+			c1.new_root(make_i(1), "x");
+			c2.new_root(make_i(2), "y");
+			{
+				tree_node *tr = c2.new_root(make_i(3), "z");
+
+				tr->sub_node.push_back((void *)tr);
+			}
+			out = 7;
+			check(!Ctree_generic::compare(c1, c2, out) && out == 7,
+				"gcmp: forest compare validates trailing malformed root before early diff");
+		}
+		// Identical malformed forests must fail too.
+		{
+			Ctree x;
+
+			bad.new_root(make_i(1), "m");
+			x.new_root(make_i(1), "m");
+			{
+				tree_node *tr = x.root(0);
+
+				tr->sub_node.push_back((void *)tr);
+			}
+			out = 7;
+			check(!Ctree_generic::compare(x, x, out) && out == 7,
+				"gcmp: forest compare rejects malformed identical forest");
+		}
+	}
+	// Null root rules.
+	{
+		int out = 7;
+		Ctree t;
+
+		t.new_root(make_i(1), "n");
+		{
+			Ctree malformed;
+			tree_node *mr = malformed.new_root(make_i(1), "m");
+
+			mr->sub_node.push_back((void *)mr);
+			out = 7;
+			check(!Ctree_generic::compare((tree_node *)nullptr, malformed.root(0), out) &&
+				out == 7, "gcmp: null vs malformed returns false, out unchanged");
+			out = 7;
+			check(!Ctree_generic::compare(malformed.root(0), (tree_node *)nullptr, out) &&
+				out == 7, "gcmp: malformed vs null returns false");
+		}
+		out = 7;
+		check(Ctree_generic::compare((tree_node *)nullptr, (tree_node *)nullptr, out) &&
+			out == 0, "gcmp: null vs null 0");
+		out = 7;
+		check(Ctree_generic::compare((tree_node *)nullptr, t.root(0), out) && out == -1 &&
+			Ctree_generic::compare(t.root(0), (tree_node *)nullptr, out) && out == 1,
+			"gcmp: null vs non-null order");
+	}
+
+	// ---- JSON-free tree predicates: is_bst / is_symmetric / find / predicates ----
+	{
+		Ctree bst;
+		tree_node *r = bst.new_root(make_i(2), "r");
+
+		bst.new_child(r, make_i(1), "l");
+		bst.new_child(r, make_i(3), "rr");
+		check(Ctree_generic::is_binary_tree(r) && Ctree_generic::is_bst(r, nullptr),
+			"gpred: valid BST");
+		check(Ctree_generic::is_binary_tree((const tree_node *)nullptr) &&
+			Ctree_generic::is_bst((const tree_node *)nullptr, nullptr) &&
+			Ctree_generic::is_symmetric((const tree_node *)nullptr, nullptr),
+			"gpred: null root true");
+		{
+			Ctree dup;
+			tree_node *dr = dup.new_root(make_i(2), "r");
+
+			dup.new_child(dr, make_i(2), "l");
+			check(!Ctree_generic::is_bst(dr, nullptr), "gpred: duplicate key rejects BST");
+		}
+		{
+			Ctree bad;
+			tree_node *br = bad.new_root(make_i(2), "r");
+
+			bad.new_child(br, make_i(3), "l");
+			bad.new_child(br, make_i(1), "rr");
+			check(!Ctree_generic::is_bst(br, nullptr), "gpred: unordered tree rejects BST");
+		}
+		{
+			tree_traits rev;
+			Ctree rv;
+			tree_node *rr = rv.new_root(make_i(2), "r");
+
+			rv.new_child(rr, make_i(3), "l");
+			rv.new_child(rr, make_i(1), "rr");
+			rev.compare_node = trait_reverse_cmp;
+			check(Ctree_generic::is_bst(rr, &rev) && !Ctree_generic::is_bst(rr, nullptr),
+				"gpred: is_bst respects reverse compare trait");
+		}
+		// shape/malformed rejects
+		{
+			Ctree three;
+			tree_node *tr = three.new_root(make_i(2), "r");
+
+			three.new_child(tr, make_i(1), "a");
+			three.new_child(tr, make_i(2), "b");
+			three.new_child(tr, make_i(3), "c");
+			check(!Ctree_generic::is_binary_tree(tr) && !Ctree_generic::is_bst(tr, nullptr) &&
+				!Ctree_generic::is_symmetric(tr, nullptr), "gpred: non-binary rejects");
+		}
+		{
+			tree_node a;
+			tree_node b;
+			Ctree dummy;
+			tree_node root;
+
+			a.value = 1;
+			b.value = 1;
+			root.value = 2;
+			root.sub_node.push_back((void *)&a);
+			root.sub_node.push_back((void *)&b);
+			check(Ctree_generic::is_symmetric(&root, nullptr), "gpred: simple mirror symmetric");
+			check(Ctree_generic::is_binary_tree(&root), "gpred: stack binary accepted");
+			(void)dummy;
+		}
+		// Symmetric values/shapes.
+		{
+			Ctree sym;
+			tree_node *sr = sym.new_root(make_i(1), "r");
+			tree_node *sl = sym.new_child(sr, make_i(2), "l");
+			tree_node *srr = sym.new_child(sr, make_i(2), "rr");
+			tree_node *ll = sym.new_child(sl, make_i(4), "ll");
+			tree_node *lr = sym.new_child(sl, make_i(5), "lr");
+			tree_node *rl = sym.new_child(srr, make_i(5), "rl");
+			tree_node *rr = sym.new_child(srr, make_i(4), "rr");
+
+			(void)lr;
+			(void)rl;
+			check(Ctree_generic::is_symmetric(sr, nullptr), "gpred: mirror tree symmetric");
+			rr->set_payload(make_i(6));
+			check(!Ctree_generic::is_symmetric(sr, nullptr), "gpred: value mismatch asymmetric");
+			rr->set_payload(make_i(4));
+			ll->label = "different-label";
+			check(Ctree_generic::is_symmetric(sr, nullptr), "gpred: labels ignored by symmetry");
+		}
+		// find_value and predicate semantics.
+		{
+			Ctree f;
+			tree_node *fr = f.new_root(make_i(1), "r");
+			tree_node *fc = f.new_child(fr, make_i(2), "c");
+			tree_node *legacy = f.new_child(fr, 0, "legacy");
+
+			legacy->value = 7;
+			check(Ctree_generic::find_value(fr, make_i(2)) == fc, "gpred: find_value payload");
+			check(Ctree_generic::find_value(fr, tree_payload::make_uint(2)) == fc,
+				"gpred: find_value numeric equivalence");
+			check(Ctree_generic::find_value(fr, make_i(7)) == legacy,
+				"gpred: find_value legacy value fallback");
+			check(Ctree_generic::find_value(fr, make_i(99)) == nullptr &&
+				Ctree_generic::find_value((const tree_node *)nullptr, make_i(1)) == nullptr,
+				"gpred: find_value miss/null");
+			{
+				PredAuditCtx pc;
+
+				check(Ctree_generic::find_if(fr, pred_audit_mod, &pc) == fc,
+					"gpred: find_if preorder first match");
+				pc = PredAuditCtx();
+				check(Ctree_generic::count_if(fr, pred_audit_mod, &pc) == 1 &&
+					pc.calls == 3, "gpred: count_if counts unique nodes once");
+				pc = PredAuditCtx();
+				check(Ctree_generic::any(fr, pred_audit_mod, &pc) && pc.calls == 2,
+					"gpred: any true and stops early");
+				pc = PredAuditCtx();
+				check(!Ctree_generic::all(fr, pred_audit_mod, &pc) && pc.calls == 1,
+					"gpred: all false and stops early");
+				pc = PredAuditCtx();
+				check(Ctree_generic::all(fr, pred_audit_positive, &pc) && pc.calls == 3,
+					"gpred: all true");
+				pc = PredAuditCtx();
+				check(Ctree_generic::find_if(fr, (tree_predicate_fn)nullptr, &pc) == nullptr &&
+					Ctree_generic::count_if(fr, (tree_predicate_fn)nullptr, &pc) == 0 &&
+					!Ctree_generic::any(fr, (tree_predicate_fn)nullptr, &pc) &&
+					Ctree_generic::all(fr, (tree_predicate_fn)nullptr, &pc) &&
+					Ctree_generic::find_if((const tree_node *)nullptr, pred_audit_mod, &pc) == nullptr,
+					"gpred: null predicate/root rules");
+			}
+			{
+				tree_node r;
+				tree_node a;
+				PredAuditCtx pc;
+
+				r.value = 1;
+				a.value = 2;
+				r.sub_node.push_back((void *)&a);
+				r.sub_node.push_back((void *)&a);//shared child
+				check(Ctree_generic::count_if(&r, pred_audit_mod, &pc) == 1 &&
+					pc.calls == 2, "gpred: shared child counted once");
+				check(Ctree_generic::find_if(&r, pred_audit_mod, &pc) == &a &&
+					Ctree_generic::any(&r, pred_audit_mod, &pc) &&
+					!Ctree_generic::all(&r, pred_audit_mod, &pc),
+					"gpred: shared child predicates");
+			}
+		}
+	}
+
+	// ---- Isomorphism / hashes / traits ----
+	{
+		Ctree a;
+		Ctree b;
+		Ctree c;
+		tree_node *ar = a.new_root(make_i(1), "root");
+		tree_node *br = b.new_root(make_i(1), "root");
+		tree_node *cr = c.new_root(make_i(1), "root");
+		unsigned long long h1 = 0;
+		unsigned long long h2 = 0;
+
+		a.new_child(ar, make_i(2), "c1");
+		a.new_child(ar, make_i(3), "c2");
+		b.new_child(br, make_i(3), "c2");
+		b.new_child(br, make_i(2), "c1");
+		c.new_child(cr, make_i(2), "c1");
+		c.new_child(cr, make_i(4), "c2");
+		check(Ctree_generic::rooted_isomorphic(ar, br) && Ctree_generic::isomorphic(ar, br) &&
+			!Ctree_generic::rooted_isomorphic(ar, cr) && !Ctree_generic::isomorphic(ar, cr),
+			"giso: child-order iso and value mismatch");
+		check(Ctree_generic::rooted_isomorphic(ar, ar) && Ctree_generic::isomorphic(ar, ar) &&
+			Ctree_generic::isomorphic(ar, c.root(0)) == false, "giso: overlapping same-tree iso");
+		check(Ctree_generic::rooted_iso_hash(ar, h1) && Ctree_generic::rooted_iso_hash(br, h2) &&
+			h1 == h2, "giso: rooted_iso_hash child-order independent");
+		check(Ctree_generic::canonical_hash(ar, h1) && Ctree_generic::canonical_hash(br, h2) &&
+			h1 == h2, "giso: canonical_hash child-order independent");
+		check(Ctree_generic::canonical_hash(ar, h1) &&
+			Ctree_generic::rooted_iso_hash(ar, h2) && h1 == h2,
+			"giso: canonical_hash matches rooted_iso_hash");
+		check(Ctree_generic::iso_hash(ar, h1) && Ctree_generic::iso_hash(br, h2) &&
+			h1 == h2, "giso: iso_hash sanity");
+		// Pure structural flags ignore values/labels.
+		{
+			Ctree sv;
+			tree_node *sr = sv.new_root(make_i(99), "zzz");
+
+			sv.new_child(sr, make_i(88), "yyy");
+			sv.new_child(sr, make_i(77), "xxx");
+			check(Ctree_generic::isomorphic(ar, sr, nullptr, tree_match_none) &&
+				!Ctree_generic::isomorphic(ar, sr, nullptr, tree_match_values),
+				"giso: structural-only flags");
+		}
+		// Unrooted path re-rooted at center: isomorphic but not rooted-isomorphic.
+		{
+			Ctree p1;
+			Ctree p2;
+			tree_node *n1 = p1.new_root(make_i(1), "1");
+			tree_node *n2 = p1.new_child(n1, make_i(2), "2");
+			tree_node *n3 = p1.new_child(n2, make_i(3), "3");
+			tree_node *n4 = p1.new_child(n3, make_i(4), "4");
+
+			p1.new_child(n4, make_i(5), "5");
+			{
+				tree_node *m3 = p2.new_root(make_i(3), "3");
+				tree_node *m2 = p2.new_child(m3, make_i(2), "2");
+				tree_node *m4 = p2.new_child(m3, make_i(4), "4");
+
+				p2.new_child(m2, make_i(1), "1");
+				p2.new_child(m4, make_i(5), "5");
+			}
+			check(!Ctree_generic::rooted_isomorphic(p1.root(0), p2.root(0)) &&
+				Ctree_generic::isomorphic(p1.root(0), p2.root(0)),
+				"giso: path re-rooted is unrooted-isomorphic only");
+			check(Ctree_generic::iso_hash(p1.root(0), h1) &&
+				Ctree_generic::iso_hash(p2.root(0), h2) && h1 == h2,
+				"giso: iso_hash invariant under re-rooting");
+		}
+		// Unrooted star rooted at center vs leaf.
+		{
+			Ctree s1;
+			Ctree s2;
+			tree_node *c1n = s1.new_root(make_i(10), "c");
+			tree_node *l1 = s2.new_root(make_i(11), "l");
+			tree_node *c2n = s2.new_child(l1, make_i(10), "c");
+
+			s1.new_child(c1n, make_i(11), "l");
+			s1.new_child(c1n, make_i(12), "m");
+			s1.new_child(c1n, make_i(13), "n");
+			s2.new_child(c2n, make_i(12), "m");
+			s2.new_child(c2n, make_i(13), "n");
+			check(Ctree_generic::isomorphic(s1.root(0), s2.root(0)) &&
+				!Ctree_generic::rooted_isomorphic(s1.root(0), s2.root(0)),
+				"giso: star re-rooted is unrooted-isomorphic only");
+		}
+		// Negative: node count / flags / malformed / shared / cycle.
+		{
+			Ctree small;
+			Ctree bad;
+			tree_node *mr = bad.new_root(make_i(1), "root");
+
+			small.new_root(make_i(1), "root");
+			check(!Ctree_generic::isomorphic(ar, small.root(0)), "giso: node count mismatch");
+			mr->sub_node.push_back((void *)mr);
+			check(!Ctree_generic::isomorphic(mr, mr) && !Ctree_generic::rooted_isomorphic(mr, mr) &&
+				!Ctree_generic::canonical_hash(mr, h1), "giso: cycle rejected");
+			check(!Ctree_generic::isomorphic((tree_node *)nullptr, ar) &&
+				!Ctree_generic::rooted_isomorphic(ar, (tree_node *)nullptr),
+				"giso: null rejected");
+			check(!Ctree_generic::canonical_hash((tree_node *)nullptr, h1) &&
+				!Ctree_generic::iso_hash((tree_node *)nullptr, h1),
+				"giso: null hash rejected");
+		}
+		// Flags: labels/type/property change breaks meta iso but not structural.
+		{
+			Ctree m = a;
+
+			m.root(0)->label = "changed";
+			m.root(0)->type = 5;
+			check(!Ctree_generic::rooted_isomorphic(ar, m.root(0), nullptr, tree_match_labels) &&
+				!Ctree_generic::rooted_isomorphic(ar, m.root(0), nullptr, tree_match_type_property) &&
+				Ctree_generic::rooted_isomorphic(ar, m.root(0), nullptr, tree_match_values) &&
+				Ctree_generic::rooted_isomorphic(ar, m.root(0), nullptr, tree_match_none),
+				"giso: metadata flags");
+		}
+		// Traits: compare/equal/hash by node->type; payloads differ but types match.
+		{
+			Ctree ta;
+			Ctree tb;
+			tree_node *tar = ta.new_root(make_i(100), "x");
+			tree_node *tbr = tb.new_root(make_i(200), "x");
+			tree_traits tr;
+			unsigned long long th1 = 0;
+			unsigned long long th2 = 0;
+			int cmp = 9;
+
+			ta.new_child(tar, make_i(300), "y");
+			tb.new_child(tbr, make_i(400), "y");
+			tar->type = 7;
+			tbr->type = 7;
+			ta.root(0)->child(0)->type = 8;
+			tb.root(0)->child(0)->type = 8;
+			tr.compare_node = trait_type_cmp;
+			tr.equal_node = trait_type_eq;
+			tr.hash_node = trait_type_hash;
+			check(!Ctree_generic::equal(ta.root(0), tb.root(0)) &&
+				!Ctree_generic::rooted_isomorphic(ta.root(0), tb.root(0)),
+				"gtrait: defaults distinguish payloads");
+			check(Ctree_generic::equal(ta.root(0), tb.root(0), &tr) &&
+				Ctree_generic::compare(ta.root(0), tb.root(0), cmp, &tr) && cmp == 0 &&
+				Ctree_generic::rooted_isomorphic(ta.root(0), tb.root(0), &tr) &&
+				Ctree_generic::isomorphic(ta.root(0), tb.root(0), &tr) &&
+				Ctree_generic::content_hash(ta.root(0), th1, &tr) &&
+				Ctree_generic::content_hash(tb.root(0), th2, &tr) && th1 == th2 &&
+				Ctree_generic::canonical_hash(ta.root(0), th1, &tr) &&
+				Ctree_generic::canonical_hash(tb.root(0), th2, &tr) && th1 == th2 &&
+				Ctree_generic::rooted_iso_hash(ta.root(0), th1, &tr) &&
+				Ctree_generic::rooted_iso_hash(tb.root(0), th2, &tr) && th1 == th2,
+				"gtrait: type-based traits make trees equal/iso/hash-equal");
+		}
+	}
+	// Forest content/canonical hashes: order matters for content, not canonical.
+	{
+		Ctree f1;
+		Ctree f2;
+		unsigned long long ch1 = 0;
+		unsigned long long ch2 = 0;
+		unsigned long long ca1 = 0;
+		unsigned long long ca2 = 0;
+		unsigned long long em1 = 0;
+		unsigned long long em2 = 0;
+
+		f1.new_root(make_i(1), "a");
+		f1.new_root(make_i(2), "b");
+		f2.new_root(make_i(2), "b");
+		f2.new_root(make_i(1), "a");
+		check(Ctree_generic::content_hash(f1, ch1) && Ctree_generic::content_hash(f2, ch2) &&
+			ch1 != ch2, "gforest: content_hash is root-order sensitive");
+		check(Ctree_generic::canonical_hash(f1, ca1) && Ctree_generic::canonical_hash(f2, ca2) &&
+			ca1 == ca2, "gforest: canonical_hash is root-order independent");
+		{
+			Ctree e1;
+			Ctree e2;
+
+			check(Ctree_generic::canonical_hash(e1, em1) && Ctree_generic::canonical_hash(e2, em2) &&
+				em1 == em2, "gforest: empty forest canonical hash stable");
+			check(Ctree_generic::content_hash(e1, ch1) && Ctree_generic::content_hash(e2, ch2) &&
+				ch1 == ch2, "gforest: empty forest content hash stable");
+		}
+		{
+			Ctree bad;
+			tree_node *br = bad.new_root(make_i(1), "a");
+			int out = 7;
+
+			br->sub_node.push_back((void *)br);
+			ca1 = 123;
+			check(!Ctree_generic::canonical_hash(bad, ca1) && ca1 == 123,
+				"gforest: malformed root fails canonical_hash atomically");
+			ch1 = 456;
+			check(!Ctree_generic::content_hash(bad, ch1) && ch1 == 456,
+				"gforest: malformed root fails content_hash atomically");
+			check(!Ctree_generic::compare(f1, bad, out) && out == 7,
+				"gforest: malformed forest compare atomic");
+		}
+	}
+}
+
 static void test_db_atomic_temp()
 {
 	std::string dir;
@@ -1227,6 +1786,7 @@ int main()
 	test_map_exception_safety();
 	test_map_iterators_and_ranges();
 	test_generic_traversal_audit();
+	test_generic_compare_iso_hash();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }

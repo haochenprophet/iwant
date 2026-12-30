@@ -212,3 +212,46 @@
   smoke 68,077/0；hardening 11/0；`cppcheck` 0 findings。
 - `src/tree` 26,073 → **26,095 行**（+22）；codebase 257,073；robustness_checks=355；optimization_round=4；
   docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
+
+## 7. O5：compare/equal/iso/hash/predicates/traits 差分审计（2026-12-30）
+
+### 7.1 发现并修复的真实缺陷：森林 compare 未校验尾随畸形根
+
+`Ctree_generic::compare(Ctree, Ctree, out, ...)` 原实现边遍历根边比较：
+- 根数不同时在 `i >= root_count` 直接返回 `out=±1`，不校验多出侧的根；
+- 公共前缀出现差异时提前返回，不校验后续根；
+- 两森林完全相同时若其中含畸形根（环/共享/null 子），也会在到达前提前返回或未校验。
+
+因此“畸形输入 → false 且 `out` 不变”的契约被违反：例如 `a` 为单根，`b` 为同值根 + 自环根，原 `compare(a,b)` 返回
+true/`-1`。修复：比较前先对两森林所有非空根调用 `validate_shape(root,false)`；任一畸形立即返回 false 且不改
+`out`。新增 6 项回归：根数差异合法、多出侧畸形根（双向）、root0 已差异但尾随畸形根、相同畸形森林、null/malformed
+组合、合法/畸形 `compare` 原子性。
+
+### 7.2 契约澄清（traits compare/equal 一致性）
+
+`equal`/`is_symmetric` 用 `equal_node`，`compare`/`iso*` 用 `compare_node`（或 payload 默认）；若调用方只提供
+`equal_node` 且与 `compare_node` 不一致，`compare==0` 与 `equal` 可能不同。已在 `tree_generic.h` 的 G4/compare
+注释与 `doc/tree/07` 明确：自定义等价需提供一致的 `compare_node`+`equal_node`+`hash_node`，并说明森林 compare
+的全根预校验与畸形原子性。
+
+### 7.3 新增差分测试（`robustness_main.cpp` 355 → **418** 检查，+63）
+
+- **flags 矩阵**：克隆树 8 种 flags 组合下 `equal`/`compare==0`/`content_hash` 一致；仅值/标签/类型属性变化时
+  各 flag 的选择性；value/label 比较方向；child_count 排序；
+- **森林与 null 规则**：畸形尾随根/公共前缀、根数差异、相同畸形森林、null-vs-malformed 原子性、null==null；
+- **谓词**：`is_binary_tree`/`is_bst`（合法、重复、无序、非二叉、反向 compare trait）、`is_symmetric`（镜像 true、
+  值差异 false、标签忽略、null true）、`find_value`（payload/数值等价/旧字段/未命中/null）；
+  `find_if/count_if/any/all`（先序首匹配、共享子只计一次、短路调用次数、null 谓词/根规则）；
+- **同构/哈希**：子序置换 rooted/unrooted、重叠同树、纯结构 flags、路径改根（unrooted true/rooted false/iso_hash
+  不变）、星形改根、节点数/环/null 拒绝、label/type/property flags；type-based traits 使 payload 不同的树
+  equal/compare/content_hash/canonical_hash/rooted_iso_hash/iso/rooted_iso 全一致；
+- **森林哈希**：`content_hash` 根序敏感、`canonical_hash` 根序无关、空森林稳定、畸形根失败且输出不变；
+  `canonical_hash(root) == rooted_iso_hash(root)`。
+- 审计未发现其他 compare/equal/iso/hash/predicate 缺陷；`cppcheck` 0 findings。
+
+### 7.4 结果
+
+- `TREE_ROBUSTNESS pass=418 fail=0`（普通）+ ASan/UBSan/LSan **418/0**；generic 925/0；smoke 68,077/0；
+  hardening 11/0；payload fuzz 95,520/0 + determinism。
+- `src/tree` 26,095 → **26,116 行**（+15）；codebase 257,094；robustness_checks=418；optimization_round=5；
+  docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。

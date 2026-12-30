@@ -955,3 +955,23 @@
   determinism; smoke 68,077/0; hardening 11/0.
 - Metrics: tree 26,073→26,095 lines (+22); codebase 257,073; robustness_checks=355; optimization_round=4.
 - Commit: `Fix forest inorder index and traversal callback validation` (O4).
+
+### Round O5 — compare/equal/iso/hash/predicates/traits differential audit (done)
+- Fixed a real contract defect in `tree_generic.cpp`: forest `compare(Ctree,Ctree)` decided early on root-count
+  mismatch/prefix difference and never validated trailing roots, so a forest with a malformed root (cycle/shared/
+  null child) could return true instead of false. It now pre-validates every non-null root in both forests and
+  returns false with `out` unchanged on malformed input.
+- Clarified traits contract in `tree_generic.h` and `doc/tree/07`: equal/is_symmetric use equal_node; compare/iso
+  order/group by compare_node (payload default); provide consistent compare_node+equal_node+hash_node for custom
+  equivalence. Forest compare validates all roots before ordering.
+- Added 63 checks to `robustness_main.cpp` (355 → **418**): 8-flag equal/compare/content_hash matrix and selective
+  mutation, forest malformed-root atomicity (extra root/trailing root/identical malformed/null combos), is_bst/
+  is_symmetric/is_binary_tree cases incl. reverse trait, find_value/find_if/count_if/any/all incl. shared child
+  and short-circuit call counts, rooted/unrooted iso (child permutation, path/star re-rooting, overlapping,
+  structural-only, metadata flags, cycles/null, type-based traits across equal/compare/hash/iso), forest
+  content_hash root-order sensitive vs canonical_hash root-order independent, empty/malformed hashes,
+  canonical_hash == rooted_iso_hash.
+- Results: `TREE_ROBUSTNESS pass=418 fail=0` (+ASan/UBSan/LSan 418/0); generic 925/0; smoke 68,077/0;
+  hardening 11/0; payload fuzz 95,520/0 + determinism.
+- Metrics: tree 26,095→26,110 lines (+15); codebase 257,088; robustness_checks=418; optimization_round=5.
+- Commit: `Fix forest compare malformed-root validation and add G4 audit` (O5).

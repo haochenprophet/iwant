@@ -243,7 +243,11 @@ namespace n_tree_generic {
 		// Ctree_iso). Binary predicates treat more than two children as invalid.
 		// `traits.compare_node/equal_node` override value comparison; the iso
 		// exact algorithm groups values by `compare_node` (provide compare_node
-		// for custom equivalence; hash_node should agree for iso_hash).
+		// for custom equivalence; hash_node should agree for iso_hash). Note that
+		// equal()/is_symmetric() use equal_node when supplied, while compare()
+		// and iso* order/group by compare_node (or the payload default): provide
+		// a consistent compare_node+equal_node pair for custom equivalence so that
+		// compare()==0, equal(), and content_hash() agree.
 		static bool is_binary_tree(const tree_node *root);
 		// Preorder first node whose effective value equals target (cycle-safe;
 		// payload canonical equality; use find_if for predicates/traits).
@@ -351,12 +355,14 @@ namespace n_tree_generic {
 		static bool zip_values(const tree_node *a, const tree_node *b, tree_zip_fn fn,
 			void *ctx, n_tree::Ctree &out);
 		// compare: lexicographic ordered-tree comparison under the same flags as
-		// equal(). Returns -1/0/1 in out; out==0 iff equal(a,b,traits,flags).
-		// Per node: values (if flagged), label (if flagged), type then property
-		// (if flagged), child_count, then children in order. null == null -> 0;
-		// null < non-null (the non-null side is still validated). Malformed input
-		// -> false and out unchanged. Forest overload compares roots in order then
-		// root counts. Iterative.
+		// equal(). Returns -1/0/1 in out; out==0 iff equal(a,b,traits,flags) when
+		// traits callbacks are consistent (compare_node present and equal_node
+		// agrees; see G4 note). Per node: values (if flagged), label (if flagged),
+		// type then property (if flagged), child_count, then children in order.
+		// null == null -> 0; null < non-null (the non-null side is still
+		// validated). Malformed input -> false and out unchanged. Forest overload
+		// validates every non-null root first (including roots beyond a common
+		// prefix), then compares roots in order and root counts. Iterative.
 		static bool compare(const tree_node *a, const tree_node *b, int &out,
 			const tree_traits *traits = nullptr, unsigned flags = tree_match_default);
 		static bool compare(const n_tree::Ctree &a, const n_tree::Ctree &b, int &out,
