@@ -52,7 +52,7 @@ C-050,5 元数据与属性,xattr,,xattr <path> [--get N] [--set N=V] [--list] [-
 C-051,5 元数据与属性,links,,links <path> [--list],硬链接计数与指向,新增,P3
 C-052,5 元数据与属性,du,,du <dir> [--depth N] [--apparent] [--json],目录占用汇总,新增,P2
 C-053,6 目录与遍历,list,ls dir ll,"list [dir] [--all] [--sort {name,size,time}] [--json] [--long]",列目录；`--long` 等价 `ll`,现有·扩展,P0
-C-054,6 目录与遍历,tree,,tree [dir] [--depth N] [--size] [--json],树形展示,新增,P2
+C-054,6 目录与遍历,tree,,tree [dir] [--depth N] [--limit N] [--follow] [--no-hidden] [--attrs] [--json] [--sort name|size|mtime|none],文件树展示（File Tree；另见 `ftree`）,新增,P2
 C-055,6 目录与遍历,mkdir,,mkdir <dir>... [-p] [--perm 0755],建目录；`-p` 递归且已存在不报错,新增,P0
 C-056,6 目录与遍历,rmdir,,rmdir <dir>... [-p] [--force],删空目录；`-p` 逐级删空父目录,新增,P1
 C-057,6 目录与遍历,walk,,"walk <dir> [--include G] [--exclude G] [--type {f,d,l}] [--maxdepth N] [--json]",递归遍历并输出结构化路径,新增,P0

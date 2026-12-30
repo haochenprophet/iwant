@@ -10,7 +10,7 @@
 | R4 | 性能/规模：大目录/深树基准、热点优化与内存评估 | done |
 | R5 | 模糊/属性测试：随机目录 + 随机操作模型差分、ASan/UBSan/debug 深水区 | done |
 | R6 | 构建/依赖：Makefile 全量依赖、file 工程/Windows 语法检查、验证壳完善 | done |
-| R7 | 文档/KB/目录/数据：15 篇、12/11/10/README/SKILL、CLI 表/命令目录/数据再生成 | pending |
+| R7 | 文档/KB/目录/数据：15 篇、12/11/10/README/SKILL、CLI 表/命令目录/数据再生成 | done |
 | R8 | 仓库全门禁：file/tree/repo 全量门禁与快照链（codebase/VS/matrix/objective） | pending |
 | R9 | 最终回归与修复：所有门禁、差分/fuzz/bench 复跑、文档复核 | pending |
 | R10 | 收尾：审计报告、提交推送、远端确认、目标关闭 | pending |
@@ -53,3 +53,9 @@
 - `cppcheck` fileTree 0 findings（`BuildFrame` 改名消除与 tree_map `Frame` 同名误报）。
 - 指标：`fileTree.cpp` 4,479 行；`src/file` 8,435 行；codebase-map 262,808 行；tree matrix/objective 绿。
 - 提交：`Build file-tree dependencies and legacy regression`（R6）；R5 推送失败待重试。
+
+## R7（done）
+- 修复 `kb_check.py actions` / `gen_cli_tables.py` HELP 来源（`file_action.h`，AT-14）；`actions.json` 重导出 **73 条、help 全非空**；notes CLI 表 73 行（legacy 43）。
+- `command_catalog.py all` 刷新 124 命令数据，C-054 `tree` 选项同步；保留 CRLF；`doc/.../tools/` 副本同步。
+- README/KB21/KB18/ai README 计数对齐（73 动作、5,989 worker 行、4,479 fileTree 行）；kb_check/command_catalog/file_action_check/action_table_style 全绿。
+- 提交：`Update file-class action data and CLI tables`（R7）；R5/R6/R7 本地待推送（网络）。

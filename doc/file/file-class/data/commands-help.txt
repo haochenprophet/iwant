@@ -119,8 +119,8 @@ commands:
   # 6 目录与遍历
   list [dir] [--all] [--sort {name,size,time}] [--json] [--long]
       (ls, dir, ll) 列目录；`--long` 等价 `ll`
-  tree [dir] [--depth N] [--size] [--json]
-      树形展示
+  tree [dir] [--depth N] [--limit N] [--follow] [--no-hidden] [--attrs] [--json] [--sort name|size|mtime|none]
+      文件树展示（File Tree；另见 `ftree`）
   mkdir <dir>... [-p] [--perm 0755]
       建目录；`-p` 递归且已存在不报错
   rmdir <dir>... [-p] [--force]

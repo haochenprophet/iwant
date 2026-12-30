@@ -635,8 +635,8 @@
       "category": "6 目录与遍历",
       "name": "tree",
       "aliases": [],
-      "syntax": "tree [dir] [--depth N] [--size] [--json]",
-      "summary": "树形展示",
+      "syntax": "tree [dir] [--depth N] [--limit N] [--follow] [--no-hidden] [--attrs] [--json] [--sort name|size|mtime|none]",
+      "summary": "文件树展示（File Tree；另见 `ftree`）",
       "status": "新增",
       "priority": "P2"
     },

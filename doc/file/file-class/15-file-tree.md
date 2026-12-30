@@ -215,6 +215,8 @@ DEEP levels=500 entries=502 build=61.8ms check=1.0ms hash=0.3ms render=0.3ms jso
 
 优化点（`src/file/fileTree.cpp`）：`check()` 不再对每个节点调用 `Ctree::contains()`（原实现每次 O(n)，整体 O(n²)），改用 `Ctree::owned_nodes` 查找；删除逐节点扫描父节点子表的 O(n²) 路径，改由“所有子→父指针一致 + 前序遍历 + `owned_nodes.size()==nodes.size()`”保证完整性；`refresh_stats()`/`check()` 的最大深度改用 `tree_.height()-1`（O(n)）；`find()` 仅在 `max_depth>0` 时计算深度；`lca_nodes/distance_nodes` 的归属检查用 `owned_nodes`。`check` 对 20k 节点从基线外推约 80s 降到 50ms。
 
+**R7 数据/工具链同步**：修复 `kb_check.py actions` 只从 `file_action.i` 读 HELP 导致全部 `help=null` 的问题（HELP 宏按 AT-14 在 `file_action.h`，现在同时读取行与 HELP），重新导出 `data/actions.json`（**73 条，help 全部非空**）；`gen_cli_tables.py` 同步修复并重生成 `ai/file-class/notes/cli-action-table.md`（73 行）；`command_catalog.py all` 刷新 `commands.json/csv/help`（C-054 `tree` 行同步为 File Tree 选项）；`doc/file/file-class/tools/` 下的 `kb_check.py`/`command_catalog.py` 副本同步；导出文件保留 CRLF 以匹配仓库既有格式。README/KB21/KB18 的 43→73、行数等当前计数已对齐。
+
 **R6 构建/依赖回归**：`src/file` 开始依赖 `src/tree` 后，除 `src/file/Makefile` 外，其余 50 个包含 `../file/*.cpp` 的包级 Makefile 都补入 `../tree/*.cpp`（`src/tree/Makefile` 自身已有 `*.cpp`，不重复）；`file_tree_win_syntax_check.py` 通过；`file_legacy_check.py`（smoke.ps1/security.ps1 的 POSIX 移植）**63/0**，确认旧命令无回归；`cppcheck` 对 `fileTree.cpp` **0 findings**（局部 `Frame` 与 `tree_map.h` 的 `Frame` 同名误报，改名 `BuildFrame` 消除）。
 
 Windows：`ai/file-class/validation/build.ps1` 已把 `fileTree.cpp` 与 `src/tree/*.cpp` 纳入 `file_class_test.exe` 及 `file_tree_test.exe`；`file_win_syntax_check.py` 用 `WINDOWS_OS=1` + 最小 Win32 头做语法/类型检查（R3 新增，通过），Windows 分支仍未经真实 MSVC 运行（本仓库 Linux 会话无法执行），属已知限制。
@@ -233,6 +235,7 @@ Windows：`ai/file-class/validation/build.ps1` 已把 `fileTree.cpp` 与 `src/tr
 ## 7. 变更登记
 
 - 2026-12-30（file-tree 战役 R1）：新增 `CfileTree`/`fileTree.h/.cpp`、`ftree` 动作、`tree` 选项与 `ftree` 子命令；共享验证桩升级（Udata/Object 对齐 tree 包）；新增 Linux API+CLI 差分门禁；`vs_project_sync` 为 file 工程补入 `src/tree` 依赖；文档/KB/矩阵同步。
+- 2026-12-31（file-tree 战役 R7）：修复动作 HELP 导出（读 `file_action.h`）并重导出 73 条 `actions.json`；重生成 `cli-action-table.md`；`commands.*` 同步 C-054；工具副本/README/KB 计数对齐。
 - 2026-12-31（file-tree 战役 R6）：51 个 Makefile 补 `../tree/*.cpp` 依赖；新增 `file_legacy_check.py`（旧命令 POSIX 回归 63/0）；`cppcheck` fileTree 0 findings（`BuildFrame` 命名消除与 tree_map Frame 的误报）；复跑门禁 API 333 / CLI 225 / fuzz quick 76 / win syntax 2。
 - 2026-12-30（file-tree 战役 R5）：模型差分操作 fuzz + 随机 CLI 参数 fuzz（`file_tree_fuzz.py`，默认 170/0、quick 76/0、ASan/debug 76/0）；API 损坏树 `check` 检出（label/value/parent/额外根/未拥有/重复边/不可达）；根目录打开失败按 root 失败；width `--limit 50`、`--depth 10`、fd 耗尽（RLIMIT_NOFILE=48）递归删除错误处理；API 333 / CLI 225。
 - 2026-12-30（file-tree 战役 R4）：性能/规模；`check`/`refresh_stats`/`find`/LCA 复杂度优化（20k 节点 check 50ms）；新增 `file_tree_bench.py`（API+CLI+深链、`--quick`、JSON 输出）与 R3/R4 A/B 数据（2k 文件 check 781.5→3.5ms，CLI check 807.7→24.2ms）。

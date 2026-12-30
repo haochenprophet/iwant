@@ -1,6 +1,6 @@
 # file-class：`src/file` 深度解剖、知识库与 300 条优化方案
 
-> **2026-12-30 更新（File Tree）**：`src/file` 现为 **19 文件 / 9 类 / 73 动作**（新增 `CfileTree` worker + `ftree` 动作；`file.cpp` 1,313 行；6 个 worker 共 5,591 行）。File Tree 子系统设计/CLI/安全边界/验证见 [`15-file-tree.md`](15-file-tree.md)；下文的 7 文件 / 1,370 行 / 43 动作是最初基线，72 动作是 2026-11-28 基线。
+> **2026-12-30 更新（File Tree）**：`src/file` 现为 **19 文件 / 9 类 / 73 动作**（新增 `CfileTree` worker + `ftree` 动作；`file.cpp` 1,313 行；6 个 worker 共 5,989 行（`fileTree.cpp` 4,479 行））。File Tree 子系统设计/CLI/安全边界/验证见 [`15-file-tree.md`](15-file-tree.md)；下文的 7 文件 / 1,370 行 / 43 动作是最初基线，72 动作是 2026-11-28 基线。
 
 > 研究对象：iwant 仓库的 `file` 包（`src/file/`，7 个文件 / 1370 行 / 3 个类 / 43 条动作），
 > 以及它依赖的 `object` 内核、`action` 表机制、`path` 目录枚举、`math` 校验、`text` 行差分。
@@ -34,7 +34,7 @@
 | [`14-object-universe-origin.md`](14-object-universe-origin.md) | **思维起点（10 迭代研究）**：现实如何抽象为 `Object`、`addMe`/`add_objects` 如何把类库挂进任意对象、61 个 virtual 覆盖点、递归调度/身份/关系/持久化的行号级证据与五公理；含 file-class 三个可执行实验与接线缺口 | 想理解框架本体论的人 |
 | `data/optimizations.csv` / `.json` | 300 条结构化数据（id/分区/优先级/目标/现状/建议/方案/收益/风险/引用） | 工具链、看板 |
 | `data/commands.json` / `.csv` | 124 条命令的机器可读目录（族/名称/别名/语法/语义/状态/优先级） | 工具链、help 生成 |
-| `data/actions.json` | 43 条动作的机器可读表（动作词/枚举/关系/HELP 宏/行号） | 工具链、生成器 |
+| `data/actions.json` | 73 条动作的机器可读表（动作词/枚举/关系/HELP 宏/行号；HELP 来自 `file_action.h`） | 工具链、生成器 |
 | `refsrc/` | 可编译运行的参考实现（`Cfile2` + `fs_core/fs_hash/fs_text` + 冒烟测试） | 要验证方案的人 |
 | `tools/kb_check.py` | 校验 + 导出工具（编号连续性、8 字段、优先级配额、引用完整性、近似重复；导出 CSV/JSON/索引/动作表） | 维护者 |
 
@@ -45,7 +45,7 @@
 | `src/file/` 文件数 / 物理行数 | 7 / 1370 | `01` 篇 §2.1 |
 | `Cfile` 数据成员 / 函数声明 / 成员函数 | 17 / 55 / 52（53 个定义点，`merge` 单实现；另 2 构造 + 1 析构 + 1 测试 `main`） | `02` 篇 |
 | 覆盖/隐藏的虚函数 | 精确覆盖 6 个（`my_init`、`func`、`create`、`do_action`、`set_action_parameter`、`deal_cmd`） | `02` 篇 |
-| 动作数 / 表行数 / 枚举项 | 43 / 44（含锚点）/ 44（含 `none`） | `01` 篇 §5、`data/actions.json` |
+| 动作数 / 表行数 / 枚举项（当前） | 73 / 74（73 动作 + 1 锚点 COUNT）/ 74（含 `none`） | `12` 篇附录 A、`data/actions.json`；`01` 篇 §5 为 43 动作基线 |
 | 缺陷数 | 40（F-01…F-40，S1–S4 分级） | `05` 篇 |
 | 优化条目 | **300**（5 区 × 60）：P0 45 / P1 110 / P2 145 | `07-optimizations/`、`data/optimizations.csv` |
 | 文献 | 60 条（S01–S60），73 个可验证链接，6 节综述 | `06` 篇 |

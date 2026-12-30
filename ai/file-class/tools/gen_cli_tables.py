@@ -54,9 +54,14 @@ def main() -> int:
 
     lines = ["| # | 命令 | 参数（帮助表原文） | 类型 |", "| ---: | --- | --- | --- |"]
     help_map = {}
+    # HELP macros live in file_action.h (AT-14: no _HELP macro inside .i).
     for match in re.finditer(r'#define\s+(FILE_\w+_HELP)\s+"([^"]*)"',
-                             TABLE.read_text(encoding="utf-8", errors="replace")):
+                             HEADER.read_text(encoding="utf-8", errors="replace")):
         help_map[match.group(1)] = match.group(2)
+    if not help_map:
+        for match in re.finditer(r'#define\s+(FILE_\w+_HELP)\s+"([^"]*)"',
+                                 TABLE.read_text(encoding="utf-8", errors="replace")):
+            help_map[match.group(1)] = match.group(2)
     # 重新按行取 help 宏名
     detail = []
     for line in TABLE.read_text(encoding="utf-8", errors="replace").splitlines():

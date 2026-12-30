@@ -59,7 +59,7 @@
 | 57 | `mkdir` | `mkdir <DirName> [-p]` | 新 |
 | 58 | `rmdir` | `rmdir <DirName>` | 新 |
 | 59 | `walk` | `walk <DirName>` | 新 |
-| 60 | `tree` | `tree <DirName>` | 新 |
+| 60 | `tree` | `tree <DirName> [--depth N] [--follow] [--no-hidden] [--attrs] [--json] [--sort name|size|mtime|none] [--limit N]` | 新 |
 | 61 | `glob` | `glob <DirName> <Pattern>` | 新 |
 | 62 | `sha256` | `sha256 <FileName>` | 新 |
 | 63 | `verify` | `verify <FileName> <Hex>` | 新 |
@@ -72,3 +72,4 @@
 | 70 | `join` | `join <DirName> <Name>` | 新 |
 | 71 | `temp` | `temp <Path>` | 新 |
 | 72 | `du` | `du <DirName>` | 新 |
+| 73 | `ftree` | `ftree <command> <dir> [args] [options]  (tree|stat|find|lca|hash|check|mkdir|touch|remove|rename|chmod|times; see --help)` | 新 |

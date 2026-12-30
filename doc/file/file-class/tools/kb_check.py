@@ -6,14 +6,14 @@
 ----
 1. 校验 300 条优化草稿（编号连续性、8 字段、优先级配额、文献引用、标题唯一性、近似重复）。
 2. 导出机器可读数据（CSV / JSON / 索引 Markdown）。
-3. 解析 src/file/file_action.i，导出 43 条动作的机器可读表。
+3. 解析 src/file/file_action.i（行）+ src/file/file_action.h（HELP 宏），导出全部动作的机器可读表。
 
 用法（在仓库根目录执行）
 ------------------------
     python ai/file-class/tools/kb_check.py check
     python ai/file-class/tools/kb_check.py check --drafts ai/file-class/drafts
     python ai/file-class/tools/kb_check.py export --out doc/file/file-class/data
-    python ai/file-class/tools/kb_check.py actions --out doc/file/file-class/data/actions.json
+    python ai/file-class/tools/kb_check.py actions --out doc/file/file-class/data/actions.json   # 73 rows (file_action.h HELP + file_action.i rows)
     python ai/file-class/tools/kb_check.py index --out doc/file/file-class/07-optimizations/README.md
 
 退出码：0 = 全部通过（允许 warning）；1 = 存在 error。
@@ -308,7 +308,11 @@ HELP_USE_RE = re.compile(r"\(char\s*\*\)\s*(?P<macro>FILE_\w+_HELP)")
 
 def export_actions(source: Path, out_path: Path) -> None:
     text = source.read_text(encoding="utf-8")
-    helps = {match.group("macro"): match.group("text") for match in HELP_DEF_RE.finditer(text)}
+    # HELP_* macros live in the sibling header (AT-14 forbids them inside .i);
+    # fall back to the table itself for older layouts.
+    header = source.with_suffix(".h")
+    help_text = header.read_text(encoding="utf-8") if header.exists() else text
+    helps = {match.group("macro"): match.group("text") for match in HELP_DEF_RE.finditer(help_text)}
     entries = []
     for line in text.splitlines():
         row = ACTION_ROW_RE.search(line)
@@ -337,10 +341,10 @@ def export_actions(source: Path, out_path: Path) -> None:
                 break
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps({
-        "source": str(source),
+        "source": source.as_posix(),
         "count": len(entries),
         "actions": entries,
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\r\n")
     print(f"actions: {out_path} ({len(entries)} rows)")
 
 

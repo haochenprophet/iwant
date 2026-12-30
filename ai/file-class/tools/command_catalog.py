@@ -148,7 +148,7 @@ def export(commands: list, out_dir: Path) -> None:
             "priority": c.priority,
         } for c in commands],
     }
-    (out_dir / "commands.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out_dir / "commands.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\r\n")
     with (out_dir / "commands.csv").open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(["id", "category", "name", "aliases", "syntax", "summary", "status", "priority"])
@@ -169,7 +169,7 @@ def export_help(commands: list, out_path: Path) -> None:
         lines.append(f"  {command.syntax}")
         lines.append(f"      {alias.lstrip()}{'' if not alias else ' '}{command.summary}")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\r\n")
     print(f"help: {out_path}")
 
 

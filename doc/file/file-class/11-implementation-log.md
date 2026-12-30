@@ -320,3 +320,11 @@ python3 ai/tree-class/tools/objective_check.py                 -> 704/0
 - 新增 `ai/file-class/validation/file_legacy_check.py`：把 Windows `smoke.ps1`（60 项）与 `security.ps1`（12 项）的断言移植到 POSIX 真实 `Cfile::deal_cmd`，覆盖读写/元数据/哈希/比较/目录/路径/交换/合并/校验和/原子写/边界拒绝；结果 **63/0**。
 - `cppcheck --enable=warning,performance,portability` 对 `src/file/fileTree.cpp` 0 findings；此前 10 条 `Frame` 字段误报来自与 `tree_map.h` 内部 `Frame` 同名，局部结构改名 `BuildFrame` 消除。`fileTree.cpp` 4,479 行。
 - 回归：file_tree_check 333/225；fuzz quick 76/0；win syntax 2/0；legacy 63/0；portability64 errors=0（唯一 warning 在非 file 的 `src/uri`）；tree_matrix/objective 绿。
+
+### 11.6 R7（2026-12-31）：动作表/命令目录/工具链同步
+
+- 缺陷：`kb_check.py actions` 与 `gen_cli_tables.py` 只在 `file_action.i` 中找 `FILE_*_HELP`，而 AT-14 规定 HELP 宏在 `file_action.h` → 导出的 73 条 `help` 全为 null、notes CLI 表参数列为空。
+- 修复：`export_actions` 与 `gen_cli_tables` 从 `file_action.h` 读取 HELP（无 `.h` 时回退 `.i`）；`actions.json` 补 73 条（43 旧 + 30 新，含 `tree`/`ftree`），`source` 统一 POSIX 路径；HELP 行号指向 `.i` 实际行。
+- 数据：`kb_check.py actions` → 73/73 help；`gen_cli_tables.py` → notes 73 行（legacy=43）；`command_catalog.py all` → 124 commands，C-054 `tree` 同步为 `--limit/--follow/--no-hidden/--attrs/--sort`；导出 JSON/CSV/help 保持 CRLF。`doc/file/file-class/tools/` 副本同步修复。
+- 文档：README 动作数 73 / 表行 74 / 枚举 74、actions.json 73；KB21/KB18/KB/ai README 的 5,591→5,989、4,081/4,440→4,479 等当前计数对齐；`ai/file-class/README` 同步。
+- 门禁：kb_check errors=0；command_catalog errors=0；file_action_check 74/73/73 errors=0；action_table_style tables=15 errors=0；tree_matrix/objective 绿。
