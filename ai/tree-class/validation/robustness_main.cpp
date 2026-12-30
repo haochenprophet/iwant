@@ -1985,6 +1985,293 @@ static void test_generic_dp_transform_audit()
 	}
 }
 
+static bool codec_trees_equal_all(const Ctree &a, const Ctree &b)
+{
+	size_t i;
+
+	if (a.root_count() != b.root_count()) return false;
+	for (i = 0; i < a.root_count(); ++i)
+	{
+		if (!Ctree_generic::equal(a.root(i), b.root(i), nullptr, tree_match_all)) return false;
+	}
+	return true;
+}
+
+static void test_codec_limits_and_boundaries()
+{
+	Ctree out;
+	std::string err;
+	std::string enc;
+
+	// ---- hard node-limit clamp: max_nodes can lower, not raise, 1,000,000 ----
+	check(!Ctree_codec::decode("tree-codec/1\nroots 1000001\n", out, &err, 2000000) &&
+		err.find("bad roots") != std::string::npos && out.empty(),
+		"codec: v1 roots claim clamped to hard limit");
+	err.clear();
+	check(!Ctree_codec::decode("tree-codec/1\nroots 1\nnode 1 0 0 1000001 -\n", out, &err, 2000000) &&
+		err.find("invalid child count") != std::string::npos,
+		"codec: v1 child claim clamped to hard limit");
+	err.clear();
+	check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1000001\n", out, &err, 2000000) &&
+		err.find("bad roots") != std::string::npos,
+		"codec: v2 roots claim clamped to hard limit");
+	err.clear();
+	check(!Ctree_codec::decode_v2("tree-codec/2\nroots 1\nnode 1 0 0 1000001 - none -\n",
+		out, &err, 2000000) && err.find("invalid child count") != std::string::npos,
+		"codec: v2 child claim clamped to hard limit");
+	err.clear();
+	check(!Ctree_codec::decode_auto("tree-codec/2\nroots 1000001\n", out, &err, 2000000) &&
+		err.find("bad roots") != std::string::npos,
+		"codec: decode_auto clamps max_nodes");
+	// max_nodes lowering still works; empty forest succeeds even with 0.
+	check(!Ctree_codec::decode("tree-codec/1\nroots 1\nnode 1 0 0 0 -\n", out, &err, 0) &&
+		out.empty(), "codec: max_nodes=0 rejects a node");
+	check(Ctree_codec::decode("tree-codec/1\nroots 0\n", out, &err, 0) && out.empty() &&
+		err.empty(), "codec: max_nodes=0 accepts empty forest");
+	check(Ctree_codec::decode("tree-codec/1\nroots 1\nnode 1 0 0 0 -\n", out, &err, 1) &&
+		out.size() == 1, "codec: max_nodes exact 1 accepted");
+
+	// ---- v1 extremes, binary labels, CRLF/tabs/blank lines, canonical output ----
+	{
+		Ctree t;
+		tree_node *r = t.new_root(LLONG_MIN, std::string("\x00\x01\x2d\xff\r\n\t x", 9));
+		tree_node *c = t.new_child(r, LLONG_MAX, "-");
+		tree_node *g = t.new_child(c, 0, "");
+		tree_node *r2 = t.new_root(-1, std::string("\xc3\xa9", 2));
+
+		r->type = INT_MIN;
+		r->property = INT_MAX;
+		c->type = INT_MAX;
+		c->property = INT_MIN;
+		t.new_child(g, 42, "leaf");
+		(void)r2;
+		check(Ctree_codec::encode(t, enc) && enc.find("tree-codec/1\nroots 2\n") == 0,
+			"codec: v1 boundary tree encodes");
+		check(Ctree_codec::decode(enc, out, &err) && out.size() == 5 &&
+			codec_trees_equal_all(t, out), "codec: v1 binary labels/extremes roundtrip");
+		{
+			std::string enc2;
+
+			check(Ctree_codec::encode(out, enc2) && enc2 == enc, "codec: v1 re-encode canonical");
+		}
+		{
+			Ctree d2;
+			std::string crlf;
+
+			for (size_t i = 0; i < enc.size(); ++i)
+			{
+				if (enc[i] == '\n') crlf += "\r\n";
+				else crlf.push_back(enc[i]);
+			}
+			crlf = "\r\n" + crlf + "\r\n";
+			check(Ctree_codec::decode(crlf, d2, &err) && codec_trees_equal_all(t, d2),
+				"codec: v1 CRLF + leading/trailing blank lines");
+			check(Ctree_codec::decode_auto(crlf, d2, &err) && codec_trees_equal_all(t, d2),
+				"codec: decode_auto v1 CRLF");
+		}
+	}
+	// Uppercase hex label, tabs between fields, optional final newline.
+	{
+		Ctree d;
+
+		check(Ctree_codec::decode("tree-codec/1\nroots 1\nnode 1 0 0 0 2D", d, &err) &&
+			d.size() == 1 && d.root(0)->label == "-", "codec: uppercase hex label + no final newline");
+		check(Ctree_codec::decode("tree-codec/1\nroots 1\nnode\t1\t0\t0\t1\t-\nnode 2 0 0 0 -\n", d, &err) &&
+			d.size() == 2 && d.root(0)->sub_node_count() == 1,
+			"codec: tab-separated fields accepted");
+		check(Ctree_codec::decode("tree-codec/1\nroots 1\nnode 1 0 0 0 00\n", d, &err) &&
+			d.root(0)->label == std::string("\0", 1), "codec: label 00 NUL preserved");
+	}
+	// v1 rejection matrix.
+	{
+		struct BadDoc
+		{
+			const char *doc;
+			const char *what;
+		};
+		const BadDoc bad[] = {
+			{ "", "empty" },
+			{ "tree-codec/9\nroots 0\n", "wrong header" },
+			{ " tree-codec/1\nroots 0\n", "leading space header" },
+			{ "tree-codec/1 \nroots 0\n", "trailing space header" },
+			{ "tree-codec/1\nnode 1 0 0 0 -\n", "node before roots" },
+			{ "tree-codec/1\nroots 1\nroots 1\n", "duplicate roots line" },
+			{ "tree-codec/1\nroots 1\nnode 1 0 0 0 -\nnode 2 0 0 0 -\n", "extra root" },
+			{ "tree-codec/1\nroots 2\nnode 1 0 0 0 -\n", "missing root" },
+			{ "tree-codec/1\nroots 1\nnode 1 0 0 2 -\nnode 2 0 0 0 -\n", "missing child" },
+			{ "tree-codec/1\nroots 1\nnode 1 0 0 0\n", "missing label field" },
+			{ "tree-codec/1\nroots 1\nnode 1 0 0 0 - extra\n", "extra field" },
+			{ "tree-codec/1\nroots 1\nnode 1 0 0 0 - \n", "trailing space" },
+			{ "tree-codec/1\nroots 1\n node 1 0 0 0 -\n", "leading space node" },
+			{ "tree-codec/1\nroots 1\nnode 1 0 0 0 - \r x\n", "CR in middle" },
+			{ "tree-codec/1\nroots 1\nnode 9223372036854775808 0 0 0 -\n", "value overflow" },
+			{ "tree-codec/1\nroots 1\nnode -9223372036854775809 0 0 0 -\n", "value underflow" },
+			{ "tree-codec/1\nroots 1\nnode +1 0 0 0 -\n", "leading plus value" },
+			{ "tree-codec/1\nroots 1\nnode 1 2147483648 0 0 -\n", "type overflow" },
+			{ "tree-codec/1\nroots 1\nnode 1 -2147483649 0 0 -\n", "type underflow" },
+			{ "tree-codec/1\nroots 1\nnode 1 0 2147483648 0 -\n", "property overflow" },
+			{ "tree-codec/1\nroots 1\nnode 1 0 0 0 0\n", "odd label hex" },
+			{ "tree-codec/1\nroots 1\nnode 1 0 0 0 zz\n", "nonhex label" },
+			{ "tree-codec/1\nroots -1\n", "negative roots" },
+			{ "tree-codec/1\nroots +1\n", "plus roots" },
+			{ "tree-codec/1\nroots 18446744073709551616\n", "roots overflow" },
+			{ "tree-codec/1\nroots 1\nnode 1 0 0 18446744073709551616 -\n", "child count overflow" },
+			{ "tree-codec/1\nroots 1\nnode 1\0 0 0 0 -\n", "NUL in numeric field" }
+		};
+		bool ok = true;
+		size_t i;
+		size_t slen;
+
+		for (i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+		{
+			std::string doc;
+
+			if (std::string(bad[i].what) == "NUL in numeric field")
+			{
+				doc = std::string("tree-codec/1\nroots 1\nnode 1", 27);
+				doc.push_back('\0');
+				doc += " 0 0 0 -\n";
+			}
+			else
+			{
+				doc = bad[i].doc;
+			}
+			slen = doc.size();
+			if (Ctree_codec::decode(doc, out, &err) || !out.empty() || err.empty() ||
+				out.root_count() != 0)
+			{
+				ok = false;
+				check(false, bad[i].what);
+			}
+			(void)slen;
+		}
+		check(ok, "codec: v1 malformed matrix rejected atomically");
+	}
+	// ---- encode failure cases (v1/v2) ----
+	{
+		std::string e;
+		tree_node a;
+		tree_node b;
+		tree_node cyc;
+
+		check(!Ctree_codec::encode((const tree_node *)nullptr, e) && e.empty(),
+			"codec: v1 null root encode fails");
+		check(!Ctree_codec::encode_v2((const tree_node *)nullptr, e) && e.empty(),
+			"codec: v2 null root encode fails");
+		a.value = 1;
+		b.value = 2;
+		a.sub_node.push_back((void *)&b);
+		b.sub_node.push_back((void *)&a);
+		check(!Ctree_codec::encode(&a, e) && e.empty() &&
+			!Ctree_codec::encode_v2(&a, e) && e.empty(), "codec: cycle encode fails");
+		a.sub_node.clear();
+		b.sub_node.clear();
+		a.sub_node.push_back((void *)nullptr);
+		check(!Ctree_codec::encode(&a, e) && e.empty() &&
+			!Ctree_codec::encode_v2(&a, e) && e.empty(), "codec: null child encode fails");
+		a.sub_node.clear();
+		a.sub_node.push_back((void *)&b);
+		a.sub_node.push_back((void *)&b);
+		check(!Ctree_codec::encode(&a, e) && e.empty() &&
+			!Ctree_codec::encode_v2(&a, e) && e.empty(), "codec: shared child encode fails");
+		(void)cyc;
+		{
+			Ctree big;
+			tree_node *r = big.new_root(1, std::string(1048577, 'x'));
+
+			(void)r;
+			check(!Ctree_codec::encode(big, e) && e.empty() &&
+				!Ctree_codec::encode_v2(big, e) && e.empty(),
+				"codec: oversized label encode fails atomically");
+		}
+		{
+			Ctree empty;
+
+			check(Ctree_codec::encode(empty, e) && e == "tree-codec/1\nroots 0\n" &&
+				Ctree_codec::encode_v2(empty, e) && e == "tree-codec/2\nroots 0\n",
+				"codec: empty forest canonical output");
+		}
+	}
+	// ---- v2 payload boundaries + canonical roundtrip ----
+	{
+		Ctree t;
+		tree_node *r = t.new_root(tree_payload::make_none(), "n");
+		Udata u;
+		std::string s("a\0b\xff", 4);
+
+		r->value = LLONG_MIN;
+		r->type = INT_MIN;
+		r->property = INT_MAX;
+		t.new_child(r, tree_payload::make_int(LLONG_MIN), "i64min");
+		t.new_child(r, tree_payload::make_int(LLONG_MAX), "i64max");
+		t.new_child(r, tree_payload::make_uint(ULLONG_MAX), "u64max");
+		t.new_child(r, tree_payload::make_real(-0.0), "negzero");
+		t.new_child(r, tree_payload::make_real(std::numeric_limits<double>::infinity()), "inf");
+		t.new_child(r, tree_payload::make_real(std::numeric_limits<double>::quiet_NaN()), "nan");
+		t.new_child(r, tree_payload::make_string(s), "binstr");
+		t.new_child(r, tree_payload::make_bytes(""), "emptybytes");
+		u = Udata();
+		u.type = UdataType::unsigned_long_long_ull;
+		u.data.ull = ULLONG_MAX;
+		u.len = 3;
+		t.new_child(r, tree_payload::make_udata(u), "udata");
+		check(Ctree_codec::encode_v2(t, enc) && enc.find("tree-codec/2\nroots 1\n") == 0,
+			"codec: v2 boundary tree encodes");
+		check(Ctree_codec::decode_v2(enc, out, &err) && out.size() == 10 &&
+			codec_trees_equal_all(t, out), "codec: v2 payload boundaries roundtrip");
+		{
+			std::string enc2;
+
+			check(Ctree_codec::encode_v2(out, enc2) && enc2 == enc, "codec: v2 re-encode canonical");
+			check(Ctree_codec::decode_auto(enc, out, &err) && out.size() == 10 &&
+				codec_trees_equal_all(t, out), "codec: decode_auto v2 boundary tree");
+		}
+		{
+			Ctree d;
+			std::string crlf;
+
+			for (size_t i = 0; i < enc.size(); ++i)
+			{
+				if (enc[i] == '\n') crlf += "\r\n";
+				else crlf.push_back(enc[i]);
+			}
+			check(Ctree_codec::decode_auto("\r\n" + crlf, d, &err) &&
+				codec_trees_equal_all(t, d), "codec: decode_auto v2 CRLF/blank lines");
+		}
+		check(!Ctree_codec::decode(enc, out, &err) && out.empty() &&
+			!Ctree_codec::decode_v2("tree-codec/1\nroots 1\nnode 1 0 0 0 -\n", out, &err),
+			"codec: strict v1/v2 cross-rejection");
+	}
+	// v2 malformed payload/line matrix.
+	{
+		const char *bad2[] = {
+			"tree-codec/2\nroots 1\nnode 1 0 0 0 - none\n",
+			"tree-codec/2\nroots 1\nnode 1 0 0 0 - none - extra\n",
+			"tree-codec/2\nroots 1\nnode 1 0 0 0 - udata.none -\n",
+			"tree-codec/2\nroots 1\nnode 1 0 0 0 - udata.int 1:\n",
+			"tree-codec/2\nroots 1\nnode 1 0 0 0 - udata.int 1:+1\n",
+			"tree-codec/2\nroots 1\nnode 1 0 0 0 - f64 3ff0000000000000 extra\n",
+			"tree-codec/2\nroots 1\nnode 1 0 0 0 - i64 9223372036854775808\n",
+			"tree-codec/2\nroots 1\nnode 1 0 0 0 - custom.x 31\n",
+			"tree-codec/2\nroots 1\nnode 1 0 0 0 - none -\r\r\n",
+			"tree-codec/2\nroots 1\nnode 1 0 0 0 -\tnone\t- \n"
+		};
+		bool ok = true;
+		size_t i;
+
+		for (i = 0; i < sizeof(bad2) / sizeof(bad2[0]); ++i)
+		{
+			if (Ctree_codec::decode_v2(bad2[i], out, &err) || !out.empty() ||
+				err.empty() || out.root_count() != 0)
+			{
+				ok = false;
+				check(false, "codec: v2 malformed doc accepted");
+			}
+		}
+		check(ok, "codec: v2 malformed payload/line matrix rejected atomically");
+	}
+}
+
 static void test_db_atomic_temp()
 {
 	std::string dir;
@@ -2142,6 +2429,7 @@ int main()
 	test_generic_traversal_audit();
 	test_generic_compare_iso_hash();
 	test_generic_dp_transform_audit();
+	test_codec_limits_and_boundaries();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }

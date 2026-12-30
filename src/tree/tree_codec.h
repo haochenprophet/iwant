@@ -57,14 +57,17 @@ namespace n_tree_codec {
 		static bool encode(const n_tree::Ctree &tree, std::string &out);
 		// Decode into out: out is cleared first; decoded nodes are owned by out.
 		// On failure out is cleared, false is returned and *err (if non-null)
-		// receives a short reason. max_nodes caps the number of node lines.
+		// receives a short reason. max_nodes caps the number of node lines and is
+		// itself clamped to the hard 1,000,000-node limit (callers can lower it,
+		// not raise it).
 		static bool decode(const std::string &text, n_tree::Ctree &out,
 			std::string *err = nullptr, size_t max_nodes = 1000000);
 		// v2 payload-aware encode (one root / forest); false clears out.
 		static bool encode_v2(const tree_node *root, std::string &out);
 		static bool encode_v2(const n_tree::Ctree &tree, std::string &out);
 		// v2 decode (strict, payload-aware). Custom payloads are resolved through
-		// `registry` (required when a custom payload is present).
+		// `registry` (required when a custom payload is present); max_nodes is
+		// clamped to the same hard 1,000,000-node limit.
 		static bool decode_v2(const std::string &text, n_tree::Ctree &out,
 			std::string *err = nullptr, size_t max_nodes = 1000000,
 			const tree_payload_registry *registry = nullptr);

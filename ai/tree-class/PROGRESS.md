@@ -994,3 +994,20 @@
   hardening 11/0.
 - Metrics: tree 26,116→26,158 lines (+42); codebase 257,136; robustness_checks=452; optimization_round=6.
 - Commit: `Fix weight aggregate validation and legacy data copying` (O6).
+
+### Round O7 — tree_codec boundary/limits/registry audit (done)
+- Fixed a real hard-limit bypass in `tree_codec.cpp`: decode/decode_v2 used the caller's max_nodes directly for
+  roots/child_count/created checks, so max_nodes=2,000,000 accepted claims above the documented 1,000,000 hard
+  limit (which the encoder can never produce). Both now clamp max_nodes to codec_max_nodes (callers can lower,
+  not raise); decode_auto inherits it; oversized roots/child_count claims fail at parse time with bad roots/
+  invalid child count. Header docs updated.
+- Added 31 checks to `robustness_main.cpp` (452 → **483**): clamp of roots/child_count for v1/v2/auto with
+  max_nodes=2M, max_nodes=0/1 exact, empty forest; v1 LLONG/INT extremes, binary labels (NUL/CR/LF/tab/high
+  bytes), dash/empty labels, multi-root, CRLF/blank lines/uppercase hex/tabs/no final newline, canonical
+  re-encode, 28 malformed-document cases; encode failures (null root/child, cycle, shared, >1MiB label, empty
+  forest); v2 payload boundaries (legacy+none LLONG_MIN, i64 min/max, u64 max, -0/inf/NaN, binary string, empty
+  bytes, Udata len) roundtrip/re-encode/auto/CRLF + 10 malformed v2 docs.
+- Results: `TREE_ROBUSTNESS pass=483 fail=0` (+ASan/UBSan/LSan 483/0); generic 925/0; smoke 68,077/0;
+  hardening 11/0.
+- Metrics: tree 26,158→26,163 lines (+5); codebase 257,141; robustness_checks=483; optimization_round=7.
+- Commit: `Enforce codec hard node limit and add boundary audit` (O7).

@@ -276,6 +276,9 @@ copy 独立性/provider 保留、晚设置 provider 只影响新登记、clear �
 | Udata | `udata.<type>` | `<len>:<data>`；data：整数/布尔/wchar 十进制，float/double 位型十六进制，string/buffer 为 `-`（null）/`.`（空）/十六进制；len 精确保留 |
 
 - 限制：tag ≤128 字节（custom tag 本体 ≤64 且匹配 `[A-Za-z0-9_.-]`）；text token ≤1 MiB；Udata len ≤1,000,000。
+  O7 补充：`decode`/`decode_v2`/`decode_auto` 的 `max_nodes` 现被钳制到硬上限 1,000,000（调用方只能降低、不能
+  提高）；超过硬上限的 `roots`/`child_count` 声明在解析阶段即报 `bad roots`/`invalid child count`。v1/v2 全矩阵
+  边界（LLONG/INT 极值、二进制 label、大写 hex、tab、CRLF/空行、畸形字段与原子清空）回归见 `robustness`。
 - 运行时负载显式拒绝：`wstring`、`pointer`、`object`、`udata.wstring`、`udata.voidp` 与全部类型化指针数组；
   custom 编码需 `to_text`，解码需 registry 解析且 ops 具 `from_text`+`clone`+`destroy`。
 - `tree-codec/2` 行格式：`node <value> <type> <property> <child_count> <label_hex_or_-> <payload_tag> <payload_text>`
@@ -519,7 +522,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 - 源码/可移植性：全 `src/tree` 审计无 `#ifdef`、无 `atoi/atol/system/popen`、无裸 32 位 `long` 数据；`tree_map`
   使用 `size_t`/`int` 高度、模板 `Key/Value/Compare`，无平台宽度假设；`portability64_audit.py --check`
   `errors=0 warnings=1`（唯一 warning 为既有 `src/uri/uri_query.cpp:40`，与 tree 无关）。
-- 计数：`src/tree` 25,995 → **25,963 行**（G15 时点，−32；61 文件/29 cpp）；codebase-map 256,941 行；VS 7643/7486 不变；O1 后当前 26,158 行（见 08 文档）。
+- 计数：`src/tree` 25,995 → **25,963 行**（G15 时点，−32；61 文件/29 cpp）；codebase-map 256,941 行；VS 7643/7486 不变；O1 后当前 26,163 行（见 08 文档）。
 - 回归：hardening 11/0；generic 925/0；payload fuzz 95,520/0 + determinism；smoke 68,077/0；payload 710/0；
   CLI 303/0；actions 33/35；demo 52；bench 219/0；objective 254；matrix `files=29 components=29 algo=36
   generic_methods=40 cli=33/35 vs=7643/7486`。
@@ -545,7 +548,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   KB47/KB README/ai README/tree README 的重复/过期 bench/hardening 项、07 §6 验证命令；更新
   `tree_matrix.json`（snapshot 2026-12-30、`example_checks=28`、`examples_check.py` validation、gates、
   Ctree 33/35 actions、tree_payload/Ctree_generic/Ctree_map 摘要）并重生成 05。
-- 计数：`src/tree` 仍 61 文件 / 26,158 行；example 属验证资产不计入；VS 7643/7486 不变；codebase 256,941 行。
+- 计数：`src/tree` 仍 61 文件 / 26,163 行；example 属验证资产不计入；VS 7643/7486 不变；codebase 256,941 行。
 - 回归：examples 28/0（determinism）；matrix docs=ok；objective 254；其余不受影响。
 
 ## 4.16 G17：CLI/demo payload 往返与 golden 刷新
@@ -576,7 +579,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   `examples_check`、`generic_payload_demo.cpp`、07 文档）；PROGRESS G1–G18 行与日志；矩阵计数/组件/文件/
   13 个 validation 条目（12 自动门禁 + ASan）/8 个 gates 分组/17 条 limits；文档/KB/README/AGENTS 的 G 门禁与示例/命令数一致性；
   审计报告 G1–G18 关键词与边界复核标记。
-- 覆盖矩阵复核：snapshot 2026-12-30、generic_round 18；61 文件 / 26,158 行 / 29 cpp + 30 h + 1 i；
+- 覆盖矩阵复核：snapshot 2026-12-30、generic_round 18；61 文件 / 26,163 行 / 29 cpp + 30 h + 1 i；
   29 组件文件全部存在；36 算法 / 40 generic 方法 / 33 actions / 35 words；13 validation 条目（12 自动门禁 + ASan）、17 limits。
 - 边界复核（G18 新增，矩阵 `limits` 与本节同步）：
   - `tree_payload` owned `Object*` 的 `shared_ptr` 控制块与 payload 引用计数**非线程安全**（无原子/锁；
@@ -656,7 +659,7 @@ python3 ai/tree-class/validation/generic_check.py    # TREE_GENERIC pass=925 fai
 python3 ai/tree-class/validation/payload_fuzz_check.py # TREE_PAYLOAD_FUZZ pass=95520 fail=0; asan 15234/0
 python3 ai/tree-class/validation/examples_check.py   # TREE_EXAMPLE pass=28 fail=0
 python3 ai/tree-class/validation/hardening_check.py  # hardening_check=ok files=11 warnings=0
-python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=452 fail=0 (O1; + --asan)
+python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=483 fail=0 (O1; + --asan)
 python3 ai/tree-class/validation/bench.py            # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490
 python3 ai/tree-class/validation/cli_smoke.py        # TREE_CLI pass=303 fail=0
 python3 ai/tree-class/tools/tree_matrix.py --check   # files=29 components=29 algo=36 cli=33/35 docs=ok

@@ -771,6 +771,7 @@ bool Ctree_codec::decode(const std::string &text, n_tree::Ctree &out,
 {
 	out.clear();
 	if (err != nullptr) err->clear();
+	if (max_nodes > codec_max_nodes) max_nodes = codec_max_nodes;
 	if (!codec_decode_impl(text, out, err, max_nodes))
 	{
 		out.clear();
@@ -816,6 +817,7 @@ bool Ctree_codec::decode_v2(const std::string &text, n_tree::Ctree &out,
 {
 	out.clear();
 	if (err != nullptr) err->clear();
+	if (max_nodes > codec_max_nodes) max_nodes = codec_max_nodes;
 	if (!codec_decode_v2_impl(text, out, err, max_nodes, registry))
 	{
 		out.clear();

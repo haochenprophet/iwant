@@ -294,3 +294,43 @@ true/`-1`。修复：比较前先对两森林所有非空根调用 `validate_sha
   hardening 11/0；`cppcheck` 0 findings。
 - `src/tree` 26,116 → **26,158 行**（+42）；codebase 257,136；robustness_checks=452；optimization_round=6；
   docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
+
+## 9. O7：tree_codec 解析/编码边界、CRLF、二进制、limits 与 registry 审计（2026-12-30）
+
+### 9.1 发现并修复的真实缺陷：`max_nodes` 可绕过 1,000,000 硬上限
+
+`tree_codec.cpp` 的 `codec_max_nodes` 注释声明“encode/decode 共享硬上限，decode 拒绝更大声明”，但
+`decode`/`decode_v2` 仅把调用方传入的 `max_nodes` 直接用于 `roots`/`child_count`/`created` 校验；调用方传入
+`max_nodes=2000000` 即可接受 `roots 1000001` 或 `child_count 1000001` 的文档（编码器本身永远无法产生 >1M 节点），
+与文档“硬上限 1,000,000”和类注释“limits match v1”不一致，也削弱了对外部输入的边界保证。
+修复：`decode`/`decode_v2`（`decode_auto` 透传）在解析前将 `max_nodes` 钳制到 `codec_max_nodes`——调用方只能降低
+上限、不能提高；超硬上限的声明在字段解析阶段即报 `bad roots`/`invalid child count`。头文件同步说明。
+
+### 9.2 审计确认（无缺陷）
+
+- v1 编码：根/子序、null 根/子、环/共享、label >1MiB、节点数预算、空森林、失败清空均正确；v2 编码额外拒绝
+  运行时负载、缺 `to_text`、超限 payload，并检查 tag/text 无空白；
+- 解码状态机：先序父子填充、根计数/子计数、缺失/多余节点、重复/错位字段、空白只允许行首尾无空白（空行忽略）、
+  单 CR 行尾剥离（CRLF）、tab 字段、NUL 在数值字段/标签中的处理、INT/LLONG 范围、label hex（大小写/偶数位/
+  上限）、`max_nodes=0`/精确值、失败清空 out 与 `err` 清空/原因；
+- v2 payload：内置标量/串/字节/Udata 边界往返、NaN/-0/inf、二进制 label、`equal(match_all)` 与 re-encode
+  规范化一致；custom 缺 registry/坏 token/未知 tag 拒绝；v1/v2 严格互斥；`decode_auto` header 检测与 CRLF/空行；
+- 构造捷径 `codec_new_root`/`codec_new_child` 保持根/子顺序与 parent 恢复；O(1) 追加正确（大量根/深链）。
+
+### 9.3 新增回归（`robustness_main.cpp` 452 → **483** 检查，+31）
+
+- 硬上限钳制：v1/v2 的 `roots`/`child_count` 超 1M（传 max_nodes=2M）在解析阶段拒绝、`decode_auto` 同样；
+  max_nodes=0/1 精确边界；空森林；
+- v1：LLONG_MIN/MAX、INT_MIN/MAX、type/property 极值、含 NUL/CR/LF/tab/高字节的 label、`-`/空 label、两棵树、
+  CRLF+空行、大写 hex、tab、无末尾换行、NUL label `00`、re-encode 规范化；28 类畸形文档原子拒绝（空/错头/
+  顺序/重复 roots/多缺根/缺子/缺多字段/行首尾空白/中间 CR/数值与计数字段溢出/正号/负数/坏 label/NUL 数值）；
+- 编码失败：null 根/子、环、共享子、>1MiB label、空森林输出；v2 payload 边界（none+legacy LLONG_MIN、i64
+  min/max、u64 max、-0/inf/NaN、NUL 二进制 string、空 bytes、Udata len 保持）往返 + re-encode + auto/CRLF；
+  10 类 v2 畸形文档原子拒绝。
+
+### 9.4 结果
+
+- `TREE_ROBUSTNESS pass=483 fail=0`（普通）+ ASan/UBSan/LSan **483/0**；generic 925/0；smoke 68,077/0；
+  hardening 11/0；`cppcheck` 0 findings。
+- `src/tree` 26,158 → **26,163 行**（+5）；codebase 257,141；robustness_checks=483；optimization_round=7；
+  docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
