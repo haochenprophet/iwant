@@ -9,6 +9,7 @@
 #include <cstring>
 #include <set>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -34,22 +35,39 @@ namespace n_tree_codec {
 		size_t remaining;
 	};
 
-	//Append a signed 64-bit decimal without depending on stream locale.
+	//Append a signed 64-bit decimal without depending on stream locale. Manual
+	//digit extraction avoids per-field snprintf overhead on large documents
+	//(O13); LLONG_MIN is handled through its unsigned magnitude.
 	static void codec_append_ll(std::string &out, long long value)
 	{
-		char buf[32];
-		int n = std::snprintf(buf, sizeof(buf), "%lld", value);
+		char buf[24];
+		size_t n = 0;
+		unsigned long long mag = (value < 0)
+			? (unsigned long long)(-(value + 1)) + 1ULL
+			: (unsigned long long)value;
 
-		if (n > 0) out.append(buf, (size_t)n);
+		do
+		{
+			buf[n++] = (char)('0' + (mag % 10ULL));
+			mag /= 10ULL;
+		} while (mag != 0);
+		if (value < 0) buf[n++] = '-';
+		while (n > 0) out.push_back(buf[--n]);
 	}
 
 	//Append an unsigned count; the caller guarantees it fits a size_t.
 	static void codec_append_size(std::string &out, size_t value)
 	{
-		char buf[32];
-		int n = std::snprintf(buf, sizeof(buf), "%llu", (unsigned long long)value);
+		char buf[24];
+		size_t n = 0;
+		unsigned long long mag = (unsigned long long)value;
 
-		if (n > 0) out.append(buf, (size_t)n);
+		do
+		{
+			buf[n++] = (char)('0' + (mag % 10ULL));
+			mag /= 10ULL;
+		} while (mag != 0);
+		while (n > 0) out.push_back(buf[--n]);
 	}
 
 	//Labels travel as lowercase hex bytes ("-" for the empty label), so every
@@ -80,7 +98,7 @@ namespace n_tree_codec {
 	//would add a node (or fail as null/duplicate), so reject before pushing.
 	static bool codec_encode_roots_impl(const std::vector<const tree_node *> &roots, std::string &out)
 	{
-		std::set<const tree_node *> seen;
+		std::unordered_set<const tree_node *> seen;
 		std::vector<const tree_node *> stack;
 		size_t i;
 		size_t count = 0;
@@ -173,27 +191,43 @@ namespace n_tree_codec {
 	}
 
 	//Strict signed decimal: an optional '-' and at least one digit, nothing
-	//else. Leading whitespace, '+', hex prefixes and trailing junk are rejected;
-	//the field is delimited by a separator (or the string end), so strtoll stops
-	//at the field boundary and cannot run past it.
+	//else. Leading whitespace, '+', hex prefixes and trailing junk are rejected.
+	//Manual parsing over the delimited field avoids strtoll/errno overhead and
+	//never scans past the field boundary (O13), with exact LLONG_MIN/MAX range.
 	static bool codec_parse_ll(const Codec_field &field, long long &value)
 	{
-		char *end = nullptr;
-		long long v;
+		size_t i = 0;
+		bool neg = false;
+		unsigned long long acc = 0;
+		unsigned long long limit;
 
 		if (field.len == 0) return false;
 		if (field.ptr[0] == '-')
 		{
-			if (field.len < 2 || field.ptr[1] < '0' || field.ptr[1] > '9') return false;
+			if (field.len < 2) return false;
+			neg = true;
+			i = 1;
 		}
-		else if (field.ptr[0] < '0' || field.ptr[0] > '9')
+		limit = neg ? 9223372036854775808ULL : 9223372036854775807ULL;
+		for (; i < field.len; ++i)
 		{
-			return false;
+			unsigned char c = (unsigned char)field.ptr[i];
+			unsigned long long d;
+
+			if (c < '0' || c > '9') return false;
+			d = (unsigned long long)(c - '0');
+			if (acc > (limit - d) / 10ULL) return false;
+			acc = acc * 10ULL + d;
 		}
-		errno = 0;
-		v = std::strtoll(field.ptr, &end, 10);
-		if (errno == ERANGE || end == field.ptr || end != field.ptr + field.len) return false;
-		value = v;
+		if (neg)
+		{
+			if (acc == 9223372036854775808ULL) value = LLONG_MIN;
+			else value = -(long long)acc;
+		}
+		else
+		{
+			value = (long long)acc;
+		}
 		return true;
 	}
 
@@ -201,17 +235,23 @@ namespace n_tree_codec {
 	//'+' are rejected), no overflow, must fit size_t and the caller's limit.
 	static bool codec_parse_size(const Codec_field &field, size_t &value, size_t limit)
 	{
-		char *end = nullptr;
-		unsigned long long v;
+		size_t i;
+		unsigned long long acc = 0;
+		unsigned long long max_value = (unsigned long long)(size_t)-1;
 
 		if (field.len == 0) return false;
-		if (field.ptr[0] < '0' || field.ptr[0] > '9') return false;
-		errno = 0;
-		v = std::strtoull(field.ptr, &end, 10);
-		if (errno == ERANGE || end == field.ptr || end != field.ptr + field.len) return false;
-		if (v > (unsigned long long)(size_t)-1) return false;
-		if ((size_t)v > limit) return false;
-		value = (size_t)v;
+		for (i = 0; i < field.len; ++i)
+		{
+			unsigned char c = (unsigned char)field.ptr[i];
+			unsigned long long d;
+
+			if (c < '0' || c > '9') return false;
+			d = (unsigned long long)(c - '0');
+			if (acc > (max_value - d) / 10ULL) return false;
+			acc = acc * 10ULL + d;
+		}
+		if (acc > (unsigned long long)limit) return false;
+		value = (size_t)acc;
 		return true;
 	}
 
@@ -337,7 +377,7 @@ namespace n_tree_codec {
 	static bool codec_encode_roots_v2_impl(const std::vector<const tree_node *> &roots,
 		std::string &out)
 	{
-		std::set<const tree_node *> seen;
+		std::unordered_set<const tree_node *> seen;
 		std::vector<const tree_node *> stack;
 		size_t i;
 		size_t count = 0;

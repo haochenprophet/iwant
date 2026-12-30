@@ -8,6 +8,7 @@
 
 #include <set>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace n_tree {
@@ -89,7 +90,7 @@ namespace n_tree {
 		bool cli_recursive;
 
 	private:
-		tree_node *clone_subtree(const tree_node *src, std::set<const tree_node *> &seen);
+		tree_node *clone_subtree(const tree_node *src, std::unordered_set<const tree_node *> &seen);
 		void destroy_owned_subtree(tree_node *node);
 		void swap_state(Ctree &other) noexcept;
 

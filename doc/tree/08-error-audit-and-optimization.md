@@ -29,16 +29,16 @@
 | O1 | 静态分析落地、`Ctree_db::save_file` 原子临时文件安全（O_EXCL/符号链接/短写）、codec/B-tree/payload 静态清理 + robustness 套件 | done |
 | O2 | `tree_payload` 数值/Udata/codec 边界审计（跨类型比较/哈希、NaN/-0、整数/浮点转换、token 上限）与修复 | done |
 | O3 | `Ctree_map`/`Ctree_payload_map` 迭代器、erase、区间、比较器/ctx、拷贝/移动/自赋值与异常安全审计 | done |
-| O4 | `Ctree_generic` 遍历/visitor/walk_objects/enter-leave/skip-stop/环共享/非法输入审计 | pending |
-| O5 | `tree_generic` 比较/相等/同构/规范哈希/谓词与 traits 差分审计 | pending |
-| O6 | `tree_generic` 变换/剪枝/zip/路径/DP 溢出/负值/共享森林/失败原子性审计 | pending |
-| O7 | `tree_codec` 编解码器边界/变异/CRLF/二进制标签/上限/custom registry 审计与修复 | pending |
-| O8 | `Ctree_db` 内存 API/索引/validate/deserialize v1-v2-auto/变异原子性审计 | pending |
-| O9 | CLI 参数解析/文件/别名/payload/错误/退出码/帮助审计与修复 | pending |
-| O10 | `Ctree`/`tree_node` 所有权/拷贝/自赋值/环/外部节点/异常安全审计 | pending |
+| O4 | `Ctree_generic` 遍历/visitor/walk_objects/enter-leave/skip-stop/环共享/非法输入审计 | done |
+| O5 | `tree_generic` 比较/相等/同构/规范哈希/谓词与 traits 差分审计 | done |
+| O6 | `tree_generic` 变换/剪枝/zip/路径/DP 溢出/负值/共享森林/失败原子性审计 | done |
+| O7 | `tree_codec` 编解码器边界/变异/CRLF/二进制标签/上限/custom registry 审计与修复 | done |
+| O8 | `Ctree_db` 内存 API/索引/validate/deserialize v1-v2-auto/变异原子性审计 | done |
+| O9 | CLI 参数解析/文件/别名/payload/错误/退出码/帮助审计与修复 | done |
+| O10 | `Ctree`/`tree_node` 所有权/拷贝/自赋值/环/外部节点/异常安全审计 | done |
 | O11 | HLD/LCT/LCA/RMQ/iso/centroid/heap/leftist/skew/trie/segment/Fenwick/UF 边界、溢出、深栈审计 | done |
 | O12 | BST/AVL/RB/B/B+/Treap/Splay 删除/order-stat/validate/深树与随机差分审计 | done |
-| O13 | 热点性能剖析与优化（payload 比较/哈希/拷贝、generic、map、DB、codec），benchmark 前后对比 | pending |
+| O13 | 热点性能剖析与优化（payload 比较/哈希/拷贝、generic、map、DB、codec），benchmark 前后对比 | done |
 | O14 | 内存/UB 深水区：ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzer/cppcheck 全量复跑与修复 | pending |
 | O15 | Fuzz 扩展：新增对抗/差分 fuzz 组与回归种子，长跑验证 | pending |
 | O16 | API/契约/示例/KB/矩阵文档同步与限制清单更新 | pending |
@@ -587,3 +587,59 @@ true/`-1`。修复：比较前先对两森林所有非空根调用 `validate_sha
   hardening 11/0；matrix/objective/hygiene/codebase-map 绿。
 - `src/tree` 26,784 → **26,885 行**（+101）；codebase 257,863；robustness_checks=672；optimization_round=12；
   docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
+
+## 15. O13：热点性能剖析与优化（Ctree/DB/codec 文本路径；A/B benchmark）（2026-12-30）
+
+### 15.1 方法
+
+以 O12 提交 `2ebd906f` 建独立 `git worktree` 作为基线，同一机器、同一时段分别运行
+`ai/tree-class/validation/bench.py`（n=50,000）与 `bench.py --quick`（n=10,000），取 `BENCH` 分项对比；
+优化后全部功能门禁复跑。基线/优化后使用相同 `-O2` 31 源构建，未改 benchmark 负载。
+
+### 15.2 已落地优化
+
+1. **`Ctree` 森林遍历/拷贝去重结构**（[tree.cpp](/home/hunter/github/iwant/src/tree/tree.cpp)、[tree.h](/home/hunter/github/iwant/src/tree/tree.h)）：
+   `size/height/contains/preorder/postorder/level_order`、拷贝构造 `seen`、`clone_subtree`、
+   `destroy_owned_subtree` 的成员判断由 `std::set` 改为 `std::unordered_set`（仅成员判断，不依赖顺序）；
+   `owned_nodes.insert(end(), node)` 使用 hint（顺序分配地址上升时为 O(1)）。节点遍历顺序、结果、异常安全语义
+   保持不变；`owned_nodes` 公共类型不变。
+   - n=50k：`ctree_chain_build` 248.0→**204.2ms**（−17.7%），`size_height` 42.9→**23.8ms**（−44.5%），
+     `copy` 64.7→**45.5ms**（−29.7%）；`ctree_star_build` 236.9→**207.4ms**（−12.5%）。
+2. **`Ctree_db` 文本序列化/解析/validate**（[tree_db.cpp](/home/hunter/github/iwant/src/tree/tree_db.cpp)）：
+   - `db_append_ll/db_append_size` 改手写十进制（消除每字段 `snprintf`；`LLONG_MIN` 经无符号幅值处理）；
+     `db_parse_ll/db_parse_size` 改逐字符严格解析（消除 `strtoll/strtoull`+errno，按 LLONG_MIN/MAX
+     与 size_t 上界精确判溢出；仍拒绝 `+`/空白/尾随垃圾/前缀；接受前导零），不越出字段边界；
+   - v1/v2 输出在 validate 后按节点数预留容量；`validate` 用排序 id 向量 + 并行节点指针数组做二分查找，
+     替代逐链接 `std::map::find`（错误信息/拒绝顺序/语义不变）。
+   - n=50k：`tree_db` 412.4→**342.3ms**（−17.0%），`serialize` 80.3→**52.0ms**（−35.2%），
+     `deserialize` 103.5→**89.7ms**（−13.3%），`validate` 39.2→**34.3ms**（−12.5%），
+     `reserialize` 79.7→**51.8ms**（−35.0%）。
+3. **`Ctree_codec` 文本路径**（[tree_codec.cpp](/home/hunter/github/iwant/src/tree/tree_codec.cpp)）：
+   同样的手写十进制编码/严格解析；v1/v2 编码 `seen` 改 `std::unordered_set`（只做环/共享判断）。
+   - n=50k：`codec` 171.7→**143.2ms**（−16.6%），`encode` 38.0→**19.6ms**（−48.4%），
+     `reencode` 37.2→**19.4ms**（−47.8%）；`decode` 两次 A/B 分别为 27.4→22.0 / 27.0→30.1ms（波动，
+     未见稳定回归；quick 6.7→5.0ms）。`payload_codec_db` 76.8→**65.9ms**（−14.2%）。
+4. **n=10k quick A/B（干净对照）**：`ctree_chain` 38.1→34.3ms（−10.0%），`tree_db` 76.5→62.2ms（−18.7%），
+   `codec` 33.7→22.2ms（−34.1%），`iso` 49.3→46.0ms（−6.7%），`payload_codec_db` 15.3→13.2ms；
+   总耗时 438.4→**397.9ms**（−9.2%）。n=50k 总耗时 2509.9→**2368.0ms**（−5.7%）；同轮 `iso` 源码未改
+   但 `hash_ms` 出现 62.8→101.0ms 的分配器/时序波动，故总耗时仅作参考，分项提升才作为结论。
+
+### 15.3 回退的负收益实验（未提交）
+
+- `Ctree_iso` 图构建 `std::map`→`std::unordered_set`、规范 id intern `std::map`→`std::unordered_map`：
+  A/B 后 `iso_ms` 44.5→59.3ms、`hash_ms` 62.1→96.1ms，明显变慢，已整体回退。（`Iso_key_hash` 需重算
+  label/child_ids，且 25k 链上哈希表开销高于有序 map。）
+- `Ctree::clear` 用排序指针向量替代 `std::set::count`：`clear_ms` 22.3→27.9ms（star 23.4→27.5ms），已回退为
+  原实现；仅保留收益确定的遍历/拷贝优化。
+- 结论：优化以 A/B 数据为准，负收益改动不进入主干；`bench.py` 219 checks 保持通过。
+
+### 15.4 回归与门禁
+
+- 新增 14 条 DB/codec 数值文本边界回归（`robustness_main.cpp` 672→**686**）：LLONG_MIN/MAX、INT_MIN/MAX
+  字段往返与精确文本；`9223372036854775808`/`-9223372036854775809`/`+1`/`-`/`1x`/`0x10`/`1e3`/`--1`/
+  超长数字拒绝；前导零/大写十六进制/CRLF 接受；奇数/非法 hex 标签拒绝；类型 int 溢出拒绝；
+- `TREE_ROBUSTNESS pass=686 fail=0`（普通）+ ASan/UBSan/LSan **686/0**；smoke 68,077/0；cli 393/0；
+  payload 710/0；generic 925/0；demo golden 88 命令/189 行；hardening 11/0；`cppcheck` 全 `src/tree` 0 findings；
+  bench 219/0；matrix/objective/hygiene/codebase-map 全绿。
+- `src/tree` 26,885 → **26,994 行**（+109）；codebase 257,972；robustness_checks=686；optimization_round=13；
+  plan 表 O4–O10 状态修正为 done（日志早已完成），O13 done；docs/KB/README/AGENTS/objective 同步，`doc05` 重生成。

@@ -3949,6 +3949,139 @@ static void test_specialized_structures_audit()
 	}
 }
 
+static void test_o13_numeric_text_edges()
+{
+	//DB manual decimal parse/format round-trips LLONG/INT extremes and rejects
+	//oversized or non-canonical fields exactly like the previous strtoll path.
+	{
+		Ctree_db db;
+		long long id1;
+		long long id2;
+		long long id3;
+		std::string text;
+		std::string err;
+		Ctree_db back;
+		Ctree_db_node rec;
+
+		id1 = db.add_root(LLONG_MIN, "\xff", INT_MIN, INT_MAX);
+		id2 = db.add_child(id1, LLONG_MAX, "", 0, 0);
+		id3 = db.add_child(id1, 0, "-", 1, -1);
+		check(id1 == 1 && id2 == 2 && id3 == 3 && db.serialize(text),
+			"o13: db extreme serialize");
+		check(text.find("-9223372036854775808 -2147483648 2147483647 ff\n") != std::string::npos &&
+			text.find(" 9223372036854775807 0 0 -\n") != std::string::npos &&
+			text.find(" 0 1 -1 2d\n") != std::string::npos,
+			"o13: db extreme text format");
+		check(back.deserialize(text, &err) && back.size() == 3 &&
+			back.get_node(id1, rec) && rec.value == LLONG_MIN &&
+			rec.type == INT_MIN && rec.property == INT_MAX && rec.label == "\xff",
+			"o13: db extreme roundtrip root");
+		check(back.get_node(id2, rec) && rec.value == LLONG_MAX && rec.label.empty() &&
+			back.get_node(id3, rec) && rec.value == 0 && rec.label == "-",
+			"o13: db extreme roundtrip children");
+	}
+	{
+		const char *bad_values[] = {
+			"9223372036854775808", "-9223372036854775809", "+1", "-", "1x",
+			"0x10", "1e3", "--1", "999999999999999999999"
+		};
+		bool all_bad = true;
+		Ctree_db db;
+
+		for (size_t i = 0; i < sizeof(bad_values) / sizeof(bad_values[0]); ++i)
+		{
+			std::string doc = "tree-db/1\ncount 1\nnode 1 0 ";
+			std::string err;
+
+			doc += bad_values[i];
+			doc += " 0 0 6e\n";
+			if (db.deserialize(doc, &err) || !db.empty() || err.empty()) all_bad = false;
+		}
+		check(all_bad, "o13: db rejects malformed/overflow signed values");
+		{
+			Ctree_db lead;
+			Ctree_db_node rec;
+			std::string err;
+
+			check(lead.deserialize("tree-db/1\r\ncount 0001\r\nnode 1 0 007 0 0 6E\r\n", &err) &&
+				lead.size() == 1 && lead.get_node(1, rec) && rec.value == 7 &&
+				rec.label == "n", "o13: db CRLF/leading-zero/uppercase-hex accepted");
+		}
+		{
+			Ctree_db tmp;
+			std::string err;
+
+			check(!tmp.deserialize("tree-db/1\ncount 1\nnode 1 0 1 2147483648 0 6e\n", &err) &&
+				tmp.empty(), "o13: db rejects type int overflow");
+			check(!tmp.deserialize("tree-db/1\ncount 1\nnode 1 0 1 0 0 6\n", &err) &&
+				!tmp.deserialize("tree-db/1\ncount 1\nnode 1 0 1 0 0 zz\n", &err),
+				"o13: db rejects odd/non-hex labels");
+		}
+	}
+	//Codec manual decimal parse/format mirror the same edges.
+	{
+		Ctree tree;
+		tree_node *root = tree.new_root(LLONG_MIN, "");
+		tree_node *child = tree.new_child(root, LLONG_MAX, "\xff");
+		std::string enc;
+		std::string err;
+		Ctree out;
+
+		root->type = INT_MIN;
+		root->property = INT_MAX;
+		child->type = 1;
+		child->property = -1;
+		check(Ctree_codec::encode(tree, enc) &&
+			enc.find("node -9223372036854775808 -2147483648 2147483647 1 -\n") != std::string::npos &&
+			enc.find("node 9223372036854775807 1 -1 0 ff\n") != std::string::npos,
+			"o13: codec extreme text format");
+		check(Ctree_codec::decode(enc, out, &err) && out.size() == 2 &&
+			out.root(0) != nullptr && out.root(0)->value == LLONG_MIN &&
+			out.root(0)->type == INT_MIN && out.root(0)->property == INT_MAX &&
+			out.root(0)->child(0) != nullptr &&
+			out.root(0)->child(0)->value == LLONG_MAX &&
+			out.root(0)->child(0)->label == "\xff", "o13: codec extreme roundtrip");
+	}
+	{
+		const char *bad_values[] = {
+			"9223372036854775808", "-9223372036854775809", "+1", "-", "1x",
+			"0x10", "1e3", "--1", "999999999999999999999"
+		};
+		bool all_bad = true;
+		Ctree out;
+
+		for (size_t i = 0; i < sizeof(bad_values) / sizeof(bad_values[0]); ++i)
+		{
+			std::string doc = "tree-codec/1\nroots 1\nnode ";
+			std::string err;
+
+			doc += bad_values[i];
+			doc += " 0 0 0 -\n";
+			if (Ctree_codec::decode(doc, out, &err) || !out.empty() || err.empty()) all_bad = false;
+		}
+		check(all_bad, "o13: codec rejects malformed/overflow signed values");
+		{
+			Ctree lead;
+			std::string err;
+
+			check(Ctree_codec::decode("tree-codec/1\r\nroots 01\r\nnode 0007 0 0 0 6E\r\n", lead, &err) &&
+				lead.size() == 1 && lead.root(0) != nullptr &&
+				lead.root(0)->value == 7 && lead.root(0)->label == "n",
+				"o13: codec CRLF/leading-zero/uppercase-hex accepted");
+		}
+		{
+			Ctree tmp;
+			std::string err;
+
+			check(!Ctree_codec::decode("tree-codec/1\nroots 1\nnode 1 2147483648 0 0 -\n", tmp, &err) &&
+				tmp.empty(), "o13: codec rejects type int overflow");
+			check(!Ctree_codec::decode("tree-codec/1\nroots 1\nnode 1 0 0 0 6\n", tmp, &err) &&
+				!Ctree_codec::decode("tree-codec/1\nroots 1\nnode 1 0 0 0 zz\n", tmp, &err),
+				"o13: codec rejects odd/non-hex labels");
+		}
+	}
+}
+
 static void test_db_atomic_temp()
 {
 	std::string dir;
@@ -4111,6 +4244,7 @@ int main()
 	test_ctree_ownership_and_copy_audit();
 	test_specialized_structures_audit();
 	test_ordered_trees_audit();
+	test_o13_numeric_text_edges();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }

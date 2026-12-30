@@ -867,15 +867,15 @@
 | O2 | `tree_payload` numeric/Udata/codec boundary audit + fixes | done |
 | O3 | `Ctree_map`/`Ctree_payload_map` iterators/erase/ranges/comparator/copy-move audit | done |
 | O4 | `Ctree_generic` walk/visitor/walk_objects/enter-leave/skip-stop/cycles audit | done |
-| O5 | `tree_generic` compare/equal/iso/hash/predicates + traits differential audit | pending |
-| O6 | `tree_generic` transforms/prune/zip/path/DP overflow/negative/shared forest audit | pending |
-| O7 | `tree_codec` parser/encoder boundaries/mutations/CRLF/binary/limits/registry | pending |
-| O8 | `Ctree_db` in-memory API/index/validate/deserialize v1-v2-auto/mutation atomicity | pending |
-| O9 | CLI arg parsing/file/aliases/payload/errors/exit codes/help | pending |
-| O10 | `Ctree`/`tree_node` ownership/copy/self-assign/cycles/external nodes/exception safety | pending |
+| O5 | `tree_generic` compare/equal/iso/hash/predicates + traits differential audit | done |
+| O6 | `tree_generic` transforms/prune/zip/path/DP overflow/negative/shared forest audit | done |
+| O7 | `tree_codec` parser/encoder boundaries/mutations/CRLF/binary/limits/registry | done |
+| O8 | `Ctree_db` in-memory API/index/validate/deserialize v1-v2-auto/mutation atomicity | done |
+| O9 | CLI arg parsing/file/aliases/payload/errors/exit codes/help | done |
+| O10 | `Ctree`/`tree_node` ownership/copy/self-assign/cycles/external nodes/exception safety | done |
 | O11 | HLD/LCT/LCA/RMQ/iso/centroid/heaps/trie/segment/Fenwick/UF boundary/deep-stack audit | done |
 | O12 | BST/AVL/RB/B/B+/Treap/Splay delete/order-stat/validate/deep differential audit | done |
-| O13 | Hot-path profiling and optimization (payload compare/hash/copy, generic, map, DB, codec) | pending |
+| O13 | Hot-path profiling and optimization (payload compare/hash/copy, generic, map, DB, codec) | done |
 | O14 | Deep memory/UB sanitizer pass (ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzers) | pending |
 | O15 | Fuzz expansion: new adversarial/differential groups and regression seeds | pending |
 | O16 | API/contract/examples/KB/matrix documentation sync and limits update | pending |
@@ -1124,3 +1124,28 @@
   hardening 11/0; cppcheck 0 findings.
 - Metrics: tree 26,784→26,885 lines (+101); codebase 257,863; robustness_checks=672; optimization_round=12.
 - Commit: `Harden ordered-tree copying and clamp B-tree degree` (O12).
+
+### Round O13 — hot-path profiling and optimization (Ctree/DB/codec; A/B benchmark) (done)
+- Method: separate git worktree at O12 commit 2ebd906f as baseline; same machine/time; bench.py n=50000 and
+  --quick n=10000; phase-level A/B used because full total is noisy.
+- Landed optimizations:
+  1. Ctree traversals/copy/contains/height/size: local visited sets std::set -> std::unordered_set (membership
+     only; traversal order unchanged); owned_nodes hint insertion. ctree_chain_build 248.0 -> 204.2ms (-17.7%),
+     size_height 42.9 -> 23.8ms (-44.5%), copy 64.7 -> 45.5ms (-29.7%); star 236.9 -> 207.4ms (-12.5%).
+  2. Ctree_db manual decimal format/parse (no snprintf/strtoll/errno; exact LLONG_MIN/MAX and size_t overflow),
+     output reserve, validate binary search on sorted ids + node pointers. tree_db 412.4 -> 342.3ms (-17.0%),
+     serialize 80.3 -> 52.0ms (-35.2%), deserialize 103.5 -> 89.7ms (-13.3%), validate 39.2 -> 34.3ms (-12.5%),
+     reserialize 79.7 -> 51.8ms (-35.0%).
+  3. Ctree_codec manual decimal format/parse; encode seen unordered_set. codec 171.7 -> 143.2ms (-16.6%),
+     encode 38.0 -> 19.6ms (-48.4%), reencode 37.2 -> 19.4ms (-47.8%); payload_codec_db 76.8 -> 65.9ms.
+  4. Quick n=10000 A/B: ctree_chain 38.1 -> 34.3ms, tree_db 76.5 -> 62.2ms (-18.7%), codec 33.7 -> 22.2ms
+     (-34.1%), iso 49.3 -> 46.0ms; total 438.4 -> 397.9ms (-9.2%). n=50000 total 2509.9 -> 2368.0ms (-5.7%);
+     iso source unchanged showed full-run hash variance (62.8 vs 101.0ms), so phase data is the evidence.
+- Reverted negative experiments: iso unordered graph/intern maps (iso_ms 44.5->59.3, hash 62.1->96.1) and Ctree
+  clear sorted-vector lookup (clear_ms 22.3->27.9) both reverted after A/B.
+- Added 14 DB/codec numeric text edge checks (672 -> **686**): LLONG/INT extremes roundtrip + exact text,
+  malformed/overflow signed fields, leading zeros/uppercase hex/CRLF, invalid labels, type overflow.
+- Results: TREE_ROBUSTNESS 686/0 (+ASan 686/0); smoke 68,077/0; cli 393/0; payload 710/0; generic 925/0;
+  demo golden 88/189; hardening 11/0; cppcheck 0; bench 219/0; matrix/objective/hygiene/codebase green.
+- Metrics: tree 26,885 -> 26,994 lines (+109); codebase 257,972; robustness_checks=686; optimization_round=13.
+- Commit: `Optimize Ctree/DB/codec hot paths and decimal parsing` (O13).

@@ -9,6 +9,7 @@
 #include <map>
 #include <queue>
 #include <set>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -46,7 +47,7 @@ Ctree::~Ctree()
 
 Ctree::Ctree(const Ctree &other)
 {
-	std::set<const tree_node *> seen;
+	std::unordered_set<const tree_node *> seen;
 
 	this->my_init();
 	try
@@ -92,7 +93,7 @@ tree_node *Ctree::new_node(long long value, const std::string &label)
 
 	try
 	{
-		this->owned_nodes.insert(node);
+		this->owned_nodes.insert(this->owned_nodes.end(), node);//hinted O(1) when addresses ascend
 	}
 	catch (...)
 	{
@@ -368,7 +369,7 @@ bool Ctree::empty() const
 
 size_t Ctree::size() const
 {
-	std::set<const tree_node *> seen;
+	std::unordered_set<const tree_node *> seen;
 	std::vector<const tree_node *> stack;
 	size_t count = 0;
 
@@ -412,7 +413,7 @@ tree_node *Ctree::root(size_t index) const
 int Ctree::height() const
 {
 	int best = 0;
-	std::set<const tree_node *> seen;
+	std::unordered_set<const tree_node *> seen;
 	std::vector<std::pair<const tree_node *, int> > stack;
 
 	for (tree_list::const_iterator it = this->list.begin(); it != this->list.end(); ++it)
@@ -440,7 +441,7 @@ int Ctree::height() const
 bool Ctree::contains(const tree_node *node) const
 {
 	if (node == nullptr) return false;
-	std::set<const tree_node *> seen;
+	std::unordered_set<const tree_node *> seen;
 	std::vector<const tree_node *> stack;
 
 	for (tree_list::const_iterator it = this->list.begin(); it != this->list.end(); ++it)
@@ -480,7 +481,7 @@ int Ctree::traversal(Ctree *tree, Ctree_func *tree_func)
 std::vector<tree_node *> Ctree::preorder() const
 {
 	std::vector<tree_node *> out;
-	std::set<const tree_node *> seen;
+	std::unordered_set<const tree_node *> seen;
 	std::vector<const tree_node *> stack;
 
 	for (tree_list::const_reverse_iterator it = this->list.rbegin(); it != this->list.rend(); ++it)
@@ -507,7 +508,7 @@ std::vector<tree_node *> Ctree::preorder() const
 std::vector<tree_node *> Ctree::postorder() const
 {
 	std::vector<tree_node *> out;
-	std::set<const tree_node *> seen;
+	std::unordered_set<const tree_node *> seen;
 	std::vector<std::pair<const tree_node *, bool> > stack;
 
 	for (tree_list::const_reverse_iterator it = this->list.rbegin(); it != this->list.rend(); ++it)
@@ -544,7 +545,7 @@ std::vector<tree_node *> Ctree::level_order() const
 {
 	std::vector<tree_node *> out;
 	std::queue<const tree_node *> q;
-	std::set<const tree_node *> seen;
+	std::unordered_set<const tree_node *> seen;
 
 	for (tree_list::const_iterator it = this->list.begin(); it != this->list.end(); ++it)
 	{
@@ -573,7 +574,7 @@ std::vector<tree_node *> Ctree::level_order() const
 //used by Ctree traversal/size/generic algorithms). New nodes are inserted into
 //owned_nodes right after allocation so a later allocation/copy failure can be
 //cleaned up by the caller's clear().
-tree_node *Ctree::clone_subtree(const tree_node *src, std::set<const tree_node *> &seen)
+tree_node *Ctree::clone_subtree(const tree_node *src, std::unordered_set<const tree_node *> &seen)
 {
 	tree_node *root;
 	std::vector<std::pair<const tree_node *, tree_node *> > stack;
@@ -582,7 +583,7 @@ tree_node *Ctree::clone_subtree(const tree_node *src, std::set<const tree_node *
 	root = new tree_node(src->value, src->label, src->type, src->property);
 	try
 	{
-		this->owned_nodes.insert(root);
+		this->owned_nodes.insert(this->owned_nodes.end(), root);
 	}
 	catch (...)
 	{
@@ -612,7 +613,7 @@ tree_node *Ctree::clone_subtree(const tree_node *src, std::set<const tree_node *
 				dc = new tree_node(sc->value, sc->label, sc->type, sc->property);
 				try
 				{
-					this->owned_nodes.insert(dc);
+					this->owned_nodes.insert(this->owned_nodes.end(), dc);
 				}
 				catch (...)
 				{
@@ -645,8 +646,8 @@ void Ctree::destroy_owned_subtree(tree_node *node)
 {
 	std::vector<tree_node *> stack;
 	std::vector<tree_node *> all;
-	std::set<tree_node *> seen;
-	std::set<tree_node *> external_children;
+	std::unordered_set<tree_node *> seen;
+	std::unordered_set<tree_node *> external_children;
 
 	if (node == nullptr) return;
 	stack.push_back(node);
@@ -666,7 +667,7 @@ void Ctree::destroy_owned_subtree(tree_node *node)
 			else external_children.insert(c);
 		}
 	}
-	for (std::set<tree_node *>::iterator it = external_children.begin(); it != external_children.end(); ++it)
+	for (std::unordered_set<tree_node *>::iterator it = external_children.begin(); it != external_children.end(); ++it)
 	{
 		(*it)->parent = nullptr;
 	}

@@ -41,22 +41,39 @@ namespace n_tree_db {
 		size_t len;
 	};
 
-	//Append a signed 64-bit decimal without depending on stream locale.
+	//Append a signed 64-bit decimal without depending on stream locale. Manual
+	//digit extraction avoids per-field snprintf overhead on large documents
+	//(O13); LLONG_MIN is handled through its unsigned magnitude.
 	static void db_append_ll(std::string &out, long long value)
 	{
-		char buf[32];
-		int n = std::snprintf(buf, sizeof(buf), "%lld", value);
+		char buf[24];
+		size_t n = 0;
+		unsigned long long mag = (value < 0)
+			? (unsigned long long)(-(value + 1)) + 1ULL
+			: (unsigned long long)value;
 
-		if (n > 0) out.append(buf, (size_t)n);
+		do
+		{
+			buf[n++] = (char)('0' + (mag % 10ULL));
+			mag /= 10ULL;
+		} while (mag != 0);
+		if (value < 0) buf[n++] = '-';
+		while (n > 0) out.push_back(buf[--n]);
 	}
 
 	//Append an unsigned count; the caller guarantees it fits a size_t.
 	static void db_append_size(std::string &out, size_t value)
 	{
-		char buf[32];
-		int n = std::snprintf(buf, sizeof(buf), "%llu", (unsigned long long)value);
+		char buf[24];
+		size_t n = 0;
+		unsigned long long mag = (unsigned long long)value;
 
-		if (n > 0) out.append(buf, (size_t)n);
+		do
+		{
+			buf[n++] = (char)('0' + (mag % 10ULL));
+			mag /= 10ULL;
+		} while (mag != 0);
+		while (n > 0) out.push_back(buf[--n]);
 	}
 
 	//Labels travel as lowercase hex bytes ("-" for the empty label), so every
@@ -117,27 +134,44 @@ namespace n_tree_db {
 	}
 
 	//Strict signed decimal: an optional '-' and at least one digit, nothing
-	//else. Leading whitespace, '+', hex prefixes and trailing junk are rejected;
-	//the field is delimited by a separator (or the string end), so strtoll stops
-	//at the field boundary and cannot run past it.
+	//else. Leading whitespace, '+', hex prefixes and trailing junk are rejected.
+	//Manual parsing over the delimited field avoids strtoll/errno overhead and
+	//never scans past the field boundary (O13); overflow is detected exactly
+	//against LLONG_MIN (magnitude 2^63) / LLONG_MAX.
 	static bool db_parse_ll(const Db_field &field, long long &value)
 	{
-		char *end = nullptr;
-		long long v;
+		size_t i = 0;
+		bool neg = false;
+		unsigned long long acc = 0;
+		unsigned long long limit;
 
 		if (field.len == 0) return false;
 		if (field.ptr[0] == '-')
 		{
-			if (field.len < 2 || field.ptr[1] < '0' || field.ptr[1] > '9') return false;
+			if (field.len < 2) return false;
+			neg = true;
+			i = 1;
 		}
-		else if (field.ptr[0] < '0' || field.ptr[0] > '9')
+		limit = neg ? 9223372036854775808ULL : 9223372036854775807ULL;
+		for (; i < field.len; ++i)
 		{
-			return false;
+			unsigned char c = (unsigned char)field.ptr[i];
+			unsigned long long d;
+
+			if (c < '0' || c > '9') return false;
+			d = (unsigned long long)(c - '0');
+			if (acc > (limit - d) / 10ULL) return false;
+			acc = acc * 10ULL + d;
 		}
-		errno = 0;
-		v = std::strtoll(field.ptr, &end, 10);
-		if (errno == ERANGE || end == field.ptr || end != field.ptr + field.len) return false;
-		value = v;
+		if (neg)
+		{
+			if (acc == 9223372036854775808ULL) value = LLONG_MIN;
+			else value = -(long long)acc;
+		}
+		else
+		{
+			value = (long long)acc;
+		}
 		return true;
 	}
 
@@ -145,17 +179,23 @@ namespace n_tree_db {
 	//'+' are rejected), no overflow, must fit size_t and the caller's limit.
 	static bool db_parse_size(const Db_field &field, size_t &value, size_t limit)
 	{
-		char *end = nullptr;
-		unsigned long long v;
+		size_t i;
+		unsigned long long acc = 0;
+		unsigned long long max_value = (unsigned long long)(size_t)-1;
 
 		if (field.len == 0) return false;
-		if (field.ptr[0] < '0' || field.ptr[0] > '9') return false;
-		errno = 0;
-		v = std::strtoull(field.ptr, &end, 10);
-		if (errno == ERANGE || end == field.ptr || end != field.ptr + field.len) return false;
-		if (v > (unsigned long long)(size_t)-1) return false;
-		if ((size_t)v > limit) return false;
-		value = (size_t)v;
+		for (i = 0; i < field.len; ++i)
+		{
+			unsigned char c = (unsigned char)field.ptr[i];
+			unsigned long long d;
+
+			if (c < '0' || c > '9') return false;
+			d = (unsigned long long)(c - '0');
+			if (acc > (max_value - d) / 10ULL) return false;
+			acc = acc * 10ULL + d;
+		}
+		if (acc > (unsigned long long)limit) return false;
+		value = (size_t)acc;
 		return true;
 	}
 
@@ -1041,6 +1081,7 @@ bool Ctree_db::validate(std::string *err) const
 {
 	std::map<long long, Node>::const_iterator it;
 	std::vector<long long> ids;
+	std::vector<const Node *> nodes_by_id;
 	std::vector<long long> occ;
 	std::vector<long long> index_ids;
 	std::vector<unsigned char> visited;
@@ -1058,6 +1099,7 @@ bool Ctree_db::validate(std::string *err) const
 		return db_fail(err, "invalid next id", 0);
 	}
 	ids.reserve(this->nodes.size());
+	nodes_by_id.reserve(this->nodes.size());
 	for (it = this->nodes.begin(); it != this->nodes.end(); ++it)
 	{
 		const Node &node = it->second;
@@ -1071,7 +1113,10 @@ bool Ctree_db::validate(std::string *err) const
 		}
 		if (node.id >= this->next_id_value) return db_fail(err, "next id not above max id", 0);
 		ids.push_back(node.id);
+		nodes_by_id.push_back(&node);
 	}
+	//Binary lookup on the sorted id vector + parallel node pointers: the same
+	//existence/parent checks as map::find but cache-friendly (O13).
 	//Every link must name an existing node with the matching parent field.
 	//Collect all root/child occurrences, refusing to grow past the node count:
 	//any extra occurrence means some node is linked twice or not at all.
@@ -1083,10 +1128,14 @@ bool Ctree_db::validate(std::string *err) const
 	for (i = 0; i < this->roots_list.size(); ++i)
 	{
 		long long root_id = this->roots_list[i];
-		std::map<long long, Node>::const_iterator rit = this->nodes.find(root_id);
+		std::vector<long long>::const_iterator rpos =
+			std::lower_bound(ids.begin(), ids.end(), root_id);
 
-		if (rit == this->nodes.end()) return db_fail(err, "root not found", 0);
-		if (rit->second.parent != 0) return db_fail(err, "root has parent", 0);
+		if (rpos == ids.end() || *rpos != root_id) return db_fail(err, "root not found", 0);
+		if (nodes_by_id[(size_t)(rpos - ids.begin())]->parent != 0)
+		{
+			return db_fail(err, "root has parent", 0);
+		}
 		occ.push_back(root_id);
 	}
 	for (it = this->nodes.begin(); it != this->nodes.end(); ++it)
@@ -1101,10 +1150,11 @@ bool Ctree_db::validate(std::string *err) const
 		}
 		for (cit = children.begin(); cit != children.end(); ++cit)
 		{
-			std::map<long long, Node>::const_iterator child_it = this->nodes.find(*cit);
+			std::vector<long long>::const_iterator cpos =
+				std::lower_bound(ids.begin(), ids.end(), *cit);
 
-			if (child_it == this->nodes.end()) return db_fail(err, "child not found", 0);
-			if (child_it->second.parent != it->first)
+			if (cpos == ids.end() || *cpos != *cit) return db_fail(err, "child not found", 0);
+			if (nodes_by_id[(size_t)(cpos - ids.begin())]->parent != it->first)
 			{
 				return db_fail(err, "child parent mismatch", 0);
 			}
@@ -1141,9 +1191,8 @@ bool Ctree_db::validate(std::string *err) const
 		if (visited[idx] != 0) return db_fail(err, "cycle detected", 0);
 		visited[idx] = 1;
 		++reached;
-		it = this->nodes.find(cur);
-		if (it == this->nodes.end()) return db_fail(err, "missing node on walk", 0);
-		children = &it->second.children;
+		if (nodes_by_id[idx] == nullptr) return db_fail(err, "missing node on walk", 0);
+		children = &nodes_by_id[idx]->children;
 		for (i = children->size(); i > 0; --i)
 		{
 			stack.push_back((*children)[i - 1]);
@@ -1160,9 +1209,17 @@ bool Ctree_db::validate(std::string *err) const
 	for (std::multimap<std::string, long long>::const_iterator lit = this->by_label.begin();
 		lit != this->by_label.end(); ++lit)
 	{
-		it = this->nodes.find(lit->second);
-		if (it == this->nodes.end()) return db_fail(err, "label index unknown id", 0);
-		if (it->second.label != lit->first) return db_fail(err, "label index key mismatch", 0);
+		std::vector<long long>::const_iterator lpos =
+			std::lower_bound(ids.begin(), ids.end(), lit->second);
+
+		if (lpos == ids.end() || *lpos != lit->second)
+		{
+			return db_fail(err, "label index unknown id", 0);
+		}
+		if (nodes_by_id[(size_t)(lpos - ids.begin())]->label != lit->first)
+		{
+			return db_fail(err, "label index key mismatch", 0);
+		}
 		index_ids.push_back(lit->second);
 	}
 	std::sort(index_ids.begin(), index_ids.end());
@@ -1178,9 +1235,17 @@ bool Ctree_db::validate(std::string *err) const
 	for (std::multimap<long long, long long>::const_iterator vit = this->by_value.begin();
 		vit != this->by_value.end(); ++vit)
 	{
-		it = this->nodes.find(vit->second);
-		if (it == this->nodes.end()) return db_fail(err, "value index unknown id", 0);
-		if (it->second.value != vit->first) return db_fail(err, "value index key mismatch", 0);
+		std::vector<long long>::const_iterator vpos =
+			std::lower_bound(ids.begin(), ids.end(), vit->second);
+
+		if (vpos == ids.end() || *vpos != vit->second)
+		{
+			return db_fail(err, "value index unknown id", 0);
+		}
+		if (nodes_by_id[(size_t)(vpos - ids.begin())]->value != vit->first)
+		{
+			return db_fail(err, "value index key mismatch", 0);
+		}
 		index_ids.push_back(vit->second);
 	}
 	std::sort(index_ids.begin(), index_ids.end());
@@ -1210,6 +1275,7 @@ bool Ctree_db::serialize(std::string &out) const
 	{
 		if (!pit->second.payload.is_none()) return false;
 	}
+	out.reserve(this->nodes.size() * 32 + 32);//typical line ~29 bytes; labels may grow it
 	out += db_format_name;
 	out += "\ncount ";
 	db_append_size(out, this->nodes.size());
@@ -1447,6 +1513,7 @@ bool Ctree_db::serialize_v2(std::string &out) const
 
 	out.clear();
 	if (!this->validate(nullptr)) return false;
+	out.reserve(this->nodes.size() * 64 + 32);//v2 adds payload tag/text columns
 	out += db_format_v2_name;
 	out += "\ncount ";
 	db_append_size(out, this->nodes.size());

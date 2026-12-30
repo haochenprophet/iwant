@@ -21,7 +21,7 @@
 | `validation/generic_check.py` + `generic_main.cpp` | 泛化算法验证（925 检查；遍历/visitor/skip-stop/环/深链/traits/搜索/加权聚合/transform/filter_clone/equal/谓词/同构/哈希/路径聚合/加权 DP/HLD+LCT 权重投影/codec v2/DB v2 payload/Ctree_map+Ctree_payload_map 差分/迭代器范围/高级键/map_values/prune/zip/compare/canonical_hash/walk_objects/object 所有权/Ctree_algo+Ctree_iso 差分/ASan）：`TREE_GENERIC pass=925 fail=0` |
 | `tools/objective_check.py` | 目标审计（539 检查）：旧 20 轮 + G1–G18 类/API/门禁/矩阵 13 validation·8 gates·17 limits/文档/KB/AGENTS/边界/golden 逐项核对（G18 升级） |
 | `validation/payload_check.py` + `payload_main.cpp` | 通用负载验证（710 检查；全序/哈希/Udata 32 类型/自定义 ops/Object 共享所有权/生命周期/ASan）：`TREE_PAYLOAD pass=710 fail=0` |
-| `validation/robustness_check.py` + `robustness_main.cpp` | O 战役错误审计/鲁棒性回归（DB 原子临时文件 O_EXCL/符号链接/EEXIST/无残留、Udata float codec、codec 严格头/CRLF；`TREE_ROBUSTNESS pass=672 fail=0`，ASan 672/0；见 `doc/tree/08-error-audit-and-optimization.md`） |
+| `validation/robustness_check.py` + `robustness_main.cpp` | O 战役错误审计/鲁棒性回归（DB 原子临时文件 O_EXCL/符号链接/EEXIST/无残留、Udata float codec、codec 严格头/CRLF；`TREE_ROBUSTNESS pass=686 fail=0`，ASan 686/0；见 `doc/tree/08-error-audit-and-optimization.md`） |
 | `validation/examples_check.py` + `examples/generic_payload_demo.cpp` | 可运行示例（28 检查、27 必需步骤、两次运行一致；原生/Udata 32/custom/Object shared+walk_objects/generic 变换+哈希+iso/map 迭代器范围/codec v2/DB v2/生命周期守恒）：`TREE_EXAMPLE pass=28 fail=0` |
 | `validation/demo_check.py` + `doc/tree/demo/` | 可运行端到端演示（88 条命令/189 行，建库/查询/算法动作/错误路径/移动/删除/dump/export/import/codec 桥 + G17 payload 往返 i64/custom.point/udata.int/数值等价/clear/none/错误/dump v2/export/import/to-codec/from-codec + demo）；与 `expected_output.txt` 逐字节比对并校验 doc 02 命令表 |
 
@@ -42,7 +42,7 @@ python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=710 fail
 python3 ai/tree-class/validation/generic_check.py   # TREE_GENERIC pass=925 fail=0 (+ --asan)
 python3 ai/tree-class/validation/payload_fuzz_check.py # TREE_PAYLOAD_FUZZ pass=95520 fail=0 (+ --asan 15234/0)
 python3 ai/tree-class/validation/examples_check.py  # TREE_EXAMPLE pass=28 fail=0 (deterministic)
-python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=672 fail=0 (O1; + --asan)
+python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=686 fail=0 (O1; + --asan)
 python3 ai/tree-class/validation/demo_check.py      # tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0
 ```
 
