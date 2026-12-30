@@ -2,7 +2,7 @@
 
 > **File Tree（2026-12-30）**：新增 `fileTree.cpp` 与 `src/tree` 依赖，验证壳的共享桩升级为 file+tree 超集；
 > Linux 主门禁 `python3 ai/file-class/validation/file_tree_check.py`（`--asan` / `--debug` / `--quick` / `--skip-build --exe`）：
-> API `TREE_FILE_API pass=333 fail=0`，CLI/差分 `TREE_FILE_CHECK pass=225 fail=0`；模型 fuzz 170/0（quick 76/0，ASan/debug 76/0）；Windows 分支语法门禁 `FILE_WIN_SYNTAX pass=2 fail=0`。Windows `build.ps1` 同步生成
+> API `TREE_FILE_API pass=333 fail=0`，CLI/差分 `TREE_FILE_CHECK pass=225 fail=0`；模型 fuzz 170/0（quick 76/0，ASan/debug 76/0）；旧命令回归 `FILE_LEGACY pass=63 fail=0`；Windows 分支语法门禁 `FILE_WIN_SYNTAX pass=2 fail=0`。Windows `build.ps1` 同步生成
 > `file_class_test.exe` 与 `file_tree_test.exe`（含 `tree_main.cpp`），Windows 分支未在本 Linux 会话实跑。
 
 > 目的：在没有完整 iwant 构建环境（缺 Windows SDK、缺 Linux 工具链、`object/` 依赖 mysql/openssl 等重包）
@@ -26,6 +26,7 @@
 | `file_win_syntax_check.py` | **Windows 分支语法门禁（Linux 宿主）**：用最小 Win32 stub 头 + `WINDOWS_OS=1` 编译 `fileTree.cpp`/`file.cpp`（仅语法/类型检查，不运行 Windows 二进制） |
 | `file_tree_bench.py` | **File Tree 性能基准**：`-O2` 构建；2k/20k 文件树与 120/500 层深链；API build/hash/find/copy/check/render/json/stats 与 CLI 计时；`--quick`、`--json-out` |
 | `file_tree_fuzz.py` | **File Tree 模型差分 fuzz**：随机树 + 随机管理操作/符号链接越权/`check --live`/JSON 对照 + 随机 CLI 参数；`--quick`、`--asan`、`--debug`、`--seed` |
+| `file_legacy_check.py` | **旧 file 命令 POSIX 回归**：`smoke.ps1`/`security.ps1` 断言的 Linux 移植（63 项），确认 File Tree 改动不回归旧 CLI |
 
 ## 构建与运行
 

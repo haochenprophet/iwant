@@ -2,7 +2,7 @@ MK_TAG = my_sql
 
 MYSQL_CONCPP_DIR=../../mysql_connect
 
-source_code = *.cpp ../*.cpp ../math/*.cpp ../file/*.cpp ../code/*.cpp ../stock/*.cpp ../time/*.cpp  ../symbol/*.cpp  ../make/*.cpp  ../build/*.cpp ../my_sql/*.cpp ../home/*.cpp ../syntax/*.cpp
+source_code = *.cpp ../*.cpp ../math/*.cpp ../file/*.cpp ../tree/*.cpp ../code/*.cpp ../stock/*.cpp ../time/*.cpp  ../symbol/*.cpp  ../make/*.cpp  ../build/*.cpp ../my_sql/*.cpp ../home/*.cpp ../syntax/*.cpp
 
 CFLAGS +=\
 	-std=gnu++11 -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64 \

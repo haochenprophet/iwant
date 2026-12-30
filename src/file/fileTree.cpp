@@ -1419,7 +1419,7 @@ namespace n_fileTree {
 
 	int CfileTree::build(const std::string &path, const FileTreeOptions &options)
 	{
-		struct Frame
+		struct BuildFrame
 		{
 			tree_node *node;
 			std::string path;
@@ -1461,7 +1461,7 @@ namespace n_fileTree {
 			tree_node *r;
 			size_t max_depth_eff;
 			std::set<std::pair<unsigned long long, unsigned long long> > visited;
-			std::vector<Frame> stack;
+			std::vector<BuildFrame> stack;
 			size_t pending = 0;
 			bool stop_listing = false;
 
@@ -1501,7 +1501,7 @@ namespace n_fileTree {
 			max_depth_eff = (this->options_.max_depth == FILE_TREE_DEFAULT_MAX_DEPTH)
 				? (size_t)FILE_TREE_HARD_DEPTH_MAX : this->options_.max_depth;
 			{
-				Frame root_frame;
+				BuildFrame root_frame;
 
 				root_frame.node = r;
 				root_frame.path = this->root_path_;
@@ -1512,7 +1512,7 @@ namespace n_fileTree {
 			}
 			while (!stack.empty())
 			{
-				Frame &f = stack.back();
+				BuildFrame &f = stack.back();
 
 				if (!f.listed)
 				{
@@ -1619,7 +1619,7 @@ namespace n_fileTree {
 						{
 							if ((size_t)child_depth < max_depth_eff)
 							{
-								Frame child_frame;
+								BuildFrame child_frame;
 
 								child_frame.node = child;
 								child_frame.path = join_path(parent_path, cand.name);

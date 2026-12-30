@@ -9,7 +9,7 @@
 | R3 | 第二轮深度审计：代码评审、Windows 分支与可移植性、边界/错误路径、全量静态门禁 | done |
 | R4 | 性能/规模：大目录/深树基准、热点优化与内存评估 | done |
 | R5 | 模糊/属性测试：随机目录 + 随机操作模型差分、ASan/UBSan/debug 深水区 | done |
-| R6 | 构建/依赖：Makefile 全量依赖、file 工程/Windows 语法检查、验证壳完善 | pending |
+| R6 | 构建/依赖：Makefile 全量依赖、file 工程/Windows 语法检查、验证壳完善 | done |
 | R7 | 文档/KB/目录/数据：15 篇、12/11/10/README/SKILL、CLI 表/命令目录/数据再生成 | pending |
 | R8 | 仓库全门禁：file/tree/repo 全量门禁与快照链（codebase/VS/matrix/objective） | pending |
 | R9 | 最终回归与修复：所有门禁、差分/fuzz/bench 复跑、文档复核 | pending |
@@ -46,3 +46,10 @@
 - 边界：宽目录 `--limit 50` 精确 50、`--depth 10` 精确 11 且不 truncated、`RLIMIT_NOFILE=48` 递归删除 EMFILE 明确报错不崩；API 333 / CLI 225；ASan/debug 全门禁复跑（331/217，随后新增测试在 R9 最终复跑）。
 - 指标：`fileTree.cpp` 4,479 行；`src/file` 8,435 行；`codebase-map` 262,808 行；fuzz 170/0。
 - 提交：`Add file-tree model fuzz and corruption checks`（R5）。
+
+## R6（done）
+- 51 个含 `../file/*.cpp` 的 Makefile 补 `../tree/*.cpp`（tree 自身跳过）；`src/file/Makefile` 同步；file vcxproj 783/19、主工程 7645/7488 保持；`build.ps1` 含 tree。
+- 新增 `file_legacy_check.py`（旧 CLI smoke/security 的 POSIX 移植）→ **63/0**；`file_tree_check` 333/225（R6 复跑）、fuzz quick 76/0、win syntax 2/0。
+- `cppcheck` fileTree 0 findings（`BuildFrame` 改名消除与 tree_map `Frame` 同名误报）。
+- 指标：`fileTree.cpp` 4,479 行；`src/file` 8,435 行；codebase-map 262,808 行；tree matrix/objective 绿。
+- 提交：`Build file-tree dependencies and legacy regression`（R6）；R5 推送失败待重试。

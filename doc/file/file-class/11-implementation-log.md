@@ -313,3 +313,10 @@ python3 ai/tree-class/tools/objective_check.py                 -> 704/0
 - 根目录 `opendir` 失败（不可读 root）按 root 失败：`build` 返回 -1、`tree`/`ftree` 退出非 0（旧行为是 root 节点+error 但返回 0 的“假成功”）；子目录不可读仍保留节点/错误不中断。
 - 资源边界：宽目录 300 文件 `--limit 50` 精确 50 节点；`--depth 10` 精确 11 节点、不标 truncated；80 层树在 `RLIMIT_NOFILE=48` 下递归删除返回明确 EMFILE 错误且不崩溃、不越权；清理恢复。
 - 结果：API **333/0**、CLI **225/0**、fuzz 170/0；`fileTree.cpp` 4,479 行；`src/file` 8,435 行；`codebase-map` 262,808 行；tree matrix/objective 绿。
+
+### 11.5 R6（2026-12-31）：构建依赖与旧命令回归
+
+- `src/file` 新增对 `src/tree` 的链接依赖后，为 51 个含 `../file/*.cpp` 的 Makefile 追加 `../tree/*.cpp`（`src/tree/Makefile` 自带 `*.cpp`，不重复）；`winIwant/file/file/file.vcxproj` 已由 R1 补入 61 个 `src/tree` 文件（783 项 / 19 src_file），主工程 7645/7488；`build.ps1` 源列表已包含 `fileTree.cpp` + `src/tree/*.cpp`。
+- 新增 `ai/file-class/validation/file_legacy_check.py`：把 Windows `smoke.ps1`（60 项）与 `security.ps1`（12 项）的断言移植到 POSIX 真实 `Cfile::deal_cmd`，覆盖读写/元数据/哈希/比较/目录/路径/交换/合并/校验和/原子写/边界拒绝；结果 **63/0**。
+- `cppcheck --enable=warning,performance,portability` 对 `src/file/fileTree.cpp` 0 findings；此前 10 条 `Frame` 字段误报来自与 `tree_map.h` 内部 `Frame` 同名，局部结构改名 `BuildFrame` 消除。`fileTree.cpp` 4,479 行。
+- 回归：file_tree_check 333/225；fuzz quick 76/0；win syntax 2/0；legacy 63/0；portability64 errors=0（唯一 warning 在非 file 的 `src/uri`）；tree_matrix/objective 绿。
