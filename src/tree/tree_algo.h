@@ -17,6 +17,9 @@
 //   - All traversals and measurements are iterative unless the name ends in
 //     "_recursive"; the recursive variants are provided for small/shallow trees.
 //   - Nodes are never allocated/deleted by Ctree_algo.
+//   - sum_depths/max_path_sum/tree_max_independent_set wrap in 64-bit
+//     two's-complement (defined, matching Ctree_generic G5); equal skips already
+//     verified node pairs so cyclic/shared graphs terminate (O11).
 namespace n_tree_algo {
 
 	class Ctree_algo :public Object
@@ -81,7 +84,10 @@ namespace n_tree_algo {
 
 		// ---- search / structure utilities ----
 		static tree_node *find(const tree_node *root, long long value); // first pre-order match
-		static bool equal(const tree_node *a, const tree_node *b);      // value/label/type/property + shape
+		// value/label/type/property + ordered shape; repeated node pairs are
+		// skipped, so cyclic/shared graphs terminate (O11; G4 Ctree_generic::equal
+		// remains the strict malformed-input-rejecting variant).
+		static bool equal(const tree_node *a, const tree_node *b);
 		static bool has_cycle(const tree_node *root);                   // repeated node/broken parent link
 	};
 }

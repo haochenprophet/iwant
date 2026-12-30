@@ -486,3 +486,53 @@ true/`-1`。修复：比较前先对两森林所有非空根调用 `validate_sha
   generic 925/0；`cppcheck` 0 findings。
 - `src/tree` 26,411 → **26,554 行**（+132）；codebase 257,532；robustness_checks=584；optimization_round=10；
   docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
+
+## 13. O11：HLD/LCT/LCA/RMQ/iso/centroid/heaps/trie/segment/Fenwick/UF 边界/溢出/深栈审计（2026-12-30）
+
+### 13.1 发现并修复的真实缺陷
+
+1. **`Ctree_lct` 有符号溢出 UB**（[tree_lct.cpp](/home/hunter/github/iwant/src/tree/tree_lct.cpp)）：
+   `apply_add` 中 `val += delta`、`sum += delta * sz`、`mn/mx/lazy += delta`、`pull` 中子树 `sum +=`、`point_add` 中
+   `val += delta` 都是原生 `long long` 加法/乘法；在 LLONG_MIN/MAX 附近触发 UBSan/未定义行为。修复：新增
+   `lct_add_wrap/lct_mul_wrap`，全部聚合/懒加/点加改用无符号补码回绕（与 segment/HLD/G5 一致）。头文件补充
+   溢出契约。
+2. **`Ctree_lct` 回绕后 path_min/path_max 可能错误**：`apply_add` 在发生回绕时仍按 `mn+delta/mx+delta` 平移，
+   批量 path_add 后 lazy 留在子树中，`path_min/max` 读取的聚合可与真实回绕值不符（批量压力：50 次极端 path_add
+   后 `path_min(0,9)` 返回 -16 而真值 -17）。修复：`Node.stale` 标记；`apply_add` 仅在“全范围不回绕”
+   （`lct_add_safe`）时平移 mn/mx，否则置 stale；`pull` 将子树 stale 向上传播；`path_min/max` 在根 stale 时调用
+   迭代 `refresh_minmax`（推送全部懒标记后自底向上重建 size/sum/mn/mx），正常路径查询仍 O(1) 读聚合。
+3. **`Ctree_segment`/`Ctree_hld` 回绕后 min/max 错误**：懒加对 mn/mx 直接平移；若区间内部分值回绕，
+   平移后的最值不再成立（如 {LLONG_MAX,0} 整体 +1 后 min 应为 LLONG_MIN，原实现给 1）。修复：segment 增加
+   `stale` 标记与 `segment_add_safe`；回绕加只更新精确的 sum（回绕）并置 stale；`pull` 传播 stale；
+   `query_minmax_rec` 对 stale 或“carry 会回绕”的节点下探到叶子；`query_sum_rec` 独立保持 O(log n)（sum/点
+   查询不受影响）；`range_min/max`/`value_at` 相应拆分。随机 300 步溢出差分与 HLD 200 步溢出差分均与暴力模型
+   一致。
+4. **`Ctree_algo` 旧聚合有符号溢出 UB**：`sum_depths/max_path_sum/tree_max_independent_set` 使用原生
+   `long long` 加减；在极值下触发 UB。修复：改用 `ta_add_wrap` 补码回绕，与 G5 结果一致（测试 LLONG_MAX/1 链与
+   两子 LLONG_MAX 的 MIS 均与 `Ctree_generic` 一致）。
+5. **`Ctree_algo::equal` 对环/共享图不终止**：无 `seen`，两棵同构环会无限展开。修复：节点对 `(x,y)` 去重
+   （重复对已验证过即跳过），有效树语义不变；环路/自环/环-叶对照回归。
+
+### 13.2 审计确认（无其他缺陷）
+
+- LCA/HLD/RMQ/centroid/iso 对环/共享/null 子构建返回 false 并清空；空树/null 根、单节点、深链、边界查询
+  （kth_ancestor/node_at_depth/path_kth/on_path/euler/kth_on_path/nearest_marked/mark/reset）正确；
+- LC R-link/cut/connected/find_root/make_root/lca、路径/点读写、已连接 link 拒绝、失败 cut 恢复代表根（既有随机
+  动态森林差分通过）；HLD 路径/子树/点更新与 LCT 正常范围行为保持；
+- 堆（二叉/左偏/斜堆）空、自合并、深形状、损坏校验（既有）；trie 空串/NUL 字/长词/剪枝/节点计数；Fenwick
+  回绕与 lower_bound 边界；并查集 init(-1)/init(0)/非法元素/重复合并；RMQ euler 长度 2n-1；segment 空边界。
+
+### 13.3 新增回归（`robustness_main.cpp` 584 → **630** 检查，+46）
+
+- LCT：LLONG 极值 path/point 加/和/min/max 回绕、多点回绕、40 次批量极端 path_add 后全对路径 sum/min/max 与
+  暴力模型一致（触发 stale 刷新）；HLD 同场景路径/子树回绕与随机 200 步差分；segment 2 节点回绕 sum/min/max、
+  point_add、随机 300 步溢出差分（所有单点与后缀区间 sum/min/max）；Fenwick 回绕与 lower_bound 边界；
+- legacy Ctree_algo：max_path_sum/MIS 极值回绕与 generic 一致、环/自环/值差/环-叶 equal；LCA/HLD/RMQ/centroid/
+  iso 环拒绝与空清理；LCA/HLD/RMQ/centroid 边界查询；union-find/heap/leftist/skew/trie/segment 空/边界。
+
+### 13.4 结果
+
+- `TREE_ROBUSTNESS pass=630 fail=0`（普通）+ ASan/UBSan/LSan **630/0**；smoke 68,077/0；cli 393/0；
+  generic 925/0；hardening 11/0；`cppcheck` 0 findings。
+- `src/tree` 26,554 → **26,784 行**（+230）；codebase 257,762；robustness_checks=630；optimization_round=11；
+  docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。

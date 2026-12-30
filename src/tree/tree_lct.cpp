@@ -1,7 +1,33 @@
 #include "tree_lct.h"
 
+#include <climits>
 #include <map>
 #include <vector>
+
+namespace
+{
+	//Two's-complement wrap helpers: aggregate/lazy arithmetic is defined even at
+	//LLONG_MIN/LLONG_MAX and matches Ctree_segment/Ctree_hld wrapping semantics.
+	long long lct_add_wrap(long long a, long long b)
+	{
+		return (long long)((unsigned long long)a + (unsigned long long)b);
+	}
+
+	long long lct_mul_wrap(long long a, long long b)
+	{
+		return (long long)((unsigned long long)a * (unsigned long long)b);
+	}
+
+	//True when adding delta to every value in [lo, hi] cannot wrap, so min/max
+	//translate by delta and keep their order. False marks the node stale: its
+	//exact min/max must be rebuilt from leaves (refresh_minmax).
+	bool lct_add_safe(long long lo, long long hi, long long delta)
+	{
+		if (delta == 0) return true;
+		if (delta > 0) return hi <= LLONG_MAX - delta;
+		return lo >= LLONG_MIN - delta;
+	}
+}
 
 Ctree_lct::Node::Node()
 {
@@ -15,6 +41,7 @@ Ctree_lct::Node::Node()
 	this->mx = 0;
 	this->lazy = 0;
 	this->sz = 1;
+	this->stale = false;
 	this->ref = nullptr;
 }
 
@@ -242,6 +269,7 @@ bool Ctree_lct::path_min(const tree_node *a, const tree_node *b, long long &out)
 	old_root = this->find_root(a);
 	if (old_root != this->find_root(b)) return false;
 	this->split(a, b, ia, ib);
+	if (this->pool[ib].stale) this->refresh_minmax(ib);
 	out = this->pool[ib].mn;
 	this->make_root(old_root);
 	return true;
@@ -257,6 +285,7 @@ bool Ctree_lct::path_max(const tree_node *a, const tree_node *b, long long &out)
 	old_root = this->find_root(a);
 	if (old_root != this->find_root(b)) return false;
 	this->split(a, b, ia, ib);
+	if (this->pool[ib].stale) this->refresh_minmax(ib);
 	out = this->pool[ib].mx;
 	this->make_root(old_root);
 	return true;
@@ -333,7 +362,7 @@ bool Ctree_lct::point_add(const tree_node *node, long long delta)
 	if (node == nullptr) return false;
 	x = this->ensure(node);
 	this->access(x);
-	this->pool[x].val += delta;
+	this->pool[x].val = lct_add_wrap(this->pool[x].val, delta);
 	this->pull(x);
 	return true;
 }
@@ -374,6 +403,7 @@ int Ctree_lct::ensure(const tree_node *node)
 	fresh.mx = fresh.val;
 	fresh.lazy = 0;
 	fresh.sz = 1;
+	fresh.stale = false;
 	fresh.ref = const_cast<tree_node *>(node);
 	this->pool.push_back(fresh);
 	this->index[node] = idx;
@@ -408,21 +438,97 @@ void Ctree_lct::pull(int x)
 	node->sum = node->val;
 	node->mn = node->val;
 	node->mx = node->val;
+	node->stale = false;
 	left = node->ch[0];
 	if (left != -1)
 	{
 		node->sz += this->pool[left].sz;
-		node->sum += this->pool[left].sum;
-		if (this->pool[left].mn < node->mn) node->mn = this->pool[left].mn;
-		if (this->pool[left].mx > node->mx) node->mx = this->pool[left].mx;
+		node->sum = lct_add_wrap(node->sum, this->pool[left].sum);
+		if (this->pool[left].stale) node->stale = true;
+		else
+		{
+			if (this->pool[left].mn < node->mn) node->mn = this->pool[left].mn;
+			if (this->pool[left].mx > node->mx) node->mx = this->pool[left].mx;
+		}
 	}
 	right = node->ch[1];
 	if (right != -1)
 	{
 		node->sz += this->pool[right].sz;
-		node->sum += this->pool[right].sum;
-		if (this->pool[right].mn < node->mn) node->mn = this->pool[right].mn;
-		if (this->pool[right].mx > node->mx) node->mx = this->pool[right].mx;
+		node->sum = lct_add_wrap(node->sum, this->pool[right].sum);
+		if (this->pool[right].stale) node->stale = true;
+		else
+		{
+			if (this->pool[right].mn < node->mn) node->mn = this->pool[right].mn;
+			if (this->pool[right].mx > node->mx) node->mx = this->pool[right].mx;
+		}
+	}
+}
+
+//Rebuild exact min/max after a wrapping lazy add marked the splay subtree
+//stale. Pushes every pending tag in the subtree, then recomputes size/sum/mn/mx
+//bottom-up; O(subtree size), only paid when range/path min/max actually saw a
+//wrap (normal queries remain O(1) after split).
+void Ctree_lct::refresh_minmax(int root)
+{
+	std::vector<int> order;
+	std::vector<int> stack;
+	size_t i;
+
+	if (root < 0 || (size_t)root >= this->pool.size()) return;
+	stack.push_back(root);
+	while (!stack.empty())
+	{
+		int u = stack.back();
+		int c;
+		Node *node;
+
+		stack.pop_back();
+		if (u < 0 || (size_t)u >= this->pool.size()) continue;
+		this->push_down(u);
+		node = &this->pool[u];
+		order.push_back(u);
+		c = node->ch[0];
+		if (c != -1) stack.push_back(c);
+		c = node->ch[1];
+		if (c != -1) stack.push_back(c);
+	}
+	for (i = order.size(); i > 0; --i)
+	{
+		int u = order[i - 1];
+		Node *node = &this->pool[u];
+		int c;
+		bool bad = false;
+
+		node->sz = 1;
+		node->sum = node->val;
+		node->mn = node->val;
+		node->mx = node->val;
+		c = node->ch[0];
+		if (c != -1)
+		{
+			node->sz += this->pool[c].sz;
+			node->sum = lct_add_wrap(node->sum, this->pool[c].sum);
+			if (this->pool[c].stale) bad = true;
+			else
+			{
+				if (this->pool[c].mn < node->mn) node->mn = this->pool[c].mn;
+				if (this->pool[c].mx > node->mx) node->mx = this->pool[c].mx;
+			}
+		}
+		c = node->ch[1];
+		if (c != -1)
+		{
+			node->sz += this->pool[c].sz;
+			node->sum = lct_add_wrap(node->sum, this->pool[c].sum);
+			if (this->pool[c].stale) bad = true;
+			else
+			{
+				if (this->pool[c].mn < node->mn) node->mn = this->pool[c].mn;
+				if (this->pool[c].mx > node->mx) node->mx = this->pool[c].mx;
+			}
+		}
+		node->stale = bad;
 	}
 }
 
@@ -443,12 +549,33 @@ void Ctree_lct::apply_rev(int x)
 //delta * size and the tag is passed on later.
 void Ctree_lct::apply_add(int x, long long delta)
 {
+	Node *node;
+
 	if (x < 0 || (size_t)x >= this->pool.size()) return;
-	this->pool[x].val += delta;
-	this->pool[x].sum += delta * (long long)this->pool[x].sz;
-	this->pool[x].mn += delta;
-	this->pool[x].mx += delta;
-	this->pool[x].lazy += delta;
+	if (delta == 0) return;
+	node = &this->pool[x];
+	node->val = lct_add_wrap(node->val, delta);
+	if (node->ch[0] == -1 && node->ch[1] == -1)
+	{
+		node->sum = node->val;
+		node->mn = node->val;
+		node->mx = node->val;
+		node->stale = false;
+	}
+	else
+	{
+		node->sum = lct_add_wrap(node->sum, lct_mul_wrap(delta, (long long)node->sz));
+		if (!node->stale && lct_add_safe(node->mn, node->mx, delta))
+		{
+			node->mn = lct_add_wrap(node->mn, delta);
+			node->mx = lct_add_wrap(node->mx, delta);
+		}
+		else
+		{
+			node->stale = true;//min/max now require exact leaf refresh
+		}
+	}
+	node->lazy = lct_add_wrap(node->lazy, delta);
 }
 
 //Push reversal first, then pending addition, to both children (no-ops for

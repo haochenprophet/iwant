@@ -18,7 +18,7 @@
 | 命令面 | `Ctree` 命令对象 + `tree_action.h/.i`（33 个 BITn action / 35 个命令词：`init/add-root/add-child/get/get-payload/update/set-value/set-label/set-payload/clear-payload/move/remove/roots/children/parent/path/depth/subtree/find-label/find-value/find-payload/count/validate/dump/export/import/to-codec/from-codec/lca/distance/path-stats/demo/help`；`--file` 自动加载/保存、`--recursive`；payload 命令与 v1/v2 自动切换） | `src/tree/tree_action.h/.i`、`tree.cpp`、`ai/tree-class/validation/cli_smoke.py` |
 | 验证 | 68,077 条断言 + 393 条 CLI 断言 + payload fuzz（普通 95,520 / ASan 15,234）+ fuzz（普通 21,810 / ASan 5,876 检查）+ 性能基准 219 检查（n=50k 约 2.5–2.7s（G19 实测 2490ms），含 payload/map/generic/codec v2 新基准）+ 严格告警加固 11 文件（含 `tree_map`）；真实头文件 `-fsyntax-only`（29 个 cpp）；ASan/UBSan 复跑通过；通用负载 `tree_payload` 710 检查 + 泛化算法 `Ctree_generic` 925 检查（含 codec v2 / DB v2）（含 ASan） | `ai/tree-class/validation/` |
 
-`src/tree` 当前 **29 `.cpp` + 30 `.h` + 1 `.i` = 26,554 行**（2026-12-30 快照）。`#include "tree/tree.h"` 为伞形入口，包含全部新算法/结构；`all_h_include.h` 通过它可见。
+`src/tree` 当前 **29 `.cpp` + 30 `.h` + 1 `.i` = 26,784 行**（2026-12-30 快照）。`#include "tree/tree.h"` 为伞形入口，包含全部新算法/结构；`all_h_include.h` 通过它可见。
 
 > **通用负载泛化（2026-12-29 起，G1–G20；G1–G20 已全部落地）**：新增 `tree_payload.h/.cpp`（`src/tree/tree_payload.{h,cpp}`），节点负载支持任意数据类型——原生标量/字符串/字节串、`Udata`/`u_data` 桥、借用 `void*`/`Object*`、自定义 C++ 结构（`tree_payload_ops`）——并提供规范全序、一致哈希、深拷贝/所有权与注册表；详见 [07-generic-payload.md](07-generic-payload.md)。旧 `value`/`label`/`type`/`property` 与 `tree-codec/1`、`tree-db/1` 保持兼容。
 
@@ -138,7 +138,7 @@ skip/stop/invalid/stats 同 walk；forest 根 index 为根序号）。测试见 
 | Splay 树 | `Ctree_splay`（`tree_splay.*`） | 同 BST API（查询非 const，访问即 splay） | 唯一键；节点含 `parent/size`；迭代 zig/zig-zig/zig-zag；`contains/min/max/floor/ceil/pred/succ/kth/rank` splay 目标/最后访问节点；`insert` splay 新/重复节点；`erase` splay 后 join 左右子树；摊还 O(log n)（单次最坏 O(n)，升序插入成链属正常）；`validate` 检查 BST/parent/size/环；深拷贝 |
 | 二分提升 LCA 索引 | `Ctree_lca`（`tree_lca.*`） | `build/clear/contains/depth/lca/distance/kth_ancestor/node_at_depth/path/path_kth/on_path` | 静态索引（不拥有节点）：迭代遍历子链建 depth/parent/up 表，O(n log n) 预处理、O(log n) 查询；拒绝环/共享/空子并清空；`build(nullptr)` 为空；修改树后需 rebuild；路径输出 O(路径长度)；深链 100,000 验证 |
 | 重链剖分 HLD | `Ctree_hld`（`tree_hld.*`） | `build/clear/contains/depth/subtree_size/lca/distance/kth_ancestor/kth_on_path/path_nodes/on_path/path_sum/path_min/path_max/path_add/point_set/point_add/value_at/subtree_sum/subtree_min/subtree_max/subtree_add` | 静态索引 + 内部 `Ctree_segment` 懒标记段树（值存位置序，不修改 `node->value`）：迭代建 parent/depth/subsize/heavy/head/pos（heavy-first 使子树连续）；路径聚合/加 O(log² n)、点/子树 O(log n)；建树拒绝环/共享/空子；深链 100,000 验证；拷贝后段树独立 |
-| Link-Cut Tree | `Ctree_lct`（`tree_lct.*`） | `contains/size/clear/link/cut/connected/find_root/make_root/lca/path_sum/path_min/path_max/path_add/path_nodes/point_set/point_add/value_at` | 动态森林；下标池 Node（ch/fa/rev/val/sum/mn/mx/lazy/sz/ref）+ `std::map` 映射；迭代 splay/access/reverse/add lazy；节点惰性注册、初始值取 `node->value`；link/cut/connected/find_root/make_root/lca 摊还 O(log n)；路径聚合/加 O(log n)，`path_nodes` O(路径长)；路径查询与失败 cut 恢复代表根；`cut` 成功按 a/b 两侧定根；默认拷贝为独立快照；20,000 深链与随机动态森林验证 |
+| Link-Cut Tree | `Ctree_lct`（`tree_lct.*`） | `contains/size/clear/link/cut/connected/find_root/make_root/lca/path_sum/path_min/path_max/path_add/path_nodes/point_set/point_add/value_at` | 动态森林；下标池 Node（ch/fa/rev/val/sum/mn/mx/lazy/sz/ref/stale）+ `std::map` 映射；迭代 splay/access/reverse/add lazy；节点惰性注册、初始值取 `node->value`；link/cut/connected/find_root/make_root/lca 摊还 O(log n)；路径聚合/加 O(log n)，`path_nodes` O(路径长)；路径查询与失败 cut 恢复代表根；`cut` 成功按 a/b 两侧定根；默认拷贝为独立快照；`long long` 聚合/懒加按补码回绕（无 UB），回绕后 min/max 精确（stale 标记 + 叶子刷新，正常路径仍 O(log n)）；20,000 深链、随机动态森林与溢出批量回归验证 |
 | 树序列化 | `Ctree_codec`（`tree_codec.*`） | 静态 `format/encode(root)/encode(Ctree)/decode(text,out,err,max_nodes)` | `tree-codec/1`：`roots <n>` + 先序 `node value type property child_count label_hex`（`-` 空标签，hex 支持任意字节/CRLF/空行）；`tree-codec/2`（G6）追加 `<payload_tag> <payload_text>` 两列（`tree_payload_codec`、custom registry、运行时负载拒绝、`encode_v2/decode_v2/decode_auto`，v1 字节不变且 v1-only）；迭代 encode/decode；拒绝 null/环/共享/重复根/坏字段/根数不符/child_count 不符；label≤1MiB、节点≤1,000,000、`max_nodes` 可调；失败清空 out 并 `*err` 给原因；decode 节点归 out 所有；不序列化 attrs/node_id/data |
 | Euler RMQ LCA | `Ctree_rmq`（`tree_rmq.*`） | `build/clear/empty/size/euler_size/root/max_depth/contains/depth/lca/distance/euler` | Euler 游程（2n-1）+ 稀疏表 O(n log n) 预处理；`lca`/`distance` 为分查 O(log n) + O(1) RMQ；迭代构建、拒绝环/共享/重复子/空子；`build(nullptr)` 空；快照不拥有；深链 100,000 / 星形 20,000 验证；详见 [03](03-tree-advanced-algorithms.md) |
 | 树同构/哈希 | `Ctree_iso`（`tree_iso.*`） | 静态 `rooted_isomorphic/isomorphic/rooted_hash/hash`（三 flags：value/label/type+property） | AHU 规范化子树 id + 共享 intern map 精确判定；无根同构按 1/2 中心重根/无序对；64-bit 结构哈希（理论碰撞，精确判定不用哈希）；只走 `sub_node`、不读 parent；拒绝 null/环/共享/空子；深链 50,000 / 星形 20,000 验证；详见 [03](03-tree-advanced-algorithms.md) |
@@ -149,7 +149,7 @@ skip/stop/invalid/stats 同 walk；forest 根 index 为根序号）。测试见 
 | 左偏堆 | `Ctree_leftist`（`tree_leftist.*`） | `push/top/pop/merge/size/empty/clear/to_vector/validate`；拷贝/赋值 | 可合并 min-heap（允许重复键）；节点 `key/dist/size`；左偏不变量 `dist(left)>=dist(right)`、`dist=dist(right)+1`、`size`；`merge(other)` 破坏性合并（other 清空、所有权转移；自合并无操作）；`push/pop/merge` O(log n) 最坏、`top` O(1)；合并/清理/拷贝/校验/遍历全迭代；深左链与 20,000 节点验证 |
 | 斜堆 | `Ctree_skew`（`tree_skew.*`） | 同左偏堆 API（无 dist 字段） | 可合并 min-heap（允许重复键）；`merge` 每层无条件交换左右孩子（自调整）；`push/pop/merge` 摊还 O(log n)（单次最坏 O(n)）；迭代合并/清理/拷贝/校验/遍历，深降序链 200,000 与小栈验证；合并后 other 清空/所有权转移 |
 | 前缀树 | `Ctree_trie`（`tree_trie.*`） | `insert/contains/starts_with/erase/count/size/node_count/collect/clear` | 字节字母表（`std::map<unsigned char,Node*>`）；支持空串、空 prefix（`starts_with("")==true`）、NUL/高位字节；`collect` 字典序；`insert/erase/collect/析构` 迭代，长词安全；O(L log σ) |
-| 线段树 | `Ctree_segment`（`tree_segment.*`） | `build/point_set/point_add/range_add/range_sum/range_min/range_max/value_at/clear` | 区间闭区间；懒标记 range add；`const` 查询用 carry lazy 不下推；非法下标/区间返回 false 不写 out；`long long` 运算按补码回绕；O(log n)/次，build O(n) |
+| 线段树 | `Ctree_segment`（`tree_segment.*`） | `build/point_set/point_add/range_add/range_sum/range_min/range_max/value_at/clear` | 区间闭区间；懒标记 range add；`const` 查询用 carry lazy 不下推；非法下标/区间返回 false 不写 out；`long long` 运算按补码回绕；min/max 为回绕后值的精确最值（会回绕的懒加标记 stale，min/max 查询下探叶子；sum/点查询仍 O(log n)）；O(log n)/次，build O(n) |
 | Fenwick 树 | `Ctree_fenwick`（`tree_fenwick.*`） | `build/reset/add/prefix_sum/range_sum/lower_bound/clear` | 前缀/区间和 O(log n)，build O(n)；`lower_bound(target)` 要求值非负，返回最小 0-based 下标使前缀和 >= target，`target<=0` 或超过总和返回 -1 |
 | 并查集 | `Ctree_union_find`（`tree_union_find.*`） | `init/find/unite/connected/component_size/count/size/valid/clear` | 迭代路径压缩 + 按 rank 合并；非法下标返回 false/-1；近似 O(α(n)) |
 
@@ -157,7 +157,7 @@ skip/stop/invalid/stats 同 walk；forest 根 index 为根序号）。测试见 
 - `Ctree_bst`/`Ctree_avl`/`Ctree_trie` 都实现**深拷贝**构造与赋值；`Ctree_heap`/`Ctree_segment`/`Ctree_fenwick`/`Ctree_union_find` 只含 `std::vector`，默认拷贝即深拷贝。
 - 所有查询 out 参数只在成功时写入；`min/max/floor/ceil/predecessor/successor/kth` 失败不改 out；空树查询返回 false。
 - `Ctree_bst`/`Ctree_avl` 不允许重复键（`insert` 返回 false）；`inorder/level_order` 先清空 out 再填充。
-- 线段树/Fenwick 的 `long long` 求和溢出按二进制补码回绕（无 signed-overflow UB）；`fenwick::lower_bound` 只在非负值且总和不溢出的前提下有定义。
+- 线段树/Fenwick/HLD/LCT 的 `long long` 运算溢出按二进制补码回绕（无 signed-overflow UB）；线段树/HLD/LCT 的 min/max 在回绕后仍为精确最值（stale/刷新或叶子下探，正常路径保持 O(log n)）；`fenwick::lower_bound` 只在非负值且总和不溢出的前提下有定义。`Ctree_algo` 的 `sum_depths/max_path_sum/tree_max_independent_set` 同样回绕；legacy `equal` 对环/共享节点按节点对去重终止。
 - 通用结构与专用结构都不依赖第三方库，仅 C++11 标准库 + `Object`。
 
 ## 5. 验证与门禁
@@ -178,7 +178,7 @@ python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=710 fail
 python3 ai/tree-class/validation/generic_check.py   # TREE_GENERIC pass=925 fail=0 (+ --asan)
 python3 ai/tree-class/validation/payload_fuzz_check.py # TREE_PAYLOAD_FUZZ pass=95520 fail=0; asan 15234/0
 python3 ai/tree-class/validation/examples_check.py  # TREE_EXAMPLE pass=28 fail=0 (deterministic)
-python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=584 fail=0 (O1; + --asan)
+python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=630 fail=0 (O1; + --asan)
 ```
 
 - 构建：`g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror`（关闭 `-Wno-unused-parameter`），使用 `ai/iwant-class/validation/stub` 的 Object/Udata 桩；真实头文件用 shadow include 根（排除 `src/debug`，避免遮蔽系统 `<debug/debug.h>`）逐文件 `-fsyntax-only`。

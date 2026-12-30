@@ -17,6 +17,10 @@
 // long long range wraps around (two's complement), the documented behavior for
 // this class. The wrap helpers below express that wrapping through unsigned
 // arithmetic so the result is defined rather than signed-overflow undefined.
+// min/max are the exact min/max of the wrapped values: a range add that cannot
+// wrap any value translates mn/mx in O(1); if a value may wrap, the node is
+// marked stale and min/max queries descend to exact leaves (sum/point queries
+// stay O(log n)); O(1) amortized for non-wrapping workloads.
 
 namespace
 {
@@ -30,6 +34,16 @@ namespace
 	long long segment_mul_wrap(long long a, long long b)
 	{
 		return (long long)((unsigned long long)a * (unsigned long long)b);
+	}
+
+	//True when adding delta to every value in [lo, hi] cannot wrap any value, so
+	//min/max translate by delta and keep their order. False means the wrapped
+	//range may straddle the boundary and min/max must come from exact leaves.
+	bool segment_add_safe(long long lo, long long hi, long long delta)
+	{
+		if (delta == 0) return true;
+		if (delta > 0) return hi <= LLONG_MAX - delta;
+		return lo >= LLONG_MIN - delta;
 	}
 }
 
@@ -67,6 +81,7 @@ void Ctree_segment::build(const std::vector<long long> &values)
 	this->mn.assign(capacity, 0);
 	this->mx.assign(capacity, 0);
 	this->lazy.assign(capacity, 0);
+	this->stale.assign(capacity, 0);
 	this->build_rec(1, 0, this->n - 1, values);
 }
 
@@ -83,6 +98,7 @@ void Ctree_segment::build_rec(int node, int left, int right, const std::vector<l
 		this->mn[index] = value;
 		this->mx[index] = value;
 		this->lazy[index] = 0;
+		this->stale[index] = 0;
 		return;
 	}
 	middle = left + (right - left) / 2;
@@ -90,6 +106,7 @@ void Ctree_segment::build_rec(int node, int left, int right, const std::vector<l
 	this->build_rec(node * 2 + 1, middle + 1, right, values);
 	this->pull(node);
 	this->lazy[index] = 0;
+	this->stale[index] = 0;
 }
 
 void Ctree_segment::apply(int node, int left, int right, long long delta)
@@ -97,10 +114,30 @@ void Ctree_segment::apply(int node, int left, int right, long long delta)
 	size_t index = (size_t)node;
 	long long length = (long long)(right - left + 1);
 
+	if (delta == 0) return;
 	this->sum[index] = segment_add_wrap(this->sum[index], segment_mul_wrap(delta, length));
-	this->mn[index] = segment_add_wrap(this->mn[index], delta);
-	this->mx[index] = segment_add_wrap(this->mx[index], delta);
-	if (left < right) this->lazy[index] = segment_add_wrap(this->lazy[index], delta);//a leaf has no children
+	if (left == right)
+	{
+		//A leaf has one value: wrap it exactly and clear any stale marker.
+		this->mn[index] = segment_add_wrap(this->mn[index], delta);
+		this->mx[index] = this->mn[index];
+		this->lazy[index] = 0;
+		this->stale[index] = 0;
+		return;
+	}
+	if (!this->stale[index] &&
+		segment_add_safe(this->mn[index], this->mx[index], delta))
+	{
+		this->mn[index] = segment_add_wrap(this->mn[index], delta);
+		this->mx[index] = segment_add_wrap(this->mx[index], delta);
+	}
+	else
+	{
+		//Some value in this range may have wrapped; exact min/max now needs the
+		//leaves. The pending addition still propagates lazily for sum updates.
+		this->stale[index] = 1;
+	}
+	this->lazy[index] = segment_add_wrap(this->lazy[index], delta);
 }
 
 void Ctree_segment::push(int node, int left, int right)
@@ -124,8 +161,14 @@ void Ctree_segment::pull(int node)
 	size_t right_node = left_node + 1;
 
 	this->sum[index] = segment_add_wrap(this->sum[left_node], this->sum[right_node]);
+	if (this->stale[left_node] != 0 || this->stale[right_node] != 0)
+	{
+		this->stale[index] = 1;
+		return;
+	}
 	this->mn[index] = std::min(this->mn[left_node], this->mn[right_node]);
 	this->mx[index] = std::max(this->mx[left_node], this->mx[right_node]);
+	this->stale[index] = 0;
 }
 
 void Ctree_segment::point_set_rec(int node, int left, int right, int index, long long value)
@@ -138,6 +181,7 @@ void Ctree_segment::point_set_rec(int node, int left, int right, int index, long
 		this->mn[(size_t)node] = value;
 		this->mx[(size_t)node] = value;
 		this->lazy[(size_t)node] = 0;
+		this->stale[(size_t)node] = 0;
 		return;
 	}
 	this->push(node, left, right);
@@ -163,28 +207,59 @@ void Ctree_segment::range_add_rec(int node, int left, int right, int ql, int qr,
 	this->pull(node);
 }
 
-void Ctree_segment::query_rec(int node, int left, int right, int ql, int qr, long long carry,
-	long long &s, long long &lo, long long &hi) const
+void Ctree_segment::query_sum_rec(int node, int left, int right, int ql, int qr,
+	long long carry, long long &s) const
 {
 	int middle;
 	long long next_carry;
 	long long length;
-	long long value;
 
 	if (ql <= left && right <= qr)//the whole node is inside the query
 	{
 		length = (long long)(right - left + 1);
 		s = segment_add_wrap(s, segment_add_wrap(this->sum[(size_t)node], segment_mul_wrap(carry, length)));
-		value = segment_add_wrap(this->mn[(size_t)node], carry);
-		if (value < lo) lo = value;
-		value = segment_add_wrap(this->mx[(size_t)node], carry);
-		if (value > hi) hi = value;
 		return;
 	}
 	middle = left + (right - left) / 2;
 	next_carry = segment_add_wrap(carry, this->lazy[(size_t)node]);//carry pending ancestor tags down
-	if (ql <= middle) this->query_rec(node * 2, left, middle, ql, qr, next_carry, s, lo, hi);
-	if (qr > middle) this->query_rec(node * 2 + 1, middle + 1, right, ql, qr, next_carry, s, lo, hi);
+	if (ql <= middle) this->query_sum_rec(node * 2, left, middle, ql, qr, next_carry, s);
+	if (qr > middle) this->query_sum_rec(node * 2 + 1, middle + 1, right, ql, qr, next_carry, s);
+}
+
+//Exact min/max of the wrapped values. A clean node with a carry that cannot wrap
+//any value in it translates its stored mn/mx; otherwise descend (including any
+//node marked stale by a wrapping range add) until the values are known exactly.
+void Ctree_segment::query_minmax_rec(int node, int left, int right, int ql, int qr,
+	long long carry, long long &lo, long long &hi) const
+{
+	size_t index = (size_t)node;
+	int middle;
+	long long next_carry;
+	long long value;
+
+	if (ql <= left && right <= qr)//the whole node is inside the query
+	{
+		if (this->stale[index] == 0 &&
+			segment_add_safe(this->mn[index], this->mx[index], carry))
+		{
+			value = segment_add_wrap(this->mn[index], carry);
+			if (value < lo) lo = value;
+			value = segment_add_wrap(this->mx[index], carry);
+			if (value > hi) hi = value;
+			return;
+		}
+		if (left == right)
+		{
+			value = segment_add_wrap(this->mn[index], carry);
+			if (value < lo) lo = value;
+			if (value > hi) hi = value;
+			return;
+		}
+	}
+	middle = left + (right - left) / 2;
+	next_carry = segment_add_wrap(carry, this->lazy[index]);
+	if (ql <= middle) this->query_minmax_rec(node * 2, left, middle, ql, qr, next_carry, lo, hi);
+	if (qr > middle) this->query_minmax_rec(node * 2 + 1, middle + 1, right, ql, qr, next_carry, lo, hi);
 }
 
 bool Ctree_segment::point_set(int index, long long value)
@@ -211,35 +286,31 @@ bool Ctree_segment::range_add(int left, int right, long long delta)
 bool Ctree_segment::range_sum(int left, int right, long long &out) const
 {
 	long long s = 0;
-	long long lo = LLONG_MAX;
-	long long hi = LLONG_MIN;
 
 	if (!this->range_ok(left, right)) return false;
-	this->query_rec(1, 0, this->n - 1, left, right, 0, s, lo, hi);
+	this->query_sum_rec(1, 0, this->n - 1, left, right, 0, s);
 	out = s;
 	return true;
 }
 
 bool Ctree_segment::range_min(int left, int right, long long &out) const
 {
-	long long s = 0;
 	long long lo = LLONG_MAX;
 	long long hi = LLONG_MIN;
 
 	if (!this->range_ok(left, right)) return false;
-	this->query_rec(1, 0, this->n - 1, left, right, 0, s, lo, hi);
+	this->query_minmax_rec(1, 0, this->n - 1, left, right, 0, lo, hi);
 	out = lo;
 	return true;
 }
 
 bool Ctree_segment::range_max(int left, int right, long long &out) const
 {
-	long long s = 0;
 	long long lo = LLONG_MAX;
 	long long hi = LLONG_MIN;
 
 	if (!this->range_ok(left, right)) return false;
-	this->query_rec(1, 0, this->n - 1, left, right, 0, s, lo, hi);
+	this->query_minmax_rec(1, 0, this->n - 1, left, right, 0, lo, hi);
 	out = hi;
 	return true;
 }
@@ -247,11 +318,9 @@ bool Ctree_segment::range_max(int left, int right, long long &out) const
 bool Ctree_segment::value_at(int index, long long &out) const
 {
 	long long s = 0;
-	long long lo = LLONG_MAX;
-	long long hi = LLONG_MIN;
 
 	if (!this->index_ok(index)) return false;
-	this->query_rec(1, 0, this->n - 1, index, index, 0, s, lo, hi);
+	this->query_sum_rec(1, 0, this->n - 1, index, index, 0, s);
 	out = s;
 	return true;
 }

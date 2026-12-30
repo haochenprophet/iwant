@@ -3047,6 +3047,516 @@ static void test_ctree_ownership_and_copy_audit()
 	}
 }
 
+static long long audit_wrap_add(long long a, long long b)
+{
+	return (long long)((unsigned long long)a + (unsigned long long)b);
+}
+
+static void test_specialized_structures_audit()
+{
+	long long out = 0;
+
+	// ---- LCT arithmetic wrapping at LLONG boundaries (previously signed UB) ----
+	{
+		tree_node a;
+		tree_node b;
+		Ctree_lct lct;
+
+		a.value = LLONG_MAX;
+		b.value = 0;
+		check(lct.link(&a, &b) && lct.connected(&a, &b) && lct.size() == 2,
+			"spec: lct link");
+		check(lct.path_sum(&a, &b, out) && out == LLONG_MAX &&
+			lct.path_min(&a, &b, out) && out == 0 &&
+			lct.path_max(&a, &b, out) && out == LLONG_MAX,
+			"spec: lct path extremes before wrap");
+		check(lct.path_add(&a, &b, 1) && lct.value_at(&a, out) && out == LLONG_MIN &&
+			lct.value_at(&b, out) && out == 1,
+			"spec: lct path_add wraps LLONG_MAX+1");
+		check(lct.path_sum(&a, &b, out) && out == audit_wrap_add(LLONG_MIN, 1) &&
+			lct.path_min(&a, &b, out) && out == LLONG_MIN &&
+			lct.path_max(&a, &b, out) && out == 1,
+			"spec: lct path aggregates after wrap");
+		check(lct.point_add(&a, -1) && lct.value_at(&a, out) && out == LLONG_MAX &&
+			lct.path_sum(&a, &b, out) && out == LLONG_MIN &&
+			lct.path_min(&a, &b, out) && out == 1 &&
+			lct.path_max(&a, &b, out) && out == LLONG_MAX,
+			"spec: lct point_add wraps LLONG_MIN-1");
+		check(lct.point_add(&b, LLONG_MAX) && lct.value_at(&b, out) && out == LLONG_MIN &&
+			lct.path_sum(&a, &b, out) && out == -1,
+			"spec: lct point_add wraps other endpoint");
+		check(lct.path_add(&a, &b, LLONG_MIN) &&
+			lct.path_sum(&a, &b, out) &&
+			out == audit_wrap_add(audit_wrap_add(LLONG_MAX, LLONG_MIN),
+				audit_wrap_add(LLONG_MIN, LLONG_MIN)),
+			"spec: lct path_add LLONG_MIN wraps");
+	}
+	// ---- LCT batch wrapping adds then path min/max (stale aggregate refresh) ----
+	{
+		tree_node n[6];
+		long long init[6] = { LLONG_MAX, LLONG_MIN, 0, LLONG_MAX, 1, LLONG_MIN };
+		Ctree_lct lct;
+		std::vector<long long> model;
+		bool ok = true;
+		int step;
+		int i;
+		int j;
+
+		for (i = 0; i < 6; ++i)
+		{
+			n[i].value = init[i];
+			model.push_back(init[i]);
+		}
+		for (i = 0; i + 1 < 6; ++i)
+		{
+			if (!lct.link(&n[i], &n[i + 1])) ok = false;
+		}
+		for (step = 0; step < 40 && ok; ++step)
+		{
+			int a = step % 6;
+			int b = (step * 3 + 1) % 6;
+			long long delta = (step % 2) ? LLONG_MAX : LLONG_MIN;
+
+			if (a > b) std::swap(a, b);
+			if (!lct.path_add(&n[a], &n[b], delta)) { ok = false; break; }
+			for (i = a; i <= b; ++i) model[(size_t)i] = audit_wrap_add(model[(size_t)i], delta);
+		}
+		for (i = 0; i < 6 && ok; ++i)
+		{
+			long long got = 0;
+
+			if (!lct.value_at(&n[i], got) || got != model[(size_t)i]) ok = false;
+		}
+		for (i = 0; i < 6 && ok; ++i)
+		{
+			for (j = i; j < 6 && ok; ++j)
+			{
+				long long s = 0;
+				long long lo = LLONG_MAX;
+				long long hi = LLONG_MIN;
+				long long got = 0;
+				int k;
+
+				for (k = i; k <= j; ++k)
+				{
+					s = audit_wrap_add(s, model[(size_t)k]);
+					if (model[(size_t)k] < lo) lo = model[(size_t)k];
+					if (model[(size_t)k] > hi) hi = model[(size_t)k];
+				}
+				if (!lct.path_sum(&n[i], &n[j], got) || got != s) ok = false;
+				else if (!lct.path_min(&n[i], &n[j], got) || got != lo) ok = false;
+				else if (!lct.path_max(&n[i], &n[j], got) || got != hi) ok = false;
+			}
+		}
+		check(ok, "spec: lct batch overflow path min/max refresh");
+	}
+	// ---- HLD/segment/Fenwick wrap consistency ----
+	{
+		Ctree h;
+		tree_node *root = h.new_root(LLONG_MAX, "r");
+		tree_node *child = h.new_child(root, 0, "c");
+		Ctree_hld hld(root);
+
+		check(hld.path_sum(root, child, out) && out == LLONG_MAX &&
+			hld.path_min(root, child, out) && out == 0 &&
+			hld.path_max(root, child, out) && out == LLONG_MAX,
+			"spec: hld before wrap");
+		check(hld.path_add(root, child, 1) &&
+			hld.value_at(root, out) && out == LLONG_MIN &&
+			hld.value_at(child, out) && out == 1 &&
+			hld.path_sum(root, child, out) && out == audit_wrap_add(LLONG_MIN, 1) &&
+			hld.path_min(root, child, out) && out == LLONG_MIN &&
+			hld.path_max(root, child, out) && out == 1,
+			"spec: hld path_add wraps consistently");
+		check(hld.subtree_sum(root, out) && out == audit_wrap_add(LLONG_MIN, 1) &&
+			hld.subtree_min(root, out) && out == LLONG_MIN &&
+			hld.subtree_max(root, out) && out == 1,
+			"spec: hld subtree aggregates after wrap");
+	}
+	{
+		Ctree_segment seg;
+		std::vector<long long> vals;
+
+		vals.push_back(LLONG_MAX);
+		vals.push_back(0);
+		seg.build(vals);
+		check(seg.size() == 2 && seg.point_set(1, LLONG_MAX) &&
+			seg.range_add(0, 1, 1) &&
+			seg.range_sum(0, 1, out) && out == 0 &&
+			seg.range_min(0, 1, out) && out == LLONG_MIN &&
+			seg.range_max(0, 1, out) && out == LLONG_MIN,
+			"spec: segment wrap sum/min/max");
+		check(seg.value_at(0, out) && out == LLONG_MIN &&
+			seg.point_add(0, 1) && seg.value_at(0, out) && out == LLONG_MIN + 1,
+			"spec: segment point_set/point_add wrap");
+		{
+			Ctree_segment empty;
+
+			empty.build(std::vector<long long>());
+			check(empty.empty() && empty.size() == 0 &&
+				!empty.point_set(0, 1) && !empty.range_add(0, 0, 1) &&
+				!empty.range_sum(0, 0, out) && !empty.value_at(0, out),
+				"spec: segment empty boundaries");
+		}
+	}
+	{
+		Ctree_fenwick bit;
+		std::vector<long long> vals;
+
+		vals.push_back(LLONG_MAX);
+		vals.push_back(1);
+		bit.build(vals);
+		check(bit.prefix_sum(0, out) && out == LLONG_MAX &&
+			bit.prefix_sum(1, out) && out == LLONG_MIN &&
+			bit.range_sum(0, 1, out) && out == LLONG_MIN &&
+			bit.add(1, 1) && bit.range_sum(0, 1, out) && out == LLONG_MIN + 1,
+			"spec: fenwick wrap add/prefix/range");
+		{
+			Ctree_fenwick lb;
+			std::vector<long long> zeros;
+
+			zeros.push_back(0);
+			zeros.push_back(2);
+			zeros.push_back(0);
+			zeros.push_back(3);
+			lb.build(zeros);
+			check(lb.lower_bound(0) == -1 && lb.lower_bound(-5) == -1 &&
+				lb.lower_bound(1) == 1 && lb.lower_bound(2) == 1 &&
+				lb.lower_bound(3) == 3 && lb.lower_bound(5) == 3 &&
+				lb.lower_bound(6) == -1, "spec: fenwick lower_bound boundaries");
+			lb.clear();
+			check(lb.empty() && lb.lower_bound(1) == -1 &&
+				!lb.add(0, 1) && !lb.prefix_sum(0, out), "spec: fenwick empty");
+		}
+	}
+	// ---- randomized overflow differential: segment min/max under lazy adds ----
+	{
+		static const long long extremes[] = {
+			0, 1, -1, 2, -2, 42, -42, LLONG_MAX, LLONG_MIN,
+			LLONG_MAX - 1, LLONG_MIN + 1, LLONG_MAX / 2, LLONG_MIN / 2
+		};
+		const size_t ne = sizeof(extremes) / sizeof(extremes[0]);
+		const int n = 12;
+		unsigned int seed = 0x51f15eedU;
+		Ctree_segment seg;
+		std::vector<long long> model;
+		bool ok = true;
+		int step;
+		int i;
+
+		for (i = 0; i < n; ++i)
+		{
+			seed = seed * 1103515245u + 12345u;
+			model.push_back(extremes[(seed >> 8) % ne]);
+		}
+		seg.build(model);
+		for (step = 0; step < 300 && ok; ++step)
+		{
+			int op;
+			int a;
+			int b;
+
+			seed = seed * 1103515245u + 12345u;
+			op = (int)((seed >> 8) % 5);
+			seed = seed * 1103515245u + 12345u;
+			a = (int)((seed >> 8) % n);
+			seed = seed * 1103515245u + 12345u;
+			b = (int)((seed >> 8) % n);
+			if (a > b) std::swap(a, b);
+			seed = seed * 1103515245u + 12345u;
+			{
+				long long delta = extremes[(seed >> 8) % ne];
+
+				if (op == 0) ok = ok && seg.point_set(a, delta);
+				else if (op == 1) ok = ok && seg.point_add(a, delta);
+				else if (op == 2) ok = ok && seg.range_add(a, b, delta);
+				else if (op == 3) ok = ok && seg.range_add(a, a, delta);
+				else ok = ok && seg.range_add(0, n - 1, delta);
+				if (!ok) break;
+				if (op == 0) model[(size_t)a] = delta;
+				else if (op == 1) model[(size_t)a] = audit_wrap_add(model[(size_t)a], delta);
+				else if (op == 2) for (i = a; i <= b; ++i) model[(size_t)i] = audit_wrap_add(model[(size_t)i], delta);
+				else if (op == 3) model[(size_t)a] = audit_wrap_add(model[(size_t)a], delta);
+				else for (i = 0; i < n; ++i) model[(size_t)i] = audit_wrap_add(model[(size_t)i], delta);
+			}
+			for (i = 0; i < n; ++i)
+			{
+				long long v = 0;
+
+				if (!seg.value_at(i, v) || v != model[(size_t)i]) { ok = false; break; }
+			}
+			for (i = 0; i < n && ok; ++i)
+			{
+				int j;
+				long long s = 0;
+				long long lo = LLONG_MAX;
+				long long hi = LLONG_MIN;
+
+				for (j = i; j < n; ++j)
+				{
+					s = audit_wrap_add(s, model[(size_t)j]);
+					if (model[(size_t)j] < lo) lo = model[(size_t)j];
+					if (model[(size_t)j] > hi) hi = model[(size_t)j];
+				}
+				{
+					long long q = 0;
+
+					if (!seg.range_sum(i, n - 1, q) || q != s) { ok = false; break; }
+					if (!seg.range_min(i, n - 1, q) || q != lo) { ok = false; break; }
+					if (!seg.range_max(i, n - 1, q) || q != hi) { ok = false; break; }
+				}
+				(void)j;
+			}
+		}
+		check(ok, "spec: segment randomized overflow differential");
+	}
+	// ---- randomized overflow differential: HLD path/subtree aggregates ----
+	{
+		Ctree t;
+		tree_node *root = t.new_root(LLONG_MAX, "r");
+		tree_node *a = t.new_child(root, 1, "a");
+		tree_node *b = t.new_child(a, LLONG_MIN, "b");
+		tree_node *c = t.new_child(root, 0, "c");
+		Ctree_hld hld(root);
+		std::vector<long long> model;
+		unsigned int seed = 0x0a11c0deU;
+		bool ok = true;
+		int step;
+		long long deltas[] = { 1, -1, LLONG_MAX, LLONG_MIN, 2, -2 };
+
+		model.push_back(LLONG_MAX);
+		model.push_back(1);
+		model.push_back(LLONG_MIN);
+		model.push_back(0);
+		(void)b;
+		(void)c;
+		for (step = 0; step < 200 && ok; ++step)
+		{
+			int op;
+			int i;
+			long long d;
+			long long sum = 0;
+			long long lo = LLONG_MAX;
+			long long hi = LLONG_MIN;
+			long long got = 0;
+
+			seed = seed * 1103515245u + 12345u;
+			op = (int)((seed >> 8) % 4);
+			seed = seed * 1103515245u + 12345u;
+			d = deltas[(seed >> 8) % 6];
+			if (op == 0) ok = ok && hld.path_add(root, c, d);
+			else if (op == 1) ok = ok && hld.subtree_add(a, d);
+			else if (op == 2) ok = ok && hld.point_add(b, d);
+			else ok = ok && hld.path_add(root, b, d);
+			if (!ok) break;
+			if (op == 0) { model[0] = audit_wrap_add(model[0], d); model[3] = audit_wrap_add(model[3], d); }
+			else if (op == 1) { model[1] = audit_wrap_add(model[1], d); model[2] = audit_wrap_add(model[2], d); }
+			else if (op == 2) model[2] = audit_wrap_add(model[2], d);
+			else { model[0] = audit_wrap_add(model[0], d); model[1] = audit_wrap_add(model[1], d); model[2] = audit_wrap_add(model[2], d); }
+			for (i = 0; i < 4; ++i)
+			{
+				sum = audit_wrap_add(sum, model[(size_t)i]);
+				if (model[(size_t)i] < lo) lo = model[(size_t)i];
+				if (model[(size_t)i] > hi) hi = model[(size_t)i];
+			}
+			if (!hld.path_sum(root, c, got) || got != audit_wrap_add(audit_wrap_add(model[0], model[3]), 0)) ok = false;
+			if (!hld.path_min(root, c, got) || got != (model[0] < model[3] ? model[0] : model[3])) ok = false;
+			if (!hld.path_max(root, c, got) || got != (model[0] > model[3] ? model[0] : model[3])) ok = false;
+			if (!hld.subtree_sum(a, got) || got != audit_wrap_add(model[1], model[2])) ok = false;
+			if (!hld.subtree_min(a, got) || got != (model[1] < model[2] ? model[1] : model[2])) ok = false;
+			if (!hld.subtree_max(a, got) || got != (model[1] > model[2] ? model[1] : model[2])) ok = false;
+			if (!hld.path_sum(root, b, got) || got != audit_wrap_add(audit_wrap_add(model[0], model[1]), model[2])) ok = false;
+		}
+		check(ok, "spec: hld randomized overflow differential");
+	}
+	// ---- legacy Ctree_algo overflow wrapping and cyclic equal termination ----
+	{
+		Ctree over;
+		tree_node *root = over.new_root(LLONG_MAX, "r");
+
+		over.new_child(root, 1, "c");
+		check(Ctree_algo::max_path_sum(root) == 1,
+			"spec: legacy max_path_sum wraps at LLONG_MAX");
+		check(Ctree_generic::max_path_sum(root, out) && out == 1,
+			"spec: generic max_path_sum agrees on wrap");
+	}
+	{
+		tree_node r;
+		tree_node c1;
+		tree_node c2;
+		Ctree dummy;
+
+		r.value = LLONG_MAX;
+		c1.value = LLONG_MAX;
+		c2.value = LLONG_MAX;
+		r.add_sub_node(&c1);
+		r.add_sub_node(&c2);
+		check(Ctree_algo::tree_max_independent_set(&r) == LLONG_MAX,
+			"spec: legacy MIS wraps at LLONG_MAX");
+		check(Ctree_generic::tree_max_independent_set(&r, out) && out == LLONG_MAX,
+			"spec: generic MIS agrees on wrap");
+		(void)dummy;
+	}
+	{
+		tree_node x;
+		tree_node y;
+
+		x.value = 5;
+		y.value = 5;
+		x.sub_node.push_back((void *)&y);
+		y.parent = &x;
+		y.sub_node.push_back((void *)&x);
+		x.parent = &y;
+		check(Ctree_algo::equal(&x, &y), "spec: legacy equal terminates on cycles");
+		check(Ctree_algo::equal(&x, &x), "spec: legacy equal self cycle");
+		y.value = 6;
+		check(!Ctree_algo::equal(&x, &y), "spec: legacy equal detects cycle value diff");
+		y.value = 5;
+		{
+			tree_node leaf;
+
+			leaf.value = 5;
+			check(!Ctree_algo::equal(&x, &leaf), "spec: legacy equal cycle vs leaf false");
+		}
+		x.sub_node.clear();
+		y.sub_node.clear();
+		x.parent = nullptr;
+		y.parent = nullptr;
+	}
+	// ---- malformed input and boundary audit across indexed structures ----
+	{
+		tree_node root;
+		tree_node child;
+		tree_node a;
+		tree_node b;
+
+		root.value = 1;
+		child.value = 2;
+		a.value = 3;
+		b.value = 4;
+		root.sub_node.push_back((void *)&child);
+		child.sub_node.push_back((void *)&root);//cycle
+		{
+			Ctree_lca lca;
+			Ctree_hld hld;
+			Ctree_rmq rmq;
+			Ctree_centroid cen;
+
+			check(!lca.build(&root) && lca.empty() && lca.max_depth() == -1,
+				"spec: lca rejects cycle and clears");
+			check(!hld.build(&root) && hld.empty() && hld.max_depth() == -1,
+				"spec: hld rejects cycle and clears");
+			check(!rmq.build(&root) && rmq.empty() && rmq.max_depth() == -1 &&
+				rmq.euler_size() == 0, "spec: rmq rejects cycle and clears");
+			check(!cen.build(&root) && cen.empty() && cen.marked_count() == 0,
+				"spec: centroid rejects cycle and clears");
+		}
+		child.sub_node.clear();
+		root.sub_node.clear();
+		a.sub_node.push_back((void *)&b);
+		b.sub_node.push_back((void *)&a);
+		{
+			Ctree_lca lca;
+			Ctree_hld hld;
+			Ctree_rmq rmq;
+			Ctree_centroid cen;
+			Ctree_lct lct;
+			unsigned long long hout = 0;
+
+			check(!lca.build(&a) && !hld.build(&a) && !rmq.build(&a) && !cen.build(&a),
+				"spec: two-node cycle rejected by indexes");
+			check(!Ctree_iso::rooted_isomorphic(&a, &b) &&
+				!Ctree_iso::isomorphic(&a, &b) &&
+				!Ctree_iso::rooted_hash(&a, hout) && !Ctree_iso::hash(&a, hout),
+				"spec: legacy iso rejects cycles");
+			check(lct.link(&a, &b) && lct.connected(&a, &b) &&
+				!lct.link(&a, &b), "spec: lct rejects already-connected link");
+		}
+		a.sub_node.clear();
+		b.sub_node.clear();
+	}
+	{
+		Ctree t;
+		tree_node *r = t.new_root(1, "r");
+		tree_node *c = t.new_child(r, 2, "c");
+		tree_node *g = t.new_child(c, 3, "g");
+		Ctree_lca lca(r);
+		Ctree_hld hld(r);
+		Ctree_rmq rmq(r);
+		std::vector<tree_node *> euler;
+		tree_node *unrelated = nullptr;
+
+		check(lca.size() == 3 && lca.max_depth() == 2 && lca.depth(g) == 2 &&
+			lca.lca(g, c) == c && lca.distance(g, r) == 2 &&
+			lca.kth_ancestor(g, 2) == r && lca.kth_ancestor(g, 3) == nullptr &&
+			lca.node_at_depth(g, -1) == nullptr && lca.node_at_depth(g, 3) == nullptr &&
+			lca.path_kth(r, g, 1) == c && lca.path_kth(r, g, 2) == g &&
+			lca.path_kth(r, g, 3) == nullptr && lca.on_path(c, r, g) &&
+			!lca.on_path(r, c, g), "spec: lca boundary queries");
+		check(hld.size() == 3 && hld.lca(g, c) == c && hld.distance(g, r) == 2 &&
+			hld.kth_ancestor(g, 2) == r && hld.kth_ancestor(g, 3) == nullptr &&
+			hld.kth_on_path(r, g, 2) == g && hld.kth_on_path(r, g, 3) == nullptr &&
+			hld.subtree_size(c) == 2 && hld.on_path(c, r, g) &&
+			!hld.on_path(r, c, g) && hld.path_nodes(r, g, euler) && euler.size() == 3 &&
+			euler[0] == r && euler[1] == c && euler[2] == g,
+			"spec: hld boundary queries/path nodes");
+		check(rmq.size() == 3 && rmq.euler_size() == 5 && rmq.max_depth() == 2 &&
+			rmq.lca(g, c) == c && rmq.distance(g, r) == 2 &&
+			rmq.euler(euler) && euler.size() == 5 && euler[0] == r && euler[1] == c &&
+			euler[2] == g && euler[3] == c && euler[4] == r,
+			"spec: rmq euler/depth/lca");
+		{
+			Ctree_centroid cen(r);
+			int dist = -99;
+
+			check(cen.size() == 3 && cen.max_centroid_depth() >= 0 &&
+				!cen.nearest_marked(g, dist) && dist == -99 &&
+				cen.centroid_ancestors(g, euler) && !euler.empty() &&
+				!cen.mark(unrelated) && !cen.mark(nullptr) &&
+				cen.mark(g) && cen.mark(g) && cen.marked_count() == 1 &&
+				cen.nearest_marked(g, dist) && dist == 0,
+				"spec: centroid marks/nearest");
+			cen.reset_marks();
+			check(cen.marked_count() == 0 && !cen.nearest_marked(g, dist),
+				"spec: centroid reset marks");
+		}
+	}
+	{
+		Ctree_segment seg;
+		Ctree_union_find uf;
+		Ctree_heap heap;
+		Ctree_leftist left;
+		Ctree_skew skew;
+		Ctree_trie trie;
+
+		check(!uf.init(-1) && uf.count() == 0 && uf.find(0) == -1 &&
+			!uf.unite(0, 0) && uf.component_size(0) == -1,
+			"spec: union-find negative init/invalid ops");
+		check(uf.init(0) && uf.count() == 0 && uf.find(0) == -1 &&
+			uf.init(3) && uf.count() == 3 && uf.unite(0, 2) && uf.unite(0, 2) == false &&
+			uf.connected(0, 2) && !uf.connected(0, 1) &&
+			uf.component_size(2) == 2 && uf.component_size(1) == 1 &&
+			!uf.unite(-1, 0) && !uf.connected(0, 3), "spec: union-find boundaries");
+		check(heap.empty() && !heap.top(out) && !heap.pop(out) &&
+			Ctree_heap::heap_sort(std::vector<long long>()).empty(), "spec: heap empty");
+		out = 123;
+		check(left.empty() && !left.top(out) && out == 123 && !left.pop(out) &&
+			out == 123 && left.merge(left) && left.validate(),
+			"spec: leftist empty/self merge");
+		out = 123;
+		check(skew.empty() && !skew.top(out) && out == 123 && !skew.pop(out) &&
+			out == 123 && skew.merge(skew) && skew.validate(),
+			"spec: skew empty/self merge");
+		check(trie.insert("") && trie.count() == 1 && trie.contains("") &&
+			trie.starts_with("") && trie.erase("") && trie.count() == 0 &&
+			trie.node_count() == 1 && trie.insert(std::string("a\0b", 3)) &&
+			trie.starts_with(std::string("a\0", 2)) && trie.erase(std::string("a\0b", 3)) &&
+			trie.node_count() == 1, "spec: trie empty/NUL words/prune");
+		check(seg.empty() && !seg.point_set(0, 0) && !seg.range_sum(0, 0, out),
+			"spec: segment empty");
+	}
+}
+
 static void test_db_atomic_temp()
 {
 	std::string dir;
@@ -3207,6 +3717,7 @@ int main()
 	test_codec_limits_and_boundaries();
 	test_db_boundaries_and_indexes();
 	test_ctree_ownership_and_copy_audit();
+	test_specialized_structures_audit();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }

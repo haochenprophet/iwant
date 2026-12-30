@@ -1076,3 +1076,25 @@
 - Results: `TREE_ROBUSTNESS pass=584 fail=0` (+ASan/UBSan/LSan 584/0); smoke 68,077/0; cli 393/0; generic 925/0.
 - Metrics: tree 26,411→26,543 lines (+132); codebase 257,521; robustness_checks=584; optimization_round=10.
 - Commit: `Harden Ctree copy cycles and ownership boundaries` (O10).
+
+### Round O11 — specialized structures boundary/overflow/deep-stack audit (done)
+- Fixed 5 real defects:
+  1. Ctree_lct signed-overflow UB in apply_add/pull/point_add (val, sum += delta*sz, mn/mx/lazy); added unsigned
+     wrap helpers and documented wrap semantics.
+  2. Ctree_lct min/max wrong after wrapping lazy path_add (batch stress: min -16 vs true -17); added Node.stale,
+     safe-translation check, stale propagation in pull, and iterative refresh_minmax used by path_min/path_max only
+     when stale (normal path queries stay O(log n)); batch 40 extreme path_add + all-pairs model test passes.
+  3. Ctree_segment (and HLD) min/max wrong when lazy range add wraps some values (e.g. {LLONG_MAX,0}+1 min was 1,
+     true LLONG_MIN); added stale flags, safe translation, exact leaf descent for min/max, separate sum query so
+     sum/point remain O(log n); random 300-step segment and 200-step HLD overflow differentials pass.
+  4. Legacy Ctree_algo sum_depths/max_path_sum/tree_max_independent_set signed-overflow UB; now wrap consistently
+     with Ctree_generic G5 (tested with LLONG extremes).
+  5. Legacy Ctree_algo::equal infinite on cyclic graphs; now dedupes (node pair) and terminates; valid trees unchanged.
+- Audit confirmed LCA/HLD/RMQ/centroid/iso cycle/shared/null rejection and query boundaries, heap/leftist/skew,
+  trie empty/NUL words, Fenwick wrap/lower_bound, union-find boundaries, RMQ Euler length, segment empty.
+- Added 46 checks to `robustness_main.cpp` (584 → **630**): LCT wrap + batch stale refresh, HLD wrap + randomized
+  overflow differential, segment wrap + randomized overflow differential, legacy algo wrap/equal cycles, malformed
+  builds, boundary queries for LCA/HLD/RMQ/centroid, union-find/heap/leftist/skew/trie/segment empty edges.
+- Results: `TREE_ROBUSTNESS pass=630 fail=0` (+ASan/UBSan/LSan 630/0); smoke 68,077/0; cli 393/0; generic 925/0.
+- Metrics: tree 26,554→26,784 lines (+230); codebase 257,762; robustness_checks=630; optimization_round=11.
+- Commit: `Fix LCT/segment wrapping aggregates and legacy overflow UB` (O11).

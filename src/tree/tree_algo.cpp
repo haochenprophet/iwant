@@ -24,6 +24,13 @@ namespace n_tree_algo {
 		return (n != nullptr) ? n->child(1) : nullptr;
 	}
 
+	//Two's-complement wrap helpers for legacy aggregate accumulators: values at
+	//LLONG_MIN/LLONG_MAX stay defined (matching Ctree_generic G5 wrapping).
+	static long long ta_add_wrap(long long a, long long b)
+	{
+		return (long long)((unsigned long long)a + (unsigned long long)b);
+	}
+
 	// Collect nodes into postorder without recursion. Returns false when a
 	// node has more than two children only if binary_strict is true? Not used
 	// here; callers check child counts themselves.
@@ -414,7 +421,7 @@ namespace n_tree_algo {
 			stack.pop_back();
 			if (n == nullptr || seen.count(n) != 0) continue;
 			seen.insert(n);
-			total += (long long)d;
+			total = ta_add_wrap(total, (long long)d);
 			for (tree_sub_node::const_iterator it = n->sub_node.begin(); it != n->sub_node.end(); ++it)
 			{
 				const tree_node *c = (const tree_node *)*it;
@@ -709,13 +716,13 @@ namespace n_tree_algo {
 					top2 = g;
 				}
 			}
-			through = n->value + top1 + top2;
+			through = ta_add_wrap(ta_add_wrap(n->value, top1), top2);
 			if (!have || through > best)
 			{
 				best = through;
 				have = true;
 			}
-			gain[n] = n->value + top1;
+			gain[n] = ta_add_wrap(n->value, top1);
 		}
 		return best;
 	}
@@ -743,8 +750,8 @@ namespace n_tree_algo {
 				long long ci = (ii == include_dp.end()) ? 0 : ii->second;
 				long long ce = (ei == exclude_dp.end()) ? 0 : ei->second;
 
-				inc += ce;
-				exc += (ci > ce) ? ci : ce;
+				inc = ta_add_wrap(inc, ce);
+				exc = ta_add_wrap(exc, (ci > ce) ? ci : ce);
 			}
 			include_dp[n] = inc;
 			exclude_dp[n] = exc;
@@ -931,6 +938,7 @@ namespace n_tree_algo {
 	bool Ctree_algo::equal(const tree_node *a, const tree_node *b)
 	{
 		std::vector<std::pair<const tree_node *, const tree_node *> > stack;
+		std::set<std::pair<const tree_node *, const tree_node *> > seen;
 
 		if (a == nullptr && b == nullptr) return true;
 		if (a == nullptr || b == nullptr) return false;
@@ -939,10 +947,13 @@ namespace n_tree_algo {
 		{
 			const tree_node *x = stack.back().first;
 			const tree_node *y = stack.back().second;
+			std::pair<const tree_node *, const tree_node *> pair_key;
 
 			stack.pop_back();
 			if (x == nullptr && y == nullptr) continue;
 			if (x == nullptr || y == nullptr) return false;
+			pair_key = std::make_pair(x, y);
+			if (!seen.insert(pair_key).second) continue;//repeated/cyclic pair already verified
 			if (x->value != y->value || x->label != y->label ||
 				x->type != y->type || x->property != y->property) return false;
 			if (x->sub_node_count() != y->sub_node_count()) return false;

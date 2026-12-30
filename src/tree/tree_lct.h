@@ -24,6 +24,12 @@ namespace n_tree_lct {
 	// amortized O(log n); path_nodes is O(path length). Unknown/null nodes are
 	// rejected (except that link/cut/query on a never-seen node registers it as
 	// an isolated node first).
+	// Overflow: sum/min/max values, lazy additions and path_add wrap in 64-bit
+	// two's-complement arithmetic (defined unsigned helpers), matching
+	// Ctree_segment/Ctree_hld; min/max are exact min/max of the wrapped values:
+	// a wrapping lazy add marks the splay subtree stale and path_min/path_max
+	// refresh exact aggregates from the leaves (normal path queries stay O(log n);
+	// refresh is only paid after a wrapping add) (O11).
 	class Ctree_lct :public Object
 	{
 	public:
@@ -82,6 +88,7 @@ namespace n_tree_lct {
 			long long mx;
 			long long lazy;
 			size_t sz;
+			bool stale;
 			tree_node *ref;
 			Node();
 		};
@@ -93,6 +100,7 @@ namespace n_tree_lct {
 		int ensure(const tree_node *node);
 		bool is_root(int x) const;
 		void pull(int x);
+		void refresh_minmax(int root);
 		void apply_rev(int x);
 		void apply_add(int x, long long delta);
 		void push_down(int x);
