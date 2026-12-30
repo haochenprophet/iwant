@@ -876,7 +876,7 @@
 | O11 | HLD/LCT/LCA/RMQ/iso/centroid/heaps/trie/segment/Fenwick/UF boundary/deep-stack audit | done |
 | O12 | BST/AVL/RB/B/B+/Treap/Splay delete/order-stat/validate/deep differential audit | done |
 | O13 | Hot-path profiling and optimization (payload compare/hash/copy, generic, map, DB, codec) | done |
-| O14 | Deep memory/UB sanitizer pass (ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzers) | pending |
+| O14 | Deep memory/UB sanitizer pass (ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzers) | done |
 | O15 | Fuzz expansion: new adversarial/differential groups and regression seeds | pending |
 | O16 | API/contract/examples/KB/matrix documentation sync and limits update | pending |
 | O17 | Portability/64-bit/warnings/Windows-branch inspection and hardening | pending |
@@ -1149,3 +1149,18 @@
   demo golden 88/189; hardening 11/0; cppcheck 0; bench 219/0; matrix/objective/hygiene/codebase green.
 - Metrics: tree 26,885 -> 26,994 lines (+109); codebase 257,972; robustness_checks=686; optimization_round=13.
 - Commit: `Optimize Ctree/DB/codec hot paths and decimal parsing` (O13).
+
+### Round O14 — deep memory/UB/sanitizer pass (ASan/UBSan/LSan + _GLIBCXX_DEBUG + analyzer) (done)
+- Full re-run under stricter builds found no new src/tree memory/UB/container-overflow defects; no source behavior
+  changes. Added repeatable `--debug` option (`-D_GLIBCXX_DEBUG -D_GLIBCXX_DEBUG_PEDANTIC`, combinable with
+  `--asan`) to robustness_check.py, generic_check.py and payload_check.py; binary suffix _debug/_asan_debug.
+- Evidence: TREE_ALGO 68,077/0 under _GLIBCXX_DEBUG + ASan/UBSan; TREE_ROBUSTNESS 686/0 normal/ASan/debug;
+  TREE_GENERIC 925/0 normal/ASan/debug; TREE_PAYLOAD 710/0 normal/ASan/debug; TREE_FUZZ 21,810/0 normal +
+  5,876/0 ASan (determinism ok); TREE_PAYLOAD_FUZZ 95,520/0 normal + 15,234/0 ASan (determinism ok);
+  smoke 68,077/0; cli 393/0; demo 88/189; examples 28/0; bench 219/0; hardening 11/0; cppcheck 0.
+- GCC -fanalyzer over all 31 src/tree/*.cpp: 13 warnings, all in libstdc++ headers (5 hash-bucket malloc-leak
+  + 8 deque/vector/string allocator uninitialized false positives); 0 project-code warnings; triaged, no
+  suppressions/source changes.
+- Metrics: tree 26,994 lines unchanged; codebase 257,972; robustness_checks=686; optimization_round=14;
+  docs/KB/README/AGENTS/matrix/objective synced, doc05 regenerated.
+- Commit: `Add libstdc++ debug gates and deep sanitizer evidence` (O14).

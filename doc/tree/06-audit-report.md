@@ -105,7 +105,7 @@
 | G12 | Udata 32 类型 conformance + Object* 共享所有权 + walk_objects | shared_ptr 控制块末次虚删除；forest 根 index 修正；visitor 仅分派 object 节点 |
 | G13 | payload 专项确定性 fuzz | 6 组/步；每步 alloc/free、alive 平衡；v2 变异原子性；ASan 零泄漏 |
 | G14 | 五组 benchmark + `unordered_set` 优化 | canonical_hash 9.0→5.5ms；find 21.6→10.8ms；哈希/输出不变 |
-| G15 | `tree_map` 纳入 hardening（11 文件） | 清理 insert 递归未使用 parent；无裸 long；tree 25,995→25,963 行（G15 时点）；O1 后 26,056 行；O3 后 26,073 行；O4 后 26,095 行；O5 后 26,116 行；O6 后 26,158 行；O7 后 26,163 行；O8 后 26,190 行；O9 后 26,411 行；O10 后 26,554 行；O11 后 26,784 行；O12 后 26,885 行；O13 后当前 26,994 行 |
+| G15 | `tree_map` 纳入 hardening（11 文件） | 清理 insert 递归未使用 parent；无裸 long；tree 25,995→25,963 行（G15 时点）；O1 后 26,056 行；O3 后 26,073 行；O4 后 26,095 行；O5 后 26,116 行；O6 后 26,158 行；O7 后 26,163 行；O8 后 26,190 行；O9 后 26,411 行；O10 后 26,554 行；O11 后 26,784 行；O12 后 26,885 行；O13 后当前 26,994 行；O14 无源码行变化（26,994 行） |
 | G16 | 文档/KB/矩阵同步 + 可运行示例 | 修正陈旧计数（bench 187/2218、hardening 8、cpp 26 等）；`TREE_EXAMPLE pass=28`；示例覆盖 8 类路径 |
 | G17 | CLI/demo payload 往返 + golden 刷新 | `pay.db` 36 条 payload 命令（i64/custom.point/udata.int、u64/i64 等价、clear/none、错误路径、dump v2、export/import、to/from-codec）；demo 52→88 命令、113→189 行；`demo_check` 从矩阵取命令数并校验 payload 节选 |
 | G18 | 全量审计/objective 升级/边界复核 | objective 254→539 检查（G 类/API、G13/G16/G17 门禁、G 轮次、矩阵 13 validation/8 gates/17 limits、docs/KB/AGENTS、审计短语）；G18 边界 4 条；矩阵/覆盖复核；本审计刷新 |

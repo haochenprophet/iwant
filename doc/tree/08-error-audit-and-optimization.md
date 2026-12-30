@@ -39,7 +39,7 @@
 | O11 | HLD/LCT/LCA/RMQ/iso/centroid/heap/leftist/skew/trie/segment/Fenwick/UF 边界、溢出、深栈审计 | done |
 | O12 | BST/AVL/RB/B/B+/Treap/Splay 删除/order-stat/validate/深树与随机差分审计 | done |
 | O13 | 热点性能剖析与优化（payload 比较/哈希/拷贝、generic、map、DB、codec），benchmark 前后对比 | done |
-| O14 | 内存/UB 深水区：ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzer/cppcheck 全量复跑与修复 | pending |
+| O14 | 内存/UB 深水区：ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzer/cppcheck 全量复跑与修复 | done |
 | O15 | Fuzz 扩展：新增对抗/差分 fuzz 组与回归种子，长跑验证 | pending |
 | O16 | API/契约/示例/KB/矩阵文档同步与限制清单更新 | pending |
 | O17 | 可移植性/64 位/告警/Windows 分支审查与加固 | pending |
@@ -643,3 +643,48 @@ true/`-1`。修复：比较前先对两森林所有非空根调用 `validate_sha
   bench 219/0；matrix/objective/hygiene/codebase-map 全绿。
 - `src/tree` 26,885 → **26,994 行**（+109）；codebase 257,972；robustness_checks=686；optimization_round=13；
   plan 表 O4–O10 状态修正为 done（日志早已完成），O13 done；docs/KB/README/AGENTS/objective 同步，`doc05` 重生成。
+
+## 16. O14：内存/UB 深水区：ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzer/cppcheck 全量复跑（2026-12-30）
+
+### 16.1 结论
+
+本轮全量复跑未发现新的 `src/tree` 内存/UB/容器越界缺陷（O1–O13 修复与回归在更严格构建下全部通过），
+因此没有为"找缺陷"而改动 `src/tree` 行为；产出是把 `_GLIBCXX_DEBUG` 变为可复现门禁选项，并补齐
+sanitizer/debug/fuzz/analyzer 的完整证据与误报分诊。
+
+### 16.2 新增可复现调试模式（验证脚本）
+
+`robustness_check.py`、`generic_check.py`、`payload_check.py` 新增 `--debug`：
+构建时加入 `-D_GLIBCXX_DEBUG -D_GLIBCXX_DEBUG_PEDANTIC`（可与 `--asan` 同时使用；输出二进制后缀
+`_debug` / `_asan` / `_asan_debug`，原有默认名字不变）。这样 libstdc++ 迭代器/容器越界检查可纳入后续
+每轮与 O19 全门禁，而不再依赖一次性手工命令。
+
+### 16.3 全量证据（2026-12-30 实跑）
+
+- **`TREE_ALGO pass=68077 fail=0`** 在 `-D_GLIBCXX_DEBUG -D_GLIBCXX_DEBUG_PEDANTIC -fsanitize=address,undefined`
+  组合构建下通过（`tree_algo_debug`，含 LSan 默认检测；覆盖 68k 断言中全部树/容器/算法路径）。
+- **`TREE_ROBUSTNESS pass=686 fail=0`**：普通；`--asan` ASan/UBSan/LSan **686/0**；`--debug`
+  `_GLIBCXX_DEBUG` **686/0**。
+- **`TREE_GENERIC pass=925 fail=0`**：普通；`--asan` **925/0**；`--debug` **925/0**。
+- **`TREE_PAYLOAD pass=710 fail=0`**：普通；`--asan` **710/0**；`--debug` **710/0**。
+- **`TREE_FUZZ`**：normal **21,810/0**（seeds=10 steps=120）；ASan/UBSan **5,876/0**（seeds=4 steps=80）；
+  确定性对照 `seeds=2 steps=30` 输出一致。
+- **`TREE_PAYLOAD_FUZZ`**：normal **95,520/0**（seeds=6 steps=250）；ASan/UBSan **15,234/0**
+  （seeds=3 steps=80）；确定性对照一致。
+- 其他门禁：smoke 68,077/0；cli 393/0；demo golden 88/189；examples 28/0；bench 219/0；hardening 11/0；
+  `cppcheck --enable=warning,performance,portability` 全 `src/tree` **0 findings**；matrix/objective/hygiene/
+  codebase-map 全绿。
+
+### 16.4 GCC `-fanalyzer` 全量分诊
+
+对全部 31 个 `src/tree/*.cpp` 运行 `g++ -fanalyzer -Wall -Wextra`：共 13 条 warning，全部位于
+`/usr/include/c++/15/bits/` 标准库实现（`new_allocator<_Hash_node_base*>` 的 malloc-leak 误报 5 条、
+`stl_deque`/`stl_vector`/`basic_string` 的 allocator use-of-uninitialized 误报 8 条）；项目源码行 0 条。
+逐条核对调用点（`final` 清理、RAII 析构、SSO/空 allocator 拷贝）确认均为 GCC 15 analyzer 对 libstdc++
+容器内部实现的已知误报，无可操作缺陷；未添加 suppression，也未为迎合误报改动源码。该结果与
+ASan/LSan/UBSan、`_GLIBCXX_DEBUG`、`cppcheck` 0 findings 相互印证。
+
+### 16.5 结果
+
+- 源码行数不变：`src/tree` **26,994 行**；codebase 257,972；robustness_checks=686；`optimization_round=14`。
+- 验证脚本新增 `--debug`（3 个脚本），docs 04/08、KB/README/AGENTS、matrix/objective 同步；`doc05` 重生成。

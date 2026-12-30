@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build and run the generic tree algorithm validation program (round G3+).
 
-Usage: python3 ai/tree-class/validation/generic_check.py [--asan]
+Usage: python3 ai/tree-class/validation/generic_check.py [--asan] [--debug]
 Default build: /tmp/iwant_tree_validation/tree_generic_test
 """
 import argparse
@@ -43,6 +43,7 @@ def make_shadow():
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--debug", action="store_true", help="build with -D_GLIBCXX_DEBUG -D_GLIBCXX_DEBUG_PEDANTIC")
     ap.add_argument("--asan", action="store_true", help="build with ASan+UBSan")
     ap.add_argument("--compiler", default="")
     ap.add_argument("--quick", action="store_true", help="accepted for symmetry")
@@ -54,7 +55,12 @@ def main():
     make_shadow()
     out_dir = "/tmp/iwant_tree_validation"
     os.makedirs(out_dir, exist_ok=True)
-    out = os.path.join(out_dir, "tree_generic_test_asan" if args.asan else "tree_generic_test")
+    tags = []
+    if args.asan:
+        tags.append("asan")
+    if args.debug:
+        tags.append("debug")
+    out = os.path.join(out_dir, "tree_generic_test" + ("_" + "_".join(tags) if tags else ""))
     srcs = [os.path.join(HERE, "generic_main.cpp"),
             os.path.join(ROOT, "ai", "iwant-class", "validation", "stub_impl.cpp")]
     srcs += sorted(glob.glob(os.path.join(ROOT, "src", "tree", "*.cpp")))
@@ -62,6 +68,8 @@ def main():
            "-Wno-unused-parameter", "-DLINUX_OS=1", "-DWINDOWS_OS=0",
            "-DWHERE_I=((void)0)", "-I", STUB, "-I", SHADOW,
            "-I", os.path.join(ROOT, "src", "tree")]
+    if args.debug:
+        cmd += ["-D_GLIBCXX_DEBUG", "-D_GLIBCXX_DEBUG_PEDANTIC"]
     if args.asan:
         cmd += ["-fsanitize=address,undefined", "-fno-omit-frame-pointer"]
     cmd += ["-o", out] + srcs
@@ -70,7 +78,12 @@ def main():
     if r.returncode != 0:
         print("generic validation: build failed rc=%d" % r.returncode)
         return r.returncode
-    print("generic validation: build ok (%d sources%s)" % (len(srcs), ", ASan/UBSan" if args.asan else ""))
+    modes = []
+    if args.asan:
+        modes.append("ASan/UBSan")
+    if args.debug:
+        modes.append("_GLIBCXX_DEBUG")
+    print("generic validation: build ok (%d sources%s)" % (len(srcs), (", " + ", ".join(modes)) if modes else ""))
     env = dict(os.environ)
     if args.asan:
         env["ASAN_OPTIONS"] = "detect_leaks=1:abort_on_error=1"

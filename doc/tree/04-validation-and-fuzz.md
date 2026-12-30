@@ -113,6 +113,17 @@
   **`TREE_ROBUSTNESS pass=686 fail=0`**（ASan/UBSan/LSan 686/0）；`cppcheck` 全 `src/tree` 0 findings；O13 DB/codec 数值文本边界在 harness（14 条）与 fuzz 变异中双重复核；
   `_GLIBCXX_DEBUG` payload 710/0、generic 925/0。见 08 文档 §3。
 
+### 2.3 O14 深水区：sanitizer / `_GLIBCXX_DEBUG` / analyzer（2026-12-30）
+
+- `robustness_check.py`/`generic_check.py`/`payload_check.py` 新增 `--debug`
+  （`-D_GLIBCXX_DEBUG -D_GLIBCXX_DEBUG_PEDANTIC`，可与 `--asan` 组合）；三套件 `_GLIBCXX_DEBUG` 全绿：
+  robustness 686/0、payload 710/0、generic 925/0；`tree_algo_debug`（`_GLIBCXX_DEBUG` + ASan/UBSan）
+  68,077/0。
+- 全量 fuzz：normal 21,810/0 + ASan 5,876/0；payload fuzz normal 95,520/0 + ASan 15,234/0；确定性一致。
+- GCC `-fanalyzer` 扫描全部 31 个 `src/tree/*.cpp`：13 条 warning 全部位于 libstdc++ 头文件
+  （hash bucket malloc-leak ×5、deque/vector/string allocator uninitialized ×8），项目源码 0 条；
+  与 ASan/LSan/UBSan、`_GLIBCXX_DEBUG`、`cppcheck` 0 findings 相互印证。详见 08 文档 §16。
+
 ## 3. 分结构独立压力测试（agent，未入库）
 
 | 结构/类 | 独立检查量 | 关键场景 |
@@ -223,7 +234,9 @@ python3 ai/tree-class/validation/fuzz.py --no-asan --seeds 2 --steps 30   # 快�
 python3 ai/tree-class/validation/payload_fuzz_check.py       # TREE_PAYLOAD_FUZZ pass=95520 fail=0 (+ determinism)
 python3 ai/tree-class/validation/payload_fuzz_check.py --asan # asan pass=15234 fail=0
 python3 ai/tree-class/validation/examples_check.py          # TREE_EXAMPLE pass=28 fail=0
-python3 ai/tree-class/validation/robustness_check.py        # TREE_ROBUSTNESS pass=686 fail=0 (+ --asan)
+python3 ai/tree-class/validation/robustness_check.py        # TREE_ROBUSTNESS pass=686 fail=0 (+ --asan/--debug)
+python3 ai/tree-class/validation/generic_check.py --debug  # TREE_GENERIC pass=925 fail=0 (_GLIBCXX_DEBUG)
+python3 ai/tree-class/validation/payload_check.py --debug  # TREE_PAYLOAD pass=710 fail=0 (_GLIBCXX_DEBUG)
 python3 ai/tree-class/validation/demo_check.py              # tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0
 python3 ai/tree-class/validation/bench.py --quick  # TREE_BENCH pass=219 fail=0 n=10000
 python3 ai/tree-class/validation/bench.py          # TREE_BENCH pass=219 fail=0 n=50000

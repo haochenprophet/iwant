@@ -88,7 +88,7 @@
 | generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=925 fail=0 (+ ASan/UBSan 925/0) |
 | payload_fuzz_check.py | `python3 ai/tree-class/validation/payload_fuzz_check.py` | TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250 (determinism seeds=2 steps=30 ok); asan pass=15234 fail=0 seeds=3 steps=80 |
 | examples_check.py | `python3 ai/tree-class/validation/examples_check.py` | TREE_EXAMPLE pass=28 fail=0 (27 required steps, deterministic two runs, 31 sources) |
-| robustness_check.py | `python3 ai/tree-class/validation/robustness_check.py` | TREE_ROBUSTNESS pass=686 fail=0 (+ ASan/UBSan/LSan 686/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB + O9 CLI + O10 Ctree ownership + O11 overflow/stale + O12 ordered-tree copy/degree + O13 DB/codec numeric edges) |
+| robustness_check.py | `python3 ai/tree-class/validation/robustness_check.py` | TREE_ROBUSTNESS pass=686 fail=0 (+ ASan/UBSan/LSan 686/0 + _GLIBCXX_DEBUG 686/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB + O9 CLI + O10 Ctree ownership + O11 overflow/stale + O12 ordered-tree copy/degree + O13 DB/codec numeric edges + O14 debug/sanitizer) |
 
 ## 6. 独立压力测试（agent，/tmp，未入库）
 

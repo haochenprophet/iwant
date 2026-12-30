@@ -713,7 +713,7 @@
     {
       "gate": "robustness_check.py",
       "cmd": "python3 ai/tree-class/validation/robustness_check.py",
-      "result": "TREE_ROBUSTNESS pass=686 fail=0 (+ ASan/UBSan/LSan 686/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB + O9 CLI + O10 Ctree ownership + O11 overflow/stale + O12 ordered-tree copy/degree + O13 DB/codec numeric edges)"
+      "result": "TREE_ROBUSTNESS pass=686 fail=0 (+ ASan/UBSan/LSan 686/0 + _GLIBCXX_DEBUG 686/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB + O9 CLI + O10 Ctree ownership + O11 overflow/stale + O12 ordered-tree copy/degree + O13 DB/codec numeric edges + O14 debug/sanitizer)"
     }
   ],
   "standalone": {
@@ -830,5 +830,5 @@
     "canonical_hash",
     "filter_clone"
   ],
-  "optimization_round": 13
+  "optimization_round": 14
 }
