@@ -21,7 +21,7 @@
 cd /d E:\github\iwant\doc\file\file-class\demo
 test_file.bat            :: 跑全部 39 项，结束暂停
 test_file.bat nopause    :: 跑全部 39 项，不暂停（适合脚本/CI）
-test_file.bat struct     :: 打印 72 条动作的命令表
+test_file.bat struct     :: 打印 73 条动作的命令表
 ```
 
 退出码：`0` 全部通过；`1` 有失败。脚本会在 `demo\work\` 里建临时文件，结束后自动删除。

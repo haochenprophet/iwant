@@ -4,9 +4,11 @@
 > 为什么选它：它是全库**五层结构最完整**的包——同时具备"命令对象 + worker + POD"三种角色，被 9 个文件依赖，自己依赖 7 个包，且是 `Ccode`/`Cclass`/`Cmain` 继承链的上游。
 > 机器可读版：`file-actions.json`（43 条动作的 enum/命令词/help/argv 全表）。
 >
-> **2026-11-28 更新**：file 包已扩到 **17 文件 / 8 类 / 72 条动作**（新增 `CfileMeta/CfileText/CfileDir/CfileHash/CfilePath` 五个 worker，
-> 并完成三轮共 40 项缺陷/安全修复）。本文的 43 条动作、1,370 行是**历史基线**，数字与动作表以
-> `ai/kb/21-file-class-playbook.md`、`doc/file/file-class/12-cli-reference.md` 为准。
+> **2026-11-28 更新**：file 包扩到 17 文件 / 8 类 / 72 条动作（新增 `CfileMeta/CfileText/CfileDir/CfileHash/CfilePath` 五个 worker，
+> 并完成三轮共 40 项缺陷/安全修复）。
+> **2026-12-30 更新**：新增 `CfileTree` worker 与 `ftree` 动作（19 文件 / 9 类 / 73 动作；`fileTree.cpp` 4,081 行），file 包开始依赖 `src/tree`
+>（`Ctree`/`tree_node`/`Ctree_algo`/`Ctree_generic`/`tree_payload`）；详见 `doc/file/file-class/15-file-tree.md`。本文的 43 条动作、1,370 行是**历史基线**，
+> 数字与动作表以 `ai/kb/21-file-class-playbook.md`、`doc/file/file-class/12-cli-reference.md` 为准。
 
 ---
 

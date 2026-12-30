@@ -214,7 +214,7 @@ struct CommandSpec {
 | 编号 | 命令（别名） | 语法 | 语义与关键参数 | 状态 | 优先级 |
 | --- | --- | --- | --- | --- | --- |
 | C-053 | `list` (`ls`, `dir`, `ll`) | `list [dir] [--all] [--sort {name,size,time}] [--json] [--long]` | 列目录；`--long` 等价 `ll` | 现有·扩展 | P0 |
-| C-054 | `tree` | `tree [dir] [--depth N] [--size] [--json]` | 树形展示 | 新增 | P2 |
+| C-054 | `tree` | `tree [dir] [--depth N] [--limit N] [--follow] [--no-hidden] [--attrs] [--json] [--sort name\|size\|mtime\|none]` | 文件树展示（File Tree；另见 `ftree`） | 新增 | P2 |
 | C-055 | `mkdir` | `mkdir <dir>... [-p] [--perm 0755]` | 建目录；`-p` 递归且已存在不报错 | 新增 | P0 |
 | C-056 | `rmdir` | `rmdir <dir>... [-p] [--force]` | 删空目录；`-p` 逐级删空父目录 | 新增 | P1 |
 | C-057 | `walk` | `walk <dir> [--include G] [--exclude G] [--type {f,d,l}] [--maxdepth N] [--json]` | 递归遍历并输出结构化路径 | 新增 | P0 |
@@ -329,6 +329,7 @@ struct CommandSpec {
 > 合计 **124 条**（C-001–C-124，147 个命令词）：43 条旧词全部保留，新增 104 个命令词；按优先级 P0 24 / P1 28 / P2 43 / P3 29。
 > 表由 [`tools/command_catalog.py`](tools/command_catalog.py) 校验：命令词/别名唯一、编号连续、旧词全覆盖、每族条数与标题一致；机器可读版 [`data/commands.json`](data/commands.json)。
 > **落地进度（2026-11-28）**：已实现 29 条（`write`/`append`/`truncate`/`touch`/`stat`/`type`/`times`/`chmod`/`du`/`head`/`tail`/`wc`/`od`/`grep`/`mkdir`/`rmdir`/`walk`/`tree`/`glob`/`sha256`/`verify`/`cmp`/`realpath`/`normalize`/`basename`/`dirname`/`ext`/`join`/`temp`），实现记录与验证见 [`11-implementation-log.md`](11-implementation-log.md)。
+> **File Tree 扩展（2026-12-30）**：`tree` 已升级为基于 `src/tree` 的文件树（选项见上），并新增独立动作 `ftree`（`tree/stat/find/lca/hash/check/mkdir/touch/remove/rename/chmod/times` 子命令，当前动作表 73 条）；设计与验证见 [`15-file-tree.md`](15-file-tree.md)。
 
 ## 5. 重点命令详述（22 条命令 / 17 组，落地前必须写清的语义）
 

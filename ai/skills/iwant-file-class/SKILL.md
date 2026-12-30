@@ -1,6 +1,6 @@
 ---
 name: iwant-file-class
-description: 处理 iwant 的 file 包（src/file）或任何"文件操作、CLI 文件命令、五层建包、动作表"任务前加载。给出 Cfile 全 API 与 72 条动作（含 29 条 2026-11-28 新增命令）、CLI 调用链与退出码、40 条缺陷与已修 12 处、300 条优化编号表、代码风格铁律与参考实现位置。
+description: 处理 iwant 的 file 包（src/file）或任何"文件操作、CLI 文件命令、五层建包、动作表"任务前加载。给出 Cfile 全 API 与 73 条动作（含 2026-11-28 新增 29 条与 2026-12-30 File Tree `ftree`）、CLI 调用链与退出码、40 条缺陷与已修 12 处、300 条优化编号表、代码风格铁律与参考实现位置。
 ---
 
 # iwant file-class：`src/file` 的事实卡与行动规程
@@ -16,10 +16,10 @@ description: 处理 iwant 的 file 包（src/file）或任何"文件操作、CLI
 
 | 事实 | 值 | 位置 |
 | --- | --- | --- |
-| 包规模 | 17 文件 / 约 3250 行 / 8 个类（`Cfile`、`CfileAllot`、`CfileMem`、`CfileMeta`、`CfileText`、`CfileDir`、`CfileHash`、`CfilePath`） | `src/file/` |
+| 包规模 | 19 文件 / 8,037 行 / 9 个类（`Cfile`、`CfileAllot`、`CfileMem`、`CfileMeta`、`CfileText`、`CfileDir`、`CfileHash`、`CfilePath`、`CfileTree`） | `src/file/` |
 | `Cfile` 成员 | 17 个公有数据成员、55 个函数声明、52 个逻辑成员函数（另 2 构造 + 1 析构） | `src/file/file.h` |
 | 虚函数 | 精确覆盖 6 个：`my_init`/`func`/`create`/`do_action`/`set_action_parameter`/`deal_cmd` | `file.h` vs `object.h:369-428` |
-| 动作 | **72 条 + 1 锚点 = 73 行；枚举 73 项**；值是顺序整数（1..72），不是 `BITn` | `file_action.h`、`file_action.i` |
+| 动作 | **73 条 + 1 锚点 = 74 行；枚举 74 项**；值是顺序整数（1..73），不是 `BITn` | `file_action.h`、`file_action.i` |
 | 新增命令 | 29 条：`write append truncate touch stat type times chmod du head tail wc od grep mkdir rmdir walk tree glob sha256 verify cmp realpath normalize basename dirname ext join temp` | `11-implementation-log.md` |
 | 派发 | `do_action` 的 40+ 行 `if` 链；`Object::deal_action` 因表 `action` 列全空而是死代码 | `file.cpp:639-667`、`object.cpp:886-897` |
 | CLI 链路 | `main → deal_cmd → get_cmd("silent") → get_action → atoll 回退 → set_action_parameter → do_action` | `file.cpp:790-820` |
@@ -90,7 +90,7 @@ description: 处理 iwant 的 file 包（src/file）或任何"文件操作、CLI
 | 300 条逐条方案 | `07-optimizations/` |
 | 命令扩充/CLI 设计（124 条命令、14 族） | `10-command-catalog.md`（数据 `data/commands.json`） |
 | 已实现 29 条命令与 12 处修复、验证方式 | `11-implementation-log.md`、`ai/file-class/validation/` |
-| 命令行逐条帮助（72 条、退出码、默认值） | `12-cli-reference.md`；可直接跑 `doc/file/file-class/demo/test_file.bat` |
+| 命令行逐条帮助（73 条、退出码、默认值） | `12-cli-reference.md`；File Tree 见 `15-file-tree.md`；可直接跑 `doc/file/file-class/demo/test_file.bat` |
 | 思维起点（10 迭代研究） | `doc/file/file-class/14-object-universe-origin.md` |
 | 永久约束 / 验证门禁 / 提交规范 | 仓库根 `AGENTS.md`；会话规程 `ai/kb/21-file-class-playbook.md` |
 | 作者思维体系 / 会思考的代码 / 世界观地图 | `ai/kb/22-iwant-thought-system.md`、`ai/kb/23-thinking-code-blueprint.md`、`ai/kb/24-package-worldview-map.md` |

@@ -1,4 +1,5 @@
 #include "file.h"
+#include "fileTree.h"
 #include "file_action.i" //action_tab
 #include <stdio.h>
 #include <stdlib.h>
@@ -859,7 +860,22 @@ int Cfile::do_action(void * a)
 	if (this->action == (ACTION_T)FileAtcion::mkdir) { CfileDir d; this->set_main_ret(d.mkdir((char*)this->f_name.c_str(), this->recursive)); }
 	if (this->action == (ACTION_T)FileAtcion::rmdir) { CfileDir d; this->set_main_ret(d.rmdir((char*)this->f_name.c_str())); }
 	if (this->action == (ACTION_T)FileAtcion::walk) { CfileDir d; this->set_main_ret(d.walk((char*)this->f_name.c_str())); }
-	if (this->action == (ACTION_T)FileAtcion::tree) { CfileDir d; this->set_main_ret(d.tree((char*)this->f_name.c_str())); }
+	if (this->action == (ACTION_T)FileAtcion::tree)
+	{
+		CfileTree ft;
+		int ret = -1;
+
+		CfileTree::run_tree_cli(this->cmd.argc, this->cmd.argv, this->silent != 0, ret);
+		this->set_main_ret(ret);
+	}
+	if (this->action == (ACTION_T)FileAtcion::ftree)
+	{
+		CfileTree ft;
+		int ret = -1;
+
+		CfileTree::run_ftree_cli(this->cmd.argc, this->cmd.argv, this->silent != 0, ret);
+		this->set_main_ret(ret);
+	}
 	if (this->action == (ACTION_T)FileAtcion::glob) { CfileDir d; this->set_main_ret(d.glob((char*)this->f_name.c_str(), (char*)this->s_data.c_str())); }
 
 	//hash
@@ -882,7 +898,7 @@ int Cfile::do_action(void * a)
 			this->action == (ACTION_T)FileAtcion::touch || this->action == (ACTION_T)FileAtcion::chmod ||
 			this->action == (ACTION_T)FileAtcion::du || this->action == (ACTION_T)FileAtcion::mkdir ||
 			this->action == (ACTION_T)FileAtcion::rmdir || this->action == (ACTION_T)FileAtcion::walk ||
-			this->action == (ACTION_T)FileAtcion::tree || this->action == (ACTION_T)FileAtcion::glob)
+			this->action == (ACTION_T)FileAtcion::glob)
 			printf("Error:command failed on %s\n", this->f_name.c_str());
 	}
 	return 0;

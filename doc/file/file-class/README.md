@@ -1,5 +1,7 @@
 # file-class：`src/file` 深度解剖、知识库与 300 条优化方案
 
+> **2026-12-30 更新（File Tree）**：`src/file` 现为 **19 文件 / 9 类 / 73 动作**（新增 `CfileTree` worker + `ftree` 动作；`file.cpp` 1,313 行；6 个 worker 共 5,591 行）。File Tree 子系统设计/CLI/安全边界/验证见 [`15-file-tree.md`](15-file-tree.md)；下文的 7 文件 / 1,370 行 / 43 动作是最初基线，72 动作是 2026-11-28 基线。
+
 > 研究对象：iwant 仓库的 `file` 包（`src/file/`，7 个文件 / 1370 行 / 3 个类 / 43 条动作），
 > 以及它依赖的 `object` 内核、`action` 表机制、`path` 目录枚举、`math` 校验、`text` 行差分。
 > 交付形态：可阅读的成套文档 + 机器可读数据（CSV/JSON）+ 可编译运行的参考实现 + 可复跑的校验工具。
@@ -25,8 +27,9 @@
 | [`09-reference-implementation.md`](09-reference-implementation.md) | 参考实现说明：五层映射、12 个关键设计决策、与 `Cfile` 的 API 对照、实测结果、覆盖的优化条目、局限与回接步骤 | 要动手改造的人 |
 | [`10-command-catalog.md`](10-command-catalog.md) | **文件操作命令扩充方案**：43 条动作 → 124 条命令（14 族、147 个命令词）、64 位动作位预算与三级派发模型、通用选项/退出码/JSON 契约、43 条旧词迁移表、模块落点与 4 期路线 | 要扩命令/做 CLI 的人 |
 | [`11-implementation-log.md`](11-implementation-log.md) | **实现记录（2026-11-28）**：29 条命令 + 12 处缺陷修复落地 `src/file`，新增 5 个 worker 类（1620 行）；三轮审查累计再修 28 项（C++ 边界 17 项 + 安全审计 11 项：缺失文件误判、32 位截断、临时文件抢占、无界内存等）；真实 `Cfile::deal_cmd` 编译 0 warning、60/60 断言通过 | 要审代码/复跑验证的人 |
-| [`demo/`](demo/README.md) | **可直接运行的测试包**：`file.exe`（真实代码）+ `test_file.bat`（39 项自测，`struct` 模式打印 72 条命令表） | 想亲手验证的人 |
-| [`12-cli-reference.md`](12-cli-reference.md) | **命令行详细帮助**：调用约定、`silent`、退出码与陷阱、72 条命令逐条用法/参数/默认值/示例、旧命令兼容表、典型脚本、故障排查、动作总表 | 用 CLI / 写脚本的人 |
+| [`demo/`](demo/README.md) | **可直接运行的测试包**：`file.exe`（真实代码）+ `test_file.bat`（39 项自测，`struct` 模式打印 73 条命令表） | 想亲手验证的人 |
+| [`12-cli-reference.md`](12-cli-reference.md) | **命令行详细帮助**：调用约定、`silent`、退出码与陷阱、73 条命令逐条用法/参数/默认值/示例、旧命令兼容表、典型脚本、故障排查、动作总表 | 用 CLI / 写脚本的人 |
+| [`15-file-tree.md`](15-file-tree.md) | **File Tree 子系统**：`CfileTree` API、用 `tree` 包实现的数据模型、属性/错误/限额语义、`tree` 选项与 `ftree` 子命令、安全管理操作、验证与已知限制 | 要用/改文件树的人 |
 | [`13-commit-convention.md`](13-commit-convention.md) | **提交信息规范**：一行英文，`Add/Update/Fix` + class/file/function，≤72 字符；含本仓库历史示例与本轮建议写法 | 提交代码的人 |
 | [`14-object-universe-origin.md`](14-object-universe-origin.md) | **思维起点（10 迭代研究）**：现实如何抽象为 `Object`、`addMe`/`add_objects` 如何把类库挂进任意对象、61 个 virtual 覆盖点、递归调度/身份/关系/持久化的行号级证据与五公理；含 file-class 三个可执行实验与接线缺口 | 想理解框架本体论的人 |
 | `data/optimizations.csv` / `.json` | 300 条结构化数据（id/分区/优先级/目标/现状/建议/方案/收益/风险/引用） | 工具链、看板 |

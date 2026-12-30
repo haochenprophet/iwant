@@ -478,6 +478,36 @@
     <ClCompile Include="..\..\..\src\uri\url.cpp" />
     <ClCompile Include="..\..\..\src\uuid\uuid.cpp" />
     <ClCompile Include="..\..\..\src\wait\wait.cpp" />
+    <ClCompile Include="..\..\..\src\file\fileTree.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_algo.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_avl.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_bplus.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_bst.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_btree.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_centroid.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_codec.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_db.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_fenwick.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_func.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_generic.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_heap.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_hld.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_iso.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_lca.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_lct.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_leftist.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_map.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_node.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_payload.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_rb.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_rmq.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_segment.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_skew.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_splay.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_treap.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_trie.cpp" />
+    <ClCompile Include="..\..\..\src\tree\tree_union_find.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\src\action\action.h" />
@@ -837,6 +867,37 @@
     <ClInclude Include="..\..\..\src\uuid\uuid.h" />
     <ClInclude Include="..\..\..\src\uuid\uuid_class.h" />
     <ClInclude Include="..\..\..\src\wait\wait.h" />
+    <ClInclude Include="..\..\..\src\file\fileTree.h" />
+    <ClInclude Include="..\..\..\src\tree\tree.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_action.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_algo.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_avl.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_bplus.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_bst.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_btree.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_centroid.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_codec.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_db.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_fenwick.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_func.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_generic.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_heap.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_hld.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_iso.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_lca.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_lct.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_leftist.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_map.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_node.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_payload.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_rb.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_rmq.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_segment.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_skew.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_splay.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_treap.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_trie.h" />
+    <ClInclude Include="..\..\..\src\tree\tree_union_find.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\..\src\algorithm\Makefile" />
@@ -864,6 +925,8 @@
     <None Include="..\..\..\src\syntax\Makefile" />
     <None Include="..\..\..\src\text\Makefile" />
     <None Include="..\..\..\src\time\Makefile" />
+    <None Include="..\..\..\src\tree\Makefile" />
+    <None Include="..\..\..\src\tree\tree_action.i" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

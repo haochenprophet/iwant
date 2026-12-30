@@ -100,6 +100,8 @@ Action file_action[] = {
 	{ (int)FileAtcionClass::read,     (ACTION_T)FileAtcion::join,         EatcionRelation::equal, nullptr, (char *)"join",         (char *)FILE_JOIN_HELP },
 	{ (int)FileAtcionClass::read,     (ACTION_T)FileAtcion::temp,         EatcionRelation::equal, nullptr, (char *)"temp",         (char *)FILE_TEMP_HELP },
 	{ (int)FileAtcionClass::size,     (ACTION_T)FileAtcion::du,           EatcionRelation::equal, nullptr, (char *)"du",           (char *)FILE_DU_HELP },
+	//file tree subsystem (O1 file-tree campaign)
+	{ (int)FileAtcionClass::read,     (ACTION_T)FileAtcion::ftree,        EatcionRelation::equal, nullptr, (char *)"ftree",        (char *)FILE_FTREE_HELP },
 	//end:0 is the table end anchor
 	{ 0,0,EatcionRelation::none,nullptr,nullptr,nullptr },
 };

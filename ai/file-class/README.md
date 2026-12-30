@@ -1,4 +1,6 @@
-# ai/file-class —— `src/file` 模块级纵深工作区
+# ai/file-class
+
+> **File Tree（2026-12-30）**：`src/file` 现为 19 文件 / 9 类 / 73 动作；新增 `CfileTree` + `ftree` 与 Linux 门禁 `validation/file_tree_check.py`；设计与限制见 `doc/file/file-class/15-file-tree.md`。 —— `src/file` 模块级纵深工作区
 
 > 这是「file-class 智能体」在 2026-11-28 一轮工作中的 **AI 生成与工作空间**。
 > 依据仓库约定（`ai/README.md`）：AI 的草稿、自检、脚本、构建产物放在 `ai/`；**最终交付在** [`doc/file/file-class/`](../../doc/file/file-class/README.md)。

@@ -11,10 +11,10 @@
 | 项 | 值 |
 | --- | --- |
 | 起点 | `src/file`：7 文件 / 1,370 行 / 3 类 / 43 动作 |
-| 终点 | **17 文件 / 8 类 / 72 动作**；`file.cpp` 1,280 行；5 个 worker 共 1,649 行 |
-| 新增命令 | 29 条（write/append/truncate/touch/stat/type/times/chmod/du/head/tail/wc/od/grep/mkdir/rmdir/walk/tree/glob/sha256/verify/cmp/realpath/normalize/basename/dirname/ext/join/temp） |
+| 终点（2026-12-30 File Tree 后） | **19 文件 / 9 类 / 73 动作**；`file.cpp` 1,313 行；6 个 worker 共 5,591 行（`fileTree.cpp` 4,081 行） |
+| 新增命令 | 30 条：29 条（write/append/truncate/touch/stat/type/times/chmod/du/head/tail/wc/od/grep/mkdir/rmdir/walk/tree/glob/sha256/verify/cmp/realpath/normalize/basename/dirname/ext/join/temp）+ `ftree`（File Tree 子系统） |
 | 修复 | 12 处既有缺陷 + 17 项 C++ 边界 + 11 项安全 = **40 项** |
-| 验证 | 编译 0 warning；smoke 60/60；security 12/12；bat 39/39；Linux-musl 6/6 |
+| 验证 | 编译 0 warning；smoke 60/60；security 12/12；bat 39/39；Linux-musl 6/6；Linux File Tree 门禁 API 179 + CLI 166（normal/ASan/_GLIBCXX_DEBUG） |
 | 交付物 | `doc/file/file-class/01–13`；`data/` 机器可读；`demo/` 可运行；`refsrc/` 参考实现 |
 | Git | 基线 tag `file-class-baseline` → `03f4828c`；提交 `4f44f0a3`、`df194d9f` |
 
@@ -41,11 +41,11 @@
 | --- | --- | --- |
 | 源文件 | 17（7 旧 + 10 新） | `src/file/` |
 | 类 | 8：`Cfile` `CfileAllot` `CfileMem` `CfileMeta` `CfileText` `CfileDir` `CfileHash` `CfilePath` | — |
-| 动作 | 72 条 + 锚点 = 73 行；枚举 73（`none` + 72）；**顺序值，非 BITn** | `file_action.h` / `.i` |
+| 动作 | 73 条 + 锚点 = 74 行；枚举 74（`none` + 73）；**顺序值，非 BITn** | `file_action.h` / `.i` |
 | `Cfile` 成员 | 17 个公有字段、55 个声明、52 个逻辑函数（+2 构造 +1 析构） | `file.h` |
 | 参数槽 | `f_name`、`s_output_fname`、`s_term`、`s_data`、`s_offset`、`s_size`、`s_time`、`recursive`、`swap_start/size`、`display_type` | `file.h` |
 | 新 worker | Meta 30+382、Text 33+364、Dir 28+255、Hash 23+225、Path 27+253（按当前文件行数会有±数行漂移） | `file*.{h,cpp}` |
-| 命令表 | 43 旧 + 29 新；`data/actions.json` 只含 43 条旧动作，72 条全表见 `doc/.../12` 附录 A | — |
+| 命令表 | 43 旧 + 30 新；`data/actions.json` 只含 43 条旧动作，73 条全表见 `doc/.../12` 附录 A；`tree` 选项与 `ftree` 子命令见 `doc/.../15-file-tree.md` | — |
 
 ## 3. 五层框架与本包映射
 
@@ -138,7 +138,7 @@ python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DL
 | `data/optimizations.csv/json` | `kb_check.py` 从 07 文档解析生成 | 不手改 |
 | `data/actions.json` | `kb_check.py actions` 解析 43 条旧动作 | 新 29 条见 12 附录 |
 | `data/commands.json/csv`、`commands-help.txt` | `command_catalog.py all` 解析 `12` 的 14 张表 | 改命令先改 12 的表 |
-| `12` 附录 A 72 条 | `gen_cli_tables.py` 从 `file_action.i` 生成 | 改动作表后重跑 |
+| `12` 附录 A 73 条 | `gen_cli_tables.py` 需改读 `file_action.h`（旧脚本从 `.i` 读 HELP 已过期）；当前表手工同步 | 改动作表后重跑/复核 |
 | 01–06、08–11 | 草稿经 `promote.py` 加抬头 | 草稿在 `ai/file-class/drafts/` |
 
 ## 8. DSH 智能体与技能
@@ -189,3 +189,11 @@ python -m ziglang c++ -target x86_64-linux-musl -std=c++11 -c -DWINDOWS_OS=0 -DL
 | 验证壳 / 测试 | `ai/file-class/validation/` |
 | 可运行 demo | `doc/file/file-class/demo/` |
 | 工作区（草稿/自检/工具） | `ai/file-class/` |
+
+## File Tree 扩展（2026-12-30 R1）
+
+- 新增 `CfileTree`（`src/file/fileTree.h/.cpp`，299 + 4,081 行）与 `ftree` 动作；`tree` 无选项保持旧输出，新增 `--depth/--limit/--follow/--no-hidden/--attrs/--json/--sort`；`ftree` 提供 `tree/stat/find/lca/hash/check/mkdir/touch/remove/rename/chmod/times`。
+- 以 `src/tree` 为容器与算法库：`Ctree` 所有权、`tree_node` 父子/标签、`Ctree_algo` 遍历/LCA/距离、`Ctree_generic` 快照哈希/相等、`tree_payload` owned custom metadata（`filetree.meta.v1`）。
+- 验证门禁：`python3 ai/file-class/validation/file_tree_check.py [--asan|--debug]`（Linux，API 179 + CLI/差分 166）；`build.ps1` 已把 `fileTree.cpp` 与 `src/tree/*.cpp` 纳入验证壳，`tree_main.cpp` 提供 `--api-selftest`。
+- 安全：默认不跟随链接；`--follow` 用 dev/ino 防环；`max_entries`/深度硬上限；操作拒绝 `..`/绝对路径/根/符号链接中间件；递归删除不跟随链接。
+- 限制：Windows 未实跑；TOCTOU 窗口沿用 OS 路径调用；非 UTF-8 名称 JSON 转义；详见 `doc/file/file-class/15-file-tree.md` §6。

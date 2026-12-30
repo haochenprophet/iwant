@@ -20,8 +20,8 @@ Object::Object()
 	this->action=0;
 	this->before=nullptr;
 	this->after=nullptr;
-	this->range_start.ull=0;
-	this->range_amount.ull=0;
+	this->range_start.data.ull=0;
+	this->range_amount.data.ull=0;
 	this->my_id();
 }
 
@@ -217,5 +217,100 @@ size_t Ctext_line::split_line(char* start, char* end)
 int Ctext_line::diff(Ctext_line * text_line, char * out_file)
 {
 	printf("stub:Ctext_line::diff(%s)\n",out_file?out_file:"");
+	return 0;
+}
+
+// ---- shared validation-stub Object surface (tree package + file re-exports) ----
+size_t Object::my_size()
+{
+	return sizeof(Object);
+}
+
+int Object::func(void *p)
+{
+	return 0;
+}
+
+int Object::get(void *p)
+{
+	return 0;
+}
+
+int Object::execute(void *p)
+{
+	return 0;
+}
+
+int Object::display(void *p)
+{
+	return 0;
+}
+
+int Object::allot(int size, void **o_addr)
+{
+	if(o_addr==nullptr||size<=0) return 0;
+	*o_addr=new char[(size_t)size];
+	return size;
+}
+
+int Object::delete_allot(void **addr)
+{
+	if(addr!=nullptr&&*addr!=nullptr)
+	{
+		delete[] (char *)(*addr);
+		*addr=nullptr;
+	}
+	return 0;
+}
+
+wstring Object::s_ws(string *sp)
+{
+	wstring out;
+
+	if(sp==nullptr) return out;
+	out.assign(sp->begin(),sp->end());
+	return out;
+}
+
+string Object::ws_s(wstring *ws)
+{
+	string out;
+
+	if(ws==nullptr) return out;
+	out.assign(ws->begin(),ws->end());
+	return out;
+}
+
+wstring Object::wc_s(wchar_t *wc)
+{
+	return wstring(wc?wc:L"");
+}
+
+void Object::addMe(Object *o)
+{
+	(void)o;
+}
+
+Object * Object::where()
+{
+	return this;
+}
+
+int64_t Object::copy(uint8_t* source, uint8_t* dest, int64_t size)
+{
+	if(source==nullptr||dest==nullptr||size<0) return -1;
+	if(size>0) memcpy(dest,source,(size_t)size);
+	return size;
+}
+
+int64_t Object::copy(uint8_t* source, uint8_t* dest, uint8_t* source_end)
+{
+	if(source==nullptr||dest==nullptr||source_end==nullptr||source_end<source) return -1;
+	return Object::copy(source,dest,(int64_t)(source_end-source));
+}
+
+int Object::different(void *p)
+{
+	(void)p;
 	return 0;
 }

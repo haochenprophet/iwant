@@ -1,6 +1,6 @@
 # 12 file 命令行详细帮助（CLI Reference）
 
-> 适用版本：2026-11-28 构建（`src/file` 72 条动作：43 条旧命令 + 29 条新命令）。
+> 适用版本：2026-12-30 构建（`src/file` 73 条动作：43 条旧命令 + 30 条新命令，含 File Tree 子系统）。
 > 本文与代码同步：动作表、参数与默认值来自 `src/file/file_action.i`、`file.cpp::set_action_parameter`、`file.cpp::do_action`。
 > 可直接运行的验证包：[`demo/`](demo/README.md)（`file.exe` + `test_file.bat`，39 项自测）。
 
@@ -16,6 +16,8 @@ file sha256 a.txt               :: 打印 SHA-256
 file stat a.txt                 :: 类型/大小/时间/inode
 file mkdir out\logs -p          :: 递归建目录（幂等）
 file walk out                   :: 递归列路径
+file tree . --depth 2 --attrs   :: 文件树（带属性）
+file ftree check . --live       :: 文件树一致性校验
 ```
 
 完整命令表：不带参数运行 `file`，或运行 `demo\test_file.bat struct`。
@@ -55,9 +57,9 @@ file exist a.txt silent     :: 不打印 is_exist=1，退出码仍为 1
 它只抑制**诊断/回显**（`is_exist`、`f_size`、`checksum`、`crc`、`cut` 的回显、新命令的统一错误文本），
 **不抑制数据输出**（`read/head/wc/od/grep/stat/...` 照常输出）。
 
-### 1.4 没有 GNU 风格选项
+### 1.4 参数风格：旧命令位置参数，File Tree 命令使用长选项
 
-本 CLI **不使用** `--offset`/`-n` 这类选项解析，全部是**位置参数**：
+旧命令坚持**位置参数**（`--offset`/`-n` 这类不识别）：
 
 ```bat
 file cat a.txt 2 5 hex_offset      :: 不是 file cat a.txt --offset 2 --length 5
@@ -65,7 +67,7 @@ file mkdir d1\d2 -p                :: -p 必须出现在 argv[3]
 file cut a.txt 0 100 out.bin       :: start size out 按位置
 ```
 
-`-p`、`silent` 是少数被显式识别的词，其余以 `-` 开头的内容都会被当作普通参数。
+File Tree 子系统（`file tree` / `file ftree`）在位置参数之外显式解析长选项：`--depth N`、`--limit N`、`--follow`、`--no-hidden`、`--attrs`、`--json`、`--sort ...`、`--type ...`、`--min-size/--max-size`、`--ignore-case`、`--recursive`、`--parents`、`--live`、`--help`；选项可出现在位置参数前后，未知选项报错。不支持 `--opt=value`、短选项合并或 `--` 终止符。`silent` 仍由 `get_cmd` 在任意位置识别。
 
 ### 1.5 平台差异
 
@@ -83,6 +85,7 @@ file cut a.txt 0 100 out.bin       :: start size out 按位置
 ### 2.1 输出通道
 
 - 数据与绝大多数错误都写 **stdout**（历史实现如此），`stderr` 仅用于少量运行期告警。
+- File Tree 命令把**数据写 stdout、构建/选项诊断写 stderr**（`silent` 抑制 stderr），便于 `file tree ... > tree.txt` 保持纯净。
 - 因此脚本里建议同时重定向：`file stat x > out.txt 2>&1`。
 
 ### 2.2 退出码总表
@@ -120,8 +123,11 @@ Error: start out of file size               :: cat 的 start 越界
 Error: start out of target file size        :: swap 的 start 越界
 Error: time out of range 0..253402300799:<值>
 Error:too many path components              :: normalize 超过 255 段
-Error:command failed on missing.txt         :: stat/type/times/du/mkdir/... 的统一失败文本
-Error:unknown action:unknowncmd             :: 未知动作（随后打印 72 条动作表）
+Error:command failed on missing.txt         :: stat/type/times/du/mkdir/... 的统一失败文本（tree 已改为精确错误）
+Error: stat 'missing': errno 2: No such file or directory   :: tree/ftree 构建错误（stderr）
+Error: unknown option: --bogus              :: tree/ftree 未知选项（stderr）
+Error: refusing to remove the tree root     :: ftree remove 根/越界拒绝
+Error:unknown action:unknowncmd             :: 未知动作（随后打印 73 条动作表）
 ```
 
 ## 3. 命令详解
@@ -508,13 +514,16 @@ file walk [dir]
 - 默认 `.`；每行一个路径；不跟随 junction/符号链接目录，深度上限 128。
 - 退出码：**条目数**（旧语义）。
 
-#### `tree` — 树形展示
+#### `tree` — 文件树展示（File Tree 子系统）
 
 ```bat
-file tree [dir]
+file tree [dir] [--depth N] [--limit N] [--follow] [--no-hidden] [--attrs] [--json] [--sort name|size|mtime|none]
 ```
 
-- 默认 `.`；目录带 `/`，链接/junction 带 `@`；缩进 2 空格。
+- 默认 `.`；目录带 `/`，链接/junction 带 `@`；缩进 2 空格；无选项时保持旧输出形态（节点按名称排序，确定性）。
+- 退出码 = 后代条目数（>INT_MAX 截断）；构建/选项错误写 stderr，退出 1。旧命令的 `Error:command failed on ...` 统一文本不再用于 `tree`。
+- `--depth 0` 只输出根；`--limit N` 超限后树被标记 `truncated` 并在 stderr 报 `limit` 错误；`--follow` 防环（`cycle` 标志）；`--attrs` 追加 `[kind=... size=... mode=... mtime=... target=...]`；`--json` 输出完整 JSON（root/options/stats/hash/errors/tree）。
+- 完整语义/限制见 [`15-file-tree.md`](15-file-tree.md)。
 
 #### `glob` — 单层通配
 
@@ -524,6 +533,31 @@ file glob [dir] [pattern]
 
 - 默认 `dir="."`、`pattern="*"`；仅 `*`、`?` 两个通配符（不支持 `[]`）。
 - 退出码：**命中条目数**。
+
+#### `ftree` — 文件树查询、校验与管理
+
+```bat
+file ftree <command> <dir> [args] [options]
+```
+
+| 命令 | 语法 | 说明 |
+| --- | --- | --- |
+| `tree` | `ftree tree <dir> [options]` | 与 `tree` 同样的树输出；成功退出 0 |
+| `stat` | `ftree stat <dir> [options]` | 统计：entries/files/directories/symlinks/others/bytes/blocks/max_depth/errors/truncated/hash；`--json` |
+| `find` | `ftree find <dir> [pattern] [--type f\|d\|l] [--min-size N] [--max-size N] [--ignore-case] [--json]` | 按名称通配与属性过滤，输出完整路径（缺省 pattern `*`；不匹配根） |
+| `lca` | `ftree lca <dir> <path1> <path2> [--json]` | 最近公共祖先、距离、深度 |
+| `hash` | `ftree hash <dir> [--json]` | 确定性快照哈希（名称/类型/大小/权限/mtime/链接目标） |
+| `check` | `ftree check <dir> [--live] [--json]` | 内部不变量 + 可选实时对比；`tree_check=ok`/`fail`；失败退出 1 |
+| `mkdir` | `ftree mkdir <dir> <rel> [--parents]` | 建目录（根内相对路径；拒绝 `..`/符号链接中间件） |
+| `touch` | `ftree touch <dir> <rel>` | 创建/更新时间（拒绝目录/链接） |
+| `remove` | `ftree remove <dir> <rel> [--recursive]` | 删文件/链接/空目录；递归不跟随链接；拒绝根 |
+| `rename` | `ftree rename <dir> <rel> <newpath>` | 根内移动/改名（`newpath` 相对根）；不覆盖 |
+| `chmod` | `ftree chmod <dir> <rel> <mode>` | 八进制 0..07777；拒绝链接 |
+| `times` | `ftree times <dir> <rel> <time>` | 设置 mtime（0..253402300799）；拒绝链接 |
+
+- 通用选项与 `tree` 相同（`--depth/--limit/--follow/--no-hidden/--attrs/--json/--sort`），另支持 `--type/--min-size/--max-size/--ignore-case/--recursive/--parents/--live/--help`；每个子命令仅接受适用选项。
+- `ftree` 成功退出 0，参数/操作/`check` 失败退出 1；管理操作成功行：`ftree_op=ok op=<cmd> path=<rel> entries=<n>`。
+- 详细设计与安全边界见 [`15-file-tree.md`](15-file-tree.md)。
 
 ### 3.7 校验与比较
 
@@ -762,7 +796,7 @@ file du .
 4. **32 位 `time_t` 平台**：`times` 的可用范围受平台 `time_t` 限制（64 位平台为 1970–9999）。
 5. **符号链接竞态**：`is_exist`/`stat` 与后续操作之间仍存在 TOCTOU 窗口（属既有设计，见 `O-064`）；原子写只保证“写”这一步。
 
-## 附录 A 动作总表（72 条，按枚举值排序）
+## 附录 A 动作总表（73 条，按枚举值排序）
 
 > 由 `ai/file-class/tools/gen_cli_tables.py` 从 `src/file/file_action.h` + `file_action.i` 直接生成，改代码后重跑即可同步。
 
@@ -827,7 +861,7 @@ file du .
 | 57 | `mkdir` | `mkdir <DirName> [-p]` | 新 |
 | 58 | `rmdir` | `rmdir <DirName>` | 新 |
 | 59 | `walk` | `walk <DirName>` | 新 |
-| 60 | `tree` | `tree <DirName>` | 新 |
+| 60 | `tree` | `tree <DirName> [--depth N] [--follow] [--no-hidden] [--attrs] [--json] [--sort name\|size\|mtime\|none] [--limit N]` | 新 |
 | 61 | `glob` | `glob <DirName> <Pattern>` | 新 |
 | 62 | `sha256` | `sha256 <FileName>` | 新 |
 | 63 | `verify` | `verify <FileName> <Hex>` | 新 |
@@ -840,6 +874,7 @@ file du .
 | 70 | `join` | `join <DirName> <Name>` | 新 |
 | 71 | `temp` | `temp <Path>` | 新 |
 | 72 | `du` | `du <DirName>` | 新 |
+| 73 | `ftree` | `ftree <command> <dir> [args] [options]`（tree/stat/find/lca/hash/check/mkdir/touch/remove/rename/chmod/times） | 新（File Tree） |
 
 ## 附录 B 默认值速查
 

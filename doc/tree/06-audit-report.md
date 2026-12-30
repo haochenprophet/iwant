@@ -63,7 +63,7 @@
   `demo/run_demo.sh` + `expected_output.txt`（88 命令 / 189 行 golden）。
 - **KB/仓库**：`ai/kb/47-tree-algorithm-library.md`、KB README、`ai/README.md`、`AGENTS.md`；
   VS `winIwant`（7643 items / 7486 src；ClCompile 3671 / ClInclude 3872 / None 95）；
-  `codebase-map.json`（103 packages / 7391 文件 / 258,008 行 / 2845 class_decls / 455 action_rows / 251 docs）。
+  `codebase-map.json`（103 packages / 7393 文件 / 262,410 行 / 2846 class_decls / 456 action_rows / 251 docs）。
 
 ## 4. 关键证据（G18 审计复跑）
 
@@ -83,7 +83,7 @@
 | `tree_matrix.py --check` | `files=29 components=29 algo=36 cli=33/35 docs=ok vs=7643/7486 errors=0` |
 | `objective_check.py` | `tree_objective=ok checks=704 rounds=20 errors=0`（旧 20 轮 + G1–G20 类/API/门禁/矩阵/文档/边界/收尾联动） |
 | `vs_project_sync.py --check` | `vs_project_sync=ok projects=3`（7643 items / 7486 src） |
-| `codebase_survey.py --check` | `packages=103 files=7391 actions=455` |
+| `codebase_survey.py --check` | `packages=103 files=7393 actions=456` |
 | `portability64_audit.py --check` | `errors=0 warnings=1`（既有 `src/uri/uri_query.cpp:40`，与 tree 无关） |
 | `check_hygiene.py` | `scanned=9095 errors=0 warnings=0` |
 | ASan/UBSan/LSan | harness 68,077、payload 710、generic 925、payload fuzz 15,234、各结构独立压力均无泄漏/UB；G12–G16 新增 owned custom/Object 生命周期计数每步平衡 |
@@ -157,7 +157,7 @@
 | `tree_matrix.py --check` | `files=29 components=29 algo=36 cli=33/35 docs=ok vs=7643/7486 errors=0` |
 | `objective_check.py` | `tree_objective=ok checks=539 rounds=20 errors=0` |
 | `vs_project_sync.py --check` | `vs_project_sync=ok projects=3` |
-| `codebase_survey.py --check` | `codebase-map=ok packages=103 files=7391 actions=455` |
+| `codebase_survey.py --check` | `codebase-map=ok packages=103 files=7393 actions=456` |
 | `portability64_audit.py --check` | `errors=0 warnings=1 status=pass`（既有 uri warning） |
 | `check_hygiene.py` | `scanned=9097 errors=0 warnings=0` |
 | `robustness_check.py`（O1） | `TREE_ROBUSTNESS pass=692 fail=0`；ASan/UBSan/LSan 692/0；`cppcheck` 全 `src/tree` 0 findings |

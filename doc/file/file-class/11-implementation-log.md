@@ -246,3 +246,37 @@ cmos_action.i + my_sql_action.i 单独 TU 编译 → ok
 ```
 
 保留未改（有意）：`Atcion`/`EatcionRelation` 的历史拼写（跨 9 个包、改名属独立重构）；`Action xxx_action[]` 仍未加 `static`（当前单 TU include，已写入 CS-08 处置项）；`object.cpp` 的 `system()` 属内核遗留，未在本轮触碰。
+
+## 11. 2026-12-30 File Tree 子系统（`CfileTree` + `tree` 选项 + `ftree`）
+
+目标：把 `file tree` 从递归打印升级为基于 `src/tree` 的目录树系统，支持任意目录的属性采集、遍历、查询、LCA、快照哈希、校验与受控变更；保持旧 `file tree [dir]` 输出兼容。
+
+| 项 | 内容 |
+| --- | --- |
+| 新文件 | `src/file/fileTree.h`（299 行）/ `fileTree.cpp`（4,081 行）；`namespace n_fileTree`；class `CfileTree : public Object`（worker，无 `deal_cmd`） |
+| 复用 tree 包 | `Ctree`（所有权/深拷贝）、`tree_node`（父子/标签）、`tree_payload` owned custom metadata（`filetree.meta.v1`）、`Ctree_algo`（遍历/高度/LCA/距离/环检测）、`Ctree_generic`（快照 content_hash/equal + traits） |
+| 新动作 | `ftree`（`file_action.h/.i` 追加；73 动作 / 74 枚举 / 73 表行；`FILE_FTREE_HELP`）；`tree` 改为调用 `CfileTree::run_tree_cli`，旧无选项输出兼容、选项扩展；`file.cpp` 新增 `#include "fileTree.h"` 与两个派发分支 |
+| 数据模型 | `FileTreeKind` 9 类；`FileTreeMeta` 完整属性（类型/权限/大小/blocks/时间秒+纳秒/dev/ino/nlink/uid/gid/Windows 属性/链接目标/标志）；`FileTreeStats`；`FileTreeError`（path/operation/code/text）；`FileTreeQuery`/`FileTreeChange` |
+| 构建 | 迭代 DFS（显式目录帧栈），`lstat`/`readlink`/`stat`（follow）；默认不跟随链接，`--follow` 用 `(dev,ino)`/`(volume,file-id)` 防环并标 `cycle`；`max_depth` 默认不限/硬上限 4096；`max_entries` 默认 1,000,000/硬上限 2,000,000；排序 name/size/mtime/none；隐藏过滤；错误记录不中断 |
+| 查询/管理 | `find`（pattern `*`/`?` + kind/min/max size/depth + ignore-case）、`lca_paths/距离`、`snapshot_hash/same_snapshot`、`diff`、`check(live)`；`make_directory/touch_file/remove_path/rename_path/chmod_path/set_times_path`（根内、拒绝 `..`/绝对路径/根/符号链接中间件；递归删除不跟随链接；操作后重建树） |
+| CLI | `file tree [dir] [--depth/--limit/--follow/--no-hidden/--attrs/--json/--sort]`；`file ftree <tree|stat|find|lca|hash|check|mkdir|touch|remove|rename|chmod|times> <dir> ...`；数据 stdout、诊断 stderr（`silent` 抑制）；`ftree check` 失败退出 1 |
+| 验证壳 | `ai/file-class/validation/stub/object/object.h` 合并 tree 包所需完整 `Udata/UdataType/u_data` 与 Object 方法；`stub_impl.cpp` 补 `my_size/func/get/execute/display/allot/delete_allot/s_ws/ws_s/wc_s/addMe/where/copy/different`；`build.ps1` 纳入 `fileTree.cpp` + `src/tree/*.cpp`，并新增 `file_tree_test.exe`；`tree_main.cpp` 提供 `--api-selftest` 与 `deal_cmd` |
+| 新门禁 | `ai/file-class/validation/file_tree_check.py`：构建 + API 自测 + CLI/差分 + 特殊名称/深链/不可读/符号链接/操作；支持 `--asan`、`--debug`、`--quick`、`--skip-build --exe` |
+| 验证结果 | Linux：`TREE_FILE_API pass=179 fail=0`；`TREE_FILE_CHECK pass=166 fail=0`（normal / ASan/UBSan / `_GLIBCXX_DEBUG` 全绿）；`file_action_check` 74/73/73 errors=0；`action_table_style` tables=15 errors=0；`command_catalog` errors=0；`vs_project_sync` ok；`codebase_survey` ok；`tree_matrix` ok；`objective_check` 704/0 |
+| 工程同步 | `vs_project_sync.py` 为 main 工程新增 `fileTree.*`（7645 项/7488 src）；file 工程手工补入 `src/tree` 61 文件（783 项/19 src_file）；`codebase-map.json` 更新（7393 文件/262,410 行/2846 class/456 actions/252 docs）；`tree_matrix.json`/`tree_matrix.py`/`doc/tree/05`/`06`/`doc/winIwant`/`ai/kb/45`/`README`/`AGENTS` 同步 |
+| 已知限制 | Windows 未实跑（仅代码层与 build 配置）；TOCTOU 窗口；非 UTF-8 名称 JSON 转义；内存与排序前置收集；详见 `15-file-tree.md` §6 |
+
+回归命令（Linux 可复跑）：
+
+```text
+python3 ai/file-class/validation/file_tree_check.py            -> TREE_FILE_API pass=179 fail=0; TREE_FILE_CHECK pass=166 fail=0
+python3 ai/file-class/validation/file_tree_check.py --asan     -> pass=179 / 166
+python3 ai/file-class/validation/file_tree_check.py --debug    -> pass=179 / 166
+python3 ai/file-class/tools/file_action_check.py               -> enum 74 / rows 73 / errors=0
+python3 ai/file-class/tools/action_table_style.py              -> tables=15 errors=0 warnings=0
+python3 ai/file-class/tools/command_catalog.py check           -> errors=0
+python3 ai/tools/vs_project_sync.py --check                    -> ok (7645/7488; file 783/19)
+python3 ai/tools/codebase_survey.py --check                    -> ok (7393 files, 456 actions)
+python3 ai/tree-class/tools/tree_matrix.py --check             -> ok
+python3 ai/tree-class/tools/objective_check.py                 -> 704/0
+```

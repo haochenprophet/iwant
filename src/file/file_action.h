@@ -101,7 +101,9 @@ enum class FileAtcion {
 	ext,
 	join,
 	temp,
-	du
+	du,
+	//file tree subsystem (O1 file-tree campaign)
+	ftree
 };
 
 //CLI help text: defined here so file_action.i and other TUs share one copy.
@@ -188,7 +190,7 @@ enum class FileAtcion {
 #define FILE_MKDIR_HELP     "mkdir <DirName> [-p]"
 #define FILE_RMDIR_HELP     "rmdir <DirName>"
 #define FILE_WALK_HELP      "walk <DirName>"
-#define FILE_TREE_HELP      "tree <DirName>"
+#define FILE_TREE_HELP      "tree <DirName> [--depth N] [--follow] [--no-hidden] [--attrs] [--json] [--sort name|size|mtime|none] [--limit N]"
 #define FILE_GLOB_HELP      "glob <DirName> <Pattern>"
 //hash
 #define FILE_SHA256_HELP    "sha256 <FileName>"
@@ -203,5 +205,7 @@ enum class FileAtcion {
 #define FILE_JOIN_HELP      "join <DirName> <Name>"
 #define FILE_TEMP_HELP      "temp <Path>"
 #define FILE_DU_HELP        "du <DirName>"
+//file tree subsystem
+#define FILE_FTREE_HELP     "ftree <command> <dir> [args] [options]  (tree|stat|find|lca|hash|check|mkdir|touch|remove|rename|chmod|times; see --help)"
 
 #endif

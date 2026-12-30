@@ -148,6 +148,9 @@
     <Filter Include="src\time">
       <UniqueIdentifier>{01e36276-227b-533b-89a3-640256267987}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\tree">
+      <UniqueIdentifier>{88f16f99-fac2-5f79-b478-49fc386a5da2}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\uri">
       <UniqueIdentifier>{9f1424c9-0876-58e8-8a59-fd840c223c5e}</UniqueIdentifier>
     </Filter>
@@ -1172,6 +1175,96 @@
     </ClCompile>
     <ClCompile Include="..\..\..\src\wait\wait.cpp">
       <Filter>src\wait</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\file\fileTree.cpp">
+      <Filter>src\file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_algo.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_avl.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_bplus.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_bst.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_btree.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_centroid.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_codec.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_db.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_fenwick.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_func.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_generic.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_heap.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_hld.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_iso.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_lca.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_lct.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_leftist.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_map.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_node.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_payload.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_rb.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_rmq.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_segment.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_skew.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_splay.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_treap.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_trie.cpp">
+      <Filter>src\tree</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\src\tree\tree_union_find.cpp">
+      <Filter>src\tree</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -2246,6 +2339,99 @@
     <ClInclude Include="..\..\..\src\wait\wait.h">
       <Filter>src\wait</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\src\file\fileTree.h">
+      <Filter>src\file</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_action.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_algo.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_avl.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_bplus.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_bst.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_btree.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_centroid.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_codec.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_db.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_fenwick.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_func.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_generic.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_heap.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_hld.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_iso.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_lca.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_lct.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_leftist.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_map.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_node.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_payload.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_rb.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_rmq.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_segment.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_skew.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_splay.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_treap.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_trie.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\src\tree\tree_union_find.h">
+      <Filter>src\tree</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\..\src\algorithm\Makefile">
@@ -2322,6 +2508,12 @@
     </None>
     <None Include="..\..\..\src\time\Makefile">
       <Filter>src\time</Filter>
+    </None>
+    <None Include="..\..\..\src\tree\Makefile">
+      <Filter>src\tree</Filter>
+    </None>
+    <None Include="..\..\..\src\tree\tree_action.i">
+      <Filter>src\tree</Filter>
     </None>
   </ItemGroup>
 </Project>

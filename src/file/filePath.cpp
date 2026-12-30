@@ -194,10 +194,11 @@ int CfilePath::normalize(char *path)
 
 int CfilePath::realpath(char *path)
 {
-	char full[FILE_PATH_MAX];
-
 	if(!path) return -1;
 #if WINDOWS_OS
+	{
+	char full[FILE_PATH_MAX];
+
 	if(!GetFullPathNameA(path,sizeof(full),full,nullptr)) return -1;
 	{
 		HANDLE h=CreateFileA(full,0,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,
@@ -220,6 +221,7 @@ int CfilePath::realpath(char *path)
 	}
 	printf("%s\n",full);
 	return 0;
+	}
 #endif
 
 #if LINUX_OS
