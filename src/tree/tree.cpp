@@ -46,24 +46,42 @@ Ctree::~Ctree()
 
 Ctree::Ctree(const Ctree &other)
 {
+	std::set<const tree_node *> seen;
+
 	this->my_init();
-	for (tree_list::const_iterator it = other.list.begin(); it != other.list.end(); ++it)
+	try
 	{
-		if (*it == nullptr) continue;
-		tree_node *copy = this->clone_subtree(*it);
-		if (copy != nullptr) this->list.push_back(copy);
+		for (tree_list::const_iterator it = other.list.begin(); it != other.list.end(); ++it)
+		{
+			tree_node *copy;
+
+			if (*it == nullptr || seen.count(*it) != 0) continue;
+			copy = this->clone_subtree(*it, seen);
+			if (copy != nullptr) this->list.push_back(copy);
+		}
 	}
+	catch (...)
+	{
+		//Constructor failure: release every node already cloned before rethrowing.
+		this->clear();
+		throw;
+	}
+}
+
+void Ctree::swap_state(Ctree &other) noexcept
+{
+	this->list.swap(other.list);
+	this->owned_nodes.swap(other.owned_nodes);
 }
 
 Ctree &Ctree::operator = (const Ctree &other)
 {
-	if (this == &other) return *this;
-	this->clear();
-	for (tree_list::const_iterator it = other.list.begin(); it != other.list.end(); ++it)
+	if (this != &other)
 	{
-		if (*it == nullptr) continue;
-		tree_node *copy = this->clone_subtree(*it);
-		if (copy != nullptr) this->list.push_back(copy);
+		//Copy-and-swap: if cloning throws, *this keeps its original forest.
+		Ctree tmp(other);
+
+		this->swap_state(tmp);
 	}
 	return *this;
 }
@@ -72,7 +90,15 @@ tree_node *Ctree::new_node(long long value, const std::string &label)
 {
 	tree_node *node = new tree_node(value, label);
 
-	this->owned_nodes.insert(node);
+	try
+	{
+		this->owned_nodes.insert(node);
+	}
+	catch (...)
+	{
+		delete node;
+		throw;
+	}
 	return node;
 }
 
@@ -92,11 +118,20 @@ tree_node *Ctree::new_child(tree_node *parent, long long value, const std::strin
 
 	if (parent == nullptr) return nullptr;
 	node = this->new_node(value, label);
-	if (!parent->add_sub_node(node))
+	try
+	{
+		if (!parent->add_sub_node(node))
+		{
+			this->owned_nodes.erase(node);
+			delete node;
+			return nullptr;
+		}
+	}
+	catch (...)
 	{
 		this->owned_nodes.erase(node);
 		delete node;
-		return nullptr;
+		throw;
 	}
 	return node;
 }
@@ -105,7 +140,15 @@ tree_node *Ctree::new_node(const tree_payload &payload, const std::string &label
 {
 	tree_node *node = new tree_node(payload, label);
 
-	this->owned_nodes.insert(node);
+	try
+	{
+		this->owned_nodes.insert(node);
+	}
+	catch (...)
+	{
+		delete node;
+		throw;
+	}
 	return node;
 }
 
@@ -113,7 +156,15 @@ tree_node *Ctree::new_node(tree_payload &&payload, const std::string &label)
 {
 	tree_node *node = new tree_node(std::move(payload), label);
 
-	this->owned_nodes.insert(node);
+	try
+	{
+		this->owned_nodes.insert(node);
+	}
+	catch (...)
+	{
+		delete node;
+		throw;
+	}
 	return node;
 }
 
@@ -139,11 +190,20 @@ tree_node *Ctree::new_child(tree_node *parent, const tree_payload &payload, cons
 
 	if (parent == nullptr) return nullptr;
 	node = this->new_node(payload, label);
-	if (!parent->add_sub_node(node))
+	try
+	{
+		if (!parent->add_sub_node(node))
+		{
+			this->owned_nodes.erase(node);
+			delete node;
+			return nullptr;
+		}
+	}
+	catch (...)
 	{
 		this->owned_nodes.erase(node);
 		delete node;
-		return nullptr;
+		throw;
 	}
 	return node;
 }
@@ -154,11 +214,20 @@ tree_node *Ctree::new_child(tree_node *parent, tree_payload &&payload, const std
 
 	if (parent == nullptr) return nullptr;
 	node = this->new_node(std::move(payload), label);
-	if (!parent->add_sub_node(node))
+	try
+	{
+		if (!parent->add_sub_node(node))
+		{
+			this->owned_nodes.erase(node);
+			delete node;
+			return nullptr;
+		}
+	}
+	catch (...)
 	{
 		this->owned_nodes.erase(node);
 		delete node;
-		return nullptr;
+		throw;
 	}
 	return node;
 }
@@ -203,8 +272,34 @@ bool Ctree::remove_root(tree_node *root, bool destroy)
 bool Ctree::remove_node(tree_node *node, bool destroy)
 {
 	tree_node *p;
+	bool allowed;
 
 	if (node == nullptr) return false;
+	//Owned nodes may be detached/deleted wherever they are attached (including a
+	//mixed-ownership external parent). External nodes are only removable when
+	//they are reachable from this Ctree's forest: never let remove_node mutate a
+	//node belonging to a different Ctree.
+	allowed = this->owned_nodes.count(node) != 0;
+	if (!allowed)
+	{
+		std::set<const tree_node *> seen;
+		const tree_node *root = node;
+
+		while (root->parent != nullptr && seen.count(root) == 0)
+		{
+			seen.insert(root);
+			root = root->parent;
+		}
+		for (tree_list::const_iterator it = this->list.begin(); it != this->list.end(); ++it)
+		{
+			if (*it == root)
+			{
+				allowed = true;
+				break;
+			}
+		}
+	}
+	if (!allowed) return false;
 	p = node->parent;
 	if (p != nullptr)
 	{
@@ -453,11 +548,7 @@ std::vector<tree_node *> Ctree::level_order() const
 
 	for (tree_list::const_iterator it = this->list.begin(); it != this->list.end(); ++it)
 	{
-		if (*it != nullptr)
-		{
-			seen.insert(*it);
-			q.push(*it);
-		}
+		if (*it != nullptr && seen.insert(*it).second) q.push(*it);
 	}
 	while (!q.empty())
 	{
@@ -476,16 +567,31 @@ std::vector<tree_node *> Ctree::level_order() const
 	return out;
 }
 
-tree_node *Ctree::clone_subtree(const tree_node *src)
+//Deep-clone one root subtree. `seen` is shared across the whole forest copy and
+//records source nodes already cloned: cycles and shared/DAG nodes are cloned on
+//their first occurrence and skipped afterwards (the same cycle/shared safety
+//used by Ctree traversal/size/generic algorithms). New nodes are inserted into
+//owned_nodes right after allocation so a later allocation/copy failure can be
+//cleaned up by the caller's clear().
+tree_node *Ctree::clone_subtree(const tree_node *src, std::set<const tree_node *> &seen)
 {
 	tree_node *root;
 	std::vector<std::pair<const tree_node *, tree_node *> > stack;
 
-	if (src == nullptr) return nullptr;
+	if (src == nullptr || seen.count(src) != 0) return nullptr;
 	root = new tree_node(src->value, src->label, src->type, src->property);
+	try
+	{
+		this->owned_nodes.insert(root);
+	}
+	catch (...)
+	{
+		delete root;
+		throw;
+	}
 	root->data = src->data;
 	root->payload = src->payload;
-	this->owned_nodes.insert(root);
+	seen.insert(src);
 	stack.push_back(std::make_pair(src, root));
 	while (!stack.empty())
 	{
@@ -493,18 +599,43 @@ tree_node *Ctree::clone_subtree(const tree_node *src)
 		tree_node *dn = stack.back().second;
 
 		stack.pop_back();
-		for (tree_sub_node::const_iterator cit = sn->sub_node.begin(); cit != sn->sub_node.end(); ++cit)
 		{
-			const tree_node *sc = (const tree_node *)*cit;
-			tree_node *dc;
+			std::vector<std::pair<const tree_node *, tree_node *> > children;
+			size_t ci;
 
-			if (sc == nullptr || sc == sn) continue;
-			dc = new tree_node(sc->value, sc->label, sc->type, sc->property);
-			dc->data = sc->data;
-			dc->payload = sc->payload;
-			this->owned_nodes.insert(dc);
-			dn->add_sub_node(dc);
-			stack.push_back(std::make_pair(sc, dc));
+			for (tree_sub_node::const_iterator cit = sn->sub_node.begin(); cit != sn->sub_node.end(); ++cit)
+			{
+				const tree_node *sc = (const tree_node *)*cit;
+				tree_node *dc;
+
+				if (sc == nullptr || seen.count(sc) != 0) continue;
+				dc = new tree_node(sc->value, sc->label, sc->type, sc->property);
+				try
+				{
+					this->owned_nodes.insert(dc);
+				}
+				catch (...)
+				{
+					delete dc;
+					throw;
+				}
+				dc->data = sc->data;
+				dc->payload = sc->payload;
+				if (!dn->add_sub_node(dc))
+				{
+					this->owned_nodes.erase(dc);
+					delete dc;
+					continue;
+				}
+				seen.insert(sc);
+				children.push_back(std::make_pair(sc, dc));
+			}
+			//Push in reverse so the stack visits children in preorder (first
+			//occurrence of a shared/DAG node follows forward child order).
+			for (ci = children.size(); ci > 0; --ci)
+			{
+				stack.push_back(children[ci - 1]);
+			}
 		}
 	}
 	return root;

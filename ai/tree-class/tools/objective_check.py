@@ -189,7 +189,7 @@ def main():
         mjson = {}
         check(False, "matrix JSON unreadable: %s" % e)
     mc = mjson.get("counts", {})
-    for key, val in (("lines", 26411), ("components", 29), ("algo_methods", 36),
+    for key, val in (("lines", 26554), ("components", 29), ("algo_methods", 36),
                      ("generic_methods", 40), ("payload_checks", 710),
                      ("generic_checks", 925), ("payload_fuzz_checks", 95520),
                      ("payload_fuzz_asan_checks", 15234), ("example_checks", 28),
@@ -270,7 +270,7 @@ def main():
                    "序列化", "Ctree_db", "CLI", "fuzz", "ASan", "PROGRESS",
                    "G1", "G16", "G17", "G18", "G19", "G20", "TREE_PAYLOAD_FUZZ", "TREE_EXAMPLE",
                    "payload_fuzz", "examples_check", "walk_objects", "Udata",
-                   "Ctree_generic", "Ctree_map", "26,411", "commands=88", "219", "11 文件"):
+                   "Ctree_generic", "Ctree_map", "26,554", "commands=88", "219", "11 文件"):
         check(phrase in audit, "audit report missing %r" % phrase)
     check("tree_objective" in audit or "objective_check" in audit, "audit report missing gate result")
 

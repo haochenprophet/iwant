@@ -1053,3 +1053,26 @@
   generic 925/0.
 - Metrics: tree 26,190→26,411 lines (+221); codebase 257,389; cli_checks=393; optimization_round=9.
 - Commit: `Harden CLI numeric/point parsing and atomic to-codec write` (O9).
+
+### Round O10 — Ctree/tree_node ownership, copy/self-assignment, cycles, external nodes, exception safety (done)
+- Fixed 5 real defects in `tree.cpp`/`tree.h`:
+  1. Ctree copy/assignment `clone_subtree` had no seen set: 2-cycles cloned forever (memory exhaustion), shared DAGs
+     expanded exponentially, duplicate list roots cloned twice. Now a forest-wide seen set clones each source node on
+     first preorder occurrence (children pushed in reverse for true preorder); cycles/shared/DAG/duplicate roots are
+     safe, matching traversal/size semantics; new nodes registered in owned_nodes immediately.
+  2. Copy assignment was clear-then-clone (exception-unsafe, old forest lost on throw). Copy ctor now cleans partial
+     clones and rethrows; assignment is copy-and-swap (`swap_state` on list/owned_nodes); CLI fields unchanged.
+  3. `remove_node` mutated any node with a parent, even nodes belonging to another Ctree (cross-tree corruption).
+     Now it only accepts nodes owned by this Ctree (including mixed-ownership under an external parent) or external
+     nodes reachable from this forest; otherwise returns false untouched.
+  4. `level_order` emitted duplicate list roots twice (seed didn't check seen); now dedupes on enqueue.
+  5. `new_node`/`new_child` now clean up allocated nodes if owned_nodes.insert or add_sub_node throws.
+- Audit confirmed deep-copy fields/payload/data/order/parent links, mixed ownership clear in both destruction orders,
+  remove_root/remove_node rules, add_root/add_sub_node guards, cycle-safe root/depth/is_ancestor_of.
+- Added 43 checks to `robustness_main.cpp` (541 → **584**): normal copy/assignment/self/empty, cyclic copy/assignment,
+  shared DAG first-occurrence, duplicate roots/level_order, cross-Ctree remove rejection, external/owned/mixed removal,
+  cross-Ctree mixed clear both orders, add_root reparent/dedupe, add_sub_node cycle/duplicate/reparent, parent-cycle
+  root/depth/is_ancestor.
+- Results: `TREE_ROBUSTNESS pass=584 fail=0` (+ASan/UBSan/LSan 584/0); smoke 68,077/0; cli 393/0; generic 925/0.
+- Metrics: tree 26,411→26,543 lines (+132); codebase 257,521; robustness_checks=584; optimization_round=10.
+- Commit: `Harden Ctree copy cycles and ownership boundaries` (O10).

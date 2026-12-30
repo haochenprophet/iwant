@@ -20,6 +20,17 @@ namespace n_tree {
 	// stack node attached with += is never deleted by Ctree). New helper
 	// methods new_node/new_root/new_child allocate nodes tracked in owned_nodes;
 	// only those nodes are deleted by remove/destroy/clear/~Ctree.
+	//
+	// Copy/assignment deep-clone the reachable forest into owned nodes. Each
+	// source node is cloned once on first preorder occurrence: cycles and shared
+	// DAG nodes are skipped afterwards (matching traversal/size cycle safety),
+	// duplicate list roots clone once, and payloads/metadata/data are copied.
+	// Copy is copy-and-swap with cleanup on constructor failure; CLI fields are
+	// not copied. remove_node removes owned nodes wherever they are attached
+	// (including an external mixed-ownership parent) or external nodes reachable
+	// from this forest; it never detaches a node owned/reachable only by another
+	// Ctree. clear() detaches external children/parents before deleting owned
+	// nodes, so mixed ownership across Ctrees is safe on destruction.
 	class Ctree :public Object
 	{
 	public:
@@ -78,8 +89,9 @@ namespace n_tree {
 		bool cli_recursive;
 
 	private:
-		tree_node *clone_subtree(const tree_node *src);
+		tree_node *clone_subtree(const tree_node *src, std::set<const tree_node *> &seen);
 		void destroy_owned_subtree(tree_node *node);
+		void swap_state(Ctree &other) noexcept;
 
 	public://operator function
 		void operator += (tree_node *tree) { this->add(tree); }

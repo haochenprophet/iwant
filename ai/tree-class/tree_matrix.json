@@ -7,7 +7,7 @@
     "cpp": 29,
     "h": 30,
     "i": 1,
-    "lines": 26411,
+    "lines": 26554,
     "components": 29,
     "algo_methods": 36,
     "cli_actions": 33,
@@ -30,7 +30,7 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7391,
-    "codebase_lines": 257389,
+    "codebase_lines": 257532,
     "codebase_class_decls": 2845,
     "codebase_action_rows": 455,
     "codebase_docs": 251,
@@ -43,7 +43,8 @@
     "payload_checks": 710,
     "generic_checks": 925,
     "example_steps": 27,
-    "robustness_checks": 541
+    "robustness_checks": 584,
+    "cpp_h_lines": 257532
   },
   "components": [
     {
@@ -712,7 +713,7 @@
     {
       "gate": "robustness_check.py",
       "cmd": "python3 ai/tree-class/validation/robustness_check.py",
-      "result": "TREE_ROBUSTNESS pass=541 fail=0 (+ ASan/UBSan/LSan 541/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB)"
+      "result": "TREE_ROBUSTNESS pass=584 fail=0 (+ ASan/UBSan/LSan 584/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB + O9 CLI + O10 Ctree ownership)"
     }
   ],
   "standalone": {
@@ -829,5 +830,5 @@
     "canonical_hash",
     "filter_clone"
   ],
-  "optimization_round": 9
+  "optimization_round": 10
 }

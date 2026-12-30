@@ -438,3 +438,51 @@ true/`-1`。修复：比较前先对两森林所有非空根调用 `validate_sha
   golden 通过；smoke 68,077/0；robustness 541/0（ASan 541/0）；generic 925/0；`cppcheck` 0 findings。
 - `src/tree` 26,190 → **26,411 行**（+221）；codebase 257,389；cli_checks=393；optimization_round=9；
   docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
+
+## 12. O10：Ctree/tree_node 所有权、拷贝/自赋值、环/共享、外部节点与异常安全审计（2026-12-30）
+
+### 12.1 发现并修复的真实缺陷
+
+1. **`Ctree` 拷贝/赋值对环/共享/DAG 外部分支不安全**（[tree.cpp](/home/hunter/github/iwant/src/tree/tree.cpp)）：
+   `clone_subtree` 只跳过 `sc == sn` 自环，无 `seen` 集合；长度 ≥2 的环（A→B→A）会无限克隆直到内存耗尽，
+   共享 DAG 会按路径指数展开，重复 list 根会克隆多次。修复：`seen` 在整个森林拷贝间共享，按前序首次出现
+   克隆一次（与 `size/preorder/contains/height` 的环安全语义一致）；子帧按逆序压栈以保持前序首次出现顺序；
+   克隆节点创建后立即登记 `owned_nodes`，异常时由拷贝构造 `clear()` 清理。
+2. **拷贝赋值非异常安全**：原实现先 `clear()` 再逐根克隆，克隆抛出时原森林丢失且半成品不完整。修复：拷贝构造
+   失败清理后重抛；拷贝赋值改为 copy-and-swap（`swap_state` 交换 `list/owned_nodes`），失败时 `*this` 保持原状；
+   CLI 字段行为不变（不参与拷贝）。
+3. **`remove_node` 跨 Ctree 误删/误拆**：原实现只要节点有 `parent` 就调用 `parent->remove_sub_node(node)`，
+   不检查节点是否属于本树；`A.remove_node(node_in_B)` 会把 B 的子节点从 B 摘除并可能销毁/破坏 B 的森林。
+   修复：仅当节点由本 Ctree 拥有（`owned_nodes`，允许混合所有权下挂在外部父节点）或可从本森林根可达（外部节点）
+   时才允许；否则返回 false 且不触碰任何节点。
+4. **`level_order` 重复 list 根输出两次**：根种子未查 `seen`；现插入成功才入队（与 size/preorder 一致去重）。
+5. **`new_node/new_child` 异常安全**：`owned_nodes.insert` 或 `parent->add_sub_node` 抛出时清理已分配节点并重抛，
+   避免异常路径泄漏/丢失所有权跟踪。
+
+### 12.2 审计确认（无其他缺陷）
+
+- 拷贝：legacy value/label/type/property/data、payload（含字符串/Udata 等）、森林根序/子序、父链接、owned 跟踪、
+  空源/自赋值/从空赋值、与源独立；环/共享/DAG/重复根安全；外部节点拷贝后归副本所有、源不受影响；
+- 所有权：`new_node` 孤立节点跟踪/clear 删除；`new_child(nullptr)` 不产生 ownership；混合所有权（owned 子挂在
+  外部父、external 子挂在 owned 父、两个 Ctree 通过父/子节点互相挂接）在两种销毁顺序下均安全，ASan/LSan 通过；
+- `remove_root/remove_node`：owned 根/叶/子树删除、external 节点只摘除不删除、external 子树中 owned 后代、
+  owned 节点挂外部父节点可删、owned 孤立节点 remove false/clear 删除；`add_root` 去重/重挂/空指针；
+- `add_sub_node`：祖先环拒绝、自环/null/重复子拒绝、跨父重挂先摘除旧父；`root/depth/is_ancestor_of` 在父环上
+  终止；`clear` 先解绑外部父子再删除 owned；traversal/size/height/contains 既有环安全行为保持。
+
+### 12.3 新增回归（`robustness_main.cpp` 541 → **584** 检查，+43）
+
+- 正常深拷贝/赋值/自赋值/空拷贝：payload/data/type/property/value/label/森林顺序/父链接/owned 计数/独立性；
+  环（A↔B）拷贝与赋值终止且只克隆一次、源环不变；共享 DAG 按前序首现克隆（B 路径保留 D，C 边跳过）、源 DAG 不变；
+  重复 list 根 level_order 去重且拷贝只克隆一次；
+- 跨 Ctree `remove_node` 拒绝且对方树完整；external 子/根可摘不可删；owned 节点挂外部父可删；external 子挂 owned 父
+  摘除不删；owned 孤立节点 remove false/clear 删除；owned 根删除解绑 external 子；两 Ctree 混合所有权两种销毁顺序；
+- `add_root` 重挂/去重/null；`add_sub_node` 环/自环/重复/null 拒绝与跨父重挂；重复根 level_order；父环上
+  root/depth/is_ancestor_of 终止。
+
+### 12.4 结果
+
+- `TREE_ROBUSTNESS pass=584 fail=0`（普通）+ ASan/UBSan/LSan **584/0**；smoke 68,077/0；cli 393/0；
+  generic 925/0；`cppcheck` 0 findings。
+- `src/tree` 26,411 → **26,554 行**（+132）；codebase 257,532；robustness_checks=584；optimization_round=10；
+  docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。

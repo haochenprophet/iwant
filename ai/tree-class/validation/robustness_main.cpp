@@ -2737,6 +2737,316 @@ static void test_db_boundaries_and_indexes()
 	}
 }
 
+static void test_ctree_ownership_and_copy_audit()
+{
+	// ---- normal deep copy/assignment: payloads, data, metadata, forest ----
+	{
+		Ctree src;
+		tree_node *r1 = src.new_root(7, "r1");
+		tree_node *c = src.new_child(r1, tree_payload::make_string("hello"), "c");
+		tree_node *r2 = src.new_root(11, "r2");
+
+		r1->type = 3;
+		r1->property = -4;
+		r1->data.type = UdataType::int_i;
+		r1->data.data.i = 55;
+		r1->data.len = 1;
+		c->value = 9;
+		c->type = 5;
+		c->property = 6;
+		(void)r2;
+		check(src.size() == 3 && src.root_count() == 2 && src.owned_nodes.size() == 3,
+			"own: source built");
+		{
+			Ctree copy(src);
+			Ctree assigned;
+
+			assigned = src;
+			assigned = assigned;
+			check(copy.root_count() == 2 && copy.size() == 3 &&
+				copy.owned_nodes.size() == 3 && copy.root(0) != r1 &&
+				copy.root(0)->value == 7 && copy.root(0)->label == "r1" &&
+				copy.root(0)->type == 3 && copy.root(0)->property == -4 &&
+				copy.root(0)->data.type == UdataType::int_i &&
+				copy.root(0)->data.data.i == 55, "own: copy root fields/data");
+			check(copy.root(0)->child(0) != nullptr &&
+				copy.root(0)->child(0)->parent == copy.root(0) &&
+				copy.root(0)->child(0)->payload == tree_payload::make_string("hello") &&
+				copy.root(0)->child(0)->value == 9 &&
+				copy.root(0)->child(0)->type == 5 &&
+				copy.root(0)->child(0)->property == 6, "own: copy child payload/fields/parent");
+			check(assigned.size() == 3 && assigned.owned_nodes.size() == 3 &&
+				assigned.root(1) != nullptr && assigned.root(1)->value == 11,
+				"own: assignment/self-assignment");
+			copy.root(0)->value = 99;
+			assigned.root(0)->label = "changed";
+			check(src.root(0)->value == 7 && src.root(0)->label == "r1",
+				"own: copy independent of source");
+			copy.clear();
+			check(copy.empty() && copy.owned_nodes.empty() &&
+				src.size() == 3 && src.root(0)->value == 7,
+				"own: copied clear leaves source intact");
+		}
+		{
+			Ctree empty;
+			Ctree target;
+
+			target.new_root(1, "old");
+			target = empty;
+			check(target.empty() && target.owned_nodes.empty(), "own: assignment from empty clears");
+			Ctree again(empty);
+
+			check(again.empty() && again.owned_nodes.empty(), "own: copy of empty");
+		}
+	}
+	// ---- copy/assignment of cyclic and shared/DAG external graphs ----
+	{
+		tree_node a;
+		tree_node b;
+		Ctree src;
+
+		a.value = 1;
+		b.value = 2;
+		src += &a;
+		//Make a 2-cycle a <-> b while a remains the list root.
+		a.sub_node.push_back((void *)&b);
+		b.parent = &a;
+		b.sub_node.push_back((void *)&a);
+		a.parent = &b;
+		{
+			Ctree copy(src);
+			Ctree target;
+
+			target.new_root(100, "old");
+			target = src;
+			check(copy.root_count() == 1 && copy.size() == 2 && copy.height() == 2 &&
+				copy.owned_nodes.size() == 2 && copy.root(0) != &a &&
+				copy.root(0)->value == 1 && copy.root(0)->child(0) != nullptr &&
+				copy.root(0)->child(0)->value == 2 &&
+				copy.root(0)->child(0)->sub_node_count() == 0,
+				"own: cyclic graph copy terminates and clones each node once");
+			check(target.size() == 2 && target.owned_nodes.size() == 2 &&
+				target.root(0)->value == 1, "own: cyclic assignment safe");
+			check(a.parent == &b && b.parent == &a &&
+				a.sub_node_count() == 1 && b.sub_node_count() == 1,
+				"own: source cycle untouched by copy");
+		}
+		a.sub_node.clear();
+		b.sub_node.clear();
+		a.parent = nullptr;
+		b.parent = nullptr;
+	}
+	{
+		tree_node a;
+		tree_node b;
+		tree_node c;
+		tree_node d;
+		Ctree src;
+
+		a.value = 1;
+		b.value = 2;
+		c.value = 3;
+		d.value = 4;
+		src += &a;
+		a.add_sub_node(&b);
+		a.add_sub_node(&c);
+		b.add_sub_node(&d);
+		//Shared DAG edge c -> d (single parent pointer stays with b; sub_node is shared).
+		c.sub_node.push_back((void *)&d);
+		{
+			Ctree copy(src);
+
+			check(copy.size() == 4 && copy.owned_nodes.size() == 4 &&
+				copy.root(0)->sub_node_count() == 2 &&
+				copy.root(0)->child(0)->sub_node_count() == 1 &&
+				copy.root(0)->child(0)->child(0)->value == 4 &&
+				copy.root(0)->child(1)->sub_node_count() == 0,
+				"own: shared DAG copy clones first occurrence only");
+			check(src.size() == 4 && c.sub_node_count() == 1 && d.parent == &b,
+				"own: source DAG untouched");
+		}
+		c.sub_node.clear();
+		b.sub_node.clear();
+		a.sub_node.clear();
+		d.parent = nullptr;
+	}
+	{
+		tree_node a;
+		tree_node b;
+		Ctree src;
+
+		a.value = 1;
+		b.value = 2;
+		a.add_sub_node(&b);
+		src += &a;
+		src.list.push_back(&a);//duplicate list root
+		{
+			std::vector<tree_node *> lo = src.level_order();
+			Ctree copy(src);
+
+			check(lo.size() == 2 && lo[0] == &a && lo[1] == &b,
+				"own: level_order deduplicates duplicate list roots");
+			check(copy.root_count() == 1 && copy.size() == 2 &&
+				copy.owned_nodes.size() == 2, "own: copy deduplicates duplicate roots");
+		}
+	}
+	// ---- remove_node must not mutate another Ctree's nodes ----
+	{
+		Ctree a;
+		Ctree b;
+		tree_node *ar = a.new_root(1, "a");
+		tree_node *br = b.new_root(2, "b");
+		tree_node *bc = b.new_child(br, 3, "c");
+
+		check(!a.remove_node(bc, true) && !a.remove_node(bc, false) &&
+			a.size() == 1 && b.size() == 2 && b.owned_nodes.size() == 2 &&
+			bc->parent == br && br->sub_node_count() == 1 && a.owned_nodes.size() == 1,
+			"own: foreign remove_node rejected and other tree intact");
+		check(b.remove_node(bc, true) && b.size() == 1 && !b.contains(bc) &&
+			br->sub_node_count() == 0, "own: owner remove_node still works");
+		(void)ar;
+	}
+	// ---- external/owned/mixed removal rules ----
+	{
+		tree_node er;
+		tree_node ec;
+		Ctree e;
+
+		er.value = 1;
+		ec.value = 2;
+		er += &ec;
+		e += &er;
+		check(e.remove_node(&ec, true) && er.sub_node_count() == 0 &&
+			ec.parent == nullptr && ec.value == 2 && e.size() == 1 &&
+			e.owned_nodes.empty(), "own: external child removable, not deleted");
+		check(e.remove_node(&er, true) && e.empty() && er.parent == nullptr &&
+			e.owned_nodes.empty(), "own: external root removable, not deleted");
+	}
+	{
+		tree_node ext;
+		Ctree m;
+		tree_node *oc = m.new_child(&ext, 7, "owned");
+
+		check(oc != nullptr && ext.sub_node_count() == 1 && m.owned_nodes.size() == 1 &&
+			m.size() == 0, "own: owned child under external parent");
+		check(m.remove_node(oc, true) && ext.sub_node_count() == 0 &&
+			m.owned_nodes.empty() && m.empty(), "own: owned node removable from external parent");
+	}
+	{
+		tree_node extc;
+		Ctree o;
+		tree_node *op = o.new_root(1, "p");
+
+		extc.value = 9;
+		op->add_sub_node(&extc);
+		check(o.remove_node(&extc, true) && op->sub_node_count() == 0 &&
+			extc.parent == nullptr && extc.value == 9 && o.size() == 1,
+			"own: external child under owned parent detached, not deleted");
+	}
+	{
+		Ctree q;
+		tree_node *orph = q.new_node(9, "orphan");
+
+		check(q.size() == 0 && q.owned_nodes.size() == 1 && orph != nullptr,
+			"own: new_node orphan tracked");
+		check(!q.remove_node(orph, true) && q.owned_nodes.size() == 1,
+			"own: orphan remove_node returns false");
+		q.clear();
+		check(q.owned_nodes.empty(), "own: clear deletes orphan");
+	}
+	{
+		tree_node ec;
+		Ctree r;
+		tree_node *rr = r.new_root(1, "r");
+
+		ec.value = 5;
+		rr->add_sub_node(&ec);
+		check(r.remove_root(rr, true) && r.empty() && r.owned_nodes.empty() &&
+			ec.parent == nullptr && ec.value == 5,
+			"own: remove owned root detaches external child");
+	}
+	// ---- cross-Ctree mixed ownership clear in both orders ----
+	{
+		Ctree a;
+		Ctree b;
+		tree_node *p = a.new_root(1, "p");
+		tree_node *c = b.new_child(p, 2, "c");
+
+		(void)c;
+		check(p->sub_node_count() == 1 && b.owned_nodes.size() == 1,
+			"own: cross-Ctree mixed ownership setup");
+		a.clear();
+		check(b.owned_nodes.size() == 1 && b.size() == 0,
+			"own: clearing parent owner leaves child owner intact");
+		b.clear();
+		check(b.owned_nodes.empty(), "own: child owner clears after parent owner");
+	}
+	{
+		Ctree a;
+		Ctree b;
+		tree_node *p = a.new_root(1, "p");
+		tree_node *c = b.new_child(p, 2, "c");
+
+		(void)c;
+		b.clear();
+		check(a.size() == 1 && a.root(0) == p && p->sub_node_count() == 0,
+			"own: clearing child owner detaches from parent owner");
+		a.clear();
+		check(a.empty() && a.owned_nodes.empty(), "own: parent owner clears cleanly");
+	}
+	// ---- add_root dedupe/reparent, add_sub_node cycle/duplicate guards ----
+	{
+		Ctree t;
+		tree_node *r = t.new_root(1, "r");
+		tree_node *c = t.new_child(r, 2, "c");
+
+		t.add_root(c);
+		check(c->parent == nullptr && r->sub_node_count() == 0 &&
+			t.root_count() == 2 && t.root(0) == r && t.root(1) == c,
+			"own: add_root detaches owned child and appends");
+		t.add_root(c);
+		check(t.root_count() == 2 && t.root(1) == c, "own: add_root duplicate ignored");
+		t.add_root(nullptr);
+		check(t.root_count() == 2, "own: add_root null ignored");
+	}
+	{
+		tree_node a;
+		tree_node b;
+		tree_node c;
+		tree_node x;
+
+		a.value = 1;
+		b.value = 2;
+		c.value = 3;
+		x.value = 4;
+		check(a.add_sub_node(&b) && b.add_sub_node(&c), "own: chain built");
+		check(!c.add_sub_node(&a) && c.sub_node_count() == 0 && a.parent == nullptr &&
+			b.parent == &a && c.parent == &b, "own: add_sub_node rejects ancestor cycle");
+		check(!a.add_sub_node(&b) && a.sub_node_count() == 1, "own: duplicate child rejected");
+		check(!a.add_sub_node(&a) && a.sub_node_count() == 1, "own: self child rejected");
+		check(!a.add_sub_node((tree_node *)nullptr) && a.sub_node_count() == 1,
+			"own: null child rejected");
+		check(b.add_sub_node(&x) && x.parent == &b, "own: leaf attached");
+		check(a.add_sub_node(&x) && x.parent == &a && b.sub_node_count() == 1 &&
+			a.sub_node_count() == 2, "own: reparent detaches from old parent");
+	}
+	{
+		tree_node p;
+		tree_node q;
+		Ctree dummy;
+
+		p.parent = &q;
+		q.parent = &p;
+		check(p.root() == &p && p.depth() >= 1 && q.root() == &q,
+			"own: root/depth terminate on parent cycle");
+		check(p.is_ancestor_of(&q) && q.is_ancestor_of(&p),
+			"own: is_ancestor_of cycle-safe");
+		p.parent = nullptr;
+		q.parent = nullptr;
+		(void)dummy;
+	}
+}
+
 static void test_db_atomic_temp()
 {
 	std::string dir;
@@ -2896,6 +3206,7 @@ int main()
 	test_generic_dp_transform_audit();
 	test_codec_limits_and_boundaries();
 	test_db_boundaries_and_indexes();
+	test_ctree_ownership_and_copy_audit();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }
