@@ -878,7 +878,7 @@
 | O13 | Hot-path profiling and optimization (payload compare/hash/copy, generic, map, DB, codec) | done |
 | O14 | Deep memory/UB sanitizer pass (ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzers) | done |
 | O15 | Fuzz expansion: new adversarial/differential groups and regression seeds | done |
-| O16 | API/contract/examples/KB/matrix documentation sync and limits update | pending |
+| O16 | API/contract/examples/KB/matrix documentation sync and limits update | done |
 | O17 | Portability/64-bit/warnings/Windows-branch inspection and hardening | pending |
 | O18 | Full audit: O-campaign objective checker, matrix/coverage/limits review | pending |
 | O19 | Full regression all gates (smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo) | pending |
@@ -1177,3 +1177,23 @@
 - Metrics: tree 26,994 unchanged; codebase 257,972; robustness_checks=686; fuzz_normal=28260; fuzz_asan=7644;
   optimization_round=15; docs/KB/README/AGENTS/matrix/objective synced, doc05 regenerated.
 - Commit: `Expand tree fuzz with map/overflow/core groups` (O15).
+
+### Round O16 — API/contract/examples/KB/matrix docs sync and limits update (done)
+- API/contract audit found and fixed:
+  1. Ctree_map clone_subtree/clear had no seen set: corrupt cyclic public root caused infinite recursion / shared
+     duplication / double delete. Copy now dedupes with unordered_set and recomputes height/size via fix();
+     clear collects unique nodes first. Ctree_payload_map inherits; valid trees unchanged. Added 6 robustness checks
+     (686 -> 692): self-cycle copy/assign, shared-child dedupe, visible nodes preserved, corrupt clears safe.
+  2. Ctree_hld header claimed weight must be non-null while build(root) and weight=nullptr fall back to
+     node->value; header contract corrected.
+  3. tree_db.h / tree_codec.h now state the O13 numeric text contract (optional '-', leading zeros/CRLF/upper hex
+     labels accepted; '+', embedded whitespace, trailing junk, LLONG/INT overflow rejected; canonical output).
+  4. tree_matrix limits 17 -> 22: corrected stale limits 11 (wrapping semantics) and 12 (CLI to-codec is now atomic
+     via O9; file missing/unreadable semantics), added O11/O12/O13/O14/O15/O16 entries.
+  5. Synced docs 01/02/03/04/05/06/07/08, KB/README, AGENTS, matrix/tool/objective to current metrics; doc03 got an
+     O-campaign revision section; doc07 §5 points to matrix limits; fuzz 12 groups/--seed-base and --debug modes
+     documented.
+- Verification: TREE_ROBUSTNESS 692/0 (+ASan 692/0); generic 925/0; payload 710/0; examples 28/0; fuzz default
+  28,260/7,644 and long 58,730/14,208 retained; cppcheck 0; matrix/objective/hygiene/codebase green.
+- Metrics: tree 26,994 -> 27,017 lines (+23); codebase 257,995; robustness_checks=692; optimization_round=16.
+- Commit: `Harden map copying and sync API limits documentation` (O16).

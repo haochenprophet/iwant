@@ -9,6 +9,7 @@
 #include <iterator>
 #include <set>
 #include <type_traits>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -38,7 +39,11 @@ namespace n_tree_map {
 	//   sizes, parent links, cycles/shared nodes and key uniqueness; it is
 	//   iterative and works on corrupted trees.
 	// - Copy/assignment deep-copy keys/values (owned custom payloads clone via
-	//   tree_payload copy); move steals nodes. clear() deletes every node.
+	//   tree_payload copy); move steals nodes. clear() deletes every node once.
+	//   Copy dedupes already-seen nodes and recomputes height/size for the
+	//   cloned shape, and clear collects unique nodes first, so corrupt shared or
+	//   cyclic links terminate safely (validate() still rejects them); valid
+	//   trees keep their exact shape/height/size (O16).
 	template <typename Key, typename Value, typename Compare = std::less<Key> >
 	class Ctree_map
 	{
@@ -217,7 +222,9 @@ namespace n_tree_map {
 		explicit Ctree_map(const Compare &cmp) : root(nullptr), comp(cmp) {}
 		Ctree_map(const Ctree_map &other) : root(nullptr), comp(other.comp)
 		{
-			this->root = clone_subtree(other.root, nullptr);
+			std::unordered_set<const Node *> seen;
+
+			this->root = clone_subtree(other.root, nullptr, seen);
 		}
 		Ctree_map(Ctree_map &&other) : root(other.root), comp(other.comp)
 		{
@@ -579,19 +586,25 @@ namespace n_tree_map {
 		void clear()
 		{
 			std::vector<Node *> stack;
+			std::vector<Node *> nodes;
+			std::unordered_set<Node *> seen;
 
 			if (this->root == nullptr) return;
 			stack.push_back(this->root);
+			this->root = nullptr;
+			//Collect unique nodes first: shared/cyclic corrupt links are released
+			//exactly once and no node is read after deletion.
 			while (!stack.empty())
 			{
 				Node *n = stack.back();
 
 				stack.pop_back();
+				if (!seen.insert(n).second) continue;
+				nodes.push_back(n);
 				if (n->left != nullptr) stack.push_back(n->left);
 				if (n->right != nullptr) stack.push_back(n->right);
-				delete n;
 			}
-			this->root = nullptr;
+			for (size_t i = 0; i < nodes.size(); ++i) delete nodes[i];
 		}
 
 		void swap(Ctree_map &other)
@@ -985,25 +998,27 @@ namespace n_tree_map {
 
 		//Deep copy; if a Key/Value copy throws midway, already-built nodes are
 		//destroyed so neither leaks nor partially-constructed trees escape.
-		static Node *clone_subtree(Node *src, Node *parent)
+		//Already-seen source nodes are skipped and height/size are recomputed for
+		//the cloned shape, so corrupt shared/cyclic links terminate safely (O16).
+		static Node *clone_subtree(Node *src, Node *parent,
+			std::unordered_set<const Node *> &seen)
 		{
 			Node *copy;
 
-			if (src == nullptr) return nullptr;
+			if (src == nullptr || !seen.insert(src).second) return nullptr;
 			copy = new Node(src->key, src->value);
 			try
 			{
 				copy->parent = parent;
-				copy->left = clone_subtree(src->left, copy);
-				copy->right = clone_subtree(src->right, copy);
+				copy->left = clone_subtree(src->left, copy, seen);
+				copy->right = clone_subtree(src->right, copy, seen);
 			}
 			catch (...)
 			{
 				destroy_subtree(copy);
 				throw;
 			}
-			copy->height = src->height;
-			copy->size = src->size;
+			fix(copy);
 			return copy;
 		}
 

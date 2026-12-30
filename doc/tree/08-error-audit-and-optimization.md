@@ -41,7 +41,7 @@
 | O13 | 热点性能剖析与优化（payload 比较/哈希/拷贝、generic、map、DB、codec），benchmark 前后对比 | done |
 | O14 | 内存/UB 深水区：ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzer/cppcheck 全量复跑与修复 | done |
 | O15 | Fuzz 扩展：新增对抗/差分 fuzz 组与回归种子，长跑验证 | done |
-| O16 | API/契约/示例/KB/矩阵文档同步与限制清单更新 | pending |
+| O16 | API/契约/示例/KB/矩阵文档同步与限制清单更新 | done |
 | O17 | 可移植性/64 位/告警/Windows 分支审查与加固 | pending |
 | O18 | 全量审计：扩展 O 战役 objective checker、矩阵/覆盖/边界复核 | pending |
 | O19 | 全门禁回归（smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo）+ 修复 | pending |
@@ -725,3 +725,38 @@ ASan/LSan/UBSan、`_GLIBCXX_DEBUG`、`cppcheck` 0 findings 相互印证。
 
 - `src/tree` 行数不变（26,994）；codebase 257,972；robustness_checks=686；fuzz 12 组、默认
   28,260/7,644；`optimization_round=15`；docs 01/02/04/05/06/07/08、KB/README/AGENTS、matrix/objective 同步。
+
+## 18. O16：API/契约/示例/KB/矩阵文档同步与限制清单更新（2026-12-30）
+
+### 18.1 API/契约审计发现并修复
+
+1. **`Ctree_map` 拷贝/清理对损坏共享/环根不安全**（[tree_map.h](/home/hunter/github/iwant/src/tree/tree_map.h)）：
+   `clone_subtree` 为无 `seen` 递归、`clear()` 无 `seen` 迭代栈；公开 `root`/`Node` 被损坏为环时拷贝会无限递归、
+   共享节点重复复制，`clear()` 会二次 `delete`。修复：拷贝用 `std::unordered_set<const Node*>` 去重、跳过
+   已见节点；`fix()` 对克隆形态重算 height/size；`clear()` 先收集唯一节点再释放；有效树形状/值/高度不变。
+   `Ctree_payload_map` 底层 `Ctree_map` 自动继承。新增 robustness 回归 6 条（自环根拷贝/赋值、共享子节点
+   去重、可见节点保留、损坏清理安全；686→**692**）。
+2. **`Ctree_hld` weight 契约文档与实现不一致**（[tree_hld.h](/home/hunter/github/iwant/src/tree/tree_hld.h)）：
+   头文件曾写 `weight must be non-null`，但实现与 `build(root)` 在 `weight==nullptr` 时回退 `node->value`。
+   修改头文件契约为"null 回退 node->value（等价 build(root)）"，与实现/类型注释一致。
+3. **DB/codec 十进制文本契约补全**（[tree_db.h](/home/hunter/github/iwant/src/tree/tree_db.h)、
+   [tree_codec.h](/home/hunter/github/iwant/src/tree/tree_codec.h)）：明确接受可选 `-`、前导零、CRLF、标签大小写
+   hex；拒绝 `+`、字段内空白、尾随字符、LLONG/INT 越界；编码输出最小十进制/小写 hex；与 O13 手写解析器及
+   14 条边界回归一致。
+4. **限制清单（`tree_matrix.json::limits`）从 17 条扩至 22 条并纠偏**：
+   - 旧 limit 11"极端溢出未做饱和/测试值域安全"更新为 O11/O13 的明确回绕与 min/max 精确语义；
+   - 旧 limit 12"to-codec 非原子"更新为 O9 的同目录独占临时文件+fsync+rename 原子写与实际 `--file` 缺失/
+     损坏语义；
+   - 新增 O11 回绕效率、O12 有序树损坏/度数、O13/O16 文本契约、O14/O15 验证工具、O16 映射/契约 5 条。
+5. **文档同步**：doc 01/02/03/04/05/06/07/08、KB 47/README、ai/README、ai/tree-class/README、AGENTS、
+   matrix/tool/objective 全部对齐当前 61 文件 / 27,017 行、codebase 257,995、robustness 692、fuzz 28,260/7,644；
+   `doc/tree/03` 增加 O 战役修订段；`doc/tree/07` §5 指向矩阵 limits；`fuzz.py` 12 组/`--seed-base`、三脚本
+   `--debug` 写入验证文档。
+
+### 18.2 验证
+
+- `TREE_ROBUSTNESS pass=692 fail=0`（普通）+ ASan/UBSan/LSan **692/0**；generic 925/0；payload 710/0；
+  examples 28/0（示例仍通过，无需改示例契约）；fuzz 默认 28,260/7,644 与长跑 58,730/14,208 保持通过。
+- `cppcheck` 全 `src/tree` 0 findings；matrix/objective/hygiene/codebase-map 全绿。
+- `src/tree` 26,994 → **27,017 行**（+23，map 加固 + 头文件契约）；codebase 257,995；
+  `robustness_checks=692`；`optimization_round=16`；docs/limit/matrix 同步，`doc05` 重生成。

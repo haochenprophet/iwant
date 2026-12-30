@@ -3949,6 +3949,53 @@ static void test_specialized_structures_audit()
 	}
 }
 
+static void test_map_corrupt_copy_audit()
+{
+	typedef Ctree_map<long long, long long> Map;
+
+	//Corrupt shared/cyclic public roots: copy/assignment/clear must terminate and
+	//release each node once (O16 map hardening; validate still reports corrupt).
+	{
+		Map src;
+		Map copy;
+		Map assigned;
+
+		src.insert(1, 10);
+		src.insert(2, 20);
+		src.root->left = src.root;//self-cycle at root
+		copy = Map(src);
+		assigned = src;
+		check(copy.validate() && copy.size() == 2 && !src.validate(),
+			"map: corrupt cycle copy terminates");
+		check(assigned.validate() && assigned.size() == 2,
+			"map: corrupt cycle assignment terminates");
+		check(copy.find(2) != nullptr && *copy.find(2) == 20 &&
+			copy.find(1) != nullptr && *copy.find(1) == 10,
+			"map: corrupt cycle copy keeps visible nodes");
+		src.clear();
+		copy.clear();
+		assigned.clear();
+		check(src.empty() && copy.empty() && assigned.empty(),
+			"map: corrupt clears safe");
+	}
+	{
+		Map src;
+		Map copy;
+
+		src.insert(0, 10);
+		src.insert(-1, 20);
+		src.root->right = src.root->left;//shared child on the correct side (DAG)
+		copy = Map(src);
+		check(copy.validate() && copy.size() == 2 && copy.find(-1) != nullptr &&
+			*copy.find(-1) == 20 && copy.find(0) != nullptr &&
+			*copy.find(0) == 10 && !src.validate(),
+			"map: corrupt shared-child copy dedupes");
+		src.clear();
+		copy.clear();
+		check(src.empty() && copy.empty(), "map: corrupt shared clear safe");
+	}
+}
+
 static void test_o13_numeric_text_edges()
 {
 	//DB manual decimal parse/format round-trips LLONG/INT extremes and rejects
@@ -4245,6 +4292,7 @@ int main()
 	test_specialized_structures_audit();
 	test_ordered_trees_audit();
 	test_o13_numeric_text_edges();
+	test_map_corrupt_copy_audit();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }

@@ -37,8 +37,9 @@ namespace n_tree_hld {
 
 		// Returns false (and clears the index) on cycle, shared node or null child.
 		bool build(tree_node *root);
-		// Payload-aware build: initial value of each node is weight(ctx, node)
-		// (weight must be non-null); structural semantics are identical.
+		// Payload-aware build: initial value of each node is weight(ctx, node);
+		// a null weight falls back to node->value (equivalent to build(root));
+		// structural semantics are identical.
 		bool build(tree_node *root, tree_hld_weight_fn weight, void *ctx);
 		void clear();
 		bool empty() const { return this->nodes.empty(); }

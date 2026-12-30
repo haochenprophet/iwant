@@ -20,7 +20,10 @@ namespace n_tree_codec {
 	// Nodes are listed in preorder across all roots; child_count is the number
 	// of direct children. label is encoded as lowercase hex bytes ("-" for the
 	// empty label), so labels may contain spaces, newlines, NUL and arbitrary
-	// bytes. Values are signed 64-bit decimals; type/property are signed ints.
+	// bytes. Values are signed 64-bit decimals; type/property are signed ints;
+	// decimal fields allow an optional '-' and leading zeros (CRLF accepted) but
+	// reject '+', embedded whitespace, trailing junk and out-of-range values; the
+	// encoder emits canonical lowercase hex / minimal decimal digits (O13/O16).
 	// Encoding walks iteratively and rejects null roots/children, cycles, shared
 	// nodes, labels > 1 MiB and > 1,000,000 nodes. Decoding is iterative, enforces
 	// structural consistency/root counts/max_nodes and clears `out` on failure.

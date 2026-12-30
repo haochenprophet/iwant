@@ -8,7 +8,7 @@
 | 项 | 值 |
 | --- | ---: |
 | `src/tree` 文件 | 29 `.cpp` + 30 `.h` + 1 `.i` |
-| `src/tree` 行数 | 26,994 |
+| `src/tree` 行数 | 27,017 |
 | 组件数 | 29 |
 | `Ctree_algo` 方法 | 36 |
 | `Ctree_generic` 方法（唯一名） | 40 |
@@ -20,7 +20,7 @@
 | Bench（检查 / n / 总耗时） | 219 / 50000 / 2350-2950 (typical 2490; load-dependent; new payload benches ~0.29s) ms |
 | 严格告警加固文件 | 11 |
 | VS 主工程 items / src | 7643 / 7486（ClCompile 3671 / ClInclude 3872 / None 95） |
-| codebase-map | 103 packages / 7391 files / 257972 lines / 2845 class_decls / 455 action_rows / 251 docs |
+| codebase-map | 103 packages / 7391 files / 257995 lines / 2845 class_decls / 455 action_rows / 251 docs |
 
 ## 2. 组件覆盖（29 个组件，覆盖全部 `src/tree` 文件）
 
@@ -88,7 +88,7 @@
 | generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=925 fail=0 (+ ASan/UBSan 925/0) |
 | payload_fuzz_check.py | `python3 ai/tree-class/validation/payload_fuzz_check.py` | TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250 (determinism seeds=2 steps=30 ok); asan pass=15234 fail=0 seeds=3 steps=80 |
 | examples_check.py | `python3 ai/tree-class/validation/examples_check.py` | TREE_EXAMPLE pass=28 fail=0 (27 required steps, deterministic two runs, 31 sources) |
-| robustness_check.py | `python3 ai/tree-class/validation/robustness_check.py` | TREE_ROBUSTNESS pass=686 fail=0 (+ ASan/UBSan/LSan 686/0 + _GLIBCXX_DEBUG 686/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB + O9 CLI + O10 Ctree ownership + O11 overflow/stale + O12 ordered-tree copy/degree + O13 DB/codec numeric edges + O14 debug/sanitizer) |
+| robustness_check.py | `python3 ai/tree-class/validation/robustness_check.py` | TREE_ROBUSTNESS pass=692 fail=0 (+ ASan/UBSan/LSan 692/0 + _GLIBCXX_DEBUG 692/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB + O9 CLI + O10 Ctree ownership + O11 overflow/stale + O12 ordered-tree copy/degree + O13 DB/codec numeric edges + O14 debug/sanitizer + O16 map corrupt copy/clear) |
 
 ## 6. 独立压力测试（agent，/tmp，未入库）
 
@@ -114,7 +114,7 @@
 
 - CLI 未在完整 Ciwant 主程序注册（独立 cli_main.cpp 调用 Ctree::deal_cmd）
 - Windows/MSVC 未实编；tree_db Windows 文件分支仅语法桩检查；无 32 位 libstdc++ 头文件（-m32 跳过，源码审计由 portability64_audit.py 保证）
-- Ctree 外部反复 add_root() 仍 O(roots) 查重；owned_nodes 为 std::set 使深链构建实际 O(n log n)
+- Ctree 外部反复 add_root() 仍 O(roots) 查重；owned_nodes 仍为 std::set（O13 对顺序地址加 end() hint，典型 O(1)，最坏 O(n log n)）
 - 直接篡改 sub_node 且不维护 parent 属调用方破坏不变量（add_sub_node 重复检测依赖 parent）
 - 旧文件在额外 -Wconversion/-Wsign-conversion/-Wshadow 下存在已知告警（LCT int→size_t、B-tree/B+ 迭代器差、构造参数 shadow），未纳入默认门禁
 - Ctree_db 的 tree-db/1 不存 next_id：载入后按 max_id+1 重建（删除尾部最大 id 后可能复用，无冲突）
@@ -122,13 +122,18 @@
 - Ctree_lct/path 查询与失败 cut 恢复代表根；成功 cut 按 a/b 两侧定根；link 根为 b 侧原根
 - Ctree_iso 哈希为 64-bit 结构指纹（理论碰撞，精确判定用 isomorphic）；只走 sub_node 可达树
 - Ctree_centroid 仅支持标记单调累积 + reset_marks（无单点取消）；centroid_root 为 O(n) 扫描
-- tree_db/HLD/LCT 的 long long 运算在极端溢出下按补码/段树语义，未做饱和；测试值域安全
-- CLI to-codec 写出非原子；--file 缺失在只读动作上产生空库
+- O11/O13 回绕契约：Ctree_segment/Ctree_hld/Ctree_lct/Ctree_fenwick 与 legacy Ctree_algo 的 long long 运算按 64-bit 二补码回绕（无 signed-overflow UB、不做饱和）；segment/HLD/LCT 的 min/max 为回绕后精确最值（stale/叶刷新）；Ctree_fenwick::lower_bound 仅对非负值且总和不溢出有定义；DB/codec 十进制越界字段拒绝
+- CLI to-codec 与 --file 保存均走同目录独占临时文件+fsync+rename 原子写（O9）；--file 缺失按空库处理、无 --file 仅内存；unreadable/corrupt 文件报错；Ctree_db::path 快照语义见 limit 7
 - G18 边界复核：`tree_payload` owned `Object*` 的 shared_ptr 控制块与 payload 拷贝/引用计数不是线程安全的（无原子/锁；多线程共享同一 payload 需外部同步）
 - G18 边界复核：`Ctree_map<Key,Value,Compare>` 要求 Key/Value 可拷贝构造/赋值且 Compare 满足严格弱序；`Ctree_payload_map` 的 comparator/ctx 生命周期须覆盖 map 使用期，非线程安全
 - G18 边界复核：`tree_payload_codec` 限制 tag≤128、custom tag≤64、text≤1 MiB、Udata len≤1,000,000；codec v2 单树≤1,000,000 节点、label≤1 MiB；超限/缺 to_text 显式失败
 - G18 边界复核：`walk_objects` 与 walk 同回调约束（遍历中不得改拓扑）；`walk_enter_leave` forest 根 index 仍为 0；`payload_fuzz`/示例确定性验证在 Linux g++ 下执行，Windows 未实跑
 - G18 边界复核：`tree_payload` 运行时负载（指针/对象/wstring/类型化数组）不可 codec/DB v2；owned custom 在 copy 时 clone 失败会降级为 none（旧字段仍复制）；DB/CLI v2 对不可序列化负载显式报错
+- O11 溢出/效率：Ctree_lct 的 path_min/path_max 仅在 stale（发生回绕的 lazy add）时做叶子刷新，正常路径 O(log n)；Ctree_segment 的 sum/点查询保持 O(log n)，回绕后的 min/max 可能下探叶子；Ctree_fenwick 回绕 sum 精确
+- O12 有序树/损坏输入：B 树/B+ 的 min_degree 夹取 [2, INT_MAX/2]（防 2t-1/2t int 溢出）；BST/AVL/RB/B/B+ 拷贝跳过已见节点并按克隆形态重算 size/height，clear 去重释放；损坏共享/环可由 validate 拒绝，拷贝结果为截断的合法/待验证结构
+- O13/O16 文本契约：tree_db/tree_codec 接受前导零、CRLF、大小写 hex（标签解码）；拒绝 "+"、字段内空白、尾随字符与越界十进制；编码输出小写 hex/无前导零；Ctree_db::validate 使用排序 id 向量+并行节点指针二分，错误文本/拒绝顺序不变
+- O14/O15 验证工具：robustness_check.py/generic_check.py/payload_check.py 支持 --debug（-D_GLIBCXX_DEBUG -D_GLIBCXX_DEBUG_PEDANTIC，可与 --asan 组合）；fuzz.py 12 组并支持 --seed-base 固定回归种子；GCC -fanalyzer 仅剩 libstdc++ 内部误报（O14 分诊）
+- O16 映射/契约：Ctree_map（及 Ctree_payload_map 底层）拷贝跳过已见节点并重算 height/size、clear 去重释放，损坏共享/环根不再无限递归/二次释放（validate 仍拒绝）；Ctree_hld::build(root, weight, ctx) 的 weight=nullptr 回退 node->value 并已写入头文件契约；Ctree_map 的 Compare/Key/Value 复制异常语义与 O3 一致
 
 ## 8. 一致性门禁
 

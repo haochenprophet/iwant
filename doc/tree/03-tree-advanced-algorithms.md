@@ -155,3 +155,23 @@ order 感知分派（skip/stop/invalid/stats 同 walk）。详见 [07-generic-pa
   递归未使用 `parent` 参数；全 `src/tree` 无裸 32 位 `long`。
 - G16：文档/KB/AGENTS/matrix 全量同步 + 可运行示例 `ai/tree-class/examples/generic_payload_demo.cpp`
   （`TREE_EXAMPLE pass=28 fail=0`，27 必需步骤，两次运行一致）；详见 07 §4.15/§6.1 与 04 §2.0。
+
+## O 战役修订（O1–O16，2026-12-30）
+
+O1–O16 对上述结构/算法做了错误审计、鲁棒性加固与热点优化，详细记录见
+[08-error-audit-and-optimization.md](08-error-audit-and-optimization.md)，契约与限制以
+[`ai/tree-class/tree_matrix.json`](../../ai/tree-class/tree_matrix.json) `limits`（22 条）为准。要点：
+
+- **溢出/回绕（O11/O13）**：`Ctree_segment`/`Ctree_hld`/`Ctree_lct` 的 `long long` 聚合/懒加按二补码回绕（无 UB），
+  min/max 为回绕后精确最值（segment 回绕加标记 stale 并下探叶子；LCT 惰性 stale + `path_min/max` 叶子刷新）；
+  legacy `Ctree_algo` 的 `sum_depths`/`max_path_sum`/`tree_max_independent_set` 同样回绕并与 `Ctree_generic` 对齐；
+  `Ctree_fenwick::lower_bound` 仍只对非负值且总和不溢出有定义。
+- **有序树（O12/O16）**：B 树/B+ `min_degree` 夹取 `[2, INT_MAX/2]`；BST/AVL/RB/B/B+ 与 `Ctree_map`/底层
+  `Ctree_payload_map` 的拷贝对损坏共享/环根去重并重算 size/height，`clear()` 去重释放（validate 仍拒绝）；
+  `Ctree_btree`/`Ctree_bplus` 损坏拷贝会截断为首次出现结构，不保证 validate 通过。
+- **文本格式（O7–O9/O13/O16）**：`tree-db/1|2`、`tree-codec/1|2` 严格十进制/hex 解析（允许前导零、CRLF、大小写
+  hex 标签；拒绝 `+`、字段内空白、尾随字符与 LLONG/INT 越界）；编码输出最简十进制/小写 hex；DB/codec 节点、
+  label、文件大小上限见 limits；CLI `to-codec`/`--file` 保存走同目录独占临时文件+fsync+rename 原子写。
+- **验证**：harness 68,077、CLI 393、payload 710、generic 925、payload fuzz 95,520/15,234、fuzz 12 组
+  28,260/7,644（长跑 58,730/14,208）、robustness 692、bench 219（n=50k）；`--debug` `_GLIBCXX_DEBUG` 与
+  ASan/UBSan/LSan 全量复跑，`cppcheck` 0 findings，GCC `-fanalyzer` 仅标准库内部误报（O14 分诊）。

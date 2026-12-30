@@ -39,6 +39,10 @@ namespace n_tree_db {
 	// lowercase hex bytes ("-" for empty). decode/load are atomic: on failure the
 	// current store is left unchanged and *err receives a short reason.
 	// Limits: 1,000,000 nodes, 1 MiB labels, id <= LLONG_MAX-1.
+	// Decimal fields are strict ASCII: optional '-', at least one digit; leading
+	// zeros and CRLF line endings are accepted; '+', whitespace inside a field,
+	// trailing junk and out-of-range values are rejected. The encoder emits
+	// canonical lowercase hex and no leading zeros (O13/O16).
 	//
 	// G7 payload persistence: every node owns a tree_payload copy (none for
 	// legacy nodes). `tree-db/2` appends payload columns to each node line:
