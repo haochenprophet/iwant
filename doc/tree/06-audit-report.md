@@ -6,7 +6,8 @@
 > `ai/tree-class/tree_matrix.json`、`doc/tree/01..07`、实际门禁输出。
 > 自动审计入口：`python3 ai/tree-class/tools/objective_check.py`（本报告 + 源码 + 矩阵 + PROGRESS 联动校验）。
 > 结论：旧 20 轮结构/算法/CLI/DB 基线保持全绿；新通用负载与泛化算法 G1–G20 均已落地并通过门禁（G20 收尾完成，目标关闭）；已知边界与不宣称项见 §6 与 07 文档 §5。本报告在 G16 做文档口径刷新、G17 做 CLI/demo payload 往返与 golden 刷新、G18 做全量审计/objective 升级/边界复核、G19 完成全门禁回归（含完整 fuzz 与 ASan）、G20 完成最终文档/PROGRESS 收尾、推送与远端确认；
-> 本报告为最终审计口径（2026-12-30）。
+> 本报告为 G 战役最终审计口径（2026-12-30）；后续错误检查与优化战役 O1–O20 见
+> [08-error-audit-and-optimization.md](08-error-audit-and-optimization.md)（O1 起进行中，最终以 O20 审计为准）。
 
 ## 1. 旧 20 轮目标逐项核对（结构/算法/CLI/DB 基线）
 
@@ -47,7 +48,7 @@
 
 ## 3. 交付物与当前计数（G16 快照，2026-12-30）
 
-- **源码 `src/tree`**：**29 `.cpp` + 30 `.h` + 1 `.i` = 61 文件 / 25,963 行**（G12/G13 不增文件；G15 cleanup −32 行）。
+- **源码 `src/tree`**：**29 `.cpp` + 30 `.h` + 1 `.i` = 61 文件 / 26,056 行**（G12/G13 不增文件；G15 cleanup −32 行）。
   组件 29：`Ctree`/`tree_node`/`Ctree_algo`/`Ctree_func` + BST/AVL/RB/B-tree/B+ tree/Treap/Splay/heap/leftist/skew/
   trie/segment/Fenwick/union-find + LCA/HLD/LCT/RMQ/iso/centroid/codec/db + `tree_payload`/`Ctree_generic`/`tree_map`。
   `Ctree_algo` 36 方法；`Ctree_generic` 40 个唯一方法名；CLI 33 actions/35 words。
@@ -62,7 +63,7 @@
   `demo/run_demo.sh` + `expected_output.txt`（88 命令 / 189 行 golden）。
 - **KB/仓库**：`ai/kb/47-tree-algorithm-library.md`、KB README、`ai/README.md`、`AGENTS.md`；
   VS `winIwant`（7643 items / 7486 src；ClCompile 3671 / ClInclude 3872 / None 95）；
-  `codebase-map.json`（103 packages / 7391 文件 / 256,941 行 / 2845 class_decls / 455 action_rows / 250 docs）。
+  `codebase-map.json`（103 packages / 7391 文件 / 257,034 行 / 2845 class_decls / 455 action_rows / 251 docs）。
 
 ## 4. 关键证据（G18 审计复跑）
 
@@ -80,7 +81,7 @@
 | `hardening_check.py` | `hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
 | `demo_check.py` | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
 | `tree_matrix.py --check` | `files=29 components=29 algo=36 cli=33/35 docs=ok vs=7643/7486 errors=0` |
-| `objective_check.py` | `tree_objective=ok checks=545 rounds=20 errors=0`（旧 20 轮 + G1–G20 类/API/门禁/矩阵/文档/边界/收尾联动） |
+| `objective_check.py` | `tree_objective=ok checks=555 rounds=20 errors=0`（旧 20 轮 + G1–G20 类/API/门禁/矩阵/文档/边界/收尾联动） |
 | `vs_project_sync.py --check` | `vs_project_sync=ok projects=3`（7643 items / 7486 src） |
 | `codebase_survey.py --check` | `packages=103 files=7391 actions=455` |
 | `portability64_audit.py --check` | `errors=0 warnings=1`（既有 `src/uri/uri_query.cpp:40`，与 tree 无关） |
@@ -104,7 +105,7 @@
 | G12 | Udata 32 类型 conformance + Object* 共享所有权 + walk_objects | shared_ptr 控制块末次虚删除；forest 根 index 修正；visitor 仅分派 object 节点 |
 | G13 | payload 专项确定性 fuzz | 6 组/步；每步 alloc/free、alive 平衡；v2 变异原子性；ASan 零泄漏 |
 | G14 | 五组 benchmark + `unordered_set` 优化 | canonical_hash 9.0→5.5ms；find 21.6→10.8ms；哈希/输出不变 |
-| G15 | `tree_map` 纳入 hardening（11 文件） | 清理 insert 递归未使用 parent；无裸 long；tree 25,995→25,963 行 |
+| G15 | `tree_map` 纳入 hardening（11 文件） | 清理 insert 递归未使用 parent；无裸 long；tree 25,995→25,963 行（G15 时点）；O1 后当前 26,056 行 |
 | G16 | 文档/KB/矩阵同步 + 可运行示例 | 修正陈旧计数（bench 187/2218、hardening 8、cpp 26 等）；`TREE_EXAMPLE pass=28`；示例覆盖 8 类路径 |
 | G17 | CLI/demo payload 往返 + golden 刷新 | `pay.db` 36 条 payload 命令（i64/custom.point/udata.int、u64/i64 等价、clear/none、错误路径、dump v2、export/import、to/from-codec）；demo 52→88 命令、113→189 行；`demo_check` 从矩阵取命令数并校验 payload 节选 |
 | G18 | 全量审计/objective 升级/边界复核 | objective 254→539 检查（G 类/API、G13/G16/G17 门禁、G 轮次、矩阵 13 validation/8 gates/17 limits、docs/KB/AGENTS、审计短语）；G18 边界 4 条；矩阵/覆盖复核；本审计刷新 |
@@ -123,11 +124,11 @@
      `make_owned_object`、`walk_objects`、`visit_object`、`map_values`、`prune_clone`、`zip_values`、
      `canonical_hash`、`rooted_isomorphic`、`max_path_sum`、`lower_bound`、`range_count` 等；
   2) G13/G16/G17 资产与脚本（`payload_fuzz_main/check`、`examples_check`、`generic_payload_demo.cpp`、
-     `07` 文档）；3) PROGRESS G1–G18 行 done + G1–G18 日志；4) 矩阵计数（25,963 行、29 组件、
+     `07` 文档）；3) PROGRESS G1–G18 行 done + G1–G18 日志；4) 矩阵计数（26,056 行、29 组件、
      36 算法、40 generic 方法、payload 710、generic 925、payload fuzz 95,520/15,234、example 28/27、
      bench 219、hardening 11、demo 88/189）、组件文件存在、13 validation 条目（12 自动门禁 + ASan）、8 gates 分组、17 limits；
   5) docs/KB/README/AGENTS 的 G 门禁/示例/命令数/API 短语；6) 审计报告 G1–G18 关键词与边界复核标记。
-- **矩阵/覆盖复核**：snapshot 2026-12-30、`generic_round=18`；61 文件/25,963 行（29 cpp + 30 h + 1 i）；
+- **矩阵/覆盖复核**：snapshot 2026-12-30、`generic_round=18`；61 文件/26,056 行（29 cpp + 30 h + 1 i）；
   29 组件唯一且文件全部存在；CLI 33 actions/35 words；`Ctree_generic` 40 唯一方法名；`Ctree_algo` 36；
   12 个 validation 条目与 9 个 gates 全部核对；`tree_matrix.py --check` docs=ok、VS 7643/7486。
 - **边界复核**（`07-generic-payload.md` §5 / 矩阵 `limits` 17 条）：新增/复核 5 类：
@@ -159,6 +160,7 @@
 | `codebase_survey.py --check` | `codebase-map=ok packages=103 files=7391 actions=455` |
 | `portability64_audit.py --check` | `errors=0 warnings=1 status=pass`（既有 uri warning） |
 | `check_hygiene.py` | `scanned=9097 errors=0 warnings=0` |
+| `robustness_check.py`（O1） | `TREE_ROBUSTNESS pass=35 fail=0`；ASan/UBSan/LSan 35/0；`cppcheck` 全 `src/tree` 0 findings |
 
 G19 未发现需修改源码/测试/文档的缺陷；全部为既有 G1–G18 状态复跑通过，回归期间无新增改动（仅本文档与
 PROGRESS/矩阵回归记录更新）。G20 收尾将确认 `origin/master`、工作树、hygiene、PROGRESS 状态并关闭目标。
@@ -166,7 +168,7 @@ PROGRESS/矩阵回归记录更新）。G20 收尾将确认 `origin/master`、工
 ## 5.3 G20 最终收尾与远端确认（2026-12-30）
 
 - **PROGRESS**：旧 20 轮 + G1–G20 全部 `done`，每轮日志齐备；G20 记录最终状态、证据、提交与推送。
-- **objective**：`tree_objective=ok checks=545 rounds=20 errors=0`（G1–G20 done/日志、审计 G19/G20/收尾措辞、
+- **objective**：`tree_objective=ok checks=555 rounds=20 errors=0`（G1–G20 done/日志、审计 G19/G20/收尾措辞、
   类/API/矩阵/门禁/文档/边界联动；较 G18 的 539 增加 6 项）。
 - **最终门禁**：沿用 G19 全回归（§5.2）全部通过，G20 仅文档/PROGRESS/矩阵/objective 变更；最终复跑
   `tree_matrix.py --check`、`objective_check.py`、`check_hygiene.py`、`vs_project_sync.py --check`、

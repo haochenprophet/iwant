@@ -2159,14 +2159,14 @@ namespace n_tree_payload {
 		bool pc_decode_float(const std::string &token, float &out)
 		{
 			unsigned long long bits = 0;
+			unsigned int b32;
+			float f;
 
-			if (sizeof(float) * 2 != 8) return false;
+			if (sizeof(float) * 2 != 8 || sizeof(f) != sizeof(b32)) return false;
 			if (!pc_hex_bits(token, bits, 4)) return false;
-			{
-				unsigned int b32 = (unsigned int)bits;
-
-				std::memcpy(&out, &b32, sizeof(out));
-			}
+			b32 = (unsigned int)bits;
+			std::memcpy(&f, &b32, sizeof(f));
+			out = f;
 			return true;
 		}
 

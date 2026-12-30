@@ -421,7 +421,7 @@ std::vector<tree_node *> Ctree::postorder() const
 			stack.push_back(std::make_pair(n, true));
 			for (int i = (int)n->sub_node.size() - 1; i >= 0; --i)
 			{
-				const tree_node *c = (const tree_node *)n->child((size_t)i);
+				const tree_node *c = static_cast<const tree_node *>(n->child((size_t)i));
 				if (c != nullptr) stack.push_back(std::make_pair(c, false));
 			}
 		}

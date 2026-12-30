@@ -8,7 +8,7 @@
 | 项 | 值 |
 | --- | ---: |
 | `src/tree` 文件 | 29 `.cpp` + 30 `.h` + 1 `.i` |
-| `src/tree` 行数 | 25,963 |
+| `src/tree` 行数 | 26,056 |
 | 组件数 | 29 |
 | `Ctree_algo` 方法 | 36 |
 | `Ctree_generic` 方法（唯一名） | 40 |
@@ -20,7 +20,7 @@
 | Bench（检查 / n / 总耗时） | 219 / 50000 / 2350-2950 (typical 2490; load-dependent; new payload benches ~0.29s) ms |
 | 严格告警加固文件 | 11 |
 | VS 主工程 items / src | 7643 / 7486（ClCompile 3671 / ClInclude 3872 / None 95） |
-| codebase-map | 103 packages / 7391 files / 256941 lines / 2845 class_decls / 455 action_rows / 250 docs |
+| codebase-map | 103 packages / 7391 files / 257034 lines / 2845 class_decls / 455 action_rows / 251 docs |
 
 ## 2. 组件覆盖（29 个组件，覆盖全部 `src/tree` 文件）
 
@@ -83,11 +83,12 @@
 | hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok (+ tree_map.cpp) |
 | ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 5876; no leaks/UB |
 | demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0 (+ payload round-trip) |
-| objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=545 rounds=20 errors=0 (legacy + G1-G20 audit) |
+| objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=555 rounds=20 errors=0 (legacy + G1-G20 + O1 audit) |
 | payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=710 fail=0 (+ ASan/UBSan 710/0) |
 | generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=925 fail=0 (+ ASan/UBSan 925/0) |
 | payload_fuzz_check.py | `python3 ai/tree-class/validation/payload_fuzz_check.py` | TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250 (determinism seeds=2 steps=30 ok); asan pass=15234 fail=0 seeds=3 steps=80 |
 | examples_check.py | `python3 ai/tree-class/validation/examples_check.py` | TREE_EXAMPLE pass=28 fail=0 (27 required steps, deterministic two runs, 31 sources) |
+| robustness_check.py | `python3 ai/tree-class/validation/robustness_check.py` | TREE_ROBUSTNESS pass=35 fail=0 (+ ASan/UBSan/LSan 35/0; O1 DB atomic temp/float codec/codec strictness) |
 
 ## 6. 独立压力测试（agent，/tmp，未入库）
 
@@ -142,3 +143,4 @@
 - `python3 ai/tools/codebase_survey.py --check`
 - `python3 ai/tools/vs_project_sync.py --check`
 - `python3 ai/tools/portability64_audit.py --check`
+- `python3 ai/tree-class/validation/robustness_check.py`（robustness）

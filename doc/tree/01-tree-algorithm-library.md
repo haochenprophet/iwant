@@ -3,7 +3,7 @@
 > 状态（2026-12-30，G17 快照）：**已实现并验证**；旧 20 轮基线 + 通用负载 G1–G16 已落地。基线 commit `f04597da` 的 `src/tree` 是 8 文件旧桩；
 > 本轮以“树作为通用数据结构”为目标，修复/扩展底层核心，并补齐通用树算法、12 个专用树结构、二分提升 LCA 索引、重链剖分 HLD、Link-Cut Tree、树序列化、通用持久化树存储 `Ctree_db`、`Ctree` 命令对象/动作表 CLI，Euler RMQ LCA、树同构/哈希与点分治（见 [03-tree-advanced-algorithms.md](03-tree-advanced-algorithms.md)），以及可合并堆（左偏堆/斜堆）。
 > 不包含 code tree、knowledge tree、4D/Object 快照等上层应用（那些不在本轮范围）。
-> 验证入口：`python3 ai/tree-class/validation/smoke.py`、`actions_check.py`、`cli_smoke.py`、`fuzz.py`、`bench.py`、`hardening_check.py`、`demo_check.py`（总览见 [04-validation-and-fuzz.md](04-validation-and-fuzz.md)，能力覆盖矩阵见 [05-coverage-matrix.md](05-coverage-matrix.md)，总审计见 [06-audit-report.md](06-audit-report.md)，通用负载与算法泛化见 [07-generic-payload.md](07-generic-payload.md)）。
+> 验证入口：`python3 ai/tree-class/validation/smoke.py`、`actions_check.py`、`cli_smoke.py`、`fuzz.py`、`bench.py`、`hardening_check.py`、`demo_check.py`（总览见 [04-validation-and-fuzz.md](04-validation-and-fuzz.md)，能力覆盖矩阵见 [05-coverage-matrix.md](05-coverage-matrix.md)，总审计见 [06-audit-report.md](06-audit-report.md)，通用负载与算法泛化见 [07-generic-payload.md](07-generic-payload.md)，错误检查与优化战役 O1–O20 见 [08-error-audit-and-optimization.md](08-error-audit-and-optimization.md)）。
 
 ## 1. 本轮范围与结果
 
@@ -18,9 +18,9 @@
 | 命令面 | `Ctree` 命令对象 + `tree_action.h/.i`（33 个 BITn action / 35 个命令词：`init/add-root/add-child/get/get-payload/update/set-value/set-label/set-payload/clear-payload/move/remove/roots/children/parent/path/depth/subtree/find-label/find-value/find-payload/count/validate/dump/export/import/to-codec/from-codec/lca/distance/path-stats/demo/help`；`--file` 自动加载/保存、`--recursive`；payload 命令与 v1/v2 自动切换） | `src/tree/tree_action.h/.i`、`tree.cpp`、`ai/tree-class/validation/cli_smoke.py` |
 | 验证 | 68,077 条断言 + 303 条 CLI 断言 + payload fuzz（普通 95,520 / ASan 15,234）+ fuzz（普通 21,810 / ASan 5,876 检查）+ 性能基准 219 检查（n=50k 约 2.5–2.7s（G19 实测 2490ms），含 payload/map/generic/codec v2 新基准）+ 严格告警加固 11 文件（含 `tree_map`）；真实头文件 `-fsyntax-only`（29 个 cpp）；ASan/UBSan 复跑通过；通用负载 `tree_payload` 710 检查 + 泛化算法 `Ctree_generic` 925 检查（含 codec v2 / DB v2）（含 ASan） | `ai/tree-class/validation/` |
 
-`src/tree` 当前 **29 `.cpp` + 30 `.h` + 1 `.i` = 25,963 行**（2026-12-30 快照）。`#include "tree/tree.h"` 为伞形入口，包含全部新算法/结构；`all_h_include.h` 通过它可见。
+`src/tree` 当前 **29 `.cpp` + 30 `.h` + 1 `.i` = 26,056 行**（2026-12-30 快照）。`#include "tree/tree.h"` 为伞形入口，包含全部新算法/结构；`all_h_include.h` 通过它可见。
 
-> **通用负载泛化（2026-12-29 起，G1–G20；G1–G16 已落地，G16 同步文档与可运行示例）**：新增 `tree_payload.h/.cpp`（`src/tree/tree_payload.{h,cpp}`），节点负载支持任意数据类型——原生标量/字符串/字节串、`Udata`/`u_data` 桥、借用 `void*`/`Object*`、自定义 C++ 结构（`tree_payload_ops`）——并提供规范全序、一致哈希、深拷贝/所有权与注册表；详见 [07-generic-payload.md](07-generic-payload.md)。旧 `value`/`label`/`type`/`property` 与 `tree-codec/1`、`tree-db/1` 保持兼容。
+> **通用负载泛化（2026-12-29 起，G1–G20；G1–G20 已全部落地）**：新增 `tree_payload.h/.cpp`（`src/tree/tree_payload.{h,cpp}`），节点负载支持任意数据类型——原生标量/字符串/字节串、`Udata`/`u_data` 桥、借用 `void*`/`Object*`、自定义 C++ 结构（`tree_payload_ops`）——并提供规范全序、一致哈希、深拷贝/所有权与注册表；详见 [07-generic-payload.md](07-generic-payload.md)。旧 `value`/`label`/`type`/`property` 与 `tree-codec/1`、`tree-db/1` 保持兼容。
 
 ## 2. 核心树：`tree_node` 与 `Ctree`
 
@@ -178,6 +178,7 @@ python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=710 fail
 python3 ai/tree-class/validation/generic_check.py   # TREE_GENERIC pass=925 fail=0 (+ --asan)
 python3 ai/tree-class/validation/payload_fuzz_check.py # TREE_PAYLOAD_FUZZ pass=95520 fail=0; asan 15234/0
 python3 ai/tree-class/validation/examples_check.py  # TREE_EXAMPLE pass=28 fail=0 (deterministic)
+python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=35 fail=0 (O1; + --asan)
 ```
 
 - 构建：`g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror`（关闭 `-Wno-unused-parameter`），使用 `ai/iwant-class/validation/stub` 的 Object/Udata 桩；真实头文件用 shadow include 根（排除 `src/debug`，避免遮蔽系统 `<debug/debug.h>`）逐文件 `-fsyntax-only`。

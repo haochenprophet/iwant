@@ -15,7 +15,12 @@
 #if WINDOWS_OS
 #include <windows.h>
 #include <io.h>
+#include <fcntl.h>
+#include <process.h>
+#include <sys/stat.h>
 #else
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -229,6 +234,83 @@ namespace n_tree_db {
 			}
 		}
 		return false;
+	}
+
+	//Write the whole buffer, tolerating short writes and EINTR. Returns false
+	//with errno set (or 0, treated as EIO) on a hard write error.
+	static bool db_write_all(std::FILE *fp, const char *data, size_t size)
+	{
+		size_t offset = 0;
+
+		while (offset < size)
+		{
+			size_t put = std::fwrite(data + offset, 1, size - offset, fp);
+
+			if (put == 0)
+			{
+				if (std::ferror(fp) && errno == EINTR)
+				{
+					std::clearerr(fp);
+					continue;
+				}
+				return false;
+			}
+			offset += put;
+		}
+		return true;
+	}
+
+	//Build a same-directory temp path with a process-unique attempt suffix.
+	//The file is always opened with O_EXCL/CREATE_NEW, so a pre-existing file
+	//or symlink (including the legacy "<path>.tmp" name) is never followed or
+	//overwritten.
+	static std::string db_temp_path(const std::string &path, int attempt)
+	{
+		char suffix[64];
+		unsigned long long pid =
+#if WINDOWS_OS
+			(unsigned long long)(unsigned int)_getpid();
+#else
+			(unsigned long long)(unsigned int)getpid();
+#endif
+		std::snprintf(suffix, sizeof(suffix), ".tmp.%llu.%d", pid, attempt);
+		return path + suffix;
+	}
+
+	//Try to create one exclusive temp file. Returns nullptr with *code set on
+	//failure (EEXIST means the caller should try the next attempt).
+	static std::FILE *db_open_exclusive_temp(const std::string &temp, int &code)
+	{
+		int fd;
+		std::FILE *fp;
+
+		code = 0;
+#if WINDOWS_OS
+		fd = _open(temp.c_str(), _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY,
+			_S_IREAD | _S_IWRITE);
+#else
+		fd = open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0666);
+#endif
+		if (fd < 0)
+		{
+			code = errno;
+			return nullptr;
+		}
+#if WINDOWS_OS
+		fp = _fdopen(fd, "wb");
+#else
+		fp = fdopen(fd, "wb");
+#endif
+		if (fp == nullptr)
+		{
+			code = errno;
+#if WINDOWS_OS
+			_close(fd);
+#else
+			close(fd);
+#endif
+		}
+		return fp;
 	}
 
 #if WINDOWS_OS
@@ -1635,7 +1717,7 @@ bool Ctree_db::save_file(const std::string &path, std::string *err) const
 	std::string text;
 	std::string temp;
 	std::FILE *fp;
-	size_t put;
+	int attempt;
 	int code;
 
 	if (err != nullptr) err->clear();
@@ -1662,17 +1744,26 @@ bool Ctree_db::save_file(const std::string &path, std::string *err) const
 			return false;
 		}
 	}
-	temp = path;
-	temp += ".tmp";
-	fp = std::fopen(temp.c_str(), "wb");
+	//Create a same-directory temp file exclusively (O_EXCL/CREATE_NEW), retry
+	//with a fresh suffix on EEXIST; never follow a pre-existing symlink or
+	//clobber a legacy "<path>.tmp" file.
+	fp = nullptr;
+	code = 0;
+	for (attempt = 0; attempt < 128; ++attempt)
+	{
+		temp = db_temp_path(path, attempt);
+		fp = db_open_exclusive_temp(temp, code);
+		if (fp != nullptr) break;
+		if (code != EEXIST)
+		{
+			return db_fail_errno(err, "can not open temp file", temp, code);
+		}
+	}
 	if (fp == nullptr)
 	{
-		code = errno;
-		std::remove(temp.c_str());
-		return db_fail_errno(err, "can not open temp file", temp, code);
+		return db_fail_errno(err, "can not open temp file", temp, EEXIST);
 	}
-	put = std::fwrite(text.data(), 1, text.size(), fp);
-	if (put != text.size())
+	if (!db_write_all(fp, text.data(), text.size()))
 	{
 		code = errno;
 		std::fclose(fp);

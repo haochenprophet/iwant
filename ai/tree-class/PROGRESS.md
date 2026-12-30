@@ -858,3 +858,50 @@
 - Commit/push: `Finalize generic payload campaign docs and closeout`; push retried per network rule
   (max 3) with remote `origin/master` / clean-tree verification reported in the final summary.
 - Goal: mark complete after remote verification and final evidence collection.
+
+## Campaign O — Error Audit & Optimization (O1–O20)
+
+| 轮次 | 重点 | 状态 |
+| --- | --- | --- |
+| O1 | Static analysis, DB atomic temp security (O_EXCL/symlink), codec/B-tree/payload cleanup, robustness suite | done |
+| O2 | `tree_payload` numeric/Udata/codec boundary audit + fixes | pending |
+| O3 | `Ctree_map`/`Ctree_payload_map` iterators/erase/ranges/comparator/copy-move audit | pending |
+| O4 | `Ctree_generic` walk/visitor/walk_objects/enter-leave/skip-stop/cycles audit | pending |
+| O5 | `tree_generic` compare/equal/iso/hash/predicates + traits differential audit | pending |
+| O6 | `tree_generic` transforms/prune/zip/path/DP overflow/negative/shared forest audit | pending |
+| O7 | `tree_codec` parser/encoder boundaries/mutations/CRLF/binary/limits/registry | pending |
+| O8 | `Ctree_db` in-memory API/index/validate/deserialize v1-v2-auto/mutation atomicity | pending |
+| O9 | CLI arg parsing/file/aliases/payload/errors/exit codes/help | pending |
+| O10 | `Ctree`/`tree_node` ownership/copy/self-assign/cycles/external nodes/exception safety | pending |
+| O11 | HLD/LCT/LCA/RMQ/iso/centroid/heaps/trie/segment/Fenwick/UF boundary/deep-stack audit | pending |
+| O12 | BST/AVL/RB/B/B+/Treap/Splay delete/order-stat/validate/deep differential audit | pending |
+| O13 | Hot-path profiling and optimization (payload compare/hash/copy, generic, map, DB, codec) | pending |
+| O14 | Deep memory/UB sanitizer pass (ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzers) | pending |
+| O15 | Fuzz expansion: new adversarial/differential groups and regression seeds | pending |
+| O16 | API/contract/examples/KB/matrix documentation sync and limits update | pending |
+| O17 | Portability/64-bit/warnings/Windows-branch inspection and hardening | pending |
+| O18 | Full audit: O-campaign objective checker, matrix/coverage/limits review | pending |
+| O19 | Full regression all gates (smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo) | pending |
+| O20 | Final closeout: docs/PROGRESS/audit, commit/push, remote verify, goal close | pending |
+
+### Round O1 — Static analysis + DB atomic temp-file security + robustness suite (done)
+- Static analysis: `cppcheck --enable=warning,performance,portability` on all `src/tree` found:
+  `tree_codec.cpp` duplicated nested state check; `tree_btree.cpp` uninitialized local `Frame` members;
+  `tree.cpp` C-style cast; `tree_payload.cpp` float-token decode false positive. `g++ -fanalyzer` on core
+  files clean; `-D_GLIBCXX_DEBUG -D_GLIBCXX_ASSERTIONS` payload 710/0 + generic 925/0.
+- Fixed `Ctree_db::save_file` temp-file security/TOCTOU: predictable `<path>.tmp` + `fopen` replaced by
+  `<path>.tmp.<pid>.<attempt>` created with `O_WRONLY|O_CREAT|O_EXCL` (Windows `_O_CREAT|_O_EXCL|_O_BINARY`),
+  up to 128 EEXIST retries; new `db_write_all` handles short writes/EINTR; keeps fflush/fsync/close/rename
+  atomic replace and cleanup. Legacy `<path>.tmp` files/symlinks are never followed or overwritten.
+  Added `<fcntl.h>/<sys/stat.h>/<process.h>` includes and `db_temp_path`/`db_open_exclusive_temp` helpers.
+- Cleaned codec duplicate `if`, `static_cast` in `tree.cpp`, B-tree `Frame` constructors, float decode refactor.
+  After fixes `cppcheck` reports 0 findings on `src/tree`.
+- New gate `robustness_main.cpp` + `robustness_check.py`: 35 checks (DB legacy/candidate symlink attacks,
+  legacy regular temp preserved, missing directory error/no residue, normal save no temp leftovers; float
+  Udata codec 1.0/-0.0/+inf/NaN roundtrip + known tokens; codec duplicated header atomic reject, CRLF empty
+  forest). Result `TREE_ROBUSTNESS pass=35 fail=0` (normal + ASan/UBSan/LSan 35/0).
+- Metrics: tree 25,963→26,056 lines (+93), codebase 257,034; files 61; robustness_checks=35; matrix
+  validation 14 entries, gates 9 groups; docs 08 added; 01/04/06/07/KB/README/AGENTS/tool/objective synced.
+- Regression: smoke 68,077/0; payload 710/0; generic 925/0; CLI 303/0; hardening 11/0; robustness 35/0
+  (ASan 35/0); matrix docs=ok; objective updated for O1.
+- Commit: `Harden Ctree_db temp files and fix static analysis findings` (O1).

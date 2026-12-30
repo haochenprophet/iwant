@@ -639,6 +639,7 @@ void Ctree_btree::inorder(std::vector<long long> &out) const
 		const Node *node;
 		size_t index;
 		bool after_child;
+		Frame() : node(nullptr), index(0), after_child(false) {}
 	};
 
 	std::vector<Frame> stack;
@@ -786,6 +787,8 @@ bool Ctree_btree::validate() const
 		size_t next;
 		size_t subtree_size;
 		bool entered;
+		Frame() : node(nullptr), has_low(false), low(0), has_high(false), high(0),
+			depth(0), next(0), subtree_size(0), entered(false) {}
 	};
 
 	std::set<const Node *> seen;

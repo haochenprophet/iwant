@@ -117,6 +117,8 @@ def main():
         "ai/tree-class/validation/payload_fuzz_main.cpp",
         "ai/tree-class/validation/payload_fuzz_check.py",
         "ai/tree-class/validation/examples_check.py",
+        "ai/tree-class/validation/robustness_main.cpp",
+        "ai/tree-class/validation/robustness_check.py",
         "ai/tree-class/examples/generic_payload_demo.cpp",
         "ai/tree-class/tools/tree_matrix.py", "ai/tree-class/tools/objective_check.py",
         "ai/tree-class/tree_matrix.json",
@@ -187,7 +189,7 @@ def main():
         mjson = {}
         check(False, "matrix JSON unreadable: %s" % e)
     mc = mjson.get("counts", {})
-    for key, val in (("lines", 25963), ("components", 29), ("algo_methods", 36),
+    for key, val in (("lines", 26056), ("components", 29), ("algo_methods", 36),
                      ("generic_methods", 40), ("payload_checks", 710),
                      ("generic_checks", 925), ("payload_fuzz_checks", 95520),
                      ("payload_fuzz_asan_checks", 15234), ("example_checks", 28),
@@ -205,7 +207,7 @@ def main():
     for gate in ("smoke.py", "actions_check.py", "cli_smoke.py", "fuzz.py", "bench.py",
                  "hardening_check.py", "demo_check.py", "payload_check.py",
                  "generic_check.py", "payload_fuzz_check.py", "examples_check.py",
-                 "objective_check.py"):
+                 "robustness_check.py", "objective_check.py"):
         check(gate in vgates, "matrix validation missing gate " + gate)
     gates = mjson.get("gates", {})
     for key in ("matrix", "audit", "payload", "generic", "payload_fuzz", "examples"):
@@ -230,6 +232,7 @@ def main():
             check(needle in text, "%s missing %r" % (rel, needle))
         check("payload_fuzz_check.py" in text, "%s missing payload_fuzz gate" % rel)
         check("examples_check.py" in text, "%s missing examples gate" % rel)
+        check("robustness_check.py" in text, "%s missing robustness gate" % rel)
     for rel in ("doc/tree/02-tree-cli.md", "doc/tree/04-validation-and-fuzz.md",
                 "doc/tree/06-audit-report.md", "doc/tree/07-generic-payload.md",
                 "ai/kb/47-tree-algorithm-library.md", "ai/tree-class/README.md",
@@ -267,7 +270,7 @@ def main():
                    "序列化", "Ctree_db", "CLI", "fuzz", "ASan", "PROGRESS",
                    "G1", "G16", "G17", "G18", "G19", "G20", "TREE_PAYLOAD_FUZZ", "TREE_EXAMPLE",
                    "payload_fuzz", "examples_check", "walk_objects", "Udata",
-                   "Ctree_generic", "Ctree_map", "25,963", "commands=88", "219", "11 文件"):
+                   "Ctree_generic", "Ctree_map", "26,056", "commands=88", "219", "11 文件"):
         check(phrase in audit, "audit report missing %r" % phrase)
     check("tree_objective" in audit or "objective_check" in audit, "audit report missing gate result")
 

@@ -626,7 +626,6 @@ namespace n_tree_codec {
 				return codec_fail(err, "bad node line", line_no);
 			}
 			if (state == codec_expect_header)
-			if (state == codec_expect_header)
 			{
 				if (len != sizeof(codec_format_name) - 1 ||
 					std::memcmp(line, codec_format_name, len) != 0)

@@ -7,7 +7,7 @@
     "cpp": 29,
     "h": 30,
     "i": 1,
-    "lines": 25963,
+    "lines": 26056,
     "components": 29,
     "algo_methods": 36,
     "cli_actions": 33,
@@ -30,10 +30,10 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7391,
-    "codebase_lines": 256941,
+    "codebase_lines": 257034,
     "codebase_class_decls": 2845,
     "codebase_action_rows": 455,
-    "codebase_docs": 250,
+    "codebase_docs": 251,
     "demo_commands": 88,
     "demo_lines": 189,
     "generic_methods": 40,
@@ -42,7 +42,8 @@
     "example_checks": 28,
     "payload_checks": 710,
     "generic_checks": 925,
-    "example_steps": 27
+    "example_steps": 27,
+    "robustness_checks": 35
   },
   "components": [
     {
@@ -686,7 +687,7 @@
     {
       "gate": "objective_check.py",
       "cmd": "python3 ai/tree-class/tools/objective_check.py",
-      "result": "tree_objective=ok checks=545 rounds=20 errors=0 (legacy + G1-G20 audit)"
+      "result": "tree_objective=ok checks=555 rounds=20 errors=0 (legacy + G1-G20 + O1 audit)"
     },
     {
       "gate": "payload_check.py",
@@ -707,6 +708,11 @@
       "gate": "examples_check.py",
       "cmd": "python3 ai/tree-class/validation/examples_check.py",
       "result": "TREE_EXAMPLE pass=28 fail=0 (27 required steps, deterministic two runs, 31 sources)"
+    },
+    {
+      "gate": "robustness_check.py",
+      "cmd": "python3 ai/tree-class/validation/robustness_check.py",
+      "result": "TREE_ROBUSTNESS pass=35 fail=0 (+ ASan/UBSan/LSan 35/0; O1 DB atomic temp/float codec/codec strictness)"
     }
   ],
   "standalone": {
@@ -738,7 +744,10 @@
     "doc/tree/demo/expected_output.txt",
     "doc/tree/06-audit-report.md",
     "doc/tree/07-generic-payload.md",
-    "ai/tree-class/examples/generic_payload_demo.cpp"
+    "ai/tree-class/examples/generic_payload_demo.cpp",
+    "doc/tree/08-error-audit-and-optimization.md",
+    "ai/tree-class/validation/robustness_main.cpp",
+    "ai/tree-class/validation/robustness_check.py"
   ],
   "limits": [
     "CLI 未在完整 Ciwant 主程序注册（独立 cli_main.cpp 调用 Ctree::deal_cmd）",
@@ -774,7 +783,8 @@
     "payload": "python3 ai/tree-class/validation/payload_check.py",
     "generic": "python3 ai/tree-class/validation/generic_check.py",
     "payload_fuzz": "python3 ai/tree-class/validation/payload_fuzz_check.py",
-    "examples": "python3 ai/tree-class/validation/examples_check.py"
+    "examples": "python3 ai/tree-class/validation/examples_check.py",
+    "robustness": "python3 ai/tree-class/validation/robustness_check.py"
   },
   "generic_round": 20,
   "generic_methods": [
@@ -818,5 +828,6 @@
     "compare",
     "canonical_hash",
     "filter_clone"
-  ]
+  ],
+  "optimization_round": 1
 }
