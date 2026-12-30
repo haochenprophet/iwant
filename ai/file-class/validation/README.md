@@ -24,6 +24,7 @@
 | `tree_main.cpp` | File Tree 验证入口：`--api-selftest <dir>` 跑 `CfileTree` API 自测；否则调用真实 `Cfile::deal_cmd` |
 | `file_tree_check.py` | **File Tree 主门禁（Linux）**：编译 `tree_main.cpp` + `src/file` + `src/tree`，跑 API + CLI + Python 差分 + 特殊名称/深链/不可读/符号链接/管理操作；支持 `--asan`、`--debug` |
 | `file_win_syntax_check.py` | **Windows 分支语法门禁（Linux 宿主）**：用最小 Win32 stub 头 + `WINDOWS_OS=1` 编译 `fileTree.cpp`/`file.cpp`（仅语法/类型检查，不运行 Windows 二进制） |
+| `file_tree_bench.py` | **File Tree 性能基准**：`-O2` 构建；2k/20k 文件树与 120/500 层深链；API build/hash/find/copy/check/render/json/stats 与 CLI 计时；`--quick`、`--json-out` |
 
 ## 构建与运行
 

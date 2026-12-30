@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <chrono>
+
 #include "file.h"
 #include "fileTree.h"
 
@@ -890,6 +892,81 @@ static void tf_api_errors(const std::string &base)
 
 int main(int argc, char *argv[])
 {
+	if (argc >= 3 && 0 == strcmp(argv[1], "--api-bench"))
+	{
+		std::string dir = argv[2];
+		int reps = (argc >= 4) ? atoi(argv[3]) : 3;
+		double best_build = -1.0, best_hash = -1.0, best_find = -1.0, best_copy = -1.0;
+		double best_check = -1.0, best_render = -1.0, best_json = -1.0, best_stats = -1.0;
+		size_t entries = 0;
+		size_t matches = 0;
+		size_t json_bytes = 0;
+
+		if (reps < 1) reps = 1;
+		for (int r = 0; r < reps; ++r)
+		{
+			CfileTree ft;
+			FileTreeOptions opt;
+			FileTreeQuery q;
+			std::vector<tree_node *> hits;
+			std::vector<std::string> issues;
+			unsigned long long h = 0;
+			std::string text;
+			std::chrono::steady_clock::time_point t0;
+			double ms;
+
+			t0 = std::chrono::steady_clock::now();
+			if (ft.build(dir, opt) != 0) { printf("BENCH build_failed\n"); return 1; }
+			ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+			if (best_build < 0 || ms < best_build) best_build = ms;
+			entries = ft.stats().entries;
+
+			t0 = std::chrono::steady_clock::now();
+			if (!ft.snapshot_hash(h)) { printf("BENCH hash_failed\n"); return 1; }
+			ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+			if (best_hash < 0 || ms < best_hash) best_hash = ms;
+
+			q.pattern = "*.dat";
+			t0 = std::chrono::steady_clock::now();
+			hits = ft.find(q);
+			ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+			if (best_find < 0 || ms < best_find) best_find = ms;
+			matches = hits.size();
+
+			t0 = std::chrono::steady_clock::now();
+			{
+				CfileTree copy(ft);
+				if (copy.size() != ft.size()) { printf("BENCH copy_failed\n"); return 1; }
+			}
+			ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+			if (best_copy < 0 || ms < best_copy) best_copy = ms;
+
+			t0 = std::chrono::steady_clock::now();
+			if (!ft.check(false, issues) || !issues.empty()) { printf("BENCH check_failed\n"); return 1; }
+			ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+			if (best_check < 0 || ms < best_check) best_check = ms;
+
+			t0 = std::chrono::steady_clock::now();
+			text = ft.render_tree(false);
+			ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+			if (best_render < 0 || ms < best_render) best_render = ms;
+
+			t0 = std::chrono::steady_clock::now();
+			text = ft.to_json();
+			ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+			if (best_json < 0 || ms < best_json) best_json = ms;
+			json_bytes = text.size();
+
+			t0 = std::chrono::steady_clock::now();
+			text = ft.render_stats(false);
+			ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+			if (best_stats < 0 || ms < best_stats) best_stats = ms;
+		}
+		printf("BENCH api entries=%zu dirs=0 matches=%zu json_bytes=%zu build_ms=%.3f hash_ms=%.3f find_ms=%.3f copy_ms=%.3f check_ms=%.3f render_ms=%.3f json_ms=%.3f stats_ms=%.3f reps=%d\n",
+			entries, matches, json_bytes, best_build, best_hash, best_find, best_copy, best_check,
+			best_render, best_json, best_stats, reps);
+		return 0;
+	}
 	if (argc >= 3 && 0 == strcmp(argv[1], "--api-selftest"))
 	{
 		std::string base = argv[2];

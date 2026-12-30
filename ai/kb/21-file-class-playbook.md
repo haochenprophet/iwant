@@ -11,7 +11,7 @@
 | 项 | 值 |
 | --- | --- |
 | 起点 | `src/file`：7 文件 / 1,370 行 / 3 类 / 43 动作 |
-| 终点（2026-12-30 File Tree 后） | **19 文件 / 9 类 / 73 动作**；`file.cpp` 1,313 行；6 个 worker 共 5,591 行（`fileTree.cpp` 4,467 行） |
+| 终点（2026-12-30 File Tree 后） | **19 文件 / 9 类 / 73 动作**；`file.cpp` 1,313 行；6 个 worker 共 5,591 行（`fileTree.cpp` 4,469 行） |
 | 新增命令 | 30 条：29 条（write/append/truncate/touch/stat/type/times/chmod/du/head/tail/wc/od/grep/mkdir/rmdir/walk/tree/glob/sha256/verify/cmp/realpath/normalize/basename/dirname/ext/join/temp）+ `ftree`（File Tree 子系统） |
 | 修复 | 12 处既有缺陷 + 17 项 C++ 边界 + 11 项安全 = **40 项** |
 | 验证 | 编译 0 warning；smoke 60/60；security 12/12；bat 39/39；Linux-musl 6/6；Linux File Tree 门禁 API 179 + CLI 166（normal/ASan/_GLIBCXX_DEBUG） |

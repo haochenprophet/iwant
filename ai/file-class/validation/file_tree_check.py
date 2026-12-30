@@ -69,14 +69,14 @@ def compiler():
     return None
 
 
-def build(exe, cxx, asan=False, debug=False):
+def build(exe, cxx, asan=False, debug=False, opt_level="-O1"):
     shadow = make_shadow()
     sources = [os.path.join(HERE, "tree_main.cpp"),
                os.path.join(HERE, "stub_impl.cpp"),
                os.path.join(ROOT, "src", "memory", "myMemory.cpp")]
     sources += sorted(os.path.join(SRC, "file", f) for f in os.listdir(os.path.join(SRC, "file")) if f.endswith(".cpp"))
     sources += sorted(os.path.join(SRC, "tree", f) for f in os.listdir(os.path.join(SRC, "tree")) if f.endswith(".cpp"))
-    cmd = [cxx, "-std=gnu++11", "-O1", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter",
+    cmd = [cxx, "-std=gnu++11", opt_level, "-g", "-Wall", "-Wextra", "-Wno-unused-parameter",
            "-Wno-overloaded-virtual", "-DWHERE_I=((void)0)", "-DLINUX_OS=1", "-DWINDOWS_OS=0",
            "-DFILE_TEST=0", "-I", STUB, "-I", shadow, "-I", os.path.join(SRC, "file")]
     if asan:

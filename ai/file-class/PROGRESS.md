@@ -7,7 +7,7 @@
 | R1 | 架构/核心：`CfileTree` + `tree` 选项 + `ftree` 子命令 + `src/tree` 集成 + 验证门禁 + 文档 | done |
 | R2 | 语义与安全加固：根/快照路径无关、`--`、POSIX fd-safe 操作（openat/*at/renameat2）、漂移/限额/根链接/稀疏/深链测试 | done |
 | R3 | 第二轮深度审计：代码评审、Windows 分支与可移植性、边界/错误路径、全量静态门禁 | done |
-| R4 | 性能/规模：大目录/深树基准、热点优化与内存评估 | pending |
+| R4 | 性能/规模：大目录/深树基准、热点优化与内存评估 | done |
 | R5 | 模糊/属性测试：随机目录 + 随机操作模型差分、ASan/UBSan/debug 深水区 | pending |
 | R6 | 构建/依赖：Makefile 全量依赖、file 工程/Windows 语法检查、验证壳完善 | pending |
 | R7 | 文档/KB/目录/数据：15 篇、12/11/10/README/SKILL、CLI 表/命令目录/数据再生成 | pending |
@@ -32,3 +32,10 @@
 - 新增 API/CLI 边界测试：glob 匹配、node_at 归一/`..`/绝对路径、find include_root/空 pattern/type/大小、截断树复制、跨目录 rename、目录 chmod/times、锁目录递归删除失败后树一致、递归删符号链接目录、选项前置/`--json` 默认根/`silent`/lca 自反/选项与参数拒绝/只读目录失败。
 - 指标：API 312 / CLI 217；`fileTree.cpp` 4,467 行；`src/file` 8,423 行；`codebase-map` 262,796 行；tree matrix/objective 绿。
 - 提交：`Harden CfileTree Windows syntax and edge checks`（R3）。
+
+## R4（done）
+- 发现 `check()` O(n²)（逐节点 `Ctree::contains()` + 扫父节点子表），`refresh_stats`/`find` 深度开销；改用 owned_nodes、子→父/前序/owned 计数校验、高度、按需深度。
+- 新增 `file_tree_bench.py`（-O2；API+CLI+深链；`--quick`/`--json-out`）。
+- A/B（2k 文件）：API check 781.5→3.5ms，CLI check 807.7→24.2ms，120 层 check 2.1→0.2ms；全量 20k/200 目录/500 层：build 667.4ms、check 50.4ms、json 254.4ms、CLI 0.7–1.0s、深链 build 61.8ms/check 1.0ms。
+- 指标：`fileTree.cpp` 4,469 行；`src/file` 8,425 行；`codebase-map` 262,798 行；回归通过。
+- 提交：`Optimize CfileTree audit and statistics traversals`（R4）。

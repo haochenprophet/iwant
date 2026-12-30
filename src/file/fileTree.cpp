@@ -1715,11 +1715,11 @@ namespace n_fileTree {
 			{
 				st.others++;
 			}
-			{
-				size_t d = this->depth_of(node);
+		}
+		{
+			int h = this->tree_.height();
 
-				if (d > st.max_depth) st.max_depth = d;
-			}
+			st.max_depth = (h > 0) ? (size_t)(h - 1) : 0;
 		}
 		st.errors = this->errors_.size();
 		st.truncated = this->truncated_;
@@ -1785,7 +1785,7 @@ namespace n_fileTree {
 			size_t depth;
 
 			if (node == r && !query.include_root) continue;
-			depth = this->depth_of(node);
+			depth = (query.max_depth > 0) ? this->depth_of(node) : 0;
 			if (query.max_depth > 0 && depth > query.max_depth) continue;
 			m = meta_of(node);
 			if (m == nullptr) continue;
@@ -1804,14 +1804,16 @@ namespace n_fileTree {
 	tree_node *CfileTree::lca_nodes(tree_node *a, tree_node *b) const
 	{
 		if (a == nullptr || b == nullptr) return nullptr;
-		if (!this->tree_.contains(a) || !this->tree_.contains(b)) return nullptr;
+		if (this->tree_.owned_nodes.find(a) == this->tree_.owned_nodes.end() ||
+			this->tree_.owned_nodes.find(b) == this->tree_.owned_nodes.end()) return nullptr;
 		return Ctree_algo::lca(a, b);
 	}
 
 	int CfileTree::distance_nodes(const tree_node *a, const tree_node *b) const
 	{
 		if (a == nullptr || b == nullptr) return -1;
-		if (!this->tree_.contains(a) || !this->tree_.contains(b)) return -1;
+		if (this->tree_.owned_nodes.find(const_cast<tree_node *>(a)) == this->tree_.owned_nodes.end() ||
+			this->tree_.owned_nodes.find(const_cast<tree_node *>(b)) == this->tree_.owned_nodes.end()) return -1;
 		return Ctree_algo::distance(a, b);
 	}
 
@@ -1947,9 +1949,13 @@ namespace n_fileTree {
 			issues.push_back("tree must have exactly one root");
 			return false;
 		}
-		if (!this->tree_.contains(r))
+		if (this->tree_.owned_nodes.find(r) == this->tree_.owned_nodes.end())
 		{
 			issues.push_back("root node is not owned by the tree");
+		}
+		if (this->tree_.list.empty() || this->tree_.list.front() != r)
+		{
+			issues.push_back("root node is not the tree list root");
 		}
 		if (Ctree_algo::has_cycle(r))
 		{
@@ -1974,7 +1980,7 @@ namespace n_fileTree {
 				issues.push_back("tree contains a shared/duplicate node: " + node->label);
 				continue;
 			}
-			if (!this->tree_.contains(node))
+			if (this->tree_.owned_nodes.find(node) == this->tree_.owned_nodes.end())
 			{
 				issues.push_back("node not owned by tree: " + node->label);
 			}
@@ -2017,11 +2023,6 @@ namespace n_fileTree {
 			else if (m->kind == FileTreeKind::directory) expect.directories++;
 			else if (m->kind == FileTreeKind::symlink) expect.symlinks++;
 			else expect.others++;
-			{
-				size_t d = this->depth_of(node);
-
-				if (d > expect.max_depth) expect.max_depth = d;
-			}
 			if (node == r)
 			{
 				if (node->parent != nullptr) issues.push_back("root has a parent pointer");
@@ -2034,22 +2035,14 @@ namespace n_fileTree {
 				}
 				else
 				{
-					bool found = false;
-					size_t j;
-
-					if (!this->tree_.contains(node->parent))
+					if (this->tree_.owned_nodes.find(node->parent) == this->tree_.owned_nodes.end())
 					{
 						issues.push_back("parent node not owned by tree: " + node->label);
 					}
-					for (j = 0; j < node->parent->sub_node_count(); ++j)
+					if (seen.find(node->parent) == seen.end() && node->parent != r)
 					{
-						if (node->parent->child(j) == node)
-						{
-							found = true;
-							break;
-						}
+						issues.push_back("parent was not reached before child: " + this->relative_path_of(node));
 					}
-					if (!found) issues.push_back("parent does not list child: " + this->relative_path_of(node));
 				}
 			}
 			{
@@ -2069,6 +2062,15 @@ namespace n_fileTree {
 					}
 				}
 			}
+		}
+		if (this->tree_.owned_nodes.size() != nodes.size())
+		{
+			issues.push_back("owned node count does not match reachable node count");
+		}
+		{
+			int h = this->tree_.height();
+
+			expect.max_depth = (h > 0) ? (size_t)(h - 1) : 0;
 		}
 		if (expect.entries != this->stats_.entries || expect.files != this->stats_.files ||
 			expect.directories != this->stats_.directories || expect.symlinks != this->stats_.symlinks ||

@@ -20,7 +20,7 @@
 | Bench（检查 / n / 总耗时） | 219 / 50000 / 2350-2950 (typical 2490; load-dependent; new payload benches ~0.29s) ms |
 | 严格告警加固文件 | 29 |
 | VS 主工程 items / src | 7645 / 7488（ClCompile 3672 / ClInclude 3873 / None 95） |
-| codebase-map | 103 packages / 7393 files / 262796 lines / 2846 class_decls / 456 action_rows / 252 docs |
+| codebase-map | 103 packages / 7393 files / 262798 lines / 2846 class_decls / 456 action_rows / 252 docs |
 
 ## 2. 组件覆盖（29 个组件，覆盖全部 `src/tree` 文件）
 

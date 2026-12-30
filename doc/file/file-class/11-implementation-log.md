@@ -298,3 +298,10 @@ python3 ai/tree-class/tools/objective_check.py                 -> 704/0
 - 新增 `ai/file-class/validation/file_win_syntax_check.py`：最小 Win32 stub + `WINDOWS_OS=1` 编译 `src/file/file.cpp`、`src/file/fileTree.cpp`，`FILE_WIN_SYNTAX pass=2 fail=0`；仅语法/类型检查，不代替真实 MSVC 运行。
 - 新增边界测试：`glob_match` 空串/`?`/`*`/忽略大小写；`node_at` 空/`./`/重复分隔/尾斜杠/`..`/绝对路径归一；`find` include_root/空 pattern/类型/大小；截断树复制；跨目录 rename、目录 chmod/times、锁目录递归删除失败后树一致、递归删除符号链接目录不伤目标；CLI 选项前置/`--json` 默认根/`silent`/类型别名/空 pattern/lca 自反与根距离/选项与参数拒绝/只读目录失败。
 - 结果：API **312/0**、CLI **217/0**；`fileTree.cpp` 4,467 行；`src/file` 8,423 行；`codebase-map` 262,796 行；tree matrix/objective 绿；`portability64` errors=0（唯一 warning 在非 file 的 `src/uri`）。
+
+### 11.3 R4（2026-12-30）：性能与规模优化
+
+- 发现：`CfileTree::check()` 对每个节点调用 `Ctree::contains()`（每次 O(n) 遍历）并扫描父节点的全部子节点 → O(n²)；`refresh_stats()` 对每个节点 `depth_of()`；`find()` 无条件计算深度。2k 文件树 `check` 需 781.5ms。
+- 修复：`check()` 改用 `owned_nodes` 查找；移除逐节点父→子扫描（改由子→父指针、前序遍历、owned 计数共同保证）；`refresh_stats`/`check` 最大深度用 `tree_.height()-1`；`find` 仅在 `max_depth>0` 时取深度；`lca_nodes`/`distance_nodes` 归属检查用 `owned_nodes`。
+- 基准（`file_tree_bench.py`，-O2，同 fixture）：2k 文件 API check **781.5→3.5ms**、CLI check **807.7→24.2ms**、120 层深链 check **2.1→0.2ms**；20k 文件 API build 667.4ms / hash 15.5ms / find 6.7ms / check 50.4ms / json 254.4ms，CLI 约 0.7–1.0s；500 层深链 build 61.8ms / check 1.0ms / json 79.7ms。
+- 回归：`file_tree_check.py` 全量通过（API 312 / CLI 217，R4 复跑）；`fileTree.cpp` 4,469 行；`src/file` 8,425 行；`codebase-map` 262,798 行。
