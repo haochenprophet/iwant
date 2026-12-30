@@ -17,7 +17,7 @@
 | 性能/加固 | `bench.py` + `hardening_check.py` | 219 项正确性+计时（n=50k/100k/200k）；11 核心文件严格告警与源码审计 | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490`（2350–2950 load-dependent；G19 实测 2490ms；新基准约 0.29s；quick n=10000≈0.43s）；`hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
 | 通用负载 | `payload_check.py` + `payload_main.cpp` | `tree_payload` 类型/全序/哈希/Udata 桥/自定义 ops/生命周期 + 节点/Ctree 集成 + payload codec + Udata 32 类型/Object* 共享所有权；普通+ASan/UBSan | `TREE_PAYLOAD pass=710 fail=0` |
 | 通用负载 fuzz | `payload_fuzz_check.py` + `payload_fuzz_main.cpp` | 随机 payload 不变量/全序/hash/codec、随机森林 v2/DB v2 往返与文本变异原子性、generic 变换/iso/map 差分、Udata 随机一致性、owned custom/Object 生命周期与每步 alloc/free、alive 平衡；确定性+ASan | `TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250`；`asan pass=15234 fail=0 seeds=3 steps=80`；determinism ok |
-| 错误审计/鲁棒性 | `robustness_check.py` + `robustness_main.cpp` | O 战役回归：DB 原子临时文件（O_EXCL/符号链接/EEXIST 跳过/无残留/错误路径）、Udata 浮点 codec 已知 bit/NaN/-0/inf、codec 严格头/CRLF；普通 + ASan/UBSan/LSan | `TREE_ROBUSTNESS pass=418 fail=0`（ASan 418/0；见 08 文档） |
+| 错误审计/鲁棒性 | `robustness_check.py` + `robustness_main.cpp` | O 战役回归：DB 原子临时文件（O_EXCL/符号链接/EEXIST 跳过/无残留/错误路径）、Udata 浮点 codec 已知 bit/NaN/-0/inf、codec 严格头/CRLF；普通 + ASan/UBSan/LSan | `TREE_ROBUSTNESS pass=452 fail=0`（ASan 452/0；见 08 文档） |
 | 可运行示例 | `examples_check.py` + `ai/tree-class/examples/generic_payload_demo.cpp` | 8 类路径端到端示例：原生/Udata 32/custom/Object shared + walk_objects/generic 变换+哈希+iso/map 迭代器范围/codec v2/DB v2/生命周期守恒；两次运行输出逐字节一致 + 27 必需步骤 | `TREE_EXAMPLE pass=28 fail=0`（31 sources，determinism ok） |
 | 泛化算法 | `generic_check.py` + `generic_main.cpp` | `Ctree_generic` 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone/equal/谓词/同构/哈希/路径聚合/加权 DP/HLD+LCT 权重投影/codec v2/DB v2/Ctree_map+Ctree_payload_map 差分/迭代器范围/高级键/map_values/prune/zip/compare/canonical_hash + Ctree_algo/Ctree_iso 差分；深链/环/共享 | `TREE_GENERIC pass=925 fail=0` |
 | 目标审计 | `objective_check.py` | 旧 20 轮 + G1–G18：26 类 + G 7 类/API、CLI、脚本、文档/PROGRESS 20+G20 行、矩阵计数/组件/门禁/limits、golden、审计报告与边界复核 | `tree_objective=ok checks=555 rounds=20 errors=0`（见 06-audit-report.md） |
@@ -110,7 +110,7 @@
   文件/符号链接不再被跟随或覆盖。同步清理 cppcheck 告警（codec 重复条件、B-tree Frame 初始化、C++ cast、
   float token 解码重构）。
 - 新门禁：`python3 ai/tree-class/validation/robustness_check.py`（`--asan` 可复跑）；O1/O2 结果
-  **`TREE_ROBUSTNESS pass=418 fail=0`**（ASan/UBSan/LSan 418/0）；`cppcheck` 全 `src/tree` 0 findings；
+  **`TREE_ROBUSTNESS pass=452 fail=0`**（ASan/UBSan/LSan 452/0）；`cppcheck` 全 `src/tree` 0 findings；
   `_GLIBCXX_DEBUG` payload 710/0、generic 925/0。见 08 文档 §3。
 
 ## 3. 分结构独立压力测试（agent，未入库）
@@ -223,7 +223,7 @@ python3 ai/tree-class/validation/fuzz.py --no-asan --seeds 2 --steps 30   # 快�
 python3 ai/tree-class/validation/payload_fuzz_check.py       # TREE_PAYLOAD_FUZZ pass=95520 fail=0 (+ determinism)
 python3 ai/tree-class/validation/payload_fuzz_check.py --asan # asan pass=15234 fail=0
 python3 ai/tree-class/validation/examples_check.py          # TREE_EXAMPLE pass=28 fail=0
-python3 ai/tree-class/validation/robustness_check.py        # TREE_ROBUSTNESS pass=418 fail=0 (+ --asan)
+python3 ai/tree-class/validation/robustness_check.py        # TREE_ROBUSTNESS pass=452 fail=0 (+ --asan)
 python3 ai/tree-class/validation/demo_check.py              # tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0
 python3 ai/tree-class/validation/bench.py --quick  # TREE_BENCH pass=219 fail=0 n=10000
 python3 ai/tree-class/validation/bench.py          # TREE_BENCH pass=219 fail=0 n=50000

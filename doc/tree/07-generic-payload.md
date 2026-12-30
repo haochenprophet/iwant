@@ -212,6 +212,10 @@ python3 ai/tree-class/validation/generic_check.py --asan
 | `isomorphic(a,b,traits,flags)` | 无根无序树精确同构（1/2 中心配对；与 `Ctree_iso` 语义一致） |
 | `rooted_iso_hash(root,out,traits,flags)` / `iso_hash(root,out,traits,flags)` | 有根/无根无序结构 64-bit 指纹（与同构用途一致；碰撞可能，判定用精确 iso） |
 
+O6 补充：`map_values`/`prune_clone`/`zip_values` 现复制旧字段 `data`（与 `filter_clone` 一致；`zip` 取 `a` 的
+`data`）；`zip_values` 在调用 `fn` 前先验证两树良构并比较有序形状，形状不匹配时 `fn` 调用 0 次、输出清空。
+`prune_clone` 保持旧 `value/type/property/data` 与 payload 深拷贝。
+
 实现要点：等价类按 `compare_nodes` 排序分组（不依赖哈希）；`IsoKey = (value_class, label?, type/property?,
 sorted child ids)` 在一个 map 内共享 id，因此有根/多中心/两树之间完全精确；无根中心用 O(n) 叶剥离；
 `iso_hash` 对子哈希排序后折叠并对中心哈希排序折叠。全部迭代实现（深链安全），畸形输入拒绝。
@@ -238,6 +242,9 @@ root 位置、路径/星形、Udata/自定义 payload、flags、畸形/null；�
 | `tree_max_independent_set(root,out,traits)` | 最大权独立集（空集允许，结果 ≥0）；空树 0；与 `Ctree_algo` 一致 |
 | `Ctree_hld::build(root, weight, ctx)` | payload 权重投影构建 HLD；默认 `build(root)` 仍读 `node->value`；路径/子树/点更新接口不变 |
 | `Ctree_lct::set_weight_provider(fn, ctx)` | 懒登记时取 `fn(ctx,node)` 作为初始值；仅影响之后登记节点；`clear()` 保留 provider；拷贝/赋值复制 provider/ctx；`weight_provider()/weight_provider_ctx()` 查询 |
+
+O6 补充：`sum_weights`/`min_weight`/`max_weight` 现也先验证良构（null 子/环/共享 → false 且 out 不变；sum 空根仍 0/true）；
+`fold_path` 接受 `tree_visit_skip` 并按 continue 处理（计入 `count`）。
 
 实现：`path_nodes` 先验证良构再建 parent map 求 LCA 并拼路径；`max_path_sum`/MIS 使用 `GenericGraph` 的
 BFS 索引逆序（子节点索引恒大于父节点）迭代 DP；`wrap_add_ll` 用无符号加法避免有符号溢出 UB；20k 深链
@@ -512,7 +519,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 - 源码/可移植性：全 `src/tree` 审计无 `#ifdef`、无 `atoi/atol/system/popen`、无裸 32 位 `long` 数据；`tree_map`
   使用 `size_t`/`int` 高度、模板 `Key/Value/Compare`，无平台宽度假设；`portability64_audit.py --check`
   `errors=0 warnings=1`（唯一 warning 为既有 `src/uri/uri_query.cpp:40`，与 tree 无关）。
-- 计数：`src/tree` 25,995 → **25,963 行**（G15 时点，−32；61 文件/29 cpp）；codebase-map 256,941 行；VS 7643/7486 不变；O1 后当前 26,116 行（见 08 文档）。
+- 计数：`src/tree` 25,995 → **25,963 行**（G15 时点，−32；61 文件/29 cpp）；codebase-map 256,941 行；VS 7643/7486 不变；O1 后当前 26,158 行（见 08 文档）。
 - 回归：hardening 11/0；generic 925/0；payload fuzz 95,520/0 + determinism；smoke 68,077/0；payload 710/0；
   CLI 303/0；actions 33/35；demo 52；bench 219/0；objective 254；matrix `files=29 components=29 algo=36
   generic_methods=40 cli=33/35 vs=7643/7486`。
@@ -538,7 +545,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   KB47/KB README/ai README/tree README 的重复/过期 bench/hardening 项、07 §6 验证命令；更新
   `tree_matrix.json`（snapshot 2026-12-30、`example_checks=28`、`examples_check.py` validation、gates、
   Ctree 33/35 actions、tree_payload/Ctree_generic/Ctree_map 摘要）并重生成 05。
-- 计数：`src/tree` 仍 61 文件 / 26,116 行；example 属验证资产不计入；VS 7643/7486 不变；codebase 256,941 行。
+- 计数：`src/tree` 仍 61 文件 / 26,158 行；example 属验证资产不计入；VS 7643/7486 不变；codebase 256,941 行。
 - 回归：examples 28/0（determinism）；matrix docs=ok；objective 254；其余不受影响。
 
 ## 4.16 G17：CLI/demo payload 往返与 golden 刷新
@@ -569,7 +576,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   `examples_check`、`generic_payload_demo.cpp`、07 文档）；PROGRESS G1–G18 行与日志；矩阵计数/组件/文件/
   13 个 validation 条目（12 自动门禁 + ASan）/8 个 gates 分组/17 条 limits；文档/KB/README/AGENTS 的 G 门禁与示例/命令数一致性；
   审计报告 G1–G18 关键词与边界复核标记。
-- 覆盖矩阵复核：snapshot 2026-12-30、generic_round 18；61 文件 / 26,116 行 / 29 cpp + 30 h + 1 i；
+- 覆盖矩阵复核：snapshot 2026-12-30、generic_round 18；61 文件 / 26,158 行 / 29 cpp + 30 h + 1 i；
   29 组件文件全部存在；36 算法 / 40 generic 方法 / 33 actions / 35 words；13 validation 条目（12 自动门禁 + ASan）、17 limits。
 - 边界复核（G18 新增，矩阵 `limits` 与本节同步）：
   - `tree_payload` owned `Object*` 的 `shared_ptr` 控制块与 payload 引用计数**非线程安全**（无原子/锁；
@@ -649,7 +656,7 @@ python3 ai/tree-class/validation/generic_check.py    # TREE_GENERIC pass=925 fai
 python3 ai/tree-class/validation/payload_fuzz_check.py # TREE_PAYLOAD_FUZZ pass=95520 fail=0; asan 15234/0
 python3 ai/tree-class/validation/examples_check.py   # TREE_EXAMPLE pass=28 fail=0
 python3 ai/tree-class/validation/hardening_check.py  # hardening_check=ok files=11 warnings=0
-python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=418 fail=0 (O1; + --asan)
+python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=452 fail=0 (O1; + --asan)
 python3 ai/tree-class/validation/bench.py            # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490
 python3 ai/tree-class/validation/cli_smoke.py        # TREE_CLI pass=303 fail=0
 python3 ai/tree-class/tools/tree_matrix.py --check   # files=29 components=29 algo=36 cli=33/35 docs=ok

@@ -25,6 +25,8 @@ namespace n_tree_generic {
 			return res == tree_visit_continue || res == tree_visit_skip || res == tree_visit_stop;
 		}
 
+		bool validate_shape(const tree_node *root, bool binary_limit);
+
 		void depth_seen(tree_walk_stats &stats, int depth)
 		{
 			if (depth > stats.max_depth) stats.max_depth = depth;
@@ -1033,6 +1035,7 @@ namespace n_tree_generic {
 		sc.have = false;
 		if (root != nullptr)
 		{
+			if (!validate_shape(root, false)) return false;
 			Ctree_generic::walk(const_cast<tree_node *>(root), tree_preorder, sum_visit, &sc, nullptr);
 		}
 		out = (long long)sc.sum;
@@ -1044,6 +1047,7 @@ namespace n_tree_generic {
 		SumCtx sc;
 
 		if (root == nullptr) return false;
+		if (!validate_shape(root, false)) return false;
 		sc.traits = traits;
 		sc.sum = 0;
 		sc.min_value = 0;
@@ -1060,6 +1064,7 @@ namespace n_tree_generic {
 		SumCtx sc;
 
 		if (root == nullptr) return false;
+		if (!validate_shape(root, false)) return false;
 		sc.traits = traits;
 		sc.sum = 0;
 		sc.min_value = 0;
@@ -2054,6 +2059,34 @@ namespace n_tree_generic {
 
 	namespace {
 
+		//Both roots must already be validated. Ordered shape equality: same child
+		//counts at every position (labels/values may differ).
+		bool g11_same_ordered_shape(const tree_node *a, const tree_node *b)
+		{
+			std::vector<std::pair<const tree_node *, const tree_node *> > stack;
+
+			stack.push_back(std::make_pair(a, b));
+			while (!stack.empty())
+			{
+				const tree_node *x = stack.back().first;
+				const tree_node *y = stack.back().second;
+				size_t nx;
+				size_t ny;
+				size_t i;
+
+				stack.pop_back();
+				if (x == nullptr || y == nullptr) return x == y;
+				nx = x->sub_node_count();
+				ny = y->sub_node_count();
+				if (nx != ny) return false;
+				for (i = nx; i > 0; --i)
+				{
+					stack.push_back(std::make_pair(x->child(i - 1), y->child(i - 1)));
+				}
+			}
+			return true;
+		}
+
 		bool g11_map_root_append(const tree_node *root, tree_value_fn fn, void *ctx,
 			Ctree &out, std::set<const tree_node *> &seen)
 		{
@@ -2087,6 +2120,7 @@ namespace n_tree_generic {
 				node->value = f.src->value;
 				node->type = f.src->type;
 				node->property = f.src->property;
+				node->data = f.src->data;
 				for (i = f.src->sub_node_count(); i > 0; --i)
 				{
 					G11MapFrame child;
@@ -2150,6 +2184,7 @@ namespace n_tree_generic {
 					node->value = f.src->value;
 					node->type = f.src->type;
 					node->property = f.src->property;
+					node->data = f.src->data;
 					++kept;
 				}
 				child_parent = keep_me ? node : f.parent;
@@ -2337,6 +2372,7 @@ namespace n_tree_generic {
 		if (a == nullptr && b == nullptr) return true;
 		if (a == nullptr || b == nullptr) return false;
 		if (!validate_shape(a, false) || !validate_shape(b, false)) return false;
+		if (!g11_same_ordered_shape(a, b)) return false;
 		{
 			G11ZipFrame first;
 
@@ -2370,6 +2406,7 @@ namespace n_tree_generic {
 			node->value = f.a->value;
 			node->type = f.a->type;
 			node->property = f.a->property;
+			node->data = f.a->data;
 			na = f.a->sub_node_count();
 			nb = f.b->sub_node_count();
 			if (na != nb)

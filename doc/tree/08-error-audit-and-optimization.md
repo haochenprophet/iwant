@@ -255,3 +255,42 @@ true/`-1`。修复：比较前先对两森林所有非空根调用 `validate_sha
   hardening 11/0；payload fuzz 95,520/0 + determinism。
 - `src/tree` 26,095 → **26,116 行**（+15）；codebase 257,094；robustness_checks=418；optimization_round=5；
   docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
+
+## 8. O6：transform/prune/zip/path-DP 溢出、负权、共享森林与失败原子性审计（2026-12-30）
+
+### 8.1 发现并修复的真实缺陷
+
+1. **G5 权重聚合未按契约拒绝畸形树**（[tree_generic.cpp](/home/hunter/github/iwant/src/tree/tree_generic.cpp)）：
+   G5 节约定所有函数要求良构树、畸形输入返回 false 且聚合 out 不变；但 `sum_weights`/`min_weight`/`max_weight`
+   直接走 `walk`（环/共享/null 子安全跳过），对畸形树仍返回 true 并累计（如环树 sum 得 7、null 子树被忽略）。
+   修复：三函数先 `validate_shape(root,false)`，畸形返回 false、out 不变；空根规则保持不变（sum 0/true，min/max
+   false/out 不变）。
+2. **`map_values` / `prune_clone` / `zip_values` 丢失旧字段 `data`**：`filter_clone`（`copy_legacy_fields`）复制
+   `node->data`，G11 文档要求 deep clone / legacy fields；但 map/prune/zip 仅复制 `value/type/property/label`。
+   修复：三者复制 `data`（zip 取 `a` 的 data），与 filter_clone 一致；`map_values`/prune 契约补充 data。
+3. **`zip_values` 形状不匹配时仍先调用回调**：深层才发现的形状差异会让 `fn` 在失败前产生副作用。修复：调用 fn
+   前先用迭代 `g11_same_ordered_shape` 验证有序形状（两者已先 validate_shape）；不匹配时 fn 调用 0 次、out 清空。
+
+### 8.2 审计确认（无缺陷）
+
+- `path_nodes`：root 定根、忽略 parent、a..b 含端点、同点、到根、未知/不可达/null/畸形均 false 且 out 清空；
+- `fold_path`：stop 提前结束 true 且 count 含已处理节点；非法返回 false 且 count 为已处理数；skip 视为 continue；
+  null 回调/缺失路径 false/count=0；
+- `path_sum` 64-bit 无符号回绕；min/max 负值/有符号比较；失败 out 不变；`max_path_sum` 单负/负权路径/空树 0；
+  MIS 负权允许空集→0；畸形（null 子/环/共享）均 false 且 out 不变；溢出按无符号回绕（既有 20k 深链与随机对照）；
+- `map_values`/`prune_clone`：失败清空、null 根/回调、环/共享、森林顺序、提升顺序既有测试通过；
+- `transform_payloads`：非事务；回调 false 恢复当前节点、先前成功节点保留、count 正确；null 回调 false。
+
+### 8.3 新增回归（`robustness_main.cpp` 418 → **452** 检查，+34）
+
+- 权重聚合畸形（null 子/环/共享）原子拒绝；sum 溢出回绕、min/max 极值、空/null 规则；path_sum 回绕与失败保留；
+  负权 path min/max、max_path_sum 负单点/4+2+5=11、MIS 空集；fold stop/invalid/skip/null/缺失路径的 count 与调用序列；
+- map_values/prune_clone/zip_values/filter_clone 对 int/ll 旧 `data` 的复制与 value/type/property/label 保持；
+   zip 形状不匹配回调 0 次；zip 旧字段取 a、payload 取 fn；transform 失败仅恢复当前节点。
+
+### 8.4 结果
+
+- `TREE_ROBUSTNESS pass=452 fail=0`（普通）+ ASan/UBSan/LSan **452/0**；generic 925/0；smoke 68,077/0；
+  hardening 11/0；`cppcheck` 0 findings。
+- `src/tree` 26,116 → **26,158 行**（+42）；codebase 257,136；robustness_checks=452；optimization_round=6；
+  docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。

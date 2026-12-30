@@ -1631,6 +1631,360 @@ static void test_generic_compare_iso_hash()
 	}
 }
 
+struct FoldAuditCtx
+{
+	std::vector<size_t> idx;
+	int stop_at;
+	int bad_at;
+	int skip_at;
+	FoldAuditCtx() : stop_at(-1), bad_at(-1), skip_at(-1) {}
+};
+
+static int fold_audit_cb(void *ctx, const tree_node *node, size_t index)
+{
+	FoldAuditCtx *fc = (FoldAuditCtx *)ctx;
+
+	(void)node;
+	fc->idx.push_back(index);
+	if (fc->bad_at >= 0 && index == (size_t)fc->bad_at) return 77;
+	if (fc->stop_at >= 0 && index == (size_t)fc->stop_at) return tree_visit_stop;
+	if (fc->skip_at >= 0 && index == (size_t)fc->skip_at) return tree_visit_skip;
+	return tree_visit_continue;
+}
+
+static bool map_identity_cb(void *ctx, const tree_node *node, tree_payload &out)
+{
+	(void)ctx;
+	out = Ctree_generic::value_of(node);
+	return true;
+}
+
+static bool keep_all_cb(void *ctx, const tree_node *node)
+{
+	(void)ctx;
+	(void)node;
+	return true;
+}
+
+static bool zip_identity_cb(void *ctx, const tree_payload &a, const tree_payload &b, tree_payload &out)
+{
+	(void)ctx;
+	(void)b;
+	out = a;
+	return true;
+}
+
+struct ZipAuditCtx
+{
+	int calls;
+	ZipAuditCtx() : calls(0) {}
+};
+
+static bool zip_audit_cb(void *ctx, const tree_payload &a, const tree_payload &b, tree_payload &out)
+{
+	ZipAuditCtx *zc = (ZipAuditCtx *)ctx;
+
+	zc->calls++;
+	out = tree_payload::make_int(a.as_int() + b.as_int());
+	return true;
+}
+
+struct TransAuditCtx
+{
+	int calls;
+	int fail_at;
+	TransAuditCtx() : calls(0), fail_at(-1) {}
+};
+
+static bool trans_audit_cb(void *ctx, const tree_node *node, tree_payload &value)
+{
+	TransAuditCtx *tc = (TransAuditCtx *)ctx;
+	int idx = tc->calls++;
+
+	(void)node;
+	if (tc->fail_at >= 0 && idx == tc->fail_at) return false;
+	value = tree_payload::make_int(value.as_int() + 10);
+	return true;
+}
+
+static bool node_data_is(const tree_node *n, UdataType type, long long v)
+{
+	if (n == nullptr) return false;
+	if (n->data.type != type) return false;
+	if (type == UdataType::int_i) return n->data.data.i == (int)v;
+	if (type == UdataType::long_long_ll) return n->data.data.ll == v;
+	return false;
+}
+
+static void test_generic_dp_transform_audit()
+{
+	// ---- Weight aggregates must reject malformed trees atomically ----
+	{
+		long long out = 123;
+		tree_node bad;
+		tree_node cyc;
+		tree_node ch;
+		tree_node shared_root;
+		tree_node shared_child;
+
+		bad.value = 5;
+		bad.sub_node.push_back((void *)nullptr);
+		check(!Ctree_generic::sum_weights(&bad, out) && out == 123 &&
+			!Ctree_generic::min_weight(&bad, out) && out == 123 &&
+			!Ctree_generic::max_weight(&bad, out) && out == 123,
+			"gdp: null child rejects weight aggregates");
+		cyc.value = 1;
+		ch.value = 2;
+		cyc.sub_node.push_back((void *)&ch);
+		ch.sub_node.push_back((void *)&cyc);
+		check(!Ctree_generic::sum_weights(&cyc, out) && out == 123 &&
+			!Ctree_generic::min_weight(&cyc, out) && out == 123 &&
+			!Ctree_generic::max_weight(&cyc, out) && out == 123,
+			"gdp: cycle rejects weight aggregates");
+		shared_root.value = 1;
+		shared_child.value = 2;
+		shared_root.sub_node.push_back((void *)&shared_child);
+		shared_root.sub_node.push_back((void *)&shared_child);
+		check(!Ctree_generic::sum_weights(&shared_root, out) && out == 123 &&
+			!Ctree_generic::min_weight(&shared_root, out) && out == 123 &&
+			!Ctree_generic::max_weight(&shared_root, out) && out == 123,
+			"gdp: shared child rejects weight aggregates");
+		check(!Ctree_generic::max_path_sum(&bad, out) && out == 123 &&
+			!Ctree_generic::max_path_sum(&shared_root, out) && out == 123 &&
+			!Ctree_generic::max_path_sum(&cyc, out) && out == 123 &&
+			!Ctree_generic::tree_max_independent_set(&bad, out) && out == 123 &&
+			!Ctree_generic::tree_max_independent_set(&shared_root, out) && out == 123 &&
+			!Ctree_generic::tree_max_independent_set(&cyc, out) && out == 123,
+			"gdp: malformed trees reject DP atomically");
+	}
+	{
+		Ctree w;
+		tree_node *r = w.new_root(tree_payload::make_int(LLONG_MAX));
+
+		w.new_child(r, make_i(1));
+		{
+			long long out = 123;
+			long long mn = 123;
+			long long mx = 123;
+
+			check(Ctree_generic::sum_weights(r, out) && out == LLONG_MIN &&
+				Ctree_generic::min_weight(r, mn) && mn == 1 &&
+				Ctree_generic::max_weight(r, mx) && mx == LLONG_MAX,
+				"gdp: sum wrap and signed min/max");
+			check(Ctree_generic::sum_weights((const tree_node *)nullptr, out) && out == 0 &&
+				!Ctree_generic::min_weight((const tree_node *)nullptr, out) && out == 0 &&
+				!Ctree_generic::max_weight((const tree_node *)nullptr, out) && out == 0,
+				"gdp: null root aggregate rules");
+		}
+	}
+	// ---- Paths, fold, DP negative/wrap/boundary ----
+	{
+		Ctree t;
+		tree_node *r = t.new_root(make_i(1), "r");
+		tree_node *a = t.new_child(r, make_i(2), "a");
+		tree_node *b = t.new_child(r, make_i(3), "b");
+		tree_node *x = t.new_child(a, make_i(4), "x");
+		tree_node *y = t.new_child(a, make_i(5), "y");
+		std::vector<const tree_node *> path;
+		long long out = 123;
+		FoldAuditCtx fc;
+
+		check(Ctree_generic::path_nodes(r, x, b, path) && path.size() == 4 &&
+			path[0] == x && path[1] == a && path[2] == r && path[3] == b,
+			"gpath: x->b inclusive order");
+		check(Ctree_generic::path_nodes(r, x, y, path) && path.size() == 3 &&
+			path[0] == x && path[1] == a && path[2] == y, "gpath: x->y order");
+		check(Ctree_generic::path_nodes(r, a, a, path) && path.size() == 1 && path[0] == a,
+			"gpath: a==a single node");
+		{
+			tree_node other;
+
+			other.value = 1;
+			check(!Ctree_generic::path_nodes(r, x, &other, path) && path.empty(),
+				"gpath: unreachable node rejected");
+		}
+		check(!Ctree_generic::path_nodes(r, (const tree_node *)nullptr, b, path) && path.empty() &&
+			!Ctree_generic::path_nodes((const tree_node *)nullptr, x, b, path) && path.empty(),
+			"gpath: null endpoints rejected");
+		check(!Ctree_generic::path_nodes(r, x, r, path) || path.size() == 3,
+			"gpath: path to root valid");
+		check(Ctree_generic::path_sum(r, x, b, out) && out == 10,
+			"gpath: path_sum values");
+		{
+			Ctree ov;
+			tree_node *r1 = ov.new_root(tree_payload::make_int(LLONG_MAX));
+			tree_node *c1 = ov.new_child(r1, make_i(1));
+
+			check(Ctree_generic::path_sum(r1, r1, c1, out) && out == LLONG_MIN,
+				"gpath: path_sum wraps modulo 2^64");
+			check(!Ctree_generic::path_sum(r1, c1, (const tree_node *)nullptr, out) &&
+				out == LLONG_MIN, "gpath: path_sum failure leaves out");
+		}
+		{
+			Ctree neg;
+			tree_node *nr = neg.new_root(make_i(-10));
+			tree_node *nc = neg.new_child(nr, make_i(-5));
+
+			check(Ctree_generic::path_min(nr, nr, nc, out) && out == -10 &&
+				Ctree_generic::path_max(nr, nr, nc, out) && out == -5,
+				"gpath: negative path min/max");
+			check(!Ctree_generic::path_min(nr, (const tree_node *)nullptr, nc, out) &&
+				out == -5, "gpath: path_min failure leaves out");
+			check(Ctree_generic::max_path_sum(nr, out) && out == -5,
+				"gdp: max_path_sum negative single/path");
+			out = 123;
+			check(Ctree_generic::tree_max_independent_set(nr, out) && out == 0,
+				"gdp: MIS allows empty set on negative weights");
+		}
+		// fold: stop counts processed; invalid reports processed; skip continues.
+		fc = FoldAuditCtx();
+		fc.stop_at = 2;
+		{
+			size_t count = 99;
+
+			check(Ctree_generic::fold_path(r, x, b, fold_audit_cb, &fc, &count) &&
+				count == 3 && fc.idx.size() == 3 && fc.idx[0] == 0 && fc.idx[2] == 2,
+				"gpath: fold stop counts processed nodes");
+		}
+		fc = FoldAuditCtx();
+		fc.bad_at = 1;
+		{
+			size_t count = 99;
+
+			check(!Ctree_generic::fold_path(r, x, b, fold_audit_cb, &fc, &count) &&
+				count == 1 && fc.idx.size() == 2, "gpath: fold invalid result reports count");
+		}
+		fc = FoldAuditCtx();
+		fc.skip_at = 1;
+		{
+			size_t count = 0;
+
+			check(Ctree_generic::fold_path(r, x, b, fold_audit_cb, &fc, &count) &&
+				count == 4 && fc.idx.size() == 4, "gpath: fold skip treated as continue");
+		}
+		{
+			size_t count = 99;
+
+			check(!Ctree_generic::fold_path(r, x, b, (tree_path_fn)nullptr, &fc, &count) &&
+				count == 0, "gpath: fold null callback");
+			check(!Ctree_generic::fold_path(r, x, (const tree_node *)nullptr,
+				fold_audit_cb, &fc, &count) && count == 0, "gpath: fold missing path");
+		}
+		check(Ctree_generic::max_path_sum(r, out) && out == 11,
+			"gdp: max_path_sum picks 4+2+5 path");
+	}
+	// ---- G11 transforms: legacy data copy + zip shape precheck + failure ----
+	{
+		Ctree src;
+		tree_node *r = src.new_root(make_i(1), "r");
+		tree_node *a = src.new_child(r, 7, "a");
+		tree_node *b = src.new_child(a, make_i(3), "b");
+		Ctree dst;
+
+		r->type = 11;
+		r->property = -12;
+		r->data.type = UdataType::int_i;
+		r->data.data.i = 42;
+		r->data.len = 1;
+		a->data.type = UdataType::long_long_ll;
+		a->data.data.ll = 77;
+		a->data.len = 1;
+		b->data.type = UdataType::int_i;
+		b->data.data.i = 99;
+		b->data.len = 1;
+		// map_values
+		check(Ctree_generic::map_values(r, map_identity_cb, nullptr, dst) &&
+			dst.size() == 3 && node_data_is(dst.root(0), UdataType::int_i, 42) &&
+			node_data_is(dst.root(0)->child(0), UdataType::long_long_ll, 77) &&
+			node_data_is(dst.root(0)->child(0)->child(0), UdataType::int_i, 99) &&
+			dst.root(0)->type == 11 && dst.root(0)->property == -12 &&
+			dst.root(0)->child(0)->value == 7 && dst.root(0)->child(0)->label == "a",
+			"gtr: map_values copies legacy data/value/type/property/label");
+		// prune_clone
+		check(Ctree_generic::prune_clone(r, keep_all_cb, nullptr, dst) == 3 &&
+			dst.size() == 3 && node_data_is(dst.root(0), UdataType::int_i, 42) &&
+			node_data_is(dst.root(0)->child(0), UdataType::long_long_ll, 77) &&
+			node_data_is(dst.root(0)->child(0)->child(0), UdataType::int_i, 99),
+			"gtr: prune_clone copies legacy data");
+		// zip_values from a identity
+		check(Ctree_generic::zip_values(r, r, zip_identity_cb, nullptr, dst) &&
+			dst.size() == 3 && node_data_is(dst.root(0), UdataType::int_i, 42) &&
+			node_data_is(dst.root(0)->child(0), UdataType::long_long_ll, 77) &&
+			node_data_is(dst.root(0)->child(0)->child(0), UdataType::int_i, 99),
+			"gtr: zip_values copies legacy data from a");
+		// filter_clone consistency
+		check(Ctree_generic::filter_clone(r, keep_all_cb, nullptr, dst) == 3 &&
+			dst.size() == 3 && node_data_is(dst.root(0), UdataType::int_i, 42) &&
+			node_data_is(dst.root(0)->child(0), UdataType::long_long_ll, 77),
+			"gtr: filter_clone copies legacy data");
+		// zip shape mismatch must not invoke the callback (prechecked).
+		{
+			Ctree small;
+			Ctree big;
+			Ctree z;
+			ZipAuditCtx zc;
+
+			small.new_root(1, "s");
+			big.new_root(1, "s");
+			big.new_child(big.root(0), 2, "extra");
+			check(!Ctree_generic::zip_values(small.root(0), big.root(0),
+				zip_audit_cb, &zc, z) && z.empty() && zc.calls == 0,
+				"gtr: zip shape mismatch rejected before callback");
+		}
+		// zip legacy metadata/data from a, payload from fn.
+		{
+			Ctree t2;
+			Ctree z;
+			tree_node *zr = t2.new_root(make_i(10), "b-root");
+			tree_node *zc1 = t2.new_child(zr, make_i(20), "b-child");
+			ZipAuditCtx zc;
+
+			zr->type = 5;
+			zr->property = 6;
+			zr->data.type = UdataType::int_i;
+			zr->data.data.i = 8;
+			zr->data.len = 1;
+			zc1->data.type = UdataType::int_i;
+			zc1->data.data.i = 9;
+			zc1->data.len = 1;
+			t2.new_child(zc1, make_i(30), "b-leaf");
+			check(Ctree_generic::zip_values(r, t2.root(0), zip_audit_cb, &zc, z) &&
+				zc.calls == 3 && z.size() == 3 &&
+				z.root(0)->payload == make_i(11) &&
+				z.root(0)->label == "r" && z.root(0)->type == 11 &&
+				z.root(0)->property == -12 &&
+				node_data_is(z.root(0), UdataType::int_i, 42) &&
+				z.root(0)->child(0)->payload == make_i(27) &&
+				z.root(0)->child(0)->label == "a" &&
+				z.root(0)->child(0)->value == 7 &&
+				node_data_is(z.root(0)->child(0), UdataType::long_long_ll, 77) &&
+				z.root(0)->child(0)->child(0)->payload == make_i(33),
+				"gtr: zip uses fn payload + a's legacy fields/data");
+		}
+	}
+	// ---- transform_payloads failure restores current node, earlier stay ----
+	{
+		Ctree t;
+		tree_node *r = t.new_root(make_i(1), "r");
+		tree_node *c = t.new_child(r, make_i(2), "c");
+		TransAuditCtx tc;
+		size_t count = 99;
+
+		tc.fail_at = 1;
+		check(!Ctree_generic::transform_payloads(r, trans_audit_cb, &tc, &count) &&
+			tc.calls == 2 && count == 1 && r->payload == make_i(11) &&
+			c->payload == make_i(2), "gtr: transform failure restores current node only");
+		check(!Ctree_generic::transform_payloads(r, (tree_transform_fn)nullptr, &tc, &count) &&
+			count == 0, "gtr: transform null callback");
+		{
+			Ctree empty;
+
+			check(Ctree_generic::transform_payloads(empty, trans_audit_cb, &tc, &count) &&
+				count == 0, "gtr: transform empty forest succeeds");
+		}
+	}
+}
+
 static void test_db_atomic_temp()
 {
 	std::string dir;
@@ -1787,6 +2141,7 @@ int main()
 	test_map_iterators_and_ranges();
 	test_generic_traversal_audit();
 	test_generic_compare_iso_hash();
+	test_generic_dp_transform_audit();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }

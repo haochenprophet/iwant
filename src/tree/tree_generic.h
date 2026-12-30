@@ -215,7 +215,8 @@ namespace n_tree_generic {
 		// Numeric aggregates over weight_of(). sum_weights: empty/null root -> 0,
 		// true; addition wraps in 64-bit unsigned arithmetic then casts back (no
 		// signed-overflow UB). min_weight/max_weight: false on empty/null and
-		// leave `out` unchanged.
+		// leave `out` unchanged. A malformed tree (null child/cycle/shared node)
+		// returns false and leaves `out` unchanged for all three (O6).
 		static bool sum_weights(const tree_node *root, long long &out,
 			const tree_traits *traits = nullptr);
 		static bool min_weight(const tree_node *root, long long &out,
@@ -307,7 +308,8 @@ namespace n_tree_generic {
 			std::vector<const tree_node *> &out);
 		// Fold arbitrary accumulator over a..b: stop ends early and still returns
 		// true; an invalid callback result or missing path returns false; *count
-		// receives the number of processed nodes.
+		// receives the number of processed nodes. TREE_VISIT_SKIP is accepted and
+		// treated as continue (the node is counted); O6.
 		static bool fold_path(const tree_node *root, const tree_node *a, const tree_node *b,
 			tree_path_fn fn, void *ctx, size_t *count = nullptr);
 		static bool path_sum(const tree_node *root, const tree_node *a, const tree_node *b,
@@ -327,8 +329,9 @@ namespace n_tree_generic {
 
 		// ---- Generic value transforms, pruning, zip, compare, canonical hash (G11) ----
 		//
-		// map_values: deep clone preserving ordered structure, labels, type/property
-		// and legacy value; each node payload is replaced by fn(ctx, node, out).
+		// map_values: deep clone preserving ordered structure, labels, type/property,
+		// legacy value and legacy data (O6); each node payload is replaced by
+		// fn(ctx, node, out).
 		// fn sees the original node (value_of for effective value). Null root /
 		// empty forest -> empty out, true. Malformed input (null child/cycle/shared)
 		// or fn failure -> out cleared, false. Shared roots in a forest are cloned
@@ -339,7 +342,7 @@ namespace n_tree_generic {
 		// prune_clone: keep nodes where keep(ctx,node) is true; nodes that are
 		// dropped have their kept descendants promoted to the nearest kept
 		// ancestor (or become roots). Order is preserved; the kept payload and
-		// legacy fields are deep-copied. Returns the number of kept nodes (0 for
+		// legacy fields (value/type/property/data) are copied. Returns the number of kept nodes (0 for
 		// null root/empty forest or a null callback, with out cleared). Cycles and
 		// shared nodes are visited once (skipped on repeat); null children are
 		// skipped. Iterative.
@@ -349,9 +352,11 @@ namespace n_tree_generic {
 			n_tree::Ctree &out);
 		// zip_values: build a deep clone of a's ordered shape with each node value
 		// = fn(ctx, value_of(a), value_of(b)); labels/type/property/legacy value
-		// come from a. Requires identical ordered shape (same child counts in
-		// order); both null -> empty out, true; one null / shape mismatch /
-		// malformed / callback failure -> out cleared, false. Iterative.
+		// and legacy data come from a (O6). Requires identical ordered shape (same
+		// child counts in order); both null -> empty out, true; one null / shape
+		// mismatch / malformed / callback failure -> out cleared, false. Both
+		// shapes are validated and compared before fn is invoked (a shape mismatch
+		// calls fn zero times); iterative.
 		static bool zip_values(const tree_node *a, const tree_node *b, tree_zip_fn fn,
 			void *ctx, n_tree::Ctree &out);
 		// compare: lexicographic ordered-tree comparison under the same flags as

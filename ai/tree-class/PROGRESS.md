@@ -975,3 +975,22 @@
   hardening 11/0; payload fuzz 95,520/0 + determinism.
 - Metrics: tree 26,095→26,110 lines (+15); codebase 257,088; robustness_checks=418; optimization_round=5.
 - Commit: `Fix forest compare malformed-root validation and add G4 audit` (O5).
+
+### Round O6 — transform/prune/zip/path-DP audit (done)
+- Fixed 3 real defects in `tree_generic.cpp`:
+  1. G5 weight aggregates (`sum_weights`/`min_weight`/`max_weight`) did not validate the tree despite the G5
+     well-formed contract; cycles/shared nodes/null children were silently accepted (sum returned true on a cycle).
+     They now call validate_shape and return false with out unchanged on malformed input (empty/null rules kept).
+  2. `map_values`/`prune_clone`/`zip_values` dropped the legacy `node->data` field (filter_clone copied it);
+     now copy data (zip from a), matching the documented deep-clone/legacy-field contract.
+  3. `zip_values` could invoke fn on nodes before discovering a deep shape mismatch; added iterative ordered-shape
+     precheck after validate_shape, so mismatch calls fn zero times and clears out.
+- Added 34 checks to `robustness_main.cpp` (418 → **452**): malformed aggregate rejection (null child/cycle/shared),
+  sum overflow wrap/min/max extremes/null rules, path_sum wrap/failure-preserve, negative path min/max, max_path_sum
+  negative/single/11, MIS empty-set, fold stop/invalid/skip/null/missing count+calls, legacy data copy across
+  map_values/prune_clone/zip_values/filter_clone, zip callback-zero-on-shape-mismatch, zip legacy-from-a + payload
+  from fn, transform failure restoring only current node.
+- Results: `TREE_ROBUSTNESS pass=452 fail=0` (+ASan/UBSan/LSan 452/0); generic 925/0; smoke 68,077/0;
+  hardening 11/0.
+- Metrics: tree 26,116→26,158 lines (+42); codebase 257,136; robustness_checks=452; optimization_round=6.
+- Commit: `Fix weight aggregate validation and legacy data copying` (O6).
