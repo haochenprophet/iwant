@@ -328,3 +328,10 @@ python3 ai/tree-class/tools/objective_check.py                 -> 704/0
 - 数据：`kb_check.py actions` → 73/73 help；`gen_cli_tables.py` → notes 73 行（legacy=43）；`command_catalog.py all` → 124 commands，C-054 `tree` 同步为 `--limit/--follow/--no-hidden/--attrs/--sort`；导出 JSON/CSV/help 保持 CRLF。`doc/file/file-class/tools/` 副本同步修复。
 - 文档：README 动作数 73 / 表行 74 / 枚举 74、actions.json 73；KB21/KB18/KB/ai README 的 5,591→5,989、4,081/4,440→4,479 等当前计数对齐；`ai/file-class/README` 同步。
 - 门禁：kb_check errors=0；command_catalog errors=0；file_action_check 74/73/73 errors=0；action_table_style tables=15 errors=0；tree_matrix/objective 绿。
+
+### 11.7 R8（2026-12-31）：全仓库门禁回归
+
+- file 门禁：`file_tree_check` 333/225（normal 构建）、`file_tree_fuzz` 170/0、`file_legacy_check` 63/0、`file_win_syntax_check` 2/0、`file_tree_bench --quick`（2k：build 21.3ms/check 4.6ms/json 26.4ms；深链 120：check 0.2ms）、严格编译 0 警告、`cppcheck` 0 findings。
+- 仓库静态：`codebase-map=ok`（7393/262,805/2846/456/252）、`vs_project_sync=ok`（7645/7488；file 783/19）、`portability64=pass`（errors=0，warning 1 在 uri）、`keyword_matrix=pass`（22 语言、662 类、missing=0）、`file_action_check` 74/73/73、`action_table_style` 15/0、`command_catalog=ok`、`kb_check=ok`、`tree_matrix=ok`、`objective_check=ok`（704/20）。
+- tree 包全量回归（src/tree 未改动）：smoke 68077/0、actions 33/35、cli 393/0、hardening ok、demo 88/189、payload 710/0、generic 925/0、example 28/0、robustness 692/0、fuzz normal 28260/0 + ASan 7644/0、payload_fuzz 95520/0、bench 219/0（n=50k，2247ms）。
+- 补丁：根节点 `root_info.error` 一律按 root 失败（不再只对 `--follow` 悬空 root 生效），避免 root readlink/follow-stat 失败却返回 0 的“半成功”；`fileTree.cpp` 4,476 行、`src/file` 8,432 行。R9 以该最终源复跑 file normal/ASan/debug。

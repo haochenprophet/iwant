@@ -12,7 +12,7 @@ every capability is a package (`src/<pkg>/`) with a namespace (`n_<pkg>`), a com
 All classes derive from `Object`; actions are dispatched from the command line through `deal_cmd`.
 
 Baseline for the `file` package (before 2026-11-28): 7 files, 1,370 lines, 3 classes, 43 actions.
-Current: **19 files, 9 classes, 73 actions, `file.cpp` 1,313 lines, 6 workers 5,989 lines** (File Tree: `CfileTree`/`fileTree.*` + `ftree`; see `doc/file/file-class/15-file-tree.md`).
+Current: **19 files, 9 classes, 73 actions, `file.cpp` 1,313 lines, 6 workers 5,986 lines** (File Tree: `CfileTree`/`fileTree.*` + `ftree`; see `doc/file/file-class/15-file-tree.md`).
 Tag `file-class-baseline` marks the pre-change state.
 
 ## 2. Hard conventions (do not break)

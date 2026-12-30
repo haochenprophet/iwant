@@ -16,7 +16,7 @@ description: 处理 iwant 的 file 包（src/file）或任何"文件操作、CLI
 
 | 事实 | 值 | 位置 |
 | --- | --- | --- |
-| 包规模 | 19 文件 / 8,435 行 / 9 个类（`Cfile`、`CfileAllot`、`CfileMem`、`CfileMeta`、`CfileText`、`CfileDir`、`CfileHash`、`CfilePath`、`CfileTree`） | `src/file/` |
+| 包规模 | 19 文件 / 8,432 行 / 9 个类（`Cfile`、`CfileAllot`、`CfileMem`、`CfileMeta`、`CfileText`、`CfileDir`、`CfileHash`、`CfilePath`、`CfileTree`） | `src/file/` |
 | `Cfile` 成员 | 17 个公有数据成员、55 个函数声明、52 个逻辑成员函数（另 2 构造 + 1 析构） | `src/file/file.h` |
 | 虚函数 | 精确覆盖 6 个：`my_init`/`func`/`create`/`do_action`/`set_action_parameter`/`deal_cmd` | `file.h` vs `object.h:369-428` |
 | 动作 | **73 条 + 1 锚点 = 74 行；枚举 74 项**；值是顺序整数（1..73），不是 `BITn` | `file_action.h`、`file_action.i` |

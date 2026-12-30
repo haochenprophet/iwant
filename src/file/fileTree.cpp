@@ -1474,12 +1474,9 @@ namespace n_fileTree {
 			{
 				add_error(this->errors_, this->options_, this->root_path_, root_info.operation, root_info.code);
 				root_info.meta.flags |= file_tree_flag_error;
-				if (this->options_.follow_symlinks && root_info.meta.kind == FileTreeKind::symlink)
-				{
-					/* --follow was requested but the root link itself could not be
-					   followed (e.g. dangling): treat as a root failure. */
-					return -1;
-				}
+				/* Any root metadata/readlink/follow error is a root failure: the
+				   tree cannot claim a valid single-root snapshot. */
+				return -1;
 			}
 			/* The root node is always included regardless of --no-hidden and its
 			   name is normalized to "." in snapshots; the hidden bit therefore

@@ -1,6 +1,6 @@
 # file-class：`src/file` 深度解剖、知识库与 300 条优化方案
 
-> **2026-12-30 更新（File Tree）**：`src/file` 现为 **19 文件 / 9 类 / 73 动作**（新增 `CfileTree` worker + `ftree` 动作；`file.cpp` 1,313 行；6 个 worker 共 5,989 行（`fileTree.cpp` 4,479 行））。File Tree 子系统设计/CLI/安全边界/验证见 [`15-file-tree.md`](15-file-tree.md)；下文的 7 文件 / 1,370 行 / 43 动作是最初基线，72 动作是 2026-11-28 基线。
+> **2026-12-30 更新（File Tree）**：`src/file` 现为 **19 文件 / 9 类 / 73 动作**（新增 `CfileTree` worker + `ftree` 动作；`file.cpp` 1,313 行；6 个 worker 共 5,989 行（`fileTree.cpp` 4,476 行））。File Tree 子系统设计/CLI/安全边界/验证见 [`15-file-tree.md`](15-file-tree.md)；下文的 7 文件 / 1,370 行 / 43 动作是最初基线，72 动作是 2026-11-28 基线。
 
 > 研究对象：iwant 仓库的 `file` 包（`src/file/`，7 个文件 / 1370 行 / 3 个类 / 43 条动作），
 > 以及它依赖的 `object` 内核、`action` 表机制、`path` 目录枚举、`math` 校验、`text` 行差分。
