@@ -42,7 +42,7 @@
 | O14 | 内存/UB 深水区：ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzer/cppcheck 全量复跑与修复 | done |
 | O15 | Fuzz 扩展：新增对抗/差分 fuzz 组与回归种子，长跑验证 | done |
 | O16 | API/契约/示例/KB/矩阵文档同步与限制清单更新 | done |
-| O17 | 可移植性/64 位/告警/Windows 分支审查与加固 | pending |
+| O17 | 可移植性/64 位/告警/Windows 分支审查与加固 | done |
 | O18 | 全量审计：扩展 O 战役 objective checker、矩阵/覆盖/边界复核 | pending |
 | O19 | 全门禁回归（smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo）+ 修复 | pending |
 | O20 | 最终收尾：文档/PROGRESS/审计、提交推送、远端确认、目标关闭 | pending |
@@ -760,3 +760,46 @@ ASan/LSan/UBSan、`_GLIBCXX_DEBUG`、`cppcheck` 0 findings 相互印证。
 - `cppcheck` 全 `src/tree` 0 findings；matrix/objective/hygiene/codebase-map 全绿。
 - `src/tree` 26,994 → **27,017 行**（+23，map 加固 + 头文件契约）；codebase 257,995；
   `robustness_checks=692`；`optimization_round=16`；docs/limit/matrix 同步，`doc05` 重生成。
+
+## 19. O17：可移植性/64 位/告警/Windows 分支审查与加固（2026-12-30）
+
+### 19.1 严格告警全量清零（29/29）
+
+此前 `hardening_check.py` 只对 11 个文件启用 `-Wpedantic -Wconversion -Wsign-conversion -Wshadow`；
+其余 9 个文件有 116 条严格告警（`tree_lct` 82、`tree_node` 19、`tree_bplus` 16、`tree_btree` 7、
+`tree_treap` 2、`tree_bst`/`tree_avl`/`tree_rb`/`tree_splay` 各 1）。本轮逐类修复且不改语义：
+
+- **`tree_lct.cpp`**：全部 `this->pool[...]` 索引显式 `(size_t)` 转换；`set_weight_provider` 形参改名
+  `fn` 消除成员 shadow（82 条）。
+- **`tree_btree.cpp`/`tree_bplus.cpp`**：`Node(bool is_leaf)` 参数改名；新增 `btree_off`/`bplus_off`
+  返回 `std::ptrdiff_t` 供 `vector::begin() + offset` 使用，消除 size_t→difference_type 符号转换；
+  B+ 的 `t/index/pos` 偏移统一走 helper。
+- **`tree_node.cpp`**：构造参数 `value/label/type/property/payload` 改名 `v/lbl/t/prop/pl`，
+  `set_user_data` 形参 `data`→`user_data`，消除与成员 shadow；头文件同步。
+- **`tree_bst/avl/rb/splay/treap`**：`Node` 构造参数改名（`key`→`k`、`priority`→`prio`）。
+
+`hardening_check.py` 的 `HARDEN_FILES` 由 11 个文件扩为全部 29 个 `src/tree/*.cpp`；输出
+`hardening_check=ok files=29 warnings=0 m32=skipped win_branch=ok source_audit=ok`。全部 31 个源文件
+（29 cpp + 2 头文件参与语法）严格告警 0。
+
+### 19.2 Windows 分支审查（可复现语法检查）
+
+- 用最小 Win32 stub 头（`windows.h`/`io.h`/`fcntl.h`/`process.h`：`MoveFileExA`/`GetLastError`/
+  `_open`/`_fdopen`/`_commit`/`_fileno`/`_getpid`/`_S_IREAD`/`_S_IWRITE`/`_O_*`）对
+  `WINDOWS_OS=1` 的 `tree.cpp`、`tree_db.cpp` 做 `-Wall -Wextra -Werror` 语法/类型检查，结果为
+  `win_branch=ok`（已纳入 `hardening_check.py` 成为可复跑门禁）。
+- 审查确认临时文件路径/独占创建/写入/fsync/_commit/关闭/`MoveFileExA(MOVEFILE_REPLACE_EXISTING)` 的
+  失败清理路径与 POSIX 对称；`db_fail_win` 以 `%lu` 输出 Win32 DWORD（LLP64 下 32 位）。
+- 保留限制：尚未真实 MSVC/CRT 运行；`MoveFileExA` 使用 ANSI 路径（非宽字符），非 ASCII/长路径与
+  目录级持久化未验证；`m32` 因缺 32 位 libstdc++ 头跳过。矩阵 `limits` 已由 22 条更新到 24 条。
+- `python3 ai/tools/portability64_audit.py --check`：`errors=0 warnings=1`（唯一 warning 在
+  `src/uri/uri_query.cpp`，不属 `src/tree`）；`vs_project_sync.py --check` ok；`hardening` 源码审计
+  仍无裸 `long` 滥用（仅允许 tree_db DWORD 与 tree_payload Udata long 标签）。
+
+### 19.3 回归与结果
+
+- 全量回归（O17 告警修改后）：smoke **68,077/0**；robustness **692/0**；generic **925/0**；
+  payload **710/0**；fuzz quick **542/0**；hardening **29/0 + win_branch=ok**；`cppcheck` 全 `src/tree`
+  **0 findings**；matrix/objective/hygiene/codebase-map 绿。
+- `src/tree` 27,017 → **27,030 行**（+13）；codebase 258,008；`hardening_files=29`；
+  `optimization_round=17`；docs/KB/README/AGENTS/matrix/objective 同步，`doc05` 重生成。

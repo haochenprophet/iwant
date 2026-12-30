@@ -22,7 +22,7 @@ namespace n_tree_avl {
 			size_t size;
 			Node *left;
 			Node *right;
-			explicit Node(long long key);
+			explicit Node(long long k);
 		};
 	public:
 		Node *root;

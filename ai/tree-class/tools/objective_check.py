@@ -180,7 +180,7 @@ def main():
     matrix = read("ai/tree-class/tree_matrix.json")
     for needle in ('"cli_actions": 33', '"cli_words": 35', '"harness_assertions": 68077',
                    '"cli_checks": 393', '"fuzz_normal": 28260', '"fuzz_asan": 7644',
-                   '"bench_checks": 219', '"hardening_files": 11', '"demo_commands": 88'):
+                   '"bench_checks": 219', '"hardening_files": 29', '"demo_commands": 88'):
         check(needle in matrix, "matrix missing count %r" % needle)
     import json as _json
     try:
@@ -189,11 +189,11 @@ def main():
         mjson = {}
         check(False, "matrix JSON unreadable: %s" % e)
     mc = mjson.get("counts", {})
-    for key, val in (("lines", 27017), ("components", 29), ("algo_methods", 36),
+    for key, val in (("lines", 27030), ("components", 29), ("algo_methods", 36),
                      ("generic_methods", 40), ("payload_checks", 710),
                      ("generic_checks", 925), ("payload_fuzz_checks", 95520),
                      ("payload_fuzz_asan_checks", 15234), ("example_checks", 28),
-                     ("example_steps", 27), ("hardening_files", 11), ("demo_lines", 189)):
+                     ("example_steps", 27), ("hardening_files", 29), ("demo_lines", 189)):
         check(mc.get(key) == val, "matrix count %s=%r != %r" % (key, mc.get(key), val))
     comps = mjson.get("components", [])
     check(len(comps) == 29, "matrix components=%d != 29" % len(comps))
@@ -222,7 +222,7 @@ def main():
     # 6b) G13-G18 gates/docs/KB/README consistency.
     needles_all = ("TREE_PAYLOAD pass=710", "TREE_GENERIC pass=925",
                    "TREE_PAYLOAD_FUZZ pass=95520", "TREE_EXAMPLE pass=28",
-                   "TREE_BENCH pass=219", "hardening_check=ok files=11")
+                   "TREE_BENCH pass=219", "hardening_check=ok files=29")
     for rel in ("doc/tree/01-tree-algorithm-library.md", "doc/tree/04-validation-and-fuzz.md",
                 "doc/tree/06-audit-report.md", "doc/tree/07-generic-payload.md",
                 "ai/kb/47-tree-algorithm-library.md", "ai/tree-class/README.md",
@@ -270,7 +270,7 @@ def main():
                    "序列化", "Ctree_db", "CLI", "fuzz", "ASan", "PROGRESS",
                    "G1", "G16", "G17", "G18", "G19", "G20", "TREE_PAYLOAD_FUZZ", "TREE_EXAMPLE",
                    "payload_fuzz", "examples_check", "walk_objects", "Udata",
-                   "Ctree_generic", "Ctree_map", "27,017", "commands=88", "219", "11 文件"):
+                   "Ctree_generic", "Ctree_map", "27,030", "commands=88", "219", "29 文件"):
         check(phrase in audit, "audit report missing %r" % phrase)
     check("tree_objective" in audit or "objective_check" in audit, "audit report missing gate result")
 

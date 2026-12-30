@@ -31,7 +31,7 @@ namespace n_tree_rb {
 			Node *parent;
 			Ecolor color;
 			size_t size;
-			Node(long long key);
+			Node(long long k);
 		};
 	public:
 		Node *root;

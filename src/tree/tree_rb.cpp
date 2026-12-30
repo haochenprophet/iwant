@@ -154,9 +154,9 @@ namespace n_tree_rb {
 	}
 }
 
-Ctree_rb::Node::Node(long long key)
+Ctree_rb::Node::Node(long long k)
 {
-	this->key = key;
+	this->key = k;
 	this->left = nullptr;
 	this->right = nullptr;
 	this->parent = nullptr;

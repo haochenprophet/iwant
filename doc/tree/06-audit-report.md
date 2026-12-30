@@ -24,7 +24,7 @@
 | 树序列化 | `Ctree_codec`：`tree-codec/1` 先序 child_count + hex 标签、严格解码/上限；G6 `tree-codec/2` payload 列 | harness；独立 8,662 checks；fuzz 变异；bench codec；CLI to/from-codec | 完成 |
 | Ctree_db | 自动 id/父子根顺序/索引、增删改移、`tree-db/1`、原子 save/load、`validate`；G7 `tree-db/2` payload | harness；独立 2,153+112 checks；fuzz；CLI 全链路；bench db；`path(0)` 缺陷已修 | 完成 |
 | CLI/动作表 | `Ctree` + `tree_action.h/.i`：33 actions / 35 words + 锚点、`TREE_*_HELP`、`--file`/`--recursive`、`lca/distance/path-stats/demo`；G8 payload 命令与自动 v2 | `actions_check=ok actions=33 words=35 errors=0`；`TREE_CLI pass=393 fail=0`；demo 88 命令 golden | 完成 |
-| 随机/差分/ASan 验证 | harness 68,077；`fuzz_main.cpp` 9 组；payload 专项 fuzz；各结构独立压力；ASan+UBSan+LSan | `smoke.py`、`fuzz.py`、`payload_fuzz_check.py`、`bench.py`、`hardening_check.py`、`demo_check.py` | 完成 |
+| 随机/差分/ASan 验证 | harness 68,077；`fuzz_main.cpp` 12 组（O15 增 map/overflow/core）；payload 专项 fuzz；各结构独立压力；ASan+UBSan+LSan | `smoke.py`、`fuzz.py`、`payload_fuzz_check.py`、`bench.py`、`hardening_check.py`、`demo_check.py` | 完成 |
 | 仓库门禁/工程同步 | `vs_project_sync`（7643 items / 7486 src）、`codebase_survey`、`portability64_audit`、`check_hygiene` | 每轮门禁输出；见 §4、§5 | 完成 |
 | 轮次跟踪 | `ai/tree-class/PROGRESS.md`：旧 20 行计划 + Round 1–20 日志 + G1–G18 日志 | `objective_check.py`；`PROGRESS.md` | 完成（G20 收尾） |
 
@@ -48,7 +48,7 @@
 
 ## 3. 交付物与当前计数（G16 快照，2026-12-30）
 
-- **源码 `src/tree`**：**29 `.cpp` + 30 `.h` + 1 `.i` = 61 文件 / 27,017 行**（G12/G13 不增文件；G15 cleanup −32 行）。
+- **源码 `src/tree`**：**29 `.cpp` + 30 `.h` + 1 `.i` = 61 文件 / 27,030 行**（G12/G13 不增文件；G15 cleanup −32 行）。
   组件 29：`Ctree`/`tree_node`/`Ctree_algo`/`Ctree_func` + BST/AVL/RB/B-tree/B+ tree/Treap/Splay/heap/leftist/skew/
   trie/segment/Fenwick/union-find + LCA/HLD/LCT/RMQ/iso/centroid/codec/db + `tree_payload`/`Ctree_generic`/`tree_map`。
   `Ctree_algo` 36 方法；`Ctree_generic` 40 个唯一方法名；CLI 33 actions/35 words。
@@ -63,7 +63,7 @@
   `demo/run_demo.sh` + `expected_output.txt`（88 命令 / 189 行 golden）。
 - **KB/仓库**：`ai/kb/47-tree-algorithm-library.md`、KB README、`ai/README.md`、`AGENTS.md`；
   VS `winIwant`（7643 items / 7486 src；ClCompile 3671 / ClInclude 3872 / None 95）；
-  `codebase-map.json`（103 packages / 7391 文件 / 257,995 行 / 2845 class_decls / 455 action_rows / 251 docs）。
+  `codebase-map.json`（103 packages / 7391 文件 / 258,008 行 / 2845 class_decls / 455 action_rows / 251 docs）。
 
 ## 4. 关键证据（G18 审计复跑）
 
@@ -78,7 +78,7 @@
 | `payload_fuzz_check.py` | `TREE_PAYLOAD_FUZZ pass=95520 fail=0 seeds=6 steps=250`；ASan `pass=15234 fail=0 seeds=3 steps=80`；determinism ok |
 | `examples_check.py` | `TREE_EXAMPLE pass=28 fail=0`（27 必需步骤，两次运行输出一致，31 sources） |
 | `bench.py` | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490`（2350–2950；quick n=10k≈427ms） |
-| `hardening_check.py` | `hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
+| `hardening_check.py`（全部 29 文件 + Windows 分支语法检查） | `hardening_check=ok files=29 warnings=0 m32=skipped win_branch=ok source_audit=ok` |
 | `demo_check.py` | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
 | `tree_matrix.py --check` | `files=29 components=29 algo=36 cli=33/35 docs=ok vs=7643/7486 errors=0` |
 | `objective_check.py` | `tree_objective=ok checks=555 rounds=20 errors=0`（旧 20 轮 + G1–G20 类/API/门禁/矩阵/文档/边界/收尾联动） |
@@ -105,7 +105,7 @@
 | G12 | Udata 32 类型 conformance + Object* 共享所有权 + walk_objects | shared_ptr 控制块末次虚删除；forest 根 index 修正；visitor 仅分派 object 节点 |
 | G13 | payload 专项确定性 fuzz | 6 组/步；每步 alloc/free、alive 平衡；v2 变异原子性；ASan 零泄漏 |
 | G14 | 五组 benchmark + `unordered_set` 优化 | canonical_hash 9.0→5.5ms；find 21.6→10.8ms；哈希/输出不变 |
-| G15 | `tree_map` 纳入 hardening（11 文件） | 清理 insert 递归未使用 parent；无裸 long；tree 25,995→25,963 行（G15 时点）；O1 后 26,056 行；O3 后 26,073 行；O4 后 26,095 行；O5 后 26,116 行；O6 后 26,158 行；O7 后 26,163 行；O8 后 26,190 行；O9 后 26,411 行；O10 后 26,554 行；O11 后 26,784 行；O12 后 26,885 行；O13 后当前 26,994 行；O14 无源码行变化（26,994 行）；O15 无源码行变化（26,994 行）；O16 后当前 27,017 行 |
+| G15 | `tree_map` 纳入 hardening（11 文件） | 清理 insert 递归未使用 parent；无裸 long；tree 25,995→25,963 行（G15 时点）；O1 后 26,056 行；O3 后 26,073 行；O4 后 26,095 行；O5 后 26,116 行；O6 后 26,158 行；O7 后 26,163 行；O8 后 26,190 行；O9 后 26,411 行；O10 后 26,554 行；O11 后 26,784 行；O12 后 26,885 行；O13 后当前 26,994 行；O14 无源码行变化（26,994 行）；O15 无源码行变化（26,994 行）；O16 后 27,017 行；O17 后当前 27,030 行 |
 | G16 | 文档/KB/矩阵同步 + 可运行示例 | 修正陈旧计数（bench 187/2218、hardening 8、cpp 26 等）；`TREE_EXAMPLE pass=28`；示例覆盖 8 类路径 |
 | G17 | CLI/demo payload 往返 + golden 刷新 | `pay.db` 36 条 payload 命令（i64/custom.point/udata.int、u64/i64 等价、clear/none、错误路径、dump v2、export/import、to/from-codec）；demo 52→88 命令、113→189 行；`demo_check` 从矩阵取命令数并校验 payload 节选 |
 | G18 | 全量审计/objective 升级/边界复核 | objective 254→539 检查（G 类/API、G13/G16/G17 门禁、G 轮次、矩阵 13 validation/8 gates/17 limits、docs/KB/AGENTS、审计短语）；G18 边界 4 条；矩阵/覆盖复核；本审计刷新 |
@@ -124,11 +124,11 @@
      `make_owned_object`、`walk_objects`、`visit_object`、`map_values`、`prune_clone`、`zip_values`、
      `canonical_hash`、`rooted_isomorphic`、`max_path_sum`、`lower_bound`、`range_count` 等；
   2) G13/G16/G17 资产与脚本（`payload_fuzz_main/check`、`examples_check`、`generic_payload_demo.cpp`、
-     `07` 文档）；3) PROGRESS G1–G18 行 done + G1–G18 日志；4) 矩阵计数（27,017 行、29 组件、
+     `07` 文档）；3) PROGRESS G1–G18 行 done + G1–G18 日志；4) 矩阵计数（27,030 行、29 组件、
      36 算法、40 generic 方法、payload 710、generic 925、payload fuzz 95,520/15,234、example 28/27、
      bench 219、hardening 11、demo 88/189）、组件文件存在、13 validation 条目（12 自动门禁 + ASan）、8 gates 分组、17 limits；
   5) docs/KB/README/AGENTS 的 G 门禁/示例/命令数/API 短语；6) 审计报告 G1–G18 关键词与边界复核标记。
-- **矩阵/覆盖复核**：snapshot 2026-12-30、`generic_round=18`；61 文件/27,017 行（29 cpp + 30 h + 1 i）；
+- **矩阵/覆盖复核**：snapshot 2026-12-30、`generic_round=18`；61 文件/27,030 行（29 cpp + 30 h + 1 i）；
   29 组件唯一且文件全部存在；CLI 33 actions/35 words；`Ctree_generic` 40 唯一方法名；`Ctree_algo` 36；
   12 个 validation 条目与 9 个 gates 全部核对；`tree_matrix.py --check` docs=ok、VS 7643/7486。
 - **边界复核**（`07-generic-payload.md` §5 / 矩阵 `limits` 17 条）：新增/复核 5 类：
@@ -149,7 +149,7 @@
 | `payload_fuzz_check.py` | 普通 `TREE_PAYLOAD_FUZZ pass=95520 fail=0 seeds=6 steps=250` + determinism ok；`--asan` `pass=15234 fail=0 seeds=3 steps=80` |
 | `fuzz.py`（完整） | normal `pass=28260 fail=0 seeds=10 steps=120`；determinism ok；ASan `pass=7644 fail=0 seeds=4 steps=80`；长跑 58,730/14,208；PASS |
 | `bench.py` | `TREE_BENCH pass=219 fail=0 n=50000 total_ms=2489.878`（G19 standalone；新五组约 289ms） |
-| `hardening_check.py` | `hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
+| `hardening_check.py` | `hardening_check=ok files=29 warnings=0 m32=skipped win_branch=ok source_audit=ok` |
 | `demo_check.py` | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
 | `examples_check.py` | `examples: 27 required steps ok`；`determinism ok`；`TREE_EXAMPLE pass=28 fail=0`；PASS |
 | `actions_check.py` | `actions_check=ok actions=33 words=35 errors=0` |

@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Static hardening gate for src/tree (round 16).
+"""Static hardening gate for src/tree (round 16; expanded to all sources in O17).
 
-1) Compile the hardening file set with strict warnings as errors:
+1) Compile every src/tree/*.cpp with strict warnings as errors:
    -Wpedantic -Wconversion -Wsign-conversion -Wshadow (plus -Wall -Wextra -Werror).
 2) Source audit: no #ifdef, no atoi/atol/system/popen, no bare 32-bit `long`
    for data (the only allowed `unsigned long` is the Win32 DWORD branch in
    tree_db.cpp, where DWORD is 32-bit on LLP64; tree_payload.cpp may name the
    exact Udata `long`/`unsigned long` tags/array element types, widening to
    long long / unsigned long long for all numeric work).
-3) 32-bit probe: when g++ -m32 has 32-bit libstdc++ headers available, compile
+3) Windows-branch syntax check (O17): compile the WINDOWS_OS=1 branch of the
+   files that contain it against minimal stub Win32 headers (MoveFileExA/
+   GetLastError/_open/_fdopen/_commit/_fileno/_getpid/_S_IREAD/_S_IWRITE/
+   _O_*); this is syntax/type checking only, not a Windows/MSVC runtime test.
+4) 32-bit probe: when g++ -m32 has 32-bit libstdc++ headers available, compile
    the same file set in 32-bit mode; otherwise report m32=skipped (source-level
    portability is covered by ai/tools/portability64_audit.py).
 """
@@ -25,19 +29,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 SRC = os.path.join(ROOT, "src", "tree")
 STUB = os.path.join(ROOT, "ai", "iwant-class", "validation", "stub")
 SHADOW = "/tmp/iwant_tree_incroot"
-HARDEN_FILES = [
-    "tree.cpp",
-    "tree_rmq.cpp",
-    "tree_iso.cpp",
-    "tree_centroid.cpp",
-    "tree_leftist.cpp",
-    "tree_skew.cpp",
-    "tree_db.cpp",
-    "tree_codec.cpp",
-    "tree_payload.cpp",
-    "tree_generic.cpp",
-    "tree_map.cpp",
-]
+#O17: every translation unit in src/tree passes the strict warning set, so the
+#gate no longer needs a hand-picked subset.
+HARDEN_FILES = sorted(os.path.basename(path) for path in glob.glob(os.path.join(SRC, "*.cpp")))
 ERRORS = []
 
 
@@ -84,6 +78,85 @@ def m32_available(cxx):
         return r.returncode == 0
 
 
+WIN_STUB_HEADERS = {
+    "windows.h": """#ifndef IWANT_WIN_STUB_WINDOWS_H
+#define IWANT_WIN_STUB_WINDOWS_H
+typedef unsigned long DWORD;
+#define MOVEFILE_REPLACE_EXISTING 0x1u
+#ifdef __cplusplus
+extern "C" {
+#endif
+DWORD GetLastError(void);
+int MoveFileExA(const char *existing, const char *target, DWORD flags);
+#ifdef __cplusplus
+}
+#endif
+#endif
+""",
+    "io.h": """#ifndef IWANT_WIN_STUB_IO_H
+#define IWANT_WIN_STUB_IO_H
+#include <stdio.h>
+#define _S_IREAD 0x0100
+#define _S_IWRITE 0x0080
+#ifdef __cplusplus
+extern "C" {
+#endif
+int _open(const char *path, int flags, ...);
+int _close(int fd);
+FILE *_fdopen(int fd, const char *mode);
+int _commit(int fd);
+int _fileno(FILE *stream);
+#ifdef __cplusplus
+}
+#endif
+#endif
+""",
+    "fcntl.h": """#ifndef IWANT_WIN_STUB_FCNTL_H
+#define IWANT_WIN_STUB_FCNTL_H
+#define _O_WRONLY 1
+#define _O_CREAT 0x40
+#define _O_EXCL 0x80
+#define _O_BINARY 0x8000
+#endif
+""",
+    "process.h": """#ifndef IWANT_WIN_STUB_PROCESS_H
+#define IWANT_WIN_STUB_PROCESS_H
+#ifdef __cplusplus
+extern "C" {
+#endif
+int _getpid(void);
+#ifdef __cplusplus
+}
+#endif
+#endif
+""",
+}
+
+
+def windows_branch_check(cxx):
+    """Syntax/type-check WINDOWS_OS=1 branches with stub Win32 headers (O17)."""
+    targets = []
+    for path in sorted(glob.glob(os.path.join(SRC, "*.cpp"))):
+        text = open(path, encoding="utf-8", errors="replace").read()
+        if "WINDOWS_OS" in text:
+            targets.append(path)
+    if not targets:
+        return True, ""
+    with tempfile.TemporaryDirectory(prefix="iwant_tree_win_") as d:
+        for name, content in WIN_STUB_HEADERS.items():
+            with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                f.write(content)
+        for path in targets:
+            cmd = [cxx, "-std=gnu++11", "-fsyntax-only", "-Wall", "-Wextra", "-Werror",
+                   "-Wno-unused-parameter", "-Wno-overloaded-virtual",
+                   "-DWINDOWS_OS=1", "-DLINUX_OS=0", "-DWHERE_I=((void)0)",
+                   "-I", d, "-I", STUB, "-I", SHADOW, "-I", SRC, path]
+            r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            if r.returncode != 0:
+                return False, "%s:\n%s" % (os.path.basename(path), r.stdout[-1200:])
+    return True, ""
+
+
 def main():
     make_shadow()
     cxx = compiler()
@@ -123,7 +196,13 @@ def main():
                 ):
                     continue
                 fail("bare long at %s:%d: %s" % (base, i, line.strip()))
-    # 3) 32-bit compile probe
+    # 3) Windows-branch syntax check with stub headers
+    win_branch = "ok"
+    win_ok, win_out = windows_branch_check(cxx)
+    if not win_ok:
+        win_branch = "fail"
+        fail("Windows-branch syntax check failed:\n%s" % win_out)
+    # 4) 32-bit compile probe
     m32 = "skipped"
     if m32_available(cxx):
         m32 = "ok"
@@ -135,9 +214,9 @@ def main():
     if ERRORS:
         for e in ERRORS:
             print("error: " + e)
-        print("hardening_check=fail errors=%d files=%d m32=%s" % (len(ERRORS), len(HARDEN_FILES), m32))
+        print("hardening_check=fail errors=%d files=%d m32=%s win_branch=%s" % (len(ERRORS), len(HARDEN_FILES), m32, win_branch))
         return 1
-    print("hardening_check=ok files=%d warnings=0 m32=%s source_audit=ok" % (len(HARDEN_FILES), m32))
+    print("hardening_check=ok files=%d warnings=0 m32=%s win_branch=%s source_audit=ok" % (len(HARDEN_FILES), m32, win_branch))
     return 0
 
 

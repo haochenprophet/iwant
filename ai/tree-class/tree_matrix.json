@@ -7,7 +7,7 @@
     "cpp": 29,
     "h": 30,
     "i": 1,
-    "lines": 27017,
+    "lines": 27030,
     "components": 29,
     "algo_methods": 36,
     "cli_actions": 33,
@@ -22,7 +22,7 @@
     "bench_checks": 219,
     "bench_n": 50000,
     "bench_total_ms": "2350-2950 (typical 2490; load-dependent; new payload benches ~0.29s)",
-    "hardening_files": 11,
+    "hardening_files": 29,
     "vs_items": 7643,
     "vs_src": 7486,
     "vs_clcompile": 3671,
@@ -30,7 +30,7 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7391,
-    "codebase_lines": 257995,
+    "codebase_lines": 258008,
     "codebase_class_decls": 2845,
     "codebase_action_rows": 455,
     "codebase_docs": 251,
@@ -673,7 +673,7 @@
     {
       "gate": "hardening_check.py",
       "cmd": "python3 ai/tree-class/validation/hardening_check.py",
-      "result": "hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok (+ tree_map.cpp)"
+      "result": "hardening_check=ok files=29 warnings=0 m32=skipped win_branch=ok source_audit=ok (+ all src/tree/*.cpp; O17)"
     },
     {
       "gate": "ASan/UBSan/LSan",
@@ -752,10 +752,10 @@
   ],
   "limits": [
     "CLI 未在完整 Ciwant 主程序注册（独立 cli_main.cpp 调用 Ctree::deal_cmd）",
-    "Windows/MSVC 未实编；tree_db Windows 文件分支仅语法桩检查；无 32 位 libstdc++ 头文件（-m32 跳过，源码审计由 portability64_audit.py 保证）",
+    "Windows/MSVC 未实编；O17 增加 stub Win32 头的 WINDOWS_OS=1 分支语法/类型检查（tree.cpp/tree_db.cpp，win_branch=ok），但真实 MSVC/CRT 运行、ANSI MoveFileExA 的非 ASCII/长路径仍未验证；无 32 位 libstdc++ 头文件（-m32 跳过，源码审计由 portability64_audit.py 保证）",
     "Ctree 外部反复 add_root() 仍 O(roots) 查重；owned_nodes 仍为 std::set（O13 对顺序地址加 end() hint，典型 O(1)，最坏 O(n log n)）",
     "直接篡改 sub_node 且不维护 parent 属调用方破坏不变量（add_sub_node 重复检测依赖 parent）",
-    "旧文件在额外 -Wconversion/-Wsign-conversion/-Wshadow 下存在已知告警（LCT int→size_t、B-tree/B+ 迭代器差、构造参数 shadow），未纳入默认门禁",
+    "O17 告警/可移植：全部 29 个 src/tree/*.cpp 在 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow 下零告警（LCT 池索引显式 size_t 转换、B/B+ 迭代器 ptrdiff_t offset、Node 构造参数不再 shadow 成员）；bare long 审计仅允许 tree_db DWORD 与 tree_payload Udata long 标签",
     "Ctree_db 的 tree-db/1 不存 next_id：载入后按 max_id+1 重建（删除尾部最大 id 后可能复用，无冲突）",
     "Ctree_db::path 为快照；拓扑变更需 rebuild；不拥有节点",
     "Ctree_lct/path 查询与失败 cut 恢复代表根；成功 cut 按 a/b 两侧定根；link 根为 b 侧原根",
@@ -772,7 +772,9 @@
     "O12 有序树/损坏输入：B 树/B+ 的 min_degree 夹取 [2, INT_MAX/2]（防 2t-1/2t int 溢出）；BST/AVL/RB/B/B+ 拷贝跳过已见节点并按克隆形态重算 size/height，clear 去重释放；损坏共享/环可由 validate 拒绝，拷贝结果为截断的合法/待验证结构",
     "O13/O16 文本契约：tree_db/tree_codec 接受前导零、CRLF、大小写 hex（标签解码）；拒绝 \"+\"、字段内空白、尾随字符与越界十进制；编码输出小写 hex/无前导零；Ctree_db::validate 使用排序 id 向量+并行节点指针二分，错误文本/拒绝顺序不变",
     "O14/O15 验证工具：robustness_check.py/generic_check.py/payload_check.py 支持 --debug（-D_GLIBCXX_DEBUG -D_GLIBCXX_DEBUG_PEDANTIC，可与 --asan 组合）；fuzz.py 12 组并支持 --seed-base 固定回归种子；GCC -fanalyzer 仅剩 libstdc++ 内部误报（O14 分诊）",
-    "O16 映射/契约：Ctree_map（及 Ctree_payload_map 底层）拷贝跳过已见节点并重算 height/size、clear 去重释放，损坏共享/环根不再无限递归/二次释放（validate 仍拒绝）；Ctree_hld::build(root, weight, ctx) 的 weight=nullptr 回退 node->value 并已写入头文件契约；Ctree_map 的 Compare/Key/Value 复制异常语义与 O3 一致"
+    "O16 映射/契约：Ctree_map（及 Ctree_payload_map 底层）拷贝跳过已见节点并重算 height/size、clear 去重释放，损坏共享/环根不再无限递归/二次释放（validate 仍拒绝）；Ctree_hld::build(root, weight, ctx) 的 weight=nullptr 回退 node->value 并已写入头文件契约；Ctree_map 的 Compare/Key/Value 复制异常语义与 O3 一致",
+    "O17 Windows 分支：tree.cpp/tree_db.cpp 的 WINDOWS_OS=1 路径（_open/_fdopen/_commit/MoveFileExA/_getpid/GetLastError）用 stub Win32 头做语法/类型检查；MoveFileExA 使用 ANSI 路径（非宽字符），真实 MSVC 运行、非 ASCII/长路径与目录 fsync 语义未验证",
+    "O17 严格告警门禁扩展：hardening_check.py 从 11 文件扩至全部 29 个 src/tree/*.cpp（含 LCT/B/B+/BST/AVL/RB/Treap/Splay/tree_node），并加入 Windows 分支语法检查；m32 仍因缺 32 位 libstdc++ 头跳过，32 位可移植以 portability64_audit.py 与严格 64 位类型审计为准"
   ],
   "gates": {
     "matrix": "python3 ai/tree-class/tools/tree_matrix.py --check",
@@ -835,5 +837,5 @@
     "canonical_hash",
     "filter_clone"
   ],
-  "optimization_round": 16
+  "optimization_round": 17
 }

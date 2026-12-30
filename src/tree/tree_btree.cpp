@@ -7,6 +7,13 @@
 
 namespace n_tree_btree {
 
+	// Signed iterator offset for size_t indices (avoids sign-conversion warnings
+	// without changing the 64-bit size_t surface; O17).
+	static std::ptrdiff_t btree_off(size_t value)
+	{
+		return (std::ptrdiff_t)value;
+	}
+
 	// First index whose key is >= key (keys.size() when all keys are smaller).
 	static size_t btree_lower_bound(const std::vector<long long> &keys, long long key)
 	{
@@ -61,17 +68,17 @@ namespace n_tree_btree {
 		Ctree_btree::Node *right = new Ctree_btree::Node(full->leaf);
 		long long median = full->keys[(size_t)degree - 1];
 
-		right->keys.assign(full->keys.begin() + (size_t)degree, full->keys.end());
+		right->keys.assign(full->keys.begin() + btree_off((size_t)degree), full->keys.end());
 		full->keys.resize((size_t)degree - 1);
 		if (!full->leaf)
 		{
-			right->children.assign(full->children.begin() + (size_t)degree, full->children.end());
+			right->children.assign(full->children.begin() + btree_off((size_t)degree), full->children.end());
 			full->children.resize((size_t)degree);
 		}
 		btree_fix_size(full);
 		btree_fix_size(right);
-		parent->keys.insert(parent->keys.begin() + index, median);
-		parent->children.insert(parent->children.begin() + index + 1, right);
+		parent->keys.insert(parent->keys.begin() + btree_off(index), median);
+		parent->children.insert(parent->children.begin() + btree_off(index + 1), right);
 	}
 
 	// Insert key into the non-full subtree rooted at node, splitting full
@@ -83,7 +90,7 @@ namespace n_tree_btree {
 
 		if (node->leaf)
 		{
-			node->keys.insert(node->keys.begin() + i, key);
+			node->keys.insert(node->keys.begin() + btree_off(i), key);
 			node->size++;
 			return;
 		}
@@ -112,8 +119,8 @@ namespace n_tree_btree {
 			left->children.insert(left->children.end(), right->children.begin(), right->children.end());
 		}
 		btree_fix_size(left);
-		parent->keys.erase(parent->keys.begin() + index);
-		parent->children.erase(parent->children.begin() + index + 1);
+		parent->keys.erase(parent->keys.begin() + btree_off(index));
+		parent->children.erase(parent->children.begin() + btree_off(index + 1));
 		delete right;
 	}
 
@@ -211,7 +218,7 @@ namespace n_tree_btree {
 		{
 			if (node->leaf)
 			{
-				node->keys.erase(node->keys.begin() + i);
+				node->keys.erase(node->keys.begin() + btree_off(i));
 				node->size--;
 			}
 			else btree_erase_internal(node, i, degree);
@@ -297,9 +304,9 @@ namespace n_tree_btree {
 	}
 }
 
-Ctree_btree::Node::Node(bool leaf)
+Ctree_btree::Node::Node(bool is_leaf)
 {
-	this->leaf = leaf;
+	this->leaf = is_leaf;
 	this->size = 0;
 }
 

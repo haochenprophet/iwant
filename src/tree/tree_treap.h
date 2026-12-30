@@ -24,7 +24,7 @@ namespace n_tree_treap {
 			Node *left;
 			Node *right;
 			size_t size;
-			Node(long long key, unsigned long long priority);
+			Node(long long k, unsigned long long prio);
 		};
 	public:
 		Node *root;

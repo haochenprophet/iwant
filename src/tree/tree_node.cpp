@@ -15,67 +15,67 @@ tree_node::tree_node()
 	this->parent = nullptr;
 }
 
-tree_node::tree_node(long long value, const std::string &label)
+tree_node::tree_node(long long v, const std::string &lbl)
 {
 	this->node_id = ++total_node_id;
 	this->type = 0;
 	this->property = 0;
-	this->value = value;
-	this->label = label;
+	this->value = v;
+	this->label = lbl;
 	this->parent = nullptr;
 }
 
-tree_node::tree_node(long long value, const std::string &label, int type, int property)
+tree_node::tree_node(long long v, const std::string &lbl, int t, int prop)
 {
 	this->node_id = ++total_node_id;
-	this->type = type;
-	this->property = property;
-	this->value = value;
-	this->label = label;
+	this->type = t;
+	this->property = prop;
+	this->value = v;
+	this->label = lbl;
 	this->parent = nullptr;
 }
 
-tree_node::tree_node(const tree_payload &payload, const std::string &label)
-{
-	this->node_id = ++total_node_id;
-	this->type = 0;
-	this->property = 0;
-	this->value = 0;
-	this->label = label;
-	this->payload = payload;
-	this->parent = nullptr;
-}
-
-tree_node::tree_node(const tree_payload &payload, const std::string &label, int type, int property)
-{
-	this->node_id = ++total_node_id;
-	this->type = type;
-	this->property = property;
-	this->value = 0;
-	this->label = label;
-	this->payload = payload;
-	this->parent = nullptr;
-}
-
-tree_node::tree_node(tree_payload &&payload, const std::string &label)
+tree_node::tree_node(const tree_payload &pl, const std::string &lbl)
 {
 	this->node_id = ++total_node_id;
 	this->type = 0;
 	this->property = 0;
 	this->value = 0;
-	this->label = label;
-	this->payload = std::move(payload);
+	this->label = lbl;
+	this->payload = pl;
 	this->parent = nullptr;
 }
 
-tree_node::tree_node(tree_payload &&payload, const std::string &label, int type, int property)
+tree_node::tree_node(const tree_payload &pl, const std::string &lbl, int t, int prop)
 {
 	this->node_id = ++total_node_id;
-	this->type = type;
-	this->property = property;
+	this->type = t;
+	this->property = prop;
 	this->value = 0;
-	this->label = label;
-	this->payload = std::move(payload);
+	this->label = lbl;
+	this->payload = pl;
+	this->parent = nullptr;
+}
+
+tree_node::tree_node(tree_payload &&pl, const std::string &lbl)
+{
+	this->node_id = ++total_node_id;
+	this->type = 0;
+	this->property = 0;
+	this->value = 0;
+	this->label = lbl;
+	this->payload = std::move(pl);
+	this->parent = nullptr;
+}
+
+tree_node::tree_node(tree_payload &&pl, const std::string &lbl, int t, int prop)
+{
+	this->node_id = ++total_node_id;
+	this->type = t;
+	this->property = prop;
+	this->value = 0;
+	this->label = lbl;
+	this->payload = std::move(pl);
 	this->parent = nullptr;
 }
 
@@ -119,17 +119,17 @@ bool tree_node::get_udata(Udata &out) const
 	return this->payload.get_udata(out);
 }
 
-bool tree_node::set_user_data(void *data, const tree_payload_ops *ops, size_t size, bool owned)
+bool tree_node::set_user_data(void *user_data, const tree_payload_ops *ops, size_t size, bool owned)
 {
 	if (ops == nullptr)
 	{
 		if (owned) return false;
-		this->payload = tree_payload::make_pointer(data);
+		this->payload = tree_payload::make_pointer(user_data);
 		return true;
 	}
 	{
 		bool ok = false;
-		tree_payload p = tree_payload::make_custom(data, size, ops, owned, &ok);
+		tree_payload p = tree_payload::make_custom(user_data, size, ops, owned, &ok);
 
 		if (!ok) return false;
 		this->payload = std::move(p);

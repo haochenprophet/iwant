@@ -25,7 +25,7 @@ namespace n_tree_splay {
 			Node *right;
 			Node *parent;
 			size_t size;
-			explicit Node(long long key);
+			explicit Node(long long k);
 		};
 	public:
 		Node *root;

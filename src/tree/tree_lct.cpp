@@ -106,9 +106,9 @@ void Ctree_lct::clear()
 	this->index.clear();
 }
 
-void Ctree_lct::set_weight_provider(tree_lct_weight_fn provider, void *ctx)
+void Ctree_lct::set_weight_provider(tree_lct_weight_fn fn, void *ctx)
 {
-	this->provider = provider;
+	this->provider = fn;
 	this->provider_ctx = ctx;
 }
 
@@ -126,7 +126,7 @@ bool Ctree_lct::link(const tree_node *a, const tree_node *b)
 	ib = this->ensure(b);
 	if (this->connected(a, b)) return false;
 	this->make_root(a);
-	this->pool[ia].fa = ib;
+	this->pool[(size_t)(ia)].fa = ib;
 	return true;
 }
 
@@ -149,19 +149,19 @@ bool Ctree_lct::cut(const tree_node *a, const tree_node *b)
 	this->make_root(a);
 	this->access(ib);
 	this->push_down(ib);
-	if (this->pool[ib].ch[0] != ia)
+	if (this->pool[(size_t)(ib)].ch[0] != ia)
 	{
 		this->make_root(old_root);
 		return false;
 	}
 	this->push_down(ia);
-	if (this->pool[ia].ch[1] != -1)
+	if (this->pool[(size_t)(ia)].ch[1] != -1)
 	{
 		this->make_root(old_root);
 		return false;
 	}
-	this->pool[ib].ch[0] = -1;
-	this->pool[ia].fa = -1;
+	this->pool[(size_t)(ib)].ch[0] = -1;
+	this->pool[(size_t)(ia)].fa = -1;
 	this->pull(ib);
 	return true;
 }
@@ -197,12 +197,12 @@ tree_node *Ctree_lct::find_root(const tree_node *node)
 	for (;;)
 	{
 		this->push_down(cur);
-		next = this->pool[cur].ch[0];
+		next = this->pool[(size_t)(cur)].ch[0];
 		if (next == -1) break;
 		cur = next;
 	}
 	this->splay(cur);
-	return this->pool[cur].ref;
+	return this->pool[(size_t)(cur)].ref;
 }
 
 //Evert node's tree: expose root..node and reverse it, making node the
@@ -237,7 +237,7 @@ tree_node *Ctree_lct::lca(const tree_node *a, const tree_node *b)
 	this->access(ia);
 	l = this->access(ib);
 	if (l < 0 || (size_t)l >= this->pool.size()) return nullptr;//defensive
-	return this->pool[l].ref;
+	return this->pool[(size_t)(l)].ref;
 }
 
 //Path queries and path updates expose a..b with split(), which everts a, and
@@ -254,7 +254,7 @@ bool Ctree_lct::path_sum(const tree_node *a, const tree_node *b, long long &out)
 	old_root = this->find_root(a);
 	if (old_root != this->find_root(b)) return false;
 	this->split(a, b, ia, ib);
-	out = this->pool[ib].sum;
+	out = this->pool[(size_t)(ib)].sum;
 	this->make_root(old_root);
 	return true;
 }
@@ -269,8 +269,8 @@ bool Ctree_lct::path_min(const tree_node *a, const tree_node *b, long long &out)
 	old_root = this->find_root(a);
 	if (old_root != this->find_root(b)) return false;
 	this->split(a, b, ia, ib);
-	if (this->pool[ib].stale) this->refresh_minmax(ib);
-	out = this->pool[ib].mn;
+	if (this->pool[(size_t)(ib)].stale) this->refresh_minmax(ib);
+	out = this->pool[(size_t)(ib)].mn;
 	this->make_root(old_root);
 	return true;
 }
@@ -285,8 +285,8 @@ bool Ctree_lct::path_max(const tree_node *a, const tree_node *b, long long &out)
 	old_root = this->find_root(a);
 	if (old_root != this->find_root(b)) return false;
 	this->split(a, b, ia, ib);
-	if (this->pool[ib].stale) this->refresh_minmax(ib);
-	out = this->pool[ib].mx;
+	if (this->pool[(size_t)(ib)].stale) this->refresh_minmax(ib);
+	out = this->pool[(size_t)(ib)].mx;
 	this->make_root(old_root);
 	return true;
 }
@@ -330,12 +330,12 @@ bool Ctree_lct::path_nodes(const tree_node *a, const tree_node *b, std::vector<t
 		{
 			this->push_down(cur);
 			stack.push_back(cur);
-			cur = this->pool[cur].ch[0];
+			cur = this->pool[(size_t)(cur)].ch[0];
 		}
 		cur = stack.back();
 		stack.pop_back();
-		out.push_back(this->pool[cur].ref);
-		cur = this->pool[cur].ch[1];
+		out.push_back(this->pool[(size_t)(cur)].ref);
+		cur = this->pool[(size_t)(cur)].ch[1];
 	}
 	this->make_root(old_root);
 	return true;
@@ -350,7 +350,7 @@ bool Ctree_lct::point_set(const tree_node *node, long long value)
 	if (node == nullptr) return false;
 	x = this->ensure(node);
 	this->access(x);
-	this->pool[x].val = value;
+	this->pool[(size_t)(x)].val = value;
 	this->pull(x);
 	return true;
 }
@@ -362,7 +362,7 @@ bool Ctree_lct::point_add(const tree_node *node, long long delta)
 	if (node == nullptr) return false;
 	x = this->ensure(node);
 	this->access(x);
-	this->pool[x].val = lct_add_wrap(this->pool[x].val, delta);
+	this->pool[(size_t)(x)].val = lct_add_wrap(this->pool[(size_t)(x)].val, delta);
 	this->pull(x);
 	return true;
 }
@@ -376,7 +376,7 @@ bool Ctree_lct::value_at(const tree_node *node, long long &out)
 	if (node == nullptr) return false;
 	x = this->ensure(node);
 	this->access(x);
-	out = this->pool[x].val;
+	out = this->pool[(size_t)(x)].val;
 	return true;
 }
 
@@ -417,10 +417,10 @@ bool Ctree_lct::is_root(int x) const
 	int fa;
 
 	if (x < 0 || (size_t)x >= this->pool.size()) return true;
-	fa = this->pool[x].fa;
+	fa = this->pool[(size_t)(x)].fa;
 	if (fa == -1) return true;
 	if (fa < 0 || (size_t)fa >= this->pool.size()) return true;
-	return this->pool[fa].ch[0] != x && this->pool[fa].ch[1] != x;
+	return this->pool[(size_t)(fa)].ch[0] != x && this->pool[(size_t)(fa)].ch[1] != x;
 }
 
 //Recompute size/sum/min/max from the node value and both splay children.
@@ -433,7 +433,7 @@ void Ctree_lct::pull(int x)
 	int right;
 
 	if (x < 0 || (size_t)x >= this->pool.size()) return;
-	node = &this->pool[x];
+	node = &this->pool[(size_t)(x)];
 	node->sz = 1;
 	node->sum = node->val;
 	node->mn = node->val;
@@ -442,25 +442,25 @@ void Ctree_lct::pull(int x)
 	left = node->ch[0];
 	if (left != -1)
 	{
-		node->sz += this->pool[left].sz;
-		node->sum = lct_add_wrap(node->sum, this->pool[left].sum);
-		if (this->pool[left].stale) node->stale = true;
+		node->sz += this->pool[(size_t)(left)].sz;
+		node->sum = lct_add_wrap(node->sum, this->pool[(size_t)(left)].sum);
+		if (this->pool[(size_t)(left)].stale) node->stale = true;
 		else
 		{
-			if (this->pool[left].mn < node->mn) node->mn = this->pool[left].mn;
-			if (this->pool[left].mx > node->mx) node->mx = this->pool[left].mx;
+			if (this->pool[(size_t)(left)].mn < node->mn) node->mn = this->pool[(size_t)(left)].mn;
+			if (this->pool[(size_t)(left)].mx > node->mx) node->mx = this->pool[(size_t)(left)].mx;
 		}
 	}
 	right = node->ch[1];
 	if (right != -1)
 	{
-		node->sz += this->pool[right].sz;
-		node->sum = lct_add_wrap(node->sum, this->pool[right].sum);
-		if (this->pool[right].stale) node->stale = true;
+		node->sz += this->pool[(size_t)(right)].sz;
+		node->sum = lct_add_wrap(node->sum, this->pool[(size_t)(right)].sum);
+		if (this->pool[(size_t)(right)].stale) node->stale = true;
 		else
 		{
-			if (this->pool[right].mn < node->mn) node->mn = this->pool[right].mn;
-			if (this->pool[right].mx > node->mx) node->mx = this->pool[right].mx;
+			if (this->pool[(size_t)(right)].mn < node->mn) node->mn = this->pool[(size_t)(right)].mn;
+			if (this->pool[(size_t)(right)].mx > node->mx) node->mx = this->pool[(size_t)(right)].mx;
 		}
 	}
 }
@@ -486,7 +486,7 @@ void Ctree_lct::refresh_minmax(int root)
 		stack.pop_back();
 		if (u < 0 || (size_t)u >= this->pool.size()) continue;
 		this->push_down(u);
-		node = &this->pool[u];
+		node = &this->pool[(size_t)(u)];
 		order.push_back(u);
 		c = node->ch[0];
 		if (c != -1) stack.push_back(c);
@@ -496,7 +496,7 @@ void Ctree_lct::refresh_minmax(int root)
 	for (i = order.size(); i > 0; --i)
 	{
 		int u = order[i - 1];
-		Node *node = &this->pool[u];
+		Node *node = &this->pool[(size_t)(u)];
 		int c;
 		bool bad = false;
 
@@ -507,25 +507,25 @@ void Ctree_lct::refresh_minmax(int root)
 		c = node->ch[0];
 		if (c != -1)
 		{
-			node->sz += this->pool[c].sz;
-			node->sum = lct_add_wrap(node->sum, this->pool[c].sum);
-			if (this->pool[c].stale) bad = true;
+			node->sz += this->pool[(size_t)(c)].sz;
+			node->sum = lct_add_wrap(node->sum, this->pool[(size_t)(c)].sum);
+			if (this->pool[(size_t)(c)].stale) bad = true;
 			else
 			{
-				if (this->pool[c].mn < node->mn) node->mn = this->pool[c].mn;
-				if (this->pool[c].mx > node->mx) node->mx = this->pool[c].mx;
+				if (this->pool[(size_t)(c)].mn < node->mn) node->mn = this->pool[(size_t)(c)].mn;
+				if (this->pool[(size_t)(c)].mx > node->mx) node->mx = this->pool[(size_t)(c)].mx;
 			}
 		}
 		c = node->ch[1];
 		if (c != -1)
 		{
-			node->sz += this->pool[c].sz;
-			node->sum = lct_add_wrap(node->sum, this->pool[c].sum);
-			if (this->pool[c].stale) bad = true;
+			node->sz += this->pool[(size_t)(c)].sz;
+			node->sum = lct_add_wrap(node->sum, this->pool[(size_t)(c)].sum);
+			if (this->pool[(size_t)(c)].stale) bad = true;
 			else
 			{
-				if (this->pool[c].mn < node->mn) node->mn = this->pool[c].mn;
-				if (this->pool[c].mx > node->mx) node->mx = this->pool[c].mx;
+				if (this->pool[(size_t)(c)].mn < node->mn) node->mn = this->pool[(size_t)(c)].mn;
+				if (this->pool[(size_t)(c)].mx > node->mx) node->mx = this->pool[(size_t)(c)].mx;
 			}
 		}
 		node->stale = bad;
@@ -539,10 +539,10 @@ void Ctree_lct::apply_rev(int x)
 	int tmp;
 
 	if (x < 0 || (size_t)x >= this->pool.size()) return;
-	tmp = this->pool[x].ch[0];
-	this->pool[x].ch[0] = this->pool[x].ch[1];
-	this->pool[x].ch[1] = tmp;
-	this->pool[x].rev = !this->pool[x].rev;
+	tmp = this->pool[(size_t)(x)].ch[0];
+	this->pool[(size_t)(x)].ch[0] = this->pool[(size_t)(x)].ch[1];
+	this->pool[(size_t)(x)].ch[1] = tmp;
+	this->pool[(size_t)(x)].rev = !this->pool[(size_t)(x)].rev;
 }
 
 //Lazy addition to every node in the splay subtree: aggregates move by
@@ -553,7 +553,7 @@ void Ctree_lct::apply_add(int x, long long delta)
 
 	if (x < 0 || (size_t)x >= this->pool.size()) return;
 	if (delta == 0) return;
-	node = &this->pool[x];
+	node = &this->pool[(size_t)(x)];
 	node->val = lct_add_wrap(node->val, delta);
 	if (node->ch[0] == -1 && node->ch[1] == -1)
 	{
@@ -586,7 +586,7 @@ void Ctree_lct::push_down(int x)
 	long long lazy;
 
 	if (x < 0 || (size_t)x >= this->pool.size()) return;
-	node = &this->pool[x];
+	node = &this->pool[(size_t)(x)];
 	if (node->rev)
 	{
 		this->apply_rev(node->ch[0]);
@@ -613,21 +613,21 @@ void Ctree_lct::rotate(int x)
 	int middle;
 
 	if (x < 0 || (size_t)x >= this->pool.size()) return;
-	y = this->pool[x].fa;
+	y = this->pool[(size_t)(x)].fa;
 	if (y < 0 || (size_t)y >= this->pool.size()) return;
-	z = this->pool[y].fa;
-	k = (this->pool[y].ch[1] == x) ? 1 : 0;
-	middle = this->pool[x].ch[k ^ 1];
+	z = this->pool[(size_t)(y)].fa;
+	k = (this->pool[(size_t)(y)].ch[1] == x) ? 1 : 0;
+	middle = this->pool[(size_t)(x)].ch[k ^ 1];
 	if (!this->is_root(y))
 	{
-		if (this->pool[z].ch[0] == y) this->pool[z].ch[0] = x;
-		else this->pool[z].ch[1] = x;
+		if (this->pool[(size_t)(z)].ch[0] == y) this->pool[(size_t)(z)].ch[0] = x;
+		else this->pool[(size_t)(z)].ch[1] = x;
 	}
-	this->pool[x].fa = z;
-	this->pool[x].ch[k ^ 1] = y;
-	this->pool[y].fa = x;
-	this->pool[y].ch[k] = middle;
-	if (middle != -1) this->pool[middle].fa = y;
+	this->pool[(size_t)(x)].fa = z;
+	this->pool[(size_t)(x)].ch[k ^ 1] = y;
+	this->pool[(size_t)(y)].fa = x;
+	this->pool[(size_t)(y)].ch[k] = middle;
+	if (middle != -1) this->pool[(size_t)(middle)].fa = y;
 	this->pull(y);
 	this->pull(x);
 }
@@ -644,7 +644,7 @@ void Ctree_lct::splay(int x)
 	size_t i;
 
 	if (x < 0 || (size_t)x >= this->pool.size()) return;
-	for (y = x; y != -1; y = this->pool[y].fa)
+	for (y = x; y != -1; y = this->pool[(size_t)(y)].fa)
 	{
 		stack.push_back(y);
 		if (this->is_root(y)) break;
@@ -652,13 +652,13 @@ void Ctree_lct::splay(int x)
 	for (i = stack.size(); i > 0; --i) this->push_down(stack[i - 1]);
 	while (!this->is_root(x))
 	{
-		p = this->pool[x].fa;
-		g = this->pool[p].fa;
+		p = this->pool[(size_t)(x)].fa;
+		g = this->pool[(size_t)(p)].fa;
 		if (this->is_root(p))
 		{
 			this->rotate(x);
 		}
-		else if ((this->pool[p].ch[0] == x) == (this->pool[g].ch[0] == p))
+		else if ((this->pool[(size_t)(p)].ch[0] == x) == (this->pool[(size_t)(g)].ch[0] == p))
 		{
 			this->rotate(p);
 			this->rotate(x);
@@ -683,10 +683,10 @@ int Ctree_lct::access(int x)
 	int y;
 
 	if (x < 0 || (size_t)x >= this->pool.size()) return -1;
-	for (y = x; y != -1; y = this->pool[y].fa)
+	for (y = x; y != -1; y = this->pool[(size_t)(y)].fa)
 	{
 		this->splay(y);
-		this->pool[y].ch[1] = last;
+		this->pool[(size_t)(y)].ch[1] = last;
 		this->pull(y);
 		last = y;
 	}

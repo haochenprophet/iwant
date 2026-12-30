@@ -14,7 +14,7 @@
 | 团队 harness | `python3 ai/tree-class/validation/smoke.py` | 旧 `Ctree`/`Ctree_algo` + 全部新结构/算法/DB/CLI 核心断言 + 真实头 `-fsyntax-only` | `TREE_ALGO pass=68077 fail=0`；`real_headers=ok files=29`；`build ok (31 sources)` |
 | 动作表/CLI 黑盒 | `actions_check.py` + `cli_smoke.py` | BITn/HELP/锚点/COUNT/`do_action` 覆盖；`tree_cli` 增删改移/索引/格式/算法动作/payload get-set-clear-find/自动 v2/demo/损坏文件 | `actions_check=ok actions=33 words=35 errors=0`；`TREE_CLI pass=393 fail=0` |
 | 随机差分/变异 fuzz | `python3 ai/tree-class/validation/fuzz.py` | 确定性 seed 的模型差分、输入变异、原子性、确定性校验；普通 + ASan/UBSan/LSan | `TREE_FUZZ normal pass=28260 fail=0 seeds=10 steps=120`；`TREE_FUZZ asan pass=7644 fail=0 seeds=4 steps=80`；determinism ok（O15 12 组长跑 58,730/14,208） |
-| 性能/加固 | `bench.py` + `hardening_check.py` | 219 项正确性+计时（n=50k/100k/200k）；11 核心文件严格告警与源码审计 | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490`（2350–2950 load-dependent；G19 实测 2490ms；新基准约 0.29s；quick n=10000≈0.43s）；`hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
+| 性能/加固 | `bench.py` + `hardening_check.py` | 219 项正确性+计时（n=50k/100k/200k）；29 核心文件严格告警与源码审计 + Windows 分支语法检查 | `TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490`（2350–2950 load-dependent；G19 实测 2490ms；新基准约 0.29s；quick n=10000≈0.43s）；`hardening_check=ok files=29 warnings=0 m32=skipped win_branch=ok source_audit=ok` |
 | 通用负载 | `payload_check.py` + `payload_main.cpp` | `tree_payload` 类型/全序/哈希/Udata 桥/自定义 ops/生命周期 + 节点/Ctree 集成 + payload codec + Udata 32 类型/Object* 共享所有权；普通+ASan/UBSan | `TREE_PAYLOAD pass=710 fail=0` |
 | 通用负载 fuzz | `payload_fuzz_check.py` + `payload_fuzz_main.cpp` | 随机 payload 不变量/全序/hash/codec、随机森林 v2/DB v2 往返与文本变异原子性、generic 变换/iso/map 差分、Udata 随机一致性、owned custom/Object 生命周期与每步 alloc/free、alive 平衡；确定性+ASan | `TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250`；`asan pass=15234 fail=0 seeds=3 steps=80`；determinism ok |
 | 错误审计/鲁棒性 | `robustness_check.py` + `robustness_main.cpp` | O 战役回归：DB 原子临时文件（O_EXCL/符号链接/EEXIST 跳过/无残留/错误路径）、Udata 浮点 codec 已知 bit/NaN/-0/inf、codec 严格头/CRLF；普通 + ASan/UBSan/LSan | `TREE_ROBUSTNESS pass=692 fail=0`（ASan 692/0；见 08 文档） |
@@ -132,6 +132,9 @@
   长跑 58,730/14,208 全绿；详见 08 文档 §17。
 - O16：`Ctree_map` 损坏共享/环根的 copy/assign/clear 加固（+6 robustness → 692/0），HLD weight=null
   契约与 DB/codec 数值文本契约写入头文件，matrix `limits` 扩至 22 条；详见 08 文档 §18。
+- O17：严格告警覆盖全部 29 个 `src/tree/*.cpp`（`-Wpedantic -Wconversion -Wsign-conversion -Wshadow`
+  零告警），`hardening_check.py` 增加 WINDOWS_OS=1 分支 stub 语法检查（`win_branch=ok`）；matrix
+  `limits` 增至 24 条；详见 08 文档 §19。
 
 ## 3. 分结构独立压力测试（agent，未入库）
 
@@ -215,7 +218,7 @@ python3 ai/tree-class/validation/bench.py --n 200000 # TREE_BENCH pass=219 fail=
   依赖 set/map。若调用方**直接篡改 `sub_node` 且不维护 `parent`**，重复/环检测依赖不变量，属已声明边界。
   外部反复 `add_root()` 仍 O(roots) 查重；`remove_root`/`root(index)` 也线性扫 list（均不在 benchmark 热路径）。
   严格 O(n) 需替换 `owned_nodes` 容器（未做，n≤200k 实际无问题）。
-- **加固门禁** `hardening_check.py`（G15 起 11 文件）：
+- **加固门禁** `hardening_check.py`（G15 起 11 文件；O17 扩至全部 29 个 `src/tree/*.cpp` + Windows 分支语法检查）：
   1) 对 `tree.cpp`、`tree_rmq.cpp`、`tree_iso.cpp`、`tree_centroid.cpp`、`tree_leftist.cpp`、`tree_skew.cpp`、
      `tree_db.cpp`、`tree_codec.cpp`、`tree_payload.cpp`、`tree_generic.cpp`、`tree_map.cpp`（含 `tree_map.h`）
      以 `-Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror` 语法检查 → **全部零告警**；

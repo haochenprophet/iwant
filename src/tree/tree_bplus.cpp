@@ -7,6 +7,12 @@
 
 namespace n_tree_bplus {
 
+	// Signed iterator offset for size_t indices (O17).
+	static std::ptrdiff_t bplus_off(size_t value)
+	{
+		return (std::ptrdiff_t)value;
+	}
+
 	// First index whose key is >= key (keys.size() when all keys are smaller).
 	static size_t bplus_lower_bound(const std::vector<long long> &keys, long long key)
 	{
@@ -125,7 +131,7 @@ namespace n_tree_bplus {
 		if (full->leaf)
 		{
 			promoted = full->keys[t];
-			right->keys.assign(full->keys.begin() + t, full->keys.end());
+			right->keys.assign(full->keys.begin() + bplus_off(t), full->keys.end());
 			full->keys.resize(t);
 			full->size = full->keys.size();
 			right->size = right->keys.size();
@@ -137,15 +143,15 @@ namespace n_tree_bplus {
 		else
 		{
 			promoted = full->keys[t - 1];
-			right->keys.assign(full->keys.begin() + t, full->keys.end());
+			right->keys.assign(full->keys.begin() + bplus_off(t), full->keys.end());
 			full->keys.resize(t - 1);
-			right->children.assign(full->children.begin() + t, full->children.end());
+			right->children.assign(full->children.begin() + bplus_off(t), full->children.end());
 			full->children.resize(t);
 			full->size = bplus_children_size(full->children);
 			right->size = bplus_children_size(right->children);
 		}
-		parent->keys.insert(parent->keys.begin() + index, promoted);
-		parent->children.insert(parent->children.begin() + index + 1, right);
+		parent->keys.insert(parent->keys.begin() + bplus_off(index), promoted);
+		parent->children.insert(parent->children.begin() + bplus_off(index + 1), right);
 		return right;
 	}
 
@@ -197,8 +203,8 @@ namespace n_tree_bplus {
 		left->size += leaf->size;
 		left->next = leaf->next;
 		if (leaf->next != nullptr) leaf->next->prev = left;
-		parent->keys.erase(parent->keys.begin() + index - 1);
-		parent->children.erase(parent->children.begin() + index);
+		parent->keys.erase(parent->keys.begin() + bplus_off(index - 1));
+		parent->children.erase(parent->children.begin() + bplus_off(index));
 		delete leaf;
 	}
 
@@ -212,8 +218,8 @@ namespace n_tree_bplus {
 		leaf->size += right->size;
 		leaf->next = right->next;
 		if (right->next != nullptr) right->next->prev = leaf;
-		parent->keys.erase(parent->keys.begin() + index);
-		parent->children.erase(parent->children.begin() + index + 1);
+		parent->keys.erase(parent->keys.begin() + bplus_off(index));
+		parent->children.erase(parent->children.begin() + bplus_off(index + 1));
 		delete right;
 	}
 
@@ -265,8 +271,8 @@ namespace n_tree_bplus {
 		left->keys.insert(left->keys.end(), node->keys.begin(), node->keys.end());
 		left->children.insert(left->children.end(), node->children.begin(), node->children.end());
 		left->size += node->size;
-		parent->keys.erase(parent->keys.begin() + index - 1);
-		parent->children.erase(parent->children.begin() + index);
+		parent->keys.erase(parent->keys.begin() + bplus_off(index - 1));
+		parent->children.erase(parent->children.begin() + bplus_off(index));
 		delete node;
 	}
 
@@ -280,8 +286,8 @@ namespace n_tree_bplus {
 		node->keys.insert(node->keys.end(), right->keys.begin(), right->keys.end());
 		node->children.insert(node->children.end(), right->children.begin(), right->children.end());
 		node->size += right->size;
-		parent->keys.erase(parent->keys.begin() + index);
-		parent->children.erase(parent->children.begin() + index + 1);
+		parent->keys.erase(parent->keys.begin() + bplus_off(index));
+		parent->children.erase(parent->children.begin() + bplus_off(index + 1));
 		delete right;
 	}
 
@@ -361,9 +367,9 @@ namespace n_tree_bplus {
 	}
 }
 
-Ctree_bplus::Node::Node(bool leaf)
+Ctree_bplus::Node::Node(bool is_leaf)
 {
-	this->leaf = leaf;
+	this->leaf = is_leaf;
 	this->next = nullptr;
 	this->prev = nullptr;
 	this->size = 0;
@@ -439,7 +445,7 @@ bool Ctree_bplus::insert(long long key)
 	}
 	pos = bplus_lower_bound(cur->keys, key);
 	if (pos < cur->keys.size() && cur->keys[pos] == key) return false;//keys are unique
-	cur->keys.insert(cur->keys.begin() + pos, key);
+	cur->keys.insert(cur->keys.begin() + bplus_off(pos), key);
 	cur->size++;
 	for (i = 0; i < ancestors.size(); i++) ancestors[i]->size++;
 	// A new leaf minimum changes the separator of the lowest ancestor where
@@ -493,7 +499,7 @@ bool Ctree_bplus::erase(long long key)
 	pos = bplus_lower_bound(cur->keys, key);
 	if (pos >= cur->keys.size() || cur->keys[pos] != key) return false;//key is absent
 	leaf = cur;
-	leaf->keys.erase(leaf->keys.begin() + pos);
+	leaf->keys.erase(leaf->keys.begin() + bplus_off(pos));
 	leaf->size--;
 	for (i = 0; i < ancestors.size(); i++) ancestors[i]->size--;
 	if (ancestors.empty())

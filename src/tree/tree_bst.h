@@ -22,7 +22,7 @@ namespace n_tree_bst {
 			Node *left;
 			Node *right;
 			size_t size;
-			explicit Node(long long key);
+			explicit Node(long long k);
 		};
 	public:
 		Node *root;

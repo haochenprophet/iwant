@@ -140,9 +140,9 @@ namespace n_tree_avl {
 	}
 }
 
-Ctree_avl::Node::Node(long long key)
+Ctree_avl::Node::Node(long long k)
 {
-	this->key = key;
+	this->key = k;
 	this->height = 1;
 	this->size = 1;
 	this->left = nullptr;

@@ -31,9 +31,9 @@ namespace n_tree_bst {
 	}
 }
 
-Ctree_bst::Node::Node(long long key)
+Ctree_bst::Node::Node(long long k)
 {
-	this->key = key;
+	this->key = k;
 	this->left = nullptr;
 	this->right = nullptr;
 	this->size = 1;

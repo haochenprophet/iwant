@@ -25,7 +25,7 @@ namespace n_tree_btree {
 			std::vector<Node *> children;
 			bool leaf;
 			size_t size;//total keys in this subtree
-			explicit Node(bool leaf);
+			explicit Node(bool is_leaf);
 		};
 	public:
 		Node *root;

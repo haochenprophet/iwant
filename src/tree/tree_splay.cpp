@@ -20,9 +20,9 @@ namespace n_tree_splay {
 	}
 }
 
-Ctree_splay::Node::Node(long long key)
+Ctree_splay::Node::Node(long long k)
 {
-	this->key = key;
+	this->key = k;
 	this->left = nullptr;
 	this->right = nullptr;
 	this->parent = nullptr;

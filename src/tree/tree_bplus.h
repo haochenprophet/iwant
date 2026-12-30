@@ -29,7 +29,7 @@ namespace n_tree_bplus {
 			Node *next;//leaf list next (nullptr for internal and last leaf)
 			Node *prev;//leaf list prev (nullptr for internal and first leaf)
 			size_t size;//total leaf keys in this subtree
-			explicit Node(bool leaf);
+			explicit Node(bool is_leaf);
 		};
 	public:
 		Node *root;

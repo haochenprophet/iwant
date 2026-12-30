@@ -96,7 +96,7 @@ namespace n_tree_node {
 		// Raw pointer payload: with ops==nullptr stores a borrowed pointer
 		// (owned=true is rejected); with ops stores a borrowed/owned custom payload
 		// (owned requires ops->clone and ops->destroy).
-		bool set_user_data(void *data, const tree_payload_ops *ops = nullptr,
+		bool set_user_data(void *user_data, const tree_payload_ops *ops = nullptr,
 			size_t size = 0, bool owned = false);
 		// Borrowed address view of the payload (see tree_payload::address()).
 		void *user_data() const;

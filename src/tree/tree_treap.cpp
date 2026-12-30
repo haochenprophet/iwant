@@ -64,10 +64,10 @@ namespace n_tree_treap {
 	}
 }
 
-Ctree_treap::Node::Node(long long key, unsigned long long priority)
+Ctree_treap::Node::Node(long long k, unsigned long long prio)
 {
-	this->key = key;
-	this->priority = priority;
+	this->key = k;
+	this->priority = prio;
 	this->left = nullptr;
 	this->right = nullptr;
 	this->size = 1;

@@ -160,7 +160,7 @@ order 感知分派（skip/stop/invalid/stats 同 walk）。详见 [07-generic-pa
 
 O1–O16 对上述结构/算法做了错误审计、鲁棒性加固与热点优化，详细记录见
 [08-error-audit-and-optimization.md](08-error-audit-and-optimization.md)，契约与限制以
-[`ai/tree-class/tree_matrix.json`](../../ai/tree-class/tree_matrix.json) `limits`（22 条）为准。要点：
+[`ai/tree-class/tree_matrix.json`](../../ai/tree-class/tree_matrix.json) `limits`（24 条）为准。要点：
 
 - **溢出/回绕（O11/O13）**：`Ctree_segment`/`Ctree_hld`/`Ctree_lct` 的 `long long` 聚合/懒加按二补码回绕（无 UB），
   min/max 为回绕后精确最值（segment 回绕加标记 stale 并下探叶子；LCT 惰性 stale + `path_min/max` 叶子刷新）；
@@ -175,3 +175,6 @@ O1–O16 对上述结构/算法做了错误审计、鲁棒性加固与热点优�
 - **验证**：harness 68,077、CLI 393、payload 710、generic 925、payload fuzz 95,520/15,234、fuzz 12 组
   28,260/7,644（长跑 58,730/14,208）、robustness 692、bench 219（n=50k）；`--debug` `_GLIBCXX_DEBUG` 与
   ASan/UBSan/LSan 全量复跑，`cppcheck` 0 findings，GCC `-fanalyzer` 仅标准库内部误报（O14 分诊）。
+- **告警/可移植（O17）**：全部 29 个 `src/tree/*.cpp` 通过 `-Wpedantic -Wconversion -Wsign-conversion
+  -Wshadow` 严格告警；`hardening_check.py` 增加 Windows 分支 stub 语法检查（`win_branch=ok`）；真实
+  MSVC 运行与 ANSI `MoveFileExA` 非 ASCII/长路径仍未验证。

@@ -8,7 +8,7 @@
 | 项 | 值 |
 | --- | ---: |
 | `src/tree` 文件 | 29 `.cpp` + 30 `.h` + 1 `.i` |
-| `src/tree` 行数 | 27,017 |
+| `src/tree` 行数 | 27,030 |
 | 组件数 | 29 |
 | `Ctree_algo` 方法 | 36 |
 | `Ctree_generic` 方法（唯一名） | 40 |
@@ -18,9 +18,9 @@
 | CLI 黑盒检查 | 393 |
 | Fuzz（普通 / ASan） | 28260 / 7644 |
 | Bench（检查 / n / 总耗时） | 219 / 50000 / 2350-2950 (typical 2490; load-dependent; new payload benches ~0.29s) ms |
-| 严格告警加固文件 | 11 |
+| 严格告警加固文件 | 29 |
 | VS 主工程 items / src | 7643 / 7486（ClCompile 3671 / ClInclude 3872 / None 95） |
-| codebase-map | 103 packages / 7391 files / 257995 lines / 2845 class_decls / 455 action_rows / 251 docs |
+| codebase-map | 103 packages / 7391 files / 258008 lines / 2845 class_decls / 455 action_rows / 251 docs |
 
 ## 2. 组件覆盖（29 个组件，覆盖全部 `src/tree` 文件）
 
@@ -80,7 +80,7 @@
 | cli_smoke.py | `python3 ai/tree-class/validation/cli_smoke.py` | TREE_CLI pass=393 fail=0 (O9 strict args/point + atomic to-codec) |
 | fuzz.py | `python3 ai/tree-class/validation/fuzz.py` | TREE_FUZZ normal pass=28260 fail=0 seeds=10 steps=120; asan pass=7644 fail=0 seeds=4 steps=80; determinism ok; long run normal 58730/0 (14x180) + asan 14208/0 (6x100); 12 groups incl map/overflow/core; --seed-base pinned seeds |
 | bench.py | `python3 ai/tree-class/validation/bench.py` | TREE_BENCH pass=219 fail=0 n=50000 total_ms=2490 (G19 standalone; 2350-2950 under load; new payload benches ~0.29s); n=10000~0.43s |
-| hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok (+ tree_map.cpp) |
+| hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=29 warnings=0 m32=skipped win_branch=ok source_audit=ok (+ all src/tree/*.cpp; O17) |
 | ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 7644; no leaks/UB |
 | demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0 (+ payload round-trip) |
 | objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=555 rounds=20 errors=0 (legacy + G1-G20 + O1 audit) |
@@ -113,10 +113,10 @@
 ## 7. 已知边界与限制
 
 - CLI 未在完整 Ciwant 主程序注册（独立 cli_main.cpp 调用 Ctree::deal_cmd）
-- Windows/MSVC 未实编；tree_db Windows 文件分支仅语法桩检查；无 32 位 libstdc++ 头文件（-m32 跳过，源码审计由 portability64_audit.py 保证）
+- Windows/MSVC 未实编；O17 增加 stub Win32 头的 WINDOWS_OS=1 分支语法/类型检查（tree.cpp/tree_db.cpp，win_branch=ok），但真实 MSVC/CRT 运行、ANSI MoveFileExA 的非 ASCII/长路径仍未验证；无 32 位 libstdc++ 头文件（-m32 跳过，源码审计由 portability64_audit.py 保证）
 - Ctree 外部反复 add_root() 仍 O(roots) 查重；owned_nodes 仍为 std::set（O13 对顺序地址加 end() hint，典型 O(1)，最坏 O(n log n)）
 - 直接篡改 sub_node 且不维护 parent 属调用方破坏不变量（add_sub_node 重复检测依赖 parent）
-- 旧文件在额外 -Wconversion/-Wsign-conversion/-Wshadow 下存在已知告警（LCT int→size_t、B-tree/B+ 迭代器差、构造参数 shadow），未纳入默认门禁
+- O17 告警/可移植：全部 29 个 src/tree/*.cpp 在 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow 下零告警（LCT 池索引显式 size_t 转换、B/B+ 迭代器 ptrdiff_t offset、Node 构造参数不再 shadow 成员）；bare long 审计仅允许 tree_db DWORD 与 tree_payload Udata long 标签
 - Ctree_db 的 tree-db/1 不存 next_id：载入后按 max_id+1 重建（删除尾部最大 id 后可能复用，无冲突）
 - Ctree_db::path 为快照；拓扑变更需 rebuild；不拥有节点
 - Ctree_lct/path 查询与失败 cut 恢复代表根；成功 cut 按 a/b 两侧定根；link 根为 b 侧原根
@@ -134,6 +134,8 @@
 - O13/O16 文本契约：tree_db/tree_codec 接受前导零、CRLF、大小写 hex（标签解码）；拒绝 "+"、字段内空白、尾随字符与越界十进制；编码输出小写 hex/无前导零；Ctree_db::validate 使用排序 id 向量+并行节点指针二分，错误文本/拒绝顺序不变
 - O14/O15 验证工具：robustness_check.py/generic_check.py/payload_check.py 支持 --debug（-D_GLIBCXX_DEBUG -D_GLIBCXX_DEBUG_PEDANTIC，可与 --asan 组合）；fuzz.py 12 组并支持 --seed-base 固定回归种子；GCC -fanalyzer 仅剩 libstdc++ 内部误报（O14 分诊）
 - O16 映射/契约：Ctree_map（及 Ctree_payload_map 底层）拷贝跳过已见节点并重算 height/size、clear 去重释放，损坏共享/环根不再无限递归/二次释放（validate 仍拒绝）；Ctree_hld::build(root, weight, ctx) 的 weight=nullptr 回退 node->value 并已写入头文件契约；Ctree_map 的 Compare/Key/Value 复制异常语义与 O3 一致
+- O17 Windows 分支：tree.cpp/tree_db.cpp 的 WINDOWS_OS=1 路径（_open/_fdopen/_commit/MoveFileExA/_getpid/GetLastError）用 stub Win32 头做语法/类型检查；MoveFileExA 使用 ANSI 路径（非宽字符），真实 MSVC 运行、非 ASCII/长路径与目录 fsync 语义未验证
+- O17 严格告警门禁扩展：hardening_check.py 从 11 文件扩至全部 29 个 src/tree/*.cpp（含 LCT/B/B+/BST/AVL/RB/Treap/Splay/tree_node），并加入 Windows 分支语法检查；m32 仍因缺 32 位 libstdc++ 头跳过，32 位可移植以 portability64_audit.py 与严格 64 位类型审计为准
 
 ## 8. 一致性门禁
 
