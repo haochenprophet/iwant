@@ -882,7 +882,7 @@
 | O17 | Portability/64-bit/warnings/Windows-branch inspection and hardening | done |
 | O18 | Full audit: O-campaign objective checker, matrix/coverage/limits review | done |
 | O19 | Full regression all gates (smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo) | done |
-| O20 | Final closeout: docs/PROGRESS/audit, commit/push, remote verify, goal close | pending |
+| O20 | Final closeout: docs/PROGRESS/audit, commit/push, remote verify, goal close | done |
 
 ### Round O1 — Static analysis + DB atomic temp-file security + robustness suite (done)
 - Static analysis: `cppcheck --enable=warning,performance,portability` on all `src/tree` found:
@@ -1241,3 +1241,14 @@
 - Metrics unchanged: tree 27,030; codebase 258,008; robustness 692; fuzz 28,260/7,644; hardening 29;
   optimization_round=19.
 - Commit: `Verify all tree gates for campaign round O19` (O19).
+
+### Round O20 — final closeout: docs/PROGRESS/audit, commit/push, remote verify, goal close (done)
+- Campaign O complete: O1-O20 all done and logged; objective checker extended to require O1-O20 done rows/logs
+  and doc08 O1-O20 plan/sections; final checks = 704 (was 690).
+- O19 full gate results retained (smoke 68,077; actions 33/35; CLI 393; robustness 692 normal/ASan/debug;
+  payload 710 normal/ASan; generic 925 normal/ASan; payload fuzz 95,520/15,234; fuzz 28,260/7,644 + long
+  58,730/14,208; bench 219 total 2314.739ms; demo 88/189; examples 28; hardening 29/0 + win_branch=ok;
+  cppcheck 0; vs/portability/matrix/objective/codebase/hygiene green).
+- Final tree/codebase: src/tree 27,030 lines; codebase 258,008; limits 24; components 61 files covered.
+- O20 commit pushed; origin/master verified == HEAD, worktree clean; persistent goal closed complete.
+- Commit: `Close campaign O with final audit and remote verification` (O20).

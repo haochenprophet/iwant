@@ -20,7 +20,7 @@
 | 错误审计/鲁棒性 | `robustness_check.py` + `robustness_main.cpp` | O 战役回归：DB 原子临时文件（O_EXCL/符号链接/EEXIST 跳过/无残留/错误路径）、Udata 浮点 codec 已知 bit/NaN/-0/inf、codec 严格头/CRLF；普通 + ASan/UBSan/LSan | `TREE_ROBUSTNESS pass=692 fail=0`（ASan 692/0；见 08 文档） |
 | 可运行示例 | `examples_check.py` + `ai/tree-class/examples/generic_payload_demo.cpp` | 8 类路径端到端示例：原生/Udata 32/custom/Object shared + walk_objects/generic 变换+哈希+iso/map 迭代器范围/codec v2/DB v2/生命周期守恒；两次运行输出逐字节一致 + 27 必需步骤 | `TREE_EXAMPLE pass=28 fail=0`（31 sources，determinism ok） |
 | 泛化算法 | `generic_check.py` + `generic_main.cpp` | `Ctree_generic` 遍历/visitor/traits/搜索/加权聚合/transform/filter_clone/equal/谓词/同构/哈希/路径聚合/加权 DP/HLD+LCT 权重投影/codec v2/DB v2/Ctree_map+Ctree_payload_map 差分/迭代器范围/高级键/map_values/prune/zip/compare/canonical_hash + Ctree_algo/Ctree_iso 差分；深链/环/共享 | `TREE_GENERIC pass=925 fail=0` |
-| 目标审计 | `objective_check.py` | 旧 20 轮 + G1–G20 + O1–O18：26 类 + G 7 类/API、CLI、脚本、文档/PROGRESS 20+G20+O20 行、矩阵计数/组件/门禁/limits>=24、组件文件全覆盖、golden、审计报告与边界复核 | `tree_objective=ok checks=690 rounds=20 errors=0`（见 06-audit-report.md） |
+| 目标审计 | `objective_check.py` | 旧 20 轮 + G1–G20 + O1–O20：26 类 + G 7 类/API、CLI、脚本、文档/PROGRESS 20+G20+O20 行、矩阵计数/组件/门禁/limits>=24、组件文件全覆盖、golden、审计报告与边界复核 | `tree_objective=ok checks=704 rounds=20 errors=0`（见 06-audit-report.md） |
 | 可运行演示 | `demo_check.py` + `doc/tree/demo/run_demo.sh` | 构建 `tree_cli`、运行 88 条命令端到端演示（建库/查询/算法动作/错误路径/移动/删除/dump/export/import/codec 桥 + G17 payload 往返 i64/custom.point/udata.int/数值等价/clear/none/错误/dump v2/export/import/to-codec/from-codec + demo），与 189 行 golden 逐字节比对并校验 doc 02 命令表/节选 | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
 | Agent 独立压力 | 各轮 `/tmp` 独立测试（未入库） | 每结构 10^5–10^7 级检查、深链/星形/拷贝/损坏/ASan | 见 §3 |
 

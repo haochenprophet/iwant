@@ -81,7 +81,7 @@
 | `hardening_check.py`（全部 29 文件 + Windows 分支语法检查） | `hardening_check=ok files=29 warnings=0 m32=skipped win_branch=ok source_audit=ok` |
 | `demo_check.py` | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
 | `tree_matrix.py --check` | `files=29 components=29 algo=36 cli=33/35 docs=ok vs=7643/7486 errors=0` |
-| `objective_check.py` | `tree_objective=ok checks=690 rounds=20 errors=0`（旧 20 轮 + G1–G20 类/API/门禁/矩阵/文档/边界/收尾联动） |
+| `objective_check.py` | `tree_objective=ok checks=704 rounds=20 errors=0`（旧 20 轮 + G1–G20 类/API/门禁/矩阵/文档/边界/收尾联动） |
 | `vs_project_sync.py --check` | `vs_project_sync=ok projects=3`（7643 items / 7486 src） |
 | `codebase_survey.py --check` | `packages=103 files=7391 actions=455` |
 | `portability64_audit.py --check` | `errors=0 warnings=1`（既有 `src/uri/uri_query.cpp:40`，与 tree 无关） |
@@ -105,7 +105,7 @@
 | G12 | Udata 32 类型 conformance + Object* 共享所有权 + walk_objects | shared_ptr 控制块末次虚删除；forest 根 index 修正；visitor 仅分派 object 节点 |
 | G13 | payload 专项确定性 fuzz | 6 组/步；每步 alloc/free、alive 平衡；v2 变异原子性；ASan 零泄漏 |
 | G14 | 五组 benchmark + `unordered_set` 优化 | canonical_hash 9.0→5.5ms；find 21.6→10.8ms；哈希/输出不变 |
-| G15 | `tree_map` 纳入 hardening（11 文件） | 清理 insert 递归未使用 parent；无裸 long；tree 25,995→25,963 行（G15 时点）；O1 后 26,056 行；O3 后 26,073 行；O4 后 26,095 行；O5 后 26,116 行；O6 后 26,158 行；O7 后 26,163 行；O8 后 26,190 行；O9 后 26,411 行；O10 后 26,554 行；O11 后 26,784 行；O12 后 26,885 行；O13 后当前 26,994 行；O14 无源码行变化（26,994 行）；O15 无源码行变化（26,994 行）；O16 后 27,017 行；O17 后当前 27,030 行 |
+| G15 | `tree_map` 纳入 hardening（11 文件） | 清理 insert 递归未使用 parent；无裸 long；tree 25,995→25,963 行（G15 时点）；O1 后 26,056 行；O3 后 26,073 行；O4 后 26,095 行；O5 后 26,116 行；O6 后 26,158 行；O7 后 26,163 行；O8 后 26,190 行；O9 后 26,411 行；O10 后 26,554 行；O11 后 26,784 行；O12 后 26,885 行；O13 后当前 26,994 行；O14 无源码行变化（26,994 行）；O15 无源码行变化（26,994 行）；O16 后 27,017 行；O17 后 27,030 行；O18 全量审计（objective 690→704、limits 24、61 文件组件全覆盖）；O19 全门禁；O20 收尾 |
 | G16 | 文档/KB/矩阵同步 + 可运行示例 | 修正陈旧计数（bench 187/2218、hardening 8、cpp 26 等）；`TREE_EXAMPLE pass=28`；示例覆盖 8 类路径 |
 | G17 | CLI/demo payload 往返 + golden 刷新 | `pay.db` 36 条 payload 命令（i64/custom.point/udata.int、u64/i64 等价、clear/none、错误路径、dump v2、export/import、to/from-codec）；demo 52→88 命令、113→189 行；`demo_check` 从矩阵取命令数并校验 payload 节选 |
 | G18 | 全量审计/objective 升级/边界复核 | objective 254→539 检查（G 类/API、G13/G16/G17 门禁、G 轮次、矩阵 13 validation/8 gates/17 limits、docs/KB/AGENTS、审计短语）；G18 边界 4 条；矩阵/覆盖复核；本审计刷新 |
@@ -168,11 +168,14 @@ PROGRESS/矩阵回归记录更新）。G20 收尾将确认 `origin/master`、工
 ## 5.3 G20 最终收尾与远端确认（2026-12-30）
 
 - **PROGRESS**：旧 20 轮 + G1–G20 全部 `done`，每轮日志齐备；G20 记录最终状态、证据、提交与推送。
+- **O20 收尾（2026-12-30）**：O1–O20 全部完成并推送，最终全门禁沿用 O19 结果（smoke 68,077/0、robustness 692/0
+  normal/ASan/debug、fuzz 28,260/7,644、bench 219/0 2314.739ms、hardening 29/0 + win_branch=ok、cppcheck 0）；
+  远端 `origin/master == HEAD` 已校验，工作树干净；持久目标关闭。详见 08 §22。
 - **O19 全门禁（2026-12-30）**：smoke 68,077/0、actions 33/35、CLI 393/0、robustness 692/0（ASan/debug 692/0）、
   payload 710/0（ASan）、generic 925/0（ASan）、payload fuzz 95,520/15,234、fuzz 28,260/7,644、bench 219/0
   （n=50k total 2314.739ms）、demo 88/189、examples 28/0、hardening 29/0 + win_branch=ok、cppcheck 0；
   无新缺陷，修正 matrix smoke 历史结果（files=29/31 sources）。
-- **objective**：`tree_objective=ok checks=690 rounds=20 errors=0`（G1–G20 done/日志、O1–O18 done/日志与矩阵/限制/覆盖复核、审计 G19/G20/收尾措辞、
+- **objective**：`tree_objective=ok checks=704 rounds=20 errors=0`（G1–G20 done/日志、O1–O20 done/日志与矩阵/限制/覆盖复核、审计 G19/G20/收尾措辞、
   类/API/矩阵/门禁/文档/边界联动；较 G18 的 539 增加 6 项）。
 - **最终门禁**：沿用 G19 全回归（§5.2）全部通过，G20 仅文档/PROGRESS/矩阵/objective 变更；最终复跑
   `tree_matrix.py --check`、`objective_check.py`、`check_hygiene.py`、`vs_project_sync.py --check`、

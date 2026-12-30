@@ -45,7 +45,7 @@
 | O17 | 可移植性/64 位/告警/Windows 分支审查与加固 | done |
 | O18 | 全量审计：扩展 O 战役 objective checker、矩阵/覆盖/边界复核 | done |
 | O19 | 全门禁回归（smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo）+ 修复 | done |
-| O20 | 最终收尾：文档/PROGRESS/审计、提交推送、远端确认、目标关闭 | pending |
+| O20 | 最终收尾：文档/PROGRESS/审计、提交推送、远端确认、目标关闭 | done |
 
 ## 3. O1：静态分析落地 + DB 原子临时文件安全（2026-12-30）
 
@@ -855,7 +855,7 @@ ASan/LSan/UBSan、`_GLIBCXX_DEBUG`、`cppcheck` 0 findings 相互印证。
 | `examples_check.py` | `TREE_EXAMPLE pass=28 fail=0`（确定性/27 必需步骤） |
 | `hardening_check.py` | `hardening_check=ok files=29 warnings=0 m32=skipped win_branch=ok source_audit=ok` |
 | `cppcheck` | 全 `src/tree` **0 findings** |
-| 仓库门禁 | `vs_project_sync=ok`；`portability64` errors=0 warnings=1（`src/uri/uri_query.cpp`，非 tree）；`tree_matrix=ok`；`tree_objective=ok checks=690`；`codebase-map=ok`；`hygiene 0/0` |
+| 仓库门禁 | `vs_project_sync=ok`；`portability64` errors=0 warnings=1（`src/uri/uri_query.cpp`，非 tree）；`tree_matrix=ok`；`tree_objective=ok checks=704`（O20 最终；O19 时为 690）；`codebase-map=ok`；`hygiene 0/0` |
 
 ### 21.2 修复与结论
 
@@ -865,3 +865,24 @@ ASan/LSan/UBSan、`_GLIBCXX_DEBUG`、`cppcheck` 0 findings 相互印证。
   （负载波动），`tree_db` 322.4ms / `codec` 132.6ms 保持改善。
 - `src/tree` 行数不变（27,030）；codebase 258,008；`robustness_checks=692`、`fuzz_normal=28260`、
   `fuzz_asan=7644`、`hardening_files=29`、`optimization_round=19`；docs/matrix/objective 同步，`doc05` 重生成。
+
+## 22. O20：最终收尾——文档/PROGRESS/审计、提交推送、远端确认、目标关闭（2026-12-30）
+
+### 22.1 O1–O20 战役总结
+
+- **20 轮全部完成并逐轮提交推送**：O1 静态分析/DB 原子临时文件；O2 payload 数值/Udata/codec；O3 map 异常
+  安全与区间优化；O4–O6 generic 遍历/比较/变换；O7–O9 codec/DB/CLI 边界与原子写；O10 Ctree 所有权/环；
+  O11 HLD/LCT/segment 回绕；O12 有序树/B 树度数/损坏拷贝；O13 Ctree/DB/codec 热点 A/B 优化；O14
+  ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + `-fanalyzer` 深水区；O15 fuzz 扩至 12 组 + `--seed-base` 长跑；O16
+  map 损坏拷贝/契约/limits；O17 29 文件严格告警清零 + Windows 分支语法检查；O18 objective 690 检查 + 矩阵/
+  覆盖/限制复核；O19 全门禁回归；O20 收尾。
+- **最终质量门禁**（O19 全量 + O20 复核；objective 检查 690→**704**，要求 O1–O20 全部 done/日志与章节）：smoke 68,077/0；actions 33/35；CLI 393/0；robustness
+  692/0（ASan 692/0、`_GLIBCXX_DEBUG` 692/0）；payload 710/0（ASan 710/0）；generic 925/0
+  （ASan 925/0）；payload fuzz 95,520/0（ASan 15,234/0）；fuzz 28,260/0（ASan 7,644/0，长跑
+  58,730/14,208）；bench 219/0（n=50k total **2314.739ms**）；demo 88/189；examples 28/0；
+  hardening 29/0 + `win_branch=ok`；`cppcheck` 0；`vs_project_sync=ok`；`portability64`
+  errors=0（唯一 warning 在非 tree 的 `src/uri`）；matrix/objective(690)/codebase/hygiene 全绿。
+- **代码与文档终态**：`src/tree` 61 文件 / **27,030 行**；codebase 257,995→**258,008**；矩阵 29 组件 /
+  36 算法 / 40 泛化方法 / 24 limits；docs 01–08、KB、README、AGENTS、matrix、objective 全同步；`doc05` 已重生成。
+- **远端与目标**：O19 提交 `295c4179` 已推送；O20 收尾提交推送后校验 `origin/master == HEAD`、工作树干净，
+  随后关闭持久目标。所有验收证据可在 `ai/tree-class/validation/` 与 `docs/tree/08` 复跑。

@@ -281,32 +281,28 @@ def main():
                        progress, re.M)
     oby = {int(n[1:]): (target, status) for n, target, status in orows}
     check(len(oby) == 20, "PROGRESS O rows: %d != 20" % len(oby))
-    for r in range(1, 19):
+    for r in range(1, 21):
         target, status = oby.get(r, ("", ""))
         check(target != "" and status == "done", "PROGRESS O%d target/status=%r" % (r, status))
         check(re.search(r"^### Round O%d\b" % r, progress, re.M) is not None,
               "PROGRESS O%d log heading missing" % r)
-    for r in (19, 20):
-        target, status = oby.get(r, ("", ""))
-        check(target != "" and status in ("pending", "done"), "PROGRESS O%d row/status=%r" % (r, status))
-    check("Campaign O" in progress and "O17" in progress and "O18" in progress,
-          "PROGRESS missing O-campaign markers")
+    check("Campaign O" in progress and "O17" in progress and "O18" in progress and
+          "O19" in progress and "O20" in progress, "PROGRESS missing O-campaign markers")
     doc08 = read("doc/tree/08-error-audit-and-optimization.md")
     p08rows = re.findall(r"^\|\s*(O\d+)\s*\|\s*(.*?)\s*\|\s*(done|in progress|pending)\s*\|\s*$",
                          doc08, re.M)
     p08 = {int(n[1:]): (target, status) for n, target, status in p08rows}
     check(len(p08) == 20, "doc08 O plan rows: %d != 20" % len(p08))
-    for r in range(1, 19):
+    for r in range(1, 21):
         target, status = p08.get(r, ("", ""))
         check(target != "" and status == "done", "doc08 O%d target/status=%r" % (r, status))
         check(re.search(r"^## \d+\. O%d" % r, doc08, re.M) is not None,
               "doc08 O%d section heading missing" % r)
         check(len(target) >= 6, "doc08 O%d target too short" % r)
-    for r in (19, 20):
-        check(p08.get(r, ("", ""))[0] != "", "doc08 O%d plan row missing" % r)
     for needle in ("A/B", "win_branch=ok", "_GLIBCXX_DEBUG", "-fanalyzer", "Ctree_map",
                    "overflow", "core", "seed-base", "TREE_ROBUSTNESS pass=692",
-                   "TREE_FUZZ normal pass=28260", "TREE_FUZZ asan pass=7644", "24 条", "O18"):
+                   "TREE_FUZZ normal pass=28260", "TREE_FUZZ asan pass=7644", "24 条", "O18",
+                   "O19", "O20", "全门禁", "收尾", "远端", "2314.739"):
         check(needle in doc08, "doc08 O-campaign missing %r" % needle)
     check(len(mjson.get("limits", [])) >= 24, "matrix limits < 24")
     lim = mjson.get("limits", [])
@@ -348,6 +344,11 @@ def main():
           "doc01 limits 24 reference missing")
     check("O17" in read("doc/tree/06-audit-report.md") and "O18" in read("doc/tree/06-audit-report.md"),
           "audit report missing O17/O18 closeout")
+    audit06 = read("doc/tree/06-audit-report.md")
+    check("O19" in audit06 and "O20" in audit06 and "收尾" in audit06 and "远端" in audit06,
+          "audit report missing O19/O20/final-closeout wording")
+    check(mjson.get("round") == 20 and mjson.get("optimization_round", 0) == 20,
+          "matrix round/optimization_round not at O20")
 
     if ERRORS:
         for e in ERRORS:

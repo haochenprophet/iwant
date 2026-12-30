@@ -624,7 +624,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 ## 4.19 G20：最终收尾与目标关闭
 
 - PROGRESS 旧 20 轮 + G1–G20 全部 `done`；`objective_check.py` 升级为 545 检查（G1–G20 行/日志、审计
-  G19/G20 与收尾措辞），`tree_objective=ok checks=690 rounds=20 errors=0`。
+  G19/G20 与收尾措辞），`tree_objective=ok checks=704 rounds=20 errors=0`。
 - 最终文档同步：`06-audit-report.md` 增 §5.2（G19 全回归）/§5.3（G20 收尾与远端确认），01/04/KB/README/
   AGENTS 更新最终状态；`tree_matrix.json` snapshot 2026-12-30、`generic_round=20`、objective 结果 545；
   `doc/tree/05` 重生成。
