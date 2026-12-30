@@ -72,7 +72,7 @@
 | `smoke.py` | `TREE_ALGO pass=68077 fail=0`；`real_headers=ok files=29`；`build ok (31 sources)` |
 | `actions_check.py` | `actions_check=ok actions=33 words=35 errors=0` |
 | `cli_smoke.py` | `TREE_CLI pass=393 fail=0` |
-| `fuzz.py`（历史全量） | `TREE_FUZZ normal pass=21810 fail=0`；`asan pass=5876 fail=0`；确定性 ok |
+| `fuzz.py`（O15 全量） | `TREE_FUZZ normal pass=28260 fail=0`；`asan pass=7644 fail=0`；确定性 ok；长跑 58,730/14,208 |
 | `payload_check.py` | `TREE_PAYLOAD pass=710 fail=0`（+ ASan/UBSan/LSan 710/0） |
 | `generic_check.py` | `TREE_GENERIC pass=925 fail=0`（+ ASan/UBSan/LSan 925/0） |
 | `payload_fuzz_check.py` | `TREE_PAYLOAD_FUZZ pass=95520 fail=0 seeds=6 steps=250`；ASan `pass=15234 fail=0 seeds=3 steps=80`；determinism ok |
@@ -147,7 +147,7 @@
 | `payload_check.py` | `TREE_PAYLOAD pass=710 fail=0`；`--asan` 710/0；PASS |
 | `generic_check.py` | `TREE_GENERIC pass=925 fail=0`；`--asan` 925/0；PASS |
 | `payload_fuzz_check.py` | 普通 `TREE_PAYLOAD_FUZZ pass=95520 fail=0 seeds=6 steps=250` + determinism ok；`--asan` `pass=15234 fail=0 seeds=3 steps=80` |
-| `fuzz.py`（完整） | normal `pass=21810 fail=0 seeds=10 steps=120`；determinism ok；ASan `pass=5876 fail=0 seeds=4 steps=80`；PASS |
+| `fuzz.py`（完整） | normal `pass=28260 fail=0 seeds=10 steps=120`；determinism ok；ASan `pass=7644 fail=0 seeds=4 steps=80`；长跑 58,730/14,208；PASS |
 | `bench.py` | `TREE_BENCH pass=219 fail=0 n=50000 total_ms=2489.878`（G19 standalone；新五组约 289ms） |
 | `hardening_check.py` | `hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok` |
 | `demo_check.py` | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |

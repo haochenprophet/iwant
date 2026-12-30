@@ -17,8 +17,8 @@
     "real_headers": 29,
     "build_sources": 31,
     "cli_checks": 393,
-    "fuzz_normal": 21810,
-    "fuzz_asan": 5876,
+    "fuzz_normal": 28260,
+    "fuzz_asan": 7644,
     "bench_checks": 219,
     "bench_n": 50000,
     "bench_total_ms": "2350-2950 (typical 2490; load-dependent; new payload benches ~0.29s)",
@@ -663,7 +663,7 @@
     {
       "gate": "fuzz.py",
       "cmd": "python3 ai/tree-class/validation/fuzz.py",
-      "result": "TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120; asan pass=5876 fail=0 seeds=4 steps=80; determinism ok"
+      "result": "TREE_FUZZ normal pass=28260 fail=0 seeds=10 steps=120; asan pass=7644 fail=0 seeds=4 steps=80; determinism ok; long run normal 58730/0 (14x180) + asan 14208/0 (6x100); 12 groups incl map/overflow/core; --seed-base pinned seeds"
     },
     {
       "gate": "bench.py",
@@ -678,7 +678,7 @@
     {
       "gate": "ASan/UBSan/LSan",
       "cmd": "manual ASan build of harness/fuzz/CLI",
-      "result": "pass=68077 fail=0; fuzz asan 5876; no leaks/UB"
+      "result": "pass=68077 fail=0; fuzz asan 7644; no leaks/UB"
     },
     {
       "gate": "demo_check.py",
@@ -830,5 +830,5 @@
     "canonical_hash",
     "filter_clone"
   ],
-  "optimization_round": 14
+  "optimization_round": 15
 }

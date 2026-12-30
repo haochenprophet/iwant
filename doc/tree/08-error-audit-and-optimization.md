@@ -40,7 +40,7 @@
 | O12 | BST/AVL/RB/B/B+/Treap/Splay 删除/order-stat/validate/深树与随机差分审计 | done |
 | O13 | 热点性能剖析与优化（payload 比较/哈希/拷贝、generic、map、DB、codec），benchmark 前后对比 | done |
 | O14 | 内存/UB 深水区：ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzer/cppcheck 全量复跑与修复 | done |
-| O15 | Fuzz 扩展：新增对抗/差分 fuzz 组与回归种子，长跑验证 | pending |
+| O15 | Fuzz 扩展：新增对抗/差分 fuzz 组与回归种子，长跑验证 | done |
 | O16 | API/契约/示例/KB/矩阵文档同步与限制清单更新 | pending |
 | O17 | 可移植性/64 位/告警/Windows 分支审查与加固 | pending |
 | O18 | 全量审计：扩展 O 战役 objective checker、矩阵/覆盖/边界复核 | pending |
@@ -688,3 +688,40 @@ ASan/LSan/UBSan、`_GLIBCXX_DEBUG`、`cppcheck` 0 findings 相互印证。
 
 - 源码行数不变：`src/tree` **26,994 行**；codebase 257,972；robustness_checks=686；`optimization_round=14`。
 - 验证脚本新增 `--debug`（3 个脚本），docs 04/08、KB/README/AGENTS、matrix/objective 同步；`doc05` 重生成。
+
+## 17. O15：Fuzz 扩展（map / overflow / core 三组 + `--seed-base` 回归种子 + 长跑）（2026-12-30）
+
+### 17.1 新增 fuzz 组（`fuzz_main.cpp` 9 → 12 组）
+
+1. **`map`**：`Ctree_map<long long,long long>`（升序）与 `Ctree_map<...,std::greater<long long>>`（降序）对
+   `std::map` 差分：insert/insert_or_assign/move insert/erase(key)/erase(iterator)/erase(range)/`[]`/clear/
+   copy/assign/self-assign/swap；每步校验 validate、size/height、inorder、双向迭代器、min/max/floor/ceil/
+   predecessor/successor/kth/rank/count/get/find/find_it/lower_bound/upper_bound/equal_range/range/range_count
+   （含排序器顺序与失败不写 out）。`Ctree_payload_map`：默认规范序 + 自定义绝对值比较器（带 ctx，校验
+   copy/assign/self 后 comparator/ctx 保留）的 insert/erase/`[]`/迭代器 erase/inorder/min/max/kth/range/
+   floor/ceil/pred/succ/rank/contains/get_value/find_value。
+2. **`overflow`**：极端 `LLONG_MIN/LLONG_MAX/±1/±2` 值域下的回绕聚合差分：segment（point_set/add、
+   range_add、全区间 sum/min/max + 全部 value）、Fenwick（prefix/range）、HLD 链（path/subtree add、
+   path/subtree sum/min/max）、LCT 链（5 次批量极端 path/point add 后全对路径 sum/min/max，压 stale 刷新）、
+   以及 legacy `Ctree_algo` 与 `Ctree_generic` 的 `max_path_sum`/`tree_max_independent_set` 极值一致性。
+3. **`core`**：`Ctree` 随机森林的 new_root/new_child、size/height/root_count、preorder/postorder/level_order、
+   contains、拷贝/赋值/自赋值独立、修改副本不影响源、copy.clear 不影响原、remove_node(owned leaf)、
+   add_root/remove_root 外部节点不删除、最终 clear。
+
+### 17.2 回归种子与长跑
+
+- `fuzz_main.cpp`/`fuzz.py` 新增 **`--seed-base N`**（默认 0）：可从指定 seed 起跑连续区间，
+  例如 `fuzz.py --no-asan --seeds 1 --steps 20 --seed-base 3` 固定复现单颗回归种子；确定性对照仍比较
+  同参数两次输出（`base` 打印在 determinism 行）。
+- 默认全量：普通 `--seeds 10 --steps 120` → **28,260/0**；ASan/UBSan/LSan `--seeds 4 --steps 80` →
+  **7,644/0**；确定性 ok（旧 12 组为 21,810/5,876，新增组 +6,450/+1,768 checks）。
+- 长跑：`--seeds 14 --steps 180 --asan-seeds 6 --asan-steps 100` → 普通 **58,730/0**、ASan
+  **14,208/0**，确定性 ok，无失败/泄漏/UB。
+- 备注：新组首轮调试暴露的两个问题均为 fuzz 校验模型自身（map `get` 复用了 floor 的 `has`、algo 比较误把
+  bool 当 long long），已修正；未发现新的 `src/tree` 缺陷。`--seed-base` 快速回归
+  `--seeds 1 --steps 20 --seed-base 3` 通过（542/0）。
+
+### 17.3 结果
+
+- `src/tree` 行数不变（26,994）；codebase 257,972；robustness_checks=686；fuzz 12 组、默认
+  28,260/7,644；`optimization_round=15`；docs 01/02/04/05/06/07/08、KB/README/AGENTS、matrix/objective 同步。

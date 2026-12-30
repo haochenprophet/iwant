@@ -16,7 +16,7 @@
 | 团队 harness 断言 | 68,077 |
 | 真实头检查 | 29 个 cpp（build 31 sources） |
 | CLI 黑盒检查 | 393 |
-| Fuzz（普通 / ASan） | 21810 / 5876 |
+| Fuzz（普通 / ASan） | 28260 / 7644 |
 | Bench（检查 / n / 总耗时） | 219 / 50000 / 2350-2950 (typical 2490; load-dependent; new payload benches ~0.29s) ms |
 | 严格告警加固文件 | 11 |
 | VS 主工程 items / src | 7643 / 7486（ClCompile 3671 / ClInclude 3872 / None 95） |
@@ -78,10 +78,10 @@
 | smoke.py | `python3 ai/tree-class/validation/smoke.py` | TREE_ALGO pass=68077 fail=0; real_headers=ok files=26; build ok (28 sources) |
 | actions_check.py | `python3 ai/tree-class/validation/actions_check.py` | actions_check=ok actions=33 words=35 errors=0 |
 | cli_smoke.py | `python3 ai/tree-class/validation/cli_smoke.py` | TREE_CLI pass=393 fail=0 (O9 strict args/point + atomic to-codec) |
-| fuzz.py | `python3 ai/tree-class/validation/fuzz.py` | TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120; asan pass=5876 fail=0 seeds=4 steps=80; determinism ok |
+| fuzz.py | `python3 ai/tree-class/validation/fuzz.py` | TREE_FUZZ normal pass=28260 fail=0 seeds=10 steps=120; asan pass=7644 fail=0 seeds=4 steps=80; determinism ok; long run normal 58730/0 (14x180) + asan 14208/0 (6x100); 12 groups incl map/overflow/core; --seed-base pinned seeds |
 | bench.py | `python3 ai/tree-class/validation/bench.py` | TREE_BENCH pass=219 fail=0 n=50000 total_ms=2490 (G19 standalone; 2350-2950 under load; new payload benches ~0.29s); n=10000~0.43s |
 | hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok (+ tree_map.cpp) |
-| ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 5876; no leaks/UB |
+| ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 7644; no leaks/UB |
 | demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0 (+ payload round-trip) |
 | objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=555 rounds=20 errors=0 (legacy + G1-G20 + O1 audit) |
 | payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=710 fail=0 (+ ASan/UBSan 710/0) |

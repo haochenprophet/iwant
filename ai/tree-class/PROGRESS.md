@@ -877,7 +877,7 @@
 | O12 | BST/AVL/RB/B/B+/Treap/Splay delete/order-stat/validate/deep differential audit | done |
 | O13 | Hot-path profiling and optimization (payload compare/hash/copy, generic, map, DB, codec) | done |
 | O14 | Deep memory/UB sanitizer pass (ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzers) | done |
-| O15 | Fuzz expansion: new adversarial/differential groups and regression seeds | pending |
+| O15 | Fuzz expansion: new adversarial/differential groups and regression seeds | done |
 | O16 | API/contract/examples/KB/matrix documentation sync and limits update | pending |
 | O17 | Portability/64-bit/warnings/Windows-branch inspection and hardening | pending |
 | O18 | Full audit: O-campaign objective checker, matrix/coverage/limits review | pending |
@@ -1164,3 +1164,16 @@
 - Metrics: tree 26,994 lines unchanged; codebase 257,972; robustness_checks=686; optimization_round=14;
   docs/KB/README/AGENTS/matrix/objective synced, doc05 regenerated.
 - Commit: `Add libstdc++ debug gates and deep sanitizer evidence` (O14).
+
+### Round O15 — fuzz expansion: map/overflow/core groups + --seed-base + long run (done)
+- Added 3 differential groups to fuzz_main.cpp (9 -> 12): map (Ctree_map asc/desc vs std::map with
+  iterators/erase/range/copy/self/swap, Ctree_payload_map default + custom abs comparator with ctx preservation),
+  overflow (segment/Fenwick/HLD/LCT/legacy-vs-generic wrapping aggregates at LLONG extremes, batch LCT adds for
+  stale refresh), core (Ctree forest build/traversals/copy/assign/self/remove_node/external root/clear).
+- Added --seed-base N to fuzz_main.cpp and fuzz.py for pinned regression seed ranges; determinism compares same
+  base; quick pinned run `--seeds 1 --steps 20 --seed-base 3` passed 542/0.
+- Defaults: normal 28,260/0 (10x120), ASan 7,644/0 (4x80), determinism ok; long run normal 58,730/0 (14x180),
+  ASan 14,208/0 (6x100), determinism ok. No new src/tree defects; two fuzz-model bugs fixed during bring-up.
+- Metrics: tree 26,994 unchanged; codebase 257,972; robustness_checks=686; fuzz_normal=28260; fuzz_asan=7644;
+  optimization_round=15; docs/KB/README/AGENTS/matrix/objective synced, doc05 regenerated.
+- Commit: `Expand tree fuzz with map/overflow/core groups` (O15).

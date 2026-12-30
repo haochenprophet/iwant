@@ -3,9 +3,10 @@
 // specialized data structures of src/tree (Round 15).
 //
 // Each seed runs the same ordered groups: ordered, heaps, lca_rmq, hld, lct,
-// centroid, iso, codec, db.  All randomness comes from xorshift64* streams
-// derived from the seed index and a per-group/per-structure salt, so two runs
-// with the same --seeds/--steps parameters produce identical output.
+// centroid, iso, codec, db, map, overflow, core.  All randomness comes from
+// xorshift64* streams derived from the seed index and a per-group salt, so two
+// runs with the same --seeds/--steps/--seed-base parameters produce identical
+// output; --seed-base selects a contiguous range for pinned regression runs.
 #include "tree/tree.h"
 
 #include <algorithm>
@@ -14,6 +15,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <map>
 #include <queue>
 #include <set>
@@ -35,7 +37,10 @@ static const char *const GROUP_ORDER[] =
 	"centroid",
 	"iso",
 	"codec",
-	"db"
+	"db",
+	"map",
+	"overflow",
+	"core"
 };
 
 // ---------------------------------------------------------------------
@@ -4836,6 +4841,1379 @@ static void run_db(int seed, int steps)
 // Command line and entry point
 // ---------------------------------------------------------------------
 
+
+// ---------------------------------------------------------------------
+// Group 10: ordered maps (Ctree_map / Ctree_payload_map) differential and
+// iterator/range/copy/self-assignment checks.
+// ---------------------------------------------------------------------
+
+static unsigned long long ll_magnitude(long long value)
+{
+	return (value < 0) ? (unsigned long long)(-(value + 1)) + 1ULL : (unsigned long long)value;
+}
+
+template <typename Map, typename Model>
+static bool map_verify(Map &m, const Model &model, Rng &rng, std::string &why)
+{
+	std::vector<long long> ek;
+	std::vector<long long> ev;
+	typename Model::const_iterator mit;
+	std::vector<std::pair<long long, long long> > in;
+	typename Map::iterator it;
+	typename Map::const_iterator cit;
+	size_t i;
+
+	if (!m.validate()) { why = "validate"; return false; }
+	if (m.size() != model.size()) { why = "size"; return false; }
+	if (m.empty() != model.empty()) { why = "empty"; return false; }
+	if (m.height() < 0 || (m.height() == 0) != model.empty()) { why = "height"; return false; }
+	for (mit = model.begin(); mit != model.end(); ++mit)
+	{
+		ek.push_back(mit->first);
+		ev.push_back(mit->second);
+	}
+	m.inorder(in);
+	if (in.size() != ek.size()) { why = "inorder size"; return false; }
+	for (i = 0; i < ek.size(); ++i)
+	{
+		if (in[i].first != ek[i] || in[i].second != ev[i]) { why = "inorder content"; return false; }
+	}
+	//Forward and reverse iterator walks must reproduce model order/value.
+	it = m.begin();
+	for (i = 0; i < ek.size(); ++i, ++it)
+	{
+		if (it == m.end() || it->first != ek[i] || it->second != ev[i]) { why = "forward iterator"; return false; }
+	}
+	if (it != m.end()) { why = "forward end"; return false; }
+	it = m.end();
+	for (i = ek.size(); i > 0; --i)
+	{
+		if (it == m.begin()) { why = "reverse begin"; return false; }
+		--it;
+		if (it->first != ek[i - 1] || it->second != ev[i - 1]) { why = "reverse iterator"; return false; }
+	}
+	//Random point/range queries against the model.
+	for (int q = 0; q < 7; ++q)
+	{
+		long long k = rng.between(-26, 26);
+		long long expected = 0;
+		bool has = false;
+		typename Model::const_iterator lb = model.lower_bound(k);
+		typename Model::const_iterator ub = model.upper_bound(k);
+		std::pair<typename Map::iterator, typename Map::iterator> eq;
+		typename Map::iterator lit;
+		typename Map::iterator uit;
+
+		has = (lb != model.end() && lb->first == k);
+		{
+			bool exact = has;
+
+			if (m.contains(k) != exact || m.count(k) != (exact ? (size_t)1 : (size_t)0))
+		{
+			why = "contains/count"; return false;
+		}
+		expected = 0;
+		for (mit = model.begin(); mit != model.end() && mit != lb; ++mit) ++expected;
+		if (m.rank(k) != (size_t)expected) { why = "rank"; return false; }
+		//floor: greatest key <= k in comparator order
+		{
+			long long ok = 0;
+			long long ov = 0;
+			long long want_value = 0;
+
+			has = (ub != model.begin());
+			if (has) { typename Model::const_iterator p = ub; --p; expected = p->first; want_value = p->second; }
+			if (m.floor(k, ok, ov) != has ||
+				(has && (ok != expected || ov != want_value))) { why = "floor"; return false; }
+			has = (lb != model.end());
+			if (has) { expected = lb->first; want_value = lb->second; }
+			if (m.ceil(k, ok, ov) != has ||
+				(has && (ok != expected || ov != want_value))) { why = "ceil"; return false; }
+			has = (lb != model.begin());
+			if (has) { typename Model::const_iterator p = lb; --p; expected = p->first; want_value = p->second; }
+			if (m.predecessor(k, ok, ov) != has ||
+				(has && (ok != expected || ov != want_value))) { why = "predecessor"; return false; }
+			has = (ub != model.end());
+			if (has) { expected = ub->first; want_value = ub->second; }
+			if (m.successor(k, ok, ov) != has ||
+				(has && (ok != expected || ov != want_value))) { why = "successor"; return false; }
+		}
+		lit = m.lower_bound(k);
+		if ((lb == model.end()) != (lit == m.end()) ||
+			(lb != model.end() && lit->first != lb->first)) { why = "lower_bound"; return false; }
+		uit = m.upper_bound(k);
+		if ((ub == model.end()) != (uit == m.end()) ||
+			(ub != model.end() && uit->first != ub->first)) { why = "upper_bound"; return false; }
+		eq = m.equal_range(k);
+		if ((eq.first == m.end()) != (lit == m.end()) ||
+			(eq.first != m.end() && eq.first->first != lit->first) ||
+			(eq.second == m.end()) != (uit == m.end()) ||
+			(eq.second != m.end() && eq.second->first != uit->first)) { why = "equal_range"; return false; }
+		//point lookup
+		{
+			long long got = 0;
+
+			if (m.get(k, got) != exact || (exact && got != model.find(k)->second))
+			{
+				why = "get"; return false;
+			}
+			if ((m.find(k) != nullptr) != exact) { why = "find"; return false; }
+			it = m.find_it(k);
+			if ((it == m.end()) != !exact || (exact && it->second != model.find(k)->second))
+			{
+				why = "find_it"; return false;
+			}
+		}
+		}
+	}
+	if (!model.empty())
+	{
+		size_t idx = (size_t)rng.below((unsigned long long)model.size());
+		long long ok = 0;
+		long long ov = 0;
+		typename Model::const_iterator p = model.begin();
+		long long mk = 0;
+		long long mv = 0;
+
+		for (i = 0; i < idx; ++i) ++p;
+		if (!m.kth(idx, ok, ov) || ok != p->first || ov != p->second)
+		{
+			why = "kth"; return false;
+		}
+		ok = 777;
+		ov = 777;
+		if (m.kth(model.size(), ok, ov) || ok != 777 || ov != 777)
+		{
+			why = "kth out of range"; return false;
+		}
+		typename Model::const_iterator first = model.begin();
+		typename Model::const_reverse_iterator last = model.rbegin();
+
+		if (!m.min(mk, mv) || mk != first->first || mv != first->second)
+		{
+			why = "min"; return false;
+		}
+		if (!m.max(mk, mv) || mk != last->first || mv != last->second)
+		{
+			why = "max"; return false;
+		}
+	}
+	//Inclusive range in comparator order.
+	{
+		typename Map::key_compare comp = m.key_comp();
+		long long x = rng.between(-20, 20);
+		long long y = rng.between(-20, 20);
+		std::vector<long long> expected;
+		std::pair<typename Map::iterator, typename Map::iterator> r;
+		size_t count = 0;
+
+		if (comp(y, x)) std::swap(x, y);//x precedes y in comparator order
+		for (mit = model.begin(); mit != model.end(); ++mit)
+		{
+			if (!comp(mit->first, x) && !comp(y, mit->first))
+			{
+				expected.push_back(mit->first);
+				++count;
+			}
+		}
+		r = m.range(x, y);
+		i = 0;
+		for (it = r.first; it != r.second; ++it, ++i)
+		{
+			if (i >= expected.size() || it->first != expected[i]) { why = "range"; return false; }
+		}
+		if (i != expected.size()) { why = "range count"; return false; }
+		if (m.range_count(x, y) != count) { why = "range_count"; return false; }
+	}
+	return true;
+}
+
+template <typename Map, typename Model>
+static void run_map_typed(int seed, int steps, const std::string &tag, unsigned long long salt)
+{
+	const std::string group = "map";
+	Rng rng(seed_for(seed, salt));
+	Map m;
+	Model model;
+	std::string why;
+	bool ok = map_verify(m, model, rng, why);
+
+	check(ok, seed, group, tag + " initial: " + why);
+	for (int step = 0; step < steps; ++step)
+	{
+		int op = (int)rng.below(12);
+		long long k = rng.between(-18, 18);
+		long long v = rng.between(-500, 500);
+		std::string step_why;
+		bool got = false;
+		bool want = false;
+
+		switch (op)
+		{
+			case 0:
+				got = m.insert(k, v);
+				want = model.insert(std::make_pair(k, v)).second;
+				if (got != want) step_why = "insert result";
+				break;
+			case 1:
+			{
+				bool existed = model.find(k) != model.end();
+
+				got = m.insert_or_assign(k, v);
+				model[k] = v;
+				if (got != !existed) step_why = "insert_or_assign result";
+				break;
+			}
+			case 2:
+			{
+				long long mk = k;
+				long long mv = v;
+
+				got = m.insert(std::move(mk), std::move(mv));
+				want = model.insert(std::make_pair(k, v)).second;
+				if (got != want) step_why = "move insert result";
+				break;
+			}
+			case 3:
+				got = m.erase(k);
+				want = (model.erase(k) != 0);
+				if (got != want) step_why = "erase result";
+				break;
+			case 4:
+				m[k] = v;
+				model[k] = v;
+				break;
+			case 5:
+			{
+				std::vector<long long> keys;
+				typename Model::const_iterator mit;
+				size_t idx;
+				typename Map::iterator it;
+				typename Map::iterator next_expected;
+				typename Map::iterator ret;
+
+				if (m.empty()) break;
+				for (mit = model.begin(); mit != model.end(); ++mit) keys.push_back(mit->first);
+				idx = (size_t)rng.below((unsigned long long)keys.size());
+				it = m.begin();
+				for (size_t j = 0; j < idx; ++j) ++it;
+				next_expected = it;
+				++next_expected;
+				if (next_expected != m.end())
+				{
+					long long expected_key = keys[idx + 1];
+
+					model.erase(keys[idx]);
+					ret = m.erase(it);
+					if (ret == m.end() || ret->first != expected_key) step_why = "erase(iterator) next";
+				}
+				else
+				{
+					model.erase(keys[idx]);
+					ret = m.erase(it);
+					if (ret != m.end()) step_why = "erase(iterator) end";
+				}
+				break;
+			}
+			case 6:
+			{
+				std::vector<long long> keys;
+				typename Model::const_iterator mit;
+				size_t a;
+				size_t b;
+				typename Map::iterator first;
+				typename Map::iterator last;
+				typename Map::iterator ret;
+
+				if (m.empty()) break;
+				for (mit = model.begin(); mit != model.end(); ++mit) keys.push_back(mit->first);
+				a = (size_t)rng.below((unsigned long long)(keys.size() + 1));
+				b = a + (size_t)rng.below((unsigned long long)(keys.size() - a + 1));
+				first = m.begin();
+				for (size_t j = 0; j < a; ++j) ++first;
+				last = m.begin();
+				for (size_t j = 0; j < b; ++j) ++last;
+				for (size_t j = a; j < b; ++j) model.erase(keys[j]);
+				ret = m.erase(first, last);
+				if (b == keys.size())
+				{
+					if (ret != m.end()) step_why = "erase(range) end";
+				}
+				else if (ret == m.end() || ret->first != keys[b]) step_why = "erase(range) next";
+				break;
+			}
+			case 7:
+				if (rng.chance(1, 8))
+				{
+					m.clear();
+					model.clear();
+				}
+				break;
+			case 8:
+			{
+				Map cp(m);
+				Map assigned;
+				std::vector<long long> one;
+				std::vector<long long> two;
+
+				if (!cp.validate() || cp.size() != model.size()) step_why = "copy validate/size";
+				assigned = cp;
+				if (!assigned.validate() || assigned.size() != model.size()) step_why = "assign validate/size";
+				cp = cp;
+				if (!cp.validate() || cp.size() != model.size()) step_why = "self-assign validate/size";
+				if (step_why.empty() && !model.empty())
+				{
+					typename Model::const_iterator mit = model.begin();
+					typename Map::iterator copy_it = cp.begin();
+
+					if (copy_it->first != mit->first || copy_it->second != mit->second)
+					{
+						step_why = "copy content";
+					}
+				}
+				(void)one;
+				(void)two;
+				break;
+			}
+			case 9:
+			{
+				Map empty;
+
+				m.swap(empty);
+				if (!m.empty() || empty.size() != model.size()) step_why = "swap hands over content";
+				m.swap(empty);
+				if (m.size() != model.size()) step_why = "swap hand back";
+				break;
+			}
+			case 10:
+			{
+				if (model.empty())
+				{
+					m.clear();
+					model.clear();
+				}
+				break;
+			}
+			case 11:
+			{
+				long long x = rng.between(-18, 18);
+				long long y = rng.between(-500, 500);
+
+				m.insert_or_assign(x, y);
+				model[x] = y;
+				break;
+			}
+		}
+		check(step_why.empty(), seed, group, tag + " step=" + num(step) + " op=" + num(op) + ": " + step_why);
+		if (step % 2 == 0)
+		{
+			why.clear();
+			ok = map_verify(m, model, rng, why);
+			check(ok, seed, group, tag + " step=" + num(step) + " verify: " + why);
+		}
+	}
+	why.clear();
+	ok = map_verify(m, model, rng, why);
+	check(ok, seed, group, tag + " final: " + why);
+}
+
+static int payload_abs_cmp(const tree_payload &a, const tree_payload &b, void *ctx)
+{
+	long long x = 0;
+	long long y = 0;
+	unsigned long long ax;
+	unsigned long long ay;
+	bool reversed = (ctx == nullptr);
+
+	a.to_int(x);
+	b.to_int(y);
+	ax = ll_magnitude(x);
+	ay = ll_magnitude(y);
+	if (ax != ay) return reversed ? (ax < ay ? 1 : -1) : (ax < ay ? -1 : 1);
+	if (x != y) return reversed ? (x < y ? 1 : -1) : (x < y ? -1 : 1);
+	return 0;
+}
+
+struct PayloadAbsModelLess
+{
+	bool operator()(long long a, long long b) const
+	{
+		unsigned long long aa = ll_magnitude(a);
+		unsigned long long bb = ll_magnitude(b);
+
+		if (aa != bb) return aa < bb;
+		return a < b;
+	}
+};
+
+static bool payload_map_verify(Ctree_payload_map &pm, const std::map<long long, long long> &model,
+	Rng &rng, bool custom, std::string &why)
+{
+	std::vector<long long> ek;
+	std::vector<long long> ev;
+	std::vector<tree_payload> keys;
+	std::vector<tree_payload> values;
+	Ctree_payload_map::iterator it;
+	std::map<long long, long long>::const_iterator mit;
+	size_t i;
+	long long outk = 0;
+	long long outv = 0;
+
+	if (!pm.validate()) { why = "validate"; return false; }
+	if (pm.size() != model.size() || pm.empty() != model.empty() || pm.height() < 0)
+	{
+		why = "size/empty/height"; return false;
+	}
+	for (mit = model.begin(); mit != model.end(); ++mit)
+	{
+		ek.push_back(mit->first);
+		ev.push_back(mit->second);
+	}
+	pm.inorder_keys(keys);
+	pm.inorder_values(values);
+	if (keys.size() != ek.size() || values.size() != ek.size()) { why = "inorder size"; return false; }
+	for (i = 0; i < ek.size(); ++i)
+	{
+		long long k = 0;
+		long long v = 0;
+
+		if (!keys[i].to_int(k) || !values[i].to_int(v) || k != ek[i] || v != ev[i])
+		{
+			why = "inorder content"; return false;
+		}
+	}
+	it = pm.begin();
+	for (i = 0; i < ek.size(); ++i, ++it)
+	{
+		long long k = 0;
+		long long v = 0;
+
+		if (it == pm.end() || !it->first.to_int(k) || !it->second.to_int(v) ||
+			k != ek[i] || v != ev[i]) { why = "iterator"; return false; }
+	}
+	if (it != pm.end()) { why = "iterator end"; return false; }
+	for (int q = 0; q < 6; ++q)
+	{
+		long long k = rng.between(-18, 18);
+		tree_payload pk = tree_payload::make_int(k);
+		tree_payload ok;
+		tree_payload ov;
+		bool has = (model.find(k) != model.end());
+		bool expected = false;
+		long long want = 0;
+
+		if (pm.contains(pk) != has || pm.count(pk) != (has ? (size_t)1 : (size_t)0))
+		{
+			why = "contains/count"; return false;
+		}
+		if (pm.get_value(pk, ov) != has || (has && (!ov.to_int(want) || want != model.find(k)->second)))
+		{
+			why = "get_value"; return false;
+		}
+		if ((pm.find_value(pk) != nullptr) != has) { why = "find_value"; return false; }
+		{
+			size_t rank = 0;
+
+			for (mit = model.begin(); mit != model.end() && mit->first < k; ++mit) ++rank;
+			if (pm.rank(pk) != rank) { why = "rank"; return false; }
+		}
+		if (!custom)
+		{
+			std::map<long long, long long>::const_iterator lb = model.lower_bound(k);
+			std::map<long long, long long>::const_iterator ub = model.upper_bound(k);
+			Ctree_payload_map::iterator lit = pm.lower_bound(pk);
+			Ctree_payload_map::iterator uit = pm.upper_bound(pk);
+
+			if ((lb == model.end()) != (lit == pm.end())) { why = "lower_bound"; return false; }
+			if (lb != model.end() && (!lit->first.to_int(want) || want != lb->first))
+			{
+				why = "lower_bound key"; return false;
+			}
+			if ((ub == model.end()) != (uit == pm.end())) { why = "upper_bound"; return false; }
+			if (ub != model.end() && (!uit->first.to_int(want) || want != ub->first))
+			{
+				why = "upper_bound key"; return false;
+			}
+			expected = (ub != model.begin());
+			if (expected) { std::map<long long, long long>::const_iterator p = ub; --p; want = p->first; }
+			if (pm.floor(pk, ok, ov) != expected || (expected && (!ok.to_int(outk) || outk != want)))
+			{
+				why = "floor"; return false;
+			}
+			expected = (lb != model.end());
+			if (expected) want = lb->first;
+			if (pm.ceil(pk, ok, ov) != expected || (expected && (!ok.to_int(outk) || outk != want)))
+			{
+				why = "ceil"; return false;
+			}
+			expected = (lb != model.begin());
+			if (expected) { std::map<long long, long long>::const_iterator p = lb; --p; want = p->first; }
+			if (pm.predecessor(pk, ok, ov) != expected ||
+				(expected && (!ok.to_int(outk) || outk != want))) { why = "predecessor"; return false; }
+			expected = (ub != model.end());
+			if (expected) want = ub->first;
+			if (pm.successor(pk, ok, ov) != expected ||
+				(expected && (!ok.to_int(outk) || outk != want))) { why = "successor"; return false; }
+		}
+	}
+	if (!model.empty())
+	{
+		size_t idx = (size_t)rng.below((unsigned long long)model.size());
+		std::map<long long, long long>::const_iterator p = model.begin();
+		tree_payload ok;
+		tree_payload ov;
+
+		for (i = 0; i < idx; ++i) ++p;
+		if (!pm.kth(idx, ok, ov) || !ok.to_int(outk) || outk != p->first ||
+			!ov.to_int(outv) || outv != p->second) { why = "kth"; return false; }
+	}
+	if (!custom && !model.empty())
+	{
+		long long x = rng.between(-15, 15);
+		long long y = rng.between(-15, 15);
+		long long lo = std::min(x, y);
+		long long hi = std::max(x, y);
+		std::vector<long long> expected;
+		Ctree_payload_map::iterator first;
+		Ctree_payload_map::iterator last;
+
+		for (mit = model.begin(); mit != model.end(); ++mit)
+		{
+			if (mit->first >= lo && mit->first <= hi) expected.push_back(mit->first);
+		}
+		std::pair<Ctree_payload_map::iterator, Ctree_payload_map::iterator> r =
+			pm.range(tree_payload::make_int(lo), tree_payload::make_int(hi));
+		first = r.first;
+		last = r.second;
+		i = 0;
+		for (it = first; it != last; ++it, ++i)
+		{
+			long long k = 0;
+
+			if (i >= expected.size() || !it->first.to_int(k) || k != expected[i])
+			{
+				why = "range"; return false;
+			}
+		}
+		if (i != expected.size()) { why = "range count"; return false; }
+		if (pm.range_count(tree_payload::make_int(lo), tree_payload::make_int(hi)) != expected.size())
+		{
+			why = "range_count"; return false;
+		}
+	}
+	return true;
+}
+
+static void run_map(int seed, int steps)
+{
+	const std::string group = "map";
+
+	run_map_typed<Ctree_map<long long, long long>, std::map<long long, long long> >(
+		seed, steps, "asc", 0x4D415031ULL);
+	run_map_typed<Ctree_map<long long, long long, std::greater<long long> >,
+		std::map<long long, long long, std::greater<long long> > >(
+		seed, steps / 2 + 10, "desc", 0x4D415032ULL);
+
+	//Ctree_payload_map default order, then custom comparator + preserved ctx.
+	{
+		Rng rng(seed_for(seed, 0x50415931ULL));
+		Ctree_payload_map pm;
+		std::map<long long, long long> model;
+		std::string why;
+		bool ok = payload_map_verify(pm, model, rng, false, why);
+
+		check(ok, seed, group, "payload initial: " + why);
+		for (int step = 0; step < steps; ++step)
+		{
+			int op = (int)rng.below(7);
+			long long k = rng.between(-16, 16);
+			long long v = rng.between(-400, 400);
+			tree_payload pk = tree_payload::make_int(k);
+			tree_payload pv = tree_payload::make_int(v);
+			std::string step_why;
+
+			switch (op)
+			{
+				case 0:
+				{
+					bool want = (model.find(k) == model.end());
+					bool got = pm.insert(pk, pv);
+
+					if (want) model[k] = v;
+					if (got != want) step_why = "insert";
+					break;
+				}
+				case 1:
+				{
+					bool want = (model.find(k) == model.end());
+					bool got = pm.insert_or_assign(pk, pv);
+
+					model[k] = v;
+					if (got != want) step_why = "insert_or_assign";
+					break;
+				}
+				case 2:
+					if (pm.erase(pk) != (model.erase(k) != 0)) step_why = "erase";
+					break;
+				case 3:
+					pm[pk] = pv;
+					model[k] = v;
+					break;
+				case 4:
+					if (pm.empty())
+					{
+						if (!model.empty()) step_why = "model/empty mismatch";
+					}
+					else
+					{
+						size_t idx = (size_t)rng.below((unsigned long long)model.size());
+						Ctree_payload_map::iterator it = pm.begin();
+						std::map<long long, long long>::const_iterator mit = model.begin();
+						long long key = 0;
+						long long next_key = 0;
+						bool has_next = false;
+
+						for (size_t j = 0; j < idx; ++j, ++it, ++mit) {}
+						if (!it->first.to_int(key)) step_why = "iterator key";
+						else
+						{
+							std::map<long long, long long>::const_iterator nmit = mit;
+							++nmit;
+							if (nmit != model.end()) { has_next = true; next_key = nmit->first; }
+							model.erase(key);
+							it = pm.erase(it);
+							if (has_next)
+							{
+								long long got = 0;
+
+								if (it == pm.end() || !it->first.to_int(got) || got != next_key)
+								{
+									step_why = "erase(iterator) next";
+								}
+							}
+							else if (it != pm.end()) step_why = "erase(iterator) end";
+						}
+					}
+					break;
+				case 5:
+					if (rng.chance(1, 10))
+					{
+						pm.clear();
+						model.clear();
+					}
+					break;
+				case 6:
+				{
+					Ctree_payload_map copy(pm);
+					Ctree_payload_map assigned;
+
+					if (!copy.validate() || copy.size() != model.size())
+					{
+						step_why = "copy validate/size";
+					}
+					assigned = copy;
+					if (!assigned.validate() || assigned.size() != model.size())
+					{
+						step_why = "assign validate/size";
+					}
+					pm = pm;
+					if (!pm.validate() || pm.size() != model.size())
+					{
+						step_why = "self-assign validate/size";
+					}
+					break;
+				}
+			}
+			check(step_why.empty(), seed, group,
+				"payload step=" + num(step) + " op=" + num(op) + ": " + step_why);
+			if (step % 2 == 0)
+			{
+				why.clear();
+				ok = payload_map_verify(pm, model, rng, false, why);
+				check(ok, seed, group, "payload step=" + num(step) + " verify: " + why);
+			}
+		}
+		why.clear();
+		ok = payload_map_verify(pm, model, rng, false, why);
+		check(ok, seed, group, "payload final: " + why);
+	}
+	{
+		Rng rng(seed_for(seed, 0x50415932ULL));
+		void *ctx = (void *)(std::uintptr_t)0x1234;
+		Ctree_payload_map pm(payload_abs_cmp, ctx);
+		std::map<long long, long long, PayloadAbsModelLess> model;
+		std::string why;
+
+		for (int step = 0; step < steps; ++step)
+		{
+			int op = (int)rng.below(5);
+			long long k = rng.between(-12, 12);
+			long long v = rng.between(-300, 300);
+			tree_payload pk = tree_payload::make_int(k);
+			tree_payload pv = tree_payload::make_int(v);
+			std::string step_why;
+
+			switch (op)
+			{
+				case 0:
+				{
+					bool want = (model.find(k) == model.end());
+					bool got = pm.insert(pk, pv);
+
+					if (want) model[k] = v;
+					if (got != want) step_why = "insert";
+					break;
+				}
+				case 1:
+					if (pm.erase(pk) != (model.erase(k) != 0)) step_why = "erase";
+					break;
+				case 2:
+					pm[pk] = pv;
+					model[k] = v;
+					break;
+				case 3:
+				{
+					Ctree_payload_map copy(pm);
+					Ctree_payload_map assigned;
+					bool mk = false;
+
+					copy.min(pk, pv);
+					assigned = pm;
+					pm = pm;
+					if (pm.key_comparator() != payload_abs_cmp ||
+						pm.key_comparator_ctx() != ctx)
+					{
+						step_why = "ctx not preserved";
+					}
+					else if (!pm.validate() || !copy.validate() || !assigned.validate())
+					{
+						step_why = "copy validate";
+					}
+					(void)mk;
+					break;
+				}
+				case 4:
+					if (rng.chance(1, 12))
+					{
+						pm.clear();
+						model.clear();
+					}
+					break;
+			}
+			check(step_why.empty(), seed, group,
+				"payload-abs step=" + num(step) + " op=" + num(op) + ": " + step_why);
+			if (step % 3 == 0)
+			{
+				std::vector<long long> ek;
+				std::vector<tree_payload> keys;
+				std::vector<tree_payload> values;
+				std::map<long long, long long, PayloadAbsModelLess>::const_iterator mit;
+
+				if (!pm.validate()) why = "validate";
+				for (mit = model.begin(); mit != model.end(); ++mit) ek.push_back(mit->first);
+				pm.inorder_keys(keys);
+				pm.inorder_values(values);
+				if (keys.size() != ek.size() || values.size() != ek.size())
+				{
+					why = "inorder size";
+				}
+				else
+				{
+					for (size_t i = 0; i < ek.size(); ++i)
+					{
+						long long k = 0;
+						long long v = 0;
+
+						if (!keys[i].to_int(k) || k != ek[i] || !values[i].to_int(v) ||
+							v != model.find(ek[i])->second) { why = "inorder content"; break; }
+					}
+				}
+				if (why.empty() && !model.empty())
+				{
+					tree_payload ok;
+					tree_payload ov;
+					long long got = 0;
+
+					if (!pm.min(ok, ov) || !ok.to_int(got) ||
+						got != ek.front()) why = "min";
+					else if (!pm.max(ok, ov) || !ok.to_int(got) ||
+						got != ek.back()) why = "max";
+					else if (!pm.kth(ek.size() / 2, ok, ov) || !ok.to_int(got) ||
+						got != ek[ek.size() / 2]) why = "kth";
+				}
+				check(why.empty(), seed, group,
+					"payload-abs verify step=" + num(step) + ": " + why);
+			}
+		}
+		why.clear();
+		check(pm.validate() && pm.size() == model.size() && pm.key_comparator() == payload_abs_cmp &&
+			pm.key_comparator_ctx() == ctx, seed, group,
+			"payload-abs final: " + why);
+	}
+}
+
+// ---------------------------------------------------------------------
+// Group 11: wrapping-aggregate differential fuzz (segment/HLD/LCT/Fenwick/
+// legacy algo) with LLONG_MIN/LLONG_MAX values and lazy updates.
+// ---------------------------------------------------------------------
+
+static long long fuzz_wrap_add(long long a, long long b)
+{
+	return (long long)((unsigned long long)a + (unsigned long long)b);
+}
+
+static long long fuzz_extreme(Rng &rng)
+{
+	static const long long values[] = {
+		0, 1, -1, 2, -2, 42, -42, LLONG_MAX, LLONG_MIN,
+		LLONG_MAX - 1, LLONG_MIN + 1, LLONG_MAX / 2, LLONG_MIN / 2
+	};
+
+	return values[rng.below(sizeof(values) / sizeof(values[0]))];
+}
+
+static void run_overflow(int seed, int steps)
+{
+	const std::string group = "overflow";
+
+	//Segment tree: exact sum/min/max under wrapping lazy range adds.
+	{
+		Rng rng(seed_for(seed, 0x53454731ULL));
+		Ctree_segment seg;
+		std::vector<long long> model;
+		int n = 1 + (int)rng.below(12);
+		bool ok = true;
+		std::string why;
+
+		for (int i = 0; i < n; ++i) model.push_back(fuzz_extreme(rng));
+		seg.build(model);
+		check(seg.size() == (size_t)n, seed, group, "segment size");
+		for (int s = 0; s < 26 && ok; ++s)
+		{
+			int op = (int)rng.below(4);
+			int a = (int)rng.below((unsigned long long)n);
+			int b = (int)rng.below((unsigned long long)n);
+			long long delta = fuzz_extreme(rng);
+
+			if (a > b) std::swap(a, b);
+			if (op == 0)
+			{
+				seg.point_set(a, delta);
+				model[(size_t)a] = delta;
+			}
+			else if (op == 1)
+			{
+				seg.point_add(a, delta);
+				model[(size_t)a] = fuzz_wrap_add(model[(size_t)a], delta);
+			}
+			else if (op == 2)
+			{
+				seg.range_add(a, b, delta);
+				for (int i = a; i <= b; ++i) model[(size_t)i] = fuzz_wrap_add(model[(size_t)i], delta);
+			}
+			else
+			{
+				seg.range_add(0, n - 1, delta);
+				for (int i = 0; i < n; ++i) model[(size_t)i] = fuzz_wrap_add(model[(size_t)i], delta);
+			}
+			for (int i = 0; i < n && ok; ++i)
+			{
+				long long v = 0;
+
+				if (!seg.value_at(i, v) || v != model[(size_t)i]) { ok = false; why = "segment value"; }
+			}
+			if (ok)
+			{
+				long long s1 = 0;
+				long long lo = LLONG_MAX;
+				long long hi = LLONG_MIN;
+				long long q = 0;
+
+				for (int i = 0; i < n; ++i)
+				{
+					s1 = fuzz_wrap_add(s1, model[(size_t)i]);
+					if (model[(size_t)i] < lo) lo = model[(size_t)i];
+					if (model[(size_t)i] > hi) hi = model[(size_t)i];
+				}
+				if (!seg.range_sum(0, n - 1, q) || q != s1) { ok = false; why = "segment sum"; }
+				else if (!seg.range_min(0, n - 1, q) || q != lo) { ok = false; why = "segment min"; }
+				else if (!seg.range_max(0, n - 1, q) || q != hi) { ok = false; why = "segment max"; }
+			}
+		}
+		check(ok, seed, group, "segment wrap differential: " + why);
+	}
+
+	//Fenwick prefix/range wrapping.
+	{
+		Rng rng(seed_for(seed, 0x46454E31ULL));
+		Ctree_fenwick bit;
+		std::vector<long long> model;
+		int n = 1 + (int)rng.below(12);
+		bool ok = true;
+		std::string why;
+
+		for (int i = 0; i < n; ++i) model.push_back(fuzz_extreme(rng));
+		bit.build(model);
+		for (int s = 0; s < 20 && ok; ++s)
+		{
+			int idx = (int)rng.below((unsigned long long)n);
+			long long delta = fuzz_extreme(rng);
+
+			bit.add(idx, delta);
+			model[(size_t)idx] = fuzz_wrap_add(model[(size_t)idx], delta);
+			for (int i = 0; i < n && ok; ++i)
+			{
+				long long sum = 0;
+				long long q = 0;
+
+				for (int j = 0; j <= i; ++j) sum = fuzz_wrap_add(sum, model[(size_t)j]);
+				if (!bit.prefix_sum(i, q) || q != sum) { ok = false; why = "prefix"; }
+			}
+			if (ok)
+			{
+				int a = (int)rng.below((unsigned long long)n);
+				int b = (int)rng.below((unsigned long long)n);
+				long long sum = 0;
+				long long q = 0;
+
+				if (a > b) std::swap(a, b);
+				for (int j = a; j <= b; ++j) sum = fuzz_wrap_add(sum, model[(size_t)j]);
+				if (!bit.range_sum(a, b, q) || q != sum) { ok = false; why = "range"; }
+			}
+		}
+		check(ok, seed, group, "fenwick wrap differential: " + why);
+	}
+
+	//HLD chain: path/subtree wraps vs brute model.
+	{
+		Rng rng(seed_for(seed, 0x484C4431ULL));
+		Ctree tree;
+		tree_node *root = tree.new_root(fuzz_extreme(rng), "n");
+		std::vector<tree_node *> nodes;
+		std::vector<long long> model;
+		int n = 4 + (int)rng.below(6);
+		bool ok = true;
+		std::string why;
+		Ctree_hld hld;
+
+		nodes.push_back(root);
+		model.push_back(root->value);
+		for (int i = 1; i < n; ++i)
+		{
+			long long v = fuzz_extreme(rng);
+			tree_node *child = tree.new_child(nodes[(size_t)(i - 1)], v, "n");
+
+			nodes.push_back(child);
+			model.push_back(v);
+		}
+		hld.build(root);
+		for (int s = 0; s < 24 && ok; ++s)
+		{
+			int op = (int)rng.below(4);
+			int a = (int)rng.below((unsigned long long)n);
+			int b = (int)rng.below((unsigned long long)n);
+			long long delta = fuzz_extreme(rng);
+
+			if (a > b) std::swap(a, b);
+			if (op == 0)
+			{
+				hld.path_add(nodes[(size_t)a], nodes[(size_t)b], delta);
+				for (int i = a; i <= b; ++i) model[(size_t)i] = fuzz_wrap_add(model[(size_t)i], delta);
+			}
+			else if (op == 1)
+			{
+				hld.point_add(nodes[(size_t)a], delta);
+				model[(size_t)a] = fuzz_wrap_add(model[(size_t)a], delta);
+			}
+			else if (op == 2)
+			{
+				hld.subtree_add(nodes[(size_t)a], delta);
+				for (int i = a; i < n; ++i) model[(size_t)i] = fuzz_wrap_add(model[(size_t)i], delta);
+			}
+			else
+			{
+				hld.point_set(nodes[(size_t)a], delta);
+				model[(size_t)a] = delta;
+			}
+			for (int i = 0; i < n && ok; ++i)
+			{
+				long long got = 0;
+
+				if (!hld.value_at(nodes[(size_t)i], got) || got != model[(size_t)i])
+				{
+					ok = false;
+					why = "hld value";
+				}
+			}
+			if (ok)
+			{
+				int x = (int)rng.below((unsigned long long)n);
+				int y = (int)rng.below((unsigned long long)n);
+				long long sum = 0;
+				long long lo = LLONG_MAX;
+				long long hi = LLONG_MIN;
+				long long q = 0;
+
+				if (x > y) std::swap(x, y);
+				for (int i = x; i <= y; ++i)
+				{
+					sum = fuzz_wrap_add(sum, model[(size_t)i]);
+					if (model[(size_t)i] < lo) lo = model[(size_t)i];
+					if (model[(size_t)i] > hi) hi = model[(size_t)i];
+				}
+				if (!hld.path_sum(nodes[(size_t)x], nodes[(size_t)y], q) || q != sum)
+				{
+					ok = false;
+					why = "hld path_sum";
+				}
+				else if (!hld.path_min(nodes[(size_t)x], nodes[(size_t)y], q) || q != lo)
+				{
+					ok = false;
+					why = "hld path_min";
+				}
+				else if (!hld.path_max(nodes[(size_t)x], nodes[(size_t)y], q) || q != hi)
+				{
+					ok = false;
+					why = "hld path_max";
+				}
+				if (ok)
+				{
+					int z = (int)rng.below((unsigned long long)n);
+					long long s2 = 0;
+					long long l2 = LLONG_MAX;
+					long long h2 = LLONG_MIN;
+
+					for (int i = z; i < n; ++i)
+					{
+						s2 = fuzz_wrap_add(s2, model[(size_t)i]);
+						if (model[(size_t)i] < l2) l2 = model[(size_t)i];
+						if (model[(size_t)i] > h2) h2 = model[(size_t)i];
+					}
+					if (!hld.subtree_sum(nodes[(size_t)z], q) || q != s2)
+					{
+						ok = false;
+						why = "hld subtree_sum";
+					}
+					else if (!hld.subtree_min(nodes[(size_t)z], q) || q != l2)
+					{
+						ok = false;
+						why = "hld subtree_min";
+					}
+					else if (!hld.subtree_max(nodes[(size_t)z], q) || q != h2)
+					{
+						ok = false;
+						why = "hld subtree_max";
+					}
+				}
+			}
+		}
+		check(ok, seed, group, "hld wrap differential: " + why);
+	}
+
+	//LCT chain: wrapping path/point updates, including batches before queries
+	//so stale min/max aggregates must be refreshed.
+	{
+		Rng rng(seed_for(seed, 0x4C435431ULL));
+		tree_node nodes[8];
+		std::vector<long long> model;
+		int n = 3 + (int)rng.below(6);
+		bool ok = true;
+		std::string why;
+		Ctree_lct lct;
+
+		for (int i = 0; i < n; ++i)
+		{
+			nodes[i].value = fuzz_extreme(rng);
+			model.push_back(nodes[i].value);
+		}
+		for (int i = 0; i + 1 < n; ++i)
+		{
+			if (!lct.link(&nodes[i], &nodes[i + 1])) { ok = false; why = "link"; }
+		}
+		if (ok)
+		{
+			for (int batch = 0; batch < 6 && ok; ++batch)
+			{
+				for (int k = 0; k < 5; ++k)
+				{
+					int a = (int)rng.below((unsigned long long)n);
+					int b = (int)rng.below((unsigned long long)n);
+					long long delta = fuzz_extreme(rng);
+
+					if (a > b) std::swap(a, b);
+					if (k % 3 == 2)
+					{
+						lct.point_add(&nodes[a], delta);
+						model[(size_t)a] = fuzz_wrap_add(model[(size_t)a], delta);
+					}
+					else
+					{
+						lct.path_add(&nodes[a], &nodes[b], delta);
+						for (int i = a; i <= b; ++i)
+						{
+							model[(size_t)i] = fuzz_wrap_add(model[(size_t)i], delta);
+						}
+					}
+				}
+				for (int i = 0; i < n && ok; ++i)
+				{
+					long long got = 0;
+
+					if (!lct.value_at(&nodes[i], got) || got != model[(size_t)i])
+					{
+						ok = false;
+						why = "lct value";
+					}
+				}
+				for (int a = 0; a < n && ok; ++a)
+				{
+					for (int b = a; b < n && ok; ++b)
+					{
+						long long sum = 0;
+						long long lo = LLONG_MAX;
+						long long hi = LLONG_MIN;
+						long long q = 0;
+
+						for (int i = a; i <= b; ++i)
+						{
+							sum = fuzz_wrap_add(sum, model[(size_t)i]);
+							if (model[(size_t)i] < lo) lo = model[(size_t)i];
+							if (model[(size_t)i] > hi) hi = model[(size_t)i];
+						}
+						if (!lct.path_sum(&nodes[a], &nodes[b], q) || q != sum)
+						{
+							ok = false;
+							why = "lct path_sum";
+						}
+						else if (!lct.path_min(&nodes[a], &nodes[b], q) || q != lo)
+						{
+							ok = false;
+							why = "lct path_min";
+						}
+						else if (!lct.path_max(&nodes[a], &nodes[b], q) || q != hi)
+						{
+							ok = false;
+							why = "lct path_max";
+						}
+					}
+				}
+			}
+		}
+		check(ok, seed, group, "lct wrap differential: " + why);
+	}
+
+	//Legacy Ctree_algo DP and Ctree_generic agree on LLONG extremes.
+	{
+		Rng rng(seed_for(seed, 0x414C4731ULL));
+		int n = 2 + (int)rng.below(7);
+		tree_node nodes[9];
+		long long out = 0;
+		bool ok = true;
+		std::string why;
+
+		for (int i = 0; i < n; ++i) nodes[i].value = fuzz_extreme(rng);
+		for (int i = 1; i < n; ++i)
+		{
+			int parent = (int)rng.below((unsigned long long)i);
+			nodes[parent].add_sub_node(&nodes[i]);
+		}
+		{
+			long long legacy = Ctree_algo::max_path_sum(&nodes[0]);
+			long long generic = 0;
+			bool g = Ctree_generic::max_path_sum(&nodes[0], generic);
+
+			if (!g || legacy != generic)
+			{
+				ok = false;
+				why = "max_path_sum";
+			}
+		}
+		{
+			long long legacy = Ctree_algo::tree_max_independent_set(&nodes[0]);
+			long long generic = 0;
+			bool g = Ctree_generic::tree_max_independent_set(&nodes[0], generic);
+
+			if (!g || legacy != generic) { ok = false; why = "MWIS"; }
+		}
+		(void)out;
+		check(ok, seed, group, "algo wrap differential: " + why);
+	}
+}
+
+// ---------------------------------------------------------------------
+// Group 12: Ctree core ownership/copy/traversal/removal differential.
+// ---------------------------------------------------------------------
+
+static void run_core(int seed, int steps)
+{
+	const std::string group = "core";
+	Rng rng(seed_for(seed, 0x43545231ULL));
+	Ctree tree;
+	std::vector<tree_node *> nodes;
+	std::vector<int> parents;
+	int roots = 1 + (int)rng.below(3);
+	int target = 6 + (int)rng.below((unsigned long long)std::max(1, steps / 20));
+	bool ok = true;
+	std::string why;
+
+	for (int r = 0; r < roots && ok; ++r)
+	{
+		long long v = fuzz_extreme(rng);
+		tree_node *root = tree.new_root(v, random_label(rng, 3));
+
+		if (root == nullptr) { ok = false; why = "new_root"; break; }
+		nodes.push_back(root);
+		parents.push_back(-1);
+	}
+	while ((int)nodes.size() < target && ok)
+	{
+		int p = (int)rng.below((unsigned long long)nodes.size());
+		long long v = fuzz_extreme(rng);
+		tree_node *child = tree.new_child(nodes[(size_t)p], v, random_label(rng, 3));
+
+		if (child == nullptr) { ok = false; why = "new_child"; break; }
+		nodes.push_back(child);
+		parents.push_back(p);
+	}
+	check(ok && tree.size() == nodes.size() && tree.root_count() == (size_t)roots,
+		seed, group, "core build: " + why);
+	//Expected height from parent chain depths.
+	if (ok)
+	{
+		std::vector<int> depth(nodes.size(), 0);
+		int expected_height = 0;
+
+		for (size_t i = 0; i < nodes.size(); ++i)
+		{
+			int d = 0;
+			int p = parents[i];
+
+			while (p >= 0) { d++; p = parents[(size_t)p]; }
+			depth[i] = d;
+			if (d + 1 > expected_height) expected_height = d + 1;
+		}
+		check(tree.height() == expected_height, seed, group, "core height");
+		{
+			std::vector<tree_node *> pre = tree.preorder();
+			std::vector<tree_node *> post = tree.postorder();
+			std::vector<tree_node *> level = tree.level_order();
+			std::set<const tree_node *> expect(nodes.begin(), nodes.end());
+			std::set<const tree_node *> got;
+			bool all_contains = true;
+
+			for (size_t i = 0; i < pre.size(); ++i) got.insert(pre[i]);
+			if (pre.size() != nodes.size() || got != expect) ok = false;
+			got.clear();
+			for (size_t i = 0; i < post.size(); ++i) got.insert(post[i]);
+			if (post.size() != nodes.size() || got != expect) ok = false;
+			got.clear();
+			for (size_t i = 0; i < level.size(); ++i) got.insert(level[i]);
+			if (level.size() != nodes.size() || got != expect) ok = false;
+			for (size_t i = 0; i < nodes.size(); ++i)
+			{
+				if (!tree.contains(nodes[i])) all_contains = false;
+			}
+			check(pre.size() == nodes.size() && post.size() == nodes.size() &&
+				level.size() == nodes.size() && all_contains, seed, group, "core traversals");
+		}
+	}
+	//Copy/assign/self/mutation independence.
+	if (ok)
+	{
+		Ctree copy(tree);
+		Ctree assigned;
+		std::vector<tree_node *> before = tree.preorder();
+		std::vector<tree_node *> after = copy.preorder();
+		bool same_values = (before.size() == after.size());
+		std::set<const tree_node *> original(before.begin(), before.end());
+		std::set<const tree_node *> cloned(after.begin(), after.end());
+
+		for (size_t i = 0; i < before.size() && i < after.size(); ++i)
+		{
+			if (before[i]->value != after[i]->value || before[i] == after[i]) same_values = false;
+		}
+		assigned = tree;
+		assigned = assigned;
+		if (copy.size() != tree.size() || copy.height() != tree.height() ||
+			!same_values || (!original.empty() && !cloned.empty() && original == cloned) ||
+			assigned.size() != tree.size() || assigned.height() != tree.height())
+		{
+			ok = false;
+			why = "copy/assign";
+		}
+		if (ok && !after.empty())
+		{
+			long long old = before[0]->value;
+
+			after[0]->value = fuzz_wrap_add(old, 1);
+			if (before[0]->value != old) { ok = false; why = "copy independence"; }
+		}
+		copy.clear();
+		if (tree.size() != nodes.size()) { ok = false; why = "copy clear affected original"; }
+		check(ok, seed, group, "core copy independence: " + why);
+	}
+	//Remove an owned non-root leaf, then an external root.
+	if (ok && nodes.size() > (size_t)roots)
+	{
+		int leaf_idx = -1;
+
+		for (int i = (int)nodes.size() - 1; i >= 0; --i)
+		{
+			bool has_child = false;
+
+			for (size_t j = 0; j < nodes.size(); ++j)
+			{
+				if (parents[j] == i) { has_child = true; break; }
+			}
+			if (!has_child && parents[(size_t)i] >= 0) { leaf_idx = i; break; }
+		}
+		if (leaf_idx >= 0)
+		{
+			tree_node *leaf = nodes[(size_t)leaf_idx];
+			size_t before_size = tree.size();
+
+			tree.remove_node(leaf, true);
+			check(tree.size() == before_size - 1 && !tree.contains(leaf),
+				seed, group, "core remove_node");
+			nodes.erase(nodes.begin() + leaf_idx);
+		}
+	}
+	if (ok)
+	{
+		tree_node ext(7, "ext");
+
+		tree.add_root(&ext);
+		if (!tree.contains(&ext) || tree.root_count() != (size_t)roots + 1)
+		{
+			ok = false;
+			why = "external add_root";
+		}
+		else
+		{
+			tree.remove_root(&ext, true);
+			if (tree.contains(&ext) || tree.root_count() != (size_t)roots ||
+				ext.parent != nullptr) { ok = false; why = "external remove_root"; }
+		}
+		check(ok, seed, group, "core external node: " + why);
+	}
+	tree.clear();
+	check(tree.empty() && tree.size() == 0 && tree.root_count() == 0 && tree.height() == 0,
+		seed, group, "core final clear");
+}
+
+static bool parse_nonnegative_int(const char *text, int &out)
+{
+	char *end = nullptr;
+	long value;
+
+	if (text == nullptr || *text == '\0') return false;
+	errno = 0;
+	value = std::strtol(text, &end, 10);
+	if (errno != 0 || end == text || *end != '\0' || value < 0 || value > 1000000000L) return false;
+	out = (int)value;
+	return true;
+}
+
 static bool parse_positive_int(const char *text, int &out)
 {
 	char *end = nullptr;
@@ -4852,13 +6230,14 @@ static bool parse_positive_int(const char *text, int &out)
 
 static void usage(const char *program)
 {
-	std::fprintf(stderr, "usage: %s [--seeds N] [--steps N] [--verbose]\n", program);
+	std::fprintf(stderr, "usage: %s [--seeds N] [--steps N] [--seed-base N] [--verbose]\n", program);
 }
 
 int main(int argc, char *argv[])
 {
 	int seeds = 8;
 	int steps = 100;
+	int seed_base = 0;
 	bool verbose = false;
 
 	for (int i = 1; i < argc; ++i)
@@ -4891,6 +6270,19 @@ int main(int argc, char *argv[])
 			steps = value;
 			++i;
 		}
+		else if (arg == "--seed-base")
+		{
+			int value = 0;
+
+			if (i + 1 >= argc || !parse_nonnegative_int(argv[i + 1], value))
+			{
+				std::fprintf(stderr, "tree_fuzz: invalid or missing value for --seed-base\n");
+				usage(argv[0]);
+				return 2;
+			}
+			seed_base = value;
+			++i;
+		}
 		else if (arg == "--verbose")
 		{
 			verbose = true;
@@ -4903,7 +6295,7 @@ int main(int argc, char *argv[])
 		}
 	}
 
-	for (int seed = 0; seed < seeds; ++seed)
+	for (int seed = seed_base; seed < seed_base + seeds; ++seed)
 	{
 		run_ordered(seed, steps);
 		run_heaps(seed, steps);
@@ -4914,6 +6306,9 @@ int main(int argc, char *argv[])
 		run_iso(seed, steps);
 		run_codec(seed, steps);
 		run_db(seed, steps);
+		run_map(seed, steps);
+		run_overflow(seed, steps);
+		run_core(seed, steps);
 	}
 
 	if (verbose)

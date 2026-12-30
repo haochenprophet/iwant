@@ -12,7 +12,7 @@
 | `validation/smoke.py` | 一键门禁：构建 31 sources → 68,077 断言 → 29 个 `src/tree/*.cpp` 真实头 `-fsyntax-only` |
 | `validation/actions_check.py` | 动作表静态校验：BITn/词唯一/HELP/锚点/COUNT/`do_action` 覆盖（33 actions / 35 words） |
 | `validation/cli_smoke.py` + `cli_main.cpp` | 构建并黑盒测试 `tree_cli`（393 检查：增删改移/索引/序列化/import/export/codec/lca/distance/path-stats/payload get-set-clear-find/自动 v2/demo/损坏文件/错误参数） |
-| `validation/fuzz_main.cpp` + `fuzz.py` | 确定性随机差分 + 输入变异 fuzz（9 组：ordered/heaps/lca_rmq/hld/lct/centroid/iso/codec/db；普通 21,810 / ASan 5,876 checks；可复现 seed、确定性校验） |
+| `validation/fuzz_main.cpp` + `fuzz.py` | 确定性随机差分 + 输入变异 fuzz（12 组：ordered/heaps/lca_rmq/hld/lct/centroid/iso/codec/db/map/overflow/core；普通 28,260 / ASan 7,644 checks，长跑 58,730/14,208；可复现 seed、`--seed-base` 固定回归种子、确定性校验） |
 | `validation/bench_main.cpp` + `bench.py` | 性能 + 正确性基准（219 检查；n=10k/50k/100k/200k；chain/star/LCA/RMQ/HLD/DB/codec/LCT/centroid/iso/有序树/可合并堆/杂项 + G14 payload_family/payload_map/template_map/generic_payload_ops/payload_codec_db；n=50k≈2.49s） |
 | `validation/hardening_check.py` | 严格告警加固（11 核心文件含 `tree_map`/`tree_payload`/`tree_generic` `-Wpedantic -Wconversion -Wsign-conversion -Wshadow` 零告警）+ 源码审计 + 32 位探测 |
 | `tools/tree_matrix.py` + `tree_matrix.json` | 能力覆盖矩阵（29 组件 / 36 算法 / 33 actions / 35 words / 验证数字 / VS 计数 / 限制）；`--check` 与源码/文档/VS/codebase-map 交叉校验，`--write-doc` 生成 `doc/tree/05-coverage-matrix.md` |
@@ -35,7 +35,7 @@ python3 ai/tree-class/validation/smoke.py
 # tree validation: PASS
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=33 words=35 errors=0
 python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=393 fail=0
-python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
+python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=28260 fail=0; asan pass=7644 fail=0
 python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok
 python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=710 fail=0 (+ --asan)

@@ -615,7 +615,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 
 - 完整回归结果：smoke `68,077/0`（31 sources / real_headers 29）；payload `710/0`（ASan 710/0）；
   generic `925/0`（ASan 925/0）；payload fuzz 普通 `95,520/0` + determinism、ASan `15,234/0`；
-  完整 fuzz 普通 `21,810/0` + determinism、ASan `5,876/0`；bench `219/0`（n=50k，`total_ms=2489.878`）；
+  完整 fuzz 普通 `28,260/0` + determinism、ASan `7,644/0`（O15 12 组；长跑 58,730/14,208）；bench `219/0`（n=50k，`total_ms=2489.878`）；
   hardening `11/0`；demo `commands=88 lines=189`；example `28/0`；CLI `303/0`；actions `33/35`；
   matrix docs=ok；objective `539`；VS/survey/portability/hygiene 通过。
 - 未发现需修复缺陷；回归期间无源码/测试改动。详细证据见 `06-audit-report.md` §5.2 与 PROGRESS G19。

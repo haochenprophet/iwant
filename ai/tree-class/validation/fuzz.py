@@ -2,7 +2,7 @@
 """Build and run the deterministic randomized differential + mutation fuzz suite.
 
 Usage: python3 ai/tree-class/validation/fuzz.py [--seeds N] [--steps N]
-       [--asan-seeds N] [--asan-steps N] [--no-asan]
+       [--seed-base N] [--asan-seeds N] [--asan-steps N] [--no-asan]
 
 Runs fuzz_main.cpp twice (normal and ASan/UBSan+LSan builds), checks the
 TREE_FUZZ pass/fail summary, and verifies that small runs are deterministic
@@ -36,6 +36,24 @@ def arg(name, default, argv):
             sys.exit(2)
         if v <= 0:
             print("fuzz: %s must be positive" % name)
+            sys.exit(2)
+        return v
+    return default
+
+
+def arg_nonneg(name, default, argv):
+    if name in argv:
+        i = argv.index(name)
+        if i + 1 >= len(argv):
+            print("fuzz: missing value after %s" % name)
+            sys.exit(2)
+        try:
+            v = int(argv[i + 1])
+        except ValueError:
+            print("fuzz: invalid value for %s: %s" % (name, argv[i + 1]))
+            sys.exit(2)
+        if v < 0:
+            print("fuzz: %s must be non-negative" % name)
             sys.exit(2)
         return v
     return default
@@ -77,12 +95,12 @@ def build(out, asan):
     return True
 
 
-def run(out, seeds, steps, asan=False, label=None):
+def run(out, seeds, steps, asan=False, label=None, seed_base=0):
     env = dict(os.environ)
     if asan:
         env["ASAN_OPTIONS"] = "detect_leaks=1"
         env["UBSAN_OPTIONS"] = "halt_on_error=1:print_stacktrace=1"
-    cmd = [out, "--seeds", str(seeds), "--steps", str(steps)]
+    cmd = [out, "--seeds", str(seeds), "--steps", str(steps), "--seed-base", str(seed_base)]
     r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
     out_text = r.stdout
     lines = out_text.splitlines()
@@ -100,30 +118,31 @@ def main():
     make_shadow()
     seeds = arg("--seeds", 10, sys.argv[1:])
     steps = arg("--steps", 120, sys.argv[1:])
+    seed_base = arg_nonneg("--seed-base", 0, sys.argv[1:])
     asan_seeds = arg("--asan-seeds", 4, sys.argv[1:])
     asan_steps = arg("--asan-steps", 80, sys.argv[1:])
     no_asan = "--no-asan" in sys.argv[1:]
 
     if not build(BIN, False):
         return 1
-    ok1, text1 = run(BIN, seeds, steps, False, "TREE_FUZZ normal")
+    ok1, text1 = run(BIN, seeds, steps, False, "TREE_FUZZ normal", seed_base)
     if not ok1:
         return 1
     # determinism: two small identical runs must produce identical stdout
-    a_ok, a_text = run(BIN, 2, 30)
-    b_ok, b_text = run(BIN, 2, 30)
+    a_ok, a_text = run(BIN, 2, 30, False, None, seed_base)
+    b_ok, b_text = run(BIN, 2, 30, False, None, seed_base)
     if not a_ok or not b_ok:
         return 1
     if a_text != b_text:
         print("fuzz: determinism check FAILED (same seeds/steps differ)")
         return 1
-    print("fuzz: determinism ok (seeds=2 steps=30 identical output)")
+    print("fuzz: determinism ok (seeds=2 steps=30 base=%d identical output)" % seed_base)
     if no_asan:
         print("tree fuzz validation: PASS (asan skipped)")
         return 0
     if not build(BIN_ASAN, True):
         return 1
-    ok2, _ = run(BIN_ASAN, asan_seeds, asan_steps, True, "TREE_FUZZ asan")
+    ok2, _ = run(BIN_ASAN, asan_seeds, asan_steps, True, "TREE_FUZZ asan", seed_base)
     if not ok2:
         return 1
     print("tree fuzz validation: PASS")

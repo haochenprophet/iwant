@@ -179,7 +179,7 @@ def main():
     # 6) Matrix + demo/golden consistency.
     matrix = read("ai/tree-class/tree_matrix.json")
     for needle in ('"cli_actions": 33', '"cli_words": 35', '"harness_assertions": 68077',
-                   '"cli_checks": 393', '"fuzz_normal": 21810', '"fuzz_asan": 5876',
+                   '"cli_checks": 393', '"fuzz_normal": 28260', '"fuzz_asan": 7644',
                    '"bench_checks": 219', '"hardening_files": 11', '"demo_commands": 88'):
         check(needle in matrix, "matrix missing count %r" % needle)
     import json as _json
