@@ -23,14 +23,14 @@ int Ctree_skew::my_init(void *p)
 Ctree_skew::Ctree_skew()
 {
 	this->root = nullptr;
-	this->count = 0;
+	this->element_count = 0;
 	this->my_init();
 }
 
 Ctree_skew::Ctree_skew(const Ctree_skew &other)
 {
 	this->root = nullptr;
-	this->count = 0;
+	this->element_count = 0;
 	this->my_init();
 	this->copy_from(other);
 }
@@ -98,7 +98,7 @@ bool Ctree_skew::push(long long value)
 	node = new Node(value);
 	merged = merge_nodes(this->root, node);
 	this->root = merged;
-	this->count++;
+	this->element_count++;
 	return true;
 }
 
@@ -122,7 +122,7 @@ bool Ctree_skew::pop(long long &out)
 	merged = merge_nodes(old->left, old->right);
 	delete old;
 	this->root = merged;
-	this->count--;
+	this->element_count--;
 	return true;
 }
 
@@ -134,9 +134,9 @@ bool Ctree_skew::merge(Ctree_skew &other)
 	if (this == &other) return true;
 	if (other.root == nullptr) return true;
 	this->root = merge_nodes(this->root, other.root);
-	this->count += other.count;
+	this->element_count += other.element_count;
 	other.root = nullptr;
-	other.count = 0;
+	other.element_count = 0;
 	return true;
 }
 
@@ -153,7 +153,7 @@ void Ctree_skew::clear()
 
 	if (this->root != nullptr) stack.push_back(this->root);
 	this->root = nullptr;
-	this->count = 0;
+	this->element_count = 0;
 	while (!stack.empty())
 	{
 		node = stack.back();
@@ -213,7 +213,7 @@ bool Ctree_skew::validate() const
 	size_t actual_size;
 	size_t node_count = 0;
 
-	if (this->root == nullptr) return this->count == 0;
+	if (this->root == nullptr) return this->element_count == 0;
 	frame.node = this->root;
 	frame.parent_key = 0;
 	frame.has_parent = false;
@@ -269,7 +269,7 @@ bool Ctree_skew::validate() const
 		if (cur->size != actual_size) return false;//stored subtree size is wrong
 		sizes.insert(std::make_pair(cur, actual_size));
 	}
-	if (this->count != node_count) return false;//count must match reachable nodes
+	if (this->element_count != node_count) return false;//count must match reachable nodes
 	if (this->root->size != node_count) return false;//root size must match the total
 	return true;
 }
@@ -325,7 +325,7 @@ void Ctree_skew::copy_from(const Ctree_skew &other)
 			(node->right != nullptr ? node->right->size : 0);
 	}
 	this->root = new_root;
-	this->count = new_root->size;
+	this->element_count = new_root->size;
 }
 
 #ifndef TREE_SKEW_TEST

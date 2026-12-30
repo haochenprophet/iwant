@@ -12,7 +12,10 @@ namespace n_tree_btree {
 	// an internal node with k keys has exactly k+1 children; all leaves are at
 	// the same depth. Order statistics (kth/rank) use per-subtree key counts.
 	// Search/insert/erase/range are O(log_t n) node operations; deep copy is
-	// supported. min_degree < 2 is clamped to 2.
+	// supported (shared/cyclic corrupt children are copied once and sizes are
+	// rebuilt, so copy/clear terminate safely). min_degree < 2 is clamped to 2;
+	// values above INT_MAX/2 are clamped so 2*degree-1 and 2*degree stay in int
+	// (O12).
 	class Ctree_btree :public Object
 	{
 	public:

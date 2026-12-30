@@ -11,6 +11,8 @@ namespace n_tree_bst {
 	// Each node keeps its subtree size so rank()/kth() are O(height).
 	// No parent pointers; insert/search/erase/rank/kth are iterative, so a
 	// degenerate (sorted-insert) tree does not overflow the call stack.
+	// Deep copy recomputes subtree sizes for the cloned shape; copy/clear skip
+	// already-seen nodes, so corrupt shared/cyclic links terminate safely (O12).
 	class Ctree_bst :public Object
 	{
 	public:

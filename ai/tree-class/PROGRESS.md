@@ -873,8 +873,8 @@
 | O8 | `Ctree_db` in-memory API/index/validate/deserialize v1-v2-auto/mutation atomicity | pending |
 | O9 | CLI arg parsing/file/aliases/payload/errors/exit codes/help | pending |
 | O10 | `Ctree`/`tree_node` ownership/copy/self-assign/cycles/external nodes/exception safety | pending |
-| O11 | HLD/LCT/LCA/RMQ/iso/centroid/heaps/trie/segment/Fenwick/UF boundary/deep-stack audit | pending |
-| O12 | BST/AVL/RB/B/B+/Treap/Splay delete/order-stat/validate/deep differential audit | pending |
+| O11 | HLD/LCT/LCA/RMQ/iso/centroid/heaps/trie/segment/Fenwick/UF boundary/deep-stack audit | done |
+| O12 | BST/AVL/RB/B/B+/Treap/Splay delete/order-stat/validate/deep differential audit | done |
 | O13 | Hot-path profiling and optimization (payload compare/hash/copy, generic, map, DB, codec) | pending |
 | O14 | Deep memory/UB sanitizer pass (ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzers) | pending |
 | O15 | Fuzz expansion: new adversarial/differential groups and regression seeds | pending |
@@ -1098,3 +1098,29 @@
 - Results: `TREE_ROBUSTNESS pass=630 fail=0` (+ASan/UBSan/LSan 630/0); smoke 68,077/0; cli 393/0; generic 925/0.
 - Metrics: tree 26,554→26,784 lines (+230); codebase 257,762; robustness_checks=630; optimization_round=11.
 - Commit: `Fix LCT/segment wrapping aggregates and legacy overflow UB` (O11).
+
+### Round O12 — BST/AVL/RB/B/B+/Treap/Splay delete/order-stat/validate/corrupt-copy audit (done)
+- Fixed 5 real defect groups:
+  1. B-tree/B+ constructor accepted min_degree=INT_MAX; `2*degree-1` / `2*degree` signed-overflow UB
+     (`max_keys()` returned -3 under UBSan). Clamp degree to [2, INT_MAX/2]; test INT_MAX/INT_MIN construct +
+     insert/kth/rank/erase/validate; UBSan clean.
+  2. Ctree_bst copy ctor and clear lacked seen: cyclic source looped, shared nodes duplicated, clear double-freed.
+     Copy now dedupes with seen and recomputes sizes bottom-up; clear collects unique nodes first.
+  3. Ctree_avl copy/clear same; recompute height/size for cloned shape.
+  4. Ctree_rb copy lacked seen: cyclic/shared sources looped/duplicated; now seen + size recompute, root==nil is
+     empty; clear/validate already seen.
+  5. Ctree_btree clone lacked seen: cyclic/shared child pointers looped; now seen + child pointers deduped and
+     sizes rebuilt; B+ already seen (added leaf-next cycle regression); Treap/Splay already seen (added corrupt-root
+     termination checks).
+  6. Ctree_leftist/Ctree_skew private `count` shadowed inherited `Object::count` (cppcheck duplInheritedMember);
+     renamed internal field to `element_count` (API/behavior unchanged, cppcheck src/tree back to 0 findings).
+- Audit confirmed B/B+ delete borrow/merge/root-collapse/separators/size/leaf links/order stats; 7 containers
+  (9 tree configs) 2600-step std::set model differential for validate/inorder/min/max/kth/rank/contains/floor/
+  ceil/predecessor/successor (incl. out untouched on failure); LLONG_MIN/MAX key extremes; valid deep-copy and
+  self-assignment independence; deep/sorted paths remain iterative/balanced.
+- Added 42 checks (630 → **672**): huge-degree B/B+ 5, model differential 9, LLONG_KEY extremes 9, copy/self 7,
+  corrupt copy/clear 12.
+- Results: `TREE_ROBUSTNESS pass=672 fail=0` (+ASan/UBSan/LSan 672/0); smoke 68,077/0; generic 925/0;
+  hardening 11/0; cppcheck 0 findings.
+- Metrics: tree 26,784→26,885 lines (+101); codebase 257,863; robustness_checks=672; optimization_round=12.
+- Commit: `Harden ordered-tree copying and clamp B-tree degree` (O12).

@@ -14,7 +14,10 @@ namespace n_tree_bplus {
 	// reported keys. Leaves hold t-1..2t-1 keys (root leaf: 1..2t-1); internal
 	// non-root nodes hold t-1..2t-1 keys and t..2t children; root internal holds
 	// 1..2t-1 keys. Per-node size = total leaf keys in the subtree (order stats).
-	// min_degree < 2 is clamped to 2. Deep copy is supported.
+	// min_degree < 2 is clamped to 2; values above INT_MAX/2 are clamped so
+	// 2*degree-1, 2*degree and occupancy checks stay in int (O12). Deep copy is
+	// supported and rebuilds leaf links/sizes even from corrupt shared/cyclic
+	// links.
 	class Ctree_bplus :public Object
 	{
 	public:

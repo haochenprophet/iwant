@@ -164,39 +164,59 @@ Ctree_avl::Ctree_avl()
 
 Ctree_avl::Ctree_avl(const Ctree_avl &other)
 {
+	std::set<const Node *> seen;
+	std::vector<std::pair<const Node *, Node *> > stack;
+	std::vector<Node *> order;
+	size_t i;
+
 	this->root = nullptr;
 	this->my_init();
 	if (other.root == nullptr) return;
 	{
-		std::vector<std::pair<const Node *, Node *> > stack;
 		Node *copy = new Node(other.root->key);
 
-		copy->height = other.root->height;
-		copy->size = other.root->size;
+		copy->height = 1;
+		copy->size = 1;
 		this->root = copy;
+		seen.insert(other.root);
 		stack.push_back(std::make_pair(other.root, copy));
+		order.push_back(copy);
 		while (!stack.empty())
 		{
 			const Node *src = stack.back().first;
 			Node *dst = stack.back().second;
 
 			stack.pop_back();
-			if (src->left != nullptr)
+			if (src->left != nullptr && seen.insert(src->left).second)
 			{
 				Node *left = new Node(src->left->key);
-				left->height = src->left->height;
-				left->size = src->left->size;
+
+				left->height = 1;
+				left->size = 1;
 				dst->left = left;
+				order.push_back(left);
 				stack.push_back(std::make_pair(src->left, left));
 			}
-			if (src->right != nullptr)
+			if (src->right != nullptr && seen.insert(src->right).second)
 			{
 				Node *right = new Node(src->right->key);
-				right->height = src->right->height;
-				right->size = src->right->size;
+
+				right->height = 1;
+				right->size = 1;
 				dst->right = right;
+				order.push_back(right);
 				stack.push_back(std::make_pair(src->right, right));
 			}
+		}
+		for (i = order.size(); i > 0; --i)
+		{
+			Node *n = order[i - 1];
+			int hl = (n->left != nullptr) ? n->left->height : 0;
+			int hr = (n->right != nullptr) ? n->right->height : 0;
+
+			n->height = 1 + (hl > hr ? hl : hr);
+			n->size = 1 + (n->left != nullptr ? n->left->size : 0) +
+				(n->right != nullptr ? n->right->size : 0);
 		}
 	}
 }
@@ -523,19 +543,24 @@ bool Ctree_avl::validate() const
 void Ctree_avl::clear()
 {
 	std::vector<Node *> stack;
+	std::vector<Node *> nodes;
+	std::set<Node *> seen;
 	Node *node;
 
 	if (this->root == nullptr) return;
 	stack.push_back(this->root);
+	this->root = nullptr;
+	//Collect first: shared or cyclic corrupt links are released exactly once.
 	while (!stack.empty())
 	{
 		node = stack.back();
 		stack.pop_back();
+		if (!seen.insert(node).second) continue;
+		nodes.push_back(node);
 		if (node->left != nullptr) stack.push_back(node->left);
 		if (node->right != nullptr) stack.push_back(node->right);
-		delete node;
 	}
-	this->root = nullptr;
+	for (size_t i = 0; i < nodes.size(); i++) delete nodes[i];
 }
 
 #ifndef TREE_AVL_TEST

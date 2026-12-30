@@ -1,5 +1,6 @@
 #include "tree_btree.h"
 
+#include <climits>
 #include <set>
 #include <utility>
 #include <vector>
@@ -249,6 +250,8 @@ namespace n_tree_btree {
 	static Ctree_btree::Node *btree_clone(const Ctree_btree::Node *src)
 	{
 		std::vector<std::pair<const Ctree_btree::Node *, Ctree_btree::Node *> > stack;
+		std::vector<Ctree_btree::Node *> order;
+		std::set<const Ctree_btree::Node *> seen;
 		Ctree_btree::Node *root;
 		Ctree_btree::Node *copy;
 		size_t i;
@@ -256,7 +259,9 @@ namespace n_tree_btree {
 		if (src == nullptr) return nullptr;
 		root = new Ctree_btree::Node(src->leaf);
 		root->keys = src->keys;
-		root->size = src->size;
+		root->size = src->keys.size();
+		seen.insert(src);
+		order.push_back(root);
 		stack.push_back(std::make_pair(src, root));
 		while (!stack.empty())
 		{
@@ -268,11 +273,24 @@ namespace n_tree_btree {
 			for (i = 0; i < s->children.size(); i++)
 			{
 				if (s->children[i] == nullptr) continue;
+				if (!seen.insert(s->children[i]).second) continue;//corrupt shared/cycle: keep one copy
 				copy = new Ctree_btree::Node(s->children[i]->leaf);
 				copy->keys = s->children[i]->keys;
-				copy->size = s->children[i]->size;
+				copy->size = s->children[i]->keys.size();
 				d->children[i] = copy;
+				order.push_back(copy);
 				stack.push_back(std::make_pair(s->children[i], copy));
+			}
+		}
+		//Parents precede children in order; rebuild exact subtree key counts.
+		for (i = order.size(); i > 0; --i)
+		{
+			Ctree_btree::Node *n = order[i - 1];
+
+			n->size = n->keys.size();
+			for (size_t j = 0; j < n->children.size(); ++j)
+			{
+				if (n->children[j] != nullptr) n->size += n->children[j]->size;
 			}
 		}
 		return root;
@@ -295,7 +313,9 @@ int Ctree_btree::my_init(void *p)
 Ctree_btree::Ctree_btree(int min_degree)
 {
 	this->root = nullptr;
-	this->degree = (min_degree < 2) ? 2 : min_degree;
+	if (min_degree < 2) min_degree = 2;
+	if (min_degree > INT_MAX / 2) min_degree = INT_MAX / 2;//keep 2*degree-1 / 2*degree in int
+	this->degree = min_degree;
 	this->my_init();
 }
 

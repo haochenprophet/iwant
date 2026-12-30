@@ -31,7 +31,7 @@ namespace n_tree_skew {
 		bool pop(long long &out);//false when empty, out unchanged
 		// Destructive meld; other becomes empty; self-merge is a no-op (true).
 		bool merge(Ctree_skew &other);
-		size_t size() const {return this->count; }
+		size_t size() const {return this->element_count; }
 		bool empty() const {return this->root == nullptr; }
 		void clear();
 		// Preorder keys (size() entries); heap order is not sorted order.
@@ -48,7 +48,7 @@ namespace n_tree_skew {
 			explicit Node(long long k);
 		};
 		Node *root;
-		size_t count;
+		size_t element_count;
 		static Node *merge_nodes(Node *a, Node *b);
 		void copy_from(const Ctree_skew &other);
 	};

@@ -10,6 +10,8 @@ namespace n_tree_avl {
 	// AVL tree (self-balancing BST) with unique long long keys.
 	// Nodes keep height and subtree size; insert/erase are recursive with
 	// O(log n) depth, and rotations restore |height(left)-height(right)| <= 1.
+	// Deep copy recomputes height/size for the cloned shape; copy/clear skip
+	// already-seen nodes, so corrupt shared/cyclic links terminate safely (O12).
 	class Ctree_avl :public Object
 	{
 	public:

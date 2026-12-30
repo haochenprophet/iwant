@@ -36,8 +36,8 @@
 | O8 | `Ctree_db` 内存 API/索引/validate/deserialize v1-v2-auto/变异原子性审计 | pending |
 | O9 | CLI 参数解析/文件/别名/payload/错误/退出码/帮助审计与修复 | pending |
 | O10 | `Ctree`/`tree_node` 所有权/拷贝/自赋值/环/外部节点/异常安全审计 | pending |
-| O11 | HLD/LCT/LCA/RMQ/iso/centroid/heap/leftist/skew/trie/segment/Fenwick/UF 边界、溢出、深栈审计 | pending |
-| O12 | BST/AVL/RB/B/B+/Treap/Splay 删除/order-stat/validate/深树与随机差分审计 | pending |
+| O11 | HLD/LCT/LCA/RMQ/iso/centroid/heap/leftist/skew/trie/segment/Fenwick/UF 边界、溢出、深栈审计 | done |
+| O12 | BST/AVL/RB/B/B+/Treap/Splay 删除/order-stat/validate/深树与随机差分审计 | done |
 | O13 | 热点性能剖析与优化（payload 比较/哈希/拷贝、generic、map、DB、codec），benchmark 前后对比 | pending |
 | O14 | 内存/UB 深水区：ASan/UBSan/LSan + `_GLIBCXX_DEBUG` + analyzer/cppcheck 全量复跑与修复 | pending |
 | O15 | Fuzz 扩展：新增对抗/差分 fuzz 组与回归种子，长跑验证 | pending |
@@ -535,4 +535,55 @@ true/`-1`。修复：比较前先对两森林所有非空根调用 `validate_sha
 - `TREE_ROBUSTNESS pass=630 fail=0`（普通）+ ASan/UBSan/LSan **630/0**；smoke 68,077/0；cli 393/0；
   generic 925/0；hardening 11/0；`cppcheck` 0 findings。
 - `src/tree` 26,554 → **26,784 行**（+230）；codebase 257,762；robustness_checks=630；optimization_round=11；
+  docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
+
+## 14. O12：BST/AVL/RB/B/B+/Treap/Splay 删除/order-stat/validate/深树/损坏拷贝审计（2026-12-30）
+
+### 14.1 发现并修复的真实缺陷
+
+1. **B 树/B+ 树超大 `min_degree` 有符号溢出 UB**（[tree_btree.cpp](/home/hunter/github/iwant/src/tree/tree_btree.cpp)、[tree_bplus.cpp](/home/hunter/github/iwant/src/tree/tree_bplus.cpp)）：
+   构造函数只把 `< 2` 夹到 2，`INT_MAX` 直接保存；`max_keys() = 2*degree-1` 与 `max_children() = 2*degree`
+   立即有符号溢出（UBSan：`2147483647 * 2 cannot be represented`，返回 -3/-2），插入/删除/validate 的占用判断
+   使用被回绕后的 int 转 size_t。修复：构造时把度数夹到 `[2, INT_MAX/2]`，保证 `2*degree` 与 `2*degree-1`
+   在 int 内；新增 INT_MAX/INT_MIN 构造 + 插入/kth/rank/erase/validate 回归。
+2. **`Ctree_bst` 拷贝/清理对环/共享节点不安全**（[tree_bst.cpp](/home/hunter/github/iwant/src/tree/tree_bst.cpp)）：
+   copy ctor 无 seen，环导致无限展开、共享节点被复制多次；`clear()` 无 seen，环/共享会二次 delete（ASan
+   双重释放）。修复：拷贝用 `seen` 去重并按先父后子顺序自底向上重算 size；clear 先收集去重再释放。
+3. **`Ctree_avl` 拷贝/清理同样无 seen**：环拷贝不终止、共享子树重复、clear 双重释放。修复同 BST，并重算
+   height/size；新增损坏树拷贝/清理回归。
+4. **`Ctree_rb` 拷贝无 seen**：环/共享源拷贝不终止或重复；clear 已有 seen、validate 已有 seen。修复：seen 去重、
+   自底向上重算 size、保留首次出现的颜色/parent；`root == nil` 视为空拷贝。新增环根拷贝回归。
+5. **`Ctree_btree` 克隆无 seen**：损坏共享/环子指针拷贝不终止/重复；clear 已有 seen。修复：seen 去重（重复子指针
+   留空由 validate 拒绝）、自底向上重算 size；与 B+/Treap/Splay 既有 seen 行为一致。新增内部子环拷贝/恢复回归。
+6. **B+ 树已具备 seen 克隆与叶链重建**；新增叶 `next` 指向根的损坏回归（拷贝重建叶链且 validate 通过；源清理
+   安全）。Treap/Splay 既有 seen；新增损坏根拷贝终止回归。
+7. **`Ctree_leftist`/`Ctree_skew` 私有 `count` 遮蔽继承的 `Object::count`**（cppcheck
+   `duplInheritedMember`）：两个堆各自声明 `size_t count`，与 `Object` 的 `int count` 同名，继承的
+   `set_count/get_count` 会操作另一字段。重命名为 `element_count`（纯内部字段，API/行为不变）；`cppcheck`
+   全 `src/tree` 恢复 0 findings。
+
+### 14.2 审计确认（无其他缺陷）
+
+- 7 个有序容器（BST/AVL/RB/Treap/Splay/B 树 t=2,3/B+ 树 t=2,3）各 2600 步随机 insert/erase 对 `std::set`
+  差分：validate、size、inorder、min/max、kth/rank、contains、floor/ceil/predecessor/successor、越界 kth 不写
+  out；全部一致；
+- B/B+ 删除借位/合并/根收缩/分隔符/子树 size/叶链/order-stat 经差分与手工构造校验（B+ 最小键合并右兄弟时
+  `bplus_propagate_min` 正确更新祖先分隔符；validate 确认）；B 树/B+ 大度数、空树、INT_MIN 夹取正确；
+- LLONG_MIN/LLONG_MAX/±1 键插入、排序、kth/rank/floor/ceil/pred/succ、删除边界全部正确（7 棵树 + 各度数 B/B+）；
+- 有效树深拷贝与自赋值：root 独立、validate、inorder/size 一致、修改副本不影响源（7 个容器）；
+- `Ctree_bst` 迭代、AVL O(log n) 递归、RB/B/B+ 迭代、Splay 迭代、Treap 期望 O(log n) 递归（既有深树/退化
+  有序插入回归保持通过）。
+
+### 14.3 新增回归（`robustness_main.cpp` 630 → **672** 检查，+42）
+
+- 超大度数 B/B+：INT_MAX 夹取、max_keys/max_children 正值、插入/kth/rank/erase/validate；INT_MIN 夹 2；
+- 模型差分 9 棵（BST/AVL/RB/Treap/Splay/B(2)/B(3)/B+(2)/B+(3)）；LLONG_KEY 极值 9 棵；深拷贝/自赋值 7 棵；
+- 损坏拷贝/清理：BST/AVL/RB 自环根、B 树内部子环、B+ 内部子环与叶 next 环、Treap/Splay 环；ASan/LSan 无
+  双重释放/无泄漏。
+
+### 14.4 结果
+
+- `TREE_ROBUSTNESS pass=672 fail=0`（普通）+ ASan/UBSan/LSan **672/0**；smoke 68,077/0；generic 925/0；
+  hardening 11/0；matrix/objective/hygiene/codebase-map 绿。
+- `src/tree` 26,784 → **26,885 行**（+101）；codebase 257,863；robustness_checks=672；optimization_round=12；
   docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。

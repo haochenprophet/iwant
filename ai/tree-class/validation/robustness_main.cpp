@@ -12,6 +12,7 @@
 #include <cstring>
 #include <limits>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -3047,6 +3048,397 @@ static void test_ctree_ownership_and_copy_audit()
 	}
 }
 
+// ---- O12 ordered-tree differential helpers --------------------------------
+template <typename Tree>
+static bool ordered_tree_model_stress(Tree &tr)
+{
+	std::set<long long> model;
+	unsigned int seed = 0x0dd5eedU;
+	long long out = 777;
+	size_t n;
+	int step;
+	int i;
+
+	// Empty tree: every query fails without writing out, validate/height/size agree.
+	if (!tr.validate() || !tr.empty() || tr.size() != 0 || tr.height() != 0 ||
+		tr.kth(0, out) || out != 777 || tr.min(out) || out != 777 ||
+		tr.max(out) || out != 777 || tr.floor(0, out) || out != 777 ||
+		tr.ceil(0, out) || out != 777 || tr.predecessor(0, out) || out != 777 ||
+		tr.successor(0, out) || out != 777 || tr.rank(0) != 0)
+	{
+		return false;
+	}
+	for (step = 0; step < 2600; ++step)
+	{
+		long long key;
+
+		seed = seed * 1103515245u + 12345u;
+		key = (long long)((seed >> 8) % 61) - 30;
+		if ((seed >> 16) % 100 < 53)
+		{
+			if (tr.insert(key) != model.insert(key).second) return false;
+		}
+		else if (tr.erase(key) != (model.erase(key) != 0)) return false;
+
+		if (step % 13 == 0 || step == 2599)
+		{
+			std::vector<long long> in;
+			std::vector<long long> expected(model.begin(), model.end());
+
+			if (!tr.validate() || tr.size() != model.size()) return false;
+			tr.inorder(in);
+			if (in != expected) return false;
+			if (model.empty())
+			{
+				if (tr.height() != 0 || tr.min(out) || tr.max(out)) return false;
+			}
+			else
+			{
+				if (tr.height() <= 0 || !tr.min(out) || out != *model.begin() ||
+					!tr.max(out) || out != *model.rbegin()) return false;
+			}
+			n = model.size();
+			if (!model.empty())
+			{
+				for (i = 0; i < 3; ++i)
+				{
+					size_t idx;
+					std::set<long long>::const_iterator it;
+
+					seed = seed * 1103515245u + 12345u;
+					idx = (size_t)((seed >> 8) % n);
+					it = model.begin();
+					for (size_t k = 0; k < idx; ++k) ++it;
+					if (!tr.kth(idx, out) || out != *it) return false;
+				}
+				out = 777;
+				if (tr.kth(n, out) || out != 777) return false;
+			}
+		}
+		for (i = 0; i < 4; ++i)
+		{
+			long long k;
+			std::set<long long>::const_iterator it;
+			std::set<long long>::const_iterator itc;
+			bool has_floor = false;
+			bool has_ceil = false;
+			bool has_pred = false;
+			bool has_succ = false;
+			long long ef = 0;
+			long long ec = 0;
+			long long ep = 0;
+			long long es = 0;
+			size_t less = 0;
+
+			seed = seed * 1103515245u + 12345u;
+			k = (long long)((seed >> 8) % 73) - 36;
+			for (it = model.begin(); it != model.end() && *it < k; ++it) ++less;
+			it = model.lower_bound(k);
+			itc = model.upper_bound(k);
+			if (it != model.end() && *it == k) { has_floor = true; ef = k; }
+			else if (it != model.begin()) { has_floor = true; ef = *std::prev(it); }
+			if (it != model.end()) { has_ceil = true; ec = *it; }
+			if (it != model.begin()) { has_pred = true; ep = *std::prev(it); }
+			if (itc != model.end()) { has_succ = true; es = *itc; }
+			if (tr.contains(k) != (model.find(k) != model.end())) return false;
+			if (tr.rank(k) != less) return false;
+			if (tr.floor(k, out) != has_floor || (has_floor && out != ef)) return false;
+			if (tr.ceil(k, out) != has_ceil || (has_ceil && out != ec)) return false;
+			if (tr.predecessor(k, out) != has_pred || (has_pred && out != ep)) return false;
+			if (tr.successor(k, out) != has_succ || (has_succ && out != es)) return false;
+		}
+	}
+	return true;
+}
+
+template <typename Tree>
+static bool ordered_tree_copy_check(Tree &src, long long extra_key)
+{
+	Tree copy(src);
+	Tree assigned;
+	std::vector<long long> a;
+	std::vector<long long> b;
+	std::vector<long long> c;
+	size_t before;
+
+	if (!src.validate() || !copy.validate() || copy.size() != src.size()) return false;
+	if (copy.root == src.root) return false;
+	src.inorder(a);
+	copy.inorder(b);
+	if (a != b) return false;
+	assigned = copy;
+	if (!assigned.validate() || assigned.root == copy.root) return false;
+	assigned.inorder(c);
+	if (c != a) return false;
+	before = src.size();
+	if (!copy.insert(extra_key)) return false;
+	(void)before;
+	if (src.size() != a.size()) return false;//mutating the copy must not touch src
+	copy = copy;//self-assignment
+	if (!copy.validate() || copy.size() != a.size() + 1) return false;
+	assigned = assigned;
+	if (!assigned.validate() || assigned.size() != a.size()) return false;
+	return true;
+}
+
+template <typename Tree>
+static bool ordered_tree_extreme_check(Tree &tr)
+{
+	long long keys[] = { LLONG_MIN, LLONG_MAX, LLONG_MIN + 1, LLONG_MAX - 1, -1, 0, 1 };
+	long long out = 0;
+	std::vector<long long> in;
+	std::vector<long long> expected;
+
+	for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i)
+	{
+		if (!tr.insert(keys[i])) return false;
+	}
+	expected.push_back(LLONG_MIN);
+	expected.push_back(LLONG_MIN + 1);
+	expected.push_back(-1);
+	expected.push_back(0);
+	expected.push_back(1);
+	expected.push_back(LLONG_MAX - 1);
+	expected.push_back(LLONG_MAX);
+	if (!tr.validate() || tr.size() != expected.size()) return false;
+	tr.inorder(in);
+	if (in != expected) return false;
+	if (!tr.min(out) || out != LLONG_MIN || !tr.max(out) || out != LLONG_MAX) return false;
+	if (!tr.kth(0, out) || out != LLONG_MIN || !tr.kth(6, out) || out != LLONG_MAX) return false;
+	if (tr.rank(LLONG_MIN) != 0 || tr.rank(LLONG_MAX) != 6) return false;
+	if (!tr.floor(LLONG_MAX, out) || out != LLONG_MAX || !tr.ceil(LLONG_MIN, out) || out != LLONG_MIN) return false;
+	if (!tr.floor(LLONG_MIN, out) || out != LLONG_MIN) return false;
+	if (!tr.floor(LLONG_MIN + 1, out) || out != LLONG_MIN + 1) return false;
+	out = 777;
+	if (tr.predecessor(LLONG_MIN, out) || out != 777) return false;
+	out = 777;
+	if (tr.successor(LLONG_MAX, out) || out != 777) return false;
+	if (!tr.predecessor(LLONG_MAX, out) || out != LLONG_MAX - 1) return false;
+	if (!tr.successor(LLONG_MIN, out) || out != LLONG_MIN + 1) return false;
+	if (!tr.erase(LLONG_MIN) || !tr.erase(LLONG_MAX) || !tr.validate()) return false;
+	if (!tr.erase(LLONG_MIN + 1) || tr.size() != 4 || !tr.validate()) return false;
+	if (tr.contains(LLONG_MIN) || tr.contains(LLONG_MAX)) return false;
+	return true;
+}
+
+static void test_ordered_trees_audit()
+{
+	long long out = 0;
+
+	// ---- huge min_degree must not overflow 2*degree-1 / 2*degree ----
+	{
+		Ctree_btree bt(INT_MAX);
+		Ctree_btree bt_min(INT_MIN);
+		Ctree_bplus bp(INT_MAX);
+		Ctree_bplus bp_min(INT_MIN);
+
+		check(bt.min_degree() == INT_MAX / 2 && bt.max_keys() > 0 && bt.max_children() > 0,
+			"ordered: btree INT_MAX degree clamp");
+		check(bp.min_degree() == INT_MAX / 2 && bp.max_keys() > 0 && bp.max_children() > 0,
+			"ordered: bplus INT_MAX degree clamp");
+		check(bt_min.min_degree() == 2 && bp_min.min_degree() == 2 && bt_min.max_keys() == 3,
+			"ordered: INT_MIN degree clamps to 2");
+		check(bt.insert(5) && bt.insert(1) && bt.insert(9) && bt.validate() &&
+			bt.size() == 3 && bt.kth(1, out) && out == 5 && bt.rank(9) == 2 &&
+			bt.erase(5) && bt.validate() && bt.size() == 2 && !bt.contains(5),
+			"ordered: huge-degree btree insert/kth/erase");
+		check(bp.insert(5) && bp.insert(1) && bp.insert(9) && bp.validate() &&
+			bp.size() == 3 && bp.kth(1, out) && out == 5 && bp.rank(9) == 2 &&
+			bp.erase(5) && bp.validate() && bp.size() == 2 && !bp.contains(5),
+			"ordered: huge-degree bplus insert/kth/erase");
+	}
+	// ---- order-stat / query model differential on all seven containers ----
+	{
+		Ctree_bst bst;
+		Ctree_avl avl;
+		Ctree_rb rb;
+		Ctree_treap treap;
+		Ctree_splay splay;
+		Ctree_btree bt2(2);
+		Ctree_btree bt3(3);
+		Ctree_bplus bp2(2);
+		Ctree_bplus bp3(3);
+
+		check(ordered_tree_model_stress(bst), "ordered: bst model differential");
+		check(ordered_tree_model_stress(avl), "ordered: avl model differential");
+		check(ordered_tree_model_stress(rb), "ordered: rb model differential");
+		check(ordered_tree_model_stress(treap), "ordered: treap model differential");
+		check(ordered_tree_model_stress(splay), "ordered: splay model differential");
+		check(ordered_tree_model_stress(bt2), "ordered: btree(2) model differential");
+		check(ordered_tree_model_stress(bt3), "ordered: btree(3) model differential");
+		check(ordered_tree_model_stress(bp2), "ordered: bplus(2) model differential");
+		check(ordered_tree_model_stress(bp3), "ordered: bplus(3) model differential");
+		bst.clear();
+		avl.clear();
+		rb.clear();
+		treap.clear();
+		splay.clear();
+		bt2.clear();
+		bt3.clear();
+		bp2.clear();
+		bp3.clear();
+		check(ordered_tree_extreme_check(bst), "ordered: bst LLONG_KEY extremes");
+		check(ordered_tree_extreme_check(avl), "ordered: avl LLONG_KEY extremes");
+		check(ordered_tree_extreme_check(rb), "ordered: rb LLONG_KEY extremes");
+		check(ordered_tree_extreme_check(treap), "ordered: treap LLONG_KEY extremes");
+		check(ordered_tree_extreme_check(splay), "ordered: splay LLONG_KEY extremes");
+		{
+			Ctree_btree x(2);
+			Ctree_btree y(3);
+			Ctree_bplus z(2);
+			Ctree_bplus w(3);
+
+			check(ordered_tree_extreme_check(x), "ordered: btree(2) LLONG_KEY extremes");
+			check(ordered_tree_extreme_check(y), "ordered: btree(3) LLONG_KEY extremes");
+			check(ordered_tree_extreme_check(z), "ordered: bplus(2) LLONG_KEY extremes");
+			check(ordered_tree_extreme_check(w), "ordered: bplus(3) LLONG_KEY extremes");
+		}
+	}
+	// ---- valid deep copies are independent and validate ----
+	{
+		Ctree_bst bst;
+		Ctree_avl avl;
+		Ctree_rb rb;
+		Ctree_treap treap;
+		Ctree_splay splay;
+		Ctree_btree bt(2);
+		Ctree_bplus bp(2);
+		int i;
+
+		for (i = 0; i < 80; ++i)
+		{
+			long long k = (i * 37) % 101;
+
+			bst.insert(k);
+			avl.insert(k);
+			rb.insert(k);
+			treap.insert(k);
+			splay.insert(k);
+			bt.insert(k);
+			bp.insert(k);
+		}
+		check(ordered_tree_copy_check(bst, -7), "ordered: bst copy/self-assign independence");
+		check(ordered_tree_copy_check(avl, -7), "ordered: avl copy/self-assign independence");
+		check(ordered_tree_copy_check(rb, -7), "ordered: rb copy/self-assign independence");
+		check(ordered_tree_copy_check(treap, -7), "ordered: treap copy/self-assign independence");
+		check(ordered_tree_copy_check(splay, -7), "ordered: splay copy/self-assign independence");
+		check(ordered_tree_copy_check(bt, -7), "ordered: btree copy/self-assign independence");
+		check(ordered_tree_copy_check(bp, -7), "ordered: bplus copy/self-assign independence");
+	}
+	// ---- corrupt cyclic/shared public trees: copy and clear terminate safely ----
+	{
+		Ctree_bst bst;
+		Ctree_avl avl;
+		Ctree_rb rb;
+
+		bst.insert(1);
+		bst.insert(2);
+		bst.root->left = bst.root;
+		{
+			Ctree_bst copy(bst);
+
+			check(copy.validate() && copy.size() == 2 && !bst.validate(),
+				"ordered: bst corrupt copy terminates");
+		}
+		avl.insert(1);
+		avl.insert(2);
+		avl.root->left = avl.root;
+		{
+			Ctree_avl copy(avl);
+
+			check(copy.validate() && copy.size() == 2 && !avl.validate(),
+				"ordered: avl corrupt copy terminates");
+		}
+		rb.insert(1);
+		rb.insert(2);
+		rb.root->left = rb.root;
+		{
+			Ctree_rb copy(rb);
+
+			check(copy.validate() && copy.size() == 2 && !rb.validate(),
+				"ordered: rb corrupt copy terminates");
+		}
+		bst.clear();
+		avl.clear();
+		rb.clear();
+		check(bst.empty() && avl.empty() && rb.empty(), "ordered: corrupt clears safe");
+	}
+	{
+		Ctree_btree bt(2);
+		Ctree_bplus bp(2);
+		Ctree_bplus leaf_cycle(2);
+		Ctree_treap treap;
+		Ctree_splay splay;
+		int i;
+
+		for (i = 1; i <= 20; ++i) bt.insert(i);
+		if (bt.root != nullptr && !bt.root->leaf && !bt.root->children.empty())
+		{
+			Ctree_btree::Node *child = bt.root->children[0];
+
+			bt.root->children[0] = bt.root;
+			{
+				Ctree_btree copy(bt);
+
+				check(copy.size() > 0 && copy.size() < bt.size(), "ordered: btree corrupt copy terminates");
+			}
+			bt.root->children[0] = child;
+			check(bt.validate(), "ordered: btree restored after corrupt copy");
+		}
+		for (i = 1; i <= 40; ++i) bp.insert(i);
+		if (bp.root != nullptr && !bp.root->leaf && !bp.root->children.empty())
+		{
+			Ctree_bplus::Node *child = bp.root->children[0];
+
+			bp.root->children[0] = bp.root;
+			{
+				Ctree_bplus copy(bp);
+
+				check(copy.size() > 0 && copy.size() < bp.size(), "ordered: bplus corrupt copy terminates");
+			}
+			bp.root->children[0] = child;
+			check(bp.validate(), "ordered: bplus restored after corrupt copy");
+		}
+		for (i = 1; i <= 20; ++i) leaf_cycle.insert(i);
+		if (leaf_cycle.first_leaf() != nullptr)
+		{
+			leaf_cycle.first_leaf()->next = leaf_cycle.root;
+			{
+				Ctree_bplus copy(leaf_cycle);
+
+				check(copy.validate() && copy.size() == 20 && !leaf_cycle.validate(),
+					"ordered: bplus leaf-link cycle copy rebuilds links");
+			}
+		}
+		treap.insert(1);
+		treap.insert(2);
+		if (treap.root->left == nullptr) treap.root->left = treap.root;
+		else if (treap.root->right == nullptr) treap.root->right = treap.root;
+		{
+			Ctree_treap copy(treap);
+
+			check(!treap.validate() && copy.size() == 2, "ordered: treap corrupt copy terminates");
+		}
+		splay.insert(1);
+		splay.insert(2);
+		if (splay.root->left == nullptr) splay.root->left = splay.root;
+		else if (splay.root->right == nullptr) splay.root->right = splay.root;
+		{
+			Ctree_splay copy(splay);
+
+			check(!splay.validate() && copy.size() == 2, "ordered: splay corrupt copy terminates");
+		}
+		bt.clear();
+		bp.clear();
+		leaf_cycle.clear();
+		treap.clear();
+		splay.clear();
+		check(bt.empty() && bp.empty() && leaf_cycle.empty() && treap.empty() && splay.empty(),
+			"ordered: more corrupt clears safe");
+	}
+	(void)out;
+}
+
 static long long audit_wrap_add(long long a, long long b)
 {
 	return (long long)((unsigned long long)a + (unsigned long long)b);
@@ -3718,6 +4110,7 @@ int main()
 	test_db_boundaries_and_indexes();
 	test_ctree_ownership_and_copy_audit();
 	test_specialized_structures_audit();
+	test_ordered_trees_audit();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }

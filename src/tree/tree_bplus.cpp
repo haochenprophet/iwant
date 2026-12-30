@@ -1,5 +1,6 @@
 #include "tree_bplus.h"
 
+#include <climits>
 #include <set>
 #include <utility>
 #include <vector>
@@ -378,7 +379,9 @@ int Ctree_bplus::my_init(void *p)
 Ctree_bplus::Ctree_bplus(int min_degree)
 {
 	this->root = nullptr;
-	this->degree = (min_degree < 2) ? 2 : min_degree;
+	if (min_degree < 2) min_degree = 2;
+	if (min_degree > INT_MAX / 2) min_degree = INT_MAX / 2;//keep 2*degree-1 / 2*degree in int
+	this->degree = min_degree;
 	this->my_init();
 }
 

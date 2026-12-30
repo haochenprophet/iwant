@@ -13,6 +13,8 @@ namespace n_tree_rb {
 	// size matches its real subtree. insert/erase/query/kth/rank/black_height are
 	// O(log n) worst case; height()/validate() are O(n)/O(n log n). Deep copy is
 	// supported.
+	// Deep copy skips already-seen nodes and recomputes subtree sizes, so corrupt
+	// shared/cyclic links terminate safely (O12).
 	class Ctree_rb :public Object
 	{
 	public:

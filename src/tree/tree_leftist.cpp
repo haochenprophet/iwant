@@ -25,7 +25,7 @@ namespace n_tree_leftist {
 	Ctree_leftist::Ctree_leftist()
 	{
 		this->root = nullptr;
-		this->count = 0;
+		this->element_count = 0;
 		this->my_init();
 	}
 
@@ -34,7 +34,7 @@ namespace n_tree_leftist {
 	Ctree_leftist::Ctree_leftist(const Ctree_leftist &other)
 	{
 		this->root = nullptr;
-		this->count = 0;
+		this->element_count = 0;
 		this->my_init();
 		this->copy_from(other);
 	}
@@ -98,7 +98,7 @@ namespace n_tree_leftist {
 		Node *node = new Node(value);
 
 		this->root = merge_nodes(this->root, node);
-		this->count++;
+		this->element_count++;
 		return true;
 	}
 
@@ -120,7 +120,7 @@ namespace n_tree_leftist {
 		old = this->root;
 		this->root = merge_nodes(old->left, old->right);
 		delete old;
-		this->count--;
+		this->element_count--;
 		return true;
 	}
 
@@ -132,9 +132,9 @@ namespace n_tree_leftist {
 		if (this == &other) return true;
 		if (other.root == nullptr) return true;
 		this->root = merge_nodes(this->root, other.root);
-		this->count += other.count;
+		this->element_count += other.element_count;
 		other.root = nullptr;
-		other.count = 0;
+		other.element_count = 0;
 		return true;
 	}
 
@@ -152,7 +152,7 @@ namespace n_tree_leftist {
 		size_t i;
 
 		this->root = nullptr;
-		this->count = 0;
+		this->element_count = 0;
 		if (old_root == nullptr) return;
 		stack.push_back(old_root);
 		while (!stack.empty())
@@ -190,7 +190,7 @@ namespace n_tree_leftist {
 
 	//Iterative structural check: rejection of cycles/shared nodes, min-heap
 	//order on every parent edge, leftist dist invariant, exact dist/size
-	//fields, and the stored count against the reachable node count.  Never
+	//fields, and the stored element_count against the reachable node count.  Never
 	//recurses, so a deep or corrupt shape cannot overflow the call stack.
 	bool Ctree_leftist::validate() const
 	{
@@ -201,7 +201,7 @@ namespace n_tree_leftist {
 		int right_dist;
 		size_t node_count = 0;
 
-		if (this->root == nullptr) return this->count == 0;
+		if (this->root == nullptr) return this->element_count == 0;
 		stack.push_back(this->root);
 		seen.insert(this->root);
 		while (!stack.empty())
@@ -232,7 +232,7 @@ namespace n_tree_leftist {
 				stack.push_back(node->right);
 			}
 		}
-		if (node_count != this->count) return false;//count disagrees with nodes
+		if (node_count != this->element_count) return false;//count disagrees with nodes
 		if (this->root->size != node_count) return false;
 		return true;
 	}
@@ -287,7 +287,7 @@ namespace n_tree_leftist {
 				(node->right != nullptr ? node->right->size : 0);
 		}
 		this->root = new_root;
-		this->count = new_root->size;
+		this->element_count = new_root->size;
 	}
 }
 
