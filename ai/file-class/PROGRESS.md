@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | R1 | 架构/核心：`CfileTree` + `tree` 选项 + `ftree` 子命令 + `src/tree` 集成 + 验证门禁 + 文档 | done |
 | R2 | 语义与安全加固：根/快照路径无关、`--`、POSIX fd-safe 操作（openat/*at/renameat2）、漂移/限额/根链接/稀疏/深链测试 | done |
-| R3 | 第二轮深度审计：代码评审、Windows 分支与可移植性、边界/错误路径、全量静态门禁 | pending |
+| R3 | 第二轮深度审计：代码评审、Windows 分支与可移植性、边界/错误路径、全量静态门禁 | done |
 | R4 | 性能/规模：大目录/深树基准、热点优化与内存评估 | pending |
 | R5 | 模糊/属性测试：随机目录 + 随机操作模型差分、ASan/UBSan/debug 深水区 | pending |
 | R6 | 构建/依赖：Makefile 全量依赖、file 工程/Windows 语法检查、验证壳完善 | pending |
@@ -26,3 +26,9 @@
 - 测试升至 API **264** / CLI **190**：限额边界、漂移/diff/check(live)、根链接、符号链接目录、只读文件/目录、`--`、>4GiB 稀疏文件、250 层深链删除。
 - 指标：`fileTree.cpp` 4,440 行；`src/file` 8,396 行；`codebase-map` 262,769 行；tree gates 绿。
 - 提交：`Fix file-tree root semantics and POSIX operation safety`（R2）。
+
+## R3（done）
+- `check()` 增加 value/size 与根 label 不变量；Windows 分支修正 reparse/symlink/followed 判定与动态路径缓冲；新增 Win32 stub 语法门禁 `file_win_syntax_check.py`（`FILE_WIN_SYNTAX pass=2`：file.cpp + fileTree.cpp）。
+- 新增 API/CLI 边界测试：glob 匹配、node_at 归一/`..`/绝对路径、find include_root/空 pattern/type/大小、截断树复制、跨目录 rename、目录 chmod/times、锁目录递归删除失败后树一致、递归删符号链接目录、选项前置/`--json` 默认根/`silent`/lca 自反/选项与参数拒绝/只读目录失败。
+- 指标：API 312 / CLI 217；`fileTree.cpp` 4,467 行；`src/file` 8,423 行；`codebase-map` 262,796 行；tree matrix/objective 绿。
+- 提交：`Harden CfileTree Windows syntax and edge checks`（R3）。

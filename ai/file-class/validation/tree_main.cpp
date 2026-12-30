@@ -696,6 +696,137 @@ static void tf_api_root_links(const std::string &base)
 	}
 }
 
+static void tf_api_edges(const std::string &root, const std::string &base)
+{
+	CfileTree ft;
+	FileTreeOptions opt;
+	FileTreeQuery q;
+	std::vector<tree_node *> r;
+	std::vector<std::string> issues;
+
+	/* glob matcher edge cases */
+	tf_check(CfileTree::glob_match("abc", "a*c"), "edge: glob a*c");
+	tf_check(CfileTree::glob_match("abc", "?b?"), "edge: glob ?b?");
+	tf_check(!CfileTree::glob_match("abc", "a?d"), "edge: glob mismatch");
+	tf_check(CfileTree::glob_match("abc", "*"), "edge: glob star");
+	tf_check(CfileTree::glob_match("", "*"), "edge: glob empty star");
+	tf_check(CfileTree::glob_match("", ""), "edge: glob empty empty");
+	tf_check(!CfileTree::glob_match("abc", ""), "edge: glob empty pattern");
+	tf_check(CfileTree::glob_match("ABC", "a*c", true), "edge: glob ignore case");
+	tf_check(CfileTree::glob_match("a", "*?*"), "edge: glob star question");
+	tf_check(!CfileTree::glob_match("a", "??"), "edge: glob too short");
+
+	/* path resolution edge cases */
+	tf_check(ft.build(root, opt) == 0, "edge: build");
+	tf_check(ft.node_at("") == ft.root(), "edge: node_at empty root");
+	tf_check(ft.node_at("./") == ft.root(), "edge: node_at dot slash root");
+	tf_check(ft.node_at("dir1//sub") == ft.node_at("dir1/sub"), "edge: node_at duplicate sep");
+	tf_check(ft.node_at("dir1/") == ft.node_at("dir1"), "edge: node_at trailing sep");
+	tf_check(ft.node_at("..") == nullptr, "edge: node_at dotdot");
+	tf_check(ft.node_at("dir1/../../x") == nullptr, "edge: node_at escape");
+	tf_check(ft.node_at(root) == ft.root(), "edge: node_at root abs");
+	tf_check(ft.node_at(root + "/dir1") == ft.node_at("dir1"), "edge: node_at child abs");
+	tf_check(ft.node_at(root + "/../" + "x") == nullptr, "edge: node_at abs escape");
+	tf_check(ft.node_at(base + "/root/../root/a.txt") == nullptr,
+		"edge: node_at abs dotdot rejected");
+	{
+		FileTreeQuery qq;
+
+		qq.include_root = true;
+		r = ft.find(qq);
+		tf_check(r.size() == 17 && r[0] == ft.root(), "edge: find include_root",
+			std::to_string(r.size()).c_str());
+		qq.include_root = false;
+		qq.pattern = "";
+		r = ft.find(qq);
+		tf_check(r.size() == 16, "edge: find empty pattern all",
+			std::to_string(r.size()).c_str());
+		qq = FileTreeQuery();
+		qq.include_root = true;
+		qq.pattern = ".";
+		r = ft.find(qq);
+		tf_check(r.size() == 1 && r[0] == ft.root(), "edge: find root by normalized label");
+		qq = FileTreeQuery();
+		qq.filter_kind = true;
+		qq.kind = FileTreeKind::regular;
+		qq.include_root = true;
+		r = ft.find(qq);
+		tf_check(r.size() == 7, "edge: find regular files count=7",
+			std::to_string(r.size()).c_str());
+	}
+	/* copy of truncated/error tree */
+	{
+		CfileTree t;
+		FileTreeOptions lo;
+
+		lo.max_entries = 5;
+		tf_check(t.build(root, lo) == 0 && t.truncated(), "edge: truncated build");
+		{
+			CfileTree c(t);
+
+			tf_check(c.truncated() && c.size() == t.size(), "edge: copy keeps truncated state");
+			tf_check(c.errors().size() == t.errors().size(), "edge: copy keeps errors");
+			tf_check(!c.check(false, issues), "edge: truncated copy check fails");
+		}
+	}
+	/* cross-directory rename, directory metadata, recursive symlink removal */
+	{
+		std::string dir = base + "/edgeops";
+		std::string err;
+
+		tf_mkdir(dir);
+		tf_mkdir(dir + "/src");
+		tf_mkdir(dir + "/dst");
+		tf_write(dir + "/src/f.txt", "f");
+		tf_mkdir(dir + "/locked");
+		tf_write(dir + "/locked/child", "c");
+		tf_check(ft.build(dir, opt) == 0, "edge: ops build");
+		tf_check(ft.rename_path("src/f.txt", "dst/f.txt", &err) == 0, "edge: rename cross dir");
+		tf_check(tf_lexists(dir + "/dst/f.txt") && !tf_lexists(dir + "/src/f.txt"), "edge: cross dir disk");
+		tf_check(ft.rename_path("dst", "dst2", &err) == 0, "edge: rename directory");
+		tf_check(tf_lexists(dir + "/dst2/f.txt"), "edge: rename directory disk");
+		tf_check(ft.chmod_path("dst2", 0700, &err) == 0, "edge: chmod directory");
+		{
+			struct stat st;
+
+			tf_check(::lstat((dir + "/dst2").c_str(), &st) == 0 && (st.st_mode & 0777) == 0700,
+				"edge: chmod directory mode");
+		}
+		tf_check(ft.set_times_path("dst2", 1234567890LL, &err) == 0, "edge: times directory");
+		{
+			struct stat st;
+
+			tf_check(::lstat((dir + "/dst2").c_str(), &st) == 0 && (long long)st.st_mtime == 1234567890LL,
+				"edge: times directory disk");
+		}
+		tf_check(ft.make_directory("dst2/sub", false, &err) == 0, "edge: mkdir under dir");
+		tf_check(ft.remove_path("dst2", true, &err) == 0 && !tf_lexists(dir + "/dst2"),
+			"edge: remove renamed dir");
+		::chmod((dir + "/locked").c_str(), 0555);
+		tf_check(ft.rebuild() == 0, "edge: rebuild locked");
+		if (::geteuid() != 0)
+		{
+			tf_check(ft.remove_path("locked", true, &err) == -1, "edge: remove locked fails");
+			tf_check(tf_lexists(dir + "/locked/child"), "edge: locked child preserved");
+			tf_check(ft.check(false, issues) && issues.empty(), "edge: tree consistent after failed remove");
+		}
+		::chmod((dir + "/locked").c_str(), 0755);
+		tf_check(ft.rebuild() == 0 && ft.remove_path("locked", true, &err) == 0, "edge: remove locked retry");
+		/* recursive remove of a symlink to a directory still removes only the link */
+		{
+			std::string target = base + "/edge-target";
+			std::string keep = target + "/keep.txt";
+
+			tf_mkdir(target);
+			tf_write(keep, "k");
+			tf_symlink(target, dir + "/linkdir");
+			tf_check(ft.rebuild() == 0, "edge: rebuild linkdir");
+			tf_check(ft.remove_path("linkdir", true, &err) == 0, "edge: recursive remove symlink dir");
+			tf_check(!tf_lexists(dir + "/linkdir") && tf_lexists(keep), "edge: symlink dir target kept");
+		}
+	}
+}
+
 static void tf_api_errors(const std::string &base)
 {
 	CfileTree ft;
@@ -786,6 +917,7 @@ int main(int argc, char *argv[])
 			tf_api_drift(base);
 			tf_api_root_links(base);
 			tf_api_operations(base);
+			tf_api_edges(root, base);
 			tf_api_errors(base);
 			(void)copyroot;
 		}

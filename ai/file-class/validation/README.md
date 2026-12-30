@@ -2,7 +2,7 @@
 
 > **File Tree（2026-12-30）**：新增 `fileTree.cpp` 与 `src/tree` 依赖，验证壳的共享桩升级为 file+tree 超集；
 > Linux 主门禁 `python3 ai/file-class/validation/file_tree_check.py`（`--asan` / `--debug` / `--quick` / `--skip-build --exe`）：
-> API `TREE_FILE_API pass=264 fail=0`，CLI/差分 `TREE_FILE_CHECK pass=190 fail=0`（R2）。Windows `build.ps1` 同步生成
+> API `TREE_FILE_API pass=312 fail=0`，CLI/差分 `TREE_FILE_CHECK pass=217 fail=0`（R3）；Windows 分支语法门禁 `FILE_WIN_SYNTAX pass=2 fail=0`。Windows `build.ps1` 同步生成
 > `file_class_test.exe` 与 `file_tree_test.exe`（含 `tree_main.cpp`），Windows 分支未在本 Linux 会话实跑。
 
 > 目的：在没有完整 iwant 构建环境（缺 Windows SDK、缺 Linux 工具链、`object/` 依赖 mysql/openssl 等重包）
@@ -23,6 +23,7 @@
 | `security.ps1` | 12 项安全回归（缺失文件、巨大偏移、时间溢出、超长路径、grep 内存上限、临时文件残留） |
 | `tree_main.cpp` | File Tree 验证入口：`--api-selftest <dir>` 跑 `CfileTree` API 自测；否则调用真实 `Cfile::deal_cmd` |
 | `file_tree_check.py` | **File Tree 主门禁（Linux）**：编译 `tree_main.cpp` + `src/file` + `src/tree`，跑 API + CLI + Python 差分 + 特殊名称/深链/不可读/符号链接/管理操作；支持 `--asan`、`--debug` |
+| `file_win_syntax_check.py` | **Windows 分支语法门禁（Linux 宿主）**：用最小 Win32 stub 头 + `WINDOWS_OS=1` 编译 `fileTree.cpp`/`file.cpp`（仅语法/类型检查，不运行 Windows 二进制） |
 
 ## 构建与运行
 

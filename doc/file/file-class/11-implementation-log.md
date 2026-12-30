@@ -291,3 +291,10 @@ python3 ai/tree-class/tools/objective_check.py                 -> 704/0
 | POSIX 操作加固 | `make_directory/touch_file/remove_path/rename_path/chmod_path/set_times_path` 改为 `open(root)+openat(O_NOFOLLOW|O_DIRECTORY)` 逐段解析 + `mkdirat/fstatat/fchmod/utimensat/unlinkat/renameat2(RENAME_NOREPLACE)`；递归删除以 fd 遍历且不跟随链接；`touch` 对 owner 只读文件可更新时间，`chmod 0000` 走 `fchmodat` 回退；`EMFILE` 显式报错 |
 | 新增测试 | API 179→**264**：限额边界 1/2/5/17/18、漂移/diff/check(live)、根链接/悬空根、符号链接目录、非空目录不递归删除、只读文件/目录、根拒绝；CLI 166→**190**：哈希路径无关、`--`、限额 JSON、mtime 排序、链接根、绝对路径 LCA、帮助、只读文件/目录、>4GiB 稀疏文件、250 层递归删除 |
 | 结果 | Linux normal/ASan/UBSan/`_GLIBCXX_DEBUG`：API 264/0，CLI 190/0；`fileTree.cpp` 4,440 行，`src/file` 8,396 行；`codebase-map` 262,769 行；tree_matrix/objective 绿 |
+
+### 11.2 R3（2026-12-30）：Windows 分支与边界审计
+
+- `check()` 新增节点 `value`/size 一致性与根 label `.` 归一校验；Windows `inspect_windows` 先读原始属性以正确标记 reparse/symlink/followed，并动态扩展 `GetFinalPathNameByHandleA` 缓冲（最长到 32 KiB）。
+- 新增 `ai/file-class/validation/file_win_syntax_check.py`：最小 Win32 stub + `WINDOWS_OS=1` 编译 `src/file/file.cpp`、`src/file/fileTree.cpp`，`FILE_WIN_SYNTAX pass=2 fail=0`；仅语法/类型检查，不代替真实 MSVC 运行。
+- 新增边界测试：`glob_match` 空串/`?`/`*`/忽略大小写；`node_at` 空/`./`/重复分隔/尾斜杠/`..`/绝对路径归一；`find` include_root/空 pattern/类型/大小；截断树复制；跨目录 rename、目录 chmod/times、锁目录递归删除失败后树一致、递归删除符号链接目录不伤目标；CLI 选项前置/`--json` 默认根/`silent`/类型别名/空 pattern/lca 自反与根距离/选项与参数拒绝/只读目录失败。
+- 结果：API **312/0**、CLI **217/0**；`fileTree.cpp` 4,467 行；`src/file` 8,423 行；`codebase-map` 262,796 行；tree matrix/objective 绿；`portability64` errors=0（唯一 warning 在非 file 的 `src/uri`）。

@@ -586,6 +586,93 @@ def test_cli_round2(exe, base, root):
             pass
 
 
+def test_cli_round3(exe, base, root):
+    # options before root; default root with --json in an empty cwd
+    rc, out, err = run(exe, ["tree", "--depth", "1", root])
+    check(rc == 12 and "  dir1/" in text(out) and "    f1.bin" not in text(out), "r3: options before root", (rc, text(out)[:80]))
+    empty = os.path.join(base, "jsonempty")
+    os.makedirs(empty, exist_ok=True)
+    rc, out, err = run(exe, ["tree", "--json"], cwd=empty)
+    try:
+        j = json.loads(text(out))
+        check(rc == 0 and j["root"] == "." and j["stats"]["entries"] == 1 and j["tree"]["name"] == ".",
+              "r3: tree --json default root", (rc, j.get("root"), j["tree"].get("name")))
+    except Exception as e:
+        check(False, "r3: tree --json default root parse", repr(e) + text(out)[:200])
+
+    # silent suppresses build diagnostics for tree with a limit
+    rc, out, err = run(exe, ["tree", root, "silent", "--limit", "1"])
+    check(rc == 0 and text(out).strip() == root and text(err) == "", "r3: tree silent limit", (rc, text(out), text(err)))
+    rc, out, err = run(exe, ["ftree", "stat", os.path.join(base, "missing"), "silent"])
+    check(rc != 0 and text(err) == "", "r3: ftree silent error", (rc, text(out), text(err)))
+
+    # find type aliases and empty pattern
+    for typ, count in (("file", 8), ("f", 8), ("directory", 4), ("d", 4), ("symlink", 5), ("l", 5)):
+        rc, out, err = run(exe, ["ftree", "find", root, "*", "--type", typ])
+        check(rc == 0 and len(text(out).strip().splitlines()) == count,
+              "r3: find --type %s count=%d" % (typ, count), (rc, len(text(out).strip().splitlines())))
+    rc, out, err = run(exe, ["ftree", "find", root, ""])
+    check(rc == 0 and len(text(out).strip().splitlines()) == 17, "r3: find empty pattern all",
+          (rc, len(text(out).strip().splitlines())))
+    rc, out, err = run(exe, ["ftree", "find", root, "*", "--min-size", "-1"])
+    check(rc != 0 and "invalid --min-size" in text(err), "r3: find negative size rejected", (rc, text(err)))
+    rc, out, err = run(exe, ["ftree", "find", root, "*", "--max-size", "-1"])
+    check(rc != 0 and "invalid --max-size" in text(err), "r3: find negative max size rejected", (rc, text(err)))
+
+    # lca of a node with itself
+    rc, out, err = run(exe, ["ftree", "lca", root, "dir1", "dir1"])
+    kv = dict(line.split("=", 1) for line in text(out).splitlines() if "=" in line)
+    check(rc == 0 and kv.get("lca") == "dir1" and kv.get("distance") == "0" and kv.get("depth_a") == "1",
+          "r3: lca self", kv)
+    rc, out, err = run(exe, ["ftree", "lca", root, "a.txt", "link_file"])
+    kv = dict(line.split("=", 1) for line in text(out).splitlines() if "=" in line)
+    check(rc == 0 and kv.get("lca") == "." and kv.get("distance") == "2", "r3: lca root distance", kv)
+
+    # option validation / argument counts / unsupported combos
+    cases = [
+        (["ftree", "mkdir", root, "x", "--recursive"], "not supported"),
+        (["ftree", "remove", root, "x", "--parents"], "not supported"),
+        (["ftree", "chmod", root, "a.txt", " 0644"], "octal"),
+        (["ftree", "chmod", root, "a.txt", "0899"], "octal"),
+        (["ftree", "times", root, "a.txt", "+1"], "out of range"),
+        (["ftree", "stat", root, "extra"], "exactly one"),
+        (["ftree", "lca", root, "a.txt"], "requires"),
+        (["tree", root, "extra"], "at most one"),
+    ]
+    for args, needle in cases:
+        rc, out, err = run(exe, args)
+        check(rc != 0 and needle in text(err), "r3: reject %s" % " ".join(args[1:3]), (rc, text(err)[:160]))
+
+    # recursive removal of a symlink to a directory through the CLI
+    tdir = os.path.join(base, "symtarget")
+    os.makedirs(tdir, exist_ok=True)
+    write_file(os.path.join(tdir, "keep.txt"), b"k")
+    cdir = os.path.join(base, "symcli")
+    os.makedirs(cdir, exist_ok=True)
+    os.symlink(tdir, os.path.join(cdir, "linkdir"))
+    write_file(os.path.join(cdir, "f.txt"), b"f")
+    rc, out, err = run(exe, ["ftree", "remove", cdir, "linkdir", "--recursive"])
+    check(rc == 0 and not os.path.lexists(os.path.join(cdir, "linkdir")) and
+          os.path.isfile(os.path.join(tdir, "keep.txt")), "r3: cli recursive symlink dir", (rc, text(err)))
+
+    # read-only directory recursive removal failure keeps tree consistent (non-root)
+    if os.geteuid() != 0:
+        lod = os.path.join(cdir, "locked")
+        os.makedirs(lod)
+        write_file(os.path.join(lod, "child"), b"c")
+        os.chmod(lod, 0o555)
+        try:
+            rc, out, err = run(exe, ["ftree", "remove", cdir, "locked", "--recursive"])
+            check(rc != 0 and "Error:" in text(err) and os.path.exists(os.path.join(lod, "child")),
+                  "r3: cli remove locked fails", (rc, text(out)[:80], text(err)[:120]))
+            rc, out, err = run(exe, ["ftree", "check", cdir])
+            check(rc == 0 and "tree_check=ok" in text(out), "r3: cli tree consistent after failed remove", (rc, text(out)))
+        finally:
+            os.chmod(lod, 0o755)
+        rc, out, err = run(exe, ["ftree", "remove", cdir, "locked", "--recursive"])
+        check(rc == 0 and not os.path.exists(lod), "r3: cli remove locked retry", (rc, text(err)))
+
+
 def test_differential(exe, base, seed=12345, count=6):
     rng = random.Random(seed)
     for idx in range(count):
@@ -745,6 +832,7 @@ def main():
         test_cli_errors(exe, base)
         test_cli_operations(exe, base)
         test_cli_round2(exe, base, root)
+        test_cli_round3(exe, base, root)
         test_names_and_json(exe, base)
         test_deep(exe, base)
         if not args.quick:

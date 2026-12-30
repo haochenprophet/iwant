@@ -662,10 +662,15 @@ namespace n_fileTree {
 			BY_HANDLE_FILE_INFORMATION info;
 			DWORD open_flags;
 			DWORD attrs;
+			DWORD orig_attrs;
+			bool orig_reparse;
 
 			out.fatal = false;
 			out.error = false;
 			out.code = 0;
+			orig_attrs = GetFileAttributesA(path.c_str());
+			orig_reparse = (orig_attrs != INVALID_FILE_ATTRIBUTES &&
+				(orig_attrs & FILE_ATTRIBUTE_REPARSE_POINT)) ? true : false;
 			open_flags = FILE_FLAG_BACKUP_SEMANTICS;
 			if (!follow_symlinks) open_flags |= FILE_FLAG_OPEN_REPARSE_POINT;
 			h = CreateFileA(path.c_str(), FILE_READ_ATTRIBUTES,
@@ -692,7 +697,7 @@ namespace n_fileTree {
 			if (!name.empty() && name[0] == '.') out.meta.flags |= file_tree_flag_hidden;
 			if (attrs & FILE_ATTRIBUTE_HIDDEN) out.meta.flags |= file_tree_flag_hidden;
 			if (attrs & FILE_ATTRIBUTE_READONLY) out.meta.flags |= file_tree_flag_readonly;
-			if (attrs & FILE_ATTRIBUTE_REPARSE_POINT)
+			if ((attrs & FILE_ATTRIBUTE_REPARSE_POINT) || orig_reparse)
 			{
 				out.meta.flags |= file_tree_flag_reparse | file_tree_flag_symlink;
 			}
@@ -704,11 +709,11 @@ namespace n_fileTree {
 			{
 				out.meta.kind = FileTreeKind::regular;
 			}
-			if ((attrs & FILE_ATTRIBUTE_REPARSE_POINT) && !follow_symlinks)
+			if (orig_reparse && !follow_symlinks)
 			{
 				out.meta.kind = FileTreeKind::symlink;
 			}
-			if (follow_symlinks && (attrs & FILE_ATTRIBUTE_REPARSE_POINT))
+			if (follow_symlinks && orig_reparse)
 			{
 				out.meta.flags |= file_tree_flag_followed;
 			}
@@ -724,22 +729,31 @@ namespace n_fileTree {
 			out.meta.gid = 0;
 			if (out.meta.flags & (file_tree_flag_symlink | file_tree_flag_reparse))
 			{
-				char buf[1024];
-				DWORD n = GetFinalPathNameByHandleA(h, buf, (DWORD)sizeof(buf), FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+				std::vector<char> buf(1024);
+				DWORD n;
 
-				if (n > 0 && (size_t)n < sizeof(buf))
+				for (;;)
 				{
-					std::string target(buf, (size_t)n);
+					n = GetFinalPathNameByHandleA(h, &buf[0], (DWORD)buf.size(),
+						FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+					if (n > 0 && (size_t)n < buf.size())
+					{
+						std::string target(&buf[0], (size_t)n);
 
-					if (target.compare(0, 4, "\\\\?\\") == 0) target.erase(0, 4);
-					out.meta.symlink_target = target;
-				}
-				else
-				{
+						if (target.compare(0, 4, "\\\\?\\") == 0) target.erase(0, 4);
+						out.meta.symlink_target = target;
+						break;
+					}
+					if (n >= (DWORD)buf.size() && buf.size() < 32768)
+					{
+						buf.resize((size_t)n + 1);
+						continue;
+					}
 					out.error = true;
 					out.code = (int)GetLastError();
 					out.operation = "readlink";
 					out.meta.flags |= file_tree_flag_error;
+					break;
 				}
 			}
 			CloseHandle(h);
@@ -947,7 +961,6 @@ namespace n_fileTree {
 				WIN32_FIND_DATAA data;
 				HANDLE h = FindFirstFileA(pattern.c_str(), &data);
 				bool first = true;
-				bool stop = false;
 
 				if (h == INVALID_HANDLE_VALUE)
 				{
@@ -995,11 +1008,9 @@ namespace n_fileTree {
 					if (out.size() >= remaining_slots)
 					{
 						*limit_hit = true;
-						stop = true;
 						break;
 					}
 					out.push_back(ChildCandidate(name, r.meta));
-					if (stop) break;
 				}
 				FindClose(h);
 				sort_candidates(out, options.sort);
@@ -1979,6 +1990,22 @@ namespace n_fileTree {
 			if (node->property != (int)(m->mode & 07777u))
 			{
 				issues.push_back("mode mismatch on node: " + this->relative_path_of(node));
+			}
+			{
+				long long expected_value = 0;
+
+				if (m->kind == FileTreeKind::regular && m->size <= (unsigned long long)LLONG_MAX)
+				{
+					expected_value = (long long)m->size;
+				}
+				if (node->value != expected_value)
+				{
+					issues.push_back("value/size mismatch on node: " + this->relative_path_of(node));
+				}
+			}
+			if (node == r && node->label != ".")
+			{
+				issues.push_back("root label is not normalized to '.'");
 			}
 			expect.entries++;
 			if (m->kind == FileTreeKind::regular)
