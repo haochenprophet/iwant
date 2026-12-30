@@ -864,7 +864,7 @@
 | 轮次 | 重点 | 状态 |
 | --- | --- | --- |
 | O1 | Static analysis, DB atomic temp security (O_EXCL/symlink), codec/B-tree/payload cleanup, robustness suite | done |
-| O2 | `tree_payload` numeric/Udata/codec boundary audit + fixes | pending |
+| O2 | `tree_payload` numeric/Udata/codec boundary audit + fixes | done |
 | O3 | `Ctree_map`/`Ctree_payload_map` iterators/erase/ranges/comparator/copy-move audit | pending |
 | O4 | `Ctree_generic` walk/visitor/walk_objects/enter-leave/skip-stop/cycles audit | pending |
 | O5 | `tree_generic` compare/equal/iso/hash/predicates + traits differential audit | pending |
@@ -905,3 +905,20 @@
 - Regression: smoke 68,077/0; payload 710/0; generic 925/0; CLI 303/0; hardening 11/0; robustness 35/0
   (ASan 35/0); matrix docs=ok; objective updated for O1.
 - Commit: `Harden Ctree_db temp files and fix static analysis findings` (O1).
+
+### Round O2 — tree_payload numeric/Udata/codec boundary audit + custom compare fix (done)
+- Found and fixed a real asymmetry in `tree_payload.cpp::compare_custom`: when A has no compare/equal and B has
+  only equal (same tag, distinct ops tables) and B.equal(a,b) is true, it returned +1 instead of 0, so
+  compare(A,B)>0 while compare(B,A)==0. Fixed to return 0; added duplicate-tag ops regression (both directions
+  equal, operators consistent).
+- Added 33 adversarial checks to `robustness_main.cpp` (35 → **68**): 67-value cross-type numeric total
+  order/equality/hash property matrix (bool/int/uint/real/Udata scalars incl. LLONG_MIN/MAX, ULLONG_MAX, 2^63,
+  -0.0, ±inf, NaN, 1e19, 2^64), known canonical equivalences (1 across kinds, LLONG_MIN == -2^63, 2^63 uint ==
+  2^63 real, NaN real/float, -0.0), conversion boundaries (to_int/to_uint/to_real incl. 2^63, fractional, Udata
+  bool/ll/ull/NaN), codec boundaries (i64/u64 overflow/limits, malformed udata tokens, uppercase float bits,
+  Udata len preservation, binary string roundtrip, null/empty tokens, bytes).
+- Results: `TREE_ROBUSTNESS pass=68 fail=0`; ASan/UBSan/LSan 68/0; payload 710/0; generic 925/0; cppcheck
+  0 findings. No other payload numeric/Udata/codec defects found.
+- Metrics: tree lines 26,056 unchanged; robustness_checks=68; optimization_round=2; docs 08 §4 + current docs
+  (01/04/06/07/KB/README/AGENTS/matrix/tool/objective) synced; doc05 regenerated.
+- Commit: `Fix payload custom compare symmetry and audit numeric boundaries` (O2).

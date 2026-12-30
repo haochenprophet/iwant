@@ -178,7 +178,7 @@ python3 ai/tree-class/validation/payload_check.py   # TREE_PAYLOAD pass=710 fail
 python3 ai/tree-class/validation/generic_check.py   # TREE_GENERIC pass=925 fail=0 (+ --asan)
 python3 ai/tree-class/validation/payload_fuzz_check.py # TREE_PAYLOAD_FUZZ pass=95520 fail=0; asan 15234/0
 python3 ai/tree-class/validation/examples_check.py  # TREE_EXAMPLE pass=28 fail=0 (deterministic)
-python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=35 fail=0 (O1; + --asan)
+python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=68 fail=0 (O1; + --asan)
 ```
 
 - 构建：`g++ -std=gnu++11 -O1 -g -Wall -Wextra -Werror`（关闭 `-Wno-unused-parameter`），使用 `ai/iwant-class/validation/stub` 的 Object/Udata 桩；真实头文件用 shadow include 根（排除 `src/debug`，避免遮蔽系统 `<debug/debug.h>`）逐文件 `-fsyntax-only`。

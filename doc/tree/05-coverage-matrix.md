@@ -88,7 +88,7 @@
 | generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=925 fail=0 (+ ASan/UBSan 925/0) |
 | payload_fuzz_check.py | `python3 ai/tree-class/validation/payload_fuzz_check.py` | TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250 (determinism seeds=2 steps=30 ok); asan pass=15234 fail=0 seeds=3 steps=80 |
 | examples_check.py | `python3 ai/tree-class/validation/examples_check.py` | TREE_EXAMPLE pass=28 fail=0 (27 required steps, deterministic two runs, 31 sources) |
-| robustness_check.py | `python3 ai/tree-class/validation/robustness_check.py` | TREE_ROBUSTNESS pass=35 fail=0 (+ ASan/UBSan/LSan 35/0; O1 DB atomic temp/float codec/codec strictness) |
+| robustness_check.py | `python3 ai/tree-class/validation/robustness_check.py` | TREE_ROBUSTNESS pass=68 fail=0 (+ ASan/UBSan/LSan 68/0; O1 DB atomic temp + O2 numeric/Udata/codec/custom-compare) |
 
 ## 6. 独立压力测试（agent，/tmp，未入库）
 

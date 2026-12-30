@@ -5,6 +5,7 @@
 #include "tree_payload.h"
 
 #include <cerrno>
+#include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -129,6 +130,291 @@ static void remove_db_files(const std::string &path)
 	std::remove(path.c_str());
 	std::remove((path + ".tmp").c_str());
 	for (i = 0; i < 4; ++i) std::remove(temp_path_for(path, i).c_str());
+}
+
+struct DupData
+{
+	int v;
+};
+
+static bool dup_equal(const void *a, size_t asize, const void *b, size_t bsize)
+{
+	const DupData *pa = (const DupData *)a;
+	const DupData *pb = (const DupData *)b;
+
+	return asize == sizeof(DupData) && bsize == sizeof(DupData) && pa != nullptr &&
+		pb != nullptr && pa->v == pb->v;
+}
+
+// Two distinct ops tables sharing the same tag: A has no compare/equal/hash,
+// B has only equal. compare(A,B) and compare(B,A) must agree (0 when equal).
+static const tree_payload_ops dup_ops_a = {
+	"duptag", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr
+};
+static const tree_payload_ops dup_ops_b = {
+	"duptag", nullptr, dup_equal, nullptr, nullptr, nullptr, nullptr, nullptr
+};
+
+static tree_payload udata_scalar(UdataType t, long long sval, unsigned long long uval, double dval)
+{
+	Udata u;
+
+	u = Udata();
+	u.type = t;
+	u.len = 1;
+	switch (t)
+	{
+		case UdataType::bool_b: u.data.b = (sval != 0); break;
+		case UdataType::char_c: u.data.c = (char)sval; break;
+		case UdataType::unsigned_char_uc: u.data.uc = (unsigned char)uval; break;
+		case UdataType::wchart_wc: u.data.wc = (wchar_t)sval; break;
+		case UdataType::short_s: u.data.s = (short)sval; break;
+		case UdataType::unsigned_short_us: u.data.us = (unsigned short)uval; break;
+		case UdataType::int_i: u.data.i = (int)sval; break;
+		case UdataType::unsigned_int_ui: u.data.ui = (unsigned int)uval; break;
+		case UdataType::long_l: u.data.l = (long)sval; break;
+		case UdataType::unsigned_long_ul: u.data.ul = (unsigned long)uval; break;
+		case UdataType::long_long_ll: u.data.ll = sval; break;
+		case UdataType::unsigned_long_long_ull: u.data.ull = uval; break;
+		case UdataType::float_f: u.data.f = (float)dval; break;
+		case UdataType::double_d: u.data.d = dval; break;
+		default: break;
+	}
+	return tree_payload::make_udata(u);
+}
+
+static void test_custom_compare_symmetry()
+{
+	DupData d;
+
+	d.v = 7;
+	{
+		tree_payload a = tree_payload::make_custom(&d, sizeof(d), &dup_ops_a, false);
+		tree_payload b = tree_payload::make_custom(&d, sizeof(d), &dup_ops_b, false);
+		int ab = a.compare(b);
+		int ba = b.compare(a);
+		bool sym = (ab == 0 && ba == 0) || (ab < 0 && ba > 0) || (ab > 0 && ba < 0);
+
+		check(sym && ab == ba, "custom: compare(A,B) symmetric with equal-only ops");
+		check((a == b) && (b == a) && a.compare(b) == 0 && b.compare(a) == 0,
+			"custom: equal-only ops fallback equality");
+	}
+}
+
+static void test_numeric_cross_type()
+{
+	std::vector<tree_payload> vals;
+	const long long svals[] = { 0, 1, -1, 2, -2, LLONG_MAX, LLONG_MIN,
+		4611686018427387904LL, -4611686018427387904LL };
+	const unsigned long long uvals[] = { 0ULL, 1ULL, 2ULL,
+		9223372036854775808ULL, 18446744073709551615ULL };
+	const double rvals[] = { 0.0, -0.0, 1.0, -1.0, 0.5, -0.5,
+		9223372036854775808.0, -9223372036854775808.0,
+		18446744073709551616.0, 1e19, 1e300, -1e300,
+		std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(),
+		std::numeric_limits<double>::quiet_NaN() };
+	size_t i;
+	size_t j;
+
+	for (i = 0; i < sizeof(svals) / sizeof(svals[0]); ++i)
+	{
+		vals.push_back(tree_payload::make_int(svals[i]));
+		vals.push_back(udata_scalar(UdataType::long_long_ll, svals[i], 0, 0.0));
+	}
+	for (i = 0; i < sizeof(uvals) / sizeof(uvals[0]); ++i)
+	{
+		vals.push_back(tree_payload::make_uint(uvals[i]));
+		vals.push_back(udata_scalar(UdataType::unsigned_long_long_ull, 0, uvals[i], 0.0));
+		vals.push_back(udata_scalar(UdataType::unsigned_long_ul, 0, uvals[i] & 0xffffffffULL, 0.0));
+	}
+	for (i = 0; i < sizeof(rvals) / sizeof(rvals[0]); ++i)
+	{
+		vals.push_back(tree_payload::make_real(rvals[i]));
+		vals.push_back(udata_scalar(UdataType::double_d, 0, 0, rvals[i]));
+	}
+	vals.push_back(tree_payload::make_bool(true));
+	vals.push_back(udata_scalar(UdataType::bool_b, 1, 0, 0.0));
+	vals.push_back(tree_payload::make_bool(false));
+	vals.push_back(udata_scalar(UdataType::bool_b, 0, 0, 0.0));
+	vals.push_back(udata_scalar(UdataType::float_f, 0, 0, 1.0));
+	vals.push_back(udata_scalar(UdataType::float_f, 0, 0, -0.0));
+	vals.push_back(udata_scalar(UdataType::float_f, 0, 0, std::numeric_limits<double>::quiet_NaN()));
+
+	{
+		bool sym = true;
+		bool eq_hash = true;
+		bool eq_hash_rev = true;
+		bool order = true;
+
+		for (i = 0; i < vals.size(); ++i)
+		{
+			for (j = 0; j < vals.size(); ++j)
+			{
+				int c = vals[i].compare(vals[j]);
+				int r = vals[j].compare(vals[i]);
+				bool e = (vals[i] == vals[j]);
+
+				if ((c == 0) != e || (c < 0) != (r > 0) || (c > 0) != (r < 0) ||
+					(c > 1) || (c < -1)) sym = false;
+				if (c == 0 && vals[i].hash() != vals[j].hash()) eq_hash = false;
+				if (r == 0 && vals[i].hash() != vals[j].hash()) eq_hash_rev = false;
+				if ((c < 0) != (vals[i] < vals[j]) || (c > 0) != (vals[i] > vals[j])) order = false;
+			}
+		}
+		check(sym, "numeric: cross-type compare antisymmetry/equality");
+		check(eq_hash && eq_hash_rev, "numeric: cross-type equal -> equal hash");
+		check(order, "numeric: relational operators agree with compare");
+	}
+	// Known canonical numeric equalities across kinds/Udata types.
+	{
+		tree_payload one = tree_payload::make_int(1);
+		tree_payload nan = tree_payload::make_real(std::numeric_limits<double>::quiet_NaN());
+		tree_payload nanf = udata_scalar(UdataType::float_f, 0, 0,
+			std::numeric_limits<double>::quiet_NaN());
+		tree_payload zero = tree_payload::make_int(0);
+		tree_payload nzero = tree_payload::make_real(-0.0);
+
+		check(one == tree_payload::make_uint(1) && one == tree_payload::make_real(1.0) &&
+			one == udata_scalar(UdataType::bool_b, 1, 0, 0) &&
+			one == udata_scalar(UdataType::int_i, 1, 0, 0) &&
+			one == udata_scalar(UdataType::double_d, 0, 0, 1.0) &&
+			one.hash() == tree_payload::make_real(1.0).hash() &&
+			one.hash() == udata_scalar(UdataType::int_i, 1, 0, 0).hash(),
+			"numeric: 1 canonical equality across kinds/Udata");
+		check(tree_payload::make_int(LLONG_MIN) ==
+			tree_payload::make_real(-9223372036854775808.0) &&
+			tree_payload::make_int(LLONG_MIN).hash() ==
+			tree_payload::make_real(-9223372036854775808.0).hash(),
+			"numeric: LLONG_MIN == -2^63 real");
+		check(tree_payload::make_uint(9223372036854775808ULL) ==
+			tree_payload::make_real(9223372036854775808.0) &&
+			tree_payload::make_uint(9223372036854775808ULL).hash() ==
+			tree_payload::make_real(9223372036854775808.0).hash(),
+			"numeric: 2^63 uint == 2^63 real");
+		check(nan == nanf && nan.hash() == nanf.hash(), "numeric: NaN real/float equal hash");
+		check(zero == nzero && zero.hash() == nzero.hash() &&
+			udata_scalar(UdataType::float_f, 0, 0, -0.0).hash() == zero.hash(),
+			"numeric: -0.0 == 0 across kinds");
+	}
+}
+
+static void test_conversion_boundaries()
+{
+	long long si = 0;
+	unsigned long long su = 0;
+	double d = 0.0;
+
+	check(tree_payload::make_int(LLONG_MAX).to_int(si) && si == LLONG_MAX &&
+		tree_payload::make_int(LLONG_MAX).to_uint(su) && su == (unsigned long long)LLONG_MAX &&
+		tree_payload::make_int(LLONG_MIN).to_int(si) && si == LLONG_MIN &&
+		!tree_payload::make_int(LLONG_MIN).to_uint(su), "convert: signed min/max");
+	check(tree_payload::make_uint(ULLONG_MAX).to_uint(su) && su == ULLONG_MAX &&
+		!tree_payload::make_uint(ULLONG_MAX).to_int(si) &&
+		tree_payload::make_uint(ULLONG_MAX).to_real(d) && d > 0.0, "convert: unsigned max");
+	check(!tree_payload::make_real(9223372036854775808.0).to_int(si) &&
+		tree_payload::make_real(9223372036854775808.0).to_uint(su) &&
+		su == 9223372036854775808ULL, "convert: 2^63 real -> uint only");
+	check(tree_payload::make_real(-9223372036854775808.0).to_int(si) && si == LLONG_MIN &&
+		!tree_payload::make_real(-9223372036854775808.0).to_uint(su), "convert: -2^63 real -> int only");
+	check(!tree_payload::make_real(1.5).to_int(si) && !tree_payload::make_real(1.5).to_uint(su) &&
+		tree_payload::make_real(1.5).to_real(d) && d == 1.5, "convert: fractional real rejects int/uint");
+	check(udata_scalar(UdataType::unsigned_long_long_ull, 0, ULLONG_MAX, 0).to_uint(su) &&
+		su == ULLONG_MAX &&
+		!udata_scalar(UdataType::unsigned_long_long_ull, 0, ULLONG_MAX, 0).to_int(si),
+		"convert: Udata ull max");
+	check(udata_scalar(UdataType::long_long_ll, LLONG_MIN, 0, 0).to_int(si) && si == LLONG_MIN &&
+		!udata_scalar(UdataType::long_long_ll, LLONG_MIN, 0, 0).to_uint(su),
+		"convert: Udata ll min");
+	check(udata_scalar(UdataType::bool_b, 1, 0, 0).to_int(si) && si == 1 &&
+		udata_scalar(UdataType::bool_b, 1, 0, 0).to_uint(su) && su == 1 &&
+		udata_scalar(UdataType::bool_b, 1, 0, 0).to_real(d) && d == 1.0,
+		"convert: Udata bool");
+	check(!udata_scalar(UdataType::double_d, 0, 0, std::numeric_limits<double>::quiet_NaN()).to_int(si) &&
+		!udata_scalar(UdataType::double_d, 0, 0, std::numeric_limits<double>::quiet_NaN()).to_uint(su) &&
+		udata_scalar(UdataType::double_d, 0, 0, std::numeric_limits<double>::quiet_NaN()).to_real(d) &&
+		d != d, "convert: Udata NaN rejects int/uint");
+}
+
+static void test_codec_boundaries()
+{
+	tree_payload p;
+	std::string err;
+
+	check(!tree_payload_codec::decode("i64", "9223372036854775808", p, nullptr, &err),
+		"codec: i64 overflow rejected");
+	check(!tree_payload_codec::decode("i64", "-9223372036854775809", p, nullptr, &err),
+		"codec: i64 underflow rejected");
+	check(!tree_payload_codec::decode("u64", "18446744073709551616", p, nullptr, &err),
+		"codec: u64 overflow rejected");
+	check(!tree_payload_codec::decode("u64", "-1", p, nullptr, &err),
+		"codec: u64 negative rejected");
+	check(tree_payload_codec::decode("i64", "-9223372036854775808", p, nullptr, &err) &&
+		p.as_int() == LLONG_MIN, "codec: i64 min accepted");
+	check(tree_payload_codec::decode("u64", "18446744073709551615", p, nullptr, &err) &&
+		p.as_uint() == ULLONG_MAX, "codec: u64 max accepted");
+	check(!tree_payload_codec::decode("udata.int", "5", p, nullptr, &err) &&
+		!tree_payload_codec::decode("udata.int", "1:", p, nullptr, &err) &&
+		!tree_payload_codec::decode("udata.int", "1: 5", p, nullptr, &err) &&
+		!tree_payload_codec::decode("udata.int", "1:+5", p, nullptr, &err),
+		"codec: malformed udata.int rejected");
+	check(!tree_payload_codec::decode("udata.none", "1:0", p, nullptr, &err) &&
+		!tree_payload_codec::decode("udata.float", "1:3f80000", p, nullptr, &err) &&
+		!tree_payload_codec::decode("udata.float", "1:zzzzzzzz", p, nullptr, &err),
+		"codec: none/wrong float token rejected");
+	check(tree_payload_codec::decode("udata.float", "1:3F800000", p, nullptr, &err) &&
+		p.udata_type() == UdataType::float_f && p.udata_len() == 1 &&
+		p.as_real() == 1.0, "codec: uppercase float bits + len preserved");
+	{
+		Udata u;
+		tree_payload enc;
+		tree_payload dec;
+		std::string tag;
+		std::string text;
+		Udata out;
+
+		u = Udata();
+		u.type = UdataType::int_i;
+		u.data.i = 5;
+		u.len = 7;
+		enc = tree_payload::make_udata(u);
+		check(tree_payload_codec::encode(enc, tag, text, &err) && tag == "udata.int" &&
+			text == "7:5" && tree_payload_codec::decode(tag, text, dec, nullptr, &err) &&
+			dec == enc && dec.udata_len() == 7 && dec.get_udata(out) && out.len == 7,
+			"codec: Udata len preserved");
+	}
+	{
+		Udata u;
+		std::string s("a\0b", 3);
+		tree_payload enc;
+		tree_payload dec;
+		std::string tag;
+		std::string text;
+
+		u = Udata();
+		u.type = UdataType::std_string_ss;
+		u.data.ss = &s;
+		u.len = 4;
+		enc = tree_payload::make_udata(u);
+		check(tree_payload_codec::encode(enc, tag, text, &err) &&
+			tree_payload_codec::decode(tag, text, dec, nullptr, &err) &&
+			dec == enc && dec.udata_len() == 4, "codec: binary Udata string roundtrip");
+		check(tree_payload_codec::decode("udata.string", "9:-", dec, nullptr, &err) &&
+			dec.udata_type() == UdataType::std_string_ss && dec.udata_len() == 9,
+			"codec: Udata string null token");
+		check(tree_payload_codec::decode("udata.string", "9:.", dec, nullptr, &err) &&
+			dec.udata_type() == UdataType::std_string_ss && dec.udata_len() == 9,
+			"codec: Udata string empty token");
+	}
+	{
+		tree_payload enc = tree_payload::make_bytes("x");
+		tree_payload dec;
+		std::string tag;
+		std::string text;
+
+		check(tree_payload_codec::encode(enc, tag, text, &err) && tag == "bytes" &&
+			tree_payload_codec::decode(tag, text, dec, nullptr, &err) && dec == enc,
+			"codec: bytes roundtrip");
+	}
 }
 
 static void test_db_atomic_temp()
@@ -279,6 +565,10 @@ int main()
 	test_db_atomic_temp();
 	test_float_udata_codec();
 	test_codec_header_strictness();
+	test_custom_compare_symmetry();
+	test_numeric_cross_type();
+	test_conversion_boundaries();
+	test_codec_boundaries();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }

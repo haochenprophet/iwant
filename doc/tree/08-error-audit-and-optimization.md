@@ -27,7 +27,7 @@
 | 轮次 | 重点 | 状态 |
 | --- | --- | --- |
 | O1 | 静态分析落地、`Ctree_db::save_file` 原子临时文件安全（O_EXCL/符号链接/短写）、codec/B-tree/payload 静态清理 + robustness 套件 | done |
-| O2 | `tree_payload` 数值/Udata/codec 边界审计（跨类型比较/哈希、NaN/-0、整数/浮点转换、token 上限）与修复 | pending |
+| O2 | `tree_payload` 数值/Udata/codec 边界审计（跨类型比较/哈希、NaN/-0、整数/浮点转换、token 上限）与修复 | done |
 | O3 | `Ctree_map`/`Ctree_payload_map` 迭代器、erase、区间、比较器/ctx、拷贝/移动/自赋值与异常安全审计 | pending |
 | O4 | `Ctree_generic` 遍历/visitor/walk_objects/enter-leave/skip-stop/环共享/非法输入审计 | pending |
 | O5 | `tree_generic` 比较/相等/同构/规范哈希/谓词与 traits 差分审计 | pending |
@@ -103,3 +103,35 @@
   gates 8→9 组；新增 `robustness_checks=35`。
 - 回归：smoke 68,077/0；payload 710/0；generic 925/0；CLI 303/0；hardening 11/0；robustness 35/0（ASan 35/0）；
   matrix/objective 待同步后复跑。
+
+## 4. O2：tree_payload 数值/Udata/codec 边界审计（2026-12-30）
+
+### 4.1 发现并修复的真实缺陷：custom 比较回退不对称
+
+`tree_payload.cpp` 的 `compare_custom` 在 A 无 `compare/equal`、B 仅有 `equal` 且 tag 相同的情况下，若
+`B.equal(a,b)` 为真直接 `return 1`（应为 `0`）。由此 `compare(A,B) > 0` 而 `compare(B,A) == 0`，破坏
+全序反对称性与 `operator==` 对称性（可通过同 tag 的不同 ops 表触发）。
+修复：`return 1` → `return 0`；新增回归构造两个同 tag ops 表（A 无回调、B 仅 equal），验证双向 compare 均 0、
+`a==b`/`b==a`、`a<b`/`b<a` 均 false。`hash` 一致性仍要求调用方为同 tag 提供一致回调（边界已记录）。
+
+### 4.2 对抗性测试（`robustness_main.cpp` 35 → 68 检查，+33）
+
+- **跨类型数值全序/哈希**：bool/int/uint/real 与 Udata bool/char/uchar/wchar/short/ushort/int/uint/long/ulong/
+  ll/ull/float/double 共 67 个值（含 `LLONG_MIN/MAX`、`ULLONG_MAX`、`2^63`、`-0.0`、`±inf`、NaN、`1e19`、
+  `2^64` 边界）两两 `compare` 反对称、`compare==0 ⇔ ==`、`<`/`>` 与 compare 一致、相等→哈希一致（双向）；
+- **已知规范等价**：`1`（int/uint/real/Udata bool/int/double）相等且哈希一致；`LLONG_MIN == -2^63 real`；
+  `2^63 uint == 2^63 real`（含 `num:u` 哈希桶）；real NaN == Udata float/double NaN 且哈希一致；
+  `-0.0 == 0` 跨 real/Udata float；
+- **转换边界**：`to_int/to_uint/to_real` 覆盖 LLONG_MIN/MAX、ULLONG_MAX、`2^63`/`-2^63` real、1.5、Udata
+  bool/ll/ull/NaN；无 UB（ASan/UBSan 68/0）；
+- **codec 边界**：i64/u64 溢出/负值拒绝与极值接受；`udata.int` 缺冒号/空 token/前导空格/`+5` 拒绝；
+  `udata.none`/短/非十六进制 float 拒绝；大写 float bits 接受且 len 保留；Udata int len=7 往返保持；
+  binary Udata string（含 NUL）往返；null/empty token（`-`/`.`）与 len 保留；bytes roundtrip。
+- 未发现其他数值/Udata/codec 缺陷；`cppcheck` 仍 0 findings。
+
+### 4.3 结果
+
+- `TREE_ROBUSTNESS pass=68 fail=0`（普通）+ ASan/UBSan/LSan **68/0**；payload 710/0；generic 925/0。
+- `src/tree` 行数 26,056 不变（`return 1`→`return 0` 单行修正）；robustness_checks 35→68；
+  matrix validation 结果、gates、文档/KB/README/AGENTS/objective 同步；optimization_round=2。
+- 回归：smoke 68,077/0（随后全量复跑）；payload 710/0；generic 925/0；matrix/objective 绿灯。

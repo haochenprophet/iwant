@@ -160,7 +160,7 @@
 | `codebase_survey.py --check` | `codebase-map=ok packages=103 files=7391 actions=455` |
 | `portability64_audit.py --check` | `errors=0 warnings=1 status=pass`（既有 uri warning） |
 | `check_hygiene.py` | `scanned=9097 errors=0 warnings=0` |
-| `robustness_check.py`（O1） | `TREE_ROBUSTNESS pass=35 fail=0`；ASan/UBSan/LSan 35/0；`cppcheck` 全 `src/tree` 0 findings |
+| `robustness_check.py`（O1） | `TREE_ROBUSTNESS pass=68 fail=0`；ASan/UBSan/LSan 68/0；`cppcheck` 全 `src/tree` 0 findings |
 
 G19 未发现需修改源码/测试/文档的缺陷；全部为既有 G1–G18 状态复跑通过，回归期间无新增改动（仅本文档与
 PROGRESS/矩阵回归记录更新）。G20 收尾将确认 `origin/master`、工作树、hygiene、PROGRESS 状态并关闭目标。

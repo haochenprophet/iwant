@@ -43,7 +43,7 @@
     "payload_checks": 710,
     "generic_checks": 925,
     "example_steps": 27,
-    "robustness_checks": 35
+    "robustness_checks": 68
   },
   "components": [
     {
@@ -712,7 +712,7 @@
     {
       "gate": "robustness_check.py",
       "cmd": "python3 ai/tree-class/validation/robustness_check.py",
-      "result": "TREE_ROBUSTNESS pass=35 fail=0 (+ ASan/UBSan/LSan 35/0; O1 DB atomic temp/float codec/codec strictness)"
+      "result": "TREE_ROBUSTNESS pass=68 fail=0 (+ ASan/UBSan/LSan 68/0; O1 DB atomic temp + O2 numeric/Udata/codec/custom-compare)"
     }
   ],
   "standalone": {
@@ -829,5 +829,5 @@
     "canonical_hash",
     "filter_clone"
   ],
-  "optimization_round": 1
+  "optimization_round": 2
 }

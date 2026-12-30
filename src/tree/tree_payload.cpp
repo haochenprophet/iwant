@@ -1632,7 +1632,7 @@ namespace n_tree_payload {
 			}
 			if (ob != nullptr && ob->equal != nullptr)
 			{
-				if (ob->equal(a.custom_data(), a.custom_size(), b.custom_data(), b.custom_size())) return 1;
+				if (ob->equal(a.custom_data(), a.custom_size(), b.custom_data(), b.custom_size())) return 0;
 				return cmp_unsigned(pointer_bits(a.custom_data()), pointer_bits(b.custom_data()));
 			}
 			return cmp_unsigned(pointer_bits(a.custom_data()), pointer_bits(b.custom_data()));
