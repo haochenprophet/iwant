@@ -4,13 +4,17 @@
 #include "tree_db.h"
 #include "tree_payload.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <map>
+#include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #if WINDOWS_OS
@@ -417,6 +421,412 @@ static void test_codec_boundaries()
 	}
 }
 
+struct ThrowKey
+{
+	static int countdown;
+	int v;
+	explicit ThrowKey(int x) : v(x) {}
+	ThrowKey(const ThrowKey &o) : v(o.v)
+	{
+		if (countdown == 0) throw std::runtime_error("key copy");
+		if (countdown > 0) --countdown;
+	}
+	ThrowKey(ThrowKey &&o) noexcept : v(o.v) {}
+	ThrowKey &operator = (const ThrowKey &o)
+	{
+		if (countdown == 0) throw std::runtime_error("key assign");
+		if (countdown > 0) --countdown;
+		this->v = o.v;
+		return *this;
+	}
+	ThrowKey &operator = (ThrowKey &&o) noexcept
+	{
+		this->v = o.v;
+		return *this;
+	}
+	bool operator < (const ThrowKey &o) const { return this->v < o.v; }
+};
+
+int ThrowKey::countdown = -1;
+
+struct ReverseLess
+{
+	bool reverse;
+	explicit ReverseLess(bool r = false) : reverse(r) {}
+	bool operator () (int a, int b) const { return this->reverse ? (a > b) : (a < b); }
+};
+
+static int payload_ctx_cmp(const tree_payload &a, const tree_payload &b, void *ctx)
+{
+	int *bias = (int *)ctx;
+	int c = a.compare(b);
+
+	return (bias != nullptr && *bias != 0) ? -c : c;
+}
+
+static void test_map_exception_safety()
+{
+	int i;
+
+	// Copy construction must clean partially-cloned nodes and leave source intact.
+	{
+		Ctree_map<ThrowKey, int> src;
+		int base = ThrowKey::countdown;
+
+		for (i = 5; i >= 1; --i) src.insert(ThrowKey(i), i * 10);
+		check(src.size() == 5 && src.validate(), "map exc: source built");
+		ThrowKey::countdown = 2;
+		{
+			bool threw = false;
+
+			try
+			{
+				Ctree_map<ThrowKey, int> copy(src);
+
+				(void)copy;
+			}
+			catch (...)
+			{
+				threw = true;
+			}
+			check(threw, "map exc: copy ctor propagates throw");
+		}
+		ThrowKey::countdown = base;
+		check(src.size() == 5 && src.validate(), "map exc: source intact after failed copy ctor");
+	}
+	// Copy assignment must be strong (destination preserved on throw).
+	{
+		Ctree_map<ThrowKey, int> src;
+		Ctree_map<ThrowKey, int> dst;
+		std::vector<std::pair<ThrowKey, int> > before;
+		std::vector<std::pair<ThrowKey, int> > after;
+		int base = ThrowKey::countdown;
+		bool threw = false;
+
+		for (i = 1; i <= 6; ++i) src.insert(ThrowKey(i), i);
+		dst.insert(ThrowKey(20), 200);
+		dst.insert(ThrowKey(10), 100);
+		dst.insert(ThrowKey(30), 300);
+		dst.inorder(before);
+		ThrowKey::countdown = 3;
+		try
+		{
+			dst = src;
+		}
+		catch (...)
+		{
+			threw = true;
+		}
+		ThrowKey::countdown = base;
+		dst.inorder(after);
+		check(threw, "map exc: copy assignment propagates throw");
+		check(dst.size() == 3 && dst.validate() && after.size() == 3 &&
+			after[0].first.v == 10 && after[1].first.v == 20 && after[2].first.v == 30 &&
+			after[0].second == 100 && after[1].second == 200 && after[2].second == 300,
+			"map exc: copy assignment strong guarantee");
+		check(src.size() == 6 && src.validate(), "map exc: source intact after failed copy assign");
+	}
+	// Move assignment/self-move and copy of normal keys.
+	{
+		Ctree_map<int, int> a;
+		Ctree_map<int, int> b;
+		Ctree_map<int, int> c;
+
+		for (i = 1; i <= 4; ++i) a.insert(i, i * 2);
+		b.insert(99, 1);
+		b = std::move(a);
+		{
+			int v = 0;
+
+			check(a.empty() && b.size() == 4 && b.validate() && b.get(3, v) && v == 6,
+				"map exc: move assignment steals nodes");
+		}
+		{
+			Ctree_map<int, int> *bp = &b;
+
+			b = std::move(*bp);
+		}
+		check(b.size() == 4 && b.validate(), "map exc: self move assignment safe");
+		c = b;
+		{
+			int v = 0;
+
+			check(c.size() == 4 && c.validate() && c.get(4, v) && v == 8,
+				"map exc: copy assignment normal");
+		}
+		c = c;
+		check(c.size() == 4 && c.validate(), "map exc: self copy assignment safe");
+	}
+}
+
+static void test_map_iterators_and_ranges()
+{
+	Ctree_map<int, int> m;
+	std::map<int, int> ref;
+	const int keys[] = { 5, 1, 9, 3, 7, 2, 8, 4, 6, 0 };
+	size_t i;
+
+	for (i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i)
+	{
+		m.insert(keys[i], keys[i] * 10);
+		ref[keys[i]] = keys[i] * 10;
+	}
+	check(m.validate() && m.size() == ref.size(), "map iter: built/validate");
+	// Forward and reverse iteration (including --end()).
+	{
+		std::vector<int> fwd;
+		std::vector<int> rev;
+		std::map<int, int>::const_iterator rit;
+		Ctree_map<int, int>::iterator it;
+		Ctree_map<int, int>::iterator back;
+		Ctree_map<int, int>::const_iterator cit;
+		bool ok = true;
+
+		for (it = m.begin(); it != m.end(); ++it) fwd.push_back(it->first);
+		check(fwd.size() == ref.size(), "map iter: forward count");
+		{
+			size_t k = 0;
+
+			for (std::map<int, int>::const_iterator r = ref.begin(); r != ref.end(); ++r, ++k)
+			{
+				if (k >= fwd.size() || fwd[k] != r->first) ok = false;
+			}
+		}
+		check(ok, "map iter: forward order matches std::map");
+		back = m.end();
+		--back;
+		for (;;)
+		{
+			rev.push_back(back->first);
+			if (back == m.begin()) break;
+			--back;
+		}
+		rit = ref.end();
+		ok = true;
+		for (i = 0; i < rev.size(); ++i)
+		{
+			--rit;
+			if (rev[i] != rit->first) ok = false;
+		}
+		check(ok && rit == ref.begin(), "map iter: reverse from --end matches std::map");
+		// const conversion and postfix ops.
+		cit = m.begin();
+		check(cit == m.begin() && cit != m.end() && cit->second == 0, "map iter: iterator->const conversion");
+		it = m.begin();
+		{
+			Ctree_map<int, int>::iterator pre = it++;
+
+			check(pre->first == 0 && it->first == 1, "map iter: postfix ++");
+			check((it--)->first == 1 && it->first == 0, "map iter: postfix --");
+			++it;
+			check(it->first == 1, "map iter: prefix ++");
+		}
+		check(m.end() == m.end() && m.cbegin() == m.begin() && m.cend() == m.end(),
+			"map iter: begin/end/cbegin/cend");
+	}
+	// Query differential for bounds -2..12.
+	for (int lo = -2; lo <= 12; ++lo)
+	{
+		for (int hi = -2; hi <= 12; ++hi)
+		{
+			size_t model = 0;
+			Ctree_map<int, int>::iterator rfirst;
+			Ctree_map<int, int>::iterator rlast;
+			bool range_ok = true;
+
+			for (std::map<int, int>::const_iterator r = ref.begin(); r != ref.end(); ++r)
+			{
+				if (lo <= r->first && r->first <= hi) ++model;
+			}
+			if (hi < lo)
+			{
+				rfirst = m.range(lo, hi).first;
+				rlast = m.range(lo, hi).second;
+				range_ok = (rfirst == rlast);
+				check(range_ok, "map range: reversed bounds empty");
+				check(m.range_count(lo, hi) == 0, "map range_count: reversed bounds 0");
+			}
+			else
+			{
+				rfirst = m.range(lo, hi).first;
+				rlast = m.range(lo, hi).second;
+				{
+					Ctree_map<int, int>::iterator it = rfirst;
+					size_t walked = 0;
+
+					while (it != rlast)
+					{
+						if (it->first < lo || it->first > hi) range_ok = false;
+						++it;
+						++walked;
+					}
+					if (walked != model) range_ok = false;
+				}
+				if (!range_ok) check(false, "map range: iterator walk matches model");
+				if (m.range_count(lo, hi) != model) check(false, "map range_count matches model");
+			}
+		}
+	}
+	// lower/upper/equal_range/find_it/rank/kth/min/max/floor/ceil/predecessor/successor.
+	{
+		bool ok = true;
+
+		for (int k = -2; k <= 12; ++k)
+		{
+			std::map<int, int>::const_iterator lb = ref.lower_bound(k);
+			std::map<int, int>::const_iterator ub = ref.upper_bound(k);
+			Ctree_map<int, int>::iterator mlb = m.lower_bound(k);
+			Ctree_map<int, int>::iterator mub = m.upper_bound(k);
+			Ctree_map<int, int>::iterator mf = m.find_it(k);
+			size_t rk = 0;
+			std::map<int, int>::const_iterator r;
+
+			for (r = ref.begin(); r != ref.end() && r->first < k; ++r) ++rk;
+			if (m.rank(k) != rk) ok = false;
+			if ((lb == ref.end()) != (mlb == m.end())) ok = false;
+			else if (lb != ref.end() && mlb->first != lb->first) ok = false;
+			if ((ub == ref.end()) != (mub == m.end())) ok = false;
+			else if (ub != ref.end() && mub->first != ub->first) ok = false;
+			if ((ref.find(k) == ref.end()) != (mf == m.end())) ok = false;
+			else if (mf != m.end() && (mf->first != k || mf->second != ref.find(k)->second)) ok = false;
+			{
+				std::pair<Ctree_map<int, int>::iterator, Ctree_map<int, int>::iterator> er =
+					m.equal_range(k);
+
+				if (er.first != m.lower_bound(k) || er.second != m.upper_bound(k)) ok = false;
+			}
+		}
+		check(ok, "map query: bounds/find/rank differential");
+		{
+			int key = 0;
+			int val = 0;
+			int min_k = 0;
+			int min_v = 0;
+			int max_k = 0;
+			int max_v = 0;
+
+			check(m.kth(0, key, val) && key == 0 && val == 0, "map kth(0)");
+			check(m.kth(m.size() - 1, key, val) && key == 9 && val == 90, "map kth(last)");
+			check(!m.kth(m.size(), key, val), "map kth(out of range)");
+			check(m.min(min_k, min_v) && min_k == 0 && min_v == 0 &&
+				m.max(max_k, max_v) && max_k == 9 && max_v == 90, "map min/max");
+			check(m.floor(5, key, val) && key == 5 && val == 50 &&
+				m.ceil(5, key, val) && key == 5 && val == 50 &&
+				m.floor(4, key, val) && key == 4 && m.ceil(4, key, val) && key == 4,
+				"map floor/ceil exact");
+			check(m.predecessor(5, key, val) && key == 4 && val == 40 &&
+				m.successor(5, key, val) && key == 6 && val == 60 &&
+				!m.predecessor(0, key, val) && !m.successor(9, key, val),
+				"map predecessor/successor bounds");
+			check(!m.floor(-2, key, val) && !m.ceil(12, key, val), "map floor/ceil miss");
+		}
+	}
+	// Iterator stability and erase by iterator / range.
+	{
+		Ctree_map<int, int>::iterator keep = m.find_it(3);
+		Ctree_map<int, int>::iterator it = m.find_it(5);
+		Ctree_map<int, int>::iterator next;
+
+		m.insert(11, 110);
+		m.insert(-1, -10);
+		m.erase(0);
+		check(keep != m.end() && keep->first == 3 && keep->second == 30,
+			"map erase: iterator to other node stable");
+		next = m.erase(it);
+		check(next != m.end() && next->first == 6 && m.find_it(5) == m.end() &&
+			m.size() == 10 && m.validate(), "map erase(iterator) returns successor");
+		{
+			Ctree_map<int, int>::iterator first = m.lower_bound(2);
+			Ctree_map<int, int>::iterator last = m.lower_bound(7);
+			Ctree_map<int, int>::iterator ret = m.erase(first, last);
+
+			check(ret != m.end() && ret->first == 7, "map erase(range) returns last");
+			check(m.find_it(2) == m.end() && m.find_it(3) == m.end() &&
+				m.find_it(4) == m.end() && m.find_it(6) == m.end() &&
+				m.find_it(7) != m.end() && m.validate(), "map erase(range) removes [first,last)");
+		}
+		check(m.erase(m.end()) == m.end(), "map erase(end) no-op");
+		while (!m.empty())
+		{
+			Ctree_map<int, int>::iterator b = m.begin();
+			Ctree_map<int, int>::iterator n = m.erase(b);
+
+			if (n != m.begin() && !m.empty()) check(false, "map erase(begin) successor");
+		}
+		check(m.empty() && m.validate() && m.begin() == m.end() && m.range_count(0, 10) == 0,
+			"map erase all via iterator");
+	}
+	// Stateful comparator copy/move/assign/swap preserves ordering and state.
+	{
+		Ctree_map<int, int, ReverseLess> rm(ReverseLess(true));
+		Ctree_map<int, int, ReverseLess> rc;
+		Ctree_map<int, int, ReverseLess> rmoved;
+		Ctree_map<int, int, ReverseLess> rswap(ReverseLess(false));
+
+		rm.insert(1, 10);
+		rm.insert(2, 20);
+		rm.insert(3, 30);
+		check(rm.validate() && rm.begin()->first == 3 && rm.key_comp().reverse,
+			"map cmp: reverse comparator order");
+		rc = rm;
+		check(rc.validate() && rc.key_comp().reverse && rc.begin()->first == 3 && rc.size() == 3,
+			"map cmp: copy assignment preserves comparator state");
+		rmoved = std::move(rm);
+		check(rm.empty() && rmoved.validate() && rmoved.key_comp().reverse &&
+			rmoved.begin()->first == 3, "map cmp: move assignment preserves comparator state");
+		rswap.swap(rmoved);
+		check(rswap.key_comp().reverse && rswap.begin()->first == 3 &&
+			rmoved.empty() && !rmoved.key_comp().reverse,
+			"map cmp: swap exchanges comparator and nodes");
+		{
+			Ctree_map<int, int, ReverseLess> self(ReverseLess(true));
+
+			self.insert(7, 70);
+			self.insert(8, 80);
+			self = self;
+			check(self.size() == 2 && self.begin()->first == 8 && self.key_comp().reverse,
+				"map cmp: self copy assignment preserves state");
+		}
+	}
+	// Payload map custom comparator/ctx copy/move/assign/self-assign.
+	{
+		int bias = 1;
+		int bias2 = 1;
+		Ctree_payload_map pm(payload_ctx_cmp, &bias);
+		Ctree_payload_map copy;
+		Ctree_payload_map moved;
+
+		pm.insert(tree_payload::make_int(1), tree_payload::make_string("a"));
+		pm.insert(tree_payload::make_int(2), tree_payload::make_string("b"));
+		pm.insert(tree_payload::make_int(3), tree_payload::make_string("c"));
+		check(pm.key_comparator() == payload_ctx_cmp && pm.key_comparator_ctx() == &bias &&
+			pm.validate() && pm.size() == 3, "pmap: custom comparator/ctx set");
+		copy = pm;
+		check(copy.key_comparator() == payload_ctx_cmp && copy.key_comparator_ctx() == &bias &&
+			copy.validate() && copy.size() == 3 &&
+			copy.find_value(tree_payload::make_int(2)) != nullptr &&
+			*copy.find_value(tree_payload::make_int(2)) == tree_payload::make_string("b"),
+			"pmap: copy assignment preserves comparator/ctx/values");
+		moved = std::move(pm);
+		check(pm.empty() && moved.key_comparator() == payload_ctx_cmp &&
+			moved.key_comparator_ctx() == &bias && moved.size() == 3 && moved.validate(),
+			"pmap: move assignment preserves comparator/ctx");
+		{
+			Ctree_payload_map *mp = &moved;
+
+			moved = std::move(*mp);
+		}
+		check(moved.size() == 3 && moved.validate() && moved.key_comparator() == payload_ctx_cmp,
+			"pmap: self move/copy assignment safe");
+		{
+			Ctree_payload_map c2(payload_ctx_cmp, &bias2);
+
+			c2.insert(tree_payload::make_int(9), tree_payload::make_string("z"));
+			check(c2.key_comparator_ctx() == &bias2 && c2.size() == 1, "pmap: second ctx");
+		}
+	}
+}
+
 static void test_db_atomic_temp()
 {
 	std::string dir;
@@ -569,6 +979,8 @@ int main()
 	test_numeric_cross_type();
 	test_conversion_boundaries();
 	test_codec_boundaries();
+	test_map_exception_safety();
+	test_map_iterators_and_ranges();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }

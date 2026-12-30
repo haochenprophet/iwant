@@ -865,7 +865,7 @@
 | --- | --- | --- |
 | O1 | Static analysis, DB atomic temp security (O_EXCL/symlink), codec/B-tree/payload cleanup, robustness suite | done |
 | O2 | `tree_payload` numeric/Udata/codec boundary audit + fixes | done |
-| O3 | `Ctree_map`/`Ctree_payload_map` iterators/erase/ranges/comparator/copy-move audit | pending |
+| O3 | `Ctree_map`/`Ctree_payload_map` iterators/erase/ranges/comparator/copy-move audit | done |
 | O4 | `Ctree_generic` walk/visitor/walk_objects/enter-leave/skip-stop/cycles audit | pending |
 | O5 | `tree_generic` compare/equal/iso/hash/predicates + traits differential audit | pending |
 | O6 | `tree_generic` transforms/prune/zip/path/DP overflow/negative/shared forest audit | pending |
@@ -922,3 +922,19 @@
 - Metrics: tree lines 26,056 unchanged; robustness_checks=68; optimization_round=2; docs 08 §4 + current docs
   (01/04/06/07/KB/README/AGENTS/matrix/tool/objective) synced; doc05 regenerated.
 - Commit: `Fix payload custom compare symmetry and audit numeric boundaries` (O2).
+
+### Round O3 — Ctree_map/Ctree_payload_map iterators, exception safety, range_count optimization (done)
+- Fixed real exception-safety defects in `tree_map.h`: copy assignment was clear-then-clone (destination lost and
+  partial clone leaked if Key/Value copy threw); clone_subtree now cleans partial nodes via destroy_subtree
+  (try/catch rethrow); copy assignment is copy-and-swap (strong guarantee). Move assignment now moves into a
+  temporary then swaps (a throwing comparator copy can no longer leave two maps owning the same nodes).
+- Optimized `Ctree_map::range_count` from O(k+log n) walk to O(log n) using `rank(hi)-rank(lo)+contains(hi)`;
+  verified against 225 boundary pair differential.
+- Added 253 checks to `robustness_main.cpp` (68 → **321**): ThrowingKey copy-ctor/copy-assign/move-assign
+  exception safety (ASan no leaks), iterator --end/forward/reverse/postfix/const conversion, full query
+  differential vs std::map, erase(iterator/range/end/all) and iterator stability, stateful ReverseLess
+  copy/move/assign/swap/self, payload-map custom comparator+ctx copy/move/assign/self.
+- Results: `TREE_ROBUSTNESS pass=321 fail=0` (+ASan/UBSan/LSan 321/0); payload 710/0; generic 925/0; smoke
+  68,077/0; hardening 11/0; matrix/objective synced.
+- Metrics: tree 26,056→26,073 lines (+17); codebase 257,051; robustness_checks=321; optimization_round=3.
+- Commit: `Fix map copy/move exception safety and optimize range_count` (O3).

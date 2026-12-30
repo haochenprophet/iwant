@@ -227,9 +227,11 @@ namespace n_tree_map {
 		{
 			if (this != &other)
 			{
-				this->clear();
-				this->comp = other.comp;
-				this->root = clone_subtree(other.root, nullptr);
+				//Copy-and-swap: if cloning/copying comparator throws, *this is
+				//left unchanged (strong exception guarantee).
+				Ctree_map tmp(other);
+
+				this->swap(tmp);
 			}
 			return *this;
 		}
@@ -237,10 +239,11 @@ namespace n_tree_map {
 		{
 			if (this != &other)
 			{
-				this->clear();
-				this->root = other.root;
-				this->comp = other.comp;
-				other.root = nullptr;
+				//Steal into a temporary first so a throwing comparator copy
+				//cannot leave two maps owning the same nodes.
+				Ctree_map tmp(std::move(other));
+
+				this->swap(tmp);
 			}
 			return *this;
 		}
@@ -840,22 +843,18 @@ namespace n_tree_map {
 			return std::make_pair(this->lower_bound(lo), this->upper_bound(hi));
 		}
 
-		// Number of keys in the inclusive range [lo, hi]; O(k + log n).
+		// Number of keys in the inclusive range [lo, hi]; O(log n) using the
+		// stored subtree sizes (rank counts keys strictly smaller than key):
+		// [lo,hi] = (< hi) - (< lo) + (hi itself when present).
 		size_t range_count(const Key &lo, const Key &hi) const
 		{
-			const_iterator it;
-			const_iterator last;
-			size_t n = 0;
+			size_t below_lo;
+			size_t below_hi;
 
 			if (this->comp(hi, lo)) return 0;
-			it = this->lower_bound(lo);
-			last = this->upper_bound(hi);
-			while (it != last)
-			{
-				++it;
-				++n;
-			}
-			return n;
+			below_lo = this->rank(lo);
+			below_hi = this->rank(hi);
+			return below_hi - below_lo + (this->contains(hi) ? 1 : 0);
 		}
 
 		// Erase the element at pos; returns the iterator to the next element.
@@ -976,15 +975,33 @@ namespace n_tree_map {
 			return n;
 		}
 
+		static void destroy_subtree(Node *n)
+		{
+			if (n == nullptr) return;
+			destroy_subtree(n->left);
+			destroy_subtree(n->right);
+			delete n;
+		}
+
+		//Deep copy; if a Key/Value copy throws midway, already-built nodes are
+		//destroyed so neither leaks nor partially-constructed trees escape.
 		static Node *clone_subtree(Node *src, Node *parent)
 		{
 			Node *copy;
 
 			if (src == nullptr) return nullptr;
 			copy = new Node(src->key, src->value);
-			copy->parent = parent;
-			copy->left = clone_subtree(src->left, copy);
-			copy->right = clone_subtree(src->right, copy);
+			try
+			{
+				copy->parent = parent;
+				copy->left = clone_subtree(src->left, copy);
+				copy->right = clone_subtree(src->right, copy);
+			}
+			catch (...)
+			{
+				destroy_subtree(copy);
+				throw;
+			}
 			copy->height = src->height;
 			copy->size = src->size;
 			return copy;

@@ -28,7 +28,7 @@
 | --- | --- | --- |
 | O1 | 静态分析落地、`Ctree_db::save_file` 原子临时文件安全（O_EXCL/符号链接/短写）、codec/B-tree/payload 静态清理 + robustness 套件 | done |
 | O2 | `tree_payload` 数值/Udata/codec 边界审计（跨类型比较/哈希、NaN/-0、整数/浮点转换、token 上限）与修复 | done |
-| O3 | `Ctree_map`/`Ctree_payload_map` 迭代器、erase、区间、比较器/ctx、拷贝/移动/自赋值与异常安全审计 | pending |
+| O3 | `Ctree_map`/`Ctree_payload_map` 迭代器、erase、区间、比较器/ctx、拷贝/移动/自赋值与异常安全审计 | done |
 | O4 | `Ctree_generic` 遍历/visitor/walk_objects/enter-leave/skip-stop/环共享/非法输入审计 | pending |
 | O5 | `tree_generic` 比较/相等/同构/规范哈希/谓词与 traits 差分审计 | pending |
 | O6 | `tree_generic` 变换/剪枝/zip/路径/DP 溢出/负值/共享森林/失败原子性审计 | pending |
@@ -132,6 +132,47 @@
 ### 4.3 结果
 
 - `TREE_ROBUSTNESS pass=68 fail=0`（普通）+ ASan/UBSan/LSan **68/0**；payload 710/0；generic 925/0。
-- `src/tree` 行数 26,056 不变（`return 1`→`return 0` 单行修正）；robustness_checks 35→68；
+- `src/tree` 行数 26,056 不变（`return 1`→`return 0` 单行修正；O3 后当前 26,073）；robustness_checks 35→68；
   matrix validation 结果、gates、文档/KB/README/AGENTS/objective 同步；optimization_round=2。
 - 回归：smoke 68,077/0（随后全量复跑）；payload 710/0；generic 925/0；matrix/objective 绿灯。
+
+## 5. O3：Ctree_map / Ctree_payload_map 迭代器、异常安全与区间优化（2026-12-30）
+
+### 5.1 发现并修复的真实缺陷（异常安全）
+
+1. **`Ctree_map` 拷贝赋值不满足强异常保证且可能泄漏**：原实现先 `clear()` 再 `clone_subtree()`；若
+   Key/Value 拷贝构造抛出，目标 map 的旧内容已丢失，且 `clone_subtree` 递归 `new` 已建节点未释放。
+   修复：`clone_subtree` 用 try/catch + `destroy_subtree` 清理半成品后重抛（AVL 深 O(log n)）；
+   拷贝赋值改为 copy-and-swap（`Ctree_map tmp(other); swap(tmp)`），构造失败时 `*this` 不变。
+2. **`Ctree_map` 移动赋值在比较器拷贝抛出时可能双重持有节点**：原实现 `clear(); root=other.root;
+   comp=other.comp; other.root=nullptr;`；若 `comp` 拷贝抛出，两个 map 指向同一批节点（后续析构双删）。
+   修复：先 `Ctree_map tmp(std::move(other))`（失败时 other 仍拥有原节点），成功后再 swap。
+3. 迭代器稳定性/`erase(iterator)` 经审计正确（AVL 旋转不搬节点；先取 next 再按键删除；返回后继）。
+   注意：迭代器持有 owner map 以供 `--end()` 使用；map `swap` 后元素迭代器仍指向有效节点，但旧 `end()`
+   迭代器执行 `--` 会按旧 owner 查找（应使用新 map 的 `end()`）；属标准容器式边界，记录于限制。
+
+### 5.2 性能优化
+
+- **`Ctree_map::range_count(lo, hi)` O(k + log n) → O(log n)**：利用已有 `rank`（子树 size 计数）与
+  `contains`：`[lo,hi]` 数量 = `rank(hi) - rank(lo) + (contains(hi) ? 1 : 0)`；`hi < lo` 返回 0。
+  语义与逐项遍历完全一致（321 项检查中 15×15 全组合差分验证）。
+
+### 5.3 新增回归（`robustness_main.cpp` 68 → **321** 检查，+253）
+
+- 异常安全：`ThrowKey` 可配置第 N 次拷贝抛异常；验证拷贝构造中途失败（无泄漏，ASan；源完好）、
+  拷贝赋值失败（目标保持 3 个旧条目，强保证；源完好）、移动赋值/自移动/自拷贝、普通拷贝；
+- 迭代器/查询差分：10 键 + 随机边界，前向/反向（`--end()`）、`++/--` 前后缀、iterator→const_iterator、
+  begin/end/cbegin/cend；`lower_bound/upper_bound/equal_range/find_it/rank/kth/min/max/floor/ceil/
+  predecessor/successor` 与 `std::map` 对照；`range`/`range_count` 对 `lo,hi ∈ [-2,12]` 全 225 组合
+  （含 `hi<lo`、缺失端点）与模型一致；
+- erase/稳定性：erase 其他节点后既有迭代器仍有效；`erase(iterator)` 返回后继；`erase(range)` 返回 last
+  并精确删除 `[first,last)`；`erase(end)` 无操作；逐个 erase(begin) 清空并 validate；
+- 比较器/ctx：`ReverseLess` 状态比较器的 copy/move/assign/swap/self-assign 保持顺序与状态；
+  `Ctree_payload_map` 自定义 comparator+ctx 的 copy/move/assign/self-assign 保持 comparator/ctx/值/validate。
+
+### 5.4 结果
+
+- `TREE_ROBUSTNESS pass=321 fail=0`（普通）+ ASan/UBSan/LSan **321/0**；payload 710/0；generic 925/0；
+  smoke 68,077/0；hardening 11/0；`cppcheck` 0 findings。
+- `src/tree` 行数 26,056 → **26,073**（+17）；codebase-map 257,051；robustness_checks=321；
+  optimization_round=3；docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
