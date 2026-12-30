@@ -341,3 +341,7 @@ python3 ai/tree-class/tools/objective_check.py                 -> 704/0
 - 最终源复跑（含 R8 根错误统一 root 失败补丁）：`file_tree_check` normal/ASan/UBSan/`_GLIBCXX_DEBUG` 三模式全部 API **333/0**、CLI **225/0**；`file_tree_fuzz` 默认 **170/0**，`--quick --asan` 76/0，`--quick --debug` 76/0；`file_legacy_check` 63/0；`file_win_syntax_check` 2/0；严格编译 0 警告；cppcheck 0；全量 20k/200 目录/500 层基准通过：API build 852.4ms / check 53.6ms / json 315.1ms，CLI 0.63–1.22s，深链 500 build 64.8ms / check 0.9ms（R4 同机 667.4/50.4/254.4ms；差异来自负载；见 `16-file-tree-audit.md` §7）。
 - 新增 `doc/file/file-class/16-file-tree-audit.md`：交付/架构、十轮记录、缺陷台账 D1–D14、安全与边界模型、验证矩阵、性能、兼容性、复现、残留限制、结论；README 文档地图更新；codebase-map 文档计数 253、tree_matrix `codebase_docs=253` 同步。
 - 文档/数据门禁：`kb_check`、`command_catalog`、`file_action_check`、`action_table_style`、`codebase_survey --check`、`tree_matrix --check`、`objective_check`、`vs_project_sync --check`、`portability64 --check`、`hygiene` 全绿。
+
+### 11.9 R10（2026-12-31）：收尾
+
+- 最终状态：`CfileTree` 299 + 4,476 行；`src/file` 8,432 行；73 动作；验证 API 333 / CLI 225（normal/ASan/debug）、fuzz 170/0、legacy 63/0、win syntax 2/0；`src/tree` 全量回归绿（R8）；审计报告 `16-file-tree-audit.md`、进度 `ai/file-class/PROGRESS.md` 与 `15`/`16`/README/KB/数据/VS/Makefile 同步；远端与本地一致，10 轮战役完成。

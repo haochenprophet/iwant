@@ -13,12 +13,12 @@
 | R7 | 文档/KB/目录/数据：15 篇、12/11/10/README/SKILL、CLI 表/命令目录/数据再生成 | done |
 | R8 | 仓库全门禁：file/tree/repo 全量门禁与快照链（codebase/VS/matrix/objective） | done |
 | R9 | 最终回归与修复：所有门禁、差分/fuzz/bench 复跑、文档复核 | done |
-| R10 | 收尾：审计报告、提交推送、远端确认、目标关闭 | pending |
+| R10 | 收尾：审计报告、提交推送、远端确认、目标关闭 | done |
 
 ## R1（done）
 - 新增 `src/file/fileTree.h/.cpp`（`CfileTree`，基于 `Ctree/tree_node/tree_payload/Ctree_algo/Ctree_generic`）、`ftree` 动作、`tree` 选项；`src/tree` 进入 file 验证壳/VS 工程/Makefile 依赖计划。
 - 验证：`file_tree_check.py`（normal/ASan/debug）API 179、CLI/差分 166；`file_action_check` 74/73/73；`vs_project_sync` 7645/7488（file 783/19）；`codebase-map` 7393/262,410/2846/456/252；tree gates（matrix/objective）绿。
-- 提交：`64707c58 Add CfileTree and ftree command using tree package`（推送受网络影响，待重试）。
+- 提交：`64707c58 Add CfileTree and ftree command using tree package`（后随 R2 一起推送成功）。
 
 ## R2（done）
 - 根 label 归一 `.`、快照哈希路径无关（`dir`/`dir/`/`dir/.`/`.` 同哈希）、根隐藏位清零、根 `--follow` 失败为 root 失败；`--` 终止符；严格数值/模式解析。
@@ -52,13 +52,13 @@
 - 新增 `file_legacy_check.py`（旧 CLI smoke/security 的 POSIX 移植）→ **63/0**；`file_tree_check` 333/225（R6 复跑）、fuzz quick 76/0、win syntax 2/0。
 - `cppcheck` fileTree 0 findings（`BuildFrame` 改名消除与 tree_map `Frame` 同名误报）。
 - 指标：`fileTree.cpp` 4,479 行；`src/file` 8,435 行；codebase-map 262,808 行；tree matrix/objective 绿。
-- 提交：`Build file-tree dependencies and legacy regression`（R6）；R5 推送失败待重试。
+- 提交：`Build file-tree dependencies and legacy regression`（R6）；R5/R6 后随 R7 一起推送成功。
 
 ## R7（done）
 - 修复 `kb_check.py actions` / `gen_cli_tables.py` HELP 来源（`file_action.h`，AT-14）；`actions.json` 重导出 **73 条、help 全非空**；notes CLI 表 73 行（legacy 43）。
 - `command_catalog.py all` 刷新 124 命令数据，C-054 `tree` 选项同步；保留 CRLF；`doc/.../tools/` 副本同步。
 - README/KB21/KB18/ai README 计数对齐（73 动作、5,989 worker 行、4,479 fileTree 行）；kb_check/command_catalog/file_action_check/action_table_style 全绿。
-- 提交：`Update file-class action data and CLI tables`（R7）；R5/R6/R7 本地待推送（网络）。
+- 提交：`Update file-class action data and CLI tables`（R7）；R5/R6/R7 已推送（`56291874..42bd14a2`）。
 
 ## R8（done）
 - file 门禁：333/225、fuzz 170/0、legacy 63/0、win 2/0、bench quick（check 4.6ms）、strict 0 警告、cppcheck 0；repo 静态全绿；tree 包 12 项全量回归全绿（含 fuzz 28260+7644、payload_fuzz 95520、bench 219）。
@@ -69,3 +69,9 @@
 - 最终源（含根错误统一 root 失败）复跑：normal/ASan/debug 均 333/225；fuzz 170/0（ASan/debug quick 76/0）；legacy 63/0；win syntax 2/0；strict 0；cppcheck 0；20k 基准通过（API check 53.6ms/json 315.1ms，CLI 0.63–1.22s，深链 500 check 0.9ms；R4 为 50.4/254.4ms，差异来自负载）。
 - 新增 `doc/file/file-class/16-file-tree-audit.md`（缺陷台账 D1–D14、安全模型、验证矩阵、基准、限制）；README 文档地图；文档计数 253（codebase-map/tree_matrix 同步）。
 - 提交：`Add file-tree audit report and final verification`（R9）；R10 收尾。
+
+## R10（done）
+- 收尾核对：`git status` 干净、`origin/master` 与本地一致（`977af5bd` + 本收尾提交）；R1–R9 全部提交均已推送；R8/R9 全部门禁绿。
+- 交付物：`src/file/fileTree.h/.cpp`（299+4,476 行）、`ftree` 动作（73 动作全表）、`doc/file/file-class/15/16`、`ai/file-class/PROGRESS.md`、`ai/file-class/validation/` 5 个 Linux 门禁 + Windows 门禁、数据/工具/VS/Makefile 同步。
+- 最终指标：API 333 / CLI 225（normal/ASan/debug）；fuzz 170/0（ASan/debug quick 76/0）；legacy 63/0；win syntax 2/0；`fileTree.cpp` 4,476 行；`src/file` 8,432 行；codebase 262,805 行 / 253 文档；20k 基准见 `16` §7。
+- 目标关闭；10 轮战役完成。

@@ -1,6 +1,6 @@
 # ai/file-class
 
-> **File Tree（2026-12-30）**：`src/file` 现为 19 文件 / 9 类 / 73 动作；新增 `CfileTree` + `ftree` 与 Linux 门禁 `validation/file_tree_check.py`；设计与限制见 `doc/file/file-class/15-file-tree.md`。 —— `src/file` 模块级纵深工作区
+> **File Tree（2026-12-31，10 轮完成）**：`src/file` 现为 19 文件 / 9 类 / 73 动作；新增 `CfileTree` + `ftree` 与 Linux 门禁（`validation/file_tree_check.py` 等 5 个）及 Windows stub 语法门禁；设计/限制/审计见 `doc/file/file-class/15-file-tree.md`、`16-file-tree-audit.md`、`PROGRESS.md`。 —— `src/file` 模块级纵深工作区
 
 > 这是「file-class 智能体」在 2026-11-28 一轮工作中的 **AI 生成与工作空间**。
 > 依据仓库约定（`ai/README.md`）：AI 的草稿、自检、脚本、构建产物放在 `ai/`；**最终交付在** [`doc/file/file-class/`](../../doc/file/file-class/README.md)。
@@ -15,7 +15,7 @@
 | `tools/command_catalog.py` | 命令目录校验/导出：124 条命令的编号连续、命令词/别名唯一、43 条旧词全覆盖；导出 `commands.json`/`.csv`/`--help` 草稿 | 可复跑 |
 | `tools/promote.py` | 把 `drafts/` 定稿提升到 `doc/file/file-class/`（加定稿说明、保留 H1） | 可复跑 |
 | `agent/` | DSH 智能体 `file-class` 的 bundle（`package.json` + `cordis.patch.yml`），已安装并激活 | 已安装 |
-| `validation/` | 用最小桩 + Zig 工具链**真实编译并运行 `src/file`** 的验证壳：`build.ps1`、`smoke.ps1`（42 断言）、42/42 通过 | 2026-11-28 |
+| `validation/` | Linux 验证壳：`file_tree_check.py`（API+CLI+差分，normal/ASan/debug）、`file_tree_fuzz.py`、`file_legacy_check.py`、`file_win_syntax_check.py`、`file_tree_bench.py`；Windows：`build.ps1`/`smoke.ps1`/`security.ps1` | 2026-12-31 |
 | `artifacts/` | 参考实现构建产物：`file2.exe`（Windows，Zig/clang 构建）+ 5 个 `*.linux.o`（Linux-musl 交叉编译验证） | 证据 |
 
 ## 怎么复跑

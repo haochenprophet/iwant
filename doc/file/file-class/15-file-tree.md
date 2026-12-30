@@ -241,6 +241,7 @@ Windows：`ai/file-class/validation/build.ps1` 已把 `fileTree.cpp` 与 `src/tr
 ## 7. 变更登记
 
 - 2026-12-30（file-tree 战役 R1）：新增 `CfileTree`/`fileTree.h/.cpp`、`ftree` 动作、`tree` 选项与 `ftree` 子命令；共享验证桩升级（Udata/Object 对齐 tree 包）；新增 Linux API+CLI 差分门禁；`vs_project_sync` 为 file 工程补入 `src/tree` 依赖；文档/KB/矩阵同步。
+- 2026-12-31（file-tree 战役 R10）：收尾核对（工作区干净、远端与本地一致）；R1–R9 全部推送；审计报告 `16`、10 轮记录与最终门禁索引定稿。
 - 2026-12-31（file-tree 战役 R9）：最终源 normal/ASan/debug 复跑 333/225；fuzz 170/0（ASan/debug quick 76/0）；legacy 63/0；win syntax 2/0；新增 `16-file-tree-audit.md`（10 轮审计/缺陷台账/安全模型/基准/残留限制）；文档计数 253、README 文档地图、codebase-map/tree_matrix 同步。
 - 2026-12-31（file-tree 战役 R8）：全仓库门禁回归全绿（file 333/225、fuzz 170、legacy 63、win 2、strict/cppcheck 0；tree 12 项全绿；repo 静态门禁全绿）；根节点任意读取错误统一 root 失败（fileTree.cpp 4,476 行）；R8 文件门禁为补丁前构建，R9 最终复跑。
 - 2026-12-31（file-tree 战役 R7）：修复动作 HELP 导出（读 `file_action.h`）并重导出 73 条 `actions.json`；重生成 `cli-action-table.md`；`commands.*` 同步 C-054；工具副本/README/KB 计数对齐。

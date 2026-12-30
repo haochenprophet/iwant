@@ -41,8 +41,8 @@
 | R6 | 构建依赖/旧命令回归 | 51 个 Makefile 补 `../tree/*.cpp`；旧 CLI POSIX 回归 63/0；cppcheck 0（`BuildFrame` 改名） | `f79d1c9d` |
 | R7 | 数据/工具链 | HELP 导出修复（读 `file_action.h`）；73 条 `actions.json`；`cli-action-table.md`/`commands.*` 同步 C-054；文档计数对齐 | `42bd14a2` |
 | R8 | 全仓库门禁 | file/repo 静态全绿；tree 包 12 项全量回归全绿；根节点任意错误统一 root 失败 | `d20d4d7b` |
-| R9 | 最终验证/审计 | 最终源 normal/ASan/debug 复跑、fuzz、legacy、win syntax、20k 基准、本报告 | 见 R9 提交 |
-| R10 | 收尾 | 远端核对、目标关闭、最终索引 | 见 R10 提交 |
+| R9 | 最终验证/审计 | 最终源 normal/ASan/debug 复跑、fuzz、legacy、win syntax、20k 基准、本报告 | `977af5bd` |
+| R10 | 收尾 | 远端核对、目标关闭、最终索引 | 本收尾提交 |
 
 ## 4. 验证矩阵
 
