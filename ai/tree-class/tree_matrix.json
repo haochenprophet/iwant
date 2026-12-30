@@ -1,7 +1,7 @@
 {
   "package": "tree",
   "snapshot": "2026-12-30",
-  "round": 18,
+  "round": 19,
   "source_root": "src/tree",
   "counts": {
     "cpp": 29,
@@ -648,7 +648,7 @@
     {
       "gate": "smoke.py",
       "cmd": "python3 ai/tree-class/validation/smoke.py",
-      "result": "TREE_ALGO pass=68077 fail=0; real_headers=ok files=26; build ok (28 sources)"
+      "result": "TREE_ALGO pass=68077 fail=0; real_headers=ok files=29; build ok (31 sources) (O19 full gate)"
     },
     {
       "gate": "actions_check.py",
@@ -663,12 +663,12 @@
     {
       "gate": "fuzz.py",
       "cmd": "python3 ai/tree-class/validation/fuzz.py",
-      "result": "TREE_FUZZ normal pass=28260 fail=0 seeds=10 steps=120; asan pass=7644 fail=0 seeds=4 steps=80; determinism ok; long run normal 58730/0 (14x180) + asan 14208/0 (6x100); 12 groups incl map/overflow/core; --seed-base pinned seeds"
+      "result": "TREE_FUZZ normal pass=28260 fail=0 seeds=10 steps=120; asan pass=7644 fail=0 seeds=4 steps=80; determinism ok; long run normal 58730/0 (14x180) + asan 14208/0 (6x100); 12 groups incl map/overflow/core; --seed-base pinned seeds; O19 full gate confirmed"
     },
     {
       "gate": "bench.py",
       "cmd": "python3 ai/tree-class/validation/bench.py",
-      "result": "TREE_BENCH pass=219 fail=0 n=50000 total_ms=2490 (G19 standalone; 2350-2950 under load; new payload benches ~0.29s); n=10000~0.43s"
+      "result": "TREE_BENCH pass=219 fail=0 n=50000 total_ms=2314.739 (O19 full gate; 2350-2950 load-dependent; payload benches ~0.29s); n=100k/200k covered by bench"
     },
     {
       "gate": "hardening_check.py",
@@ -688,7 +688,7 @@
     {
       "gate": "objective_check.py",
       "cmd": "python3 ai/tree-class/tools/objective_check.py",
-      "result": "tree_objective=ok checks=690 rounds=20 errors=0 (legacy + G1-G20 + O1-O18 audit)"
+      "result": "tree_objective=ok checks=690 rounds=20 errors=0 (legacy + G1-G20 + O1-O18 audit; O19 full gates passed)"
     },
     {
       "gate": "payload_check.py",
@@ -703,7 +703,7 @@
     {
       "gate": "payload_fuzz_check.py",
       "cmd": "python3 ai/tree-class/validation/payload_fuzz_check.py",
-      "result": "TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250 (determinism seeds=2 steps=30 ok); asan pass=15234 fail=0 seeds=3 steps=80"
+      "result": "TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250 (determinism seeds=2 steps=30 ok); asan pass=15234 fail=0 seeds=3 steps=80; O19 full gate confirmed"
     },
     {
       "gate": "examples_check.py",
@@ -713,7 +713,7 @@
     {
       "gate": "robustness_check.py",
       "cmd": "python3 ai/tree-class/validation/robustness_check.py",
-      "result": "TREE_ROBUSTNESS pass=692 fail=0 (+ ASan/UBSan/LSan 692/0 + _GLIBCXX_DEBUG 692/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB + O9 CLI + O10 Ctree ownership + O11 overflow/stale + O12 ordered-tree copy/degree + O13 DB/codec numeric edges + O14 debug/sanitizer + O16 map corrupt copy/clear)"
+      "result": "TREE_ROBUSTNESS pass=692 fail=0 (+ ASan/UBSan/LSan 692/0 + _GLIBCXX_DEBUG 692/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB + O9 CLI + O10 Ctree ownership + O11 overflow/stale + O12 ordered-tree copy/degree + O13 DB/codec numeric edges + O14 debug/sanitizer + O16 map corrupt copy/clear); O19 full gate confirmed"
     }
   ],
   "standalone": {
@@ -837,5 +837,5 @@
     "canonical_hash",
     "filter_clone"
   ],
-  "optimization_round": 18
+  "optimization_round": 19
 }

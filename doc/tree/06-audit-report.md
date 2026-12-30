@@ -168,6 +168,10 @@ PROGRESS/矩阵回归记录更新）。G20 收尾将确认 `origin/master`、工
 ## 5.3 G20 最终收尾与远端确认（2026-12-30）
 
 - **PROGRESS**：旧 20 轮 + G1–G20 全部 `done`，每轮日志齐备；G20 记录最终状态、证据、提交与推送。
+- **O19 全门禁（2026-12-30）**：smoke 68,077/0、actions 33/35、CLI 393/0、robustness 692/0（ASan/debug 692/0）、
+  payload 710/0（ASan）、generic 925/0（ASan）、payload fuzz 95,520/15,234、fuzz 28,260/7,644、bench 219/0
+  （n=50k total 2314.739ms）、demo 88/189、examples 28/0、hardening 29/0 + win_branch=ok、cppcheck 0；
+  无新缺陷，修正 matrix smoke 历史结果（files=29/31 sources）。
 - **objective**：`tree_objective=ok checks=690 rounds=20 errors=0`（G1–G20 done/日志、O1–O18 done/日志与矩阵/限制/覆盖复核、审计 G19/G20/收尾措辞、
   类/API/矩阵/门禁/文档/边界联动；较 G18 的 539 增加 6 项）。
 - **最终门禁**：沿用 G19 全回归（§5.2）全部通过，G20 仅文档/PROGRESS/矩阵/objective 变更；最终复跑

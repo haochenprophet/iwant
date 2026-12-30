@@ -44,7 +44,7 @@
 | O16 | API/契约/示例/KB/矩阵文档同步与限制清单更新 | done |
 | O17 | 可移植性/64 位/告警/Windows 分支审查与加固 | done |
 | O18 | 全量审计：扩展 O 战役 objective checker、矩阵/覆盖/边界复核 | done |
-| O19 | 全门禁回归（smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo）+ 修复 | pending |
+| O19 | 全门禁回归（smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo）+ 修复 | done |
 | O20 | 最终收尾：文档/PROGRESS/审计、提交推送、远端确认、目标关闭 | pending |
 
 ## 3. O1：静态分析落地 + DB 原子临时文件安全（2026-12-30）
@@ -833,3 +833,35 @@ ASan/LSan/UBSan、`_GLIBCXX_DEBUG`、`cppcheck` 0 findings 相互印证。
   `TREE_FUZZ normal pass=28260 fail=0`、`TREE_FUZZ asan pass=7644 fail=0`。
 - **剩余**：O19 全门禁回归（含 fuzz 全量/bench/hardening/CLI/demo/repo）；O20 最终收尾、提交推送与目标关闭。
 - 源码行数不变（27,030）；codebase 258,008；`optimization_round=18`；docs/matrix/objective 同步，`doc05` 重生成。
+
+## 21. O19：全门禁回归（smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo）（2026-12-30）
+
+### 21.1 全量结果
+
+所有门禁在最终工作树（O17 源码 + O18/O19 文档/矩阵）上复跑，全部通过：
+
+| 门禁 | 结果 |
+| --- | --- |
+| `smoke.py` | `TREE_ALGO pass=68077 fail=0`；`real_headers=ok files=29`；`build ok (31 sources)` |
+| `actions_check.py` | `actions_check=ok actions=33 words=35 errors=0` |
+| `cli_smoke.py` | `TREE_CLI pass=393 fail=0` |
+| `fuzz.py`（12 组） | normal **28,260/0**（seeds=10 steps=120）；ASan/UBSan **7,644/0**（seeds=4 steps=80）；determinism ok |
+| `payload_fuzz_check.py` | normal **95,520/0**（6×250）；ASan/UBSan **15,234/0**（3×80）；determinism ok |
+| `robustness_check.py` | normal **692/0**；`--asan` **692/0**；`--debug` `_GLIBCXX_DEBUG` **692/0** |
+| `payload_check.py` | normal **710/0**；`--asan` **710/0** |
+| `generic_check.py` | normal **925/0**；`--asan` **925/0** |
+| `bench.py` | **219/0**；n=50k total **2314.739ms**（`ctree_chain` 198.2ms、`tree_db` 322.4ms、`codec` 132.6ms；O13 A/B 后保持收益） |
+| `demo_check.py` | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
+| `examples_check.py` | `TREE_EXAMPLE pass=28 fail=0`（确定性/27 必需步骤） |
+| `hardening_check.py` | `hardening_check=ok files=29 warnings=0 m32=skipped win_branch=ok source_audit=ok` |
+| `cppcheck` | 全 `src/tree` **0 findings** |
+| 仓库门禁 | `vs_project_sync=ok`；`portability64` errors=0 warnings=1（`src/uri/uri_query.cpp`，非 tree）；`tree_matrix=ok`；`tree_objective=ok checks=690`；`codebase-map=ok`；`hygiene 0/0` |
+
+### 21.2 修复与结论
+
+- 本轮全门禁**未发现新缺陷**，无 `src/tree` 行为改动；修正了 `tree_matrix.json` 中 `smoke.py` 历史结果仍写
+  `files=26/28 sources` 的陈旧记录（改为 `files=29/31 sources`），并在各验证结果标注 O19 全门禁复跑。
+- 与 O13 A/B 对比：O13 后 `bench` 同机测量 2314.7ms（本次）；O13 A/B 基线 2509.9ms、优化后 2368.0ms
+  （负载波动），`tree_db` 322.4ms / `codec` 132.6ms 保持改善。
+- `src/tree` 行数不变（27,030）；codebase 258,008；`robustness_checks=692`、`fuzz_normal=28260`、
+  `fuzz_asan=7644`、`hardening_files=29`、`optimization_round=19`；docs/matrix/objective 同步，`doc05` 重生成。

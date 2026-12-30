@@ -132,6 +132,9 @@
   长跑 58,730/14,208 全绿；详见 08 文档 §17。
 - O16：`Ctree_map` 损坏共享/环根的 copy/assign/clear 加固（+6 robustness → 692/0），HLD weight=null
   契约与 DB/codec 数值文本契约写入头文件，matrix `limits` 扩至 22 条；详见 08 文档 §18。
+- O19 全量回归：smoke 68,077/0、CLI 393/0、robustness 692/0（ASan/debug 692/0）、payload 710/0、generic 925/0、
+  payload fuzz 95,520/15,234、fuzz 28,260/7,644、bench 219/0（n=50k 2314.739ms）、demo 88/189、examples 28/0、
+  hardening 29/0 + win_branch=ok、cppcheck 0；全部通过，无新缺陷（见 08 §21）。
 - O17：严格告警覆盖全部 29 个 `src/tree/*.cpp`（`-Wpedantic -Wconversion -Wsign-conversion -Wshadow`
   零告警），`hardening_check.py` 增加 WINDOWS_OS=1 分支 stub 语法检查（`win_branch=ok`）；matrix
   `limits` 增至 24 条；详见 08 文档 §19。

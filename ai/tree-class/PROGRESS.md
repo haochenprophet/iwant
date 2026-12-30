@@ -881,7 +881,7 @@
 | O16 | API/contract/examples/KB/matrix documentation sync and limits update | done |
 | O17 | Portability/64-bit/warnings/Windows-branch inspection and hardening | done |
 | O18 | Full audit: O-campaign objective checker, matrix/coverage/limits review | done |
-| O19 | Full regression all gates (smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo) | pending |
+| O19 | Full regression all gates (smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo) | done |
 | O20 | Final closeout: docs/PROGRESS/audit, commit/push, remote verify, goal close | pending |
 
 ### Round O1 — Static analysis + DB atomic temp-file security + robustness suite (done)
@@ -1227,3 +1227,17 @@
 - Results: tree_objective=ok checks=690 rounds=20 errors=0; tree_matrix=ok; hygiene/codebase green;
   source unchanged (27,030 lines; robustness 692; fuzz 28,260/7,644; hardening 29/win_branch).
 - Commit: `Extend objective audit and review campaign coverage` (O18).
+
+### Round O19 — full gate regression (smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo) (done)
+- All gates re-run on final tree (O17 source + O18/O19 docs/matrix):
+  smoke 68,077/0 (real_headers=ok files=29; 31 sources); actions 33/35; CLI 393/0; robustness 692/0
+  normal + ASan 692/0 + _GLIBCXX_DEBUG 692/0; payload 710/0 normal + ASan; generic 925/0 normal + ASan;
+  payload fuzz 95,520/0 normal + ASan 15,234/0 + determinism; fuzz 28,260/0 normal + ASan 7,644/0 +
+  determinism; bench 219/0 n=50k total=2314.739ms; demo 88/189; examples 28/0; hardening 29/0 +
+  win_branch=ok; cppcheck 0; vs_project_sync ok; portability64 errors=0 (unrelated src/uri warning);
+  matrix/objective(690)/codebase/hygiene green.
+- No new defects found; no src/tree behavior change. Fixed stale matrix smoke result (files=26/28 sources ->
+  files=29/31 sources) and annotated validation entries with O19 full-gate run.
+- Metrics unchanged: tree 27,030; codebase 258,008; robustness 692; fuzz 28,260/7,644; hardening 29;
+  optimization_round=19.
+- Commit: `Verify all tree gates for campaign round O19` (O19).

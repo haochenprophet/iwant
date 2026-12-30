@@ -75,20 +75,20 @@
 
 | 门禁 | 命令 | 结果 |
 | --- | --- | --- |
-| smoke.py | `python3 ai/tree-class/validation/smoke.py` | TREE_ALGO pass=68077 fail=0; real_headers=ok files=26; build ok (28 sources) |
+| smoke.py | `python3 ai/tree-class/validation/smoke.py` | TREE_ALGO pass=68077 fail=0; real_headers=ok files=29; build ok (31 sources) (O19 full gate) |
 | actions_check.py | `python3 ai/tree-class/validation/actions_check.py` | actions_check=ok actions=33 words=35 errors=0 |
 | cli_smoke.py | `python3 ai/tree-class/validation/cli_smoke.py` | TREE_CLI pass=393 fail=0 (O9 strict args/point + atomic to-codec) |
-| fuzz.py | `python3 ai/tree-class/validation/fuzz.py` | TREE_FUZZ normal pass=28260 fail=0 seeds=10 steps=120; asan pass=7644 fail=0 seeds=4 steps=80; determinism ok; long run normal 58730/0 (14x180) + asan 14208/0 (6x100); 12 groups incl map/overflow/core; --seed-base pinned seeds |
-| bench.py | `python3 ai/tree-class/validation/bench.py` | TREE_BENCH pass=219 fail=0 n=50000 total_ms=2490 (G19 standalone; 2350-2950 under load; new payload benches ~0.29s); n=10000~0.43s |
+| fuzz.py | `python3 ai/tree-class/validation/fuzz.py` | TREE_FUZZ normal pass=28260 fail=0 seeds=10 steps=120; asan pass=7644 fail=0 seeds=4 steps=80; determinism ok; long run normal 58730/0 (14x180) + asan 14208/0 (6x100); 12 groups incl map/overflow/core; --seed-base pinned seeds; O19 full gate confirmed |
+| bench.py | `python3 ai/tree-class/validation/bench.py` | TREE_BENCH pass=219 fail=0 n=50000 total_ms=2314.739 (O19 full gate; 2350-2950 load-dependent; payload benches ~0.29s); n=100k/200k covered by bench |
 | hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=29 warnings=0 m32=skipped win_branch=ok source_audit=ok (+ all src/tree/*.cpp; O17) |
 | ASan/UBSan/LSan | `manual ASan build of harness/fuzz/CLI` | pass=68077 fail=0; fuzz asan 7644; no leaks/UB |
 | demo_check.py | `python3 ai/tree-class/validation/demo_check.py` | tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0 (+ payload round-trip) |
-| objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=690 rounds=20 errors=0 (legacy + G1-G20 + O1-O18 audit) |
+| objective_check.py | `python3 ai/tree-class/tools/objective_check.py` | tree_objective=ok checks=690 rounds=20 errors=0 (legacy + G1-G20 + O1-O18 audit; O19 full gates passed) |
 | payload_check.py | `python3 ai/tree-class/validation/payload_check.py` | TREE_PAYLOAD pass=710 fail=0 (+ ASan/UBSan 710/0) |
 | generic_check.py | `python3 ai/tree-class/validation/generic_check.py` | TREE_GENERIC pass=925 fail=0 (+ ASan/UBSan 925/0) |
-| payload_fuzz_check.py | `python3 ai/tree-class/validation/payload_fuzz_check.py` | TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250 (determinism seeds=2 steps=30 ok); asan pass=15234 fail=0 seeds=3 steps=80 |
+| payload_fuzz_check.py | `python3 ai/tree-class/validation/payload_fuzz_check.py` | TREE_PAYLOAD_FUZZ normal pass=95520 fail=0 seeds=6 steps=250 (determinism seeds=2 steps=30 ok); asan pass=15234 fail=0 seeds=3 steps=80; O19 full gate confirmed |
 | examples_check.py | `python3 ai/tree-class/validation/examples_check.py` | TREE_EXAMPLE pass=28 fail=0 (27 required steps, deterministic two runs, 31 sources) |
-| robustness_check.py | `python3 ai/tree-class/validation/robustness_check.py` | TREE_ROBUSTNESS pass=692 fail=0 (+ ASan/UBSan/LSan 692/0 + _GLIBCXX_DEBUG 692/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB + O9 CLI + O10 Ctree ownership + O11 overflow/stale + O12 ordered-tree copy/degree + O13 DB/codec numeric edges + O14 debug/sanitizer + O16 map corrupt copy/clear) |
+| robustness_check.py | `python3 ai/tree-class/validation/robustness_check.py` | TREE_ROBUSTNESS pass=692 fail=0 (+ ASan/UBSan/LSan 692/0 + _GLIBCXX_DEBUG 692/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal + O5 compare/iso + O6 DP/transforms + O7 codec limits + O8 DB + O9 CLI + O10 Ctree ownership + O11 overflow/stale + O12 ordered-tree copy/degree + O13 DB/codec numeric edges + O14 debug/sanitizer + O16 map corrupt copy/clear); O19 full gate confirmed |
 
 ## 6. 独立压力测试（agent，/tmp，未入库）
 
