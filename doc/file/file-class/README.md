@@ -30,6 +30,7 @@
 | [`demo/`](demo/README.md) | **可直接运行的测试包**：`file.exe`（真实代码）+ `test_file.bat`（39 项自测，`struct` 模式打印 73 条命令表） | 想亲手验证的人 |
 | [`12-cli-reference.md`](12-cli-reference.md) | **命令行详细帮助**：调用约定、`silent`、退出码与陷阱、73 条命令逐条用法/参数/默认值/示例、旧命令兼容表、典型脚本、故障排查、动作总表 | 用 CLI / 写脚本的人 |
 | [`15-file-tree.md`](15-file-tree.md) | **File Tree 子系统**：`CfileTree` API、用 `tree` 包实现的数据模型、属性/错误/限额语义、`tree` 选项与 `ftree` 子命令、安全管理操作、验证与已知限制 | 要用/改文件树的人 |
+| [`16-file-tree-audit.md`](16-file-tree-audit.md) | **File Tree 10 轮审计报告**：交付架构、缺陷台账、安全模型、验证矩阵、性能基准、残留限制与复现命令 | 验收/审阅/维护者 |
 | [`13-commit-convention.md`](13-commit-convention.md) | **提交信息规范**：一行英文，`Add/Update/Fix` + class/file/function，≤72 字符；含本仓库历史示例与本轮建议写法 | 提交代码的人 |
 | [`14-object-universe-origin.md`](14-object-universe-origin.md) | **思维起点（10 迭代研究）**：现实如何抽象为 `Object`、`addMe`/`add_objects` 如何把类库挂进任意对象、61 个 virtual 覆盖点、递归调度/身份/关系/持久化的行号级证据与五公理；含 file-class 三个可执行实验与接线缺口 | 想理解框架本体论的人 |
 | `data/optimizations.csv` / `.json` | 300 条结构化数据（id/分区/优先级/目标/现状/建议/方案/收益/风险/引用） | 工具链、看板 |

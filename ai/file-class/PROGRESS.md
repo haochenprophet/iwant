@@ -12,7 +12,7 @@
 | R6 | 构建/依赖：Makefile 全量依赖、file 工程/Windows 语法检查、验证壳完善 | done |
 | R7 | 文档/KB/目录/数据：15 篇、12/11/10/README/SKILL、CLI 表/命令目录/数据再生成 | done |
 | R8 | 仓库全门禁：file/tree/repo 全量门禁与快照链（codebase/VS/matrix/objective） | done |
-| R9 | 最终回归与修复：所有门禁、差分/fuzz/bench 复跑、文档复核 | pending |
+| R9 | 最终回归与修复：所有门禁、差分/fuzz/bench 复跑、文档复核 | done |
 | R10 | 收尾：审计报告、提交推送、远端确认、目标关闭 | pending |
 
 ## R1（done）
@@ -64,3 +64,8 @@
 - file 门禁：333/225、fuzz 170/0、legacy 63/0、win 2/0、bench quick（check 4.6ms）、strict 0 警告、cppcheck 0；repo 静态全绿；tree 包 12 项全量回归全绿（含 fuzz 28260+7644、payload_fuzz 95520、bench 219）。
 - 补丁：根节点任意读取/follow 错误统一 root 失败；`fileTree.cpp` 4,476 行；`src/file` 8,432 行；codebase 262,805 行。
 - 提交：`Run repository-wide file-tree regression gates`（R8）；R9 复跑最终源并补审计报告。
+
+## R9（done）
+- 最终源（含根错误统一 root 失败）复跑：normal/ASan/debug 均 333/225；fuzz 170/0（ASan/debug quick 76/0）；legacy 63/0；win syntax 2/0；strict 0；cppcheck 0；20k 基准通过（API check 53.6ms/json 315.1ms，CLI 0.63–1.22s，深链 500 check 0.9ms；R4 为 50.4/254.4ms，差异来自负载）。
+- 新增 `doc/file/file-class/16-file-tree-audit.md`（缺陷台账 D1–D14、安全模型、验证矩阵、基准、限制）；README 文档地图；文档计数 253（codebase-map/tree_matrix 同步）。
+- 提交：`Add file-tree audit report and final verification`（R9）；R10 收尾。

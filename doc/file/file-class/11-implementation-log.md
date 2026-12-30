@@ -335,3 +335,9 @@ python3 ai/tree-class/tools/objective_check.py                 -> 704/0
 - 仓库静态：`codebase-map=ok`（7393/262,805/2846/456/252）、`vs_project_sync=ok`（7645/7488；file 783/19）、`portability64=pass`（errors=0，warning 1 在 uri）、`keyword_matrix=pass`（22 语言、662 类、missing=0）、`file_action_check` 74/73/73、`action_table_style` 15/0、`command_catalog=ok`、`kb_check=ok`、`tree_matrix=ok`、`objective_check=ok`（704/20）。
 - tree 包全量回归（src/tree 未改动）：smoke 68077/0、actions 33/35、cli 393/0、hardening ok、demo 88/189、payload 710/0、generic 925/0、example 28/0、robustness 692/0、fuzz normal 28260/0 + ASan 7644/0、payload_fuzz 95520/0、bench 219/0（n=50k，2247ms）。
 - 补丁：根节点 `root_info.error` 一律按 root 失败（不再只对 `--follow` 悬空 root 生效），避免 root readlink/follow-stat 失败却返回 0 的“半成功”；`fileTree.cpp` 4,476 行、`src/file` 8,432 行。R9 以该最终源复跑 file normal/ASan/debug。
+
+### 11.8 R9（2026-12-31）：最终验证与审计报告
+
+- 最终源复跑（含 R8 根错误统一 root 失败补丁）：`file_tree_check` normal/ASan/UBSan/`_GLIBCXX_DEBUG` 三模式全部 API **333/0**、CLI **225/0**；`file_tree_fuzz` 默认 **170/0**，`--quick --asan` 76/0，`--quick --debug` 76/0；`file_legacy_check` 63/0；`file_win_syntax_check` 2/0；严格编译 0 警告；cppcheck 0；全量 20k/200 目录/500 层基准通过：API build 852.4ms / check 53.6ms / json 315.1ms，CLI 0.63–1.22s，深链 500 build 64.8ms / check 0.9ms（R4 同机 667.4/50.4/254.4ms；差异来自负载；见 `16-file-tree-audit.md` §7）。
+- 新增 `doc/file/file-class/16-file-tree-audit.md`：交付/架构、十轮记录、缺陷台账 D1–D14、安全与边界模型、验证矩阵、性能、兼容性、复现、残留限制、结论；README 文档地图更新；codebase-map 文档计数 253、tree_matrix `codebase_docs=253` 同步。
+- 文档/数据门禁：`kb_check`、`command_catalog`、`file_action_check`、`action_table_style`、`codebase_survey --check`、`tree_matrix --check`、`objective_check`、`vs_project_sync --check`、`portability64 --check`、`hygiene` 全绿。

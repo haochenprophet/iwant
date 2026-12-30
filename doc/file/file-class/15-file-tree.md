@@ -213,7 +213,11 @@ CLI  tree_json=1037.3ms tree_attrs=716.3ms ftree_stat=722.7ms ftree_hash=713.0ms
 DEEP levels=500 entries=502 build=61.8ms check=1.0ms hash=0.3ms render=0.3ms json=79.7ms
 ```
 
+R9 最终复跑：`API entries=20201 build=852.4ms hash=16.1ms find=6.6ms copy=58.1ms check=53.6ms render=4.5ms json=315.1ms stats=17.1ms`；`CLI 0.63–1.22s`；深链 500 层 `build=64.8ms check=0.9ms json=76.6ms`（与 R4 差异来自机器负载）。
+
 优化点（`src/file/fileTree.cpp`）：`check()` 不再对每个节点调用 `Ctree::contains()`（原实现每次 O(n)，整体 O(n²)），改用 `Ctree::owned_nodes` 查找；删除逐节点扫描父节点子表的 O(n²) 路径，改由“所有子→父指针一致 + 前序遍历 + `owned_nodes.size()==nodes.size()`”保证完整性；`refresh_stats()`/`check()` 的最大深度改用 `tree_.height()-1`（O(n)）；`find()` 仅在 `max_depth>0` 时计算深度；`lca_nodes/distance_nodes` 的归属检查用 `owned_nodes`。`check` 对 20k 节点从基线外推约 80s 降到 50ms。
+
+**R9 最终复跑（最终源，含根错误统一 root 失败）**：`file_tree_check` 在 normal、ASan/UBSan、`_GLIBCXX_DEBUG` 三模式均 **API 333/0 + CLI/差分 225/0**；`file_tree_fuzz` 默认 **170/0**、`--quick --asan` 与 `--quick --debug` 各 **76/0**；`file_legacy_check` **63/0**；`file_win_syntax_check` **2/0**；严格编译 0 警告、cppcheck 0；全量基准见 §5.2。审计报告见 [`16-file-tree-audit.md`](16-file-tree-audit.md)。
 
 **R8 全量回归**：`file` 侧 `file_tree_check` **333/225**、`file_tree_fuzz` 170/0、`file_legacy_check` 63/0、`file_win_syntax_check` 2/0、`file_tree_bench --quick`（check 4.6ms）、严格 `-Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -Wshadow` 0 警告、`cppcheck` 0 findings；仓库静态门禁 `codebase-map`/`vs_project_sync`（7645/7488、file 783/19）/`portability64`（errors=0，warning≤1）/`keyword_matrix`（22 语言）/`file_action_check`（74/73/73）/`action_table_style`（tables=15）/`command_catalog`/`kb_check`/`tree_matrix`/`objective_check` 全绿；`src/tree` 包全量回归：`TREE_ALGO 68077/0`（real_headers=29）、`actions_check 33/35`、`TREE_CLI 393/0`、`hardening_check ok`、`tree_demo 88/189`、`TREE_PAYLOAD 710/0`、`TREE_GENERIC 925/0`、`TREE_EXAMPLE 28/0`、`TREE_ROBUSTNESS 692/0`、`TREE_FUZZ normal 28260/0 + asan 7644/0`、`TREE_PAYLOAD_FUZZ normal 95520/0`、`TREE_BENCH 219/0 n=50k total_ms=2247`。另：根节点**任何**元数据/readlink/follow 错误（不仅 follow 悬空）现统一按 root 失败（`build` 返回 -1），R9 最终复跑确认。
 
@@ -237,6 +241,7 @@ Windows：`ai/file-class/validation/build.ps1` 已把 `fileTree.cpp` 与 `src/tr
 ## 7. 变更登记
 
 - 2026-12-30（file-tree 战役 R1）：新增 `CfileTree`/`fileTree.h/.cpp`、`ftree` 动作、`tree` 选项与 `ftree` 子命令；共享验证桩升级（Udata/Object 对齐 tree 包）；新增 Linux API+CLI 差分门禁；`vs_project_sync` 为 file 工程补入 `src/tree` 依赖；文档/KB/矩阵同步。
+- 2026-12-31（file-tree 战役 R9）：最终源 normal/ASan/debug 复跑 333/225；fuzz 170/0（ASan/debug quick 76/0）；legacy 63/0；win syntax 2/0；新增 `16-file-tree-audit.md`（10 轮审计/缺陷台账/安全模型/基准/残留限制）；文档计数 253、README 文档地图、codebase-map/tree_matrix 同步。
 - 2026-12-31（file-tree 战役 R8）：全仓库门禁回归全绿（file 333/225、fuzz 170、legacy 63、win 2、strict/cppcheck 0；tree 12 项全绿；repo 静态门禁全绿）；根节点任意读取错误统一 root 失败（fileTree.cpp 4,476 行）；R8 文件门禁为补丁前构建，R9 最终复跑。
 - 2026-12-31（file-tree 战役 R7）：修复动作 HELP 导出（读 `file_action.h`）并重导出 73 条 `actions.json`；重生成 `cli-action-table.md`；`commands.*` 同步 C-054；工具副本/README/KB 计数对齐。
 - 2026-12-31（file-tree 战役 R6）：51 个 Makefile 补 `../tree/*.cpp` 依赖；新增 `file_legacy_check.py`（旧命令 POSIX 回归 63/0）；`cppcheck` fileTree 0 findings（`BuildFrame` 命名消除与 tree_map Frame 的误报）；复跑门禁 API 333 / CLI 225 / fuzz quick 76 / win syntax 2。
