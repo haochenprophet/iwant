@@ -305,3 +305,11 @@ python3 ai/tree-class/tools/objective_check.py                 -> 704/0
 - 修复：`check()` 改用 `owned_nodes` 查找；移除逐节点父→子扫描（改由子→父指针、前序遍历、owned 计数共同保证）；`refresh_stats`/`check` 最大深度用 `tree_.height()-1`；`find` 仅在 `max_depth>0` 时取深度；`lca_nodes`/`distance_nodes` 归属检查用 `owned_nodes`。
 - 基准（`file_tree_bench.py`，-O2，同 fixture）：2k 文件 API check **781.5→3.5ms**、CLI check **807.7→24.2ms**、120 层深链 check **2.1→0.2ms**；20k 文件 API build 667.4ms / hash 15.5ms / find 6.7ms / check 50.4ms / json 254.4ms，CLI 约 0.7–1.0s；500 层深链 build 61.8ms / check 1.0ms / json 79.7ms。
 - 回归：`file_tree_check.py` 全量通过（API 312 / CLI 217，R4 复跑）；`fileTree.cpp` 4,469 行；`src/file` 8,425 行；`codebase-map` 262,798 行。
+
+### 11.4 R5（2026-12-30）：模型差分 fuzz 与损坏树/资源边界
+
+- 新增 `ai/file-class/validation/file_tree_fuzz.py`：随机建树 + 随机管理操作（含符号链接越权尝试）→ 逐步核对 CLI/文件系统/`ftree check --live`/`tree --json` vs Python lstat；随机 CLI 参数 80 组，不崩不挂；默认 170/0、quick 76/0；ASan/debug quick 各 76/0。
+- 新增损坏树 API 测试：根 label 篡改、节点 value/size 不一致、parent 指向错误、parent 缺失、额外 root、未拥有 rogue 子节点、重复 child 边、不可达 owned 节点；`check()` 全部检出。
+- 根目录 `opendir` 失败（不可读 root）按 root 失败：`build` 返回 -1、`tree`/`ftree` 退出非 0（旧行为是 root 节点+error 但返回 0 的“假成功”）；子目录不可读仍保留节点/错误不中断。
+- 资源边界：宽目录 300 文件 `--limit 50` 精确 50 节点；`--depth 10` 精确 11 节点、不标 truncated；80 层树在 `RLIMIT_NOFILE=48` 下递归删除返回明确 EMFILE 错误且不崩溃、不越权；清理恢复。
+- 结果：API **333/0**、CLI **225/0**、fuzz 170/0；`fileTree.cpp` 4,479 行；`src/file` 8,435 行；`codebase-map` 262,808 行；tree matrix/objective 绿。

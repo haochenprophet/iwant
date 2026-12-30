@@ -1549,7 +1549,17 @@ namespace n_fileTree {
 					remaining = (used < this->options_.max_entries) ? (this->options_.max_entries - used) : 0;
 					list_children(f.path, this->options_, remaining, &limit_hit, &dir_error,
 						this->errors_, children);
-					if (dir_error) set_node_flag(f.node, file_tree_flag_error);
+					if (dir_error)
+					{
+						set_node_flag(f.node, file_tree_flag_error);
+						if (f.node == r)
+						{
+							/* The root directory itself could not be opened/read:
+							   treat it as a root failure instead of an empty success. */
+							this->tree_.clear();
+							return -1;
+						}
+					}
 					if (limit_hit)
 					{
 						this->truncated_ = true;

@@ -1,6 +1,6 @@
 # 15 File Tree 子系统：用 tree 包实现的文件目录树
 
-> 适用版本：2026-12-30（`src/file` 19 文件 / 9 类 / 73 动作；`fileTree.h` 299 行、`fileTree.cpp` 4,469 行）。
+> 适用版本：2026-12-30（`src/file` 19 文件 / 9 类 / 73 动作；`fileTree.h` 299 行、`fileTree.cpp` 4,479 行）。
 > 实现：`CfileTree`（`src/file/fileTree.h/.cpp`，namespace `n_fileTree`），CLI 入口：`file tree ...` 与 `file ftree ...`。
 > 依赖：`src/tree`（`Ctree`、`tree_node`、`Ctree_algo`、`Ctree_generic`、`tree_payload`），不复制树容器/算法实现。
 
@@ -175,11 +175,23 @@ python3 ai/file-class/validation/file_tree_check.py --debug    # _GLIBCXX_DEBUG
 
 覆盖（2026-12-30，首轮基线）：
 
-- **API 自测** `TREE_FILE_API pass=312 fail=0`（R3；R1 179 / R2 264）：构建/属性/遍历/路径/LCA/查询/复制/哈希/diff/check/选项/限额边界（1/2/5/17/18）/跟随防环/根链接/错误/漂移检测（chmod/增删后 `check(live)` 与 `diff`）/管理操作/符号链接拒绝/只读文件与目录。
-- **CLI + 差分** `TREE_FILE_CHECK pass=217 fail=0`（R3；R1 166 / R2 190）：`tree` 默认格式与选项、`--attrs/--json` 全字段对照 Python `os.lstat`、`ftree` 全部子命令、随机目录树（6 棵）对照 `os.scandir/lstat` 与 `fnmatch`、特殊文件名（引号/反斜杠/制表/换行/中文/非 UTF-8 字节转义）、250 层深链及递归删除、不可读目录、跨根路径拒绝、根链接/悬空根、`--` 终止符、快照哈希路径无关、>4GiB 稀疏文件 64 位大小、JSON 可解析。
-- ASan/UBSan 与 `_GLIBCXX_DEBUG` 下 R2 已验证 264+190 全绿；R3 复跑结果见 `PROGRESS`。Windows 分支语法：`file_win_syntax_check.py` → `FILE_WIN_SYNTAX pass=2 fail=0`（`file.cpp` + `fileTree.cpp`，Win32 stub）。
+- **API 自测** `TREE_FILE_API pass=333 fail=0`（R5；R1 179 / R2 264 / R3 312）：构建/属性/遍历/路径/LCA/查询/复制/哈希/diff/check/选项/限额边界（1/2/5/17/18）/跟随防环/根链接/错误/漂移检测（chmod/增删后 `check(live)` 与 `diff`）/管理操作/符号链接拒绝/只读文件与目录。
+- **CLI + 差分** `TREE_FILE_CHECK pass=225 fail=0`（R5；R1 166 / R2 190 / R3 217）：`tree` 默认格式与选项、`--attrs/--json` 全字段对照 Python `os.lstat`、`ftree` 全部子命令、随机目录树（6 棵）对照 `os.scandir/lstat` 与 `fnmatch`、特殊文件名（引号/反斜杠/制表/换行/中文/非 UTF-8 字节转义）、250 层深链及递归删除、不可读目录、跨根路径拒绝、根链接/悬空根、`--` 终止符、快照哈希路径无关、>4GiB 稀疏文件 64 位大小、JSON 可解析。
+- ASan/UBSan 与 `_GLIBCXX_DEBUG` 下本轮 R5 复跑（根失败/宽限/新增损坏树测试前）为 331+217 全绿，R9 最终复跑以最新为准；fuzz ASan/debug quick 76/0。Windows 分支语法：`file_win_syntax_check.py` → `FILE_WIN_SYNTAX pass=2 fail=0`（`file.cpp` + `fileTree.cpp`，Win32 stub）。
 
-### 5.1 性能基准（R4）
+### 5.1 模糊/属性测试（R5）
+
+`python3 ai/file-class/validation/file_tree_fuzz.py [--quick] [--asan|--debug] [--seed N] [--ops N] [--args N]`：
+
+1. **模型差分操作序列**：随机目录树（文件/目录/符号链接/点文件/空格名）上随机执行 `mkdir`/`mkdir --parents`/`touch`/`chmod`/`times`/`rename`/`remove`/`remove --recursive` 与经符号链接的越权尝试；每步核对 CLI 返回值、文件系统实际状态，并运行 `ftree check --live`；每 5 步用 `tree --json` 与 Python `os.lstat` 全字段对照。
+2. **随机 CLI 参数**：从全部选项/子命令/非法值中随机组合调用，要求不崩溃、不挂起、退出码 0..255；成功且含 `--json` 的查询命令必须输出可解析 JSON。
+3. 结合 `tree_main --api-selftest` 内的损坏树测试（label/value/parent/额外根/未拥有子节点/重复边/不可达 owned 节点）与 `_GLIBCXX_DEBUG`/ASan 复跑。
+
+结果（seed 20261230）：默认 `ops=40,args=80` → **`TREE_FILE_FUZZ pass=170 fail=0`**；`--quick`（18/40）→ 76/0；`--asan --quick` 与 `--debug --quick` 均 76/0；完整 `file_tree_check.py` 在 ASan/UBSan 与 `_GLIBCXX_DEBUG` 下通过。
+
+其他 R5 加固：**根目录打不开/读不出按 root 失败处理**（`tree`/`ftree` 退出非 0，不再“空树成功”）；`ftree remove` 在 fd 耗尽（RLIMIT_NOFILE=48、80 层、remove 递归）时返回明确错误而非崩溃/越权；宽目录 `--limit 50` 严格 50 节点；`--depth 10` 严格 11 节点且不标记 truncated；损坏树 `check` 逐类检出。
+
+### 5.2 性能基准（R4）
 
 `python3 ai/file-class/validation/file_tree_bench.py [--quick] [--files N --dirs M --deep K]` 以 `-O2` 构建并测量 API 与 CLI（取多次最小值）。基准 tree：`benchroot/` 下 200 目录 × 100 文件（20,000 文件，128B），另建 500 层深链；quick 模式 2,000 文件/20 目录/120 层。
 
@@ -219,6 +231,7 @@ Windows：`ai/file-class/validation/build.ps1` 已把 `fileTree.cpp` 与 `src/tr
 ## 7. 变更登记
 
 - 2026-12-30（file-tree 战役 R1）：新增 `CfileTree`/`fileTree.h/.cpp`、`ftree` 动作、`tree` 选项与 `ftree` 子命令；共享验证桩升级（Udata/Object 对齐 tree 包）；新增 Linux API+CLI 差分门禁；`vs_project_sync` 为 file 工程补入 `src/tree` 依赖；文档/KB/矩阵同步。
+- 2026-12-30（file-tree 战役 R5）：模型差分操作 fuzz + 随机 CLI 参数 fuzz（`file_tree_fuzz.py`，默认 170/0、quick 76/0、ASan/debug 76/0）；API 损坏树 `check` 检出（label/value/parent/额外根/未拥有/重复边/不可达）；根目录打开失败按 root 失败；width `--limit 50`、`--depth 10`、fd 耗尽（RLIMIT_NOFILE=48）递归删除错误处理；API 333 / CLI 225。
 - 2026-12-30（file-tree 战役 R4）：性能/规模；`check`/`refresh_stats`/`find`/LCA 复杂度优化（20k 节点 check 50ms）；新增 `file_tree_bench.py`（API+CLI+深链、`--quick`、JSON 输出）与 R3/R4 A/B 数据（2k 文件 check 781.5→3.5ms，CLI check 807.7→24.2ms）。
 - 2026-12-30（file-tree 战役 R3）：`check()` 增加 value/size 与根 label 不变量；Windows 分支补 reparse 原属性检测、follow 标志、动态 `GetFinalPathNameByHandleA` 缓冲；新增 `file_win_syntax_check.py`（Win32 stub 编译 `file.cpp`/`fileTree.cpp` 通过）；新增 `glob_match`/`node_at`/`find`/truncated-copy/跨目录 rename/目录 chmod/times/锁目录失败/递归删符号链接目录等 API 与 CLI 测试（API 312 / CLI 217）。
 - 2026-12-30（file-tree 战役 R2）：根 label 归一 `.`、快照路径无关（`dir`/`dir/`/`dir/.`/`.` 同哈希）、根隐藏位清零、根 `--follow` 失败按 root 失败；支持 `--` 终止符；POSIX 管理操作改为 `openat(O_NOFOLLOW)` + `*at`（`mkdirat`/`fstatat`/`fchmod`/`utimensat`/`unlinkat`/`renameat2(RENAME_NOREPLACE)`），递归删除不跟随链接；补限额边界、漂移/`diff`/`check(live)`、根链接、只读文件/目录、`--`、大稀疏文件与 250 层深链删除测试；`fileTree.cpp` 4,081→4,467 行，API 264 / CLI 190（normal/ASan/debug）。

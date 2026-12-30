@@ -392,6 +392,20 @@ def test_cli_errors(exe, base):
     rc, out, err = run(exe, ["ftree", "stat", e])
     check(rc == 0 and "entries=1" in text(out), "err: empty root stat", text(out))
 
+    # unreadable root dir (non-root only)
+    if os.geteuid() != 0:
+        deny = os.path.join(base, "denyroot")
+        os.makedirs(deny, exist_ok=True)
+        os.chmod(deny, 0)
+        try:
+            rc, out, err = run(exe, ["tree", deny])
+            check(rc != 0 and "Error:" in text(err), "err: unreadable root tree fails", (rc, text(out), text(err)[:120]))
+            rc, out, err = run(exe, ["ftree", "stat", deny])
+            check(rc != 0, "err: unreadable root stat fails", (rc, text(out), text(err)[:120]))
+        finally:
+            os.chmod(deny, 0o755)
+            os.rmdir(deny)
+
     # unreadable directory (non-root only)
     if os.geteuid() != 0:
         ro = os.path.join(base, "ro")
@@ -781,6 +795,21 @@ def test_names_and_json(exe, base):
 
 
 def test_deep(exe, base):
+    # wide directory: limit boundary must never exceed max_entries
+    wide = os.path.join(base, "wide")
+    os.makedirs(wide)
+    for i in range(300):
+        write_file(os.path.join(wide, "w%03d" % i), b"w")
+    rc, out, err = run(exe, ["tree", wide, "--limit", "50", "--json"])
+    try:
+        j = json.loads(text(out))
+        check(rc == 49 and j["stats"]["entries"] == 50 and j["stats"]["truncated"] is True,
+              "wide: limit 50 entries=50 truncated", (rc, j["stats"]["entries"], j["stats"]["truncated"]))
+    except Exception as e:
+        check(False, "wide: limit json parse", repr(e))
+    rc, out, err = run(exe, ["ftree", "check", wide, "--limit", "50"])
+    check(rc != 0 and "tree_check=fail" in text(out), "wide: check truncated fails", (rc, text(out)[:80]))
+
     root = os.path.join(base, "deep")
     os.makedirs(root)
     p = root
@@ -794,12 +823,45 @@ def test_deep(exe, base):
     check(rc == 0 and kv.get("max_depth") == "251" and kv.get("entries") == "252", "deep: stat", kv)
     rc, out, err = run(exe, ["ftree", "check", root])
     check(rc == 0 and "tree_check=ok" in text(out), "deep: check", (rc, text(out)[:200], text(err)[:200]))
+    rc, out, err = run(exe, ["tree", root, "--depth", "10", "--json"])
+    try:
+        j = json.loads(text(out))
+        check(rc == 10 and j["stats"]["entries"] == 11 and j["stats"]["max_depth"] == 10 and
+              j["stats"]["truncated"] is False, "deep: depth 10 limit",
+              (rc, j["stats"]["entries"], j["stats"]["max_depth"], j["stats"]["truncated"]))
+    except Exception as e:
+        check(False, "deep: depth json parse", repr(e))
+    rc, out, err = run(exe, ["ftree", "check", root, "--depth", "10"])
+    check(rc == 0 and "tree_check=ok" in text(out), "deep: check limited depth", (rc, text(out)[:100]))
     rc, out, err = run(exe, ["tree", root])
     check(rc == 251 and text(out).count("\n") == 252, "deep: tree", (rc, len(text(out).splitlines())))
     rc, out, err = run(exe, ["ftree", "remove", root, "d", "--recursive"])
     check(rc == 0 and not os.path.exists(os.path.join(root, "d")), "deep: recursive remove 250 levels", (rc, text(err)[:200]))
     rc, out, err = run(exe, ["ftree", "stat", root])
     check(rc == 0 and "entries=1" in text(out), "deep: root empty after remove", text(out))
+
+    # descriptor exhaustion during fd-safe recursive removal is reported, not fatal
+    if os.name == "posix":
+        import resource
+        fdroot = os.path.join(base, "fddeep")
+        os.makedirs(fdroot)
+        p = fdroot
+        for _ in range(80):
+            p = os.path.join(p, "d")
+            os.makedirs(p)
+        write_file(os.path.join(p, "leaf"), b"l")
+
+        def _limit():
+            resource.setrlimit(resource.RLIMIT_NOFILE, (48, 48))
+        try:
+            r = subprocess.run([exe, "ftree", "remove", fdroot, "d", "--recursive"],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30, preexec_fn=_limit)
+            check(r.returncode != 0 and b"Error:" in r.stderr and
+                  b"AddressSanitizer" not in r.stderr and b"Segmentation" not in r.stderr,
+                  "deep: fd exhaustion reported", (r.returncode, r.stderr[:160]))
+            check(os.path.isdir(os.path.join(fdroot, "d")), "deep: fd exhaustion leaves partial tree safely")
+        finally:
+            shutil.rmtree(fdroot, ignore_errors=True)
 
 
 def main():

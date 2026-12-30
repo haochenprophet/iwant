@@ -829,6 +829,129 @@ static void tf_api_edges(const std::string &root, const std::string &base)
 	}
 }
 
+static void tf_api_corrupt(const std::string &root)
+{
+	std::vector<std::string> issues;
+
+	/* label mutation */
+	{
+		CfileTree ft;
+		FileTreeOptions opt;
+
+		tf_check(ft.build(root, opt) == 0, "corrupt: build label");
+		ft.root()->label = "X";
+		tf_check(!ft.check(false, issues), "corrupt: detects root label");
+	}
+	/* node value mismatch */
+	{
+		CfileTree ft;
+		FileTreeOptions opt;
+		tree_node *a;
+
+		tf_check(ft.build(root, opt) == 0, "corrupt: build value");
+		a = ft.node_at("a.txt");
+		tf_check(a != nullptr, "corrupt: a.txt present");
+		if (a != nullptr) a->value = 12345;
+		tf_check(!ft.check(false, issues), "corrupt: detects value mismatch");
+	}
+	/* wrong parent pointer */
+	{
+		CfileTree ft;
+		FileTreeOptions opt;
+		tree_node *a;
+		tree_node *d;
+
+		tf_check(ft.build(root, opt) == 0, "corrupt: build parent");
+		a = ft.node_at("a.txt");
+		d = ft.node_at("dir1");
+		tf_check(a != nullptr && d != nullptr, "corrupt: nodes present");
+		if (a != nullptr && d != nullptr) a->parent = d;
+		tf_check(!ft.check(false, issues), "corrupt: detects wrong parent");
+	}
+	/* missing parent link */
+	{
+		CfileTree ft;
+		FileTreeOptions opt;
+		tree_node *d;
+
+		tf_check(ft.build(root, opt) == 0, "corrupt: build noparent");
+		d = ft.node_at("dir1");
+		if (d != nullptr) d->parent = nullptr;
+		tf_check(!ft.check(false, issues), "corrupt: detects missing parent");
+	}
+	/* duplicate root in forest list */
+	{
+		CfileTree ft;
+		FileTreeOptions opt;
+
+		tf_check(ft.build(root, opt) == 0, "corrupt: build roots");
+		ft.tree().list.push_back(ft.root());
+		tf_check(!ft.check(false, issues), "corrupt: detects extra root");
+	}
+	/* external rogue child (not owned) */
+	{
+		CfileTree ft;
+		FileTreeOptions opt;
+		tree_node *rogue = new tree_node(0, "rogue");
+
+		tf_check(ft.build(root, opt) == 0, "corrupt: build rogue");
+		tf_check(ft.root()->add_sub_node(rogue), "corrupt: attach rogue");
+		tf_check(!ft.check(false, issues), "corrupt: detects unowned child");
+		ft.root()->remove_sub_node(rogue);
+		delete rogue;
+	}
+	/* duplicate child edge */
+	{
+		CfileTree ft;
+		FileTreeOptions opt;
+		tree_node *a;
+
+		tf_check(ft.build(root, opt) == 0, "corrupt: build dup edge");
+		a = ft.node_at("a.txt");
+		if (a != nullptr) ft.root()->sub_node.push_back(a);
+		tf_check(!ft.check(false, issues), "corrupt: detects duplicate edge");
+		if (a != nullptr)
+		{
+			tree_sub_node::iterator it = ft.root()->sub_node.begin();
+
+			while (it != ft.root()->sub_node.end())
+			{
+				if (*it == a)
+				{
+					it = ft.root()->sub_node.erase(it);
+					break;
+				}
+				++it;
+			}
+		}
+	}
+	/* detached owned node (unreachable) */
+	{
+		CfileTree ft;
+		FileTreeOptions opt;
+		tree_node *a;
+
+		tf_check(ft.build(root, opt) == 0, "corrupt: build detached");
+		a = ft.node_at("a.txt");
+		if (a != nullptr)
+		{
+			tree_sub_node::iterator it = ft.root()->sub_node.begin();
+
+			while (it != ft.root()->sub_node.end())
+			{
+				if (*it == a)
+				{
+					it = ft.root()->sub_node.erase(it);
+					break;
+				}
+				++it;
+			}
+			a->parent = nullptr;
+		}
+		tf_check(!ft.check(false, issues), "corrupt: detects unreachable owned node");
+	}
+}
+
 static void tf_api_errors(const std::string &base)
 {
 	CfileTree ft;
@@ -855,6 +978,16 @@ static void tf_api_errors(const std::string &base)
 	tf_mkdir(empty);
 	tf_check(ft.build(empty, opt) == 0 && ft.size() == 1, "err: empty dir one node");
 	tf_check(ft.remove_path(".", false, &err) == -1, "err: empty root remove rejected");
+	if (::geteuid() != 0)
+	{
+		std::string deny = base + "/denyroot";
+
+		tf_mkdir(deny);
+		::chmod(deny.c_str(), 0000);
+		tf_check(ft.build(deny, opt) == -1, "err: unreadable root fails");
+		tf_check(!ft.built() && !ft.errors().empty(), "err: unreadable root error recorded");
+		::chmod(deny.c_str(), 0755);
+	}
 	{
 		std::string ro = base + "/readonly";
 		std::string inner = ro + "/inner";
@@ -995,6 +1128,7 @@ int main(int argc, char *argv[])
 			tf_api_root_links(base);
 			tf_api_operations(base);
 			tf_api_edges(root, base);
+			tf_api_corrupt(root);
 			tf_api_errors(base);
 			(void)copyroot;
 		}
