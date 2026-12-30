@@ -310,7 +310,17 @@ copy 独立性/provider 保留、晚设置 provider 只影响新登记、clear �
 | `save_file` / `load_file(path,err,registry)` | save 自动：含 payload 写 v2，否则仍写 v1；load 自动识别并透传 registry；原子 temp+fsync+rename 不变 |
 | 旧 `update_node/set_value/set_label` | 仅改旧字段/索引，**保留 payload**；DB 拷贝/赋值深拷贝 payload（owned custom 走 clone） |
 
-测试（`generic_main.cpp` 395→480）：空 store v1/v2/auto、v1/v2 互斥与 `bad header`；payload 增删改查/未知 id/record 拷贝/get_node 拷贝/payload_of/clear；legacy 更新保留 payload；DB 拷贝/赋值独立；9 节点富树 v2 往返（legacy + int/bool/uint/real/string/bytes/Udata(null)/owned custom、字段/父子/索引/next_id、canonical 重编码）；v1 serialize 拒绝含 payload、pointer 运行时 payload 在内存可用但 v2/save 失败；缺 registry 失败原子与错误信息；auto v1/v2；畸形 v2（字段/标签/文本/payload/上限/空白/CRLF/空行）；save/load 自动 v1/v2 头与 registry、覆盖、空路径；普通与 `--asan` 均 `TREE_GENERIC pass=925 fail=0`。
+O8 补充：DB 拷贝赋值改为 copy-and-swap（`swap_state`，深拷贝失败时旧 store 不变）；`add_node` 与
+`deserialize`/`deserialize_v2` 用 `emplace` 移入 Node（避免 payload/label 额外拷贝），成功反序列化直接
+swap 已验证的临时 store（不再二次深拷贝整个 DB）；`save_file` 的独占临时文件在 `fdopen` 失败路径也删除
+临时文件。解码接受任意“父先于子”的节点顺序（不要求连续先序），序列化始终输出规范先序；`next_id` 载入时
+重建为 `max id + 1`（移除最高 id 后重新载入可能复用该 id，属已记录语义）。硬上限 `max_nodes` 恒钳制到
+1,000,000。测试（`generic_main.cpp` 395→480）：空 store v1/v2/auto、v1/v2 互斥与 `bad header`；payload
+增删改查/未知 id/record 拷贝/get_node 拷贝/payload_of/clear；legacy 更新保留 payload；DB 拷贝/赋值独立；
+9 节点富树 v2 往返（legacy + int/bool/uint/real/string/bytes/Udata(null)/owned custom、字段/父子/索引/next_id、
+canonical 重编码）；v1 serialize 拒绝含 payload、pointer 运行时 payload 在内存可用但 v2/save 失败；缺 registry
+失败原子与错误信息；auto v1/v2；畸形 v2（字段/标签/文本/payload/上限/空白/CRLF/空行）；save/load 自动
+v1/v2 头与 registry、覆盖、空路径；普通与 `--asan` 均 `TREE_GENERIC pass=925 fail=0`。
 
 ## 4.7 G8：CLI payload 命令与 v1/v2 自动切换
 
@@ -522,7 +532,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 - 源码/可移植性：全 `src/tree` 审计无 `#ifdef`、无 `atoi/atol/system/popen`、无裸 32 位 `long` 数据；`tree_map`
   使用 `size_t`/`int` 高度、模板 `Key/Value/Compare`，无平台宽度假设；`portability64_audit.py --check`
   `errors=0 warnings=1`（唯一 warning 为既有 `src/uri/uri_query.cpp:40`，与 tree 无关）。
-- 计数：`src/tree` 25,995 → **25,963 行**（G15 时点，−32；61 文件/29 cpp）；codebase-map 256,941 行；VS 7643/7486 不变；O1 后当前 26,163 行（见 08 文档）。
+- 计数：`src/tree` 25,995 → **25,963 行**（G15 时点，−32；61 文件/29 cpp）；codebase-map 256,941 行；VS 7643/7486 不变；O1 后当前 26,190 行（见 08 文档）。
 - 回归：hardening 11/0；generic 925/0；payload fuzz 95,520/0 + determinism；smoke 68,077/0；payload 710/0；
   CLI 303/0；actions 33/35；demo 52；bench 219/0；objective 254；matrix `files=29 components=29 algo=36
   generic_methods=40 cli=33/35 vs=7643/7486`。
@@ -548,7 +558,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   KB47/KB README/ai README/tree README 的重复/过期 bench/hardening 项、07 §6 验证命令；更新
   `tree_matrix.json`（snapshot 2026-12-30、`example_checks=28`、`examples_check.py` validation、gates、
   Ctree 33/35 actions、tree_payload/Ctree_generic/Ctree_map 摘要）并重生成 05。
-- 计数：`src/tree` 仍 61 文件 / 26,163 行；example 属验证资产不计入；VS 7643/7486 不变；codebase 256,941 行。
+- 计数：`src/tree` 仍 61 文件 / 26,190 行；example 属验证资产不计入；VS 7643/7486 不变；codebase 256,941 行。
 - 回归：examples 28/0（determinism）；matrix docs=ok；objective 254；其余不受影响。
 
 ## 4.16 G17：CLI/demo payload 往返与 golden 刷新
@@ -579,7 +589,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   `examples_check`、`generic_payload_demo.cpp`、07 文档）；PROGRESS G1–G18 行与日志；矩阵计数/组件/文件/
   13 个 validation 条目（12 自动门禁 + ASan）/8 个 gates 分组/17 条 limits；文档/KB/README/AGENTS 的 G 门禁与示例/命令数一致性；
   审计报告 G1–G18 关键词与边界复核标记。
-- 覆盖矩阵复核：snapshot 2026-12-30、generic_round 18；61 文件 / 26,163 行 / 29 cpp + 30 h + 1 i；
+- 覆盖矩阵复核：snapshot 2026-12-30、generic_round 18；61 文件 / 26,190 行 / 29 cpp + 30 h + 1 i；
   29 组件文件全部存在；36 算法 / 40 generic 方法 / 33 actions / 35 words；13 validation 条目（12 自动门禁 + ASan）、17 limits。
 - 边界复核（G18 新增，矩阵 `limits` 与本节同步）：
   - `tree_payload` owned `Object*` 的 `shared_ptr` 控制块与 payload 引用计数**非线程安全**（无原子/锁；
@@ -659,7 +669,7 @@ python3 ai/tree-class/validation/generic_check.py    # TREE_GENERIC pass=925 fai
 python3 ai/tree-class/validation/payload_fuzz_check.py # TREE_PAYLOAD_FUZZ pass=95520 fail=0; asan 15234/0
 python3 ai/tree-class/validation/examples_check.py   # TREE_EXAMPLE pass=28 fail=0
 python3 ai/tree-class/validation/hardening_check.py  # hardening_check=ok files=11 warnings=0
-python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=483 fail=0 (O1; + --asan)
+python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=541 fail=0 (O1; + --asan)
 python3 ai/tree-class/validation/bench.py            # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490
 python3 ai/tree-class/validation/cli_smoke.py        # TREE_CLI pass=303 fail=0
 python3 ai/tree-class/tools/tree_matrix.py --check   # files=29 components=29 algo=36 cli=33/35 docs=ok

@@ -2272,6 +2272,471 @@ static void test_codec_limits_and_boundaries()
 	}
 }
 
+static std::string db_text_of(const Ctree_db &db)
+{
+	std::string out;
+
+	if (db.serialize(out)) return out;
+	if (db.serialize_v2(out)) return out;
+	return std::string("<unserializable>");
+}
+
+static void test_db_boundaries_and_indexes()
+{
+	Ctree_db_node rec;
+	std::string err;
+	std::string out;
+
+	// ---- deserialize limits / clamp / parent-before-child order ----
+	{
+		Ctree_db db;
+
+		err = "sentinel";
+		check(!db.deserialize("tree-db/1\ncount 1000001\n", &err, 2000000) &&
+			err.find("bad count") != std::string::npos && db.empty(),
+			"db: hard node limit clamp v1");
+		err = "sentinel";
+		check(!db.deserialize_v2("tree-db/2\ncount 1000001\n", &err, 2000000) &&
+			err.find("bad count") != std::string::npos,
+			"db: hard node limit clamp v2");
+		err = "sentinel";
+		check(!db.deserialize_auto("tree-db/2\ncount 1000001\n", &err, 2000000) &&
+			err.find("bad count") != std::string::npos,
+			"db: hard node limit clamp auto");
+		check(!db.deserialize("tree-db/1\ncount 1\nnode 1 0 0 0 0 -\n", &err, 0) &&
+			db.empty(), "db: max_nodes=0 rejects node");
+		check(db.deserialize("tree-db/1\ncount 0\n", &err, 0) && db.empty() && err.empty(),
+			"db: max_nodes=0 accepts empty");
+		check(db.deserialize("tree-db/1\ncount 1\nnode 1 0 0 0 0 -\n", &err, 1) &&
+			db.size() == 1 && db.next_id() == 2, "db: max_nodes exact 1");
+	}
+	// Decoder accepts any parent-before-child order; serialization canonicalizes preorder.
+	{
+		Ctree_db db;
+		std::string doc = "tree-db/1\ncount 4\n"
+			"node 1 0 10 0 0 -\n"
+			"node 2 0 20 0 0 -\n"
+			"node 3 1 30 0 0 -\n"
+			"node 4 2 40 0 0 -\n";
+		std::vector<long long> v;
+		std::string canon;
+		Ctree_db again;
+
+		check(db.deserialize(doc, &err) && db.size() == 4 && db.validate() &&
+			db.roots(v) && v == std::vector<long long>({ 1, 2 }) &&
+			db.children(1, v) && v == std::vector<long long>({ 3 }) &&
+			db.children(2, v) && v == std::vector<long long>({ 4 }),
+			"db: non-preorder parent-before-child accepted");
+		check(db.serialize(canon) && canon.find("node 1 0") != std::string::npos &&
+			canon.find("node 3 1") != std::string::npos &&
+			canon.find("node 3 1") < canon.find("node 2 0"),
+			"db: serialization canonical preorder");
+		check(again.deserialize(canon, &err) && again.validate() && again.size() == 4 &&
+			again.parent_of(3) == 1 && again.parent_of(4) == 2,
+			"db: canonical preorder roundtrip");
+	}
+	// Non-ascending ids, LLONG_MAX-1 id, next_id reconstruction/limit.
+	{
+		Ctree_db db;
+		std::vector<long long> v;
+		std::string doc = "tree-db/1\ncount 3\n"
+			"node 10 0 1 0 0 -\n"
+			"node 2 0 2 0 0 -\n"
+			"node 5 10 3 0 0 -\n";
+
+		check(db.deserialize(doc, &err) && db.validate() && db.root_count() == 2 &&
+			db.children(10, v) && v.size() == 1 && v[0] == 5 &&
+			db.next_id() == 11, "db: non-ascending ids accepted");
+		v.clear();
+		check(db.roots(v) && v == std::vector<long long>({ 10, 2 }),
+			"db: non-ascending root order preserved");
+	}
+	{
+		Ctree_db db;
+		std::string doc = "tree-db/1\ncount 2\n"
+			"node 9223372036854775806 0 1 0 0 -\n"
+			"node 1 9223372036854775806 2 0 0 -\n";
+		std::string canon;
+
+		check(db.deserialize(doc, &err) && db.validate() && db.size() == 2 &&
+			db.next_id() == LLONG_MAX && db.parent_of(1) == LLONG_MAX - 1,
+			"db: id LLONG_MAX-1 accepted");
+		check(db.add_root(3, "after-limit") == -1 && db.size() == 2 &&
+			db.next_id() == LLONG_MAX, "db: add rejected when next_id at limit");
+		check(db.serialize(canon) && canon.find("9223372036854775806") != std::string::npos,
+			"db: max id serializes");
+		{
+			Ctree_db again;
+
+			check(again.deserialize(canon, &err) && again.validate() &&
+				again.next_id() == LLONG_MAX && again.parent_of(1) == LLONG_MAX - 1,
+				"db: max id roundtrip");
+		}
+	}
+	{
+		Ctree_db db;
+
+		check(!db.deserialize("tree-db/1\ncount 1\nnode 9223372036854775807 0 0 0 0 -\n",
+			&err) && db.empty(), "db: id LLONG_MAX rejected");
+		check(!db.deserialize("tree-db/1\ncount 1\nnode 1 9223372036854775807 0 0 0 -\n",
+			&err) && db.empty(), "db: parent LLONG_MAX rejected");
+		check(!db.deserialize("tree-db/1\ncount 1\nnode 1 0 9223372036854775808 0 0 -\n",
+			&err) && db.empty(), "db: value overflow rejected");
+		check(!db.deserialize("tree-db/1\ncount 1\nnode 1 0 0 2147483648 0 -\n",
+			&err) && db.empty(), "db: type overflow rejected");
+		check(!db.deserialize("tree-db/1\ncount 1\nnode 1 0 0 0 -2147483649 -\n",
+			&err) && db.empty(), "db: property underflow rejected");
+	}
+	// next_id reconstruction after removing highest id (documented behavior).
+	{
+		Ctree_db db;
+		Ctree_db loaded;
+		std::string text;
+
+		db.add_root(1, "a");
+		db.add_root(2, "b");
+		check(db.remove_node(2) && db.next_id() == 3, "db: next_id advances after remove");
+		check(db.serialize(text) && loaded.deserialize(text, &err) &&
+			loaded.next_id() == 2, "db: next_id reconstructed as max id + 1");
+		check(loaded.add_root(3, "c") == 2 && loaded.size() == 2,
+			"db: reconstructed next_id may reuse removed high id");
+	}
+	// ---- malformed v1 documents keep a non-empty target untouched ----
+	{
+		Ctree_db target;
+		Ctree_db_node trec;
+
+		target.add_root(7, "keep", 1, 2);
+		target.add_child(1, 8, "keep-child");
+		{
+			const char *bad[] = {
+				"",
+				"tree-db/1\n",
+				"tree-db/1\ncount\n",
+				"tree-db/1\ncount -1\n",
+				"tree-db/1\ncount +1\n",
+				"tree-db/1\ncount 18446744073709551616\n",
+				"tree-db/1\ncount 1 extra\n",
+				"tree-db/1\ncount 1\n",
+				"tree-db/1\ncount 0\nnode 1 0 0 0 0 -\n",
+				"tree-db/1\ncount 2\nnode 1 0 0 0 0 -\n",
+				"tree-db/1\ncount 1\nnode 1 0 0 0 0 -\nnode 2 0 0 0 0 -\n",
+				"tree-db/1\ncount 2\nnode 1 0 0 0 0 -\nnode 1 0 0 0 0 -\n",
+				"tree-db/1\ncount 2\nnode 1 2 0 0 0 -\nnode 2 0 0 0 0 -\n",
+				"tree-db/1\ncount 2\nnode 1 0 0 0 0 -\nnode 2 2 0 0 0 -\n",
+				"tree-db/1\ncount 1\nnode 0 0 0 0 0 -\n",
+				"tree-db/1\ncount 1\nnode -1 0 0 0 0 -\n",
+				"tree-db/1\ncount 1\nnode 1 0 0 0 0\n",
+				"tree-db/1\ncount 1\nnode 1 0 0 0 0 - extra\n",
+				"tree-db/1\ncount 1\nnode 1 0 0 0 0 zz\n",
+				"tree-db/1\ncount 1\nnode 1 0 0 0 0 0\n",
+				"tree-db/1\ncount 1\nnode 1 0 0 0 0 -\nnode 2 0 0 0 0 -\n",
+				"tree-db/1\ncount 1\n node 1 0 0 0 0 -\n",
+				"tree-db/1\ncount 1\nnode 1 0 0 0 0 - \n",
+				"tree-db/1\ncount 1\nnode 1 0 0 0 0 - \r x\n",
+				"tree-db/1\ncount 1\nnode 1\0 0 0 0 0 -\n",
+				"tree-db/1\ncount 1\nnode +1 0 0 0 0 -\n",
+				"tree-db/1\ncount 1\nnode 1 0 0 0 0 - \n",
+				"tree-db/2\ncount 0\n"
+			};
+			bool ok = true;
+			size_t i;
+
+			for (i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+			{
+				std::string doc;
+
+				if (i == 24)
+				{
+					doc = std::string("tree-db/1\ncount 1\nnode 1", 24);
+					doc.push_back('\0');
+					doc += " 0 0 0 0 -\n";
+				}
+				else
+				{
+					doc = bad[i];
+				}
+				err = "sentinel";
+				if (target.deserialize(doc, &err) || err.empty() || err == "sentinel" ||
+					target.size() != 2 || target.next_id() != 3 ||
+					!target.get_node(1, trec) || trec.label != "keep" ||
+					target.parent_of(2) != 1 || !target.validate())
+				{
+					ok = false;
+					check(false, "db: malformed v1 atomicity");
+				}
+			}
+			check(ok, "db: malformed v1 matrix atomic");
+		}
+	}
+	// ---- v1/v2 CRLF/blank/tabs, v2 payload boundary roundtrip ----
+	{
+		Ctree_db db;
+		std::string doc = "\r\ntree-db/1\r\n\r\ncount 2\r\n"
+			"node 5 0 -9223372036854775808 -2147483648 2147483647 00ff\r\n"
+			"node 6 5 9223372036854775807 2147483647 -2147483648 -\r\n\r\n";
+
+		check(db.deserialize(doc, &err) && db.size() == 2 && db.validate() &&
+			db.get_node(5, rec) && rec.label == std::string("\0\xff", 2) &&
+			rec.value == LLONG_MIN && rec.type == INT_MIN && rec.property == INT_MAX &&
+			db.get_node(6, rec) && rec.parent == 5 && rec.value == LLONG_MAX,
+			"db: CRLF/blank/binary label/extremes");
+		check(db.deserialize("tree-db/1\ncount 1\nnode\t1\t0\t0\t0\t0\t-\n", &err) &&
+			db.size() == 1, "db: tab-separated fields accepted");
+	}
+	{
+		Ctree_db db;
+		Ctree_db loaded;
+		std::string v2;
+		std::string v2b;
+		Udata u;
+
+		db.add_root(LLONG_MIN, std::string("\0r", 2), INT_MIN, INT_MAX);
+		db.add_child(1, tree_payload::make_int(LLONG_MIN), "i64min");
+		db.add_child(1, tree_payload::make_int(LLONG_MAX), "i64max");
+		db.add_child(1, tree_payload::make_uint(ULLONG_MAX), "u64max");
+		db.add_child(1, tree_payload::make_real(-0.0), "negzero");
+		db.add_child(1, tree_payload::make_real(std::numeric_limits<double>::infinity()), "inf");
+		db.add_child(1, tree_payload::make_real(std::numeric_limits<double>::quiet_NaN()), "nan");
+		db.add_child(1, tree_payload::make_string(std::string("a\0b\xff", 4)), "binstr");
+		db.add_child(1, tree_payload::make_bytes(""), "emptybytes");
+		u = Udata();
+		u.type = UdataType::unsigned_long_long_ull;
+		u.data.ull = ULLONG_MAX;
+		u.len = 3;
+		db.add_child(1, tree_payload::make_udata(u), "udata");
+		check(db.size() == 10 && db.validate() && !db.serialize(out) && out.empty(),
+			"db: payload store refuses v1 serialize");
+		check(db.serialize_v2(v2) && v2.find("tree-db/2\ncount 10\n") == 0,
+			"db: v2 payload boundary serialize");
+		check(loaded.deserialize_v2(v2, &err) && loaded.size() == 10 && loaded.validate() &&
+			loaded.serialize_v2(v2b) && v2b == v2, "db: v2 payload boundary roundtrip/reencode");
+		check(loaded.get_node(1, rec) && rec.value == LLONG_MIN &&
+			rec.label == std::string("\0r", 2) && rec.type == INT_MIN &&
+			rec.property == INT_MAX && rec.payload.is_none(), "db: v2 legacy fields");
+		{
+			Ctree_db auto_loaded;
+
+			check(auto_loaded.deserialize_auto(v2, &err) && auto_loaded.size() == 10 &&
+				auto_loaded.serialize_v2(v2b) && v2b == v2, "db: v2 auto boundary");
+		}
+		{
+			Ctree_db target;
+			std::string before;
+			std::string bad = "tree-db/2\ncount 1\nnode 1 0 0 0 0 - custom.nope 31\n";
+
+			target.add_root(1, "keep");
+			before = db_text_of(target);
+			err = "sentinel";
+			check(!target.deserialize_v2(bad, &err) &&
+				err.find("registry") != std::string::npos &&
+				db_text_of(target) == before, "db: v2 custom missing registry atomic");
+			err = "sentinel";
+			check(!target.deserialize_auto(bad, &err) &&
+				err.find("registry") != std::string::npos &&
+				db_text_of(target) == before, "db: auto v2 custom missing registry atomic");
+		}
+	}
+	// v2 malformed payload/columns matrix.
+	{
+		Ctree_db target;
+		std::string before;
+
+		target.add_root(1, "keep");
+		before = db_text_of(target);
+		{
+			const char *bad2[] = {
+				"tree-db/2\ncount 1\nnode 1 0 0 0 0 -\n",
+				"tree-db/2\ncount 1\nnode 1 0 0 0 0 - none\n",
+				"tree-db/2\ncount 1\nnode 1 0 0 0 0 - none - extra\n",
+				"tree-db/2\ncount 1\nnode 1 0 0 0 0 - bogus -\n",
+				"tree-db/2\ncount 1\nnode 1 0 0 0 0 - i64 x\n",
+				"tree-db/2\ncount 1\nnode 1 0 0 0 0 - i64 9223372036854775808\n",
+				"tree-db/2\ncount 1\nnode 1 0 0 0 0 - udata.int 1:+1\n",
+				"tree-db/2\ncount 1\nnode 1 0 0 0 0 - none -\r\r\n",
+				"tree-db/2\ncount 2\nnode 1 0 0 0 0 - none -\n",
+				"tree-db/2\ncount 1\nnode 1 0 0 0 0 - none -\nnode 2 0 0 0 0 - none -\n"
+			};
+			bool ok = true;
+			size_t i;
+
+			for (i = 0; i < sizeof(bad2) / sizeof(bad2[0]); ++i)
+			{
+				err = "sentinel";
+				if (target.deserialize_v2(bad2[i], &err) || err.empty() ||
+					err == "sentinel" || db_text_of(target) != before)
+				{
+					ok = false;
+					check(false, "db: malformed v2 atomicity");
+				}
+			}
+			check(ok, "db: malformed v2 matrix atomic");
+		}
+	}
+	// ---- mutation/index rebuild, payload preservation, limits ----
+	{
+		Ctree_db db;
+		std::vector<long long> v;
+		long long r1 = db.add_root(1, "root", 1, 2);
+		long long big = db.add_child(r1, tree_payload::make_int(42), "sub", 3, 4);
+		long long root2;
+		int i;
+
+		for (i = 0; i < 90; ++i)
+		{
+			long long id = db.add_child(i == 0 ? big : (long long)(big + i),
+				tree_payload::make_int(i % 5), (i % 2) ? "dup" : "leaf", i, -i);
+
+			(void)id;
+		}
+		root2 = db.add_root(2, "root2");
+		db.add_child(root2, tree_payload::make_int(77), "dup");
+		check(db.validate() && db.size() == 94, "db: large tree built");
+		check(db.find_label("dup", v) >= 2 && std::is_sorted(v.begin(), v.end()),
+			"db: duplicate label index sorted");
+		check(db.remove_node(big, true) && db.validate() && db.size() == 3 &&
+			db.root_count() == 2 && db.find_label("dup", v) == 1 &&
+			db.find_value(42, v) == 0 && db.find_value(2, v) == 1,
+			"db: large subtree removal rebuilds indexes");
+		{
+			Ctree_db copy(db);
+			Ctree_db assigned;
+
+			assigned = db;
+			assigned = assigned;
+			check(copy.validate() && assigned.validate() &&
+				db_text_of(copy) == db_text_of(db) &&
+				db_text_of(assigned) == db_text_of(db), "db: copy/self-assignment");
+			check(copy.add_child(1, tree_payload::make_int(9), "copy") > 0 &&
+				db.size() == 3 && copy.size() == 4, "db: copy independent");
+		}
+		// non-rebuild small removal (nodes >4, remove one leaf), move, updates
+		{
+			Ctree_db small;
+			long long r = small.add_root(1, "r");
+			long long a = small.add_child(r, 2, "a");
+			long long b = small.add_child(r, 3, "b");
+
+			small.add_child(a, 4, "dup");
+			small.add_child(a, 4, "dup");
+			small.add_child(b, 5, "keep");
+			check(small.remove_node(b, true) && small.validate() && small.size() == 4 &&
+				small.find_label("keep", v) == 0 && small.find_label("dup", v) == 2,
+				"db: small subtree removal cleans duplicate indexes");
+			check(small.move_node(a, r) && small.children(r, v) &&
+				v.size() == 1 && v[0] == a, "db: move same parent no-op preserves order");
+			check(small.remove_node(a, true) && small.validate() && small.size() == 1 &&
+				small.find_value(4, v) == 0 && small.get_node(r, rec) &&
+				rec.value == 1, "db: recursive removal keeps parent/indexes");
+		}
+		// add/update limit failures leave next_id and store untouched
+		{
+			Ctree_db lim;
+			long long r = lim.add_root(1, "r");
+			std::string before = db_text_of(lim);
+			long long nid = lim.next_id();
+
+			check(lim.add_child(999, 1, "x") == -1 && lim.add_root(1, std::string(1048577, 'x')) == -1 &&
+				lim.add_node(0, tree_payload::make_int(1), std::string(1048577, 'x')) == -1 &&
+				lim.next_id() == nid && db_text_of(lim) == before,
+				"db: failed adds keep next_id/store");
+			check(!lim.update_node(r, 2, std::string(1048577, 'x'), 0, 0) &&
+				!lim.set_label(r, std::string(1048577, 'x')) &&
+				lim.get_node(r, rec) && rec.value == 1 && rec.label == "r",
+				"db: oversized label updates rejected atomically");
+		}
+	}
+	// ---- payload mutation preservation, move/remove/update/copy ----
+	{
+		Ctree_db db;
+		Ctree_db copy;
+		Ctree_db assigned;
+		std::vector<long long> v;
+		tree_payload got;
+		long long r = db.add_root(0, "root");
+		long long p = db.add_child(r, tree_payload::make_string("payload"), "p");
+		long long q = db.add_child(r, tree_payload::make_string("q"), "q");
+
+		(void)q;
+		db.set_payload(p, tree_payload::make_int(123));
+		copy = db;
+		assigned = db;
+		assigned = assigned;
+		check(copy.validate() && assigned.validate() &&
+			copy.get_payload(p, got) && got == tree_payload::make_int(123) &&
+			assigned.get_payload(p, got) && got == tree_payload::make_int(123),
+			"db: payload copy/assign/self-assign");
+		copy.set_payload(p, tree_payload::make_int(9));
+		check(db.get_payload(p, got) && got == tree_payload::make_int(123),
+			"db: payload copies independent");
+		check(db.move_node(p, 0) && db.validate() && db.parent_of(p) == 0 &&
+			db.roots(v) && v.size() == 2 && v[0] == r && v[1] == p &&
+			db.get_payload(p, got) && got == tree_payload::make_int(123),
+			"db: move preserves payload and appends root");
+		check(db.update_node(p, 7, "p2", 8, 9) && db.set_value(p, 8) &&
+			db.set_label(p, "p3") && db.get_node(p, rec) && rec.value == 8 &&
+			rec.label == "p3" && rec.type == 8 && rec.property == 9 &&
+			db.get_payload(p, got) && got == tree_payload::make_int(123),
+			"db: legacy updates preserve payload");
+		check(db.remove_node(r, true) && db.validate() && db.size() == 1 &&
+			db.contains(p) && db.get_payload(p, got) && got == tree_payload::make_int(123),
+			"db: subtree removal keeps other root payload");
+		check(db.remove_node(p) && db.empty() && db.validate(),
+			"db: payload root removal");
+	}
+	// ---- file persistence boundary/atomicity ----
+	{
+		const char *path = "/tmp/iwant_tree_robust_db8.dat";
+		Ctree_db db;
+		Ctree_db loaded;
+		Ctree_db_node lrec;
+
+		std::remove(path);
+		db.add_root(1, "root", 1, 2);
+		db.add_child(1, 2, "child");
+		check(db.save_file(path, &err) && err.empty() && loaded.load_file(path, &err) &&
+			err.empty() && db_text_of(loaded) == db_text_of(db), "db: save/load v1 roundtrip");
+		// overwrite with payload store (v2), then load
+		db.set_payload(2, tree_payload::make_string("say"));
+		check(db.save_file(path, &err) && err.empty() && loaded.load_file(path, &err) &&
+			err.empty() && loaded.get_node(2, lrec) &&
+			lrec.payload == tree_payload::make_string("say"), "db: save/load v2 payload");
+		// CRLF/blank-line file loads via auto
+		{
+			std::FILE *fp = std::fopen(path, "wb");
+			const char *crlf = "\r\ntree-db/1\r\n\r\ncount 1\r\nnode 1 0 9 0 0 -\r\n\r\n";
+
+			check(fp != nullptr && std::fwrite(crlf, 1, std::strlen(crlf), fp) == std::strlen(crlf),
+				"db: write CRLF file");
+			if (fp != nullptr) std::fclose(fp);
+			check(loaded.load_file(path, &err) && loaded.size() == 1 && loaded.get_node(1, lrec) &&
+				lrec.value == 9, "db: load CRLF/blank-line file");
+		}
+		// corrupt/empty file keeps old store
+		{
+			std::string before = db_text_of(loaded);
+			std::FILE *fp = std::fopen(path, "wb");
+			const char *garbage = "not-a-db\n";
+
+			check(fp != nullptr && std::fwrite(garbage, 1, std::strlen(garbage), fp) ==
+				std::strlen(garbage), "db: write corrupt file");
+			if (fp != nullptr) std::fclose(fp);
+			err = "sentinel";
+			check(!loaded.load_file(path, &err) && !err.empty() && err != "sentinel" &&
+				db_text_of(loaded) == before, "db: corrupt load keeps old store");
+			fp = std::fopen(path, "wb");
+			if (fp != nullptr) std::fclose(fp);
+			err = "sentinel";
+			check(!loaded.load_file(path, &err) && !err.empty() && err != "sentinel" &&
+				db_text_of(loaded) == before, "db: empty file load keeps old store");
+		}
+		check(!loaded.load_file("/tmp/iwant_tree_robust_db8_missing.dat", &err) && !err.empty() &&
+			!loaded.save_file("", &err) && !err.empty() &&
+			!loaded.load_file("", &err) && !err.empty(), "db: file path errors");
+		std::remove(path);
+	}
+}
+
 static void test_db_atomic_temp()
 {
 	std::string dir;
@@ -2430,6 +2895,7 @@ int main()
 	test_generic_compare_iso_hash();
 	test_generic_dp_transform_audit();
 	test_codec_limits_and_boundaries();
+	test_db_boundaries_and_indexes();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }

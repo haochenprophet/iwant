@@ -1011,3 +1011,24 @@
   hardening 11/0.
 - Metrics: tree 26,158→26,163 lines (+5); codebase 257,141; robustness_checks=483; optimization_round=7.
 - Commit: `Enforce codec hard node limit and add boundary audit` (O7).
+
+### Round O8 — Ctree_db API/index/deserialize/mutation audit (done)
+- Fixed/hardened:
+  1. `db_open_exclusive_temp`: if fdopen/_fdopen fails after O_EXCL create, the empty temp file is now removed (all
+     save_file failure paths clean up).
+  2. `Ctree_db` copy assignment: direct copy ctor + copy-and-swap (`swap_state`) so a throwing deep copy leaves the
+     destination unchanged; previously member-by-member assignment could leave nodes/indexes inconsistent.
+  3. Payload copy avoidance: add_node/deserialize/deserialize_v2 emplace the built Node by move; successful
+     deserialization swaps the validated temporary store instead of copying it again (no second payload clone).
+  4. Docs: decoder accepts any parent-before-child order (canonical preorder on serialize); next_id reconstructs
+     max+1; max_nodes clamps to 1,000,000.
+- Audit confirmed API/index/move/remove/validate/serialize/save-load semantics; no other functional defects found.
+- Added 58 checks to `robustness_main.cpp` (483 → **541**): max_nodes clamp v1/v2/auto; parent-before-child
+  non-contiguous order + canonical reserialize; non-ascending IDs; LLONG_MAX-1 id/next_id limit; next_id
+  reconstruction; 28 malformed v1 + 10 malformed v2 atomic matrices; CRLF/tabs/binary labels/extremes; v2 payload
+  boundary roundtrip/custom-registry atomic; 91-node subtree index rebuild; duplicate label/value indexes; move
+  no-op order; payload preservation through copy/move/update/remove; file save/load v1/v2/CRLF/corrupt/empty/missing.
+- Results: `TREE_ROBUSTNESS pass=541 fail=0` (+ASan/UBSan/LSan 541/0); smoke 68,077/0; generic 925/0;
+  hardening 11/0; bench 219/0 (total_ms=2438.806; payload_codec_db m=5000 83.2ms, db_deserialize=19.7ms).
+- Metrics: tree 26,163→26,190 lines (+27); codebase 257,168; robustness_checks=541; optimization_round=8.
+- Commit: `Harden Ctree_db copy/deserialize and audit store boundaries` (O8).

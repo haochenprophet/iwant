@@ -131,8 +131,13 @@ namespace n_tree_db {
 		bool validate(std::string *err = nullptr) const;
 
 		// Text serialization / deserialization (`tree-db/1`). deserialize is
-		// atomic (old state kept on failure); max_nodes defaults to 1,000,000.
-		// serialize refuses stores containing payloads (v1 cannot represent them).
+		// atomic (old state kept on failure; successful decode swaps the validated
+		// temporary store in without a second deep copy); max_nodes defaults to
+		// 1,000,000 and is clamped to that hard limit. Decoding accepts any
+		// parent-before-child node order (not only contiguous preorder);
+		// serialization always emits canonical preorder. next_id is reconstructed
+		// as max id + 1 on load. serialize refuses stores containing payloads
+		// (v1 cannot represent them).
 		bool serialize(std::string &out) const;
 		bool deserialize(const std::string &text, std::string *err = nullptr,
 			size_t max_nodes = 1000000);
@@ -177,6 +182,7 @@ namespace n_tree_db {
 		void detach_from_parent(long long id);
 		void erase_indexes(long long id, const Node &node);
 		void insert_indexes(long long id, const Node &node);
+		void swap_state(Ctree_db &other) noexcept;
 	};
 }
 

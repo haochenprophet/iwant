@@ -334,3 +334,56 @@ true/`-1`。修复：比较前先对两森林所有非空根调用 `validate_sha
   hardening 11/0；`cppcheck` 0 findings。
 - `src/tree` 26,158 → **26,163 行**（+5）；codebase 257,141；robustness_checks=483；optimization_round=7；
   docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
+
+## 10. O8：Ctree_db API/索引/校验/反序列化与变更原子性审计（2026-12-30）
+
+### 10.1 发现并修复的缺陷与改进
+
+1. **临时文件 `fdopen` 失败路径残留**（[tree_db.cpp](/home/hunter/github/iwant/src/tree/tree_db.cpp)）：`db_open_exclusive_temp`
+   以 `O_CREAT|O_EXCL` 创建临时文件后，若 `fdopen`/`_fdopen` 失败，原实现只关闭 fd，未删除已创建的 0 字节临时文件；
+   `save_file` 只在拿到 `FILE*` 后的 write/flush/sync/close/rename 失败路径清理。修复：`fdopen` 失败时在关闭 fd
+   后 `std::remove(temp)`，保证独占临时文件在所有失败路径都被清理（该路径为源码审计修复；运行时故障注入不可行，
+   其余写/刷/同步/关闭/重命名失败清理已由 O1 及正常路径测试覆盖）。
+2. **`Ctree_db` 拷贝赋值不满足强异常保证**：原实现逐成员赋值（`nodes = other.nodes` 先替换，再 roots/indexes/
+   next_id）；若深拷贝中途抛出，目标 store 可能 nodes 已换而索引未换，处于不一致状态。修复：拷贝构造直接成员
+   初始化；拷贝赋值改为 copy-and-swap（`swap_state`，swap 五组状态），失败时 `*this` 保持原状。
+3. **避免不必要的 payload/label 深拷贝（性能）**：
+   - `add_node_impl` 与 `deserialize`/`deserialize_v2` 的 `nodes.insert(std::make_pair(id,node))` 会把已构建 Node
+     再拷贝一次（owned custom payload 触发 clone、label 再分配）；改为 `emplace(id, std::move(node))` 并经由
+     插入后的迭代器建索引。
+   - `deserialize`/`deserialize_v2` 成功后原 `*this = tmp` 会再深拷贝整个临时 store（每个 custom payload 再 clone
+     一次）；改为 `swap_state(tmp)` 直接交换已验证临时 store，旧 store 随 tmp 析构释放。
+4. **契约澄清**：解码接受任意“父先于子”的节点顺序（不要求连续先序），序列化始终输出规范先序；`next_id` 载入
+   时重建为 `max id + 1`（移除最高 id 后重载可能复用该 id）；`max_nodes` 恒钳制硬上限 1,000,000。已更新
+   [tree_db.h](/home/hunter/github/iwant/src/tree/tree_db.h) 与 doc07 G7 说明。
+
+### 10.2 审计确认（无其他功能缺陷）
+
+- API/索引：add（根/子/负/零父/未知父/超长 label/节点上限/next_id 上限/失败不动 store）、payload 重载与
+  legacy value=0；set/get/clear payload；update/set_value/set_label 保留 payload 且索引正确清理（含重复
+  label/value）；move 环/自/未知拒绝、同父 no-op 保序、跨父/根追加、payload 保留；remove 叶/子树/递归非叶拒绝、
+  大子树重建索引与小删除逐项清理、保留 next_id；copy/赋值/自赋值独立；查询（parent/child/children/roots/
+  path/subtree/depth/is_ancestor/find_label/find_value）边界与环/断链保护正确；`validate` 全量一致性检查通过。
+- 序列化/反序列化：v1/v2 互斥、auto 分派、空森林、CRLF/空行/tab/大小写 label/二进制 label、LLONG/INT 极值、
+  ID 非升序、父先于子非连续先序、ID `LLONG_MAX-1` 接受与 `LLONG_MAX` 拒绝、next_id 重建、max_nodes 钳制、
+  v2 payload 边界往返与规范化、custom 缺 registry 原子失败、20+ 类畸形文档保持非空目标不变。
+- 文件：save/load v1/v2、覆盖、CRLF 文件、空/损坏/缺失文件保留旧 store、空路径错误；O1 的临时文件符号链接/
+  独占/无残留回归继续通过。
+- 未发现 DB 索引/子进程外功能错误；`cppcheck` 0 findings。
+
+### 10.3 新增回归（`robustness_main.cpp` 483 → **541** 检查，+58）
+
+- max_nodes 硬上限钳制（v1/v2/auto，max_nodes=2M、0、1、空森林）；父先于子非连续先序接受 + 规范先序重编码；
+  非升序 ID/根序；ID `LLONG_MAX-1` 接受、`next_id=LLONG_MAX` 后 add 拒绝、`LLONG_MAX`/溢出拒绝；移除最高 ID
+  后 next_id 重建=max+1 与 id 复用语义；28 类畸形 v1 文档原子失败且非空目标不变；CRLF/空行/tab/二进制 label/
+  极值；v2 payload 边界 10 节点往返+规范化+auto；custom 缺 registry、10 类畸形 v2 原子失败；
+- 大子树（91 节点）删除触发索引重建、重复 label/value 索引排序与清理、小树递归删除、同父 move no-op 保序、
+  copy/self-assign 独立、失败 add/update 保持 next_id/store；payload 经 copy/move/update/remove 保留；
+  save/load v1/v2、CRLF 文件、损坏/空文件保留旧 store、缺失文件与空路径错误。
+
+### 10.4 结果
+
+- `TREE_ROBUSTNESS pass=541 fail=0`（普通）+ ASan/UBSan/LSan **541/0**；smoke 68,077/0；generic 925/0；
+  hardening 11/0；bench 219/0（total_ms=2438.806，payload_codec_db m=5000 83.2ms）；`cppcheck` 0 findings。
+- `src/tree` 26,163 → **26,190 行**（+27）；codebase 257,168；robustness_checks=541；optimization_round=8；
+  docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。

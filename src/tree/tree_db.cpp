@@ -309,6 +309,9 @@ namespace n_tree_db {
 #else
 			close(fd);
 #endif
+			//The exclusive file was created but cannot be wrapped; do not leave
+			//an empty temp file behind on this failure path.
+			std::remove(temp.c_str());
 		}
 		return fp;
 	}
@@ -369,21 +372,29 @@ Ctree_db::Ctree_db()
 //Deep copy: the containers own their nodes, so member copy duplicates the
 //whole forest and both secondary indexes; next_id_value is preserved.
 Ctree_db::Ctree_db(const Ctree_db &other)
+	: nodes(other.nodes), roots_list(other.roots_list), by_label(other.by_label),
+	by_value(other.by_value), next_id_value(other.next_id_value)
 {
-	this->next_id_value = 1;
 	this->my_init();
-	*this = other;
+}
+
+void Ctree_db::swap_state(Ctree_db &other) noexcept
+{
+	this->nodes.swap(other.nodes);
+	this->roots_list.swap(other.roots_list);
+	this->by_label.swap(other.by_label);
+	this->by_value.swap(other.by_value);
+	std::swap(this->next_id_value, other.next_id_value);
 }
 
 Ctree_db &Ctree_db::operator = (const Ctree_db &other)
 {
 	if (this != &other)
 	{
-		this->nodes = other.nodes;
-		this->roots_list = other.roots_list;
-		this->by_label = other.by_label;
-		this->by_value = other.by_value;
-		this->next_id_value = other.next_id_value;
+		//Copy-and-swap: a throwing deep copy leaves *this untouched.
+		Ctree_db tmp(other);
+
+		this->swap_state(tmp);
 	}
 	return *this;
 }
@@ -449,13 +460,13 @@ long long Ctree_db::add_node_impl(long long parent, long long value, const std::
 	node.property = property;
 	node.label = label;
 	node.payload = std::move(payload);
-	inserted = this->nodes.insert(std::make_pair(id, node));
+	inserted = this->nodes.emplace(id, std::move(node));
 	if (!inserted.second) return -1;
 	if (parent == 0)
 		this->roots_list.push_back(id);
 	else
 		parent_it->second.children.push_back(id);
-	this->insert_indexes(id, node);
+	this->insert_indexes(id, inserted.first->second);
 	this->next_id_value++;
 	return id;
 }
@@ -1399,12 +1410,17 @@ bool Ctree_db::deserialize(const std::string &text, std::string *err, size_t max
 			node.type = (int)type_value;
 			node.property = (int)property_value;
 			node.label = label;
-			tmp.nodes.insert(std::make_pair(id, node));
-			if (parent == 0)
-				tmp.roots_list.push_back(id);
-			else
-				parent_it->second.children.push_back(id);
-			tmp.insert_indexes(id, node);
+			{
+				std::pair<std::map<long long, Node>::iterator, bool> ins =
+					tmp.nodes.emplace(id, std::move(node));
+
+				if (!ins.second) return db_fail(err, "duplicate id", line_no);
+				if (parent == 0)
+					tmp.roots_list.push_back(id);
+				else
+					parent_it->second.children.push_back(id);
+				tmp.insert_indexes(id, ins.first->second);
+			}
 			if (id > max_id) max_id = id;
 			++created;
 		}
@@ -1414,7 +1430,7 @@ bool Ctree_db::deserialize(const std::string &text, std::string *err, size_t max
 	if (created != count) return db_fail(err, "missing nodes", line_no);
 	tmp.next_id_value = tmp.nodes.empty() ? 1 : (max_id + 1);
 	if (!tmp.validate(err)) return false;
-	*this = tmp;
+	this->swap_state(tmp);
 	if (err != nullptr) err->clear();
 	return true;
 }
@@ -1656,12 +1672,17 @@ bool Ctree_db::deserialize_v2(const std::string &text, std::string *err,
 			node.type = (int)type_value;
 			node.property = (int)property_value;
 			node.label = label;
-			tmp.nodes.insert(std::make_pair(id, node));
-			if (parent == 0)
-				tmp.roots_list.push_back(id);
-			else
-				parent_it->second.children.push_back(id);
-			tmp.insert_indexes(id, node);
+			{
+				std::pair<std::map<long long, Node>::iterator, bool> ins =
+					tmp.nodes.emplace(id, std::move(node));
+
+				if (!ins.second) return db_fail(err, "duplicate id", line_no);
+				if (parent == 0)
+					tmp.roots_list.push_back(id);
+				else
+					parent_it->second.children.push_back(id);
+				tmp.insert_indexes(id, ins.first->second);
+			}
 			if (id > max_id) max_id = id;
 			++created;
 		}
@@ -1671,7 +1692,7 @@ bool Ctree_db::deserialize_v2(const std::string &text, std::string *err,
 	if (created != count) return db_fail(err, "missing nodes", line_no);
 	tmp.next_id_value = tmp.nodes.empty() ? 1 : (max_id + 1);
 	if (!tmp.validate(err)) return false;
-	*this = tmp;
+	this->swap_state(tmp);
 	if (err != nullptr) err->clear();
 	return true;
 }
