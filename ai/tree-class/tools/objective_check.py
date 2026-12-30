@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Objective audit for the tree 20-round campaign (round 19) and the G1-G18
-generic-payload extension.
+"""Objective audit for the tree 20-round campaign (round 19), the G1-G20
+generic-payload extension and the O1-O18 error-audit/optimization campaign.
 
 Verifies that every requested deliverable exists, is wired into the package and
-validation/docs/gates, that PROGRESS tracks all 20 legacy rounds plus G1-G18,
-and that the G13/G16/G17 gates, boundaries and audit report are present.
+validation/docs/gates, that PROGRESS tracks all 20 legacy rounds, G1-G20 and
+O1-O20 (with O1-O18 completed and logged), and that the G13/G16/G17 and
+O1-O18 gates, boundaries, limits and audit reports are present.
 
 Usage: python3 ai/tree-class/tools/objective_check.py
 """
+import glob
 import os
 import re
 import sys
@@ -273,6 +275,79 @@ def main():
                    "Ctree_generic", "Ctree_map", "27,030", "commands=88", "219", "29 文件"):
         check(phrase in audit, "audit report missing %r" % phrase)
     check("tree_objective" in audit or "objective_check" in audit, "audit report missing gate result")
+
+    # 8) Campaign O audit (O1-O18 done + O19/O20 tracked; limits/coverage/evidence).
+    orows = re.findall(r"^\|\s*(O\d+)\s*\|\s*(.*?)\s*\|\s*(done|in progress|pending)\s*\|\s*$",
+                       progress, re.M)
+    oby = {int(n[1:]): (target, status) for n, target, status in orows}
+    check(len(oby) == 20, "PROGRESS O rows: %d != 20" % len(oby))
+    for r in range(1, 19):
+        target, status = oby.get(r, ("", ""))
+        check(target != "" and status == "done", "PROGRESS O%d target/status=%r" % (r, status))
+        check(re.search(r"^### Round O%d\b" % r, progress, re.M) is not None,
+              "PROGRESS O%d log heading missing" % r)
+    for r in (19, 20):
+        target, status = oby.get(r, ("", ""))
+        check(target != "" and status in ("pending", "done"), "PROGRESS O%d row/status=%r" % (r, status))
+    check("Campaign O" in progress and "O17" in progress and "O18" in progress,
+          "PROGRESS missing O-campaign markers")
+    doc08 = read("doc/tree/08-error-audit-and-optimization.md")
+    p08rows = re.findall(r"^\|\s*(O\d+)\s*\|\s*(.*?)\s*\|\s*(done|in progress|pending)\s*\|\s*$",
+                         doc08, re.M)
+    p08 = {int(n[1:]): (target, status) for n, target, status in p08rows}
+    check(len(p08) == 20, "doc08 O plan rows: %d != 20" % len(p08))
+    for r in range(1, 19):
+        target, status = p08.get(r, ("", ""))
+        check(target != "" and status == "done", "doc08 O%d target/status=%r" % (r, status))
+        check(re.search(r"^## \d+\. O%d" % r, doc08, re.M) is not None,
+              "doc08 O%d section heading missing" % r)
+        check(len(target) >= 6, "doc08 O%d target too short" % r)
+    for r in (19, 20):
+        check(p08.get(r, ("", ""))[0] != "", "doc08 O%d plan row missing" % r)
+    for needle in ("A/B", "win_branch=ok", "_GLIBCXX_DEBUG", "-fanalyzer", "Ctree_map",
+                   "overflow", "core", "seed-base", "TREE_ROBUSTNESS pass=692",
+                   "TREE_FUZZ normal pass=28260", "TREE_FUZZ asan pass=7644", "24 条", "O18"):
+        check(needle in doc08, "doc08 O-campaign missing %r" % needle)
+    check(len(mjson.get("limits", [])) >= 24, "matrix limits < 24")
+    lim = mjson.get("limits", [])
+    for marker in ("O11", "O12", "O13", "O14", "O15", "O16", "O17"):
+        check(any(marker in x for x in lim), "matrix limits missing " + marker)
+    check(mjson.get("optimization_round", 0) >= 17, "matrix optimization_round < 17")
+    hres = [v.get("result", "") for v in mjson.get("validation", []) if v.get("gate") == "hardening_check.py"]
+    check(any("win_branch=ok" in x and "files=29" in x for x in hres),
+          "matrix hardening result missing 29 files/win_branch")
+    rres = [v.get("result", "") for v in mjson.get("validation", []) if v.get("gate") == "robustness_check.py"]
+    check(any("pass=692" in x for x in rres), "matrix robustness result not 692")
+    # Cover all actual src/tree files exactly once in matrix components.
+    listed_files = []
+    for comp in mjson.get("components", []):
+        listed_files.extend(comp.get("files", []))
+    actual_src = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "src", "tree", "*"))
+                        if os.path.isfile(p))
+    check(sorted(listed_files) == actual_src,
+          "matrix component coverage mismatch: %d listed vs %d actual" % (len(listed_files), len(actual_src)))
+    # O-campaign tooling and boundary docs.
+    for rel in ("ai/tree-class/validation/robustness_check.py",
+                "ai/tree-class/validation/generic_check.py",
+                "ai/tree-class/validation/payload_check.py"):
+        check("--debug" in read(rel) and "_GLIBCXX_DEBUG" in read(rel), rel + " missing --debug")
+    check("--seed-base" in read("ai/tree-class/validation/fuzz.py") and
+          "--seed-base" in read("ai/tree-class/validation/fuzz_main.cpp"),
+          "fuzz missing --seed-base")
+    fuzzmain = read("ai/tree-class/validation/fuzz_main.cpp")
+    for grp in ("map", "overflow", "core"):
+        check(("run_" + grp + "(") in fuzzmain, "fuzz_main missing group " + grp)
+    hard = read("ai/tree-class/validation/hardening_check.py")
+    check("win_branch" in hard and "WINDOWS_OS=1" in hard, "hardening missing Windows branch check")
+    check("glob.glob" in hard and "*.cpp" in hard, "hardening HARDEN_FILES not covering all cpp")
+    doc03 = read("doc/tree/03-tree-advanced-algorithms.md")
+    check("O 战役修订" in doc03 and "24 条" in doc03, "doc03 O-campaign revision/limits missing")
+    check("limits" in read("doc/tree/07-generic-payload.md") and "24 条" in read("doc/tree/07-generic-payload.md"),
+          "doc07 limits 24 reference missing")
+    check("24 条" in read("doc/tree/01-tree-algorithm-library.md"),
+          "doc01 limits 24 reference missing")
+    check("O17" in read("doc/tree/06-audit-report.md") and "O18" in read("doc/tree/06-audit-report.md"),
+          "audit report missing O17/O18 closeout")
 
     if ERRORS:
         for e in ERRORS:

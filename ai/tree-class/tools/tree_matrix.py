@@ -190,6 +190,8 @@ def check_source(m):
             sorted(set(all_files) - set(listed)), sorted(set(listed) - set(all_files))))
     if len(m["components"]) != c["components"]:
         fail("components count mismatch")
+    if len(m.get("limits", [])) < 24:
+        fail("limits review incomplete: %d < 24" % len(m.get("limits", [])))
     methods = extract_algo_methods()
     if methods != m["algo_methods"]:
         fail("algo methods mismatch: matrix=%d actual=%d" % (len(m["algo_methods"]), len(methods)))
@@ -266,7 +268,7 @@ def check_docs(m):
     must("AGENTS.md", [
         "68,077", "TREE_ALGO pass=68077", "real_headers=ok files=29", "TREE_CLI pass=393",
         "28,260/7,644", "bench 219 checks at n=50k", "strict-hardening 29 files", "7643 items / 7486",
-        "actions=33 words=35", "tree_matrix.py --check", "objective_check.py", "checks=555", "payload_fuzz_check.py", "TREE_PAYLOAD_FUZZ pass=95520", "examples_check.py", "TREE_EXAMPLE pass=28", "robustness_check.py", "TREE_ROBUSTNESS pass=692",
+        "actions=33 words=35", "tree_matrix.py --check", "objective_check.py", "checks=690", "payload_fuzz_check.py", "TREE_PAYLOAD_FUZZ pass=95520", "examples_check.py", "TREE_EXAMPLE pass=28", "robustness_check.py", "TREE_ROBUSTNESS pass=692",
         "doc/tree/06-audit-report.md", "doc/tree/07-generic-payload.md", "payload_check.py", "generic_check.py", "tree_payload payload", "tree_generic",
     ])
     must("ai/tree-class/README.md", [
@@ -278,6 +280,11 @@ def check_docs(m):
     must("ai/README.md", ["68,077", "28,260", "7,644"])
     must("doc/winIwant/01-vs-project-sync.md", ["7,643", "7,486", "3,671", "3,872", "**95**"])
     must("ai/kb/45-vs-project-sync.md", ["7,643", "7,486", "3,671", "3,872", "95"])
+    must("doc/tree/08-error-audit-and-optimization.md", [
+        "O18", "O19", "O20", "24 条", "TREE_ROBUSTNESS pass=692",
+        "TREE_FUZZ normal pass=28260", "TREE_FUZZ asan pass=7644", "win_branch=ok",
+        "checks=690", "A/B",
+    ])
     must("doc/tree/07-generic-payload.md", ["tree_payload", "TREE_PAYLOAD pass=710", "TreePayloadKind", "Ctree_generic", "TREE_GENERIC pass=925", "TreeMatchFlags", "rooted_isomorphic", "content_hash", "max_path_sum", "fold_path", "tree-codec/2", "decode_v2", "tree-db/2", "deserialize_auto", "get-payload", "set-payload", "find-payload", "custom.point", "Ctree_map", "Ctree_payload_map", "begin", "lower_bound", "range_count", "map_values", "prune_clone", "zip_values", "canonical_hash", "walk_objects", "udata_type_count", "make_owned_object", "TREE_PAYLOAD_FUZZ", "TREE_EXAMPLE pass=28", "generic_payload_demo.cpp"])
     # codebase-map cross-check
     try:

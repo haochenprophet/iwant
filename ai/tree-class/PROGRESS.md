@@ -880,7 +880,7 @@
 | O15 | Fuzz expansion: new adversarial/differential groups and regression seeds | done |
 | O16 | API/contract/examples/KB/matrix documentation sync and limits update | done |
 | O17 | Portability/64-bit/warnings/Windows-branch inspection and hardening | done |
-| O18 | Full audit: O-campaign objective checker, matrix/coverage/limits review | pending |
+| O18 | Full audit: O-campaign objective checker, matrix/coverage/limits review | done |
 | O19 | Full regression all gates (smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo) | pending |
 | O20 | Final closeout: docs/PROGRESS/audit, commit/push, remote verify, goal close | pending |
 
@@ -1214,3 +1214,16 @@
   fuzz quick 542/0; cppcheck 0; matrix/objective/hygiene/codebase green.
 - Metrics: tree 27,017 -> 27,030 lines (+13); codebase 258,008; hardening_files=29; optimization_round=17.
 - Commit: `Fix strict warnings and add Windows branch check` (O17).
+
+### Round O18 — full audit: O-campaign objective checker, matrix/coverage/limits review (done)
+- Extended objective_check.py (checks 555 -> 690, +135): PROGRESS O1-O18 done rows + log headings +
+  O19/O20 tracking; doc08 O plan O1-O18 done + section headings + A/B/debug/analyzer/limits/robustness/fuzz
+  evidence phrases; matrix limits >=24 with O11-O17 markers, optimization_round, hardening 29/win_branch,
+  robustness 692; matrix component file union equals actual 61 src/tree files; --debug/--seed-base/fuzz
+  groups/hardening all-cpp+win checks; doc01/03/07 limits 24 + O-campaign revision; doc06 O17/O18 closeout.
+- tree_matrix.py check_source additionally asserts matrix limits >=24.
+- Coverage/limits review: 61 src/tree files covered exactly once; 29 components; limits 24 mapped to
+  evidence; no unregistered limitation found. Docs 03/07/08/06 and all current metrics synced.
+- Results: tree_objective=ok checks=690 rounds=20 errors=0; tree_matrix=ok; hygiene/codebase green;
+  source unchanged (27,030 lines; robustness 692; fuzz 28,260/7,644; hardening 29/win_branch).
+- Commit: `Extend objective audit and review campaign coverage` (O18).

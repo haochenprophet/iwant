@@ -1,7 +1,7 @@
 {
   "package": "tree",
   "snapshot": "2026-12-30",
-  "round": 17,
+  "round": 18,
   "source_root": "src/tree",
   "counts": {
     "cpp": 29,
@@ -688,7 +688,7 @@
     {
       "gate": "objective_check.py",
       "cmd": "python3 ai/tree-class/tools/objective_check.py",
-      "result": "tree_objective=ok checks=555 rounds=20 errors=0 (legacy + G1-G20 + O1 audit)"
+      "result": "tree_objective=ok checks=690 rounds=20 errors=0 (legacy + G1-G20 + O1-O18 audit)"
     },
     {
       "gate": "payload_check.py",
@@ -837,5 +837,5 @@
     "canonical_hash",
     "filter_clone"
   ],
-  "optimization_round": 17
+  "optimization_round": 18
 }

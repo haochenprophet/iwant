@@ -81,7 +81,7 @@
 | `hardening_check.py`（全部 29 文件 + Windows 分支语法检查） | `hardening_check=ok files=29 warnings=0 m32=skipped win_branch=ok source_audit=ok` |
 | `demo_check.py` | `tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0` |
 | `tree_matrix.py --check` | `files=29 components=29 algo=36 cli=33/35 docs=ok vs=7643/7486 errors=0` |
-| `objective_check.py` | `tree_objective=ok checks=555 rounds=20 errors=0`（旧 20 轮 + G1–G20 类/API/门禁/矩阵/文档/边界/收尾联动） |
+| `objective_check.py` | `tree_objective=ok checks=690 rounds=20 errors=0`（旧 20 轮 + G1–G20 类/API/门禁/矩阵/文档/边界/收尾联动） |
 | `vs_project_sync.py --check` | `vs_project_sync=ok projects=3`（7643 items / 7486 src） |
 | `codebase_survey.py --check` | `packages=103 files=7391 actions=455` |
 | `portability64_audit.py --check` | `errors=0 warnings=1`（既有 `src/uri/uri_query.cpp:40`，与 tree 无关） |
@@ -168,7 +168,7 @@ PROGRESS/矩阵回归记录更新）。G20 收尾将确认 `origin/master`、工
 ## 5.3 G20 最终收尾与远端确认（2026-12-30）
 
 - **PROGRESS**：旧 20 轮 + G1–G20 全部 `done`，每轮日志齐备；G20 记录最终状态、证据、提交与推送。
-- **objective**：`tree_objective=ok checks=555 rounds=20 errors=0`（G1–G20 done/日志、审计 G19/G20/收尾措辞、
+- **objective**：`tree_objective=ok checks=690 rounds=20 errors=0`（G1–G20 done/日志、O1–O18 done/日志与矩阵/限制/覆盖复核、审计 G19/G20/收尾措辞、
   类/API/矩阵/门禁/文档/边界联动；较 G18 的 539 增加 6 项）。
 - **最终门禁**：沿用 G19 全回归（§5.2）全部通过，G20 仅文档/PROGRESS/矩阵/objective 变更；最终复跑
   `tree_matrix.py --check`、`objective_check.py`、`check_hygiene.py`、`vs_project_sync.py --check`、

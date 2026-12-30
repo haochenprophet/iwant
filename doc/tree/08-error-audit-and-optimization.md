@@ -43,7 +43,7 @@
 | O15 | Fuzz 扩展：新增对抗/差分 fuzz 组与回归种子，长跑验证 | done |
 | O16 | API/契约/示例/KB/矩阵文档同步与限制清单更新 | done |
 | O17 | 可移植性/64 位/告警/Windows 分支审查与加固 | done |
-| O18 | 全量审计：扩展 O 战役 objective checker、矩阵/覆盖/边界复核 | pending |
+| O18 | 全量审计：扩展 O 战役 objective checker、矩阵/覆盖/边界复核 | done |
 | O19 | 全门禁回归（smoke/payload/generic/robustness/fuzz/bench/CLI/demo/repo）+ 修复 | pending |
 | O20 | 最终收尾：文档/PROGRESS/审计、提交推送、远端确认、目标关闭 | pending |
 
@@ -803,3 +803,33 @@ ASan/LSan/UBSan、`_GLIBCXX_DEBUG`、`cppcheck` 0 findings 相互印证。
   **0 findings**；matrix/objective/hygiene/codebase-map 绿。
 - `src/tree` 27,017 → **27,030 行**（+13）；codebase 258,008；`hardening_files=29`；
   `optimization_round=17`；docs/KB/README/AGENTS/matrix/objective 同步，`doc05` 重生成。
+
+## 20. O18：全量审计——扩展 O 战役 objective checker、矩阵/覆盖/边界复核（2026-12-30）
+
+### 20.1 扩展 `objective_check.py`（555 → **690** 检查）
+
+在既有旧 20 轮 + G1–G20 检查之上新增 O 战役审计段（+135 项）：
+
+- **PROGRESS O 表**：20 行齐全；O1–O18 状态必须为 done 且各有 `### Round O1..O18` 日志标题；O19/O20 行存在且
+  状态为 pending/done；`Campaign O`/`O17`/`O18` 标记存在。
+- **doc08 计划表**：20 行齐全；O1–O18 done 且各有 `## N. O{r}` 正文章节；O19/O20 行存在；核对 A/B、
+  `win_branch=ok`、`_GLIBCXX_DEBUG`、`-fanalyzer`、`Ctree_map`、`overflow`、`core`、`seed-base`、
+  `TREE_ROBUSTNESS pass=692`、`TREE_FUZZ normal pass=28260`、`TREE_FUZZ asan pass=7644`、`24 条`、`O18` 等证据短语。
+- **矩阵/覆盖/边界**：`limits` ≥24 且分别含 O11–O17 标记；`optimization_round` ≥17；hardening 结果含
+  `files=29` + `win_branch=ok`；robustness 结果为 692；矩阵组件文件并集与 `src/tree` 实际 61 个文件**逐一相等**
+  （29 cpp + 30 h + 1 i + Makefile，无遗漏/无重复）；`--debug` 三脚本、`--seed-base` fuzz、map/overflow/core 三组、
+  hardening 全 cpp + Windows 分支检查；doc01/03/07 的 24 条 limits 与 O 战役修订段；doc06 的 O17/O18 收尾。
+- 运行结果：`tree_objective=ok checks=690 rounds=20 errors=0`。
+
+### 20.2 矩阵/覆盖/边界复核结论
+
+- **覆盖**：`tree_matrix.py::check_source` 校验 61 个源文件与实际完全一致（组件 29、算法 36、泛化方法 40、
+  CLI 33 actions/35 words、VS 7643/7486、limits 24）；本轮 objective 再次以独立实现校验组件文件并集。
+- **边界清单**：`limits` 24 条逐条对照证据——CLI/Windows（1/2/12/23）、Ctree 复杂度与不变量（3/4/5）、DB/文本
+  （6/7/20）、LCT/centroid/iso（8/9/10）、回绕（11/18）、G18 payload/map/walk/v2（13–17）、有序树损坏/度数
+  （19）、验证工具（21）、map 契约（22）、O17 告警/Windows（24）；无未登记的新限制。
+- **全量证据**：harness 68,077、fuzz 12 组 28,260/7,644（长跑 58,730/14,208）、robustness 692、payload 710、
+  generic 925、payload fuzz 95,520/15,234、bench 219、demo 88/189、example 28、hardening 29/0 + win_branch=ok；
+  `TREE_FUZZ normal pass=28260 fail=0`、`TREE_FUZZ asan pass=7644 fail=0`。
+- **剩余**：O19 全门禁回归（含 fuzz 全量/bench/hardening/CLI/demo/repo）；O20 最终收尾、提交推送与目标关闭。
+- 源码行数不变（27,030）；codebase 258,008；`optimization_round=18`；docs/matrix/objective 同步，`doc05` 重生成。
