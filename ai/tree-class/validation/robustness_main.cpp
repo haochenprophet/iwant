@@ -827,6 +827,251 @@ static void test_map_iterators_and_ranges()
 	}
 }
 
+struct WalkRec
+{
+	tree_node *node;
+	int depth;
+	const tree_node *parent;
+	size_t index;
+};
+
+struct WalkCtx
+{
+	std::vector<WalkRec> recs;
+	int enter_skip_depth;
+	int enter_stop_depth;
+	int leave_stop_depth;
+	int bad_depth;
+	int enter_calls;
+	int leave_calls;
+	bool stop_on_leave;
+
+	WalkCtx() : enter_skip_depth(-1), enter_stop_depth(-1), leave_stop_depth(-1),
+		bad_depth(-1), enter_calls(0), leave_calls(0), stop_on_leave(false) {}
+};
+
+static int walk_rec_cb(void *vctx, tree_node *node, int depth, const tree_node *parent, size_t index)
+{
+	WalkCtx *c = (WalkCtx *)vctx;
+	WalkRec r;
+
+	r.node = node;
+	r.depth = depth;
+	r.parent = parent;
+	r.index = index;
+	c->recs.push_back(r);
+	return tree_visit_continue;
+}
+
+static int walk_enter_cb(void *vctx, tree_node *node, int depth, const tree_node *parent, size_t index)
+{
+	WalkCtx *c = (WalkCtx *)vctx;
+	WalkRec r;
+
+	r.node = node;
+	r.depth = depth;
+	r.parent = parent;
+	r.index = index;
+	c->recs.push_back(r);
+	++c->enter_calls;
+	if (c->bad_depth == depth) return 77;
+	if (c->enter_stop_depth == depth) return tree_visit_stop;
+	if (c->enter_skip_depth == depth) return tree_visit_skip;
+	return tree_visit_continue;
+}
+
+static int walk_leave_cb(void *vctx, tree_node *node, int depth, const tree_node *parent, size_t index)
+{
+	WalkCtx *c = (WalkCtx *)vctx;
+	WalkRec r;
+
+	r.node = node;
+	r.depth = depth;
+	r.parent = parent;
+	r.index = index;
+	c->recs.push_back(r);
+	++c->leave_calls;
+	if (c->bad_depth == depth) return 77;
+	if (c->leave_stop_depth == depth) return tree_visit_stop;
+	return tree_visit_continue;
+}
+
+static int walk_obj_cb(void *vctx, tree_node *node, Object *object, bool owned, int depth,
+	const tree_node *parent, size_t index)
+{
+	WalkCtx *c = (WalkCtx *)vctx;
+	WalkRec r;
+
+	(void)object;
+	(void)owned;
+	r.node = node;
+	r.depth = depth;
+	r.parent = parent;
+	r.index = index;
+	c->recs.push_back(r);
+	return tree_visit_continue;
+}
+
+static void test_generic_traversal_audit()
+{
+	Ctree f;
+	tree_node *r1 = f.new_root(tree_payload::make_int(1), "r1");
+	tree_node *c1 = f.new_child(r1, tree_payload::make_int(2), "c1");
+	tree_node *c2 = f.new_child(r1, tree_payload::make_int(3), "c2");
+	tree_node *r2 = f.new_root(tree_payload::make_int(4), "r2");
+	tree_node *c3 = f.new_child(r2, tree_payload::make_int(5), "c3");
+	WalkCtx ctx;
+	tree_walk_stats st;
+
+	// Forest inorder root index must be the root's position in the root list.
+	Ctree_generic::walk(f, tree_inorder, walk_rec_cb, &ctx, &st);
+	check(ctx.recs.size() == 5 && st.visited == 5 && st.entered == 5 &&
+		st.max_depth == 1, "walk: forest inorder visited/depth");
+	check(ctx.recs.size() == 5 &&
+		ctx.recs[0].node == c1 && ctx.recs[1].node == r1 && ctx.recs[2].node == c2 &&
+		ctx.recs[3].node == c3 && ctx.recs[4].node == r2,
+		"walk: forest inorder node order");
+	check(ctx.recs[0].index == 0 && ctx.recs[1].index == 0 && ctx.recs[2].index == 1 &&
+		ctx.recs[3].index == 0 && ctx.recs[4].index == 1,
+		"walk: forest inorder root index = root position");
+	check(ctx.recs[0].parent == r1 && ctx.recs[1].parent == nullptr &&
+		ctx.recs[2].parent == r1 && ctx.recs[3].parent == r2 &&
+		ctx.recs[4].parent == nullptr, "walk: forest inorder parent links");
+	// Other orders also use forest root positions.
+	{
+		const TreeOrder orders[3] = { tree_preorder, tree_postorder, tree_level_order };
+		for (int oi = 0; oi < 3; ++oi)
+		{
+			WalkCtx oc;
+			size_t k;
+			bool found_r2 = false;
+
+			Ctree_generic::walk(f, orders[oi], walk_rec_cb, &oc, &st);
+			for (k = 0; k < oc.recs.size(); ++k)
+			{
+				if (oc.recs[k].node == r2)
+				{
+					found_r2 = true;
+					check(oc.recs[k].index == 1 && oc.recs[k].parent == nullptr &&
+						oc.recs[k].depth == 0, "walk: forest root index for pre/post/level");
+				}
+			}
+			check(found_r2, "walk: forest root r2 visited in pre/post/level");
+		}
+	}
+	// null callback / unsupported order validation (even for empty/null inputs).
+	{
+		WalkCtx ec;
+		Ctree empty;
+
+		check(Ctree_generic::walk(r1, tree_preorder, (tree_visit_fn)nullptr, &ec, &st) ==
+			tree_walk_invalid && st.invalid && st.visited == 0, "walk: null visit invalid");
+		check(Ctree_generic::walk(r1, tree_preorder, (tree_visit_fn)nullptr, &ec, &st) ==
+			tree_walk_invalid && st.invalid, "walk: null visit invalid (stats)");
+		check(Ctree_generic::walk((tree_node *)nullptr, tree_preorder, walk_rec_cb, &ec, &st) ==
+			tree_visit_continue && !st.invalid && st.visited == 0 && st.max_depth == -1,
+			"walk: null root valid order");
+		check(Ctree_generic::walk((tree_node *)nullptr, (TreeOrder)9, walk_rec_cb, &ec, &st) ==
+			tree_walk_invalid && st.invalid, "walk: null root bad order invalid");
+		check(Ctree_generic::walk(empty, tree_preorder, walk_rec_cb, &ec, &st) ==
+			tree_visit_continue && !st.invalid && ec.recs.empty(),
+			"walk: empty Ctree valid order");
+		check(Ctree_generic::walk(empty, (TreeOrder)9, walk_rec_cb, &ec, &st) ==
+			tree_walk_invalid && st.invalid, "walk: empty Ctree bad order invalid");
+		{
+			std::vector<tree_node *> roots;
+
+			roots.push_back(nullptr);
+			check(Ctree_generic::walk_forest(roots, (TreeOrder)9, walk_rec_cb, &ec, &st) ==
+				tree_walk_invalid && st.invalid, "walk: null roots bad order invalid");
+			check(Ctree_generic::walk_forest(roots, tree_preorder, (tree_visit_fn)nullptr,
+				&ec, &st) == tree_walk_invalid && st.invalid, "walk: null roots null visit invalid");
+		}
+	}
+	// walk_objects invalid order/null callback on empty/null inputs.
+	{
+		Ctree empty;
+		WalkCtx oc;
+
+		check(Ctree_generic::walk_objects((tree_node *)nullptr, (TreeOrder)9, walk_obj_cb,
+			&oc, &st) == tree_walk_invalid && st.invalid, "walk_objects: null root bad order invalid");
+		check(Ctree_generic::walk_objects(empty, (TreeOrder)9, walk_obj_cb, &oc, &st) ==
+			tree_walk_invalid && st.invalid, "walk_objects: empty Ctree bad order invalid");
+		check(Ctree_generic::walk_objects((tree_node *)nullptr, tree_preorder,
+			(tree_object_visit_fn)nullptr, &oc, &st) == tree_walk_invalid && st.invalid,
+			"walk_objects: null root null callback invalid");
+	}
+	// enter/leave null callbacks, skip/stop/invalid and forest aggregation.
+	{
+		WalkCtx ec;
+		Ctree empty;
+
+		check(Ctree_generic::walk_enter_leave(r1, (tree_enter_fn)nullptr, walk_leave_cb, &ec, &st) ==
+			tree_walk_invalid && st.invalid && ec.enter_calls == 0 && ec.leave_calls == 0,
+			"enter/leave: null enter invalid");
+		check(Ctree_generic::walk_enter_leave(r1, walk_enter_cb, (tree_leave_fn)nullptr, &ec, &st) ==
+			tree_walk_invalid && st.invalid, "enter/leave: null leave invalid");
+		check(Ctree_generic::walk_enter_leave((tree_node *)nullptr, (tree_enter_fn)nullptr,
+			(tree_leave_fn)nullptr, &ec, &st) == tree_walk_invalid && st.invalid,
+			"enter/leave: null root null callbacks invalid");
+		check(Ctree_generic::walk_enter_leave(empty, (tree_enter_fn)nullptr,
+			(tree_leave_fn)nullptr, &ec, &st) == tree_walk_invalid && st.invalid,
+			"enter/leave: empty Ctree null callbacks invalid");
+		check(Ctree_generic::walk_enter_leave((tree_node *)nullptr, walk_enter_cb,
+			walk_leave_cb, &ec, &st) == tree_visit_continue && !st.invalid &&
+			ec.enter_calls == 0 && ec.leave_calls == 0, "enter/leave: null root valid callbacks");
+		check(Ctree_generic::walk_enter_leave(empty, walk_enter_cb, walk_leave_cb, &ec, &st) ==
+			tree_visit_continue && !st.invalid && ec.enter_calls == 0,
+			"enter/leave: empty Ctree valid callbacks");
+	}
+	{
+		WalkCtx ec;
+
+		check(Ctree_generic::walk_enter_leave(f, walk_enter_cb, walk_leave_cb, &ec, &st) ==
+			tree_visit_continue && !st.invalid && st.entered == 5 && st.left == 5 &&
+			ec.enter_calls == 5 && ec.leave_calls == 5 && ec.recs.size() == 10,
+			"enter/leave: forest counts");
+		check(ec.recs.size() == 10 && ec.recs[0].node == r1 && ec.recs[1].node == c1 &&
+			ec.recs[2].node == c1 && ec.recs[3].node == c2 && ec.recs[4].node == c2 &&
+			ec.recs[5].node == r1 && ec.recs[6].node == r2 && ec.recs[7].node == c3 &&
+			ec.recs[8].node == c3 && ec.recs[9].node == r2,
+			"enter/leave: forest enter/leave order");
+		check(ec.recs[0].index == 0 && ec.recs[1].index == 0 && ec.recs[3].index == 1 &&
+			ec.recs[6].index == 0, "enter/leave: forest root/child index");
+	}
+	{
+		WalkCtx ec;
+
+		ec.enter_skip_depth = 0;
+		check(Ctree_generic::walk_enter_leave(r1, walk_enter_cb, walk_leave_cb, &ec, &st) ==
+			tree_visit_continue && st.skipped == 1 && st.entered == 1 && st.left == 1 &&
+			ec.recs.size() == 2 && ec.recs[0].node == r1 && ec.recs[1].node == r1,
+			"enter/leave: enter skip still leaves, children skipped");
+	}
+	{
+		WalkCtx ec;
+
+		ec.enter_stop_depth = 0;
+		check(Ctree_generic::walk_enter_leave(f, walk_enter_cb, walk_leave_cb, &ec, &st) ==
+			tree_visit_stop && st.stopped && st.entered == 1 && st.left == 0 &&
+			ec.enter_calls == 1 && ec.leave_calls == 0, "enter/leave: enter stop skips leave");
+	}
+	{
+		WalkCtx ec;
+
+		ec.leave_stop_depth = 1;
+		check(Ctree_generic::walk_enter_leave(f, walk_enter_cb, walk_leave_cb, &ec, &st) ==
+			tree_visit_stop && st.stopped && ec.leave_calls == 1, "enter/leave: leave stop");
+	}
+	{
+		WalkCtx ec;
+
+		ec.bad_depth = 0;
+		check(Ctree_generic::walk_enter_leave(f, walk_enter_cb, walk_leave_cb, &ec, &st) ==
+			tree_walk_invalid && st.invalid, "enter/leave: invalid return");
+	}
+}
+
 static void test_db_atomic_temp()
 {
 	std::string dir;
@@ -981,6 +1226,7 @@ int main()
 	test_codec_boundaries();
 	test_map_exception_safety();
 	test_map_iterators_and_ranges();
+	test_generic_traversal_audit();
 	std::printf("TREE_ROBUSTNESS pass=%d fail=%d\n", g_pass, g_fail);
 	return (g_fail == 0) ? 0 : 1;
 }

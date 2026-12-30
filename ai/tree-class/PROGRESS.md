@@ -866,7 +866,7 @@
 | O1 | Static analysis, DB atomic temp security (O_EXCL/symlink), codec/B-tree/payload cleanup, robustness suite | done |
 | O2 | `tree_payload` numeric/Udata/codec boundary audit + fixes | done |
 | O3 | `Ctree_map`/`Ctree_payload_map` iterators/erase/ranges/comparator/copy-move audit | done |
-| O4 | `Ctree_generic` walk/visitor/walk_objects/enter-leave/skip-stop/cycles audit | pending |
+| O4 | `Ctree_generic` walk/visitor/walk_objects/enter-leave/skip-stop/cycles audit | done |
 | O5 | `tree_generic` compare/equal/iso/hash/predicates + traits differential audit | pending |
 | O6 | `tree_generic` transforms/prune/zip/path/DP overflow/negative/shared forest audit | pending |
 | O7 | `tree_codec` parser/encoder boundaries/mutations/CRLF/binary/limits/registry | pending |
@@ -938,3 +938,20 @@
   68,077/0; hardening 11/0; matrix/objective synced.
 - Metrics: tree 26,056→26,073 lines (+17); codebase 257,051; robustness_checks=321; optimization_round=3.
 - Commit: `Fix map copy/move exception safety and optimize range_count` (O3).
+
+### Round O4 — Ctree_generic traversal/visitor/enter-leave boundary audit (done)
+- Fixed three real traversal defects in `tree_generic.cpp`:
+  1. `walk_inorder` root frame hardcoded index 0 (`Frame(root,0,nullptr,0)`) so forest inorder roots after the first
+     reported root index 0 instead of their root position; now uses `root_index` (pre/post/level were correct).
+  2. `walk`/`walk_forest` with `visit==nullptr` and `walk_enter_leave` with null enter/leave dereferenced null
+     callbacks; now validated up front and return `tree_walk_invalid` with `stats.invalid=true` even for empty/null roots.
+  3. Unsupported `TreeOrder` with null root/empty forest returned continue because walk_one was never called; order/
+     callback validation now happens before traversal in `walk_forest_impl` (also covers `walk_objects` empty inputs).
+- Added 34 checks to `robustness_main.cpp` (321 → **355**): forest inorder order/root indices/parent/depth, all orders'
+  root index, null callbacks/order/empty/null inputs for walk/walk_forest/walk_objects, enter/leave valid forest
+  event order/counts/indices, enter skip still leaves, enter stop no leave, leave stop, invalid return, null callbacks.
+- Audit confirmed cycles/shared nodes, skip/stop/invalid semantics and stats consistent; no other traversal defects.
+- Results: `TREE_ROBUSTNESS pass=355 fail=0` (+ASan/UBSan/LSan 355/0); generic 925/0; payload fuzz 95,520/0 +
+  determinism; smoke 68,077/0; hardening 11/0.
+- Metrics: tree 26,073→26,095 lines (+22); codebase 257,073; robustness_checks=355; optimization_round=4.
+- Commit: `Fix forest inorder index and traversal callback validation` (O4).

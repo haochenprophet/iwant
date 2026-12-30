@@ -216,7 +216,7 @@ namespace n_tree_generic {
 			std::vector<Frame> stack;
 
 			if (root == nullptr) return tree_visit_continue;
-			stack.push_back(Frame(root, 0, nullptr, 0));
+			stack.push_back(Frame(root, 0, nullptr, root_index));
 			while (!stack.empty())
 			{
 				Frame &f = stack.back();
@@ -384,6 +384,13 @@ namespace n_tree_generic {
 			size_t i;
 
 			st.reset();
+			if (visit == nullptr ||
+				(order != tree_preorder && order != tree_inorder &&
+				 order != tree_postorder && order != tree_level_order))
+			{
+				st.invalid = true;
+				return tree_walk_invalid;
+			}
 			for (i = 0; i < roots.size(); ++i)
 			{
 				tree_node *root = roots[i];
@@ -407,6 +414,11 @@ namespace n_tree_generic {
 		{
 			std::vector<Frame> stack;
 
+			if (enter == nullptr || leave == nullptr)
+			{
+				stats.invalid = true;
+				return tree_walk_invalid;
+			}
 			if (root == nullptr) return tree_visit_continue;
 			stack.push_back(Frame(root, 0, nullptr, 0));
 			while (!stack.empty())
@@ -878,6 +890,11 @@ namespace n_tree_generic {
 		std::set<const tree_node *> seen;
 
 		st.reset();
+		if (enter == nullptr || leave == nullptr)
+		{
+			st.invalid = true;
+			return tree_walk_invalid;
+		}
 		if (root == nullptr) return tree_visit_continue;
 		return walk_enter_leave_impl(root, enter, leave, ctx, seen, st);
 	}
@@ -892,6 +909,11 @@ namespace n_tree_generic {
 		size_t i;
 
 		st.reset();
+		if (enter == nullptr || leave == nullptr)
+		{
+			st.invalid = true;
+			return tree_walk_invalid;
+		}
 		for (i = 0; i < roots.size(); ++i)
 		{
 			int res;

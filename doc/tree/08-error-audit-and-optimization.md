@@ -176,3 +176,39 @@
   smoke 68,077/0；hardening 11/0；`cppcheck` 0 findings。
 - `src/tree` 行数 26,056 → **26,073**（+17）；codebase-map 257,051；robustness_checks=321；
   optimization_round=3；docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
+
+## 6. O4：Ctree_generic 遍历/visitor/enter-leave 边界审计（2026-12-30）
+
+### 6.1 发现并修复的真实缺陷
+
+1. **森林 inorder 根 index 错误**：`walk_inorder` 根帧硬编码 `index=0`，而 G12 约定森林遍历根 index 为根在根列表中的位置；
+   `walk`/`walk_forest`/`walk_objects` 的 inorder 在森林下第 2+ 个根都报 0。修复为传入 `root_index`；pre/post/level
+   原本已正确。新增森林 inorder 顺序/根 index/parent/depth 与 pre/post/level 根 index 回归。
+2. **空回调导致空指针崩溃**：`walk`/`walk_forest` 对 `visit==nullptr`、`walk_enter_leave` 对 `enter/leave==nullptr`
+   直接调用回调（段错误）。现在入口统一校验：空回调返回 `tree_walk_invalid` 并置 `stats.invalid=true`（即使 root/森林为空）；
+   合法回调 + null/空树仍返回 continue、stats 归零（`max_depth=-1`）。
+3. **空树/空根 + 非法 order 未报 invalid**：`walk_one` 仅在存在根时调用，导致 `walk(nullptr, (TreeOrder)9, ...)`、
+   空 Ctree/空根列表/`walk_objects` 返回 continue 而非 `tree_walk_invalid`。`walk_forest_impl` 现先统一校验 order
+   （4 个合法枚举）与 visit，再遍历。
+4. `walk_enter_leave` 根/森林入口与 impl 均加空回调校验（防御性一致）。
+
+### 6.2 审计确认（无缺陷）
+
+- 环/共享节点：`seen` 全局去重、`stats.repeated`、跳过后继；pre/post/level/inorder 与 enter/leave 均不会死循环；
+- skip/stop/invalid：preorder skip 不进入子树；inorder skip 跳过右子树；postorder skip 视为 continue；level skip 不入队；
+  enter skip 仍调用 leave；enter stop 不调用 leave；leave stop 终止；非法返回值置 `invalid`；均与文档一致；
+- enter/leave 森林计数/顺序、根/子 index、null 子占位、深度统计正确；`walk_objects` 非法 order/空输入现随 walk 统一返回 invalid。
+
+### 6.3 新增回归（`robustness_main.cpp` 321 → **355** 检查，+34）
+
+- 森林两棵树：inorder 节点顺序、根 index 0/1、父/深度/统计；pre/post/level 根 index；空根/空 Ctree/空 roots 合法与非法 order；
+- `walk`/`walk_forest`/`walk_objects` null 回调、null 根、空输入、非法 order、stats.invalid/visited/max_depth；
+- `walk_enter_leave`：空 enter/leave、空根/空 Ctree、森林 enter/leave 10 事件顺序与计数、enter skip 仍 leave、enter stop 不 leave、
+  leave stop、非法返回、root/child index。
+
+### 6.4 结果
+
+- `TREE_ROBUSTNESS pass=355 fail=0`（普通）+ ASan/UBSan/LSan **355/0**；generic 925/0；payload fuzz 95,520/0 + determinism；
+  smoke 68,077/0；hardening 11/0；`cppcheck` 0 findings。
+- `src/tree` 26,073 → **26,095 行**（+22）；codebase 257,073；robustness_checks=355；optimization_round=4；
+  docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。

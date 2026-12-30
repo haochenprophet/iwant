@@ -7,7 +7,7 @@
     "cpp": 29,
     "h": 30,
     "i": 1,
-    "lines": 26073,
+    "lines": 26095,
     "components": 29,
     "algo_methods": 36,
     "cli_actions": 33,
@@ -30,7 +30,7 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7391,
-    "codebase_lines": 257051,
+    "codebase_lines": 257073,
     "codebase_class_decls": 2845,
     "codebase_action_rows": 455,
     "codebase_docs": 251,
@@ -43,7 +43,7 @@
     "payload_checks": 710,
     "generic_checks": 925,
     "example_steps": 27,
-    "robustness_checks": 321
+    "robustness_checks": 355
   },
   "components": [
     {
@@ -712,7 +712,7 @@
     {
       "gate": "robustness_check.py",
       "cmd": "python3 ai/tree-class/validation/robustness_check.py",
-      "result": "TREE_ROBUSTNESS pass=321 fail=0 (+ ASan/UBSan/LSan 321/0; O1 DB temp + O2 numeric/Udata/codec + O3 map exception/iterators/range_count)"
+      "result": "TREE_ROBUSTNESS pass=355 fail=0 (+ ASan/UBSan/LSan 355/0; O1 DB temp + O2 numeric/Udata/codec + O3 map + O4 traversal)"
     }
   ],
   "standalone": {
@@ -829,5 +829,5 @@
     "canonical_hash",
     "filter_clone"
   ],
-  "optimization_round": 3
+  "optimization_round": 4
 }
