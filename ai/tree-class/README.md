@@ -11,7 +11,7 @@
 | `validation/build.py` | 用 g++/clang++ 构建 harness（`-std=gnu++11 -Wall -Wextra -Werror`；stub Object + shadow include 根） |
 | `validation/smoke.py` | 一键门禁：构建 31 sources → 68,077 断言 → 29 个 `src/tree/*.cpp` 真实头 `-fsyntax-only` |
 | `validation/actions_check.py` | 动作表静态校验：BITn/词唯一/HELP/锚点/COUNT/`do_action` 覆盖（33 actions / 35 words） |
-| `validation/cli_smoke.py` + `cli_main.cpp` | 构建并黑盒测试 `tree_cli`（303 检查：增删改移/索引/序列化/import/export/codec/lca/distance/path-stats/payload get-set-clear-find/自动 v2/demo/损坏文件/错误参数） |
+| `validation/cli_smoke.py` + `cli_main.cpp` | 构建并黑盒测试 `tree_cli`（393 检查：增删改移/索引/序列化/import/export/codec/lca/distance/path-stats/payload get-set-clear-find/自动 v2/demo/损坏文件/错误参数） |
 | `validation/fuzz_main.cpp` + `fuzz.py` | 确定性随机差分 + 输入变异 fuzz（9 组：ordered/heaps/lca_rmq/hld/lct/centroid/iso/codec/db；普通 21,810 / ASan 5,876 checks；可复现 seed、确定性校验） |
 | `validation/bench_main.cpp` + `bench.py` | 性能 + 正确性基准（219 检查；n=10k/50k/100k/200k；chain/star/LCA/RMQ/HLD/DB/codec/LCT/centroid/iso/有序树/可合并堆/杂项 + G14 payload_family/payload_map/template_map/generic_payload_ops/payload_codec_db；n=50k≈2.49s） |
 | `validation/hardening_check.py` | 严格告警加固（11 核心文件含 `tree_map`/`tree_payload`/`tree_generic` `-Wpedantic -Wconversion -Wsign-conversion -Wshadow` 零告警）+ 源码审计 + 32 位探测 |
@@ -34,7 +34,7 @@ python3 ai/tree-class/validation/smoke.py
 # real_headers=ok files=29
 # tree validation: PASS
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=33 words=35 errors=0
-python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=303 fail=0
+python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=393 fail=0
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok

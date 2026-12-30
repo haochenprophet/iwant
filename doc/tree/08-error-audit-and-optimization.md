@@ -387,3 +387,54 @@ true/`-1`。修复：比较前先对两森林所有非空根调用 `validate_sha
   hardening 11/0；bench 219/0（total_ms=2438.806，payload_codec_db m=5000 83.2ms）；`cppcheck` 0 findings。
 - `src/tree` 26,163 → **26,190 行**（+27）；codebase 257,168；robustness_checks=541；optimization_round=8；
   docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。
+
+## 11. O9：CLI 参数/文件/别名/payload/错误/退出码/help 审计（2026-12-30）
+
+### 11.1 发现并修复的真实缺陷
+
+1. **`custom.point` 文本解析过宽**（[tree.cpp](/home/hunter/github/iwant/src/tree/tree.cpp)）：`tree_cli_point_from_text`
+   使用 `sscanf("%d,%d")`：接受前导空白、前导 `+`、尾随垃圾、额外字段（`"1,2,3"`、`"1,2x"`）、尾随空白/换行/NUL，
+   且超大坐标依赖 `%d` 未定义行为。修复为严格坐标解析：可选 `-` + 十进制数字、32-bit 范围、恰好一个逗号、
+   必须消耗整个字节串（含 NUL 文本拒绝）；`set-payload custom.point` 与 `find-payload custom.point` 均使用该
+   `from_text`，`get-payload` 规范化输出 `x,y`。合法负数、前导零、INT_MIN/MAX 仍支持。
+2. **CLI 数字解析接受前导空白与 `+`**：`tree_cli_parse_ll` 直接 `strtoll`，`add-root " 5"`、`add-root "+5"`、
+   `get "+1"`、`find-value "+1"` 等被静默接受。修复为严格可选负号 + 十进制数字（拒绝前导空白/`+`/尾随/
+   十六进制/下划线），仍支持 LLONG 范围与负数；影响所有数值/ID/type/property 参数。
+3. **无参命令忽略多余位置参数**：`init/roots/count/validate/dump/demo` 不检查 `cli_args`；`tree_cli init extra
+   --file db` 会静默清空数据库，`count extra` 等也返回 0。现均校验空参数并输出 `usage:` 错误、退出 1。
+4. **`--recursive/-r` 未限定动作**：任何动作都接受并忽略；现仅 `remove` 接受，其它动作报
+   `--recursive is only valid for remove`。
+5. **`to-codec` 非原子直写并跟随符号链接**：原 `fopen(path,"wb")` 会先截断目标（若写失败再 remove 目标），
+   且目标为符号链接时写穿到受害者文件；文档已标注为非原子直写。修复为同目录独占临时文件（`O_CREAT|O_EXCL`/
+   `CREATE_NEW`，PID+attempt，`EEXIST` 重试 128）+ 全量写入/`fflush`/`fsync`/`fclose` + `rename`/`MoveFileEx`
+   原子替换；所有失败路径删除临时文件；目标符号链接被替换而非跟随；写失败不破坏已有目标。`fdopen` 失败路径
+   同样清理临时文件；帮助文本更新为 atomically。
+
+### 11.2 审计确认（无其他 CLI 缺陷）
+
+- 参数：所有 33 动作的参数个数/usage、`--file`/`-f` 与 `--recursive`/`-r` 别名、flag 可置于位置参数之间、
+  重复 `--file`、缺失/空 `--file` 值、未知 `--option`、`help/-h/--help` 别名、`demo` 无参、退出码
+  （无参 2、错误 1、成功 0）与 `error:` 前缀均符合契约；
+- 文件：`--file` 缺失视为空库、损坏库不覆盖、读操作不创建文件、`import`/`export`/`from-codec`/`to-codec`
+  原子写（to-codec 本轮升级）、缺失/目录/损坏输入失败且保留目标；
+- payload：内置 registry 仅 `point`、未知 custom 报错、数值等价、none/clear、set/find/get 往返、DB/codec v2
+  保留 payload 与旧字段、未知 custom 文件原子失败；
+- 算法：`lca`/`distance`/`path-stats` 同树/跨树/未知/单点、`demo` 23 检查；`actions_check` 33/35 一致。
+
+### 11.3 新增回归（`cli_smoke.py` 303 → **393** 检查，+90）
+
+- 无参命令多参（count/roots/validate/dump/demo/init，且失败 init 不清空已有库）、`--recursive` 作用域、
+  `remove` 带 recursive 多参；严格数字 13 项（前导/尾随空白、`+`、十六进制、下划线、ID/值/子值/find-value）
+  且失败不改库、`-0` 接受；
+- `custom.point`：合法 `1,2` / `-1,-2` / 前导零规范化 / INT extrema；23 组畸形文本（缺坐标、多余字段/逗号/
+  尾随、空白、换行、`+`、溢出、NUL、十六进制、双负号、小数、空坐标等）均被 set-payload 与 find-payload 拒绝，
+  且失败保留旧 payload；
+- 原子 `to-codec`：覆盖已有目标、无 `.tmp.*` 残留、符号链接目标不写穿受害者（链接被替换为普通文件）、
+  目录目标失败且保留目录/无残留。
+
+### 11.4 结果
+
+- `TREE_CLI pass=393 fail=0`；`actions_check=ok actions=33 words=35 errors=0`；`demo_check` 88 命令/189 行
+  golden 通过；smoke 68,077/0；robustness 541/0（ASan 541/0）；generic 925/0；`cppcheck` 0 findings。
+- `src/tree` 26,190 → **26,411 行**（+221）；codebase 257,389；cli_checks=393；optimization_round=9；
+  docs/matrix/KB/README/AGENTS/objective 同步，`doc05` 重生成。

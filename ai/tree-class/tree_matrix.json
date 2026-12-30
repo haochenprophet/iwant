@@ -7,7 +7,7 @@
     "cpp": 29,
     "h": 30,
     "i": 1,
-    "lines": 26190,
+    "lines": 26411,
     "components": 29,
     "algo_methods": 36,
     "cli_actions": 33,
@@ -16,7 +16,7 @@
     "harness_assertions": 68077,
     "real_headers": 29,
     "build_sources": 31,
-    "cli_checks": 303,
+    "cli_checks": 393,
     "fuzz_normal": 21810,
     "fuzz_asan": 5876,
     "bench_checks": 219,
@@ -30,7 +30,7 @@
     "vs_none": 95,
     "codebase_packages": 103,
     "codebase_files": 7391,
-    "codebase_lines": 257168,
+    "codebase_lines": 257389,
     "codebase_class_decls": 2845,
     "codebase_action_rows": 455,
     "codebase_docs": 251,
@@ -657,7 +657,7 @@
     {
       "gate": "cli_smoke.py",
       "cmd": "python3 ai/tree-class/validation/cli_smoke.py",
-      "result": "TREE_CLI pass=303 fail=0"
+      "result": "TREE_CLI pass=393 fail=0 (O9 strict args/point + atomic to-codec)"
     },
     {
       "gate": "fuzz.py",
@@ -829,5 +829,5 @@
     "canonical_hash",
     "filter_clone"
   ],
-  "optimization_round": 8
+  "optimization_round": 9
 }

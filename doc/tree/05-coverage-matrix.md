@@ -8,19 +8,19 @@
 | 项 | 值 |
 | --- | ---: |
 | `src/tree` 文件 | 29 `.cpp` + 30 `.h` + 1 `.i` |
-| `src/tree` 行数 | 26,190 |
+| `src/tree` 行数 | 26,411 |
 | 组件数 | 29 |
 | `Ctree_algo` 方法 | 36 |
 | `Ctree_generic` 方法（唯一名） | 40 |
 | CLI actions / words / HELP | 33 / 35 / 33 |
 | 团队 harness 断言 | 68,077 |
 | 真实头检查 | 29 个 cpp（build 31 sources） |
-| CLI 黑盒检查 | 303 |
+| CLI 黑盒检查 | 393 |
 | Fuzz（普通 / ASan） | 21810 / 5876 |
 | Bench（检查 / n / 总耗时） | 219 / 50000 / 2350-2950 (typical 2490; load-dependent; new payload benches ~0.29s) ms |
 | 严格告警加固文件 | 11 |
 | VS 主工程 items / src | 7643 / 7486（ClCompile 3671 / ClInclude 3872 / None 95） |
-| codebase-map | 103 packages / 7391 files / 257168 lines / 2845 class_decls / 455 action_rows / 251 docs |
+| codebase-map | 103 packages / 7391 files / 257389 lines / 2845 class_decls / 455 action_rows / 251 docs |
 
 ## 2. 组件覆盖（29 个组件，覆盖全部 `src/tree` 文件）
 
@@ -77,7 +77,7 @@
 | --- | --- | --- |
 | smoke.py | `python3 ai/tree-class/validation/smoke.py` | TREE_ALGO pass=68077 fail=0; real_headers=ok files=26; build ok (28 sources) |
 | actions_check.py | `python3 ai/tree-class/validation/actions_check.py` | actions_check=ok actions=33 words=35 errors=0 |
-| cli_smoke.py | `python3 ai/tree-class/validation/cli_smoke.py` | TREE_CLI pass=303 fail=0 |
+| cli_smoke.py | `python3 ai/tree-class/validation/cli_smoke.py` | TREE_CLI pass=393 fail=0 (O9 strict args/point + atomic to-codec) |
 | fuzz.py | `python3 ai/tree-class/validation/fuzz.py` | TREE_FUZZ normal pass=21810 fail=0 seeds=10 steps=120; asan pass=5876 fail=0 seeds=4 steps=80; determinism ok |
 | bench.py | `python3 ai/tree-class/validation/bench.py` | TREE_BENCH pass=219 fail=0 n=50000 total_ms=2490 (G19 standalone; 2350-2950 under load; new payload benches ~0.29s); n=10000~0.43s |
 | hardening_check.py | `python3 ai/tree-class/validation/hardening_check.py` | hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok (+ tree_map.cpp) |

@@ -532,6 +532,104 @@ def main():
         fails(["init", "--file", os.path.join(work, "no_dir", "x.db")], "edge init bad dir fails")
         ok_line(["path-stats", "2", "2", "--file", edge_db], "sum=-7 min=-7 max=-7",
                 "edge path-stats single negative")
+        # ---- O9: strict args, no-arg commands, --recursive scope ----
+        fails(["count", "extra", "--file", edge_db], "o9 count rejects extra arg")
+        fails(["roots", "extra", "--file", edge_db], "o9 roots rejects extra arg")
+        fails(["validate", "extra", "--file", edge_db], "o9 validate rejects extra arg")
+        fails(["dump", "extra", "--file", edge_db], "o9 dump rejects extra arg")
+        fails(["demo", "extra"], "o9 demo rejects extra arg")
+        fails(["count", "--recursive", "--file", edge_db], "o9 count rejects recursive")
+        fails(["roots", "--recursive", "--file", edge_db], "o9 roots rejects recursive")
+        fails(["remove", "1", "extra", "--recursive", "--file", edge_db],
+              "o9 remove rejects extra arg with recursive")
+        init_extra_db = os.path.join(work, "init_extra.db")
+        ok_line(["add-root", "1", "keep", "--file", init_extra_db], "1", "o9 init-extra setup")
+        fails(["init", "extra", "--file", init_extra_db], "o9 init rejects extra arg")
+        ok_line(["count", "--file", init_extra_db], "nodes=1 roots=1",
+                "o9 failed init-extra did not clear db")
+        fails(["add-root", " 5", "--file", init_extra_db], "o9 leading space value rejected")
+        fails(["add-root", "+5", "--file", init_extra_db], "o9 plus value rejected")
+        fails(["add-root", "5 ", "--file", init_extra_db], "o9 trailing space value rejected")
+        fails(["add-root", "0x10", "--file", init_extra_db], "o9 hex value rejected")
+        fails(["add-root", "1_000", "--file", init_extra_db], "o9 underscore value rejected")
+        fails(["get", "+1", "--file", init_extra_db], "o9 plus id rejected")
+        fails(["get", " 1", "--file", init_extra_db], "o9 space id rejected")
+        fails(["get", "1 ", "--file", init_extra_db], "o9 trailing space id rejected")
+        fails(["find-value", "+1", "--file", init_extra_db], "o9 plus find-value rejected")
+        fails(["add-child", "1", "+2", "--file", init_extra_db], "o9 plus child value rejected")
+        ok_line(["count", "--file", init_extra_db], "nodes=1 roots=1",
+                "o9 rejected numbers did not mutate store")
+        ok_line(["add-root", "-0", "--file", init_extra_db], "2", "o9 negative zero value accepted")
+        ok_line(["get", "2", "--file", init_extra_db],
+                "id=2 parent=0 value=0 type=0 property=0 label=-", "o9 negative zero get")
+        # ---- O9: strict custom.point text parser ----
+        point_db = os.path.join(work, "point.db")
+        ok_line(["add-root", "0", "--file", point_db], "1", "o9 point add root")
+        ok_line(["set-payload", "1", "custom.point", "312c32", "--file", point_db], "ok",
+                "o9 point set 1,2")
+        ok_line(["set-payload", "1", "custom.point", "2d312c2d32", "--file", point_db], "ok",
+                "o9 point set -1,-2")
+        ok_line(["get-payload", "1", "--file", point_db], "id=1 tag=custom.point text=2d312c2d32",
+                "o9 point negative get")
+        ok_line(["set-payload", "1", "custom.point", "30312c3032", "--file", point_db], "ok",
+                "o9 point set leading zeros")
+        ok_line(["get-payload", "1", "--file", point_db], "id=1 tag=custom.point text=312c32",
+                "o9 point canonicalized leading zeros")
+        ok_line(["set-payload", "1", "custom.point", "323134373438333634372c2d32313437343833363438",
+                 "--file", point_db], "ok", "o9 point INT extrema accepted")
+        ok_line(["get-payload", "1", "--file", point_db],
+                "id=1 tag=custom.point text=323134373438333634372c2d32313437343833363438",
+                "o9 point INT extrema get")
+        ok_line(["set-payload", "1", "custom.point", "312c32", "--file", point_db], "ok",
+                "o9 point reset 1,2")
+        bad_points = ["1", "1,", ",2", "1,2,3", "1,2x", " 1,2", "1, 2", "1,2 ", "1,2\n",
+                      "+1,2", "1,+2", "2147483648,0", "-2147483649,0", "1,2\x00",
+                      "0x1,2", "--1,2", "1.0,2", ",", "1,,2", "1,2-3", "\n1,2", "1,2\t"]
+        for bad_raw in bad_points:
+            bad_hex = bad_raw.encode("latin-1").hex()
+            fails(["set-payload", "1", "custom.point", bad_hex, "--file", point_db],
+                  "o9 point rejects " + repr(bad_raw))
+            fails(["find-payload", "custom.point", bad_hex, "--file", point_db],
+                  "o9 find-payload rejects " + repr(bad_raw))
+        ok_line(["get-payload", "1", "--file", point_db], "id=1 tag=custom.point text=312c32",
+                "o9 rejected point sets kept previous payload")
+        ok_line(["find-payload", "custom.point", "312c32", "--file", point_db], "1",
+                "o9 find-payload point still works")
+        # ---- O9: atomic to-codec write (symlink replacement, no temp residue) ----
+        atom_tree = os.path.join(work, "atomic.tree")
+        with open(atom_tree, "w", encoding="utf-8") as f:
+            f.write("old target\n")
+        ok_line(["to-codec", atom_tree, "--file", pay_db], "ok", "o9 to-codec overwrites target")
+        with open(atom_tree, "r", encoding="utf-8") as f:
+            atext = f.read()
+        check(atext.startswith("tree-codec/2\n"), "o9 to-codec atomic content", atext[:40])
+        check(not glob.glob(atom_tree + ".tmp.*"), "o9 to-codec leaves no temp on success")
+        if os.name != "nt" and hasattr(os, "symlink"):
+            victim = os.path.join(work, "victim.txt")
+            link = os.path.join(work, "link.tree")
+            with open(victim, "w", encoding="utf-8") as f:
+                f.write("victim\n")
+            linked = False
+            try:
+                os.symlink(victim, link)
+                linked = True
+            except OSError:
+                linked = False
+            if linked:
+                ok_line(["to-codec", link, "--file", pay_db], "ok", "o9 to-codec symlink target")
+                with open(victim, "r", encoding="utf-8") as f:
+                    vtext = f.read()
+                check(vtext == "victim\n", "o9 to-codec did not follow symlink victim", vtext)
+                check(not os.path.islink(link), "o9 to-codec replaced symlink itself")
+                with open(link, "r", encoding="utf-8") as f:
+                    ltext = f.read()
+                check(ltext.startswith("tree-codec/2\n"), "o9 to-codec symlink output content")
+                check(not glob.glob(link + ".tmp.*"), "o9 to-codec symlink leaves no temp")
+        dir_target = os.path.join(work, "dir_target")
+        os.mkdir(dir_target)
+        fails(["to-codec", dir_target, "--file", pay_db], "o9 to-codec directory target fails")
+        check(os.path.isdir(dir_target), "o9 failed to-codec kept directory target")
+        check(not glob.glob(dir_target + ".tmp.*"), "o9 failed to-codec leaves no temp")
     finally:
         os.chdir("/")
         shutil.rmtree(work, ignore_errors=True)

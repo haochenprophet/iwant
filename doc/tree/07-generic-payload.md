@@ -340,12 +340,18 @@ v1/v2 头与 registry、覆盖、空路径；普通与 `--asan` 均 `TREE_GENERI
   `from-codec` 用 `decode_auto` + 内置 registry，DB 重建保留 payload 与旧字段（id 按 CLI 既有“先根后子”规则重排）。
 - `update/set-value/set-label` 保留 payload；`get` 仍输出旧字段；`clear-payload` 全部清空后 `dump` 回 v1。
 - 限制：CLI 内置 registry 仅 `point`；其它 custom tag 的 DB/codec 文件在 CLI 中报未知 custom；完整自定义
-  类型请用 C++ API 传入自己的 `tree_payload_registry`。`to-codec` 仍为非原子直写。
+  类型请用 C++ API 传入自己的 `tree_payload_registry`。
+- O9 补充：CLI 数字参数严格（可选负号+十进制数字；拒绝前导空白/`+`/尾随/十六进制/下划线）；`custom.point`
+  文本严格 `-?digits,-?digits`（32-bit 范围、必须恰好一个逗号、无空白/尾随/NUL，前导零规范化为十进制）；
+  无参命令 `init/roots/count/validate/dump/demo` 拒绝多余位置参数；`--recursive/-r` 仅 `remove` 接受；`to-codec`
+  使用同目录独占临时文件 + 完整写入 + `fflush`/`fsync`/`fclose` + `rename` 原子替换（不跟随目标符号链接、
+  失败不截断已有目标、不残留临时文件）。
 
-测试：`actions_check` 校验 33 BITn/35 words/33 HELP/锚点/`do_action`；`cli_smoke.py` 228→**303 检查**新增
+测试：`actions_check` 校验 33 BITn/35 words/33 HELP/锚点/`do_action`；`cli_smoke.py` 228→**393 检查**新增
 payload 命令（i64/u64/string/custom.point/udata.int、数值等价、none、未知 id/坏 token/未知 custom、旧字段
 保 payload）、自动 v2 dump/export/import/to-codec/from-codec 与 id 重排、未知 custom 文件失败保留目标、
-清空全部 payload 回 v1；普通 `TREE_CLI pass=303 fail=0`。
+清空全部 payload 回 v1；O9 增补严格数字/point 解析、无参多参、recursive 作用域、原子 to-codec 符号链接/
+无残留/目录失败测试；普通 `TREE_CLI pass=393 fail=0`。
 
 ## 4.8 G9：泛化有序映射 `Ctree_map<K,V,Cmp>` 与运行时 `Ctree_payload_map`
 
@@ -532,7 +538,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
 - 源码/可移植性：全 `src/tree` 审计无 `#ifdef`、无 `atoi/atol/system/popen`、无裸 32 位 `long` 数据；`tree_map`
   使用 `size_t`/`int` 高度、模板 `Key/Value/Compare`，无平台宽度假设；`portability64_audit.py --check`
   `errors=0 warnings=1`（唯一 warning 为既有 `src/uri/uri_query.cpp:40`，与 tree 无关）。
-- 计数：`src/tree` 25,995 → **25,963 行**（G15 时点，−32；61 文件/29 cpp）；codebase-map 256,941 行；VS 7643/7486 不变；O1 后当前 26,190 行（见 08 文档）。
+- 计数：`src/tree` 25,995 → **25,963 行**（G15 时点，−32；61 文件/29 cpp）；codebase-map 256,941 行；VS 7643/7486 不变；O1 后当前 26,411 行（见 08 文档）。
 - 回归：hardening 11/0；generic 925/0；payload fuzz 95,520/0 + determinism；smoke 68,077/0；payload 710/0；
   CLI 303/0；actions 33/35；demo 52；bench 219/0；objective 254；matrix `files=29 components=29 algo=36
   generic_methods=40 cli=33/35 vs=7643/7486`。
@@ -558,7 +564,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   KB47/KB README/ai README/tree README 的重复/过期 bench/hardening 项、07 §6 验证命令；更新
   `tree_matrix.json`（snapshot 2026-12-30、`example_checks=28`、`examples_check.py` validation、gates、
   Ctree 33/35 actions、tree_payload/Ctree_generic/Ctree_map 摘要）并重生成 05。
-- 计数：`src/tree` 仍 61 文件 / 26,190 行；example 属验证资产不计入；VS 7643/7486 不变；codebase 256,941 行。
+- 计数：`src/tree` 仍 61 文件 / 26,411 行；example 属验证资产不计入；VS 7643/7486 不变；codebase 256,941 行。
 - 回归：examples 28/0（determinism）；matrix docs=ok；objective 254；其余不受影响。
 
 ## 4.16 G17：CLI/demo payload 往返与 golden 刷新
@@ -580,7 +586,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   覆盖说明/节选与 G17 说明；`tree_matrix.json` `demo_commands=88`、`demo_lines=189`、demo validation 结果
   更新，`doc/tree/05` 重生成；objective golden 断言更新为 `commands=88`。
 - 结果：`tree_demo=ok commands=88 lines=189 words=35 docs=ok errors=0`；`actions_check=ok actions=33
-  words=35`；`TREE_CLI pass=303 fail=0`；其余门禁不受影响。
+  words=35`；`TREE_CLI pass=393 fail=0`；其余门禁不受影响。
 
 ## 4.17 G18：全量审计、objective 升级与边界复核
 
@@ -589,7 +595,7 @@ owned/borrowed custom 键查找/删除/拷贝生命周期。
   `examples_check`、`generic_payload_demo.cpp`、07 文档）；PROGRESS G1–G18 行与日志；矩阵计数/组件/文件/
   13 个 validation 条目（12 自动门禁 + ASan）/8 个 gates 分组/17 条 limits；文档/KB/README/AGENTS 的 G 门禁与示例/命令数一致性；
   审计报告 G1–G18 关键词与边界复核标记。
-- 覆盖矩阵复核：snapshot 2026-12-30、generic_round 18；61 文件 / 26,190 行 / 29 cpp + 30 h + 1 i；
+- 覆盖矩阵复核：snapshot 2026-12-30、generic_round 18；61 文件 / 26,411 行 / 29 cpp + 30 h + 1 i；
   29 组件文件全部存在；36 算法 / 40 generic 方法 / 33 actions / 35 words；13 validation 条目（12 自动门禁 + ASan）、17 limits。
 - 边界复核（G18 新增，矩阵 `limits` 与本节同步）：
   - `tree_payload` owned `Object*` 的 `shared_ptr` 控制块与 payload 引用计数**非线程安全**（无原子/锁；
@@ -671,7 +677,7 @@ python3 ai/tree-class/validation/examples_check.py   # TREE_EXAMPLE pass=28 fail
 python3 ai/tree-class/validation/hardening_check.py  # hardening_check=ok files=11 warnings=0
 python3 ai/tree-class/validation/robustness_check.py # TREE_ROBUSTNESS pass=541 fail=0 (O1; + --asan)
 python3 ai/tree-class/validation/bench.py            # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490
-python3 ai/tree-class/validation/cli_smoke.py        # TREE_CLI pass=303 fail=0
+python3 ai/tree-class/validation/cli_smoke.py        # TREE_CLI pass=393 fail=0
 python3 ai/tree-class/tools/tree_matrix.py --check   # files=29 components=29 algo=36 cli=33/35 docs=ok
 python3 ai/tree-class/tools/objective_check.py       # tree_objective=ok checks=539 rounds=20 errors=0
 # G19 全回归（2026-12-30）：fuzz.py 21810/5876；payload/generic ASan 710/925；payload fuzz ASan 15234；
@@ -745,4 +751,4 @@ tree_cli from-codec pay.tree --file pay.db         # 重建并保持 payload/cus
 ```
 
 完整命令表、错误路径与 golden 见 [02-tree-cli.md](02-tree-cli.md) 与 `doc/tree/demo/`；CLI 黑盒断言
-`TREE_CLI pass=303 fail=0`（`cli_smoke.py`）。
+`TREE_CLI pass=393 fail=0`（`cli_smoke.py`）。

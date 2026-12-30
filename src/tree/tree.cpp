@@ -12,6 +12,18 @@
 #include <utility>
 #include <vector>
 
+#if WINDOWS_OS
+#include <windows.h>
+#include <io.h>
+#include <fcntl.h>
+#include <process.h>
+#include <sys/stat.h>
+#else
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
 int Ctree::my_init(void *p)
 {
 	this->name = "Ctree";
@@ -602,12 +614,43 @@ static bool tree_cli_point_text(const void *a, size_t asize, std::string &out)
 	return true;
 }
 
+//Strict signed 32-bit decimal coordinate: optional '-', digits only, range
+//[INT_MIN, INT_MAX], no whitespace/plus/trailing bytes. Used with the text
+//length (never NUL-terminated assumptions) so embedded NUL bytes are rejected.
+static bool tree_cli_parse_point_coord(const std::string &text, size_t &pos, int &out)
+{
+	size_t start = pos;
+	size_t digits;
+	std::string token;
+	char *end = nullptr;
+	long long v;
+
+	if (pos < text.size() && text[pos] == '-') ++pos;
+	digits = pos;
+	while (pos < text.size() && text[pos] >= '0' && text[pos] <= '9') ++pos;
+	if (pos == digits) return false;
+	if (pos - digits > 19) return false;
+	token.assign(text, start, pos - start);
+	errno = 0;
+	v = strtoll(token.c_str(), &end, 10);
+	if (errno == ERANGE || end != token.c_str() + token.size()) return false;
+	if (v < (long long)INT_MIN || v > (long long)INT_MAX) return false;
+	out = (int)v;
+	return true;
+}
+
 static bool tree_cli_point_from_text(const std::string &text, void **out, size_t &out_size)
 {
+	size_t pos = 0;
 	int x = 0;
 	int y = 0;
 
-	if (sscanf(text.c_str(), "%d,%d", &x, &y) != 2 || out == nullptr) return false;
+	if (out == nullptr) return false;
+	if (!tree_cli_parse_point_coord(text, pos, x)) return false;
+	if (pos >= text.size() || text[pos] != ',') return false;
+	++pos;
+	if (!tree_cli_parse_point_coord(text, pos, y)) return false;
+	if (pos != text.size()) return false;
 	{
 		CliPoint *p = new CliPoint();
 
@@ -682,12 +725,22 @@ static bool tree_cli_parse_ll(const std::string &s, long long &out)
 {
 	char *end = nullptr;
 	long long v;
+	size_t i = 0;
 
 	if (s.empty()) return false;
+	if (s[0] == '-')
+	{
+		if (s.size() < 2) return false;
+		i = 1;
+	}
+	if (s[i] < '0' || s[i] > '9') return false;
+	for (; i < s.size(); ++i)
+	{
+		if (s[i] < '0' || s[i] > '9') return false;
+	}
 	errno = 0;
-	end = nullptr;
 	v = strtoll(s.c_str(), &end, 10);
-	if (errno == ERANGE || end == s.c_str() || end == nullptr || *end != '\0') return false;
+	if (errno == ERANGE || end != s.c_str() + s.size()) return false;
 	out = v;
 	return true;
 }
@@ -760,31 +813,163 @@ static bool tree_cli_save_db(Ctree_db &db, const std::string &path, std::string 
 	return db.save_file(path, &err);
 }
 
+static bool tree_cli_write_all(FILE *f, const char *data, size_t size)
+{
+	size_t offset = 0;
+
+	while (offset < size)
+	{
+		size_t put = fwrite(data + offset, 1, size - offset, f);
+
+		if (put == 0)
+		{
+			if (ferror(f) && errno == EINTR)
+			{
+				clearerr(f);
+				continue;
+			}
+			return false;
+		}
+		offset += put;
+	}
+	return true;
+}
+
+static std::string tree_cli_temp_path(const std::string &path, int attempt)
+{
+	char suffix[64];
+	unsigned long long pid =
+#if WINDOWS_OS
+		(unsigned long long)(unsigned int)_getpid();
+#else
+		(unsigned long long)(unsigned int)getpid();
+#endif
+
+	snprintf(suffix, sizeof(suffix), ".tmp.%llu.%d", pid, attempt);
+	return path + suffix;
+}
+
+static FILE *tree_cli_open_exclusive_temp(const std::string &temp, int &code)
+{
+	int fd;
+	FILE *f;
+
+	code = 0;
+#if WINDOWS_OS
+	fd = _open(temp.c_str(), _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY,
+		_S_IREAD | _S_IWRITE);
+#else
+	fd = open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0666);
+#endif
+	if (fd < 0)
+	{
+		code = errno;
+		return nullptr;
+	}
+#if WINDOWS_OS
+	f = _fdopen(fd, "wb");
+#else
+	f = fdopen(fd, "wb");
+#endif
+	if (f == nullptr)
+	{
+		code = errno;
+#if WINDOWS_OS
+		_close(fd);
+#else
+		close(fd);
+#endif
+		std::remove(temp.c_str());
+	}
+	return f;
+}
+
+//Atomic text write: serialize output is already in memory; write it to an
+//exclusive same-directory temp file, flush/fsync/close, then rename over the
+//target. Symlinks at the target path are replaced rather than followed and a
+//failed write never truncates an existing target.
 static bool tree_cli_write_text(const std::string &path, const std::string &text, std::string &err)
 {
-	FILE *f;
-	bool ok = true;
+	std::string temp;
+	FILE *f = nullptr;
+	int attempt;
+	int code = 0;
+	int sync_rc;
 
 	if (path.empty())
 	{
 		err = "empty output path";
 		return false;
 	}
-	f = fopen(path.c_str(), "wb");
+	for (attempt = 0; attempt < 128; ++attempt)
+	{
+		temp = tree_cli_temp_path(path, attempt);
+		f = tree_cli_open_exclusive_temp(temp, code);
+		if (f != nullptr) break;
+		if (code != EEXIST)
+		{
+			err = "cannot open output file: " + path;
+			return false;
+		}
+	}
 	if (f == nullptr)
 	{
 		err = "cannot open output file: " + path;
 		return false;
 	}
-	if (!text.empty() && fwrite(text.data(), 1, text.size(), f) != text.size()) ok = false;
-	if (ok && fflush(f) != 0) ok = false;
-	if (fclose(f) != 0) ok = false;
-	if (!ok)
+	if (!tree_cli_write_all(f, text.data(), text.size()))
 	{
-		remove(path.c_str());
+		code = errno;
+		fclose(f);
+		std::remove(temp.c_str());
 		err = "write failed: " + path;
 		return false;
 	}
+	if (fflush(f) != 0)
+	{
+		code = errno;
+		fclose(f);
+		std::remove(temp.c_str());
+		err = "write failed: " + path;
+		return false;
+	}
+#if WINDOWS_OS
+	sync_rc = _commit(_fileno(f));
+#else
+	sync_rc = fsync(fileno(f));
+#endif
+	if (sync_rc != 0)
+	{
+		code = errno;
+		fclose(f);
+		std::remove(temp.c_str());
+		err = "write failed: " + path;
+		return false;
+	}
+	if (fclose(f) != 0)
+	{
+		code = errno;
+		std::remove(temp.c_str());
+		err = "write failed: " + path;
+		return false;
+	}
+#if WINDOWS_OS
+	if (!MoveFileExA(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING))
+	{
+		std::remove(temp.c_str());
+		err = "write failed: " + path;
+		return false;
+	}
+#else
+	if (std::rename(temp.c_str(), path.c_str()) != 0)
+	{
+		code = errno;
+		std::remove(temp.c_str());
+		err = "write failed: " + path;
+		return false;
+	}
+#endif
+	(void)code;
 	return true;
 }
 
@@ -1270,6 +1455,11 @@ int Ctree::set_action_parameter(int argc, char *argv[])
 		}
 		if (a == "--recursive" || a == "-r")
 		{
+			if (this->action != (ACTION_T)TreeAtcion::remove)
+			{
+				tree_cli_error("--recursive is only valid for remove");
+				return -1;
+			}
 			this->cli_recursive = true;
 			continue;
 		}
@@ -1298,8 +1488,14 @@ int Ctree::do_action(void *a)
 	}
 	if (this->action == (ACTION_T)TreeAtcion::demo)
 	{
-		bool ok = tree_cli_demo();
+		bool ok;
 
+		if (!this->cli_args.empty())
+		{
+			tree_cli_error("usage: demo");
+			return this->set_main_ret(-1);
+		}
+		ok = tree_cli_demo();
 		return this->set_main_ret(ok ? 0 : -1);
 	}
 	if (this->action == (ACTION_T)TreeAtcion::init || this->action == (ACTION_T)TreeAtcion::import ||
@@ -1312,6 +1508,11 @@ int Ctree::do_action(void *a)
 
 	if (this->action == (ACTION_T)TreeAtcion::init)
 	{
+		if (!this->cli_args.empty())
+		{
+			tree_cli_error("usage: init");
+			return this->set_main_ret(-1);
+		}
 		db.clear();
 		if (!tree_cli_save_db(db, this->cli_file, err))
 		{
@@ -1556,6 +1757,11 @@ int Ctree::do_action(void *a)
 	{
 		std::vector<long long> ids;
 
+		if (!this->cli_args.empty())
+		{
+			tree_cli_error("usage: roots");
+			return this->set_main_ret(-1);
+		}
 		db.roots(ids);
 		tree_cli_print_ids(ids);
 		return this->set_main_ret(0);
@@ -1666,11 +1872,21 @@ int Ctree::do_action(void *a)
 	}
 	if (this->action == (ACTION_T)TreeAtcion::count)
 	{
+		if (!this->cli_args.empty())
+		{
+			tree_cli_error("usage: count");
+			return this->set_main_ret(-1);
+		}
 		printf("nodes=%zu roots=%zu\n", db.size(), db.root_count());
 		return this->set_main_ret(0);
 	}
 	if (this->action == (ACTION_T)TreeAtcion::validate)
 	{
+		if (!this->cli_args.empty())
+		{
+			tree_cli_error("usage: validate");
+			return this->set_main_ret(-1);
+		}
 		if (db.validate(&err))
 		{
 			printf("ok\n");
@@ -1793,6 +2009,11 @@ int Ctree::do_action(void *a)
 	{
 		std::string text;
 
+		if (!this->cli_args.empty())
+		{
+			tree_cli_error("usage: dump");
+			return this->set_main_ret(-1);
+		}
 		if (!(tree_cli_db_has_payload(db) ? db.serialize_v2(text) : db.serialize(text)))
 		{
 			tree_cli_error("serialize failed");

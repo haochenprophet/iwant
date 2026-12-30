@@ -179,7 +179,7 @@ def main():
     # 6) Matrix + demo/golden consistency.
     matrix = read("ai/tree-class/tree_matrix.json")
     for needle in ('"cli_actions": 33', '"cli_words": 35', '"harness_assertions": 68077',
-                   '"cli_checks": 303', '"fuzz_normal": 21810', '"fuzz_asan": 5876',
+                   '"cli_checks": 393', '"fuzz_normal": 21810', '"fuzz_asan": 5876',
                    '"bench_checks": 219', '"hardening_files": 11', '"demo_commands": 88'):
         check(needle in matrix, "matrix missing count %r" % needle)
     import json as _json
@@ -189,7 +189,7 @@ def main():
         mjson = {}
         check(False, "matrix JSON unreadable: %s" % e)
     mc = mjson.get("counts", {})
-    for key, val in (("lines", 26190), ("components", 29), ("algo_methods", 36),
+    for key, val in (("lines", 26411), ("components", 29), ("algo_methods", 36),
                      ("generic_methods", 40), ("payload_checks", 710),
                      ("generic_checks", 925), ("payload_fuzz_checks", 95520),
                      ("payload_fuzz_asan_checks", 15234), ("example_checks", 28),
@@ -270,7 +270,7 @@ def main():
                    "序列化", "Ctree_db", "CLI", "fuzz", "ASan", "PROGRESS",
                    "G1", "G16", "G17", "G18", "G19", "G20", "TREE_PAYLOAD_FUZZ", "TREE_EXAMPLE",
                    "payload_fuzz", "examples_check", "walk_objects", "Udata",
-                   "Ctree_generic", "Ctree_map", "26,190", "commands=88", "219", "11 文件"):
+                   "Ctree_generic", "Ctree_map", "26,411", "commands=88", "219", "11 文件"):
         check(phrase in audit, "audit report missing %r" % phrase)
     check("tree_objective" in audit or "objective_check" in audit, "audit report missing gate result")
 

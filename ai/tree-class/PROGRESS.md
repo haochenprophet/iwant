@@ -1032,3 +1032,24 @@
   hardening 11/0; bench 219/0 (total_ms=2438.806; payload_codec_db m=5000 83.2ms, db_deserialize=19.7ms).
 - Metrics: tree 26,163→26,190 lines (+27); codebase 257,168; robustness_checks=541; optimization_round=8.
 - Commit: `Harden Ctree_db copy/deserialize and audit store boundaries` (O8).
+
+### Round O9 — CLI args/files/aliases/payload/errors/exit codes/help audit (done)
+- Fixed 5 real CLI defects in `tree.cpp`:
+  1. `custom.point` `from_text` used loose `sscanf("%d,%d")`, accepting trailing junk/extra fields/whitespace/plus/NUL
+     and relying on undefined `%d` overflow; now strict optional '-' digits, 32-bit range, exact comma, whole-text
+     match (embedded NUL rejected). Canonical `x,y` output preserved; valid negatives/leading zeros/extrema accepted.
+  2. `tree_cli_parse_ll` accepted leading whitespace and '+'; now strict optional '-' + digits only.
+  3. No-arg actions (`init/roots/count/validate/dump/demo`) silently ignored extra positional args (e.g. `init extra`
+     cleared the DB); now reject with usage errors.
+  4. `--recursive/-r` was accepted/ignored by every action; now only `remove`.
+  5. `to-codec` wrote the target directly (followed symlinks, truncated before write, removed target on failure);
+     now atomic exclusive same-dir temp + full write + fflush/fsync/fclose + rename/MoveFileEx, cleanup all failures,
+     symlink replaced not followed, existing target intact on failure. Help updated to "atomically".
+- Audit confirmed all action arg counts, aliases (`-f`, `-r`, `-h`), flag ordering, exit codes (2/1/0), payload/codec/DB
+  files, lca/distance/path-stats/demo; no other CLI defects.
+- Added 90 checks to `cli_smoke.py` (303 → **393**): no-arg extra args, recursive scope, strict numeric cases,
+  23 malformed + valid point texts through set/find/get, atomic to-codec overwrite/no-temp/symlink-victim/directory.
+- Results: `TREE_CLI pass=393 fail=0`; actions 33/35; demo 88/189 golden; smoke 68,077/0; robustness 541/0 ASan;
+  generic 925/0.
+- Metrics: tree 26,190→26,411 lines (+221); codebase 257,389; cli_checks=393; optimization_round=9.
+- Commit: `Harden CLI numeric/point parsing and atomic to-codec write` (O9).

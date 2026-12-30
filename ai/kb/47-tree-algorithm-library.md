@@ -44,7 +44,7 @@
 | `src/tree/tree_union_find.h/.cpp` | `Ctree_union_find`：迭代路径压缩 + 按 rank |
 | `src/tree/tree_func.*` | 旧 visitor（未改） |
 
-合计 `src/tree` **29 `.cpp` + 30 `.h` + 1 `.i` = 26,190 行**；`#include "tree/tree.h"` 为伞形入口。
+合计 `src/tree` **29 `.cpp` + 30 `.h` + 1 `.i` = 26,411 行**；`#include "tree/tree.h"` 为伞形入口。
 
 ## 3. `Ctree_algo` 方法速查（36 个）
 
@@ -80,7 +80,7 @@ python3 ai/tree-class/validation/smoke.py
 # real_headers=ok files=29
 # tree validation: PASS
 python3 ai/tree-class/validation/actions_check.py   # actions_check=ok actions=33 words=35 errors=0
-python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=303 fail=0
+python3 ai/tree-class/validation/cli_smoke.py       # TREE_CLI pass=393 fail=0
 python3 ai/tree-class/validation/fuzz.py            # TREE_FUZZ normal pass=21810 fail=0; asan pass=5876 fail=0
 python3 ai/tree-class/validation/bench.py           # TREE_BENCH pass=219 fail=0 n=50000 total_ms≈2490
 python3 ai/tree-class/validation/hardening_check.py # hardening_check=ok files=11 warnings=0 m32=skipped source_audit=ok
@@ -93,7 +93,7 @@ python3 ai/tree-class/validation/robustness_check.py  # TREE_ROBUSTNESS pass=541
 ```
 
 - 断言覆盖：旧 API/栈节点；所有权/深拷贝/森林；`Ctree_algo` 36 方法（空/单/负值/损坏）；5,001 节点深链；BST/AVL 随机对照 `std::set` + 有序退化；堆随机；Trie 空串/剪枝/8,000 字长词；线段树懒标记随机对照；Fenwick；并查集；BST/AVL/RB/B-tree/B+ tree/Trie 深拷贝；RB 262,342 checks；B-tree 850,612 checks；B+ tree 8,100,546 checks；Treap 339,736 checks；Splay 4,837,979 checks；`Ctree_lca` 781,893 checks（300 节点全对/25,000 随机对差分、100,000 深链、环/共享拒绝、ASan）；`Ctree_hld` 3,607,921 checks；`Ctree_lct` 3,144 checks + 随机动态森林差分；`Ctree_codec` 8,662 checks（1,000 随机树/39,362 节点、93 损坏 + 4,000 fuzz、50,000 深链、10k 宽星、2,000 根、1 MiB 标签、ASan）；`Ctree_rmq` 513 checks（92,194 对、100k 深链、20k 星）；`Ctree_iso` 12,620 checks（400 对暴力 oracle、200 随机变体、50k 深链、20k 星；中心辅助 848,239 检查）；`Ctree_centroid` 3,257,830 checks；`Ctree_leftist` 164,240 黑盒 + 45,542 白盒；`Ctree_skew` 17,521 checks（200k 深链小栈、20k 升降序、随机模型、ASan）。
-- 验证现状（G16）：ASan+UBSan+LSan 全 harness `pass=68077 fail=0`；`fuzz.py` 普通 21,810 / ASan 5,876；payload 专项 fuzz 普通 95,520 / ASan 15,234（确定性）；`payload_check.py` 710；`generic_check.py` 925（含 ASan）；`examples_check.py` `TREE_EXAMPLE pass=28 fail=0`（可运行示例）；`bench.py` 219 检查（n=50k 约 2.5–2.7s（G19 实测 2490ms）；n=100k≈4.5s、n=200k≈10s）；`hardening_check.py` 11 文件严格告警零告警（含 `tree_map`）；`cli_smoke.py` 303；`demo_check.py` 88 命令 golden；详见 `doc/tree/04-validation-and-fuzz.md`、`doc/tree/06-audit-report.md`、`doc/tree/07-generic-payload.md`。
+- 验证现状（G16）：ASan+UBSan+LSan 全 harness `pass=68077 fail=0`；`fuzz.py` 普通 21,810 / ASan 5,876；payload 专项 fuzz 普通 95,520 / ASan 15,234（确定性）；`payload_check.py` 710；`generic_check.py` 925（含 ASan）；`examples_check.py` `TREE_EXAMPLE pass=28 fail=0`（可运行示例）；`bench.py` 219 检查（n=50k 约 2.5–2.7s（G19 实测 2490ms）；n=100k≈4.5s、n=200k≈10s）；`hardening_check.py` 11 文件严格告警零告警（含 `tree_map`）；`cli_smoke.py` 393；`demo_check.py` 88 命令 golden；详见 `doc/tree/04-validation-and-fuzz.md`、`doc/tree/06-audit-report.md`、`doc/tree/07-generic-payload.md`。
 - 建树性能（Round 16）：`add_sub_node` 叶子跳过祖先链、`new_root`/拷贝直接追加、`add_root` 空表快路径；`new_child` 深链/星形不再 O(n²)（20 万链 build ≈ 103 ms、星形 ≈ 83 ms；实际 O(n log n) 来自 `owned_nodes` set）。外部 `add_root` 仍 O(roots) 重复扫描；直接篡改 `sub_node` 且不维护 `parent` 属调用方破坏不变量。
 - 严格告警：11 文件（tree/rmq/iso/centroid/leftist/skew/db/codec/payload/generic/map）在 `-Wpedantic -Wconversion -Wsign-conversion -Wshadow` 下零告警；旧文件仍有已知 `-Wsign-conversion`（tree_lct 65 处 int→size_t、bplus/btree 迭代器差）与构造参数 `-Wshadow`（bst/avl/rb/treap/splay/node/btree），未纳入默认门禁；`-m32` 因无 32 位 libstdc++ 头文件跳过，32 位以 `portability64_audit.py` 源码审计为准。
 - 未做：MSVC/Windows 实编；完整 Object 全宇宙链接；`Ctree_db` Windows 文件分支实跑；各 `*_TEST` main 的真实环境编译；CLI 在完整 `Ciwant` 主程序中的注册。基准已覆盖旧结构 + G14 payload/map/generic/codec v2 五组。

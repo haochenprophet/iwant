@@ -87,7 +87,7 @@ namespace n_tree {
 #define TREE_DUMP_HELP "dump: print tree-db/1, or tree-db/2 when payloads are present"
 #define TREE_EXPORT_HELP "export <path>: write tree-db/1 or tree-db/2 (payloads) atomically"
 #define TREE_IMPORT_HELP "import <path>: replace from a tree-db/1 or tree-db/2 file (atomic)"
-#define TREE_TO_CODEC_HELP "to-codec <path>: write tree-codec/1 (legacy) or tree-codec/2 (payloads)"
+#define TREE_TO_CODEC_HELP "to-codec <path>: write tree-codec/1 (legacy) or tree-codec/2 (payloads) atomically"
 #define TREE_FROM_CODEC_HELP "from-codec <path>: replace from a tree-codec/1 or tree-codec/2 file"
 #define TREE_LCA_HELP "lca <a> <b>: lowest common ancestor id via Ctree_lca (same tree)"
 #define TREE_DISTANCE_HELP "distance <a> <b>: edge distance between two nodes (same tree)"
