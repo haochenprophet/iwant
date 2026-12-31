@@ -51,7 +51,7 @@ SQL 继续由 `src/sql`（185 词条）+ `Ckeyword_sql` 承担，不重复放入
 | `ai/interpret/knowledge/*.kdb` | 新增 12 份知识文件，共 22 份 |
 | `ai/interpret/tools/keyword_matrix.py` | `keyword_matrix=pass languages=22 keywords=1412 unique=564 classes=662 missing=0 knowledge_missing=0 factory_missing=0 stale=0` |
 | `ai/interpret/validation/smoke.ps1` | status 断言更新为 662 / 22 语言（含 sql）；22 语言 `eval '1+2'` 断言，共 190 项 |
-| `winIwant` 工程 | `vs_project_sync.py` 同步 526 个新文件（主工程 7,591 条目 / 7,434 `src`），6 组大小写 `.obj` 重名加 `<ObjectFileName>` |
+| `winIwant` 工程 | `vs_project_sync.py` 同步 526 个新文件；6 组 keyword 大小写冲突中 3 组已改名为 `_2` 文件消除（2026-12-31），其余 `.obj` 重名加 `<ObjectFileName>`；`vs_project_sync.py` 改为 POSIX 相对路径，Windows `--check` 通过 |
 
 ## 3. 证据
 

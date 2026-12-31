@@ -10797,13 +10797,7 @@
     <ClCompile Include="..\..\src\keywords\k_BOOL.cpp">
       <Filter>src\keywords</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\keywords\k_Class.cpp">
-      <Filter>src\keywords</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\keywords\k_END.cpp">
-      <Filter>src\keywords</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\keywords\k_FALSE.cpp">
       <Filter>src\keywords</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\keywords\k_Function.cpp">
@@ -10822,9 +10816,6 @@
       <Filter>src\keywords</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\keywords\k_Protocol_2.cpp">
-      <Filter>src\keywords</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\keywords\k_TRUE.cpp">
       <Filter>src\keywords</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\keywords\k_Type.cpp">
@@ -11354,6 +11345,15 @@
     </ClCompile>
     <ClCompile Include="..\..\src\file\fileTree.cpp">
       <Filter>src\file</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_Class_2.cpp">
+      <Filter>src\keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_FALSE_2.cpp">
+      <Filter>src\keywords</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\keywords\k_TRUE_2.cpp">
+      <Filter>src\keywords</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -22415,13 +22415,7 @@
     <ClInclude Include="..\..\src\keywords\k_BOOL.h">
       <Filter>src\keywords</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\keywords\k_Class.h">
-      <Filter>src\keywords</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\keywords\k_END.h">
-      <Filter>src\keywords</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\keywords\k_FALSE.h">
       <Filter>src\keywords</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\keywords\k_Function.h">
@@ -22440,9 +22434,6 @@
       <Filter>src\keywords</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\keywords\k_Protocol_2.h">
-      <Filter>src\keywords</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\keywords\k_TRUE.h">
       <Filter>src\keywords</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\keywords\k_Type.h">
@@ -22975,6 +22966,15 @@
     </ClInclude>
     <ClInclude Include="..\..\src\file\fileTree.h">
       <Filter>src\file</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_Class_2.h">
+      <Filter>src\keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_FALSE_2.h">
+      <Filter>src\keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\keywords\k_TRUE_2.h">
+      <Filter>src\keywords</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

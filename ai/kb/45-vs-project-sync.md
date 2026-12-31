@@ -39,7 +39,7 @@ filter 名 = 文件所在文件夹的仓库相对路径（`\` 分隔），每个
   include 改为相对路径，Release|x64 补同样 mysql-connector-c++ include 路径。
 - 大小写不敏感重复 object 名冲突（MSVC 会产生 MSB8027/LNK4042 或覆盖目标文件）已用 `<ObjectFileName>` 消解：
   上一轮 9 项（`algorithm\bits`、`cstdlib\abs`、`cstdlib\exit`、`keywords\NaN/add/into/lock/loop/out`）；
-  本轮 6 项（`k_Class/k_class`、`k_FALSE/k_False`、`k_TRUE/k_True`）；`vs_project_sync.py --check` 会拒绝未消解重名。
+  本轮 6 项中 3 组已改名为 `_2` 文件消除（2026-12-31：`k_Class_2`/`k_FALSE_2`/`k_TRUE_2`），其余保留；`vs_project_sync.py --check` 会拒绝未消解重名。另已修复 `repo_rel`/`disk_src_files` 在 Windows 返回反斜杠导致全量误报的缺陷。
 - 库依赖核对：Winsock（socket.h pragma ws2_32）、SChannel/Crypt32（socket_tls.cpp pragma secur32/crypt32）、
   `AdvApi32/User32/Mswsock` 已链接；x64 Link 增加 `AdditionalDependencies` 显式链接 `$(ProjectDir)..\mysql-connector-c\lib\libmysql.lib`
   与 `Ole32.lib`（uuid.cpp 的 CoCreateGuid）；无其它新增库需求。`file` 工程 x64 配置也补

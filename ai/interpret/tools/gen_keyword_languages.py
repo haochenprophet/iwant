@@ -53,6 +53,12 @@ OVERRIDES = {
     "_": ("k_underscore", "CKunderscore", "C_"),
     "non-sealed": ("k_non_sealed", "CKnon_sealed", "Cnon_sealed"),
     "Self": ("k_Self", "CKSelf", "CSelf"),
+    # Case-insensitive filesystems (Windows NTFS): the lowercase legacy
+    # keywords k_class/k_False/k_True already exist, so the capitalised
+    # variants use a _2 suffix.  Keeps checkout/generation collision-free.
+    "Class": ("k_Class_2", "CKClass", "CClass"),
+    "FALSE": ("k_FALSE_2", "CKFALSE", "CFALSE"),
+    "TRUE": ("k_TRUE_2", "CKTRUE", "CTRUE"),
 }
 
 KNOWLEDGE_VERSION = {

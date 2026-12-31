@@ -3672,22 +3672,13 @@
     <ClCompile Include="..\..\src\keywords\jobs.cpp" />
     <ClCompile Include="..\..\src\keywords\k_Any.cpp" />
     <ClCompile Include="..\..\src\keywords\k_BOOL.cpp" />
-    <ClCompile Include="..\..\src\keywords\k_Class.cpp">
-      <ObjectFileName>$(IntDir)keywords_k_class_upper.obj</ObjectFileName>
-    </ClCompile>
     <ClCompile Include="..\..\src\keywords\k_END.cpp" />
-    <ClCompile Include="..\..\src\keywords\k_FALSE.cpp">
-      <ObjectFileName>$(IntDir)keywords_k_false_upper.obj</ObjectFileName>
-    </ClCompile>
     <ClCompile Include="..\..\src\keywords\k_Function.cpp" />
     <ClCompile Include="..\..\src\keywords\k_INIT.cpp" />
     <ClCompile Include="..\..\src\keywords\k_NULL.cpp" />
     <ClCompile Include="..\..\src\keywords\k_Never.cpp" />
     <ClCompile Include="..\..\src\keywords\k_Nil.cpp" />
     <ClCompile Include="..\..\src\keywords\k_Protocol_2.cpp" />
-    <ClCompile Include="..\..\src\keywords\k_TRUE.cpp">
-      <ObjectFileName>$(IntDir)keywords_k_true_upper.obj</ObjectFileName>
-    </ClCompile>
     <ClCompile Include="..\..\src\keywords\k_Type.cpp" />
     <ClCompile Include="..\..\src\keywords\k_Void.cpp" />
     <ClCompile Include="..\..\src\keywords\k___dir__.cpp" />
@@ -3864,6 +3855,9 @@
     <ClCompile Include="..\..\src\tree\tree_generic.cpp" />
     <ClCompile Include="..\..\src\tree\tree_map.cpp" />
     <ClCompile Include="..\..\src\file\fileTree.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_Class_2.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_FALSE_2.cpp" />
+    <ClCompile Include="..\..\src\keywords\k_TRUE_2.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7552,16 +7546,13 @@
     <ClInclude Include="..\..\src\keywords\jobs.h" />
     <ClInclude Include="..\..\src\keywords\k_Any.h" />
     <ClInclude Include="..\..\src\keywords\k_BOOL.h" />
-    <ClInclude Include="..\..\src\keywords\k_Class.h" />
     <ClInclude Include="..\..\src\keywords\k_END.h" />
-    <ClInclude Include="..\..\src\keywords\k_FALSE.h" />
     <ClInclude Include="..\..\src\keywords\k_Function.h" />
     <ClInclude Include="..\..\src\keywords\k_INIT.h" />
     <ClInclude Include="..\..\src\keywords\k_NULL.h" />
     <ClInclude Include="..\..\src\keywords\k_Never.h" />
     <ClInclude Include="..\..\src\keywords\k_Nil.h" />
     <ClInclude Include="..\..\src\keywords\k_Protocol_2.h" />
-    <ClInclude Include="..\..\src\keywords\k_TRUE.h" />
     <ClInclude Include="..\..\src\keywords\k_Type.h" />
     <ClInclude Include="..\..\src\keywords\k_Void.h" />
     <ClInclude Include="..\..\src\keywords\k___dir__.h" />
@@ -7739,6 +7730,9 @@
     <ClInclude Include="..\..\src\tree\tree_generic.h" />
     <ClInclude Include="..\..\src\tree\tree_map.h" />
     <ClInclude Include="..\..\src\file\fileTree.h" />
+    <ClInclude Include="..\..\src\keywords\k_Class_2.h" />
+    <ClInclude Include="..\..\src\keywords\k_FALSE_2.h" />
+    <ClInclude Include="..\..\src\keywords\k_TRUE_2.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />

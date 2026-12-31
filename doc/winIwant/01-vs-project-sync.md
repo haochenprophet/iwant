@@ -82,7 +82,7 @@ Windows 构建的问题（全部改动保持代码库风格、最小 diff）：
   仓库只提供 x64 MySQL 客户端库，因此 Win32 关闭 MySQL；x64 保持完整 MySQL。`file` 工程 Win32 也补
   `FILE_TEST=1`/`WINDOWS_OS=1`/include/`Ole32.lib`。
 - **重复目标文件名**：Windows 目标文件名大小写不敏感，新增文件会产生同名 `.obj` 冲突。已为冲突项设置
-  `<ObjectFileName>`：上一轮 9 项（`algorithm\bits.cpp`→`$(IntDir)algorithm_bits.obj`、`cstdlib\abs.cpp`→
+  `<ObjectFileName>`（`k_Class/k_FALSE/k_TRUE` 3 组已于 2026-12-31 改名为 `_2` 文件消除，其余保留）：上一轮 9 项（`algorithm\bits.cpp`→`$(IntDir)algorithm_bits.obj`、`cstdlib\abs.cpp`→
   `$(IntDir)cstdlib_abs.obj`、`cstdlib\exit.cpp`→`$(IntDir)cstdlib_exit.obj`、`keywords\NaN.cpp`→
   `$(IntDir)keywords_NaN.obj`、`keywords\add.cpp`→`$(IntDir)keywords_add.obj`、`keywords\into.cpp`→
   `$(IntDir)keywords_into.obj`、`keywords\lock.cpp`→`$(IntDir)keywords_lock.obj`、`keywords\loop.cpp`→
@@ -107,7 +107,7 @@ Windows 构建的问题（全部改动保持代码库风格、最小 diff）：
   `algorithm_matrix.py` 不需要改；`cstdlib_g_code.i` 无需改。
 - 检查结果：`src/**/*.h` 中重复 guard 0 组、同 `namespace::class` 重复 0 组；不同命名空间的同名类仅剩
   既有 `Cfunction` 以及上次用命名空间隔离的 `Cabs`/`Cbits`。本轮新增 263 个 keyword 类：`K_CLASS_H_2`/
-  `K_FALSE_H_2`/`K_TRUE_H_2` 等 guard 经全库去重；`@available`/`#available`、`protocol`/`Protocol`、
+  `K_FALSE_H_2`/`K_TRUE_H_2` 等 guard 经全库去重；`k_Class/k_FALSE/k_TRUE` 已改名为 `k_Class_2/k_FALSE_2/k_TRUE_2`（大小写不敏感文件系统安全）；`@available`/`#available`、`protocol`/`Protocol`、
   `begin`/`BEGIN` 等得到独立文件与类。
 
 ### 3.3 源文件跨系统修正（最小修复）

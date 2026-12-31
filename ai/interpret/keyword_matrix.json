@@ -580,7 +580,7 @@
     },
     "Class": {
       "class": "CKClass",
-      "file": "k_Class.cpp",
+      "file": "k_Class_2.cpp",
       "languages": [
         "objc"
       ]
@@ -595,7 +595,7 @@
     },
     "FALSE": {
       "class": "CKFALSE",
-      "file": "k_FALSE.cpp",
+      "file": "k_FALSE_2.cpp",
       "languages": [
         "r"
       ]
@@ -749,7 +749,7 @@
     },
     "TRUE": {
       "class": "CKTRUE",
-      "file": "k_TRUE.cpp",
+      "file": "k_TRUE_2.cpp",
       "languages": [
         "r"
       ]

@@ -47,8 +47,9 @@ keywords languages=c,cpp,java,php,py,js,ts,cs,go,rs,objc,swift,kotlin,ruby,perl,
     `Protocol`、`begin` 与 `BEGIN` 均得到不同文件/类/guard；
   - 头文件 guard 由 `UPPER(file_base)_H` 生成，并从全库既有 guard 去重（`K_CLASS_H_2`、`K_FALSE_H_2`、
     `K_TRUE_H_2`）；
-  - 6 组大小写不同但目标文件同名的类（`k_Class/k_class`、`k_FALSE/k_False`、`k_TRUE/k_True`）在 VS 工程
-    中设置独立 `<ObjectFileName>`，由 `vs_project_sync.py --check` 校验。
+  - 6 组大小写冲突已消除（2026-12-31）：大写变体改用 `k_Class_2`/`k_FALSE_2`/`k_TRUE_2`
+    （保留 `CKClass`/`CKFALSE`/`CKTRUE` 与 `Class`/`FALSE`/`TRUE` 别名），小写 `k_class`/`k_False`/`k_True`
+    不变；Windows 检出不再互相覆盖。`gen_keyword_languages.py` 的 `OVERRIDES` 固定这 3 个安全文件名。
 
 ## 3. 22 语言覆盖（`keyword_matrix.json`）
 

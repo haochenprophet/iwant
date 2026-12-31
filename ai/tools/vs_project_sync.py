@@ -80,7 +80,10 @@ def raw_posix(raw):
 def repo_rel(root, project_path, raw):
     candidate = (project_path.parent / raw_posix(raw)).resolve()
     try:
-        return str(candidate.relative_to(root.resolve()))
+        # Always return POSIX separators: check_root compares these with
+        # "src/" prefixes and with disk_src_files(); on Windows str(Path)
+        # would use backslashes and make every file look missing.
+        return candidate.relative_to(root.resolve()).as_posix()
     except ValueError:
         return None
 
@@ -103,7 +106,7 @@ def expected_src_tag(rel):
 
 
 def disk_src_files(root):
-    return sorted(str(p.relative_to(root)) for p in (root / "src").rglob("*") if p.is_file())
+    return sorted(p.relative_to(root).as_posix() for p in (root / "src").rglob("*") if p.is_file())
 
 
 def filter_for(root, project_path, raw):
@@ -154,7 +157,7 @@ def plan_project(root, project_path, full_src):
         for rel in disk_src_files(root):
             desired[rel] = expected_src_tag(rel)
     else:
-        for rel in sorted(str(p.relative_to(root)) for p in (root / "src" / "file").rglob("*") if p.is_file()):
+        for rel in sorted(p.relative_to(root).as_posix() for p in (root / "src" / "file").rglob("*") if p.is_file()):
             desired[rel] = expected_src_tag(rel)
     missing = sorted(rel for rel in desired if rel not in existing)
     add_by_tag = {}
@@ -355,7 +358,7 @@ def check_root(root):
                     errors.append("%s: project src entry missing on disk: %s" % (proj_rel, rel))
             stats[proj_rel] = {"items": len(pitems), "src": len(project_rel)}
         else:
-            file_disk = sorted(str(p.relative_to(root)) for p in (root / "src" / "file").rglob("*") if p.is_file())
+            file_disk = sorted(p.relative_to(root).as_posix() for p in (root / "src" / "file").rglob("*") if p.is_file())
             pset_rel = {(repo_rel(root, project_path, raw), tag) for tag, raw in pitems if repo_rel(root, project_path, raw)}
             for rel in file_disk:
                 if (rel, expected_src_tag(rel)) not in pset_rel:
