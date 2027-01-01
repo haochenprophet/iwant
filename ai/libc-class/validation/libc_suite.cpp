@@ -521,7 +521,7 @@ static void test_auto_and_native()
 	std::vector<LibcValue> args;
 
 	/* generated catalog + auto bindings (R3) */
-	check("R3 catalog size", reg.size() == 349 && reg.bound_size() == 207,
+	check("R3 catalog size", reg.size() == 350 && reg.bound_size() == 211,
 		std::to_string(reg.size()) + "/" + std::to_string(reg.bound_size()));
 	check("R3 auto count via package", reg.list(nullptr, nullptr, true, true).find("\"callable\":true") != std::string::npos);
 	check("R3 descriptor gets not callable", reg.find("gets", { LibcValue::makeString("x") }) == nullptr &&
@@ -619,6 +619,42 @@ static void test_auto_and_native()
 		std::vector<LibcValue> none;
 
 		check("R3 auto clock", reg.invoke("clock", none, rc) == 0 && rc.value.asInt() >= 0);
+	}
+
+	/* R4: typed printf engine through registry + adapted sprintf/format */
+	{
+		LibcResult rr;
+		std::vector<LibcValue> fa;
+		fa.push_back(LibcValue::makeString("%05d|%-4s|%.1f|%#x|%*.*f"));
+		fa.push_back(LibcValue::makeInt(42));
+		fa.push_back(LibcValue::makeString("ab"));
+		fa.push_back(LibcValue::makeReal(2.25L));
+		fa.push_back(LibcValue::makeUInt(255));
+		fa.push_back(LibcValue::makeInt(6));
+		fa.push_back(LibcValue::makeInt(2));
+		fa.push_back(LibcValue::makeReal(1.5L));
+		check("R4 printf engine", reg.invoke("printf", fa, rr) == 0 &&
+			rr.output == "00042|ab  |2.2|0xff|  1.50" && rr.value.i == (long long)rr.output.size(),
+			rr.output);
+		fa.clear();
+		fa.push_back(LibcValue::makeString("%s=%d"));
+		fa.push_back(LibcValue::makeString("v"));
+		fa.push_back(LibcValue::makeInt(7));
+		check("R4 sprintf adapted", reg.invoke("sprintf", fa, rr) == 0 && rr.output == "v=7" &&
+			rr.value.type == libc_string && rr.value.s == "v=7");
+		check("R4 format adapted", reg.invoke("format", fa, rr) == 0 && rr.value.s == "v=7");
+		fa.clear();
+		fa.push_back(LibcValue::makeString("a%nb"));
+		check("R4 printf %n denied", reg.invoke("printf", fa, rr) == -1 && rr.err == EPERM);
+	}
+	{
+		std::string big(700, 'z');
+		LibcResult rr;
+		std::vector<LibcValue> fa;
+		fa.push_back(LibcValue::makeString("%s"));
+		fa.push_back(LibcValue::makeString(big));
+		check("R4 printf long string", reg.invoke("printf", fa, rr) == 0 &&
+			rr.output == big && rr.value.i == 700);
 	}
 
 	/* native memory/string bindings */

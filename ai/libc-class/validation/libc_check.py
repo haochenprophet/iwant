@@ -51,10 +51,13 @@ def build(exe, cxx, asan=False, debug=False):
     sources = [
         "src/object/object_expr.cpp",
         "src/libc/libc.cpp",
+        "src/libc/libc_value.cpp",
         "src/libc/libc_registry.cpp",
         "src/libc/libc_handles.cpp",
         "src/libc/libc_native.cpp",
         "src/libc/libc_auto.cpp",
+        "src/libc/libc_format.cpp",
+        "src/libc/libc_scan.cpp",
 
         "src/string/strlen.cpp",
         "src/string/memcpy.cpp",
@@ -116,6 +119,24 @@ def main():
     print(out, end="")
     ok = r.returncode == 0 and "fail=0" in out
 
+    #Fast standalone printf/scanf engine differential suite (no wrappers).
+    fmt_exe = os.path.join(os.path.dirname(exe), "libc_format_test")
+    if not args.skip_build:
+        fmt_sources = [
+            "ai/libc-class/validation/libc_format_test.cpp",
+            "src/libc/libc_value.cpp", "src/libc/libc_format.cpp", "src/libc/libc_scan.cpp",
+        ]
+        cmd = [cxx, "-std=gnu++11", "-O1", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter",
+               "-DLINUX_OS=1", "-DWINDOWS_OS=0", "-I", os.path.join(SRC, "libc"), "-o", fmt_exe] + \
+              [os.path.join(ROOT, x) for x in fmt_sources]
+        fr = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if fr.returncode != 0:
+            print(fr.stdout[-3000:])
+            ok = False
+        else:
+            rr = subprocess.run([fmt_exe], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            print(rr.stdout, end="")
+            ok = ok and rr.returncode == 0 and "fail=0" in rr.stdout
     print("libc validation: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 

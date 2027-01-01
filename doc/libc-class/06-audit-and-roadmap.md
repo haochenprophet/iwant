@@ -17,7 +17,7 @@
 | W8 | P1 | libc 不在 global/g_code、all_h_include、Makefile；`libc_add_objects` 死代码 | `all/all_h_include.h` 加 libc 与 wchar 全头；libc 采用显式 `root.addMe(&libc)`（不强制全包链接，避免 main/包构建依赖爆炸）；`Clibc::add_global_objects`/loader 与 Makefile 移至 R7 | **partial R3** |
 | W9 | P1 | registry 接受转换但 thunk 拒绝（abs(bool/uint)、memcpy string dest、printf bytes format、嵌套 abs(strlen)） | 注册表 `invoke` 统一按签名参数强制转换（含 int 范围检查）；thunk 使用访问器；`can_call`/`find`/`invoke` 一致；测试 8 例 | **fixed R3** |
 | W10 | P1 | `0x1e`/`0xdead` 被当 real（含 e/E）；`printf("%d",0x1e)` 输出 0 | 整数判定区分 hex：hex 看 `p/P`，十进制看 `.eE`；测试 0x1e/0xdead/1e3/0x1p4 | **fixed R3** |
-| W11 | P1 | 样例 printf 512 截断、宽容 coercion、写 stdout、忽略 fwrite 结果；abs 窄化 | abs 已修（int 范围 + long double）；printf 由 R4 完整引擎替换（输出/错误/`%n`/预算） | **R4** |
+| W11 | P1 | 样例 printf 512 截断、宽容 coercion、写 stdout、忽略 fwrite 结果；abs 窄化 | abs 已修；R4 `ClibcFormat` 完整引擎替换：无 512 截断、类型严格、`%n` 默认拒绝、输出预算、检查 `Cfwrite` 返回；`sprintf/snprintf/asprintf/format` 接入；`libc_format_test` 54 断言 | **fixed R4** |
 | W12 | P1 | Linux gate 用 `-include math.h` 跳过 7 math 文件；无全 wrapper 链接；R2 suite 未覆盖 W1/W2/W3/W5/W9 | 门禁编译全部 7 包 348 方法 + 生成器检查 + 175 断言；覆盖 W1/W2/W3/W5/W9/W10 | **fixed R3** |
 | W13 | P2 | 44 cstdio 测试 main 同行 `#include ...int main`；4 主类错路径；3 缺 guard/main；`ABS_TEST` 冲突 | 统一修复 56 文件（`#include "all/all_h_include.h"` + 换行）；给 cstring/cwchar/_math 补测试 guard；全包编译通过 | **fixed R3**（ABS_TEST 重名可后续改名） |
 | W14 | P2 | coverage 数据自相矛盾（275 vs 270）；plan/README math 61、missing 10 | 校正 math 60 callable/7 非调用、missing 11、270/269/339 口径；`libc_coverage.json` 与 `doc/cstdio-class/02`/README 对齐 | **fixed R3** |
@@ -26,6 +26,11 @@
 | W17 | P2 | 不安全/状态/回调/变参/locale 需策略门控 | `LibcSignature.flags` 生成（unsafe/deprecated/stateful/process/fs_write/io/locale/wide）；`NO_AUTO` 阻止自动绑定危险函数；`LibcPolicy`+解释器 R6/R7 | **partial R3** |
 | W18 | P2 | cstdio 自定义 Windows 近似（fwide/ftrylockfile/asprintf/vdprintf/swscanf） | 未实机 Windows；记录为 R7/R9 残留限制 | **open** |
 | W19 | — | `Cabs` 截断与 math loader | R1 已修并测试 | **fixed R1** |
+
+## 1.1 R4 追加修复
+
+- W11 已修复：`ClibcFormat` 引擎（flags/`*`/位置/长度/`%a`/`%p`/预算/`%n` 策略）+ `ClibcScan` 核心（抑制/宽度/scanset/EOF/范围）；`printf` 改走引擎并校验 `fwrite` 结果；新增 `sprintf/snprintf/asprintf/format` 适配绑定；`libc_format_test` 54/0。
+- 其他：R4 发现 `strtol` 在 ASan interceptor 下 EINVAL endptr 可能越界，`finish_endptr` 增加范围校验；errno 在 C 调用后立即捕获（`err_captured`）。
 
 ## 2. R1–R3 已落地的共享/优化
 
@@ -38,7 +43,7 @@
 
 | 轮 | 工作 |
 | --- | --- |
-| R4 | `ClibcFormat` 完整 printf（`*`/位置/长度/`%a`/`%n` 策略/预算/截断）与 `ClibcScan`（sscanf 核心 + 差分）；`printf` 族迁移；`fwrite` 结果检查 |
+| R4 | `ClibcFormat` 完整 printf（`*`/位置/长度/`%a`/`%n` 策略/预算/截断）与 `ClibcScan`（sscanf 核心 + 差分）；`printf` 族迁移；`fwrite` 结果检查（**done**） |
 | R5 | FILE 句柄读写/定位/行 I/O/`fprintf`/`fgets`/`fread`/`fwrite`/`remove/rename/tmpfile`；内存句柄 `memcpy/memset` 重载；时间格式化；`getenv` |
 | R6 | `ClibcScanner`（348 方法 + f/l 别名扫描、完整标识符边界、字符串模式、JSON）；脚本 VM（变量/嵌套/bytes/handle/print/赋值）；预算与策略 |
 | R7 | `libc` action table/CLI（call/exec/scan/describe/list/resolve/check）、JSON、示例；`src/libc/Makefile` + wchar Makefile；剩余 wrapper 缺口（f/l C 名、wchar 适配、回调/struct 策略）；文档/KB |

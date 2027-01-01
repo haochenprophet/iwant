@@ -1,7 +1,7 @@
 # 02 超级 libc API 参考（R2）
 
 > 源文件：`src/libc/libc_registry.h`、`libc_handles.h`、`libc_bindings.h`、`libc.cpp`、`libc_native.cpp`；共享层 `src/object/object_expr.h/.cpp`。
-> 状态：R3 实装（值/签名/注册表/句柄/表达式 + 生成 auto 绑定 + native 字符串/转换/资源）；R4+ 增补格式/扫描、解释器与 CLI；本文随轮次更新。
+> 状态：R4 实装（值/签名/注册表/句柄/表达式 + auto/native 覆盖 + 完整 printf 引擎 + scanf 核心）；R5+ 增补 stdio/解释器/CLI；本文随轮次更新。
 
 ## 1. `LibcValue`（`src/libc/libc_registry.h`）
 
@@ -111,6 +111,27 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 - 资源：`malloc/calloc/realloc/free`（内存句柄）、`fopen/fclose`（FILE 句柄）；`ClibcHandles` 新增 `remove(id)`、`replace_memory(id,ptr,size)`；`realloc` 保留句柄 id、失败保留旧块；`fclose` 失败仍移除句柄；`free(NULL handle 0)` 为 no-op，无效句柄 `EBADF`。
 - 样例：`printf` 仍为 R2 格式引擎（R4 替换）；`abs` int 检查 `INT_MIN..INT_MAX`（越界 `ERANGE`）、real 用 `long double` 重载（修 R2 窄化）。
 
+## 6.3 `ClibcFormat`（printf 引擎，R4）
+
+`src/libc/libc_format.h/.cpp`：`ClibcFormat::format(fmt, args, out, &err, options)`，返回输出长度/-1。
+
+- 支持：flags `-+ #0'`；宽度/精度（字面量与 `*`，负宽度→左对齐，负精度→忽略）；POSIX 位置参数 `N$` / `*N$`；长度 `hh h l ll j z t L`；转换 `d i u o x X f F e E g G a A c s p %`。
+- 语义：每个转换构造规范化 spec 交给原生 `snprintf` 单步格式化（正确舍入/旗标行为）；整数按长度做范围检查（越界 ERANGE）；`%u/o/x/X` 对负值按目标无符号类型取模（`%u -1`→4294967295，`%llu -1`→18446744073709551615）；`%d` 等拒绝 real，浮点转换拒绝整数，`%s` 拒绝整数，`%c` 拒绝字符串（变参类型严格）。
+- `%n` 默认拒绝（EPERM，安全硬化）；`allow_percent_n=true` 且提供 `percent_n_counts` 时记录当前输出长度（不消费值参数，避免裸指针）。
+- 预算：`max_output`（默认 16MiB）超出 EOVERFLOW；`max_field`（默认 1MiB）限制宽度/精度。输出永不静默截断（修 W11 的 512 字节截断）。
+- 位置参数与顺序参数混用报 EINVAL；缺参/尾随 `%`/非法转换/非法长度报 EINVAL。
+- 寄存绑定：`printf`（stdout + `result.output` + 返回长度，检查 `Cfwrite` 返回值）；`sprintf/snprintf/asprintf`（值模型适配：返回格式化字符串）；`format`（纯引擎别名）。原生 C 的缓冲区版仍由 wrapper 直接提供。
+
+## 6.4 `ClibcScan`（scanf 引擎，R4）
+
+`src/libc/libc_scan.h/.cpp`：`ClibcScan::scan(input, format, result, &err, options)`，返回赋值转换数（≥0；-1=格式/范围错误）。
+
+- 支持：空白（匹配 0+ 输入空白）、字面量、`%%`、`%*` 抑制、宽度、长度 `hh h l ll j z t L`、转换 `d i u o x X f e E g G a A c s [...] n p`。
+- 结果：`ClibcScanResult{assigned, eof, matched, consumed, values, counts}`；`values` 为赋值的类型化值（按出现顺序），`%n` 计数进入 `counts` 且不增加 assigned；`eof` 表示输入耗尽/失败（C `sscanf` 在 assigned==0 且 eof 时返回 EOF）。
+- 安全：`s`/`[` 默认宽度 `max_string=4096`，显式宽度上限 `max_width=1MiB`；`%c` 默认 1；数字/浮点通过原生 `sscanf` 单步解析（保持 base/范围/浮点解析规则），再按长度检查整数范围（越界 ERANGE）。
+- C 风格 out-pointer `scanf/sscanf` 仍保留在 wrapper 层/descriptor；解释级使用 `ClibcScan` 返回值，不写裸指针。
+- 测试：`libc_format_test.cpp` 54 断言（格式/旗标/`*`/位置/长度/`%p`/`%n` 策略/错误/长串；扫描空白/字面量/抑制/宽度/scanset/换算/EOF/`%n`/范围）。
+
 ## 7. 当前样本签名（R2，保留）
 
 | alias | header/package | 参数 | 返回 | flags |
@@ -121,9 +142,10 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 | `abs` | stdlib.h / cstdlib | int | int | pure |
 | `abs` | math.h / math | real | real | pure |
 
-## 8. R3 验证
+## 8. R4 验证
 
-- `libc_suite.cpp`：**175 断言**（R2 73 + R3 auto/native/handles/W 修复 102；含 ctype/math/string/stdlib/time auto、字符串/转换/资源 native、hex 解析、coercion、W1/W2/W3/W5/W9/W10、Cmath/Ccmath loader）。
+- `libc_suite.cpp`：**180 断言**（R2 73 + R3 102 + R4 printf 引擎/sprintf/format/长串/`%n` 拒绝）。
+- `libc_format_test.cpp`（独立快速构建）：**LIBC_FORMAT_SCAN pass=54 fail=0**。
 - 生成器门禁：`gen_libc_registry.py --check`、`gen_libc_report.py --check` 纳入 `libc_check.py`。
 - 全包编译：`libc_check.py` 现在把 7 个 wrapper 包全部 `.cpp` 编译并链接（348 方法 + 35 native 签名），验证 W1/W4/W6/W13 与真实链接；旧样本 `harness.cpp` 6/6；`object-expression` harness `EXPR 25/0`（Linux 手工，R9 整合）。
 - ASan/UBSan 与 `_GLIBCXX_DEBUG`：R3 均 `LIBC_SUITE pass=175 fail=0`；errno 在 C 调用后立即捕获（`LibcResult.err_captured`），ASan interceptor 下的 EINVAL endptr 越界已防御。

@@ -31,6 +31,11 @@ AUTO_OUT = ROOT / "src" / "libc" / "libc_auto.cpp"
 MATRIX_AI = ROOT / "ai" / "libc-class" / "libc_matrix.json"
 MATRIX_DOC = ROOT / "doc" / "libc-class" / "data" / "libc_matrix.json"
 
+# Native signature count in src/libc/libc_native.cpp (strtol family has two
+# overloads each; abs has int/real).  Keep in sync with libc_suite's expected
+# registry total (auto + descriptors + native).
+NATIVE_SIGNATURES = 39
+
 # Aliases bound by hand in src/libc/libc_native.cpp (checked by --check as a
 # sanity signal; the generator never auto-binds them).
 MANUAL_BOUND = {
@@ -41,6 +46,7 @@ MANUAL_BOUND = {
     "strtol", "strtoul", "strtoll", "strtoull", "strtod", "strtof", "strtold",
     "malloc", "calloc", "realloc", "free",
     "fopen", "fclose",
+    "sprintf", "snprintf", "asprintf",
 }
 
 # Never auto-bind: side effects/process/unsafe/stdio stream operations that
@@ -563,6 +569,8 @@ def build_matrix(entries):
             "manual": sum(1 for x in items if x["binding"] == "manual"),
             "descriptor": sum(1 for x in items if x["binding"] == "descriptor"),
             "linkable": sum(1 for x in items if x["linkable"]),
+            "native_signatures": NATIVE_SIGNATURES,
+            "bound_signatures": sum(1 for x in items if x["binding"] == "auto") + NATIVE_SIGNATURES,
             "by_package": by_pkg,
         },
         "items": items,

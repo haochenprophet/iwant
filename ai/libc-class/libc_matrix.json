@@ -5,15 +5,17 @@
   "counts": {
     "methods": 348,
     "auto": 172,
-    "manual": 34,
-    "descriptor": 142,
+    "manual": 37,
+    "descriptor": 139,
     "linkable": 348,
+    "native_signatures": 39,
+    "bound_signatures": 211,
     "by_package": {
       "cstdio": {
         "total": 89,
         "auto": 0,
-        "manual": 3,
-        "descriptor": 86
+        "manual": 6,
+        "descriptor": 83
       },
       "cstdlib": {
         "total": 38,
@@ -71,8 +73,8 @@
       ],
       "variadic": true,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "variadic",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -1513,8 +1515,8 @@
       ],
       "variadic": true,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "variadic",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -1539,8 +1541,8 @@
       ],
       "variadic": true,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "variadic",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",

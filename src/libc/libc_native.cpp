@@ -1,4 +1,5 @@
 #include "libc_bindings.h"
+#include "libc_format.h"
 
 #include "cstdio/fclose.h"
 #include "cstdio/fopen.h"
@@ -591,92 +592,45 @@ static int thunk_fclose(const std::vector<LibcValue> &args, LibcResult &result, 
 	return result.status;
 }
 
-/* R2 sample printf; R4 replaces it with ClibcFormat's full conversion engine. */
-static int format_printf_sample(const std::string &fmt, const std::vector<LibcValue> &args,
-	size_t first, std::string &out)
-{
-	size_t arg = first;
-
-	for (size_t i = 0; i < fmt.size(); ++i)
-	{
-		if (fmt[i] != '%') { out.push_back(fmt[i]); continue; }
-		if (i + 1 < fmt.size() && fmt[i + 1] == '%') { out.push_back('%'); ++i; continue; }
-
-		size_t start = i;
-		size_t j = i + 1;
-		while (j < fmt.size() && std::strchr("#0- +'I", fmt[j])) ++j;
-		if (j < fmt.size() && fmt[j] == '*') return -1;
-		while (j < fmt.size() && fmt[j] >= '0' && fmt[j] <= '9') ++j;
-		if (j < fmt.size() && fmt[j] == '.')
-		{
-			++j;
-			while (j < fmt.size() && fmt[j] >= '0' && fmt[j] <= '9') ++j;
-		}
-		std::string length;
-		if (j + 1 < fmt.size() && (fmt[j] == 'l' || fmt[j] == 'h'))
-		{
-			length.push_back(fmt[j]);
-			++j;
-			if (j < fmt.size() && fmt[j] == length[0]) { length.push_back(fmt[j]); ++j; }
-		}
-		if (j >= fmt.size() || arg >= args.size()) return -1;
-
-		char conv = fmt[j];
-		std::string spec = fmt.substr(start, j - start + 1);
-		char buf[512];
-		int n = -1;
-		const LibcValue &v = args[arg];
-
-		if (conv == 'd' || conv == 'i')
-		{
-			if (length == "ll") n = std::snprintf(buf, sizeof buf, spec.c_str(), v.asInt());
-			else if (length == "l") n = std::snprintf(buf, sizeof buf, spec.c_str(), (long)v.asInt());
-			else n = std::snprintf(buf, sizeof buf, spec.c_str(), (int)v.asInt());
-		}
-		else if (conv == 'u')
-		{
-			if (length == "ll") n = std::snprintf(buf, sizeof buf, spec.c_str(), v.asUInt());
-			else if (length == "l") n = std::snprintf(buf, sizeof buf, spec.c_str(), (unsigned long)v.asUInt());
-			else n = std::snprintf(buf, sizeof buf, spec.c_str(), (unsigned)v.asUInt());
-		}
-		else if (conv == 'f' || conv == 'g' || conv == 'e' || conv == 'E')
-		{
-			n = std::snprintf(buf, sizeof buf, spec.c_str(), (double)v.asReal());
-		}
-		else if (conv == 's')
-		{
-			n = std::snprintf(buf, sizeof buf, spec.c_str(), v.asString().c_str());
-		}
-		else if (conv == 'c')
-		{
-			n = std::snprintf(buf, sizeof buf, spec.c_str(), (int)v.asInt());
-		}
-		else
-		{
-			return -1;
-		}
-		if (n < 0) return -1;
-		if ((size_t)n >= sizeof buf) n = (int)sizeof buf - 1;
-		out.append(buf, (size_t)n);
-		++arg;
-		i = j;
-	}
-	return (int)out.size();
-}
-
+/* R4: printf family uses ClibcFormat's typed engine (no C varargs, no truncation). */
 static int thunk_printf(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	std::string out;
+	int err = 0;
+	int n;
+	size_t wrote;
+
+	(void)ctx;
+	if (args.empty() || args[0].type != libc_string) return -1;
+	std::vector<LibcValue> rest(args.begin() + 1, args.end());
+	n = ClibcFormat::format(args[0].s, rest, out, &err);
+	if (n < 0) { errno = err; return -1; }
+	if (out.size() != (size_t)n) { errno = EIO; return -1; }
+	wrote = Cfwrite::fwrite_c(out.data(), 1, out.size(), stdout);
+	if (out.size() != 0 && wrote != out.size()) { errno = EIO; return -1; }
+	result.output = out;
+	result.value = LibcValue::makeInt((long long)n);
+	result.err = 0;
+	result.err_captured = true;
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_format_string(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	std::string out;
+	int err = 0;
 	int n;
 
 	(void)ctx;
 	if (args.empty() || args[0].type != libc_string) return -1;
-	n = format_printf_sample(args[0].s, args, 1, out);
-	if (n < 0) return -1;
-	//Route the final byte stream through the cstdio wrapper, not raw printf.
-	Cfwrite::fwrite_c(out.data(), 1, out.size(), stdout);
+	std::vector<LibcValue> rest(args.begin() + 1, args.end());
+	n = ClibcFormat::format(args[0].s, rest, out, &err);
+	if (n < 0) { errno = err; return -1; }
 	result.output = out;
-	result.value = LibcValue::makeInt(n);
+	result.value = LibcValue::makeString(out);
+	result.err = 0;
+	result.err_captured = true;
 	result.status = 0;
 	return 0;
 }
@@ -804,7 +758,15 @@ void libc_register_native(ClibcRegistry &reg)
 		libc_flag_stdio | libc_flag_resource | libc_flag_fs_read, libc_handle, 2, false, params_fopen, thunk_fopen });
 	reg.add({ "fclose", "stdio.h", "cstdio", "stdio", "close a stream handle",
 		libc_flag_stdio, libc_int, 1, false, params_fclose, thunk_fclose });
-	reg.add({ "printf", "stdio.h", "cstdio", "stdio", "format to stdout (sample engine in R2/R3)",
+	reg.add({ "sprintf", "stdio.h", "cstdio", "stdio", "format to string (value-model adaptation of C sprintf)",
+		libc_flag_pure, libc_string, 1, true, params_printf, thunk_format_string });
+	reg.add({ "snprintf", "stdio.h", "cstdio", "stdio", "format to string (value-model adaptation of C snprintf)",
+		libc_flag_pure, libc_string, 1, true, params_printf, thunk_format_string });
+	reg.add({ "asprintf", "stdio.h", "cstdio", "stdio", "format to string (value-model adaptation of C asprintf)",
+		libc_flag_pure | libc_flag_memory, libc_string, 1, true, params_printf, thunk_format_string });
+	reg.add({ "format", "libc.h", "libc", "format", "pure typed printf engine",
+		libc_flag_pure, libc_string, 1, true, params_printf, thunk_format_string });
+	reg.add({ "printf", "stdio.h", "cstdio", "stdio", "format to stdout (ClibcFormat engine)",
 		libc_flag_stdio | libc_flag_io, libc_int, 1, true, params_printf, thunk_printf });
 	reg.add({ "abs", "stdlib.h", "cstdlib", "stdlib", "integer absolute value",
 		libc_flag_pure, libc_int, 1, false, params_abs_int, thunk_abs });

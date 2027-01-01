@@ -7,7 +7,7 @@
 | R1 | 学习与基线：libc++/glibc 学习、wrapper 审计、Linux 门禁、`Cabs`/math 装载修复、架构文档 | done |
 | R2 | 值/签名/注册表核心 + `Cexpr_value` 共享扩展 | done |
 | R3 | 资源句柄 + 生成 thunk/矩阵 + 核心覆盖 | done |
-| R4 | printf/scanf 引擎与差分 | pending |
+| R4 | printf/scanf 引擎与差分 | done |
 | R5 | stdio/内存资源操作与安全策略 | pending |
 | R6 | 解释级 I：扫描器/表达式/脚本 VM/预算 | pending |
 | R7 | 解释级 II + CLI + 其他包优化共享 + 文档数据 | pending |
@@ -33,3 +33,9 @@
 - 其他包 P0/P1 修复（W1–W6/W9/W10/W13/W14）：6 个 math 类 18 个缺 `C::` 定义、`nanl` 返回类型、fpclassify/signbit 重载、math 头自足 + sha typedef + sum 去 file 依赖、`getdelim/getline` 内存安全、`gets` 安全有界/失败、`g_abs/g_exit` 重名、表达式 hex 解析、coercion 一致性、wrapper 测试 main/头路径、coverage 计数；math loader 与 Cmath/Ccmath 64 对象幂等。
 - 验证：`LIBC_SUITE pass=175 fail=0`（normal / ASan+UBSan / `_GLIBCXX_DEBUG` 三模式均通过；7 包全量编译链接）；生成器 `--check` 纳入 `libc_check.py`；`doc/04` 生成；`doc/06` 台账；`object-expression` 独立门禁 `EXPR 25/0`。
 - 提交：`Generate libc wrapper registry and fix wrapper defects`（R3）；R4 printf/scanf。
+
+## R4（done）
+- `ClibcFormat`（`libc_format.h/.cpp`）：完整 flags/宽度/精度/`*`/位置 `N$`/长度 `hh h l ll j z t L`/转换 `d i u o x X f F e E g G a A c s p %`；整数范围检查/无符号取模；`%n` 默认拒绝、允许时仅记录计数；`max_output`/`max_field` 预算；无静默截断；`printf` 改引擎并检查 `fwrite` 结果；`sprintf/snprintf/asprintf/format` 适配返回字符串。
+- `ClibcScan`（`libc_scan.h/.cpp`）：空白/字面量/`%%`/`%*` 抑制/宽度/长度/`d i u o x X f e E g G a A c s [...] n p`；类型化 `values` + `%n` counts + `eof`/`matched`/`consumed`；默认宽度与上限；范围检查；单步原生 sscanf 保持 base/浮点规则。
+- 测试：`libc_suite` 180/0；`libc_format_test` 54/0；修复 ASan EINVAL endptr 越界（范围校验）与 errno 捕获（`err_captured`）；生成器 catalog 更新为 350 签名 / 211 bound（native 39）。
+- 提交：`Add typed libc printf and scanf engines`（R4）；R5 stdio/resources。

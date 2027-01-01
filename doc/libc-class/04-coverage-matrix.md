@@ -10,18 +10,18 @@
 | wrapper 方法数 | 348 |
 | 可链接（有 `C<Class>::<name>_c` 定义） | 348 |
 | 自动绑定 thunk（生成） | 172 |
-| 手写 native thunk 绑定（签名数） | 34+（生成器登记 34 个方法；strtol 等有重载） |
-| 仅描述（descriptor, thunk=nullptr） | 142 |
-| 可调用签名（auto + native） | **207**（R3：172 auto + 35 native） |
+| 手写 native 方法登记 | 37（native 签名 39；strtol 族/abs 含重载） |
+| 仅描述（descriptor, thunk=nullptr） | 139 |
+| 可调用签名（auto + native） | **211**（172 auto + 39 native） |
 | 唯一重名 | `abs`（cstdlib int + math real；native 处理） |
 
-目标（R3）：≥200 可调用签名、348/348 方法可 `describe`、全部 f/l 方法名可按别名解析（已实现：172 auto 中包含 math f/l 变体）。
+目标（R3/R4）：≥200 可调用签名、348/348 方法可 `describe`、全部 f/l 方法名可按别名解析（已实现：auto 中包含 math f/l 变体）。R4 新增 `printf` 引擎与 `sprintf/snprintf/asprintf/format` 适配绑定。
 
 ## 2. 按包
 
 | 包 | 方法 | 自动 | 手写 | 仅描述 | 说明 |
 | --- | ---: | ---: | ---: | ---: | --- |
-| cstdio | 89 | 0 | 3 | 86 | stdio 流/格式化/句柄；R5 接入核心子集，其余描述待 native |
+| cstdio | 89 | 0 | 6 | 83 | stdio 流/格式化/句柄；R5 接入核心子集，其余描述待 native |
 | cstdlib | 38 | 9 | 12 | 17 | malloc/calloc/realloc/free、strtol 族 native；qsort/bsearch/div/exit 等留描述/策略 |
 | ctime | 10 | 2 | 0 | 8 | clock/difftime auto；time/strftime/gmtime 等指针/结构体留 native R5 |
 | ctype | 32 | 32 | 0 | 0 | 窄/宽分类与转换全 auto（含 wctype/wctrans/tow*） |
@@ -42,7 +42,7 @@
 | --- | ---: |
 | pointer/struct/callback parameter | 71 |
 | no-auto | 46 |
-| variadic | 14 |
+| variadic | 11 |
 | pointer/struct return | 7 |
 | duplicate (narrower width) | 4 |
 
@@ -51,11 +51,11 @@
 - 字符串/内存：`strlen`、`memcpy`、`memmove`、`memset`、`memcmp`、`memchr`、`strcpy`、`strncpy`、`strcat`、`strncat`、`strchr`、`strrchr`、`strstr`、`strpbrk`、`strerror`。
 - 转换：`strtol/strtoul/strtoll/strtoull/strtod/strtof/strtold`（endptr→`outputs[0]`；strtol 族带 base 重载）。
 - 资源：`malloc/calloc/realloc/free`（内存句柄）、`fopen/fclose`（FILE 句柄）；`ClibcHandles` 防复用/析构清理。
-- 样例保留：`printf`（R4 替换为完整引擎）、`abs` int/real。
+- 样例保留：`printf`（R4 已替换为 `ClibcFormat` 引擎）、`sprintf/snprintf/asprintf/format`（适配返回字符串）、`abs` int/real。
 
 ## 6. 未覆盖/后续
 
-- R4：完整 printf/scanf 引擎（`%n` 策略、`*`、位置参数、长度修饰、`%a` 等）。
+- R4：`ClibcFormat` 完整 printf（`*`/位置/长度/`%a`/`%n` 策略/预算/截断）与 `ClibcScan`（sscanf 核心 + 差分）已实现；`printf/sprintf/snprintf/asprintf/format` 已接引擎。
 - R5：FILE 读取/写入/定位/行 I/O、内存句柄 `memcpy` 重载、`remove/rename`、`getenv`、time 格式化。
 - R5+：wchar 宽字符适配、qsort/bsearch 回调、div/struct 返回、locale/环境/进程策略。
 - 全部 descriptor 保持 `describe/list` 可自省；`find` 不会解析到未绑定签名。

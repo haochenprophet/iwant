@@ -26,8 +26,8 @@ def main():
             os.symlink(p, os.path.join(SHADOW, name))
     sources = [
         "src/object/object_expr.cpp",
-        "src/libc/libc.cpp", "src/libc/libc_registry.cpp", "src/libc/libc_handles.cpp",
-        "src/libc/libc_native.cpp", "src/libc/libc_auto.cpp",
+        "src/libc/libc.cpp", "src/libc/libc_value.cpp", "src/libc/libc_registry.cpp", "src/libc/libc_handles.cpp",
+        "src/libc/libc_native.cpp", "src/libc/libc_auto.cpp", "src/libc/libc_format.cpp", "src/libc/libc_scan.cpp",
         "ai/cstdio-class/validation/stub_impl.cpp",
         "ai/object-expression/validation/harness.cpp",
     ]

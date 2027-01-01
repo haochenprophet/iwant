@@ -267,7 +267,7 @@ def check_docs(m):
     ])
     must("AGENTS.md", [
         "68,077", "TREE_ALGO pass=68077", "real_headers=ok files=29", "TREE_CLI pass=393",
-        "28,260/7,644", "bench 219 checks at n=50k", "strict-hardening 29 files", "7651 items / 7494",
+        "28,260/7,644", "bench 219 checks at n=50k", "strict-hardening 29 files", "7656 items / 7499",
         "actions=33 words=35", "tree_matrix.py --check", "objective_check.py", "checks=704", "payload_fuzz_check.py", "TREE_PAYLOAD_FUZZ pass=95520", "examples_check.py", "TREE_EXAMPLE pass=28", "robustness_check.py", "TREE_ROBUSTNESS pass=692",
         "doc/tree/06-audit-report.md", "doc/tree/07-generic-payload.md", "payload_check.py", "generic_check.py", "tree_payload payload", "tree_generic",
     ])
@@ -276,10 +276,10 @@ def check_docs(m):
         "TREE_BENCH pass=219", "hardening_check=ok files=29", "actions=33 words=35",
         "TREE_PAYLOAD pass=710", "TREE_GENERIC pass=925", "TREE_PAYLOAD_FUZZ pass=95520", "TREE_EXAMPLE pass=28", "TREE_ROBUSTNESS pass=692", "examples_check.py", "07-generic-payload.md", "08-error-audit-and-optimization.md", "generic_check.py", "robustness_check.py",
     ])
-    must("ai/kb/README.md", ["68,077", "7,494", "7,651", "doc/tree/05-coverage-matrix.md", "doc/tree/07-generic-payload.md"])
+    must("ai/kb/README.md", ["68,077", "7,499", "7,656", "doc/tree/05-coverage-matrix.md", "doc/tree/07-generic-payload.md"])
     must("ai/README.md", ["68,077", "28,260", "7,644"])
-    must("doc/winIwant/01-vs-project-sync.md", ["7,651", "7,494", "3,676", "3,875", "**95**"])
-    must("ai/kb/45-vs-project-sync.md", ["7,651", "7,494", "3,676", "3,875", "95"])
+    must("doc/winIwant/01-vs-project-sync.md", ["7,656", "7,499", "3,679", "3,877", "**95**"])
+    must("ai/kb/45-vs-project-sync.md", ["7,656", "7,499", "3,679", "3,877", "95"])
     must("doc/tree/08-error-audit-and-optimization.md", [
         "O18", "O19", "O20", "24 条", "TREE_ROBUSTNESS pass=692",
         "TREE_FUZZ normal pass=28260", "TREE_FUZZ asan pass=7644", "win_branch=ok",
