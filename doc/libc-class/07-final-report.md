@@ -1,6 +1,6 @@
 # 07 超级 libc 十轮战役最终报告（R1–R10）
 
-> 状态：R8 完成、R9 收尾、R10 最终验证（2027-01-01）。分支 `master`；提交链 R1–R8 已本地提交/推送（R8 推送受网络影响重试中，见 §7）。
+> 状态：R1–R10 完成（2027-01-01）。分支 `master`；R1–R7 已推送，R8–R10 本地提交（推送受网络影响，3 次重试失败，见 §7）。
 > 入口：[README](README.md) · [01 架构](01-super-libc-architecture.md) · [02 API](02-libc-api-reference.md) · [03 解释层](03-interpretation-level.md) · [04 覆盖矩阵](04-coverage-matrix.md) · [05 CLI/工具链](05-cli-and-tooling.md) · [06 审计台账](06-audit-and-roadmap.md) · [KB48](../../ai/kb/48-super-libc.md)
 
 ## 1. 目标回顾
@@ -37,8 +37,8 @@
 | R6 | 解释级 | `ClibcPolicy`（安全默认）、`ClibcScanner`（code/raw/strings、trie、JSON）、`ClibcInterpreter`（直线脚本+表达式+变量+内建+预算+错误位置+trace）；suite 330；`03` | `0db3aa92` |
 | R7 | CLI + 其他包补全 | action 表 9 动作/12 词 + `Clibc::deal_cmd`（help/list/describe/resolve/call/exec/scan/check/policy）；math 22 类 44 f/l；Makefile 56；`05`；suite 345 + CLI 45 | `45366c61` |
 | R8 | 加固/性能 | 差分 fuzz 3700、CLI fuzz 272、`bench` + bench.py；ASan 发现 fuzz 自身越界并修复；ASan/debug 验证；`06`/KB48 | `724edd05` |
-| R9 | 文档/全门禁/快照 | 最终报告、全库同步（codebase/VS/tree/portability/Makefile）、静态门禁与树/文件回归、fuzz 边界修复、action 表风格修复 | 待提交 |
-| R10 | 最终复跑/推送/收尾 | 复跑关键门禁，提交推送，远端核对 | 待提交 |
+| R9 | 文档/全门禁/快照 | 最终报告、全库同步（codebase/VS/tree/portability/Makefile）、静态门禁与树/文件回归、fuzz 边界修复、action 表风格修复 | `03d59d66` |
+| R10 | 最终复跑/推送/收尾 | 最终复核：ASan suite/format/fuzz、debug、CLI 45/272/bench、tree/file/EXPR/静态门禁；推送重试与远端状态报告 | 本提交 |
 
 ## 4. 关键工程决策
 
@@ -55,8 +55,8 @@
 | 门禁 | 结果 |
 | --- | --- |
 | `libc_check.py`（normal） | suite 345/0、format 54/0、fuzz 3700/0、CLI 45/0、fuzzCLI 272/0、bench PASS |
-| `libc_check.py --asan` | suite 345/0、format 54/0、fuzz 3700/0（修 fuzz 测试自身越界后）；无 sanitizer 报错 |
-| `libc_check.py --debug` | suite 345/0、format 54/0、fuzz 3700/0（见 PROGRESS） |
+| `libc_check.py --asan` | 修复 fuzz 测试自身越界后：ASan suite 345/0、ASan format 54/0、ASan fuzz 3700/0（独立二进制复跑）；无 sanitizer 报错 |
+| `libc_check.py --debug` | suite 345/0、format 54/0、fuzz 3700/0（`_GLIBCXX_DEBUG`） |
 | `object-expression/validation/check.py` | EXPR 25/0 |
 | 生成器 `--check` | methods=392 auto=212 manual=60 desc=120 linkable=392；report ok |
 | `codebase_survey --check` | packages=103 files=7412 actions=469 |
@@ -65,7 +65,8 @@
 | `portability64_audit.py --check` | errors=0 warnings=1（既有 uri 窄化） |
 | `check_hygiene.py` | errors=0 warnings=1（H08 多文件暂存） |
 | `action_table_style.py` | tables=16 errors=0 warnings=0（修复 libc_action 锚点/COUNT 约定） |
-| tree / file 回归 | 见 PROGRESS R9 记录 |
+| tree / file 回归 | tree smoke/bench PASS、actions/cli/demo/payload/generic/robustness/hardening/examples PASS；file tree 225/0、legacy 63/0 |
+| CLI（R10 重建） | `LIBC_CLI 45/0`、`LIBC_FUZZ_CLI 272/0`、`LIBC_BENCH PASS`（checksum 14,980,000） |
 | 提交/远端 | 见 §7 |
 
 ## 6. 已知限制（如实声明）
@@ -80,9 +81,9 @@
 
 ## 7. 提交与远端
 
-- R1–R8 提交：`0689f54e`、`5954d423`、`f58eb341`、`68214ec5`、`10997f67`、`0db3aa92`、`45366c61`、`724edd05`。
-- R8 推送：首次 GnuTLS 失败、第二次空响应/超时；按仓库规则最多重试 3 次，后续见 R10 推送记录。
-- R9/R10 提交与远端核对结果见 `PROGRESS.md` 与最终对话报告。
+- 提交链：R1 `0689f54e`、R2 `5954d423`、R3 `f58eb341`、R4 `68214ec5`、R5 `10997f67`、R6 `0db3aa92`、R7 `45366c61`（以上已推送至 `origin/master`）；R8 `724edd05`、R9 `03d59d66`、R10（本提交）为本地提交。
+- 远端：`origin/master` 当前在 `45366c61`；R8 起推送连续 3 次失败（GnuTLS `-110` / 空响应超时 / GnuTLS `-110`），按仓库规则停止重试并在本报告如实记录；网络恢复后 `git push origin master` 即可同步 R8–R10。
+- 工作区：`git status` 仅剩未推送的本地提交（无未提交/未跟踪交付物）。
 
 ## 8. 复现
 

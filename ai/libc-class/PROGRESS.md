@@ -79,3 +79,11 @@
 - R8 ASan 结果：suite 345/0、format 54/0 通过，fuzz 因测试自身越界失败；修复后 ASan fuzz 3700/0。R8 debug：suite 345/0、format 54/0、fuzz 3700/0 全通过。
 - 门禁：`object-expression` EXPR 25/0；tree actions/cli/demo/payload/generic/robustness/hardening/examples、file check 见 R9/R10 输出；静态门禁 codebase/VS/tree_matrix/objective/portability/keyword/file_action/kb/command/hygiene。
 - 提交：`Update super-libc docs and validation follow-ups`（R9）；R10 最终复跑/推送。
+
+## R10（done）
+- 最终复核（2026-01-01 会话尾）：
+  - ASan 组件复跑：suite 345/0、format 54/0、fuzz 3700/0（修复 fuzz 测试越界后）；debug 345/54/3700。
+  - CLI 最终重建：`LIBC_CLI 45/0`、`LIBC_FUZZ_CLI 272/0`、`LIBC_BENCH PASS`（checksum 14,980,000）。
+  - 回归：EXPR 25/0；tree smoke/bench PASS、actions_check ok、cli_smoke PASS、demo/payload/generic/robustness/hardening/examples PASS；file tree 225/0、legacy 63/0；codebase/VS/tree_matrix/objective/portability/keyword/file_action/action_style/kb/command/hygiene 静态门禁通过。
+- 推送：R1–R7 已在 origin/master（45366c61）；R8–R10 本地提交（724edd05、03d59d66、R10 本提交）；R8 起 3 次推送失败（GnuTLS/超时/GnuTLS），按仓库规则停止重试并报告。
+- 文档：`07-final-report.md`、本 PROGRESS 与 KB48 最终状态同步；无未提交/未跟踪交付物。
