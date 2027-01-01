@@ -14,9 +14,9 @@
 | [`05-validation-and-bench.md`](05-validation-and-bench.md) | 差分/ASan/debug/fuzz/bench 证据与复现命令 |
 | [`06-audit-and-roadmap.md`](06-audit-and-roadmap.md) | 缺陷台账、其他包优化/共享、残留限制与后续路线 |
 
-## 当前状态（R7）
+## 当前状态（R8）
 
 - Catalog：7 个 wrapper 包 **348** 个 static `_c` 方法（全部可链接）；**172 auto + 35 native = 207 可调用签名**；**142 descriptor**；`ClibcRegistry` 349 签名；唯一重名 `abs`。
-- R7：`libc` CLI（action table + `Clibc::deal_cmd`：help/list/describe/resolve/call/exec/scan/check/policy；`LIBC_CLI 45/0`）；math 补齐 44 个 f/l 方法（catalog **392 方法 / 407 签名 / 287 可调用**，native 75）；`src/libc/Makefile`、`src/wchar/Makefile`；`05-cli-and-tooling.md`。
-- 已实现：标签值/句柄/注册表/重载/自省；auto/native 覆盖；printf/scanf；FILE/内存句柄/时间/环境；策略/扫描/解释；CLI；math f/l；`Cexpr_value` 共享；`Cmath` 全局装载；W1–W6/W9–W11/W13/W17 修复。
-- 下一步（R8）：格式/扫描/解释器/CLI fuzz、ASan/UBSan/debug、基准与性能修复；R9 文档/KB/全门禁；R10 收尾。
+- R8：差分 fuzz（`LIBC_FUZZ 3700/0`）、CLI fuzz（随机脚本/算术/扫描/策略/畸形输入）、`libc bench` 微基准（find/invoke/format/scan/interp）；normal/ASan+UBSan/`_GLIBCXX_DEBUG` 全绿。
+- 已实现：标签值/句柄/注册表/重载/自省；auto/native 覆盖；printf/scanf；FILE/内存句柄/时间/环境；策略/扫描/解释；CLI；math f/l；fuzz/bench；`Cexpr_value` 共享；`Cmath` 全局装载；W1–W6/W9–W11/W13/W17 修复；`ai/kb/48-super-libc.md`。
+- 下一步（R9）：文档/KB/全门禁/快照；R10 收尾。

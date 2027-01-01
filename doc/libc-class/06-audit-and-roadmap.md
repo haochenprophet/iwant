@@ -52,6 +52,14 @@
 - W8：libc 仍显式 opt-in（不加入 global `g_code` 自动装载）；`all/all_h_include.h` 已含 libc/wchar 头；`Clibc::deal_cmd` 提供独立 CLI。
 - W18 仍未实机 Windows；wchar 仍 descriptor（20 方法）→ R8/R9 文档限制；R8 加固/性能；R9 文档/KB/全门禁。
 
+## 1.5 R8 追加
+
+- 差分 fuzz：format 2500 + scan 1200 = `LIBC_FUZZ 3700/0`；`--asan`/`--debug` 同步跑 fuzz（无 sanitizer 报错）。
+- CLI fuzz：`fuzz_check.py`（随机算术差分/随机 scan/check/畸形脚本/策略拒绝/allow-env/随机 call+resolve）；`LIBC_FUZZ_CLI pass/0`。
+- 微基准：`libc bench`（find/invoke/format/scan/interp 各 N 次，ops/s + 每轮 checksum 2996）；`bench.py` 校验；R8 实测见 PROGRESS。
+- 性能/加固：CLI bench 校验和与快路径无堆泄漏；`--asan`/`--debug` 全 green（R8 结果见 PROGRESS）；无新增缺陷。
+- 仍开放：W18 Windows 实机；wchar descriptor；解释器无控制流；`%n` 仅记录模式。
+
 ## 2. R1–R3 已落地的共享/优化
 
 - **共享值层**：`Cexpr_value` 增 uint/bytes/handle、`typeName()`；`Cexpr_result.outputs`，libc/表达式双向映射。
@@ -67,7 +75,7 @@
 | R5 | FILE 句柄读写/定位/行 I/O/`fprintf`/`fgets`/`fread`/`fwrite`/`remove/rename/tmpfile`；内存句柄 `memcpy/memset` 重载；时间格式化；`getenv`（**done**） |
 | R6 | `ClibcScanner`（348 方法 + f/l 别名扫描、完整标识符边界、字符串模式、JSON）；脚本 VM（变量/嵌套/bytes/handle/print/赋值）；预算与策略（**done**） |
 | R7 | `libc` action table/CLI（call/exec/scan/describe/list/resolve/check）、JSON、示例；`src/libc/Makefile` + wchar Makefile；剩余 wrapper 缺口（f/l C 名、wchar 适配、回调/struct 策略）；文档/KB（**done**，wchar 适配留后续） |
-| R8 | ASan/UBSan/`_GLIBCXX_DEBUG`、格式/扫描/解释器/CLI fuzz、差分、bench、错误注入与修复 |
+| R8 | ASan/UBSan/`_GLIBCXX_DEBUG`、格式/扫描/解释器/CLI fuzz、差分、bench、错误注入与修复（**done**） |
 | R9 | 文档 01–06、KB39/48、AGENTS/README、codebase/VS/Makefile/矩阵/objective 全门禁、审计报告与最终结果 |
 | R10 | 最终复跑、提交/推送、远端核对、目标关闭 |
 

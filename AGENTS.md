@@ -48,6 +48,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Repository maintenance rules (AI autonomous hygiene) | `ai/kb/34-repo-maintenance.md`; gate `python ai/tools/check_hygiene.py` |
 | Whole-code comprehension + systemic thinking | `ai/kb/36-code-comprehension-map.md`, `ai/kb/35-accumulation-thinking.md`; skills `ai/skills/iwant-code-comprehension`, `iwant-accumulation-thinking`; machine map `ai/kb/codebase-map.json` |
 | Hardware/firmware SPEC knowledge stack (local capture + deep reading) | `ai/kb/37-spec-library.md`, `ai/kb/38-spec-deep-reading.md`; notes `ai/kb/spec-notes/`; skill `ai/skills/iwant-spec-library`; files at `E:\spec`; tools `ai/tools/spec_fetch.py`, `spec_learn.py`, `spec_deepread.py` |
+| Super libc 类库（R1–R10） | `doc/libc-class/`（01 架构、02 API、03 解释层、04 覆盖矩阵、05 CLI/工具链、06 审计台账）；`ai/kb/48-super-libc.md`；`src/libc`（值/句柄/注册表/生成绑定/native 75 签名/格式/扫描/策略/扫描器/解释器/CLI/action 表）；catalog 392 方法（407 签名/287 可调用）；门禁 `ai/libc-class/validation/libc_check.py`（suite + format/scan + fuzz + CLI + cli_smoke + fuzz_check + bench；`--asan`/`--debug`）、`ai/object-expression/validation/check.py`；生成器 `ai/libc-class/tools/gen_libc_registry.py` / `gen_libc_report.py` |
 | C stdio wrapper package (cstdio) | `doc/cstdio-class/01-cstdio-wrapper.md`; matrix `ai/cstdio-class/cstdio_matrix.json`; validation `ai/cstdio-class/validation` (81 wrappers, 91 assertions) |
 | iwant class library + self-generation pipeline | `doc/iwant-class/01-iwant-class-library.md`, `ai/kb/40-iwant-selfgen.md`; generator `ai/tools/iwant_selfgen.py`; batch `batch/iwant.bat`, `batch/iwant_loop.bat`; validation `ai/iwant-class/validation`; generated package `src/iwant` |
 | batch × code class × GLOBAL_* macro generation | `ai/kb/41-codegen-macros.md`, `ai/kb/40-iwant-selfgen.md`; engine `src/class/Cclass` + `src/main/Cmain` + `src/code/Ccode`; formulas `src/template/temp_def.h`, `src/code/code.h`, `src/code/code_generate.h`; catalog `ai/code-package/batch_catalog.json`; generator `ai/tools/code_macro_gen.py` |
@@ -142,6 +143,13 @@ powershell -File ai/path-class/validation/build.ps1      # path_test.exe + path_
 # cstdio package (C stdio wrappers)
 powershell -File ai/cstdio-class/validation/build.ps1    # cstdio_test.exe, 0 warning
 & ai/cstdio-class/validation/cstdio_test.exe             # CSTDIO pass=91 fail=0
+
+# super-libc (src/libc; see doc/libc-class/ and ai/kb/48-super-libc.md)
+python3 ai/libc-class/validation/libc_check.py            # suite + format/scan + fuzz + CLI (cli_smoke/fuzz_check/bench)
+python3 ai/libc-class/validation/libc_check.py --asan     # suite + format + fuzz under ASan/UBSan
+python3 ai/libc-class/validation/libc_check.py --debug    # suite + format + fuzz under _GLIBCXX_DEBUG
+python3 ai/object-expression/validation/check.py          # shared expression layer (EXPR 25/0)
+python3 ai/libc-class/tools/gen_libc_registry.py && python3 ai/libc-class/tools/gen_libc_report.py
 
 # iwant class library + self-generation (space-time integral model)
 cmd /c batch\iwant.bat                                  # generate src/iwant + compile + 33 assertions

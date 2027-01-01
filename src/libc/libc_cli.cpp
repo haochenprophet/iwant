@@ -7,11 +7,14 @@
 #include "libc_scanner.h"
 
 #include <cerrno>
+#include <chrono>
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cmath>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -162,7 +165,8 @@ static void print_help(std::ostream &os)
 	os << "  exec --file F|--script S   " << LIBC_EXEC_HELP << "\n";
 	os << "  scan --file F|--text T     " << LIBC_SCAN_HELP << "\n";
 	os << "  check --file F|--text T    " << LIBC_CHECK_HELP << "\n";
-	os << "  policy [--json]            " << LIBC_POLICY_HELP << "\n\n";
+	os << "  policy [--json]            " << LIBC_POLICY_HELP << "\n";
+	os << "  bench [--iters N] [--json] " << LIBC_BENCH_HELP << "\n\n";
 	os << "Typed args: --int N --uint N --real X --str S --bool 0|1 --bytes-hex HEX --handle ID\n";
 	os << "Examples:\n";
 	os << "  libc call abs --int -7\n";
@@ -677,6 +681,144 @@ static int cli_policy(const std::vector<std::string> &args)
 	return 0;
 }
 
+static int cli_bench(ClibcRegistry &reg, const std::vector<std::string> &args)
+{
+	size_t iters = 5000;
+	bool json = false;
+
+	for (size_t i = 0; i < args.size(); ++i)
+	{
+		if (args[i] == "--json") { json = true; continue; }
+		if (args[i] == "--iters" && i + 1 < args.size())
+		{
+			char *ep = nullptr;
+			unsigned long long v = std::strtoull(args[i + 1].c_str(), &ep, 10);
+
+			if (ep == args[i + 1].c_str() || *ep != '\0' || v == 0 || v > 10000000ULL)
+			{
+				std::cerr << "bad --iters value\n";
+				return 2;
+			}
+			iters = (size_t)v;
+			++i;
+			continue;
+		}
+		std::cerr << "usage: bench [--iters N] [--json]\n";
+		return 2;
+	}
+	typedef std::chrono::steady_clock Clock;
+	long long checksum = 0;
+	std::string out;
+	ClibcScanResult sr;
+	ClibcInterpResult ir;
+	LibcResult lr;
+	std::vector<LibcValue> sqrt_args(1, LibcValue::makeReal(9.0L));
+	ClibcInterpOptions iopt;
+	Clock::time_point t0;
+	Clock::time_point t1;
+	double find_s = 0;
+	double invoke_s = 0;
+	double format_s = 0;
+	double scan_s = 0;
+	double interp_s = 0;
+
+	t0 = Clock::now();
+	for (size_t i = 0; i < iters; ++i)
+	{
+		const LibcSignature *sig = reg.find("sqrt", sqrt_args);
+
+		if (sig == nullptr) { std::cerr << "bench: find failed\n"; return 1; }
+		checksum += 1;
+	}
+	t1 = Clock::now();
+	find_s = std::chrono::duration<double>(t1 - t0).count();
+	t0 = Clock::now();
+	for (size_t i = 0; i < iters; ++i)
+	{
+		if (reg.invoke("sqrt", sqrt_args, lr) != 0 || std::fabs((double)lr.value.r - 3.0) > 1e-9)
+		{
+			std::cerr << "bench: invoke failed\n";
+			return 1;
+		}
+		checksum += (long long)(lr.value.r * 1000.0);
+	}
+	t1 = Clock::now();
+	invoke_s = std::chrono::duration<double>(t1 - t0).count();
+	t0 = Clock::now();
+	for (size_t i = 0; i < iters; ++i)
+	{
+		std::vector<LibcValue> fa;
+
+		fa.push_back(LibcValue::makeInt(42));
+		fa.push_back(LibcValue::makeString("ab"));
+		fa.push_back(LibcValue::makeReal(2.5L));
+		fa.push_back(LibcValue::makeUInt(255));
+		int err = 0;
+		int n = ClibcFormat::format("%05d|%-4s|%.1f|%#x", fa, out, &err);
+
+		if (n != 19 || out != "00042|ab  |2.5|0xff") { std::cerr << "bench: format failed\n"; return 1; }
+		checksum += n;
+	}
+	t1 = Clock::now();
+	format_s = std::chrono::duration<double>(t1 - t0).count();
+	t0 = Clock::now();
+	for (size_t i = 0; i < iters; ++i)
+	{
+		int err = 0;
+		int n = ClibcScan::scan("12 -34 abc 3.5", "%d %d %s %lf", sr, &err);
+
+		if (n != 4 || sr.values[0].i != 12 || sr.values[1].i != -34 || sr.values[2].s != "abc")
+		{
+			std::cerr << "bench: scan failed\n";
+			return 1;
+		}
+		checksum += sr.values[0].i + sr.values[1].i - 4;//12 -34 -4 = -26
+	}
+	t1 = Clock::now();
+	scan_s = std::chrono::duration<double>(t1 - t0).count();
+	t0 = Clock::now();
+	for (size_t i = 0; i < iters; ++i)
+	{
+		if (ClibcInterpreter::run("let x = abs(-7); print x;", reg, ir, iopt) != 0 || ir.output != "7\n")
+		{
+			std::cerr << "bench: interp failed\n";
+			return 1;
+		}
+		checksum += (long long)ir.output.size();
+	}
+	t1 = Clock::now();
+	interp_s = std::chrono::duration<double>(t1 - t0).count();
+	// per-iter checksum = 1 + 3000 + 19 + (12-34-4=-26) + 2 = 2996
+	if (checksum != (long long)(iters * 2996))
+	{
+		std::cerr << "bench: checksum mismatch " << checksum << "\n";
+		return 1;
+	}
+	double inv = (double)iters;
+
+	if (json)
+	{
+		std::cout << std::fixed << std::setprecision(1)
+			<< "{\"iters\":" << iters << ",\"checksum\":" << checksum
+			<< ",\"registry_find_ops_per_sec\":" << (find_s > 0 ? inv / find_s : 0.0)
+			<< ",\"registry_invoke_ops_per_sec\":" << (invoke_s > 0 ? inv / invoke_s : 0.0)
+			<< ",\"format_ops_per_sec\":" << (format_s > 0 ? inv / format_s : 0.0)
+			<< ",\"scan_ops_per_sec\":" << (scan_s > 0 ? inv / scan_s : 0.0)
+			<< ",\"interp_ops_per_sec\":" << (interp_s > 0 ? inv / interp_s : 0.0) << "}\n";
+	}
+	else
+	{
+		std::cout << "iters=" << iters << " checksum=" << checksum << "\n";
+		std::cout << "  registry_find   " << std::fixed << std::setprecision(0)
+			<< (find_s > 0 ? inv / find_s : 0.0) << " ops/s\n";
+		std::cout << "  registry_invoke " << (invoke_s > 0 ? inv / invoke_s : 0.0) << " ops/s\n";
+		std::cout << "  format          " << (format_s > 0 ? inv / format_s : 0.0) << " ops/s\n";
+		std::cout << "  scan            " << (scan_s > 0 ? inv / scan_s : 0.0) << " ops/s\n";
+		std::cout << "  interp          " << (interp_s > 0 ? inv / interp_s : 0.0) << " ops/s\n";
+	}
+	return 0;
+}
+
 } // namespace
 
 int Clibc::deal_cmd(int argc, char *argv[])
@@ -712,6 +854,8 @@ int Clibc::deal_cmd(int argc, char *argv[])
 		return cli_check(this->registry, args);
 	case (ACTION_T)LibcAction::policy:
 		return cli_policy(args);
+	case (ACTION_T)LibcAction::bench:
+		return cli_bench(this->registry, args);
 	default:
 		std::cerr << "unknown libc command: " << argv[1] << "\n";
 		print_help(std::cerr);

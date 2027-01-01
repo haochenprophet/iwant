@@ -17,6 +17,7 @@ Action libc_action[] = {
 	{ (int)LibcActionClass::analyze, (ACTION_T)LibcAction::scan, EatcionRelation::equal, nullptr, (char *)"scan", (char *)LIBC_SCAN_HELP },
 	{ (int)LibcActionClass::analyze, (ACTION_T)LibcAction::check, EatcionRelation::equal, nullptr, (char *)"check", (char *)LIBC_CHECK_HELP },
 	{ (int)LibcActionClass::query, (ACTION_T)LibcAction::policy, EatcionRelation::equal, nullptr, (char *)"policy", (char *)LIBC_POLICY_HELP },
+	{ (int)LibcActionClass::run, (ACTION_T)LibcAction::bench, EatcionRelation::equal, nullptr, (char *)"bench", (char *)LIBC_BENCH_HELP },
 	{ 0, 0, EatcionRelation::equal, nullptr, nullptr, nullptr }
 };
 

@@ -62,7 +62,7 @@
 
 ### 4.2 仓库静态（R8/R9）
 
-`codebase-map=ok`（103 包 / 7,412 文件 / 274,619 行 / 2,846 类 / 456 动作行 / 258 文档）；`vs_project_sync=ok`（主工程 7,667 项 / 7,510 src；file 工程 783 项 / 19 src_file，含 61 个 tree 文件）；`portability64=pass`（errors=0，1 warning 在非 file 的 `src/uri`）；`keyword_matrix=pass`（22 语言 / 662 类）；`file_action_check` 74/73/73 errors=0；`action_table_style` tables=15 errors=0；`command_catalog` errors=0；`kb_check` errors=0；`tree_matrix=ok`；`objective_check=ok`（704/20）。
+`codebase-map=ok`（103 包 / 7,412 文件 / 274,765 行 / 2,846 类 / 456 动作行 / 258 文档）；`vs_project_sync=ok`（主工程 7,667 项 / 7,510 src；file 工程 783 项 / 19 src_file，含 61 个 tree 文件）；`portability64=pass`（errors=0，1 warning 在非 file 的 `src/uri`）；`keyword_matrix=pass`（22 语言 / 662 类）；`file_action_check` 74/73/73 errors=0；`action_table_style` tables=15 errors=0；`command_catalog` errors=0；`kb_check` errors=0；`tree_matrix=ok`；`objective_check=ok`（704/20）。
 
 ### 4.3 `src/tree` 全量回归（R8，未改 tree 源）
 

@@ -179,13 +179,37 @@ def main():
             rr = subprocess.run([fmt_exe], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             print(rr.stdout, end="")
             ok = ok and rr.returncode == 0 and "fail=0" in rr.stdout
+    #Fast deterministic format/scan differential fuzz (same sanitizer mode).
+    fuzz_exe = os.path.join(os.path.dirname(exe), "libc_fuzz_test")
+    if not args.skip_build:
+        fuzz_sources = [
+            "ai/libc-class/validation/libc_fuzz_test.cpp",
+            "src/libc/libc_value.cpp", "src/libc/libc_format.cpp", "src/libc/libc_scan.cpp",
+        ]
+        cmd = [cxx, "-std=gnu++11", "-O1", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter",
+               "-DLINUX_OS=1", "-DWINDOWS_OS=0", "-I", os.path.join(SRC, "libc"), "-o", fuzz_exe]
+        if args.asan:
+            cmd += ["-fsanitize=address,undefined", "-fno-omit-frame-pointer"]
+        if args.debug:
+            cmd += ["-D_GLIBCXX_DEBUG", "-D_GLIBCXX_DEBUG_PEDANTIC"]
+        cmd += [os.path.join(ROOT, x) for x in fuzz_sources]
+        fr = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if fr.returncode != 0:
+            print(fr.stdout[-3000:])
+            ok = False
+        else:
+            rr = subprocess.run([fuzz_exe], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            print(rr.stdout[-2000:], end="")
+            ok = ok and rr.returncode == 0 and "fail=0" in rr.stdout
+
     cli_exe = os.path.join(os.path.dirname(exe), "libc_cli")
     if not args.skip_build and not args.asan and not args.debug:
         if build_cli(cli_exe, cxx):
-            cr = subprocess.run([sys.executable, os.path.join(HERE, "cli_smoke.py"), "--exe", cli_exe],
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            print(cr.stdout, end="")
-            ok = ok and cr.returncode == 0 and "fail=0" in cr.stdout
+            for script_name in ("cli_smoke.py", "fuzz_check.py", "bench.py"):
+                cr = subprocess.run([sys.executable, os.path.join(HERE, script_name), "--exe", cli_exe],
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                print(cr.stdout, end="")
+                ok = ok and cr.returncode == 0 and ("fail=0" in cr.stdout or "LIBC_BENCH PASS" in cr.stdout)
         else:
             ok = False
     print("libc validation: %s" % ("PASS" if ok else "FAIL"))

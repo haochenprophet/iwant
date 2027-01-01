@@ -22,6 +22,7 @@
 | `scan` | `libc scan (--file PATH \| --text TEXT) [--mode code\|raw\|strings] [--calls] [--no-descriptors] [--max N] [--json]` | 符号扫描（文本/字符串/调用） |
 | `check` | `libc check (--file PATH \| --text TEXT) [--strict] [--json]` | 调用审计：统计可调用/未绑定（descriptor）调用；`--strict` 有未绑定即退出 1 |
 | `policy` | `libc policy [--json]` | 显示默认能力策略与各能力位开关 |
+| `bench` | `libc bench [--iters N] [--json]` | 微基准：registry find/invoke、format、scan、interp；输出 ops/s 与校验和（每轮 2996） |
 
 ### 2.1 类型化参数
 
@@ -81,8 +82,15 @@ remove("/tmp/demo.txt");
 - `wchar` 仍为 descriptor 层（R7 不引入 UTF-8/wide 转换）；其 f/l 缺口与宽字符适配列为后续（见 `06`）。
 - 生成器/测试/文档计数在 `04`、`06`、`PROGRESS` 同步。
 
-## 6. 验证
+## 6. 验证（R8 起）
 
-- `LIBC_SUITE`（R7 断言数见 PROGRESS）+ `LIBC_FORMAT_SCAN 54/0` + `LIBC_CLI pass/0`；
-- normal / ASan+UBSan / `_GLIBCXX_DEBUG`（suite）；CLI normal；
-- 生成器 `--check`、`cli_smoke.py`、`codebase_survey --check`、`vs_project_sync --check`、`tree_matrix --check`、`objective_check`、hygiene。
+- normal 全量：`LIBC_SUITE`（345/0）+ `LIBC_FORMAT_SCAN 54/0` + `LIBC_FUZZ 3700/0`（格式/扫描差分）+ `LIBC_CLI 45/0` + `LIBC_FUZZ_CLI`（随机脚本/算术差分/扫描/策略/畸形输入）+ `LIBC_BENCH PASS`；
+- sanitizer：`--asan`（suite + format + fuzz，ASan/UBSan）与 `--debug`（`_GLIBCXX_DEBUG`）；CLI 正常构建；
+- 静态门禁：生成器 `--check`、`codebase_survey --check`、`vs_project_sync --check`、`tree_matrix --check`、`objective_check`、`portability64 --check`、`check_hygiene`、`object-expression`（EXPR 25/0）。
+
+## 7. R8 加固与性能
+
+- `ai/libc-class/validation/libc_fuzz_test.cpp`：2500 格式差分 + 1200 扫描差分，确定性 LCG；打印 `LIBC_FUZZ pass=3700 fail=0`。
+- `fuzz_check.py`：随机算术脚本对照 Python 求值、随机 scan/check JSON、畸形脚本、策略拒绝、`--allow-env`、随机 call/resolve。
+- `bench.py`：调用 `libc bench`，校验 ops/s > 0 与每轮校验和 `iters*2996`。
+- 经验：fuzz 首轮即发现扫描器抑制转换的返回值/`%n` 对齐问题（R4 已修）与 `%3s %d` 测试设计问题；差分测试比定向用例更快暴露契约偏差。

@@ -64,3 +64,11 @@
 - 文档：`05-cli-and-tooling.md`；`02/06/README/04/libc_coverage` 同步；Makefile 54→56、catalog 计数更新。
 - 验证：suite R7 math 20 断言（总数见输出）；`LIBC_FORMAT_SCAN 54/0`；`LIBC_CLI 45/0`；normal/ASan/debug 计划见 R7 提交说明。
 - 提交：`Add libc CLI action table and math f/l wrappers`（R7）；R8 加固/性能。
+
+## R8（done）
+- 差分 fuzz：`libc_fuzz_test.cpp`（2500 format + 1200 scan；`LIBC_FUZZ pass=3700 fail=0`）；normal/ASan/debug 三种构建均跑。
+- CLI fuzz：`fuzz_check.py`（随机算术脚本对照 Python、随机 scan/check JSON、畸形脚本、策略默认拒绝、allow-env、随机 call/resolve）；`LIBC_FUZZ_CLI pass/0`。
+- 微基准：`libc bench [--iters N] [--json]`（find/invoke/format/scan/interp；校验和 iters*2996；ops/s 见运行输出）；`bench.py` 校验；CLI action 表 13 行（469 action rows）。
+- 门禁：`libc_check.py` normal 串起 suite/format/fuzz/CLI/cli_smoke/fuzz_check/bench；`--asan`/`--debug` 跑 suite/format/fuzz。
+- 文档：`05` 增补 bench/fuzz；`06` R8；`ai/kb/48-super-libc.md`；`AGENTS`/`ai/kb/README` 增补 libc 行与门禁；R9 收尾。
+- 提交：`Add libc fuzz tests benchmarks and integration`（R8）；R9 文档/全门禁。

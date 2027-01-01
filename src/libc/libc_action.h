@@ -29,6 +29,7 @@ namespace n_libc {
 		scan = 1ull << 6,
 		check = 1ull << 7,
 		policy = 1ull << 8,
+		bench = 1ull << 9,
 	};
 
 }
@@ -42,7 +43,8 @@ namespace n_libc {
 #define LIBC_SCAN_HELP "Scan symbols: scan (--file PATH | --text TEXT) [--mode code|raw|strings] [--calls] [--no-descriptors] [--json]"
 #define LIBC_CHECK_HELP "Audit calls: check (--file PATH | --text TEXT) [--strict] [--json]"
 #define LIBC_POLICY_HELP "Show the default capability policy: policy [--json]"
+#define LIBC_BENCH_HELP "Run micro-benchmarks: bench [--iters N] [--json]"
 
-#define LIBC_ACTION_COUNT 12
+#define LIBC_ACTION_COUNT 13
 
 #endif
