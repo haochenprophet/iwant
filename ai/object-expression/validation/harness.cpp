@@ -50,7 +50,7 @@ int main()
 		parsed.alias == "strlen" && parsed.args.size() == 1);
 
 	check("strlen literal", root.eval_call_expression("strlen(\"hello\")", r) == 0 &&
-		r.status == 0 && r.value.type == cexpr_int && r.value.i == 5);
+		r.status == 0 && r.value.type == cexpr_uint && r.value.u == 5 && r.value.i == 5);
 
 	check("nested call", root.eval_call_expression("printf(\"%d\", abs(-7))", r) == 0 &&
 		r.status == 0 && r.output == "7");
@@ -91,6 +91,11 @@ int main()
 	check("trailing junk rejected", root.eval_call_expression("strlen(\"x\") trailing", r) == -1);
 	check("bare identifier rejected", root.eval_call_expression("strlen(x)", r) == -1);
 	check("unknown alias rejected", root.eval_call_expression("no_such(\"x\")", r) == -2);
+	check("bytes positional accepted", root.eval_call_expression("strlen($1)", r,
+		{ Cexpr_value::makeBytes(std::vector<unsigned char>(3, 'x')) }) == 0 && r.value.u == 3);
+	check("uint value type", Cexpr_value::makeUInt(7).type == cexpr_uint && Cexpr_value::makeUInt(7).i == 7);
+	check("handle value type", Cexpr_value::makeHandle(9).type == cexpr_handle && Cexpr_value::makeHandle(9).i == 9);
+	check("outputs field default empty", r.outputs.empty());
 
 	std::cout << "EXPR pass=" << (checks - fails) << " fail=" << fails << "\n";
 	return fails == 0 ? 0 : 1;

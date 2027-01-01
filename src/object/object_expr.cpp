@@ -6,6 +6,25 @@
 #include <cstring>
 #include <limits>
 
+namespace n_object {
+
+std::string Cexpr_value::typeName() const
+{
+	switch (this->type)
+	{
+	case cexpr_int: return "int";
+	case cexpr_uint: return "uint";
+	case cexpr_real: return "real";
+	case cexpr_bool: return "bool";
+	case cexpr_string: return "string";
+	case cexpr_bytes: return "bytes";
+	case cexpr_handle: return "handle";
+	default: return "none";
+	}
+}
+
+} // namespace n_object
+
 namespace {
 
 class Cexpr_parser_impl

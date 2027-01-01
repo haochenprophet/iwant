@@ -21,6 +21,7 @@
       "intel",
       "interpret",
       "iwant-class",
+      "libc-class",
       "make",
       "mars",
       "math",
@@ -47,7 +48,7 @@
       "winIwant",
       "xml"
     ],
-    "doc_markdown": 253,
+    "doc_markdown": 256,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -121,8 +122,8 @@
   "space": {
     "action_rows": 456,
     "action_tables": 15,
-    "cpp_h_files": 7393,
-    "cpp_h_lines": 262805,
+    "cpp_h_files": 7399,
+    "cpp_h_lines": 263786,
     "deal_cmd_overrides": 17,
     "do_action_overrides": 15,
     "object_class_declarations": 2846,
@@ -235,7 +236,7 @@
   },
   "time": {
     "last_tag": "v2024.05.16",
-    "tags": 186
+    "tags": 182
   },
   "verification": {
     "build_ps1": [

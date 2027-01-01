@@ -3,6 +3,7 @@
 
 #include <string>
 #include <vector>
+#include <cstddef>
 
 namespace n_object {
 
@@ -12,22 +13,31 @@ namespace n_object {
 		cexpr_int,
 		cexpr_real,
 		cexpr_bool,
-		cexpr_string
+		cexpr_string,
+		cexpr_uint,   //unsigned integer (size_t/unsigned long long payload)
+		cexpr_bytes,  //arbitrary byte buffer (payload in bytes)
+		cexpr_handle  //opaque resource handle id (payload in i)
 	};
 
 	struct Cexpr_value
 	{
 		Cexpr_type type;
 		long long i;
+		unsigned long long u;
 		long double r;
 		bool b;
 		std::string s;
+		std::vector<unsigned char> bytes;
 
-		Cexpr_value() :type(cexpr_none), i(0), r(0), b(false) {}
+		Cexpr_value() :type(cexpr_none), i(0), u(0), r(0), b(false) {}
 
 		static Cexpr_value makeInt(long long v)
 		{
 			Cexpr_value x; x.type = cexpr_int; x.i = v; return x;
+		}
+		static Cexpr_value makeUInt(unsigned long long v)
+		{
+			Cexpr_value x; x.type = cexpr_uint; x.u = v; x.i = (long long)v; return x;
 		}
 		static Cexpr_value makeReal(long double v)
 		{
@@ -41,6 +51,15 @@ namespace n_object {
 		{
 			Cexpr_value x; x.type = cexpr_string; x.s = v; return x;
 		}
+		static Cexpr_value makeBytes(const std::vector<unsigned char> &v)
+		{
+			Cexpr_value x; x.type = cexpr_bytes; x.bytes = v; return x;
+		}
+		static Cexpr_value makeHandle(long long id)
+		{
+			Cexpr_value x; x.type = cexpr_handle; x.i = id; return x;
+		}
+		std::string typeName() const;
 	};
 
 	struct Cexpr_result
@@ -49,6 +68,7 @@ namespace n_object {
 		int err;
 		Cexpr_value value;
 		std::string output;
+		std::vector<Cexpr_value> outputs;//out-parameter values (shared with libc)
 		Cexpr_result() :status(-1), err(0) {}
 	};
 

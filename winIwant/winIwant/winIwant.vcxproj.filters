@@ -11355,6 +11355,18 @@
     <ClCompile Include="..\..\src\keywords\k_TRUE_2.cpp">
       <Filter>src\keywords</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\libc\libc_auto.cpp">
+      <Filter>src\libc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\libc\libc_handles.cpp">
+      <Filter>src\libc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\libc\libc_native.cpp">
+      <Filter>src\libc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\libc\libc_registry.cpp">
+      <Filter>src\libc</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h">
@@ -22975,6 +22987,12 @@
     </ClInclude>
     <ClInclude Include="..\..\src\keywords\k_TRUE_2.h">
       <Filter>src\keywords</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\libc\libc_bindings.h">
+      <Filter>src\libc</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\libc\libc_handles.h">
+      <Filter>src\libc</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

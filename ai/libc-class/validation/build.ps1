@@ -14,6 +14,10 @@ $env:PYTHONPATH = $deps
 $sources = @(
     (Join-Path $root 'src\object\object_expr.cpp'),
     (Join-Path $root 'src\libc\libc.cpp'),
+    (Join-Path $root 'src\libc\libc_registry.cpp'),
+    (Join-Path $root 'src\libc\libc_handles.cpp'),
+    (Join-Path $root 'src\libc\libc_native.cpp'),
+    (Join-Path $root 'src\libc\libc_auto.cpp'),
     (Join-Path $root 'src\cstdio\fwrite.cpp'),
     (Join-Path $root 'src\string\strlen.cpp'),
     (Join-Path $root 'src\string\memcpy.cpp'),

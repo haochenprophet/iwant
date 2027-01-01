@@ -3858,6 +3858,10 @@
     <ClCompile Include="..\..\src\keywords\k_Class_2.cpp" />
     <ClCompile Include="..\..\src\keywords\k_FALSE_2.cpp" />
     <ClCompile Include="..\..\src\keywords\k_TRUE_2.cpp" />
+    <ClCompile Include="..\..\src\libc\libc_auto.cpp" />
+    <ClCompile Include="..\..\src\libc\libc_handles.cpp" />
+    <ClCompile Include="..\..\src\libc\libc_native.cpp" />
+    <ClCompile Include="..\..\src\libc\libc_registry.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7733,6 +7737,8 @@
     <ClInclude Include="..\..\src\keywords\k_Class_2.h" />
     <ClInclude Include="..\..\src\keywords\k_FALSE_2.h" />
     <ClInclude Include="..\..\src\keywords\k_TRUE_2.h" />
+    <ClInclude Include="..\..\src\libc\libc_bindings.h" />
+    <ClInclude Include="..\..\src\libc\libc_handles.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />
