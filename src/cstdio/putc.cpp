@@ -26,7 +26,8 @@ int Cputc::putc_c(int character, FILE* stream)
 #endif
 
 #if PUTC_TEST
-#include "all/all_h_include.h"int main(int argc, char *argv[])
+#include "all/all_h_include.h"
+int main(int argc, char *argv[])
 {
 	std::cout << "PUTC_TEST\n\n";
 

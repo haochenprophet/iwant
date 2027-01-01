@@ -1,13 +1,21 @@
 {
   "version": 1,
   "package": "libc",
-  "scope": "R2 core call-layer: 5 bound signatures (strlen, memcpy, printf, abs int, abs real); generated coverage in R3",
-  "entries": 5,
+  "scope": "R2 legacy sample matrix; superseded by generated libc_matrix.json (R3: 348 methods / 172 auto / 35 native signatures / 142 descriptors)",
+  "entries": 10,
   "tests": {
     "command": "python3 ai/libc-class/validation/libc_check.py",
-    "pass": 73,
+    "pass": 175,
     "fail": 0,
-    "loader_probe": "CMATH_LOADER pass=1 fail=0",
-    "legacy_harness": "LIBC pass=6 fail=0"
+    "note": "R3 normal; ASan/debug in PROGRESS"
+  },
+  "generated": "ai/libc-class/libc_matrix.json",
+  "catalog": {
+    "methods": 348,
+    "auto": 172,
+    "native_signatures": 35,
+    "descriptors": 142,
+    "bound": 207,
+    "registry_total": 349
   }
 }

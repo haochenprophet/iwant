@@ -2,7 +2,7 @@
 #define MATH_G_CODE_FUNC_I
 void math_add_objects(Object *p)
 {
-	p->addMe(g_abs.where());
+	p->addMe(g_math_abs.where());
 	p->addMe(g_acos.where());
 	p->addMe(g_acosh.where());
 	p->addMe(g_asin.where());

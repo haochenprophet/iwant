@@ -173,7 +173,10 @@ private:
 		if (end == start) return this->fail("invalid number");
 		size_t used = static_cast<size_t>(end - start);
 		std::string token = this->text.substr(this->pos, used);
-		bool integer = token.find_first_of(".eE") == std::string::npos;
+		bool is_hex = token.size() > 1 && token[0] == '0' && (token[1] == 'x' || token[1] == 'X');
+		bool integer = token.find('.') == std::string::npos &&
+			(is_hex ? token.find_first_of("pP") == std::string::npos
+				: token.find_first_of("eE") == std::string::npos);
 		if (integer)
 		{
 			char *int_end = nullptr;

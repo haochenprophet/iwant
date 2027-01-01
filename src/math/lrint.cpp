@@ -16,15 +16,15 @@ Clrint::~Clrint()
 
 }
 
-long int lrint_c(double x)
+long int Clrint::lrint_c(double x)
 {
 	return lrint(x);
 }
-long int lrintf_c(float x)
+long int Clrint::lrintf_c(float x)
 {
 	return lrintf(x);
 }
-long int lrintl_c(long double x)
+long int Clrint::lrintl_c(long double x)
 {
 	return lrintl(x);
 }

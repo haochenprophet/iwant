@@ -1,5 +1,6 @@
 #include "sum.h"
-#include "file/file.h"
+#include <cstdio>
+#include <vector>
 int Csum::my_init(void *p)
 {
 	this->name = "Csum";
@@ -29,9 +30,26 @@ size_t Csum::byte(void * data, size_t size) //byte + sum
 //ret 0 sucess  <0 -1 :do nothing >0 1 error:
 int Csum::byte(char* filename, size_t* result)//output check sum to result
 {
-	Cfile file;
-	if (0 != file.f_read(filename)) { return -1; }
-	* result=this->byte((void*)file.addr, (size_t)file.size);
+	FILE *fp;
+	std::vector<unsigned char> buf;
+	unsigned char chunk[65536];
+	size_t n;
+	size_t total = 0;
+
+	if (filename == nullptr || result == nullptr) return -1;
+	fp = std::fopen(filename, "rb");
+	if (fp == nullptr) return -1;
+	while ((n = std::fread(chunk, 1, sizeof(chunk), fp)) > 0)
+	{
+		total += this->byte(chunk, n);
+	}
+	if (std::ferror(fp))
+	{
+		std::fclose(fp);
+		return -1;
+	}
+	std::fclose(fp);
+	*result = total;
 	return 0;
 }
 

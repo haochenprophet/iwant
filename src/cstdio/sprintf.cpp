@@ -35,7 +35,8 @@ int Csprintf::sprintf_c(char* str, const char* format, ...)
 #endif
 
 #if SPRINTF_TEST
-#include "all/all_h_include.h"int main(int argc, char *argv[])
+#include "all/all_h_include.h"
+int main(int argc, char *argv[])
 {
 	std::cout << "SPRINTF_TEST\n\n";
 

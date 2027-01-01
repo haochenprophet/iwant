@@ -2,7 +2,7 @@
 #define MATH_G_CODE_I
 	#include "math_all_h_include.h"
 
-	Cabs  g_abs ;
+	Cabs  g_math_abs ;
 	Cacos  g_acos ;
 	Cacosh  g_acosh ;
 	Casin  g_asin ;

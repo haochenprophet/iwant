@@ -2,6 +2,7 @@
 #define POW_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_pow {
 	class Cpow :public Object

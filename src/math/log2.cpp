@@ -16,15 +16,15 @@ Clog2::~Clog2()
 
 }
 
-double log2_c(double x)
+double Clog2::log2_c(double x)
 {
 	return log2(x);
 }
-float log2f_c(float x)
+float Clog2::log2f_c(float x)
 {
 	return log2f(x);
 }
-long double log2l_c(long double x)
+long double Clog2::log2l_c(long double x)
 {
 	return log2l(x);
 }

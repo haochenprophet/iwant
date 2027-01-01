@@ -2,6 +2,7 @@
 #define SINH_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_sinh {
 	class Csinh :public Object

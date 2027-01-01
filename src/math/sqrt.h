@@ -2,6 +2,7 @@
 #define SQRT_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_sqrt {
 	class Csqrt :public Object

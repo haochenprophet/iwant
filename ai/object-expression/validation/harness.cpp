@@ -96,6 +96,11 @@ int main()
 	check("uint value type", Cexpr_value::makeUInt(7).type == cexpr_uint && Cexpr_value::makeUInt(7).i == 7);
 	check("handle value type", Cexpr_value::makeHandle(9).type == cexpr_handle && Cexpr_value::makeHandle(9).i == 9);
 	check("outputs field default empty", r.outputs.empty());
+	check("hex integer 0x1e", root.eval_call_expression("printf(\"%d\", 0x1e)", r) == 0 && r.output == "30");
+	check("hex integer 0xdead", root.eval_call_expression("printf(\"%d\", 0xdead)", r) == 0 && r.output == "57005");
+	check("hex float 0x1p4", root.eval_call_expression("printf(\"%.1f\", 0x1p4)", r) == 0 && r.output == "16.0");
+	check("real exponent still real", root.eval_call_expression("abs(1e3)", r) == 0 &&
+		r.value.type == cexpr_real && r.value.r == 1000.0L);
 
 	std::cout << "EXPR pass=" << (checks - fails) << " fail=" << fails << "\n";
 	return fails == 0 ? 0 : 1;

@@ -2,6 +2,7 @@
 #define REMQUO_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_remquo {
 	class Cremquo :public Object

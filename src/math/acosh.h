@@ -2,6 +2,7 @@
 #define ACOSH_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_acosh {
 	class Cacosh :public Object

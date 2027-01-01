@@ -2,6 +2,7 @@
 #define LLROUND_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_llround {
 	class Cllround :public Object

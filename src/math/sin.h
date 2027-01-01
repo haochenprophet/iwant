@@ -2,6 +2,7 @@
 #define SIN_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_sin {
 	class Csin :public Object

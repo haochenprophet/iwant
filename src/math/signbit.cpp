@@ -15,16 +15,24 @@ Csignbit::~Csignbit()
 {
 
 }
+int Csignbit::signbit_c(float x)
+{
+	return std::signbit(x);
+}
 int Csignbit::signbit_c(double x)
 {
-	return signbit(x);
+	return std::signbit(x);
+}
+int Csignbit::signbit_c(long double x)
+{
+	return std::signbit(x);
 }
 #ifndef SIGNBIT_TEST
 #define SIGNBIT_TEST 0//1
 #endif
 
 #if SIGNBIT_TEST
-#include INCLUDE_ALL_H
+#include "all/all_h_include.h"
 int main(int argc, char *argv[])
 {
 	WHERE_I;

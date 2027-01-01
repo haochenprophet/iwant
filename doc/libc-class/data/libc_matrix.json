@@ -1,0 +1,7903 @@
+{
+  "version": 1,
+  "generated_by": "ai/libc-class/tools/gen_libc_registry.py",
+  "scope": "all static _c wrapper methods in cstdio/cstdlib/ctime/ctype/string/wchar/math",
+  "counts": {
+    "methods": 348,
+    "auto": 172,
+    "manual": 34,
+    "descriptor": 142,
+    "linkable": 348,
+    "by_package": {
+      "cstdio": {
+        "total": 89,
+        "auto": 0,
+        "manual": 3,
+        "descriptor": 86
+      },
+      "cstdlib": {
+        "total": 38,
+        "auto": 9,
+        "manual": 12,
+        "descriptor": 17
+      },
+      "ctime": {
+        "total": 10,
+        "auto": 2,
+        "manual": 0,
+        "descriptor": 8
+      },
+      "ctype": {
+        "total": 32,
+        "auto": 32,
+        "manual": 0,
+        "descriptor": 0
+      },
+      "string": {
+        "total": 22,
+        "auto": 5,
+        "manual": 15,
+        "descriptor": 2
+      },
+      "wchar": {
+        "total": 20,
+        "auto": 0,
+        "manual": 0,
+        "descriptor": 20
+      },
+      "math": {
+        "total": 137,
+        "auto": 124,
+        "manual": 4,
+        "descriptor": 9
+      }
+    }
+  },
+  "items": [
+    {
+      "id": "001",
+      "package": "cstdio",
+      "class": "Casprintf",
+      "method": "asprintf_c",
+      "c_name": "asprintf",
+      "alias": "asprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "char** strp",
+        "const char* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "io",
+        "out",
+        "stdio",
+        "variadic"
+      ]
+    },
+    {
+      "id": "002",
+      "package": "cstdio",
+      "class": "Cclearerr",
+      "method": "clearerr_c",
+      "c_name": "clearerr",
+      "alias": "clearerr",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "void",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "003",
+      "package": "cstdio",
+      "class": "Cdprintf",
+      "method": "dprintf_c",
+      "c_name": "dprintf",
+      "alias": "dprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "int fd",
+        "const char* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "io",
+        "stdio",
+        "variadic"
+      ]
+    },
+    {
+      "id": "004",
+      "package": "cstdio",
+      "class": "Cfclose",
+      "method": "fclose_c",
+      "c_name": "fclose",
+      "alias": "fclose",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "005",
+      "package": "cstdio",
+      "class": "Cfdopen",
+      "method": "fdopen_c",
+      "c_name": "fdopen",
+      "alias": "fdopen",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "FILE*",
+      "params_c": [
+        "int fd",
+        "const char* mode"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "resource",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "006",
+      "package": "cstdio",
+      "class": "Cfeof",
+      "method": "feof_c",
+      "c_name": "feof",
+      "alias": "feof",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "007",
+      "package": "cstdio",
+      "class": "Cferror",
+      "method": "ferror_c",
+      "c_name": "ferror",
+      "alias": "ferror",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "008",
+      "package": "cstdio",
+      "class": "Cfflush",
+      "method": "fflush_c",
+      "c_name": "fflush",
+      "alias": "fflush",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "009",
+      "package": "cstdio",
+      "class": "Cfgetc",
+      "method": "fgetc_c",
+      "c_name": "fgetc",
+      "alias": "fgetc",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "010",
+      "package": "cstdio",
+      "class": "Cfgetpos",
+      "method": "fgetpos_c",
+      "c_name": "fgetpos",
+      "alias": "fgetpos",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "fpos_t* pos"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "011",
+      "package": "cstdio",
+      "class": "Cfgets",
+      "method": "fgets_c",
+      "c_name": "fgets",
+      "alias": "fgets",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "char*",
+      "params_c": [
+        "char* str",
+        "int num",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "012",
+      "package": "cstdio",
+      "class": "Cfgetwc",
+      "method": "fgetwc_c",
+      "c_name": "fgetwc",
+      "alias": "fgetwc",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "wint_t",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "013",
+      "package": "cstdio",
+      "class": "Cfgetws",
+      "method": "fgetws_c",
+      "c_name": "fgetws",
+      "alias": "fgetws",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "wchar_t* str",
+        "int num",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "014",
+      "package": "cstdio",
+      "class": "Cfileno",
+      "method": "fileno_c",
+      "c_name": "fileno",
+      "alias": "fileno",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "015",
+      "package": "cstdio",
+      "class": "Cflockfile",
+      "method": "flockfile_c",
+      "c_name": "flockfile",
+      "alias": "flockfile",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "void",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "016",
+      "package": "cstdio",
+      "class": "Cfopen",
+      "method": "fopen_c",
+      "c_name": "fopen",
+      "alias": "fopen",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "FILE*",
+      "params_c": [
+        "const char* filename",
+        "const char* mode"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "io",
+        "resource",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "017",
+      "package": "cstdio",
+      "class": "Cfprintf",
+      "method": "fprintf_c",
+      "c_name": "fprintf",
+      "alias": "fprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "const char* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "io",
+        "out",
+        "stdio",
+        "variadic"
+      ]
+    },
+    {
+      "id": "018",
+      "package": "cstdio",
+      "class": "Cfputc",
+      "method": "fputc_c",
+      "c_name": "fputc",
+      "alias": "fputc",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "int character",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "019",
+      "package": "cstdio",
+      "class": "Cfputs",
+      "method": "fputs_c",
+      "c_name": "fputs",
+      "alias": "fputs",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const char* str",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "020",
+      "package": "cstdio",
+      "class": "Cfputwc",
+      "method": "fputwc_c",
+      "c_name": "fputwc",
+      "alias": "fputwc",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "wint_t",
+      "params_c": [
+        "wchar_t wc",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "021",
+      "package": "cstdio",
+      "class": "Cfputws",
+      "method": "fputws_c",
+      "c_name": "fputws",
+      "alias": "fputws",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const wchar_t* str",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "022",
+      "package": "cstdio",
+      "class": "Cfread",
+      "method": "fread_c",
+      "c_name": "fread",
+      "alias": "fread",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "size_t",
+      "params_c": [
+        "void* ptr",
+        "size_t size",
+        "size_t count",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "023",
+      "package": "cstdio",
+      "class": "Cfreopen",
+      "method": "freopen_c",
+      "c_name": "freopen",
+      "alias": "freopen",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "FILE*",
+      "params_c": [
+        "const char* filename",
+        "const char* mode",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "resource",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "024",
+      "package": "cstdio",
+      "class": "Cfscanf",
+      "method": "fscanf_c",
+      "c_name": "fscanf",
+      "alias": "fscanf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "const char* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "out",
+        "stdio",
+        "unsafe",
+        "variadic"
+      ]
+    },
+    {
+      "id": "025",
+      "package": "cstdio",
+      "class": "Cfseek",
+      "method": "fseek_c",
+      "c_name": "fseek",
+      "alias": "fseek",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "long int offset",
+        "int origin"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "026",
+      "package": "cstdio",
+      "class": "Cfseeko",
+      "method": "fseeko_c",
+      "c_name": "fseeko",
+      "alias": "fseeko",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "long long offset",
+        "int whence"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "027",
+      "package": "cstdio",
+      "class": "Cfsetpos",
+      "method": "fsetpos_c",
+      "c_name": "fsetpos",
+      "alias": "fsetpos",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "const fpos_t* pos"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "028",
+      "package": "cstdio",
+      "class": "Cftell",
+      "method": "ftell_c",
+      "c_name": "ftell",
+      "alias": "ftell",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "long int",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "029",
+      "package": "cstdio",
+      "class": "Cftello",
+      "method": "ftello_c",
+      "c_name": "ftello",
+      "alias": "ftello",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "long long",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "030",
+      "package": "cstdio",
+      "class": "Cftrylockfile",
+      "method": "ftrylockfile_c",
+      "c_name": "ftrylockfile",
+      "alias": "ftrylockfile",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "031",
+      "package": "cstdio",
+      "class": "Cfunlockfile",
+      "method": "funlockfile_c",
+      "c_name": "funlockfile",
+      "alias": "funlockfile",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "void",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "032",
+      "package": "cstdio",
+      "class": "Cfwide",
+      "method": "fwide_c",
+      "c_name": "fwide",
+      "alias": "fwide",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "int mode"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "033",
+      "package": "cstdio",
+      "class": "Cfwprintf",
+      "method": "fwprintf_c",
+      "c_name": "fwprintf",
+      "alias": "fwprintf",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "const wchar_t* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "out",
+        "stdio",
+        "variadic"
+      ]
+    },
+    {
+      "id": "034",
+      "package": "cstdio",
+      "class": "Cfwrite",
+      "method": "fwrite_c",
+      "c_name": "fwrite",
+      "alias": "fwrite",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "size_t",
+      "params_c": [
+        "const void* ptr",
+        "size_t size",
+        "size_t count",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "035",
+      "package": "cstdio",
+      "class": "Cfwscanf",
+      "method": "fwscanf_c",
+      "c_name": "fwscanf",
+      "alias": "fwscanf",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "const wchar_t* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "out",
+        "stdio",
+        "variadic"
+      ]
+    },
+    {
+      "id": "036",
+      "package": "cstdio",
+      "class": "Cgetc",
+      "method": "getc_c",
+      "c_name": "getc",
+      "alias": "getc",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "037",
+      "package": "cstdio",
+      "class": "Cgetchar",
+      "method": "getchar_c",
+      "c_name": "getchar",
+      "alias": "getchar",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "038",
+      "package": "cstdio",
+      "class": "Cgetdelim",
+      "method": "getdelim_c",
+      "c_name": "getdelim",
+      "alias": "getdelim",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "long long",
+      "params_c": [
+        "char** lineptr",
+        "size_t* n",
+        "int delim",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "039",
+      "package": "cstdio",
+      "class": "Cgetline",
+      "method": "getline_c",
+      "c_name": "getline",
+      "alias": "getline",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "long long",
+      "params_c": [
+        "char** lineptr",
+        "size_t* n",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "040",
+      "package": "cstdio",
+      "class": "Cgets",
+      "method": "gets_c",
+      "c_name": "gets",
+      "alias": "gets",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "char*",
+      "params_c": [
+        "char* str",
+        "size_t size"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "deprecated",
+        "out",
+        "stdio",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "041",
+      "package": "cstdio",
+      "class": "Cgets",
+      "method": "gets_c",
+      "c_name": "gets",
+      "alias": "gets",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "char*",
+      "params_c": [
+        "char* str"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "deprecated",
+        "out",
+        "stdio",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "042",
+      "package": "cstdio",
+      "class": "Cgetw",
+      "method": "getw_c",
+      "c_name": "getw",
+      "alias": "getw",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "043",
+      "package": "cstdio",
+      "class": "Cgetwc",
+      "method": "getwc_c",
+      "c_name": "getwc",
+      "alias": "getwc",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "wint_t",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "044",
+      "package": "cstdio",
+      "class": "Cgetwchar",
+      "method": "getwchar_c",
+      "c_name": "getwchar",
+      "alias": "getwchar",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "wint_t",
+      "params_c": [],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "stdio"
+      ]
+    },
+    {
+      "id": "045",
+      "package": "cstdio",
+      "class": "Cperror",
+      "method": "perror_c",
+      "c_name": "perror",
+      "alias": "perror",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "void",
+      "params_c": [
+        "const char* str"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "stdio"
+      ]
+    },
+    {
+      "id": "046",
+      "package": "cstdio",
+      "class": "Cprintf",
+      "method": "printf_c",
+      "c_name": "printf",
+      "alias": "printf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const char* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "io",
+        "stdio",
+        "variadic"
+      ]
+    },
+    {
+      "id": "047",
+      "package": "cstdio",
+      "class": "Cputc",
+      "method": "putc_c",
+      "c_name": "putc",
+      "alias": "putc",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "int character",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "048",
+      "package": "cstdio",
+      "class": "Cputchar",
+      "method": "putchar_c",
+      "c_name": "putchar",
+      "alias": "putchar",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "int character"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "049",
+      "package": "cstdio",
+      "class": "Cputs",
+      "method": "puts_c",
+      "c_name": "puts",
+      "alias": "puts",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const char* str"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "stdio"
+      ]
+    },
+    {
+      "id": "050",
+      "package": "cstdio",
+      "class": "Cputw",
+      "method": "putw_c",
+      "c_name": "putw",
+      "alias": "putw",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "int w",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "051",
+      "package": "cstdio",
+      "class": "Cputwc",
+      "method": "putwc_c",
+      "c_name": "putwc",
+      "alias": "putwc",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "wint_t",
+      "params_c": [
+        "wchar_t wc",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "052",
+      "package": "cstdio",
+      "class": "Cputwchar",
+      "method": "putwchar_c",
+      "c_name": "putwchar",
+      "alias": "putwchar",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "wint_t",
+      "params_c": [
+        "wchar_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "stdio"
+      ]
+    },
+    {
+      "id": "053",
+      "package": "cstdio",
+      "class": "Cremove",
+      "method": "remove_c",
+      "c_name": "remove",
+      "alias": "remove",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const char* filename"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "fs_write",
+        "stdio"
+      ]
+    },
+    {
+      "id": "054",
+      "package": "cstdio",
+      "class": "Crename",
+      "method": "rename_c",
+      "c_name": "rename",
+      "alias": "rename",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const char* oldname",
+        "const char* newname"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "fs_write",
+        "stdio"
+      ]
+    },
+    {
+      "id": "055",
+      "package": "cstdio",
+      "class": "Crewind",
+      "method": "rewind_c",
+      "c_name": "rewind",
+      "alias": "rewind",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "void",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "056",
+      "package": "cstdio",
+      "class": "Cscanf",
+      "method": "scanf_c",
+      "c_name": "scanf",
+      "alias": "scanf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const char* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "stdio",
+        "unsafe",
+        "variadic"
+      ]
+    },
+    {
+      "id": "057",
+      "package": "cstdio",
+      "class": "Csetbuf",
+      "method": "setbuf_c",
+      "c_name": "setbuf",
+      "alias": "setbuf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "void",
+      "params_c": [
+        "FILE* stream",
+        "char* buffer"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "058",
+      "package": "cstdio",
+      "class": "Csetbuffer",
+      "method": "setbuffer_c",
+      "c_name": "setbuffer",
+      "alias": "setbuffer",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "void",
+      "params_c": [
+        "FILE* stream",
+        "char* buffer",
+        "size_t size"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "059",
+      "package": "cstdio",
+      "class": "Csetlinebuf",
+      "method": "setlinebuf_c",
+      "c_name": "setlinebuf",
+      "alias": "setlinebuf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "void",
+      "params_c": [
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "060",
+      "package": "cstdio",
+      "class": "Csetvbuf",
+      "method": "setvbuf_c",
+      "c_name": "setvbuf",
+      "alias": "setvbuf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "char* buffer",
+        "int mode",
+        "size_t size"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "061",
+      "package": "cstdio",
+      "class": "Csnprintf",
+      "method": "snprintf_c",
+      "c_name": "snprintf",
+      "alias": "snprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "char* s",
+        "size_t n",
+        "const char* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "io",
+        "out",
+        "stdio",
+        "variadic"
+      ]
+    },
+    {
+      "id": "062",
+      "package": "cstdio",
+      "class": "Csprintf",
+      "method": "sprintf_c",
+      "c_name": "sprintf",
+      "alias": "sprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "char* str",
+        "const char* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "io",
+        "out",
+        "stdio",
+        "unsafe",
+        "variadic"
+      ]
+    },
+    {
+      "id": "063",
+      "package": "cstdio",
+      "class": "Csscanf",
+      "method": "sscanf_c",
+      "c_name": "sscanf",
+      "alias": "sscanf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const char* s",
+        "const char* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "stdio",
+        "unsafe",
+        "variadic"
+      ]
+    },
+    {
+      "id": "064",
+      "package": "cstdio",
+      "class": "Cstderr",
+      "method": "stderr_c",
+      "c_name": "stderr",
+      "alias": "stderr",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "FILE*",
+      "params_c": [],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct return",
+      "flags": [
+        "stdio"
+      ]
+    },
+    {
+      "id": "065",
+      "package": "cstdio",
+      "class": "Cstdin",
+      "method": "stdin_c",
+      "c_name": "stdin",
+      "alias": "stdin",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "FILE*",
+      "params_c": [],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct return",
+      "flags": [
+        "stdio"
+      ]
+    },
+    {
+      "id": "066",
+      "package": "cstdio",
+      "class": "Cstdout",
+      "method": "stdout_c",
+      "c_name": "stdout",
+      "alias": "stdout",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "FILE*",
+      "params_c": [],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct return",
+      "flags": [
+        "stdio"
+      ]
+    },
+    {
+      "id": "067",
+      "package": "cstdio",
+      "class": "Cswprintf",
+      "method": "swprintf_c",
+      "c_name": "swprintf",
+      "alias": "swprintf",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "wchar_t* s",
+        "size_t n",
+        "const wchar_t* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "out",
+        "stdio",
+        "variadic"
+      ]
+    },
+    {
+      "id": "068",
+      "package": "cstdio",
+      "class": "Cswscanf",
+      "method": "swscanf_c",
+      "c_name": "swscanf",
+      "alias": "swscanf",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const wchar_t* s",
+        "const wchar_t* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "stdio",
+        "variadic"
+      ]
+    },
+    {
+      "id": "069",
+      "package": "cstdio",
+      "class": "Ctmpfile",
+      "method": "tmpfile_c",
+      "c_name": "tmpfile",
+      "alias": "tmpfile",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "FILE*",
+      "params_c": [],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "fs_write",
+        "resource",
+        "stdio"
+      ]
+    },
+    {
+      "id": "070",
+      "package": "cstdio",
+      "class": "Ctmpnam",
+      "method": "tmpnam_c",
+      "c_name": "tmpnam",
+      "alias": "tmpnam",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "char*",
+      "params_c": [
+        "char* str"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "deprecated",
+        "fs_write",
+        "out",
+        "stdio",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "071",
+      "package": "cstdio",
+      "class": "Cungetc",
+      "method": "ungetc_c",
+      "c_name": "ungetc",
+      "alias": "ungetc",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "int character",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "io",
+        "out",
+        "stateful",
+        "stdio"
+      ]
+    },
+    {
+      "id": "072",
+      "package": "cstdio",
+      "class": "Cungetwc",
+      "method": "ungetwc_c",
+      "c_name": "ungetwc",
+      "alias": "ungetwc",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "wint_t",
+      "params_c": [
+        "wint_t wc",
+        "FILE* stream"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "073",
+      "package": "cstdio",
+      "class": "Cvasprintf",
+      "method": "vasprintf_c",
+      "c_name": "vasprintf",
+      "alias": "vasprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "char** strp",
+        "const char* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "io",
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "074",
+      "package": "cstdio",
+      "class": "Cvdprintf",
+      "method": "vdprintf_c",
+      "c_name": "vdprintf",
+      "alias": "vdprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "int fd",
+        "const char* format",
+        "va_list ap"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "io",
+        "stdio"
+      ]
+    },
+    {
+      "id": "075",
+      "package": "cstdio",
+      "class": "Cvfprintf",
+      "method": "vfprintf_c",
+      "c_name": "vfprintf",
+      "alias": "vfprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "const char* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "io",
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "076",
+      "package": "cstdio",
+      "class": "Cvfscanf",
+      "method": "vfscanf_c",
+      "c_name": "vfscanf",
+      "alias": "vfscanf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "const char* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "077",
+      "package": "cstdio",
+      "class": "Cvfwprintf",
+      "method": "vfwprintf_c",
+      "c_name": "vfwprintf",
+      "alias": "vfwprintf",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "const wchar_t* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "078",
+      "package": "cstdio",
+      "class": "Cvfwscanf",
+      "method": "vfwscanf_c",
+      "c_name": "vfwscanf",
+      "alias": "vfwscanf",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "FILE* stream",
+        "const wchar_t* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "079",
+      "package": "cstdio",
+      "class": "Cvprintf",
+      "method": "vprintf_c",
+      "c_name": "vprintf",
+      "alias": "vprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const char* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "io",
+        "stdio"
+      ]
+    },
+    {
+      "id": "080",
+      "package": "cstdio",
+      "class": "Cvscanf",
+      "method": "vscanf_c",
+      "c_name": "vscanf",
+      "alias": "vscanf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const char* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "stdio",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "081",
+      "package": "cstdio",
+      "class": "Cvsnprintf",
+      "method": "vsnprintf_c",
+      "c_name": "vsnprintf",
+      "alias": "vsnprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "char* s",
+        "size_t n",
+        "const char* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "io",
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "082",
+      "package": "cstdio",
+      "class": "Cvsprintf",
+      "method": "vsprintf_c",
+      "c_name": "vsprintf",
+      "alias": "vsprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "char* s",
+        "const char* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "io",
+        "out",
+        "stdio",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "083",
+      "package": "cstdio",
+      "class": "Cvsscanf",
+      "method": "vsscanf_c",
+      "c_name": "vsscanf",
+      "alias": "vsscanf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const char* s",
+        "const char* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "stdio",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "084",
+      "package": "cstdio",
+      "class": "Cvswprintf",
+      "method": "vswprintf_c",
+      "c_name": "vswprintf",
+      "alias": "vswprintf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "wchar_t* s",
+        "size_t n",
+        "const wchar_t* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "stdio"
+      ]
+    },
+    {
+      "id": "085",
+      "package": "cstdio",
+      "class": "Cvswscanf",
+      "method": "vswscanf_c",
+      "c_name": "vswscanf",
+      "alias": "vswscanf",
+      "header": "stdio.h",
+      "category": "stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const wchar_t* s",
+        "const wchar_t* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "stdio"
+      ]
+    },
+    {
+      "id": "086",
+      "package": "cstdio",
+      "class": "Cvwprintf",
+      "method": "vwprintf_c",
+      "c_name": "vwprintf",
+      "alias": "vwprintf",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const wchar_t* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "stdio"
+      ]
+    },
+    {
+      "id": "087",
+      "package": "cstdio",
+      "class": "Cvwscanf",
+      "method": "vwscanf_c",
+      "c_name": "vwscanf",
+      "alias": "vwscanf",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const wchar_t* format",
+        "va_list arg"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "stdio"
+      ]
+    },
+    {
+      "id": "088",
+      "package": "cstdio",
+      "class": "Cwprintf",
+      "method": "wprintf_c",
+      "c_name": "wprintf",
+      "alias": "wprintf",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const wchar_t* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "stdio",
+        "variadic"
+      ]
+    },
+    {
+      "id": "089",
+      "package": "cstdio",
+      "class": "Cwscanf",
+      "method": "wscanf_c",
+      "c_name": "wscanf",
+      "alias": "wscanf",
+      "header": "wchar.h",
+      "category": "wide_stdio",
+      "ret_c": "int",
+      "params_c": [
+        "const wchar_t* format",
+        "..."
+      ],
+      "variadic": true,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "variadic",
+      "flags": [
+        "stdio",
+        "variadic"
+      ]
+    },
+    {
+      "id": "090",
+      "package": "cstdlib",
+      "class": "C_Exit",
+      "method": "_Exit_c",
+      "c_name": "_Exit",
+      "alias": "_Exit",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "void",
+      "params_c": [
+        "int status"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "process"
+      ]
+    },
+    {
+      "id": "091",
+      "package": "cstdlib",
+      "class": "Cabort",
+      "method": "abort_c",
+      "c_name": "abort",
+      "alias": "abort",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "void",
+      "params_c": [],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "process"
+      ]
+    },
+    {
+      "id": "092",
+      "package": "cstdlib",
+      "class": "Cabs",
+      "method": "abs_c",
+      "c_name": "abs",
+      "alias": "abs",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "int",
+      "params_c": [
+        "int n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "093",
+      "package": "cstdlib",
+      "class": "Cat_quick_exit",
+      "method": "at_quick_exit_c",
+      "c_name": "at_quick_exit",
+      "alias": "at_quick_exit",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "int",
+      "params_c": [
+        "void (*func)(void)"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "process"
+      ]
+    },
+    {
+      "id": "094",
+      "package": "cstdlib",
+      "class": "Catexit",
+      "method": "atexit_c",
+      "c_name": "atexit",
+      "alias": "atexit",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "int",
+      "params_c": [
+        "void (*func)(void)"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "process"
+      ]
+    },
+    {
+      "id": "095",
+      "package": "cstdlib",
+      "class": "Catof",
+      "method": "atof_c",
+      "c_name": "atof",
+      "alias": "atof",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "double",
+      "params_c": [
+        "const char* str"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "096",
+      "package": "cstdlib",
+      "class": "Catoi",
+      "method": "atoi_c",
+      "c_name": "atoi",
+      "alias": "atoi",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "int",
+      "params_c": [
+        "const char* str"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "097",
+      "package": "cstdlib",
+      "class": "Catol",
+      "method": "atol_c",
+      "c_name": "atol",
+      "alias": "atol",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "long int",
+      "params_c": [
+        "const char* str"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "098",
+      "package": "cstdlib",
+      "class": "Catoll",
+      "method": "atoll_c",
+      "c_name": "atoll",
+      "alias": "atoll",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "long long int",
+      "params_c": [
+        "const char* str"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "099",
+      "package": "cstdlib",
+      "class": "Cbsearch",
+      "method": "bsearch_c",
+      "c_name": "bsearch",
+      "alias": "bsearch",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "void*",
+      "params_c": [
+        "const void* key",
+        "const void* base",
+        "size_t num",
+        "size_t size",
+        "int (*compar)(const void*",
+        "const void*)"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory"
+      ]
+    },
+    {
+      "id": "100",
+      "package": "cstdlib",
+      "class": "Ccalloc",
+      "method": "calloc_c",
+      "c_name": "calloc",
+      "alias": "calloc",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "void*",
+      "params_c": [
+        "size_t num",
+        "size_t size"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory"
+      ]
+    },
+    {
+      "id": "101",
+      "package": "cstdlib",
+      "class": "Cdiv_c",
+      "method": "div_c",
+      "c_name": "div",
+      "alias": "div",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "div_t",
+      "params_c": [
+        "int numer",
+        "int denom"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct return",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "102",
+      "package": "cstdlib",
+      "class": "Cstdlib_exit",
+      "method": "exit_c",
+      "c_name": "exit",
+      "alias": "exit",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "void",
+      "params_c": [
+        "int status"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "process"
+      ]
+    },
+    {
+      "id": "103",
+      "package": "cstdlib",
+      "class": "Cfree",
+      "method": "free_c",
+      "c_name": "free",
+      "alias": "free",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "void",
+      "params_c": [
+        "void* ptr"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory",
+        "out"
+      ]
+    },
+    {
+      "id": "104",
+      "package": "cstdlib",
+      "class": "Cgetenv",
+      "method": "getenv_c",
+      "c_name": "getenv",
+      "alias": "getenv",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "char*",
+      "params_c": [
+        "const char* name"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct return",
+      "flags": [
+        "env"
+      ]
+    },
+    {
+      "id": "105",
+      "package": "cstdlib",
+      "class": "Clabs",
+      "method": "labs_c",
+      "c_name": "labs",
+      "alias": "labs",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "long int",
+      "params_c": [
+        "long int n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "106",
+      "package": "cstdlib",
+      "class": "Cldiv",
+      "method": "ldiv_c",
+      "c_name": "ldiv",
+      "alias": "ldiv",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "ldiv_t",
+      "params_c": [
+        "long int numer",
+        "long int denom"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct return",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "107",
+      "package": "cstdlib",
+      "class": "Cllabs",
+      "method": "llabs_c",
+      "c_name": "llabs",
+      "alias": "llabs",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "long long int",
+      "params_c": [
+        "long long int n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "108",
+      "package": "cstdlib",
+      "class": "Clldiv",
+      "method": "lldiv_c",
+      "c_name": "lldiv",
+      "alias": "lldiv",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "lldiv_t",
+      "params_c": [
+        "long long int numer",
+        "long long int denom"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct return",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "109",
+      "package": "cstdlib",
+      "class": "Cmalloc",
+      "method": "malloc_c",
+      "c_name": "malloc",
+      "alias": "malloc",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "void*",
+      "params_c": [
+        "size_t size"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory"
+      ]
+    },
+    {
+      "id": "110",
+      "package": "cstdlib",
+      "class": "Cmblen",
+      "method": "mblen_c",
+      "c_name": "mblen",
+      "alias": "mblen",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "int",
+      "params_c": [
+        "const char* pmb",
+        "size_t max"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "stateful"
+      ]
+    },
+    {
+      "id": "111",
+      "package": "cstdlib",
+      "class": "Cmbstowcs",
+      "method": "mbstowcs_c",
+      "c_name": "mbstowcs",
+      "alias": "mbstowcs",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "size_t",
+      "params_c": [
+        "wchar_t* dest",
+        "const char* src",
+        "size_t max"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "locale",
+        "out",
+        "stateful"
+      ]
+    },
+    {
+      "id": "112",
+      "package": "cstdlib",
+      "class": "Cmbtowc",
+      "method": "mbtowc_c",
+      "c_name": "mbtowc",
+      "alias": "mbtowc",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "int",
+      "params_c": [
+        "wchar_t* pwc",
+        "const char* pmb",
+        "size_t max"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "locale",
+        "out",
+        "stateful"
+      ]
+    },
+    {
+      "id": "113",
+      "package": "cstdlib",
+      "class": "Cqsort",
+      "method": "qsort_c",
+      "c_name": "qsort",
+      "alias": "qsort",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "void",
+      "params_c": [
+        "void* base",
+        "size_t num",
+        "size_t size",
+        "int (*compar)(const void*",
+        "const void*)"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "out"
+      ]
+    },
+    {
+      "id": "114",
+      "package": "cstdlib",
+      "class": "Cquick_exit",
+      "method": "quick_exit_c",
+      "c_name": "quick_exit",
+      "alias": "quick_exit",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "void",
+      "params_c": [
+        "int status"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "process"
+      ]
+    },
+    {
+      "id": "115",
+      "package": "cstdlib",
+      "class": "Crand",
+      "method": "rand_c",
+      "c_name": "rand",
+      "alias": "rand",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "int",
+      "params_c": [],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "nondeterministic",
+        "stateful"
+      ]
+    },
+    {
+      "id": "116",
+      "package": "cstdlib",
+      "class": "Crealloc",
+      "method": "realloc_c",
+      "c_name": "realloc",
+      "alias": "realloc",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "void*",
+      "params_c": [
+        "void* ptr",
+        "size_t size"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory",
+        "out"
+      ]
+    },
+    {
+      "id": "117",
+      "package": "cstdlib",
+      "class": "Csrand",
+      "method": "srand_c",
+      "c_name": "srand",
+      "alias": "srand",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "void",
+      "params_c": [
+        "unsigned int seed"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "nondeterministic",
+        "stateful"
+      ]
+    },
+    {
+      "id": "118",
+      "package": "cstdlib",
+      "class": "Cstrtod",
+      "method": "strtod_c",
+      "c_name": "strtod",
+      "alias": "strtod",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "double",
+      "params_c": [
+        "const char* str",
+        "char** endptr"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "119",
+      "package": "cstdlib",
+      "class": "Cstrtof",
+      "method": "strtof_c",
+      "c_name": "strtof",
+      "alias": "strtof",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "float",
+      "params_c": [
+        "const char* str",
+        "char** endptr"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "120",
+      "package": "cstdlib",
+      "class": "Cstrtol",
+      "method": "strtol_c",
+      "c_name": "strtol",
+      "alias": "strtol",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "long int",
+      "params_c": [
+        "const char* str",
+        "char** endptr",
+        "int base"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "121",
+      "package": "cstdlib",
+      "class": "Cstrtold",
+      "method": "strtold_c",
+      "c_name": "strtold",
+      "alias": "strtold",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "long double",
+      "params_c": [
+        "const char* str",
+        "char** endptr"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "122",
+      "package": "cstdlib",
+      "class": "Cstrtoll",
+      "method": "strtoll_c",
+      "c_name": "strtoll",
+      "alias": "strtoll",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "long long int",
+      "params_c": [
+        "const char* str",
+        "char** endptr",
+        "int base"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "123",
+      "package": "cstdlib",
+      "class": "Cstrtoul",
+      "method": "strtoul_c",
+      "c_name": "strtoul",
+      "alias": "strtoul",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "unsigned long int",
+      "params_c": [
+        "const char* str",
+        "char** endptr",
+        "int base"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "124",
+      "package": "cstdlib",
+      "class": "Cstrtoull",
+      "method": "strtoull_c",
+      "c_name": "strtoull",
+      "alias": "strtoull",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "unsigned long long int",
+      "params_c": [
+        "const char* str",
+        "char** endptr",
+        "int base"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "125",
+      "package": "cstdlib",
+      "class": "Csystem",
+      "method": "system_c",
+      "c_name": "system",
+      "alias": "system",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "int",
+      "params_c": [
+        "const char* command"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "no-auto",
+      "flags": [
+        "env",
+        "process",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "126",
+      "package": "cstdlib",
+      "class": "Cwcstombs",
+      "method": "wcstombs_c",
+      "c_name": "wcstombs",
+      "alias": "wcstombs",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "size_t",
+      "params_c": [
+        "char* dest",
+        "const wchar_t* src",
+        "size_t max"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "locale",
+        "out",
+        "stateful"
+      ]
+    },
+    {
+      "id": "127",
+      "package": "cstdlib",
+      "class": "Cwctomb",
+      "method": "wctomb_c",
+      "c_name": "wctomb",
+      "alias": "wctomb",
+      "header": "stdlib.h",
+      "category": "stdlib",
+      "ret_c": "int",
+      "params_c": [
+        "char* pmb",
+        "wchar_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "locale",
+        "out",
+        "stateful"
+      ]
+    },
+    {
+      "id": "128",
+      "package": "ctime",
+      "class": "Casctime",
+      "method": "asctime_c",
+      "c_name": "asctime",
+      "alias": "asctime",
+      "header": "time.h",
+      "category": "time",
+      "ret_c": "char*",
+      "params_c": [
+        "const struct tm* timeptr"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "stateful",
+        "time"
+      ]
+    },
+    {
+      "id": "129",
+      "package": "ctime",
+      "class": "Cclock",
+      "method": "clock_c",
+      "c_name": "clock",
+      "alias": "clock",
+      "header": "time.h",
+      "category": "time",
+      "ret_c": "clock_t",
+      "params_c": [],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "time"
+      ]
+    },
+    {
+      "id": "130",
+      "package": "ctime",
+      "class": "Cctime",
+      "method": "ctime_c",
+      "c_name": "ctime",
+      "alias": "ctime",
+      "header": "time.h",
+      "category": "time",
+      "ret_c": "char*",
+      "params_c": [
+        "const time_t* timer"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "stateful",
+        "time"
+      ]
+    },
+    {
+      "id": "131",
+      "package": "ctime",
+      "class": "Cdifftime",
+      "method": "difftime_c",
+      "c_name": "difftime",
+      "alias": "difftime",
+      "header": "time.h",
+      "category": "time",
+      "ret_c": "double",
+      "params_c": [
+        "time_t end",
+        "time_t beginning"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure",
+        "time"
+      ]
+    },
+    {
+      "id": "132",
+      "package": "ctime",
+      "class": "Cgmtime",
+      "method": "gmtime_c",
+      "c_name": "gmtime",
+      "alias": "gmtime",
+      "header": "time.h",
+      "category": "time",
+      "ret_c": "struct tm*",
+      "params_c": [
+        "const time_t* timer"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "stateful",
+        "time"
+      ]
+    },
+    {
+      "id": "133",
+      "package": "ctime",
+      "class": "Clocaltime",
+      "method": "localtime_c",
+      "c_name": "localtime",
+      "alias": "localtime",
+      "header": "time.h",
+      "category": "time",
+      "ret_c": "struct tm*",
+      "params_c": [
+        "const time_t* timer"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "stateful",
+        "time"
+      ]
+    },
+    {
+      "id": "134",
+      "package": "ctime",
+      "class": "Cmktime",
+      "method": "mktime_c",
+      "c_name": "mktime",
+      "alias": "mktime",
+      "header": "time.h",
+      "category": "time",
+      "ret_c": "time_t",
+      "params_c": [
+        "struct tm* timeptr"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "locale",
+        "out",
+        "time"
+      ]
+    },
+    {
+      "id": "135",
+      "package": "ctime",
+      "class": "Cstrftime",
+      "method": "strftime_c",
+      "c_name": "strftime",
+      "alias": "strftime",
+      "header": "time.h",
+      "category": "time",
+      "ret_c": "size_t",
+      "params_c": [
+        "char* ptr",
+        "size_t maxsize",
+        "const char* format",
+        "const struct tm* timeptr"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "locale",
+        "out",
+        "time"
+      ]
+    },
+    {
+      "id": "136",
+      "package": "ctime",
+      "class": "Ctime",
+      "method": "time_c",
+      "c_name": "time",
+      "alias": "time",
+      "header": "time.h",
+      "category": "time",
+      "ret_c": "time_t",
+      "params_c": [
+        "time_t* timer"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "time"
+      ]
+    },
+    {
+      "id": "137",
+      "package": "ctime",
+      "class": "Ctimespec_get",
+      "method": "timespec_get_c",
+      "c_name": "timespec_get",
+      "alias": "timespec_get",
+      "header": "time.h",
+      "category": "time",
+      "ret_c": "int",
+      "params_c": [
+        "struct timespec* ts",
+        "int base"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "time"
+      ]
+    },
+    {
+      "id": "138",
+      "package": "ctype",
+      "class": "Cisalnum",
+      "method": "isalnum_c",
+      "c_name": "isalnum",
+      "alias": "isalnum",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "139",
+      "package": "ctype",
+      "class": "Cisalpha",
+      "method": "isalpha_c",
+      "c_name": "isalpha",
+      "alias": "isalpha",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "140",
+      "package": "ctype",
+      "class": "Cisblank",
+      "method": "isblank_c",
+      "c_name": "isblank",
+      "alias": "isblank",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "141",
+      "package": "ctype",
+      "class": "Ciscntrl",
+      "method": "iscntrl_c",
+      "c_name": "iscntrl",
+      "alias": "iscntrl",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "142",
+      "package": "ctype",
+      "class": "Cisdigit",
+      "method": "isdigit_c",
+      "c_name": "isdigit",
+      "alias": "isdigit",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "143",
+      "package": "ctype",
+      "class": "Cisgraph",
+      "method": "isgraph_c",
+      "c_name": "isgraph",
+      "alias": "isgraph",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "144",
+      "package": "ctype",
+      "class": "Cislower",
+      "method": "islower_c",
+      "c_name": "islower",
+      "alias": "islower",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "145",
+      "package": "ctype",
+      "class": "Cisprint",
+      "method": "isprint_c",
+      "c_name": "isprint",
+      "alias": "isprint",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "146",
+      "package": "ctype",
+      "class": "Cispunct",
+      "method": "ispunct_c",
+      "c_name": "ispunct",
+      "alias": "ispunct",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "147",
+      "package": "ctype",
+      "class": "Cisspace",
+      "method": "isspace_c",
+      "c_name": "isspace",
+      "alias": "isspace",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "148",
+      "package": "ctype",
+      "class": "Cisupper",
+      "method": "isupper_c",
+      "c_name": "isupper",
+      "alias": "isupper",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "149",
+      "package": "ctype",
+      "class": "Ciswalnum",
+      "method": "iswalnum_c",
+      "c_name": "iswalnum",
+      "alias": "iswalnum",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "150",
+      "package": "ctype",
+      "class": "Ciswalpha",
+      "method": "iswalpha_c",
+      "c_name": "iswalpha",
+      "alias": "iswalpha",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "151",
+      "package": "ctype",
+      "class": "Ciswblank",
+      "method": "iswblank_c",
+      "c_name": "iswblank",
+      "alias": "iswblank",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "152",
+      "package": "ctype",
+      "class": "Ciswcntrl",
+      "method": "iswcntrl_c",
+      "c_name": "iswcntrl",
+      "alias": "iswcntrl",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "153",
+      "package": "ctype",
+      "class": "Ciswctype",
+      "method": "iswctype_c",
+      "c_name": "iswctype",
+      "alias": "iswctype",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc",
+        "wctype_t desc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "154",
+      "package": "ctype",
+      "class": "Ciswdigit",
+      "method": "iswdigit_c",
+      "c_name": "iswdigit",
+      "alias": "iswdigit",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "155",
+      "package": "ctype",
+      "class": "Ciswgraph",
+      "method": "iswgraph_c",
+      "c_name": "iswgraph",
+      "alias": "iswgraph",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "156",
+      "package": "ctype",
+      "class": "Ciswlower",
+      "method": "iswlower_c",
+      "c_name": "iswlower",
+      "alias": "iswlower",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "157",
+      "package": "ctype",
+      "class": "Ciswprint",
+      "method": "iswprint_c",
+      "c_name": "iswprint",
+      "alias": "iswprint",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "158",
+      "package": "ctype",
+      "class": "Ciswpunct",
+      "method": "iswpunct_c",
+      "c_name": "iswpunct",
+      "alias": "iswpunct",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "159",
+      "package": "ctype",
+      "class": "Ciswspace",
+      "method": "iswspace_c",
+      "c_name": "iswspace",
+      "alias": "iswspace",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "160",
+      "package": "ctype",
+      "class": "Ciswupper",
+      "method": "iswupper_c",
+      "c_name": "iswupper",
+      "alias": "iswupper",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "161",
+      "package": "ctype",
+      "class": "Ciswxdigit",
+      "method": "iswxdigit_c",
+      "c_name": "iswxdigit",
+      "alias": "iswxdigit",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "int",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "162",
+      "package": "ctype",
+      "class": "Cisxdigit",
+      "method": "isxdigit_c",
+      "c_name": "isxdigit",
+      "alias": "isxdigit",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "163",
+      "package": "ctype",
+      "class": "Ctolower",
+      "method": "tolower_c",
+      "c_name": "tolower",
+      "alias": "tolower",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "164",
+      "package": "ctype",
+      "class": "Ctoupper",
+      "method": "toupper_c",
+      "c_name": "toupper",
+      "alias": "toupper",
+      "header": "ctype.h",
+      "category": "ctype",
+      "ret_c": "int",
+      "params_c": [
+        "int ch"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "165",
+      "package": "ctype",
+      "class": "Ctowctrans",
+      "method": "towctrans_c",
+      "c_name": "towctrans",
+      "alias": "towctrans",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "wint_t",
+      "params_c": [
+        "wint_t wc",
+        "wctrans_t desc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "166",
+      "package": "ctype",
+      "class": "Ctowlower",
+      "method": "towlower_c",
+      "c_name": "towlower",
+      "alias": "towlower",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "wint_t",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "167",
+      "package": "ctype",
+      "class": "Ctowupper",
+      "method": "towupper_c",
+      "c_name": "towupper",
+      "alias": "towupper",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "wint_t",
+      "params_c": [
+        "wint_t wc"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "168",
+      "package": "ctype",
+      "class": "Cwctrans",
+      "method": "wctrans_c",
+      "c_name": "wctrans",
+      "alias": "wctrans",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "wctrans_t",
+      "params_c": [
+        "const char* property"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "169",
+      "package": "ctype",
+      "class": "Cwctype",
+      "method": "wctype_c",
+      "c_name": "wctype",
+      "alias": "wctype",
+      "header": "wctype.h",
+      "category": "wide_ctype",
+      "ret_c": "wctype_t",
+      "params_c": [
+        "const char* property"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure",
+        "wide"
+      ]
+    },
+    {
+      "id": "170",
+      "package": "string",
+      "class": "Cmemchr",
+      "method": "memchr_c",
+      "c_name": "memchr",
+      "alias": "memchr",
+      "header": "string.h",
+      "category": "memory",
+      "ret_c": "void*",
+      "params_c": [
+        "const void* s",
+        "int c",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory",
+        "pure"
+      ]
+    },
+    {
+      "id": "171",
+      "package": "string",
+      "class": "Cmemcmp",
+      "method": "memcmp_c",
+      "c_name": "memcmp",
+      "alias": "memcmp",
+      "header": "string.h",
+      "category": "memory",
+      "ret_c": "int",
+      "params_c": [
+        "const void* s1",
+        "const void* s2",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory",
+        "pure"
+      ]
+    },
+    {
+      "id": "172",
+      "package": "string",
+      "class": "Cmemcpy",
+      "method": "memcpy_c",
+      "c_name": "memcpy",
+      "alias": "memcpy",
+      "header": "string.h",
+      "category": "memory",
+      "ret_c": "void*",
+      "params_c": [
+        "void* dest",
+        "const void* src",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory",
+        "out"
+      ]
+    },
+    {
+      "id": "173",
+      "package": "string",
+      "class": "Cmemmove",
+      "method": "memmove_c",
+      "c_name": "memmove",
+      "alias": "memmove",
+      "header": "string.h",
+      "category": "memory",
+      "ret_c": "void*",
+      "params_c": [
+        "void* dest",
+        "const void* src",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory",
+        "out"
+      ]
+    },
+    {
+      "id": "174",
+      "package": "string",
+      "class": "Cmemset",
+      "method": "memset_c",
+      "c_name": "memset",
+      "alias": "memset",
+      "header": "string.h",
+      "category": "memory",
+      "ret_c": "void*",
+      "params_c": [
+        "void* s",
+        "int c",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory",
+        "out"
+      ]
+    },
+    {
+      "id": "175",
+      "package": "string",
+      "class": "Cstrcat",
+      "method": "strcat_c",
+      "c_name": "strcat",
+      "alias": "strcat",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "char*",
+      "params_c": [
+        "char* dest",
+        "const char* src"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory",
+        "out",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "176",
+      "package": "string",
+      "class": "Cstrchr",
+      "method": "strchr_c",
+      "c_name": "strchr",
+      "alias": "strchr",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "char*",
+      "params_c": [
+        "const char* s",
+        "int c"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "177",
+      "package": "string",
+      "class": "Cstrcmp",
+      "method": "strcmp_c",
+      "c_name": "strcmp",
+      "alias": "strcmp",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "int",
+      "params_c": [
+        "const char* s1",
+        "const char* s2"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "178",
+      "package": "string",
+      "class": "Cstrcoll",
+      "method": "strcoll_c",
+      "c_name": "strcoll",
+      "alias": "strcoll",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "int",
+      "params_c": [
+        "const char* s1",
+        "const char* s2"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "locale",
+        "pure"
+      ]
+    },
+    {
+      "id": "179",
+      "package": "string",
+      "class": "Cstrcpy",
+      "method": "strcpy_c",
+      "c_name": "strcpy",
+      "alias": "strcpy",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "char*",
+      "params_c": [
+        "char* dest",
+        "const char* src"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory",
+        "out",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "180",
+      "package": "string",
+      "class": "Cstrcspn",
+      "method": "strcspn_c",
+      "c_name": "strcspn",
+      "alias": "strcspn",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "size_t",
+      "params_c": [
+        "const char* s",
+        "const char* reject"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "181",
+      "package": "string",
+      "class": "Cstrerror",
+      "method": "strerror_c",
+      "c_name": "strerror",
+      "alias": "strerror",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "char*",
+      "params_c": [
+        "int errnum"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "locale",
+        "pure",
+        "stateful"
+      ]
+    },
+    {
+      "id": "182",
+      "package": "string",
+      "class": "Cstrlen",
+      "method": "strlen_c",
+      "c_name": "strlen",
+      "alias": "strlen",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "size_t",
+      "params_c": [
+        "const char* s"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "183",
+      "package": "string",
+      "class": "Cstrncat",
+      "method": "strncat_c",
+      "c_name": "strncat",
+      "alias": "strncat",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "char*",
+      "params_c": [
+        "char* dest",
+        "const char* src",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory",
+        "out",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "184",
+      "package": "string",
+      "class": "Cstrncmp",
+      "method": "strncmp_c",
+      "c_name": "strncmp",
+      "alias": "strncmp",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "int",
+      "params_c": [
+        "const char* s1",
+        "const char* s2",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "185",
+      "package": "string",
+      "class": "Cstrncpy",
+      "method": "strncpy_c",
+      "c_name": "strncpy",
+      "alias": "strncpy",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "char*",
+      "params_c": [
+        "char* dest",
+        "const char* src",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "memory",
+        "out",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "186",
+      "package": "string",
+      "class": "Cstrpbrk",
+      "method": "strpbrk_c",
+      "c_name": "strpbrk",
+      "alias": "strpbrk",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "char*",
+      "params_c": [
+        "const char* s",
+        "const char* accept"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "187",
+      "package": "string",
+      "class": "Cstrrchr",
+      "method": "strrchr_c",
+      "c_name": "strrchr",
+      "alias": "strrchr",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "char*",
+      "params_c": [
+        "const char* s",
+        "int c"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "188",
+      "package": "string",
+      "class": "Cstrspn",
+      "method": "strspn_c",
+      "c_name": "strspn",
+      "alias": "strspn",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "size_t",
+      "params_c": [
+        "const char* s",
+        "const char* accept"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "189",
+      "package": "string",
+      "class": "Cstrstr",
+      "method": "strstr_c",
+      "c_name": "strstr",
+      "alias": "strstr",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "char*",
+      "params_c": [
+        "const char* haystack",
+        "const char* needle"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "190",
+      "package": "string",
+      "class": "Cstrtok",
+      "method": "strtok_c",
+      "c_name": "strtok",
+      "alias": "strtok",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "char*",
+      "params_c": [
+        "char* str",
+        "const char* delim"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "out",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "191",
+      "package": "string",
+      "class": "Cstrxfrm",
+      "method": "strxfrm_c",
+      "c_name": "strxfrm",
+      "alias": "strxfrm",
+      "header": "string.h",
+      "category": "string",
+      "ret_c": "size_t",
+      "params_c": [
+        "char* dest",
+        "const char* src",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "out",
+        "unsafe"
+      ]
+    },
+    {
+      "id": "192",
+      "package": "wchar",
+      "class": "Cwcscat",
+      "method": "wcscat_c",
+      "c_name": "wcscat",
+      "alias": "wcscat",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "wchar_t* dest",
+        "const wchar_t* src"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "out",
+        "wide"
+      ]
+    },
+    {
+      "id": "193",
+      "package": "wchar",
+      "class": "Cwcschr",
+      "method": "wcschr_c",
+      "c_name": "wcschr",
+      "alias": "wcschr",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "const wchar_t* s",
+        "wchar_t c"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "194",
+      "package": "wchar",
+      "class": "Cwcscmp",
+      "method": "wcscmp_c",
+      "c_name": "wcscmp",
+      "alias": "wcscmp",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "int",
+      "params_c": [
+        "const wchar_t* s1",
+        "const wchar_t* s2"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "195",
+      "package": "wchar",
+      "class": "Cwcscoll",
+      "method": "wcscoll_c",
+      "c_name": "wcscoll",
+      "alias": "wcscoll",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "int",
+      "params_c": [
+        "const wchar_t* s1",
+        "const wchar_t* s2"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "locale",
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "196",
+      "package": "wchar",
+      "class": "Cwcscpy",
+      "method": "wcscpy_c",
+      "c_name": "wcscpy",
+      "alias": "wcscpy",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "wchar_t* dest",
+        "const wchar_t* src"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "out",
+        "wide"
+      ]
+    },
+    {
+      "id": "197",
+      "package": "wchar",
+      "class": "Cwcscspn",
+      "method": "wcscspn_c",
+      "c_name": "wcscspn",
+      "alias": "wcscspn",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "size_t",
+      "params_c": [
+        "const wchar_t* s",
+        "const wchar_t* reject"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "198",
+      "package": "wchar",
+      "class": "Cwcslen",
+      "method": "wcslen_c",
+      "c_name": "wcslen",
+      "alias": "wcslen",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "size_t",
+      "params_c": [
+        "const wchar_t* s"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "199",
+      "package": "wchar",
+      "class": "Cwcsncat",
+      "method": "wcsncat_c",
+      "c_name": "wcsncat",
+      "alias": "wcsncat",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "wchar_t* dest",
+        "const wchar_t* src",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "out",
+        "wide"
+      ]
+    },
+    {
+      "id": "200",
+      "package": "wchar",
+      "class": "Cwcsncmp",
+      "method": "wcsncmp_c",
+      "c_name": "wcsncmp",
+      "alias": "wcsncmp",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "int",
+      "params_c": [
+        "const wchar_t* s1",
+        "const wchar_t* s2",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "201",
+      "package": "wchar",
+      "class": "Cwcsncpy",
+      "method": "wcsncpy_c",
+      "c_name": "wcsncpy",
+      "alias": "wcsncpy",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "wchar_t* dest",
+        "const wchar_t* src",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "out",
+        "wide"
+      ]
+    },
+    {
+      "id": "202",
+      "package": "wchar",
+      "class": "Cwcspbrk",
+      "method": "wcspbrk_c",
+      "c_name": "wcspbrk",
+      "alias": "wcspbrk",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "const wchar_t* s",
+        "const wchar_t* accept"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "203",
+      "package": "wchar",
+      "class": "Cwcsrchr",
+      "method": "wcsrchr_c",
+      "c_name": "wcsrchr",
+      "alias": "wcsrchr",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "const wchar_t* s",
+        "wchar_t c"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "204",
+      "package": "wchar",
+      "class": "Cwcsspn",
+      "method": "wcsspn_c",
+      "c_name": "wcsspn",
+      "alias": "wcsspn",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "size_t",
+      "params_c": [
+        "const wchar_t* s",
+        "const wchar_t* accept"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "205",
+      "package": "wchar",
+      "class": "Cwcsstr",
+      "method": "wcsstr_c",
+      "c_name": "wcsstr",
+      "alias": "wcsstr",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "const wchar_t* haystack",
+        "const wchar_t* needle"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "206",
+      "package": "wchar",
+      "class": "Cwcsxfrm",
+      "method": "wcsxfrm_c",
+      "c_name": "wcsxfrm",
+      "alias": "wcsxfrm",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "size_t",
+      "params_c": [
+        "wchar_t* dest",
+        "const wchar_t* src",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "locale",
+        "memory",
+        "out",
+        "wide"
+      ]
+    },
+    {
+      "id": "207",
+      "package": "wchar",
+      "class": "Cwmemchr",
+      "method": "wmemchr_c",
+      "c_name": "wmemchr",
+      "alias": "wmemchr",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "const wchar_t* s",
+        "wchar_t c",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "208",
+      "package": "wchar",
+      "class": "Cwmemcmp",
+      "method": "wmemcmp_c",
+      "c_name": "wmemcmp",
+      "alias": "wmemcmp",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "int",
+      "params_c": [
+        "const wchar_t* s1",
+        "const wchar_t* s2",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "wide"
+      ]
+    },
+    {
+      "id": "209",
+      "package": "wchar",
+      "class": "Cwmemcpy",
+      "method": "wmemcpy_c",
+      "c_name": "wmemcpy",
+      "alias": "wmemcpy",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "wchar_t* dest",
+        "const wchar_t* src",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "out",
+        "wide"
+      ]
+    },
+    {
+      "id": "210",
+      "package": "wchar",
+      "class": "Cwmemmove",
+      "method": "wmemmove_c",
+      "c_name": "wmemmove",
+      "alias": "wmemmove",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "wchar_t* dest",
+        "const wchar_t* src",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "out",
+        "wide"
+      ]
+    },
+    {
+      "id": "211",
+      "package": "wchar",
+      "class": "Cwmemset",
+      "method": "wmemset_c",
+      "c_name": "wmemset",
+      "alias": "wmemset",
+      "header": "wchar.h",
+      "category": "wchar",
+      "ret_c": "wchar_t*",
+      "params_c": [
+        "wchar_t* s",
+        "wchar_t c",
+        "size_t n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "memory",
+        "out",
+        "wide"
+      ]
+    },
+    {
+      "id": "212",
+      "package": "math",
+      "class": "Cabs",
+      "method": "abs_c",
+      "c_name": "abs",
+      "alias": "abs",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "int",
+      "params_c": [
+        "int n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "213",
+      "package": "math",
+      "class": "Cabs",
+      "method": "abs_c",
+      "c_name": "abs",
+      "alias": "abs",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "214",
+      "package": "math",
+      "class": "Cabs",
+      "method": "abs_c",
+      "c_name": "abs",
+      "alias": "abs",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "215",
+      "package": "math",
+      "class": "Cabs",
+      "method": "abs_c",
+      "c_name": "abs",
+      "alias": "abs",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "manual",
+      "reason": "manual",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "216",
+      "package": "math",
+      "class": "Cacos",
+      "method": "acos_c",
+      "c_name": "acos",
+      "alias": "acos",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "217",
+      "package": "math",
+      "class": "Cacosh",
+      "method": "acosh_c",
+      "c_name": "acosh",
+      "alias": "acosh",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "218",
+      "package": "math",
+      "class": "Cacosh",
+      "method": "acoshf_c",
+      "c_name": "acoshf",
+      "alias": "acoshf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "219",
+      "package": "math",
+      "class": "Cacosh",
+      "method": "acoshl_c",
+      "c_name": "acoshl",
+      "alias": "acoshl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "220",
+      "package": "math",
+      "class": "Casin",
+      "method": "asin_c",
+      "c_name": "asin",
+      "alias": "asin",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "221",
+      "package": "math",
+      "class": "Casinh",
+      "method": "asinh_c",
+      "c_name": "asinh",
+      "alias": "asinh",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "222",
+      "package": "math",
+      "class": "Casinh",
+      "method": "asinhf_c",
+      "c_name": "asinhf",
+      "alias": "asinhf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "223",
+      "package": "math",
+      "class": "Casinh",
+      "method": "asinhl_c",
+      "c_name": "asinhl",
+      "alias": "asinhl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "224",
+      "package": "math",
+      "class": "Catan",
+      "method": "atan_c",
+      "c_name": "atan",
+      "alias": "atan",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "225",
+      "package": "math",
+      "class": "Catan2",
+      "method": "atan2_c",
+      "c_name": "atan2",
+      "alias": "atan2",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double y",
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "226",
+      "package": "math",
+      "class": "Catanh",
+      "method": "atanh_c",
+      "c_name": "atanh",
+      "alias": "atanh",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "227",
+      "package": "math",
+      "class": "Catanh",
+      "method": "atanhf_c",
+      "c_name": "atanhf",
+      "alias": "atanhf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "228",
+      "package": "math",
+      "class": "Catanh",
+      "method": "atanhl_c",
+      "c_name": "atanhl",
+      "alias": "atanhl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "229",
+      "package": "math",
+      "class": "Ccbrt",
+      "method": "cbrt_c",
+      "c_name": "cbrt",
+      "alias": "cbrt",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "230",
+      "package": "math",
+      "class": "Ccbrt",
+      "method": "cbrtf_c",
+      "c_name": "cbrtf",
+      "alias": "cbrtf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "231",
+      "package": "math",
+      "class": "Ccbrt",
+      "method": "cbrtl_c",
+      "c_name": "cbrtl",
+      "alias": "cbrtl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "232",
+      "package": "math",
+      "class": "Cceil",
+      "method": "ceil_c",
+      "c_name": "ceil",
+      "alias": "ceil",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "233",
+      "package": "math",
+      "class": "Ccopysign",
+      "method": "copysign_c",
+      "c_name": "copysign",
+      "alias": "copysign",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "234",
+      "package": "math",
+      "class": "Ccopysign",
+      "method": "copysignf_c",
+      "c_name": "copysignf",
+      "alias": "copysignf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "float y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "235",
+      "package": "math",
+      "class": "Ccopysign",
+      "method": "copysignl_c",
+      "c_name": "copysignl",
+      "alias": "copysignl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "long double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "236",
+      "package": "math",
+      "class": "Ccos",
+      "method": "cos_c",
+      "c_name": "cos",
+      "alias": "cos",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "237",
+      "package": "math",
+      "class": "Ccosh",
+      "method": "cosh_c",
+      "c_name": "cosh",
+      "alias": "cosh",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "238",
+      "package": "math",
+      "class": "Cerf",
+      "method": "erf_c",
+      "c_name": "erf",
+      "alias": "erf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "239",
+      "package": "math",
+      "class": "Cerf",
+      "method": "erff_c",
+      "c_name": "erff",
+      "alias": "erff",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "240",
+      "package": "math",
+      "class": "Cerf",
+      "method": "erfl_c",
+      "c_name": "erfl",
+      "alias": "erfl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "241",
+      "package": "math",
+      "class": "Cerfc",
+      "method": "erfc_c",
+      "c_name": "erfc",
+      "alias": "erfc",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "242",
+      "package": "math",
+      "class": "Cerfc",
+      "method": "erfcf_c",
+      "c_name": "erfcf",
+      "alias": "erfcf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "243",
+      "package": "math",
+      "class": "Cerfc",
+      "method": "erfcl_c",
+      "c_name": "erfcl",
+      "alias": "erfcl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "244",
+      "package": "math",
+      "class": "Cexp",
+      "method": "exp_c",
+      "c_name": "exp",
+      "alias": "exp",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "245",
+      "package": "math",
+      "class": "Cexp2",
+      "method": "exp2_c",
+      "c_name": "exp2",
+      "alias": "exp2",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "246",
+      "package": "math",
+      "class": "Cexp2",
+      "method": "exp2f_c",
+      "c_name": "exp2f",
+      "alias": "exp2f",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "247",
+      "package": "math",
+      "class": "Cexp2",
+      "method": "exp2l_c",
+      "c_name": "exp2l",
+      "alias": "exp2l",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "248",
+      "package": "math",
+      "class": "Cexpm1",
+      "method": "expm1_c",
+      "c_name": "expm1",
+      "alias": "expm1",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "249",
+      "package": "math",
+      "class": "Cexpm1",
+      "method": "expm1f_c",
+      "c_name": "expm1f",
+      "alias": "expm1f",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "250",
+      "package": "math",
+      "class": "Cexpm1",
+      "method": "expm1l_c",
+      "c_name": "expm1l",
+      "alias": "expm1l",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "251",
+      "package": "math",
+      "class": "Cfabs",
+      "method": "fabs_c",
+      "c_name": "fabs",
+      "alias": "fabs",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "252",
+      "package": "math",
+      "class": "Cfdim",
+      "method": "fdim_c",
+      "c_name": "fdim",
+      "alias": "fdim",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "253",
+      "package": "math",
+      "class": "Cfdim",
+      "method": "fdimf_c",
+      "c_name": "fdimf",
+      "alias": "fdimf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "float y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "254",
+      "package": "math",
+      "class": "Cfdim",
+      "method": "fdiml_c",
+      "c_name": "fdiml",
+      "alias": "fdiml",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "long double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "255",
+      "package": "math",
+      "class": "Cfloor",
+      "method": "floor_c",
+      "c_name": "floor",
+      "alias": "floor",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "256",
+      "package": "math",
+      "class": "Cfma",
+      "method": "fma_c",
+      "c_name": "fma",
+      "alias": "fma",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "double y",
+        "double z"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "257",
+      "package": "math",
+      "class": "Cfma",
+      "method": "fmaf_c",
+      "c_name": "fmaf",
+      "alias": "fmaf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "float y",
+        "float z"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "258",
+      "package": "math",
+      "class": "Cfma",
+      "method": "fmal_c",
+      "c_name": "fmal",
+      "alias": "fmal",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "long double y",
+        "long double z"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "259",
+      "package": "math",
+      "class": "Cfmax",
+      "method": "fmax_c",
+      "c_name": "fmax",
+      "alias": "fmax",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "260",
+      "package": "math",
+      "class": "Cfmax",
+      "method": "fmaxf_c",
+      "c_name": "fmaxf",
+      "alias": "fmaxf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "float y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "261",
+      "package": "math",
+      "class": "Cfmax",
+      "method": "fmaxl_c",
+      "c_name": "fmaxl",
+      "alias": "fmaxl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "long double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "262",
+      "package": "math",
+      "class": "Cfmin",
+      "method": "fmin_c",
+      "c_name": "fmin",
+      "alias": "fmin",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "263",
+      "package": "math",
+      "class": "Cfmin",
+      "method": "fminf_c",
+      "c_name": "fminf",
+      "alias": "fminf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "float y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "264",
+      "package": "math",
+      "class": "Cfmin",
+      "method": "fminl_c",
+      "c_name": "fminl",
+      "alias": "fminl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "long double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "265",
+      "package": "math",
+      "class": "Cfmod",
+      "method": "fmod_c",
+      "c_name": "fmod",
+      "alias": "fmod",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double numer",
+        "double denom"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "266",
+      "package": "math",
+      "class": "Cfpclassify",
+      "method": "fpclassify_c",
+      "c_name": "fpclassify",
+      "alias": "fpclassify",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "int",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "duplicate (narrower width)",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "267",
+      "package": "math",
+      "class": "Cfpclassify",
+      "method": "fpclassify_c",
+      "c_name": "fpclassify",
+      "alias": "fpclassify",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "int",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "duplicate (narrower width)",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "268",
+      "package": "math",
+      "class": "Cfpclassify",
+      "method": "fpclassify_c",
+      "c_name": "fpclassify",
+      "alias": "fpclassify",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "int",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "269",
+      "package": "math",
+      "class": "Cfrexp",
+      "method": "frexp_c",
+      "c_name": "frexp",
+      "alias": "frexp",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "int* exp"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "270",
+      "package": "math",
+      "class": "Chypot",
+      "method": "hypot_c",
+      "c_name": "hypot",
+      "alias": "hypot",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "271",
+      "package": "math",
+      "class": "Chypot",
+      "method": "hypotf_c",
+      "c_name": "hypotf",
+      "alias": "hypotf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "float y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "272",
+      "package": "math",
+      "class": "Chypot",
+      "method": "hypotl_c",
+      "c_name": "hypotl",
+      "alias": "hypotl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "long double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "273",
+      "package": "math",
+      "class": "Cilogb",
+      "method": "ilogb_c",
+      "c_name": "ilogb",
+      "alias": "ilogb",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "int",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "274",
+      "package": "math",
+      "class": "Cilogb",
+      "method": "ilogbf_c",
+      "c_name": "ilogbf",
+      "alias": "ilogbf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "int",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "275",
+      "package": "math",
+      "class": "Cilogb",
+      "method": "ilogbl_c",
+      "c_name": "ilogbl",
+      "alias": "ilogbl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "int",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "276",
+      "package": "math",
+      "class": "Cldexp",
+      "method": "ldexp_c",
+      "c_name": "ldexp",
+      "alias": "ldexp",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "int exp"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "277",
+      "package": "math",
+      "class": "Clgamma",
+      "method": "lgamma_c",
+      "c_name": "lgamma",
+      "alias": "lgamma",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "278",
+      "package": "math",
+      "class": "Clgamma",
+      "method": "lgammaf_c",
+      "c_name": "lgammaf",
+      "alias": "lgammaf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "279",
+      "package": "math",
+      "class": "Clgamma",
+      "method": "lgammal_c",
+      "c_name": "lgammal",
+      "alias": "lgammal",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "280",
+      "package": "math",
+      "class": "Cllrint",
+      "method": "llrint_c",
+      "c_name": "llrint",
+      "alias": "llrint",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long long int",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "281",
+      "package": "math",
+      "class": "Cllrint",
+      "method": "llrintf_c",
+      "c_name": "llrintf",
+      "alias": "llrintf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long long int",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "282",
+      "package": "math",
+      "class": "Cllrint",
+      "method": "llrintl_c",
+      "c_name": "llrintl",
+      "alias": "llrintl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long long int",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "283",
+      "package": "math",
+      "class": "Cllround",
+      "method": "llround_c",
+      "c_name": "llround",
+      "alias": "llround",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long long int",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "284",
+      "package": "math",
+      "class": "Cllround",
+      "method": "llroundf_c",
+      "c_name": "llroundf",
+      "alias": "llroundf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long long int",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "285",
+      "package": "math",
+      "class": "Cllround",
+      "method": "llroundl_c",
+      "c_name": "llroundl",
+      "alias": "llroundl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long long int",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "286",
+      "package": "math",
+      "class": "Clog",
+      "method": "log_c",
+      "c_name": "log",
+      "alias": "log",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "287",
+      "package": "math",
+      "class": "Clog10",
+      "method": "log10_c",
+      "c_name": "log10",
+      "alias": "log10",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "288",
+      "package": "math",
+      "class": "Clog1p",
+      "method": "log1p_c",
+      "c_name": "log1p",
+      "alias": "log1p",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "289",
+      "package": "math",
+      "class": "Clog1p",
+      "method": "log1pf_c",
+      "c_name": "log1pf",
+      "alias": "log1pf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "290",
+      "package": "math",
+      "class": "Clog1p",
+      "method": "log1pl_c",
+      "c_name": "log1pl",
+      "alias": "log1pl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "291",
+      "package": "math",
+      "class": "Clog2",
+      "method": "log2_c",
+      "c_name": "log2",
+      "alias": "log2",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "292",
+      "package": "math",
+      "class": "Clog2",
+      "method": "log2f_c",
+      "c_name": "log2f",
+      "alias": "log2f",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "293",
+      "package": "math",
+      "class": "Clog2",
+      "method": "log2l_c",
+      "c_name": "log2l",
+      "alias": "log2l",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "294",
+      "package": "math",
+      "class": "Clogb",
+      "method": "logb_c",
+      "c_name": "logb",
+      "alias": "logb",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "295",
+      "package": "math",
+      "class": "Clogb",
+      "method": "logbf_c",
+      "c_name": "logbf",
+      "alias": "logbf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "296",
+      "package": "math",
+      "class": "Clogb",
+      "method": "logbl_c",
+      "c_name": "logbl",
+      "alias": "logbl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "297",
+      "package": "math",
+      "class": "Clrint",
+      "method": "lrint_c",
+      "c_name": "lrint",
+      "alias": "lrint",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long int",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "298",
+      "package": "math",
+      "class": "Clrint",
+      "method": "lrintf_c",
+      "c_name": "lrintf",
+      "alias": "lrintf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long int",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "299",
+      "package": "math",
+      "class": "Clrint",
+      "method": "lrintl_c",
+      "c_name": "lrintl",
+      "alias": "lrintl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long int",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "300",
+      "package": "math",
+      "class": "Clround",
+      "method": "lround_c",
+      "c_name": "lround",
+      "alias": "lround",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long int",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "301",
+      "package": "math",
+      "class": "Clround",
+      "method": "lroundf_c",
+      "c_name": "lroundf",
+      "alias": "lroundf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long int",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "302",
+      "package": "math",
+      "class": "Clround",
+      "method": "lroundl_c",
+      "c_name": "lroundl",
+      "alias": "lroundl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long int",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "303",
+      "package": "math",
+      "class": "Cmodf",
+      "method": "modf_c",
+      "c_name": "modf",
+      "alias": "modf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "double* intpart"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "304",
+      "package": "math",
+      "class": "Cnan",
+      "method": "nan_c",
+      "c_name": "nan",
+      "alias": "nan",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "const char* tagp"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "305",
+      "package": "math",
+      "class": "Cnan",
+      "method": "nanf_c",
+      "c_name": "nanf",
+      "alias": "nanf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "const char* tagp"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "306",
+      "package": "math",
+      "class": "Cnan",
+      "method": "nanl_c",
+      "c_name": "nanl",
+      "alias": "nanl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "const char* tagp"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "307",
+      "package": "math",
+      "class": "Cnearbyint",
+      "method": "nearbyint_c",
+      "c_name": "nearbyint",
+      "alias": "nearbyint",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "308",
+      "package": "math",
+      "class": "Cnearbyint",
+      "method": "nearbyintf_c",
+      "c_name": "nearbyintf",
+      "alias": "nearbyintf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "309",
+      "package": "math",
+      "class": "Cnearbyint",
+      "method": "nearbyintl_c",
+      "c_name": "nearbyintl",
+      "alias": "nearbyintl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "310",
+      "package": "math",
+      "class": "Cnextafter",
+      "method": "nextafter_c",
+      "c_name": "nextafter",
+      "alias": "nextafter",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "311",
+      "package": "math",
+      "class": "Cnextafter",
+      "method": "nextafterf_c",
+      "c_name": "nextafterf",
+      "alias": "nextafterf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "float y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "312",
+      "package": "math",
+      "class": "Cnextafter",
+      "method": "nextafterl_c",
+      "c_name": "nextafterl",
+      "alias": "nextafterl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "long double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "313",
+      "package": "math",
+      "class": "Cnexttoward",
+      "method": "nexttoward_c",
+      "c_name": "nexttoward",
+      "alias": "nexttoward",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "long double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "314",
+      "package": "math",
+      "class": "Cnexttoward",
+      "method": "nexttowardf_c",
+      "c_name": "nexttowardf",
+      "alias": "nexttowardf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "long double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "315",
+      "package": "math",
+      "class": "Cnexttoward",
+      "method": "nexttowardl_c",
+      "c_name": "nexttowardl",
+      "alias": "nexttowardl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "long double y"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "316",
+      "package": "math",
+      "class": "Cpow",
+      "method": "pow_c",
+      "c_name": "pow",
+      "alias": "pow",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double base",
+        "double exponent"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "317",
+      "package": "math",
+      "class": "Cremainder",
+      "method": "remainder_c",
+      "c_name": "remainder",
+      "alias": "remainder",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double numer",
+        "double denom"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "318",
+      "package": "math",
+      "class": "Cremainder",
+      "method": "remainderf_c",
+      "c_name": "remainderf",
+      "alias": "remainderf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float numer",
+        "float denom"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "319",
+      "package": "math",
+      "class": "Cremainder",
+      "method": "remainderl_c",
+      "c_name": "remainderl",
+      "alias": "remainderl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double numer",
+        "long double denom"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "320",
+      "package": "math",
+      "class": "Cremquo",
+      "method": "remquo_c",
+      "c_name": "remquo",
+      "alias": "remquo",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double numer",
+        "double denom",
+        "int* quot"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "321",
+      "package": "math",
+      "class": "Cremquo",
+      "method": "remquof_c",
+      "c_name": "remquof",
+      "alias": "remquof",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float numer",
+        "float denom",
+        "int* quot"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "322",
+      "package": "math",
+      "class": "Cremquo",
+      "method": "remquol_c",
+      "c_name": "remquol",
+      "alias": "remquol",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double numer",
+        "long double denom",
+        "int* quot"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "323",
+      "package": "math",
+      "class": "Crint",
+      "method": "rint_c",
+      "c_name": "rint",
+      "alias": "rint",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "324",
+      "package": "math",
+      "class": "Crint",
+      "method": "rintf_c",
+      "c_name": "rintf",
+      "alias": "rintf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "325",
+      "package": "math",
+      "class": "Crint",
+      "method": "rintl_c",
+      "c_name": "rintl",
+      "alias": "rintl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "326",
+      "package": "math",
+      "class": "Cround",
+      "method": "round_c",
+      "c_name": "round",
+      "alias": "round",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "327",
+      "package": "math",
+      "class": "Cround",
+      "method": "roundf_c",
+      "c_name": "roundf",
+      "alias": "roundf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "328",
+      "package": "math",
+      "class": "Cround",
+      "method": "roundl_c",
+      "c_name": "roundl",
+      "alias": "roundl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "329",
+      "package": "math",
+      "class": "Cscalbln",
+      "method": "scalbln_c",
+      "c_name": "scalbln",
+      "alias": "scalbln",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "long int n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "330",
+      "package": "math",
+      "class": "Cscalbln",
+      "method": "scalblnf_c",
+      "c_name": "scalblnf",
+      "alias": "scalblnf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "long int n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "331",
+      "package": "math",
+      "class": "Cscalbln",
+      "method": "scalblnl_c",
+      "c_name": "scalblnl",
+      "alias": "scalblnl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "long int n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "332",
+      "package": "math",
+      "class": "Cscalbn",
+      "method": "scalbn_c",
+      "c_name": "scalbn",
+      "alias": "scalbn",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x",
+        "int n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "333",
+      "package": "math",
+      "class": "Cscalbn",
+      "method": "scalbnf_c",
+      "c_name": "scalbnf",
+      "alias": "scalbnf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "int n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "334",
+      "package": "math",
+      "class": "Cscalbn",
+      "method": "scalbnl_c",
+      "c_name": "scalbnl",
+      "alias": "scalbnl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "int n"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "335",
+      "package": "math",
+      "class": "Csignbit",
+      "method": "signbit_c",
+      "c_name": "signbit",
+      "alias": "signbit",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "int",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "duplicate (narrower width)",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "336",
+      "package": "math",
+      "class": "Csignbit",
+      "method": "signbit_c",
+      "c_name": "signbit",
+      "alias": "signbit",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "int",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "duplicate (narrower width)",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "337",
+      "package": "math",
+      "class": "Csignbit",
+      "method": "signbit_c",
+      "c_name": "signbit",
+      "alias": "signbit",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "int",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "338",
+      "package": "math",
+      "class": "Csin",
+      "method": "sin_c",
+      "c_name": "sin",
+      "alias": "sin",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "339",
+      "package": "math",
+      "class": "Csinh",
+      "method": "sinh_c",
+      "c_name": "sinh",
+      "alias": "sinh",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "340",
+      "package": "math",
+      "class": "Csqrt",
+      "method": "sqrt_c",
+      "c_name": "sqrt",
+      "alias": "sqrt",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "341",
+      "package": "math",
+      "class": "Ctan",
+      "method": "tan_c",
+      "c_name": "tan",
+      "alias": "tan",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "342",
+      "package": "math",
+      "class": "Ctanh",
+      "method": "tanh_c",
+      "c_name": "tanh",
+      "alias": "tanh",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "343",
+      "package": "math",
+      "class": "Ctgamma",
+      "method": "tgamma_c",
+      "c_name": "tgamma",
+      "alias": "tgamma",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "344",
+      "package": "math",
+      "class": "Ctgamma",
+      "method": "tgammaf_c",
+      "c_name": "tgammaf",
+      "alias": "tgammaf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "345",
+      "package": "math",
+      "class": "Ctgamma",
+      "method": "tgammal_c",
+      "c_name": "tgammal",
+      "alias": "tgammal",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "346",
+      "package": "math",
+      "class": "Ctrunc",
+      "method": "trunc_c",
+      "c_name": "trunc",
+      "alias": "trunc",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "double",
+      "params_c": [
+        "double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "347",
+      "package": "math",
+      "class": "Ctrunc",
+      "method": "truncf_c",
+      "c_name": "truncf",
+      "alias": "truncf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "348",
+      "package": "math",
+      "class": "Ctrunc",
+      "method": "truncl_c",
+      "c_name": "truncl",
+      "alias": "truncl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    }
+  ]
+}

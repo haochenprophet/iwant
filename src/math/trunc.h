@@ -2,6 +2,7 @@
 #define TRUNC_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_trunc {
 	class Ctrunc :public Object

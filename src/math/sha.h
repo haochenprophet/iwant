@@ -2,6 +2,15 @@
 #define SHA_H
 
 #include "object/object.h"
+#include <stdint.h>
+
+#ifndef IWANT_MATH_UINT_TYPES
+#define IWANT_MATH_UINT_TYPES
+typedef unsigned char uint8;
+typedef unsigned int uint32;
+typedef unsigned long long uint64;
+#endif
+#include <math.h>
 
 #define SHA224_DIGEST_SIZE ( 224 / 8)
 #define SHA256_DIGEST_SIZE ( 256 / 8)

@@ -150,6 +150,32 @@ size_t ClibcHandles::size_of(long long id) const
 	return (e == nullptr || e->closed) ? 0 : e->size;
 }
 
+bool ClibcHandles::remove(long long id)
+{
+	for (size_t i = 0; i < this->entries.size(); ++i)
+	{
+		if (this->entries[i].id == id)
+		{
+			this->entries.erase(this->entries.begin() + (long)i);
+			return true;
+		}
+	}
+	return false;
+}
+
+long long ClibcHandles::replace_memory(long long id, void *ptr, size_t size)
+{
+	for (size_t i = 0; i < this->entries.size(); ++i)
+	{
+		if (this->entries[i].id != id) continue;
+		if (this->entries[i].kind != libc_handle_memory || this->entries[i].closed) return 0;
+		this->entries[i].ptr = ptr;
+		this->entries[i].size = size;
+		return id;
+	}
+	return 0;
+}
+
 int ClibcHandles::close(long long id, int *err_out)
 {
 	for (size_t i = 0; i < this->entries.size(); ++i)

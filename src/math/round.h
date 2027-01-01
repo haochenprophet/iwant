@@ -2,6 +2,7 @@
 #define ROUND_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_round {
 	class Cround :public Object

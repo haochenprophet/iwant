@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | R1 | 学习与基线：libc++/glibc 学习、wrapper 审计、Linux 门禁、`Cabs`/math 装载修复、架构文档 | done |
 | R2 | 值/签名/注册表核心 + `Cexpr_value` 共享扩展 | done |
-| R3 | 资源句柄 + 生成 thunk/矩阵 + 核心覆盖 | pending |
+| R3 | 资源句柄 + 生成 thunk/矩阵 + 核心覆盖 | done |
 | R4 | printf/scanf 引擎与差分 | pending |
 | R5 | stdio/内存资源操作与安全策略 | pending |
 | R6 | 解释级 I：扫描器/表达式/脚本 VM/预算 | pending |
@@ -26,3 +26,10 @@
 - 共享：`Cexpr_value` 增加 uint/bytes/handle、`typeName()`；`Cexpr_result` 增加 `outputs`；`Clibc` 转换与表达式测试。
 - 验证：`LIBC_SUITE pass=73 fail=0`（值/句柄/注册表/重载/errno/describe/list/表达式/wrapper 修复）+ `CMATH_LOADER 1/0`；旧 harness 6/6。
 - 指标：`src/libc` 5 文件 → 9 文件（core）；R2 提交 `Add typed libc registry values and resource handles`。
+
+## R3（done）
+- 生成器 `tools/gen_libc_registry.py` + `gen_libc_report.py`：348 方法 catalog（全部可链接）、172 auto thunk、35 native 签名（34 方法，strtol 族重载）、142 descriptor；`libc_auto.cpp` + `libc_matrix.json` + `doc/04`；覆盖 207 可调用签名。
+- 新 native：`memset/memmove/memcmp/memchr/strcpy/strncpy/strcat/strncat/strchr/strrchr/strstr/strpbrk/strerror`；`strtol/strtoul/strtoll/strtoull/strtod/strtof/strtold`（endptr→outputs[0]）；`malloc/calloc/realloc/free`（内存句柄）、`fopen/fclose`（FILE 句柄）；`ClibcHandles` remove/replace_memory；errno 在 C 调用后立即捕获（`err_captured`）。
+- 其他包 P0/P1 修复（W1–W6/W9/W10/W13/W14）：6 个 math 类 18 个缺 `C::` 定义、`nanl` 返回类型、fpclassify/signbit 重载、math 头自足 + sha typedef + sum 去 file 依赖、`getdelim/getline` 内存安全、`gets` 安全有界/失败、`g_abs/g_exit` 重名、表达式 hex 解析、coercion 一致性、wrapper 测试 main/头路径、coverage 计数；math loader 与 Cmath/Ccmath 64 对象幂等。
+- 验证：`LIBC_SUITE pass=175 fail=0`（normal / ASan+UBSan / `_GLIBCXX_DEBUG` 三模式均通过；7 包全量编译链接）；生成器 `--check` 纳入 `libc_check.py`；`doc/04` 生成；`doc/06` 台账；`object-expression` 独立门禁 `EXPR 25/0`。
+- 提交：`Generate libc wrapper registry and fix wrapper defects`（R3）；R4 printf/scanf。

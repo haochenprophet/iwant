@@ -2,6 +2,7 @@
 #define MODF_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_modf {
 	class Cmodf :public Object

@@ -16,15 +16,15 @@ Crint::~Crint()
 
 }
 
-double rint_c(double x)
+double Crint::rint_c(double x)
 {
 	return rint(x);
 }
-float rintf_c(float x)
+float Crint::rintf_c(float x)
 {
 	return rintf(x);
 }
-long double rintl_c(long double x)
+long double Crint::rintl_c(long double x)
 {
 	return rintl(x);
 }

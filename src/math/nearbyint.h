@@ -2,6 +2,7 @@
 #define NEARBYINT_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_nearbyint {
 	class Cnearbyint :public Object

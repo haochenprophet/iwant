@@ -121,11 +121,12 @@ namespace n_libc {
 	{
 		int status;
 		int err;
+		bool err_captured;//thunk captured errno immediately after the C call
 		LibcValue value;
 		std::string output;
 		std::vector<LibcValue> outputs;//out-parameter values, in declaration order
 
-		LibcResult() :status(-1), err(0) {}
+		LibcResult() :status(-1), err(0), err_captured(false) {}
 	};
 
 	//Per-invocation context.  Thunks use ctx->handles for FILE*/memory handles

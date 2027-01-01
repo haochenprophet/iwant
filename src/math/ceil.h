@@ -2,6 +2,7 @@
 #define CEIL_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_ceil {
 	class Cceil :public Object

@@ -2,6 +2,7 @@
 #define MD5_H_H_
 
 #include "object/object.h"
+#include <math.h>
 
 #define MD5_INPUT_LEN 64
 

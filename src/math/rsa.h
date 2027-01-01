@@ -2,6 +2,7 @@
 #define RSA_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_rsa {
 	class Crsa :public Object

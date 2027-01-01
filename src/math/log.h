@@ -2,6 +2,7 @@
 #define LOG_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_log {
 	class Clog :public Object

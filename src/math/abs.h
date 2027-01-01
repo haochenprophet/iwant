@@ -2,6 +2,7 @@
 #define ABS_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_abs {
 	class Cabs :public Object

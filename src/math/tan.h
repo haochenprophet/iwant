@@ -2,6 +2,7 @@
 #define TAN_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_tan {
 	class Ctan :public Object

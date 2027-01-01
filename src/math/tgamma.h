@@ -2,6 +2,7 @@
 #define TGAMMA_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_tgamma {
 	class Ctgamma :public Object

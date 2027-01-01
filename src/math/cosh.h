@@ -2,6 +2,7 @@
 #define COSH_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_cosh {
 	class Ccosh :public Object

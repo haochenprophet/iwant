@@ -1,7 +1,7 @@
 # 02 超级 libc API 参考（R2）
 
 > 源文件：`src/libc/libc_registry.h`、`libc_handles.h`、`libc_bindings.h`、`libc.cpp`、`libc_native.cpp`；共享层 `src/object/object_expr.h/.cpp`。
-> 状态：R2 实装（值/签名/注册表/句柄/表达式）；R3+ 增补生成绑定、格式/扫描、解释器与 CLI；本文随轮次更新。
+> 状态：R3 实装（值/签名/注册表/句柄/表达式 + 生成 auto 绑定 + native 字符串/转换/资源）；R4+ 增补格式/扫描、解释器与 CLI；本文随轮次更新。
 
 ## 1. `LibcValue`（`src/libc/libc_registry.h`）
 
@@ -97,7 +97,21 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 - `Cexpr_result`：新增 `std::vector<Cexpr_value> outputs`，与 `LibcResult.outputs` 对齐。
 - 兼容性：旧 `cexpr_int/real/bool/string` 与 `Object::eval_call_expression` 行为保持；`ai/object-expression/validation/harness.cpp` 更新到 **EXPR 21/0**。
 
-## 7. 当前样本签名（R2）
+## 6.1 生成绑定与完整 catalog（R3）
+
+- `ai/libc-class/tools/gen_libc_registry.py` 解析 7 个 wrapper 包的全部 **348** 个 `static *_c` 方法，输出 `src/libc/libc_auto.cpp`（自动 thunk + 全部 descriptor）与 `ai/libc-class/libc_matrix.json`、`doc/libc-class/data/libc_matrix.json`。
+- 结果：**348/348 可链接**；**172 auto** + **35 native 签名**（34 个方法，`strtol` 族含 base 重载）= **207 可调用签名**；**142 descriptor**（指针/回调/结构体/变参/危险函数）；`ClibcRegistry` 共 349 签名（`abs` 2）。
+- 自动绑定规则：标量/`const char*` 参数 + 标量/`void` 返回；`float/double/long double` 映射同一 `libc_real` 时保留最宽重载；`NO_AUTO` 名单（`gets/tmpnam/system/exit/...`）不自动绑定；`MANUAL_BOUND` 由 native 注册。
+- 方法级别名：math 的 70 个 f/l 方法（如 `acosf`/`acosl`/`acoshf`/`truncl`/`nanf`/`nanl`）现在各自成为可解析 C 名；`abs` 是唯一跨包重名。
+
+## 6.2 R3 native 绑定
+
+- 内存/字符串：`strlen`、`memcpy`、`memmove`、`memset`、`memcmp`、`memchr`、`strcpy`、`strncpy`、`strcat`、`strncat`、`strchr`、`strrchr`、`strstr`、`strpbrk`、`strerror`。缓冲区写操作接受 `bytes` 并返回新 `bytes`（容量不足 `ERANGE`）；`strchr/strrchr/strstr/strpbrk/memchr` 返回偏移（-1 表示未找到）。
+- 转换：`strtol/strtoul/strtoll/strtoull`（base 可选，默认 10）、`strtod/strtof/strtold`；`endptr` 映射到 `result.outputs[0]`（结束偏移）；`errno` 捕获（`ERANGE`/`EINVAL`）。
+- 资源：`malloc/calloc/realloc/free`（内存句柄）、`fopen/fclose`（FILE 句柄）；`ClibcHandles` 新增 `remove(id)`、`replace_memory(id,ptr,size)`；`realloc` 保留句柄 id、失败保留旧块；`fclose` 失败仍移除句柄；`free(NULL handle 0)` 为 no-op，无效句柄 `EBADF`。
+- 样例：`printf` 仍为 R2 格式引擎（R4 替换）；`abs` int 检查 `INT_MIN..INT_MAX`（越界 `ERANGE`）、real 用 `long double` 重载（修 R2 窄化）。
+
+## 7. 当前样本签名（R2，保留）
 
 | alias | header/package | 参数 | 返回 | flags |
 | --- | --- | --- | --- | --- |
@@ -107,10 +121,10 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 | `abs` | stdlib.h / cstdlib | int | int | pure |
 | `abs` | math.h / math | real | real | pure |
 
-## 8. R2 验证
+## 8. R3 验证
 
-- `ai/libc-class/validation/libc_suite.cpp`：73 断言（值 13、句柄 13、注册表/重载/errno/自省 28、表达式 11、共享/wrapper 修复 8）；`LIBC_SUITE pass=73 fail=0`。
-- `cmath_loader_test.cpp`：`CMATH_LOADER pass=1 fail=0`。
-- 旧样本 `harness.cpp`：`LIBC pass=6 fail=0`。
-- `ai/object-expression/validation/harness.cpp`：`EXPR pass=21 fail=0`（Linux 手工构建，见 R9 门禁整合）。
-- ASan/UBSan 与 `_GLIBCXX_DEBUG`：R2 构建结果见 `PROGRESS.md`。
+- `libc_suite.cpp`：**175 断言**（R2 73 + R3 auto/native/handles/W 修复 102；含 ctype/math/string/stdlib/time auto、字符串/转换/资源 native、hex 解析、coercion、W1/W2/W3/W5/W9/W10、Cmath/Ccmath loader）。
+- 生成器门禁：`gen_libc_registry.py --check`、`gen_libc_report.py --check` 纳入 `libc_check.py`。
+- 全包编译：`libc_check.py` 现在把 7 个 wrapper 包全部 `.cpp` 编译并链接（348 方法 + 35 native 签名），验证 W1/W4/W6/W13 与真实链接；旧样本 `harness.cpp` 6/6；`object-expression` harness `EXPR 25/0`（Linux 手工，R9 整合）。
+- ASan/UBSan 与 `_GLIBCXX_DEBUG`：R3 均 `LIBC_SUITE pass=175 fail=0`；errno 在 C 调用后立即捕获（`LibcResult.err_captured`），ASan interceptor 下的 EINVAL endptr 越界已防御。
+- 覆盖矩阵：[`04-coverage-matrix.md`](04-coverage-matrix.md)（生成）。

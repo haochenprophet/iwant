@@ -520,7 +520,7 @@ int main(int argc, char** argv)
 		if (gf != nullptr && freopen(gp.c_str(), "rb", stdin) != nullptr)
 		{
 			char gbuf[128] = {0};
-			char* got = Cgets::gets_c(gbuf);
+			char* got = Cgets::gets_c(gbuf, sizeof(gbuf));
 			check("gets", got != nullptr && strcmp(gbuf, "gets-input") == 0);
 			freopen("CONIN$", "r", stdin);
 		}

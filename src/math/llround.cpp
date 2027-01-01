@@ -16,17 +16,17 @@ Cllround::~Cllround()
 
 }
 
-long long int llround_c(double x)
+long long int Cllround::llround_c(double x)
 {
 	return llround(x);
 }
 
-long long int llroundf_c(float x)
+long long int Cllround::llroundf_c(float x)
 {
 	return llroundf(x);
 }
 
-long long int llroundl_c(long double x)
+long long int Cllround::llroundl_c(long double x)
 {
 	return llroundl(x);
 }

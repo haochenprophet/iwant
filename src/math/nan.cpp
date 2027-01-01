@@ -26,7 +26,7 @@ float Cnan::nanf_c(const char* tagp)
 	return nanf(tagp);
 }
 
-double Cnan::nanl_c(const char* tagp)
+long double Cnan::nanl_c(const char* tagp)
 {
 	return nanl(tagp);
 }

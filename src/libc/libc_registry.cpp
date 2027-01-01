@@ -6,6 +6,8 @@
 #include <cstring>
 #include <sstream>
 
+#include <cstdio>
+
 namespace n_libc {
 
 static const char *libc_type_name(LibcType type)
@@ -172,6 +174,59 @@ std::string LibcValue::describe() const
 	return os.str();
 }
 
+static bool coerce_value(const LibcParam &param, const LibcValue &in, LibcValue &out)
+{
+	out = in;
+	if (param.type == in.type) return true;
+	switch (param.type)
+	{
+	case libc_int:
+		if (in.type == libc_uint)
+		{
+			if (in.u > (unsigned long long)INT_MAX) return false;
+			out = LibcValue::makeInt((long long)in.u);
+			return true;
+		}
+		if (in.type == libc_bool) { out = LibcValue::makeInt(in.i ? 1 : 0); return true; }
+		if (in.type == libc_handle) { out = LibcValue::makeInt(in.i); return true; }
+		return false;
+	case libc_uint:
+		if (in.type == libc_int)
+		{
+			if (in.i < 0) return false;
+			out = LibcValue::makeUInt((unsigned long long)in.i);
+			return true;
+		}
+		if (in.type == libc_bool) { out = LibcValue::makeUInt(in.i ? 1u : 0u); return true; }
+		return false;
+	case libc_real:
+		if (in.type == libc_int || in.type == libc_uint || in.type == libc_bool)
+		{
+			out = LibcValue::makeReal(in.asReal());
+			return true;
+		}
+		return false;
+	case libc_string:
+		if (in.type == libc_bytes) { out = LibcValue::makeString(in.asString()); return true; }
+		return false;
+	case libc_bytes:
+		if (in.type == libc_string) { out = LibcValue::makeBytes(in.asBytes()); return true; }
+		return false;
+	case libc_bool:
+		if (in.type == libc_int || in.type == libc_uint)
+		{
+			out = LibcValue::makeBool(in.asInt() != 0);
+			return true;
+		}
+		return false;
+	case libc_handle:
+		return in.type == libc_handle;
+	case libc_void:
+	default:
+		return false;
+	}
+}
+
 static bool type_accepts(LibcType expected, LibcType actual, int *score)
 {
 	if (expected == actual)
@@ -314,12 +369,27 @@ int ClibcRegistry::invoke(const char *alias, const std::vector<LibcValue> &args,
 		return -1;
 	}
 	LibcContext ctx;
+	std::vector<LibcValue> coerced = args;
 
 	ctx.handles = &this->handles_;
 	ctx.max_output = 16u * 1024u * 1024u;
+	/* Canonicalise fixed arguments exactly once so thunks can rely on the
+	   declared parameter types (W9: find/invoke/can_call consistency). */
+	for (int i = 0; i < sig->argc && i < (int)coerced.size(); ++i)
+	{
+		LibcValue cv;
+
+		if (!coerce_value(sig->params[i], coerced[(size_t)i], cv))
+		{
+			result.status = -1;
+			result.err = EINVAL;
+			return -1;
+		}
+		coerced[(size_t)i] = cv;
+	}
 	errno = 0;
-	int rc = sig->thunk(args, result, &ctx);
-	result.err = errno;
+	int rc = sig->thunk(coerced, result, &ctx);
+	if (!result.err_captured) result.err = errno;
 	if (rc == 0)
 	{
 		if (result.status < 0) result.status = 0;

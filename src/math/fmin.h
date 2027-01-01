@@ -2,6 +2,7 @@
 #define FMIN_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_fmin {
 	class Cfmin :public Object

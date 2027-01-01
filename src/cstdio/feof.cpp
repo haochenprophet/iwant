@@ -24,7 +24,8 @@ int Cfeof::feof_c(FILE* stream)
 #endif
 
 #if FEOF_TEST
-#include "all/all_h_include.h"int main(int argc, char *argv[])
+#include "all/all_h_include.h"
+int main(int argc, char *argv[])
 {
 	std::cout << "FEOF_TEST\n\n";
 

@@ -2,6 +2,7 @@
 #define ATANH_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_atanh {
 	class Catanh :public Object

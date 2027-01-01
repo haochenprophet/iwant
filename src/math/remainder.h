@@ -2,6 +2,7 @@
 #define REMAINDER_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_remainder {
 	class Cremainder :public Object

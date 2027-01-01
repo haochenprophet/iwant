@@ -2,6 +2,7 @@
 #define LGAMMA_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_lgamma {
 	class Clgamma :public Object

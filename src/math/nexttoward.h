@@ -2,6 +2,7 @@
 #define NEXTTOWARD_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_nexttoward {
 	class Cnexttoward :public Object

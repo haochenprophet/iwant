@@ -16,9 +16,19 @@ Cfpclassify::~Cfpclassify()
 
 }
 
+int Cfpclassify::fpclassify_c(float x)
+{
+	return std::fpclassify(x);
+}
+
 int Cfpclassify::fpclassify_c(double x)
 {
-	return fpclassify(x);
+	return std::fpclassify(x);
+}
+
+int Cfpclassify::fpclassify_c(long double x)
+{
+	return std::fpclassify(x);
 }
 
 #ifndef FPCLASSIFY_TEST
@@ -26,7 +36,7 @@ int Cfpclassify::fpclassify_c(double x)
 #endif
 
 #if FPCLASSIFY_TEST
-#include INCLUDE_ALL_H
+#include "all/all_h_include.h"
 int main(int argc, char *argv[])
 {
 	WHERE_I;

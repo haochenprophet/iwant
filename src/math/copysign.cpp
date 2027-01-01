@@ -16,17 +16,17 @@ Ccopysign::~Ccopysign()
 
 }
 
-double copysign_c(double x, double y)
+double Ccopysign::copysign_c(double x, double y)
 {
 	return copysign( x,y);
 }
 
-float copysignf_c(float x, float y)
+float Ccopysign::copysignf_c(float x, float y)
 {
 	return copysignf(x, y);
 }
 
-long double copysignl_c(long double x, long double y)
+long double Ccopysign::copysignl_c(long double x, long double y)
 {
 	return copysignl(x, y);
 }

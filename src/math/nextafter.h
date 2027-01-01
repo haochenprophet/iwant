@@ -2,6 +2,7 @@
 #define NEXTAFTER_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_nextafter {
 	class Cnextafter :public Object

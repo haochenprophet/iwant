@@ -2,6 +2,7 @@
 #define FDIM_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_fdim {
 	class Cfdim :public Object

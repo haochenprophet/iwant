@@ -2,6 +2,7 @@
 #define CBRT_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_cbrt {
 	class Ccbrt :public Object

@@ -2,6 +2,7 @@
 #define SUM_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_sum {
 	class Csum :public Object

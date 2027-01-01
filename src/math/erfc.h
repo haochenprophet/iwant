@@ -2,6 +2,7 @@
 #define ERFC_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_erfc {
 	class Cerfc :public Object

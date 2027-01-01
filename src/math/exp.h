@@ -2,6 +2,7 @@
 #define EXP_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_exp {
 	class Cexp :public Object

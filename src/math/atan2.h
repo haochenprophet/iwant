@@ -2,6 +2,7 @@
 #define ATAN2_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_atan2 {
 	class Catan2 :public Object

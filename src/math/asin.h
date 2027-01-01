@@ -2,6 +2,7 @@
 #define ASIN_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_asin {
 	class Casin :public Object

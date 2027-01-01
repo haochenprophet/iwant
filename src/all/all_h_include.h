@@ -2997,6 +2997,8 @@
 #include "stock/stock_question_def.h"
 #include "stratagem/stratagem.h"
 #include "wchar/cwchar.h"
+#include "wchar/wchar_all_h_include.h"
+#include "libc/libc_all_h_include.h"
 #include "string/cstring.h"
 #include "string/memchr.h"
 #include "string/memcmp.h"

@@ -2,6 +2,7 @@
 #define CMATH_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_cmath {
 	class Ccmath :public Object

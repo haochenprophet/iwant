@@ -2,6 +2,7 @@
 #define FMAX_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_fmax {
 	class Cfmax :public Object

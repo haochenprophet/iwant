@@ -2,6 +2,7 @@
 #define SCALBLN_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_scalbln {
 	class Cscalbln :public Object

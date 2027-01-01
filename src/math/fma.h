@@ -2,6 +2,7 @@
 #define FMA_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_fma {
 	class Cfma :public Object

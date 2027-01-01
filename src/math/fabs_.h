@@ -2,6 +2,7 @@
 #define FABS_H_
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_fabs {
 	class Cfabs :public Object

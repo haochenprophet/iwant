@@ -55,30 +55,29 @@ def build(exe, cxx, asan=False, debug=False):
         "src/libc/libc_handles.cpp",
         "src/libc/libc_native.cpp",
         "src/libc/libc_auto.cpp",
-        "src/cstdio/fwrite.cpp",
+
         "src/string/strlen.cpp",
         "src/string/memcpy.cpp",
         "src/math/abs.cpp",
+        "src/math/_math.cpp",
+        "src/math/cmath.cpp",
         "ai/cstdio-class/validation/stub_impl.cpp",
         "ai/libc-class/validation/libc_suite.cpp",
     ]
     cmd = [cxx, "-std=gnu++11", "-O1", "-g", "-Wall", "-Wextra",
            "-Wno-unused-parameter", "-Wno-overloaded-virtual",
            "-DLINUX_OS=1", "-DWINDOWS_OS=0", "-D_CRT_SECURE_NO_WARNINGS",
-           "-include", "math.h",
            "-I", STUB, "-I", SHADOW, "-o", exe]
     if asan:
         cmd += ["-fsanitize=address,undefined", "-fno-omit-frame-pointer"]
     if debug:
         cmd += ["-D_GLIBCXX_DEBUG", "-D_GLIBCXX_DEBUG_PEDANTIC"]
     import glob
-    skip_math = {"cmath.cpp", "crc.cpp", "md5.cpp", "rsa.cpp", "sha.cpp", "sum.cpp", "_math.cpp"}
-    for p in sorted(glob.glob(os.path.join(SRC, "math", "*.cpp"))):
-        if os.path.basename(p) in skip_math:
-            continue
-        rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
-        if rel not in sources:
-            sources.append(rel)
+    for pkg in ("cstdio", "cstdlib", "ctime", "ctype", "string", "wchar", "math"):
+        for p in sorted(glob.glob(os.path.join(SRC, pkg, "*.cpp"))):
+            rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+            if rel not in sources:
+                sources.append(rel)
     cmd += [os.path.join(ROOT, s) for s in sources]
     r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode != 0:
@@ -96,6 +95,13 @@ def main():
     ap.add_argument("--debug", action="store_true")
     args = ap.parse_args()
     exe = os.path.abspath(args.exe)
+    for tool in ("gen_libc_registry.py", "gen_libc_report.py"):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "ai", "libc-class", "tools", tool), "--check"],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        print(r.stdout, end="")
+        if r.returncode != 0:
+            print("libc_check: generated artifact is stale (%s)" % tool)
+            return 2
     if not args.skip_build:
         cxx = os.environ.get("CXX") or compiler()
         if not cxx:
@@ -110,26 +116,6 @@ def main():
     print(out, end="")
     ok = r.returncode == 0 and "fail=0" in out
 
-    #Cmath loader probe (fake math_add_objects avoids crypto/file deps).
-    loader_exe = os.path.join(os.path.dirname(exe), "cmath_loader_test")
-    if not args.skip_build:
-        loader_sources = [
-            "src/math/_math.cpp",
-            "src/object/object_expr.cpp",
-            "ai/cstdio-class/validation/stub_impl.cpp",
-            "ai/libc-class/validation/cmath_loader_test.cpp",
-        ]
-        cmd = [cxx, "-std=gnu++11", "-O1", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter",
-               "-DLINUX_OS=1", "-DWINDOWS_OS=0", "-include", "math.h",
-               "-I", STUB, "-I", SHADOW, "-o", loader_exe] + [os.path.join(ROOT, x) for x in loader_sources]
-        lr = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        if lr.returncode != 0:
-            print(lr.stdout[-3000:])
-            ok = False
-        else:
-            rr = subprocess.run([loader_exe], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            print(rr.stdout, end="")
-            ok = ok and rr.returncode == 0 and "fail=0" in rr.stdout
     print("libc validation: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 

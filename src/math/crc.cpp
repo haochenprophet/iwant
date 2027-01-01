@@ -622,7 +622,7 @@ uint32_t Ccrc::crc32_mpeg_2(uint8_t* data,size_t length)
 #endif
 
 #if CRC_TEST
-#include INCLUDE_ALL_H
+#include "all/all_h_include.h"
 int main(int argc, char *argv[])
 {
 	WHERE_I;

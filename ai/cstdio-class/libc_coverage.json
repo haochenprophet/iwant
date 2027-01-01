@@ -230,7 +230,7 @@
     "alias inventory has 281 entries (275 callable) across 7 packages; abs is declared in both cstdlib and math",
     "src/libc is a 5-function call-layer sample; super-libc R2+ replaces it with typed registry/handles/format/scan/interpreter layers"
   ],
-  "next_phase": "super-libc 10-round campaign (2027-01-01): R1 baseline/audit; R2 values/signatures; R3 generated coverage + handles; R4 format/scan; R5 stdio/resources; R6-R7 interpretation/CLI; R8 fuzz/bench; R9-R10 audit/close",
+  "next_phase": "super-libc R4: full printf/scanf engines and differential tests; R5 stdio/resources; R6 interpreter; R7 CLI; R8 fuzz/bench; R9-R10 docs/gates/close",
   "alias_inventory": {
     "entries": 281,
     "missing_static": 11,
@@ -249,10 +249,10 @@
       ]
     },
     "source": "ai/cstdio-class/libc_aliases.json",
-    "note": "281 class/alias entries; 270 callable entries (269 distinct aliases; 339 distinct C names including math f/l method variants); 11 non-callable entries are package masters/utility classes only",
+    "note": "281 class/alias entries; 270 callable entries (269 distinct aliases; 339 distinct C names including math f/l method variants); 348 static _c methods in R3 (all linkable after W1 fix); 11 non-callable class entries",
     "distinct_callable_aliases": 269,
     "distinct_c_names": 339,
-    "static_methods": 343
+    "static_methods": 348
   },
   "call_layer": {
     "source": "src/libc",
@@ -262,8 +262,8 @@
       "printf",
       "abs"
     ],
-    "tests": "R2: LIBC_SUITE pass=73 fail=0; CMATH_LOADER pass=1 fail=0; legacy harness LIBC pass=6 fail=0",
-    "scope": "R2 core: typed values, signatures/flags, overload resolution, handles, expression dispatch; printf/scan engines in R4; generated wrapper bindings in R3",
+    "tests": "R3: LIBC_SUITE pass=175 fail=0; 7 wrapper packages compile+link; gen_libc_registry --check; gen_libc_report --check",
+    "scope": "R3: 348-method catalog (172 auto + 35 native signatures = 207 callable; 142 descriptors); handles; format/scan R4; interpreter R6",
     "expression_parser": {
       "source": "src/object/object_expr.cpp",
       "tests": "EXPR pass=17 fail=0",
@@ -272,7 +272,8 @@
         "strings/comments",
         "positional $1",
         "uint/bytes/handle values",
-        "outputs in Cexpr_result"
+        "outputs in Cexpr_result",
+        "hex integer/real parsing (W10)"
       ],
       "boundary": "no variables/arithmetic yet; interpreter covers them in R6"
     }

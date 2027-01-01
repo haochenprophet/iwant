@@ -26,7 +26,7 @@ void Cctype::add_global_objects(Object* p)
 #endif
 
 #if CTYPE_TEST
-#include "all_h_include.h"
+#include "all/all_h_include.h"
 int main(int argc, char *argv[])
 {
 	std::cout << "CTYPE_TEST\n\n";

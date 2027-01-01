@@ -2,6 +2,7 @@
 #define LOGB_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_logb {
 	class Clogb :public Object

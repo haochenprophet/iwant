@@ -2,6 +2,7 @@
 #define LRINT_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_lrint {
 	class Clrint :public Object

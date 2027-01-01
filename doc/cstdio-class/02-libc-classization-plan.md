@@ -123,7 +123,7 @@ strncat strncmp strncpy strpbrk strrchr strspn strstr strtok strxfrm
 从六包 `my_init` 自动抽取（`ai/cstdio-class/libc_aliases.json`）：
 
 - **281** 个 class/alias 条目；
-- **10** 个没有 static `_c` 入口，全部是主类/工具类：
+- **11** 个没有 static `_c` 入口，全部是主类/工具类（`Cmains` 之外 `Cmath` 不在 inventory 中）：
   - `Ccstdio/Ccstdlib/Cctype/Cstring/Cmath`（主类）
   - `Ccrc/Cmd5/Crsa/Csha/Csum`（非 libc 工具）
 - **1 组重名 alias**：`abs` 同时属于 `cstdlib/Cabs` 与 `math/Cabs`；
@@ -140,7 +140,7 @@ strncat strncmp strncpy strpbrk strrchr strspn strstr strtok strxfrm
 | ctype | 32 | 32 | 窄/宽分类与转换完整 |
 | string | 22 | 22 | 已补 `_c`，已接入全局装载 |
 | wchar | 20/108 | 20 | 核心宽字符串/内存切片已补 |
-| math | 67 | 61 | 61 函数类可调用；C23 待审计 |
+| math | 67 | 60 | 60 函数类可调用；7 个主类/工具类；C23 待审计（R1/R3 已修 Cabs、6 类缺定义、nanl/fpclassify/signbit、头文件自足） |
 
 ### 2.7 数据资产
 

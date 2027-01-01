@@ -2,6 +2,7 @@
 #define TANH_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_tanh {
 	class Ctanh :public Object

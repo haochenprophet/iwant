@@ -2,6 +2,7 @@
 #define COPYSIGN_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_copysign {
 	class Ccopysign :public Object

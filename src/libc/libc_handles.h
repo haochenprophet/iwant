@@ -47,6 +47,8 @@ namespace n_libc {
 		int kind_of(long long id) const;
 		size_t size_of(long long id) const;
 		int close(long long id, int *err_out = nullptr);
+		bool remove(long long id);//detach without closing/freeing (caller owns cleanup)
+		long long replace_memory(long long id, void *ptr, size_t size);
 		int release_all();
 		size_t size() const { return this->entries.size(); }
 		size_t open_count() const;

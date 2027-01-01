@@ -16,17 +16,17 @@ Cnexttoward::~Cnexttoward()
 
 }
 
-double nexttoward_c(double x, long double y)
+double Cnexttoward::nexttoward_c(double x, long double y)
 {
 	return  nexttoward( x, y);
 }
 
-float nexttowardf_c(float x, long double y)
+float Cnexttoward::nexttowardf_c(float x, long double y)
 {
 	return  nexttowardf(x, y);
 }
 
-long double nexttowardl_c(long double x, long double y)
+long double Cnexttoward::nexttowardl_c(long double x, long double y)
 {
 	return  nexttowardl(x, y);
 }

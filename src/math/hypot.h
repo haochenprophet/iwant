@@ -2,6 +2,7 @@
 #define HYPOT_H
 
 #include "object/object.h"
+#include <math.h>
 
 namespace n_hypot {
 	class Chypot :public Object

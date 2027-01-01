@@ -26,7 +26,7 @@ Cstdout::~Cstdout()
 #endif
 
 #if STDOUT_TEST
-#include INCLUDE_ALL_H
+#include "all/all_h_include.h"
 int main(int argc, char *argv[])
 {
 	WHERE_I;
