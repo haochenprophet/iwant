@@ -1,4 +1,6 @@
 #include "abs.h"
+#include <cmath>
+#include <cstdlib>
 int Cabs::my_init(void *p)
 {
 	this->name = "Cabs";
@@ -18,22 +20,22 @@ Cabs::~Cabs()
 
 int Cabs::abs_c(int n)
 {
-	return abs(n);
+	return std::abs(n);
 }
 
 double Cabs::abs_c(double x)
 {
-	return abs(x);
+	return std::fabs(x);
 }
 
 float Cabs::abs_c(float x)
 {
-	return abs(x);
+	return std::fabs(x);
 }
 
 long double Cabs::abs_c(long double x)
 {
-	return abs(x);
+	return std::fabs(x);
 }
 
 #ifndef ABS_TEST

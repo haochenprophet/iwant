@@ -47,10 +47,10 @@
     {
       "package": "math",
       "classes": 67,
-      "callable": 61,
+      "callable": 60,
       "status": "mostly-wrapped",
       "matrix": null,
-      "notes": "61 callable function classes; 6 utility/master classes; C23 audit pending; sha.h missing uint8/uint64 typedef under the minimal stub"
+      "notes": "60 callable function classes; 7 non-callable classes (Cmath absent from inventory; Ccmath/Ccrc/Cmd5/Crsa/Csha/Csum masters/utilities); f/l method variants are 70 extra C names; C23 audit pending"
     }
   ],
   "missing_families": [
@@ -226,13 +226,11 @@
     }
   ],
   "blocking_architecture": [
-    "package loaders for cstdio/cstdlib/ctime/ctype/string/wchar are wired and idempotent; math still not wired",
-    "full src/object build is blocked by a pre-existing src/path/path.h duplicate list(char*) overload (needs measurement/fix)",
-    "static *_c functions still need generated thunks for every symbol; only 4 sample signatures exist",
-    "Object::isMe is still linear; Aho-Corasick alias scanner and report/execute modes are not implemented",
-    "variadic printf/scanf, FILE*/malloc handles, and qsort callbacks need the full call bridge"
+    "package loaders for cstdio/cstdlib/ctime/ctype/string/wchar are wired and idempotent; math loader was wired into Object::add_global_objects in the libc R1 (2027-01-01)",
+    "alias inventory has 281 entries (275 callable) across 7 packages; abs is declared in both cstdlib and math",
+    "src/libc is a 5-function call-layer sample; super-libc R2+ replaces it with typed registry/handles/format/scan/interpreter layers"
   ],
-  "next_phase": "P2: alias hash/AC scanner + report/execute + allowlist; P1 remaining: full wchar and locale/signal families",
+  "next_phase": "super-libc 10-round campaign (2027-01-01): R1 baseline/audit; R2 values/signatures; R3 generated coverage + handles; R4 format/scan; R5 stdio/resources; R6-R7 interpretation/CLI; R8 fuzz/bench; R9-R10 audit/close",
   "alias_inventory": {
     "entries": 281,
     "missing_static": 11,
@@ -251,7 +249,10 @@
       ]
     },
     "source": "ai/cstdio-class/libc_aliases.json",
-    "note": "remaining non-callable entries are package masters/utility classes only"
+    "note": "281 class/alias entries; 270 callable entries (269 distinct aliases; 339 distinct C names including math f/l method variants); 11 non-callable entries are package masters/utility classes only",
+    "distinct_callable_aliases": 269,
+    "distinct_c_names": 339,
+    "static_methods": 343
   },
   "call_layer": {
     "source": "src/libc",
@@ -261,17 +262,19 @@
       "printf",
       "abs"
     ],
-    "tests": "LIBC pass=6 fail=0",
-    "scope": "P1 sample; printf supports basic %d/%s/%f, no * width, no scanf yet",
+    "tests": "R2: LIBC_SUITE pass=73 fail=0; CMATH_LOADER pass=1 fail=0; legacy harness LIBC pass=6 fail=0",
+    "scope": "R2 core: typed values, signatures/flags, overload resolution, handles, expression dispatch; printf/scan engines in R4; generated wrapper bindings in R3",
     "expression_parser": {
       "source": "src/object/object_expr.cpp",
       "tests": "EXPR pass=17 fail=0",
       "features": [
         "nested calls",
         "strings/comments",
-        "positional $1"
+        "positional $1",
+        "uint/bytes/handle values",
+        "outputs in Cexpr_result"
       ],
-      "boundary": "no variables/arithmetic; printf %n$ not implemented"
+      "boundary": "no variables/arithmetic yet; interpreter covers them in R6"
     }
   }
 }

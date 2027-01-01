@@ -44,7 +44,7 @@ void Object::addMe(Object *o) {
 
 它做的是“把对象地址加入 family 链表”，不是“把 B 的函数表注入 A”。`src/cstdio/cstdio_g_code_func.i:4` 的 `p->addMe(g_fopen.where())` 只是把 `g_fopen` 指针放进包/全局 family。
 
-`Object::add_global_objects()`（`src/object/object.cpp:281`）调用全局 `add_objects(p)`。本轮已把 cstdio/cstdlib/ctime/ctype/string/wchar 的包对象和 loader 接入 `src/global/g_code.i` / `g_code_func.i`；`addMe` 按指针去重，重复调用幂等。`math` 仍未接入。
+`Object::add_global_objects()`（`src/object/object.cpp:281`）调用全局 `add_objects(p)`。本轮已把 cstdio/cstdlib/ctime/ctype/string/wchar 的包对象和 loader 接入 `src/global/g_code.i` / `g_code_func.i`；`addMe` 按指针去重，重复调用幂等。`math` 仍未接入（2027-01-01 super-libc R1 已补接：`src/global/g_code_func.i` 增加 `g_math.add_global_objects(p)`，`src/math/cmath.cpp` 的 loader 生效）。
 
 所以“A 类通过 add_objects 获得 B 包全部功能”这个设计意图，在当前实现中只完成了一半：
 - 有包主类 + 包内 `g_code_func.i`（如 `Ccstdio::add_global_objects`，`src/cstdio/cstdio.cpp:21`）；
@@ -91,7 +91,7 @@ void Object::addMe(Object *o) {
 | string | `Cstring`（`src/string/cstring.h`） | 有 | 是 |
 | math | `Cmath`（`src/math/_math.cpp:5`） | 无 | 只加入 `Cmath`（`src/global/g_code.i:36`） |
 
-`Object::add_global_objects()` 现在会调用这六个包的装载器，`Object::addMe` 按指针去重，因此重复调用幂等。包内装载器已由 47 条合并测试覆盖（含每个包的 loader/idempotent 断言）；`math` 仍未接入全局装载。
+`Object::add_global_objects()` 现在会调用这六个包的装载器，`Object::addMe` 按指针去重，因此重复调用幂等。包内装载器已由 47 条合并测试覆盖（含每个包的 loader/idempotent 断言）；`math` 仍未接入全局装载（super-libc R1 已补接；见 `ai/libc-class/PROGRESS.md`）。
 
 注意：`src/cstdlib/exit.h` 的类名从 `Cexit` 改为 `Cstdlib_exit`，避免与 `src/command/exit.h` 的 `Cexit` 冲突。
 

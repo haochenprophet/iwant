@@ -80,6 +80,7 @@ void add_objects(Object *p)
 	g_ctype.add_global_objects(p);
 	g_string.add_global_objects(p);
 	g_wchar.add_global_objects(p);
+	g_math.add_global_objects(p);
 
 }
 #endif
