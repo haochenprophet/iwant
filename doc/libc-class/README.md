@@ -14,9 +14,9 @@
 | [`05-validation-and-bench.md`](05-validation-and-bench.md) | 差分/ASan/debug/fuzz/bench 证据与复现命令 |
 | [`06-audit-and-roadmap.md`](06-audit-and-roadmap.md) | 缺陷台账、其他包优化/共享、残留限制与后续路线 |
 
-## 当前状态（R4）
+## 当前状态（R5）
 
 - Catalog：7 个 wrapper 包 **348** 个 static `_c` 方法（全部可链接）；**172 auto + 35 native = 207 可调用签名**；**142 descriptor**；`ClibcRegistry` 349 签名；唯一重名 `abs`。
-- R4：`ClibcFormat` printf 引擎 + `ClibcScan` scanf 引擎；`printf/sprintf/snprintf/asprintf/format` 接入；`libc_suite` 180 断言 + `libc_format_test` 54 断言；ASan/debug 结果见 `PROGRESS.md`。
-- 已实现：标签值/句柄/注册表/重载/自省；自动生成绑定（math/ctype/string/stdlib/time）；native 内存/字符串/转换/资源；`Cexpr_value` 共享；`Cmath` 全局装载；W1–W6/W9–W11/W13 修复。
-- 下一步（R5）：FILE 句柄读写/定位/行 I/O、内存句柄 memcpy 重载、remove/rename、时间格式化；R6–R7 解释器/CLI；R8 fuzz/bench；R9 文档与全门禁。
+- R5：FILE 句柄 I/O（fopen/fread/fwrite/fgets/fputs/fprintf/fseek/ftell/fflush/feof/ferror/tmpfile/…）、内存句柄 `memcpy/memmove/memset/memcmp/memchr/strlen` 重载、`remove/rename/getenv/time/ctime/strftime`；catalog 362 签名 / 246 可调用；ASan/debug 结果见 `PROGRESS.md`。
+- 已实现：标签值/句柄/注册表/重载/自省；自动生成绑定（math/ctype/string/stdlib/time）；native 内存/字符串/转换/资源/IO/时间；`Cexpr_value` 共享；`Cmath` 全局装载；W1–W6/W9–W11/W13 修复。
+- 下一步（R6）：符号扫描器 + 脚本解释器 + 安全策略/预算；R7 CLI + 其他包；R8 fuzz/bench；R9 文档与全门禁。

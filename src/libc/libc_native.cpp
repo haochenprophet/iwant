@@ -1,9 +1,32 @@
 #include "libc_bindings.h"
 #include "libc_format.h"
 
+#include "ctime/ctime.h"
+#include "ctime/localtime.h"
+#include "ctime/strftime.h"
+#include "ctime/time.h"
+#include "cstdio/clearerr.h"
 #include "cstdio/fclose.h"
+#include "cstdio/feof.h"
+#include "cstdio/ferror.h"
+#include "cstdio/fflush.h"
+#include "cstdio/fgetc.h"
+#include "cstdio/fgets.h"
+#include "cstdio/fileno.h"
 #include "cstdio/fopen.h"
+#include "cstdio/fprintf.h"
+#include "cstdio/fputc.h"
+#include "cstdio/fputs.h"
+#include "cstdio/fread.h"
+#include "cstdio/fseek.h"
+#include "cstdio/ftell.h"
 #include "cstdio/fwrite.h"
+#include "cstdio/remove.h"
+#include "cstdio/rename.h"
+#include "cstdio/rewind.h"
+#include "cstdio/tmpfile.h"
+#include "cstdio/ungetc.h"
+#include "cstdlib/getenv.h"
 #include "cstdlib/calloc.h"
 #include "cstdlib/free.h"
 #include "cstdlib/malloc.h"
@@ -39,6 +62,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <sstream>
+#include <string>
+#include <vector>
 
 namespace n_libc {
 
@@ -659,6 +684,668 @@ static int thunk_abs(const std::vector<LibcValue> &args, LibcResult &result, Lib
 	return -1;
 }
 
+/* ---- R5: FILE handle I/O, memory handle overloads, env/time ---- */
+static FILE *libc_file(LibcContext *ctx, const LibcValue &v)
+{
+	if (ctx == nullptr || ctx->handles == nullptr || v.type != libc_handle) return nullptr;
+	return (FILE *)ctx->handles->lookup(v.i, libc_handle_file, nullptr);
+}
+
+static unsigned char *libc_mem(LibcContext *ctx, const LibcValue &v, size_t *size_out)
+{
+	if (ctx == nullptr || ctx->handles == nullptr || v.type != libc_handle) return nullptr;
+	return (unsigned char *)ctx->handles->lookup(v.i, libc_handle_memory, size_out);
+}
+
+static bool libc_data(const LibcValue &v, LibcContext *ctx, const unsigned char *&ptr, size_t &len,
+	std::vector<unsigned char> &owner)
+{
+	if (v.isStringLike())
+	{
+		owner = v.asBytes();
+		ptr = owner.empty() ? nullptr : owner.data();
+		len = owner.size();
+		return true;
+	}
+	if (v.type == libc_handle && ctx != nullptr && ctx->handles != nullptr)
+	{
+		ptr = (const unsigned char *)ctx->handles->lookup(v.i, libc_handle_memory, &len);
+		return ptr != nullptr;
+	}
+	return false;
+}
+
+static int thunk_memcpy_h(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	size_t dsz = 0;
+	unsigned char *dst;
+	std::vector<unsigned char> owner;
+	const unsigned char *src;
+	size_t slen = 0;
+	size_t n;
+
+	if (args.size() != 3 || args[0].type != libc_handle) return -1;
+	dst = libc_mem(ctx, args[0], &dsz);
+	if (dst == nullptr) { errno = EBADF; return -1; }
+	if (!libc_data(args[1], ctx, src, slen, owner)) { errno = EBADF; return -1; }
+	n = (size_t)args[2].asUInt();
+	if (n > dsz || n > slen) { errno = ERANGE; return -1; }
+	if (n != 0) Cmemcpy::memcpy_c(dst, src, n);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeHandle(args[0].i);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_memmove_h(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	size_t dsz = 0;
+	unsigned char *dst;
+	std::vector<unsigned char> owner;
+	const unsigned char *src;
+	size_t slen = 0;
+	size_t n;
+
+	if (args.size() != 3 || args[0].type != libc_handle) return -1;
+	dst = libc_mem(ctx, args[0], &dsz);
+	if (dst == nullptr) { errno = EBADF; return -1; }
+	if (!libc_data(args[1], ctx, src, slen, owner)) { errno = EBADF; return -1; }
+	n = (size_t)args[2].asUInt();
+	if (n > dsz || n > slen) { errno = ERANGE; return -1; }
+	if (n != 0) Cmemmove::memmove_c(dst, src, n);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeHandle(args[0].i);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_memset_h(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	size_t dsz = 0;
+	unsigned char *dst;
+	size_t n;
+
+	if (args.size() != 3 || args[0].type != libc_handle) return -1;
+	dst = libc_mem(ctx, args[0], &dsz);
+	if (dst == nullptr) { errno = EBADF; return -1; }
+	n = (size_t)args[2].asUInt();
+	if (n > dsz) { errno = ERANGE; return -1; }
+	if (n != 0) Cmemset::memset_c(dst, (int)args[1].asInt(), n);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeHandle(args[0].i);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_memcmp_h(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	size_t asz = 0;
+	size_t bsz = 0;
+	unsigned char *a;
+	std::vector<unsigned char> owner;
+	const unsigned char *b;
+	size_t n;
+
+	if (args.size() != 3 || args[0].type != libc_handle) return -1;
+	a = libc_mem(ctx, args[0], &asz);
+	if (a == nullptr) { errno = EBADF; return -1; }
+	if (!libc_data(args[1], ctx, b, bsz, owner)) { errno = EBADF; return -1; }
+	n = (size_t)args[2].asUInt();
+	if (n > asz || n > bsz) { errno = ERANGE; return -1; }
+	result.value = LibcValue::makeInt(Cmemcmp::memcmp_c(a, b, n));
+	result.err = errno;
+	result.err_captured = true;
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_memchr_h(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	size_t asz = 0;
+	unsigned char *a;
+	size_t n;
+	const void *p;
+
+	if (args.size() != 3 || args[0].type != libc_handle) return -1;
+	a = libc_mem(ctx, args[0], &asz);
+	if (a == nullptr) { errno = EBADF; return -1; }
+	n = (size_t)args[2].asUInt();
+	if (n > asz) { errno = ERANGE; return -1; }
+	p = Cmemchr::memchr_c(a, (int)args[1].asInt(), n);
+	result.value = LibcValue::makeInt(p == nullptr ? -1 : (long long)((const unsigned char *)p - a));
+	result.err = errno;
+	result.err_captured = true;
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_strlen_h(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	size_t sz = 0;
+	unsigned char *p;
+
+	if (args.size() != 1 || args[0].type != libc_handle) return -1;
+	p = libc_mem(ctx, args[0], &sz);
+	if (p == nullptr) { errno = EBADF; return -1; }
+	result.value = LibcValue::makeUInt(Cstrlen::strlen_c((const char *)p));
+	result.err = errno;
+	result.err_captured = true;
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fread_h(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	size_t dsz = 0;
+	unsigned char *dst;
+	FILE *f;
+	size_t size;
+	size_t count;
+	size_t elems;
+
+	if (args.size() != 4 || args[0].type != libc_handle || args[3].type != libc_handle) return -1;
+	dst = libc_mem(ctx, args[0], &dsz);
+	f = libc_file(ctx, args[3]);
+	if (dst == nullptr || f == nullptr) { errno = EBADF; return -1; }
+	size = (size_t)args[1].asUInt();
+	count = (size_t)args[2].asUInt();
+	if (size != 0 && count > dsz / size) { errno = ERANGE; return -1; }
+	elems = Cfread::fread_c(dst, size, count, f);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeUInt((unsigned long long)elems);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fread_all(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+	std::vector<unsigned char> out;
+	unsigned char chunk[4096];
+	size_t n;
+
+	if (args.size() != 1 || args[0].type != libc_handle) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	while ((n = Cfread::fread_c(chunk, 1, sizeof(chunk), f)) > 0)
+	{
+		if (out.size() + n > 64u * 1024u * 1024u) { errno = EOVERFLOW; return -1; }
+		out.insert(out.end(), chunk, chunk + n);
+	}
+	if (Cferror::ferror_c(f)) { errno = EIO; return -1; }
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeBytes(out);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fread_bytes(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+	size_t size;
+	size_t count;
+	size_t total;
+	size_t elems;
+	std::vector<unsigned char> out;
+
+	if (args.size() != 3 || args[2].type != libc_handle) return -1;
+	f = libc_file(ctx, args[2]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	size = (size_t)args[0].asUInt();
+	count = (size_t)args[1].asUInt();
+	if (size != 0 && count > (64u * 1024u * 1024u) / size) { errno = EOVERFLOW; return -1; }
+	total = size * count;
+	out.resize(total);
+	elems = Cfread::fread_c(total == 0 ? nullptr : out.data(), size, count, f);
+	out.resize(elems * size);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeBytes(out);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fwrite_h(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	const unsigned char *data;
+	size_t dlen = 0;
+	std::vector<unsigned char> owner;
+	FILE *f;
+	size_t size;
+	size_t count;
+	size_t total;
+	size_t elems;
+
+	if (args.size() != 4 || args[3].type != libc_handle) return -1;
+	f = libc_file(ctx, args[3]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	if (!libc_data(args[0], ctx, data, dlen, owner)) { errno = EBADF; return -1; }
+	size = (size_t)args[1].asUInt();
+	count = (size_t)args[2].asUInt();
+	if (size != 0 && count > dlen / size) { errno = ERANGE; return -1; }
+	total = size * count;
+	elems = Cfwrite::fwrite_c(total == 0 ? "" : (const void *)data, size, count, f);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeUInt((unsigned long long)elems);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fwrite_all_h(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	const unsigned char *data;
+	size_t dlen = 0;
+	std::vector<unsigned char> owner;
+	FILE *f;
+	size_t elems;
+
+	if (args.size() != 2 || args[1].type != libc_handle) return -1;
+	f = libc_file(ctx, args[1]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	if (!libc_data(args[0], ctx, data, dlen, owner)) { errno = EBADF; return -1; }
+	elems = Cfwrite::fwrite_c(dlen == 0 ? "" : (const void *)data, 1, dlen, f);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeUInt((unsigned long long)elems);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fgets(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+	size_t cap;
+	std::vector<char> buf;
+	char *line;
+
+	if (args.size() != 2 || args[0].type != libc_handle) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	cap = (size_t)args[1].asUInt();
+	if (cap < 2 || cap > 1024u * 1024u) { errno = ERANGE; return -1; }
+	buf.assign(cap + 1, 0);
+	line = Cfgets::fgets_c(&buf[0], (int)cap, f);
+	result.err = errno;
+	result.err_captured = true;
+	if (line == nullptr)
+	{
+		result.value = LibcValue();
+		result.status = 0;
+		return 0;
+	}
+	result.value = LibcValue::makeString(std::string(line));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fputs(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+	std::string s;
+	int rc;
+
+	if (args.size() != 2 || args[1].type != libc_handle) return -1;
+	f = libc_file(ctx, args[1]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	s = args[0].asString();
+	rc = Cfputs::fputs_c(s.c_str(), f);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt(rc);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fputc(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+	int rc;
+
+	if (args.size() != 2 || args[1].type != libc_handle) return -1;
+	f = libc_file(ctx, args[1]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	rc = Cfputc::fputc_c((int)args[0].asInt(), f);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt(rc);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fgetc(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+	int rc;
+
+	if (args.size() != 1 || args[0].type != libc_handle) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	rc = Cfgetc::fgetc_c(f);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt(rc);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_ungetc(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+	int rc;
+
+	if (args.size() != 2 || args[1].type != libc_handle) return -1;
+	f = libc_file(ctx, args[1]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	rc = Cungetc::ungetc_c((int)args[0].asInt(), f);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt(rc);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fflush(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f = nullptr;
+	int rc;
+
+	if (args.size() != 1) return -1;
+	if (args[0].type == libc_handle && args[0].i != 0)
+	{
+		f = libc_file(ctx, args[0]);
+		if (f == nullptr) { errno = EBADF; return -1; }
+	}
+	rc = Cfflush::fflush_c(f);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt(rc);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fseek(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+	int rc;
+
+	if (args.size() != 3 || args[0].type != libc_handle) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	rc = Cfseek::fseek_c(f, (long)args[1].asInt(), (int)args[2].asInt());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt(rc);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_ftell(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+	long rc;
+
+	if (args.size() != 1 || args[0].type != libc_handle) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	rc = Cftell::ftell_c(f);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)rc);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_rewind(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+
+	if (args.size() != 1 || args[0].type != libc_handle) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	Crewind::rewind_c(f);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue();
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_feof(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+
+	if (args.size() != 1 || args[0].type != libc_handle) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	result.value = LibcValue::makeInt(Cfeof::feof_c(f));
+	result.err = errno;
+	result.err_captured = true;
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_ferror(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+
+	if (args.size() != 1 || args[0].type != libc_handle) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	result.value = LibcValue::makeInt(Cferror::ferror_c(f));
+	result.err = errno;
+	result.err_captured = true;
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_clearerr(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+
+	if (args.size() != 1 || args[0].type != libc_handle) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	Cclearerr::clearerr_c(f);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue();
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fileno(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+
+	if (args.size() != 1 || args[0].type != libc_handle) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	result.value = LibcValue::makeInt(Cfileno::fileno_c(f));
+	result.err = errno;
+	result.err_captured = true;
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fprintf(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+	std::string out;
+	int err = 0;
+	int n;
+	size_t wrote;
+	std::vector<LibcValue> rest;
+
+	if (args.size() < 2 || args[1].type != libc_string) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	rest.assign(args.begin() + 2, args.end());
+	n = ClibcFormat::format(args[1].s, rest, out, &err);
+	if (n < 0) { errno = err; return -1; }
+	wrote = Cfwrite::fwrite_c(out.data(), 1, out.size(), f);
+	if (out.size() != 0 && wrote != out.size()) { errno = EIO; return -1; }
+	result.err = 0;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)n);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_tmpfile(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+
+	(void)args;
+	if (ctx == nullptr || ctx->handles == nullptr) return -1;
+	f = Ctmpfile::tmpfile_c();
+	if (f == nullptr)
+	{
+		result.err = errno;
+		result.err_captured = true;
+		result.value = LibcValue::makeHandle(0);
+		result.status = 0;
+		return 0;
+	}
+	result.value = LibcValue::makeHandle(ctx->handles->add_file(f, "tmpfile", true));
+	result.err = errno;
+	result.err_captured = true;
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_remove(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	std::string path;
+	int rc;
+
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	path = args[0].asString();
+	rc = Cremove::remove_c(path.c_str());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt(rc);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_rename(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	std::string a;
+	std::string b;
+	int rc;
+
+	(void)ctx;
+	if (args.size() != 2) return -1;
+	a = args[0].asString();
+	b = args[1].asString();
+	rc = Crename::rename_c(a.c_str(), b.c_str());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt(rc);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_getenv(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	std::string name;
+	char *v;
+
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	name = args[0].asString();
+	v = Cgetenv::getenv_c(name.c_str());
+	result.err = errno;
+	result.err_captured = true;
+	if (v == nullptr)
+	{
+		result.value = LibcValue();
+		result.status = 0;
+		return 0;
+	}
+	result.value = LibcValue::makeString(std::string(v));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_time(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	time_t t;
+
+	(void)args;
+	(void)ctx;
+	t = Ctime::time_c(nullptr);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)t);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_ctime(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	time_t t;
+	char *s;
+
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	t = (time_t)args[0].asInt();
+	s = Cctime::ctime_c(&t);
+	result.err = errno;
+	result.err_captured = true;
+	if (s == nullptr) { result.value = LibcValue(); result.status = 0; return 0; }
+	result.value = LibcValue::makeString(std::string(s));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_strftime(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	std::string fmt;
+	time_t t;
+	struct tm *tmv;
+	size_t cap = 256;
+
+	(void)ctx;
+	if (args.size() != 2) return -1;
+	fmt = args[0].asString();
+	t = (time_t)args[1].asInt();
+	if (fmt.empty())
+	{
+		result.value = LibcValue::makeString(std::string());
+		result.err = 0;
+		result.err_captured = true;
+		result.status = 0;
+		return 0;
+	}
+	tmv = Clocaltime::localtime_c(&t);
+	if (tmv == nullptr) { errno = EINVAL; return -1; }
+	while (cap <= 1024u * 1024u)
+	{
+		std::vector<char> buf(cap, 0);
+		size_t n = Cstrftime::strftime_c(&buf[0], cap, fmt.c_str(), tmv);
+
+		if (n != 0)
+		{
+			result.value = LibcValue::makeString(std::string(&buf[0], n));
+			result.err = errno;
+			result.err_captured = true;
+			result.status = 0;
+			return 0;
+		}
+		cap *= 4;
+	}
+	errno = EOVERFLOW;
+	return -1;
+}
+
 static const LibcParam params_strlen[] = { { libc_string, libc_arg_in, "s" } };
 static const LibcParam params_memcpy[] = {
 	{ libc_bytes, libc_arg_inout, "dest" }, { libc_bytes, libc_arg_in, "src" }, { libc_uint, libc_arg_in, "n" }
@@ -690,6 +1377,53 @@ static const LibcParam params_realloc[] = { { libc_handle, libc_arg_in, "ptr" },
 static const LibcParam params_free[] = { { libc_handle, libc_arg_in, "ptr" } };
 static const LibcParam params_fopen[] = { { libc_string, libc_arg_in, "path" }, { libc_string, libc_arg_in, "mode" } };
 static const LibcParam params_fclose[] = { { libc_handle, libc_arg_in, "stream" } };
+static const LibcParam params_fread_h[] = {
+	{ libc_handle, libc_arg_inout, "dest" }, { libc_uint, libc_arg_in, "size" },
+	{ libc_uint, libc_arg_in, "count" }, { libc_handle, libc_arg_in, "stream" }
+};
+static const LibcParam params_fread_bytes[] = {
+	{ libc_uint, libc_arg_in, "size" }, { libc_uint, libc_arg_in, "count" }, { libc_handle, libc_arg_in, "stream" }
+};
+static const LibcParam params_fwrite_h[] = {
+	{ libc_bytes, libc_arg_in, "data" }, { libc_uint, libc_arg_in, "size" },
+	{ libc_uint, libc_arg_in, "count" }, { libc_handle, libc_arg_in, "stream" }
+};
+static const LibcParam params_fwrite_all[] = {
+	{ libc_bytes, libc_arg_in, "data" }, { libc_handle, libc_arg_in, "stream" }
+};
+static const LibcParam params_fgets[] = { { libc_handle, libc_arg_in, "stream" }, { libc_uint, libc_arg_in, "size" } };
+static const LibcParam params_fputs[] = { { libc_string, libc_arg_in, "s" }, { libc_handle, libc_arg_in, "stream" } };
+static const LibcParam params_fputc[] = { { libc_int, libc_arg_in, "c" }, { libc_handle, libc_arg_in, "stream" } };
+static const LibcParam params_fgetc[] = { { libc_handle, libc_arg_in, "stream" } };
+static const LibcParam params_fseek[] = {
+	{ libc_handle, libc_arg_in, "stream" }, { libc_int, libc_arg_in, "offset" }, { libc_int, libc_arg_in, "whence" }
+};
+static const LibcParam params_fprintf[] = { { libc_handle, libc_arg_in, "stream" }, { libc_string, libc_arg_in, "format" } };
+static const LibcParam params_remove[] = { { libc_string, libc_arg_in, "path" } };
+static const LibcParam params_rename[] = { { libc_string, libc_arg_in, "oldpath" }, { libc_string, libc_arg_in, "newpath" } };
+static const LibcParam params_getenv[] = { { libc_string, libc_arg_in, "name" } };
+static const LibcParam params_time1[] = { { libc_int, libc_arg_in, "time" } };
+static const LibcParam params_strftime[] = { { libc_string, libc_arg_in, "format" }, { libc_int, libc_arg_in, "time" } };
+static const LibcParam params_memcpy_h[] = {
+	{ libc_handle, libc_arg_inout, "dest" }, { libc_bytes, libc_arg_in, "src" }, { libc_uint, libc_arg_in, "n" }
+};
+static const LibcParam params_memcpy_hh[] = {
+	{ libc_handle, libc_arg_inout, "dest" }, { libc_handle, libc_arg_in, "src" }, { libc_uint, libc_arg_in, "n" }
+};
+static const LibcParam params_memset_h[] = {
+	{ libc_handle, libc_arg_inout, "dest" }, { libc_int, libc_arg_in, "c" }, { libc_uint, libc_arg_in, "n" }
+};
+static const LibcParam params_memcmp_h[] = {
+	{ libc_handle, libc_arg_in, "a" }, { libc_bytes, libc_arg_in, "b" }, { libc_uint, libc_arg_in, "n" }
+};
+static const LibcParam params_memcmp_hh[] = {
+	{ libc_handle, libc_arg_in, "a" }, { libc_handle, libc_arg_in, "b" }, { libc_uint, libc_arg_in, "n" }
+};
+static const LibcParam params_memchr_h[] = {
+	{ libc_handle, libc_arg_in, "s" }, { libc_int, libc_arg_in, "c" }, { libc_uint, libc_arg_in, "n" }
+};
+static const LibcParam params_strlen_h[] = { { libc_handle, libc_arg_in, "s" } };
+
 
 void libc_register_native(ClibcRegistry &reg)
 {
@@ -772,6 +1506,78 @@ void libc_register_native(ClibcRegistry &reg)
 		libc_flag_pure, libc_int, 1, false, params_abs_int, thunk_abs });
 	reg.add({ "abs", "math.h", "math", "math", "floating-point absolute value",
 		libc_flag_pure, libc_real, 1, false, params_abs_real, thunk_abs });
+
+	/* R5: FILE handles, memory-handle overloads, env/time */
+	reg.add({ "memcpy", "string.h", "string", "memory", "copy into a memory handle (handle, data, n)",
+		libc_flag_memory, libc_handle, 3, false, params_memcpy_h, thunk_memcpy_h });
+	reg.add({ "memcpy", "string.h", "string", "memory", "copy between memory handles",
+		libc_flag_memory, libc_handle, 3, false, params_memcpy_hh, thunk_memcpy_h });
+	reg.add({ "memmove", "string.h", "string", "memory", "overlap-safe copy into a memory handle",
+		libc_flag_memory, libc_handle, 3, false, params_memcpy_h, thunk_memmove_h });
+	reg.add({ "memmove", "string.h", "string", "memory", "overlap-safe copy between memory handles",
+		libc_flag_memory, libc_handle, 3, false, params_memcpy_hh, thunk_memmove_h });
+	reg.add({ "memset", "string.h", "string", "memory", "fill a memory handle",
+		libc_flag_memory, libc_handle, 3, false, params_memset_h, thunk_memset_h });
+	reg.add({ "memcmp", "string.h", "string", "memory", "compare memory handle with data",
+		libc_flag_pure, libc_int, 3, false, params_memcmp_h, thunk_memcmp_h });
+	reg.add({ "memcmp", "string.h", "string", "memory", "compare two memory handles",
+		libc_flag_pure, libc_int, 3, false, params_memcmp_hh, thunk_memcmp_h });
+	reg.add({ "memchr", "string.h", "string", "memory", "byte offset in memory handle (-1 if none)",
+		libc_flag_pure, libc_int, 3, false, params_memchr_h, thunk_memchr_h });
+	reg.add({ "strlen", "string.h", "string", "string", "C-string length inside a memory handle",
+		libc_flag_pure, libc_uint, 1, false, params_strlen_h, thunk_strlen_h });
+	reg.add({ "fread", "stdio.h", "cstdio", "stdio", "read elements into a memory handle; returns elements",
+		libc_flag_stdio, libc_uint, 4, false, params_fread_h, thunk_fread_h });
+	reg.add({ "fread", "stdio.h", "cstdio", "stdio", "read size*count bytes from a stream into bytes",
+		libc_flag_stdio | libc_flag_memory, libc_bytes, 3, false, params_fread_bytes, thunk_fread_bytes });
+	reg.add({ "fread", "stdio.h", "cstdio", "stdio", "read all remaining bytes from a stream",
+		libc_flag_stdio | libc_flag_memory, libc_bytes, 1, false, params_fgetc, thunk_fread_all });
+	reg.add({ "fwrite", "stdio.h", "cstdio", "stdio", "write elements from data to a stream; returns elements",
+		libc_flag_stdio, libc_uint, 4, false, params_fwrite_h, thunk_fwrite_h });
+	reg.add({ "fwrite", "stdio.h", "cstdio", "stdio", "write all bytes to a stream; returns bytes written",
+		libc_flag_stdio, libc_uint, 2, false, params_fwrite_all, thunk_fwrite_all_h });
+	reg.add({ "fgets", "stdio.h", "cstdio", "stdio", "read a line from a stream (value void on EOF)",
+		libc_flag_stdio, libc_string, 2, false, params_fgets, thunk_fgets });
+	reg.add({ "fputs", "stdio.h", "cstdio", "stdio", "write a string to a stream",
+		libc_flag_stdio | libc_flag_io, libc_int, 2, false, params_fputs, thunk_fputs });
+	reg.add({ "fputc", "stdio.h", "cstdio", "stdio", "write one byte to a stream",
+		libc_flag_stdio | libc_flag_io, libc_int, 2, false, params_fputc, thunk_fputc });
+	reg.add({ "fgetc", "stdio.h", "cstdio", "stdio", "read one byte from a stream",
+		libc_flag_stdio | libc_flag_io, libc_int, 1, false, params_fgetc, thunk_fgetc });
+	reg.add({ "ungetc", "stdio.h", "cstdio", "stdio", "push back one byte onto a stream",
+		libc_flag_stdio, libc_int, 2, false, params_fputc, thunk_ungetc });
+	reg.add({ "fflush", "stdio.h", "cstdio", "stdio", "flush a stream (handle 0 flushes all)",
+		libc_flag_stdio | libc_flag_io, libc_int, 1, false, params_fgetc, thunk_fflush });
+	reg.add({ "fseek", "stdio.h", "cstdio", "stdio", "seek a stream",
+		libc_flag_stdio, libc_int, 3, false, params_fseek, thunk_fseek });
+	reg.add({ "ftell", "stdio.h", "cstdio", "stdio", "current stream position",
+		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_ftell });
+	reg.add({ "rewind", "stdio.h", "cstdio", "stdio", "rewind a stream",
+		libc_flag_stdio, libc_void, 1, false, params_fgetc, thunk_rewind });
+	reg.add({ "feof", "stdio.h", "cstdio", "stdio", "stream EOF indicator",
+		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_feof });
+	reg.add({ "ferror", "stdio.h", "cstdio", "stdio", "stream error indicator",
+		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_ferror });
+	reg.add({ "clearerr", "stdio.h", "cstdio", "stdio", "clear stream indicators",
+		libc_flag_stdio, libc_void, 1, false, params_fgetc, thunk_clearerr });
+	reg.add({ "fileno", "stdio.h", "cstdio", "stdio", "file descriptor of a stream",
+		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_fileno });
+	reg.add({ "fprintf", "stdio.h", "cstdio", "stdio", "format and write to a stream",
+		libc_flag_stdio | libc_flag_io, libc_int, 2, true, params_fprintf, thunk_fprintf });
+	reg.add({ "tmpfile", "stdio.h", "cstdio", "stdio", "create an anonymous temporary stream handle",
+		libc_flag_stdio | libc_flag_resource | libc_flag_fs_write, libc_handle, 0, false, nullptr, thunk_tmpfile });
+	reg.add({ "remove", "stdio.h", "cstdio", "stdio", "remove a file or directory",
+		libc_flag_fs_write, libc_int, 1, false, params_remove, thunk_remove });
+	reg.add({ "rename", "stdio.h", "cstdio", "stdio", "rename a path",
+		libc_flag_fs_write, libc_int, 2, false, params_rename, thunk_rename });
+	reg.add({ "getenv", "stdlib.h", "cstdlib", "stdlib", "read an environment variable (void if unset)",
+		libc_flag_env, libc_string, 1, false, params_getenv, thunk_getenv });
+	reg.add({ "time", "time.h", "ctime", "time", "current time",
+		libc_flag_time | libc_flag_nondeterministic, libc_int, 0, false, nullptr, thunk_time });
+	reg.add({ "ctime", "time.h", "ctime", "time", "formatted local time string",
+		libc_flag_time | libc_flag_stateful | libc_flag_locale, libc_string, 1, false, params_time1, thunk_ctime });
+	reg.add({ "strftime", "time.h", "ctime", "time", "format a time_t using localtime",
+		libc_flag_time | libc_flag_locale | libc_flag_stateful, libc_string, 2, false, params_strftime, thunk_strftime });
 }
 
 }

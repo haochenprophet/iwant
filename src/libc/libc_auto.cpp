@@ -3012,524 +3012,414 @@ static const LibcParam auto_params_171[] = {
 static const LibcSignature auto_sig_171 = { "truncl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_171, thunk_auto_171 };
 
 static const LibcParam desc_params_0[] = {
-	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_0 = { "clearerr", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_void, 1, false, desc_params_0, nullptr };
+static const LibcSignature desc_sig_0 = { "dprintf", "stdio.h", "cstdio", "stdio", "descriptor: variadic", libc_flag_io | libc_flag_stdio | libc_flag_variadic, libc_int, 3, false, desc_params_0, nullptr };
 
 static const LibcParam desc_params_1[] = {
 	{ libc_int, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_1 = { "dprintf", "stdio.h", "cstdio", "stdio", "descriptor: variadic", libc_flag_io | libc_flag_stdio | libc_flag_variadic, libc_int, 3, false, desc_params_1, nullptr };
+static const LibcSignature desc_sig_1 = { "fdopen", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_resource | libc_flag_stateful | libc_flag_stdio, libc_handle, 2, false, desc_params_1, nullptr };
 
 static const LibcParam desc_params_2[] = {
-	{ libc_int, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
+	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_2 = { "fdopen", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_resource | libc_flag_stateful | libc_flag_stdio, libc_handle, 2, false, desc_params_2, nullptr };
+static const LibcSignature desc_sig_2 = { "fgetpos", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 2, false, desc_params_2, nullptr };
 
 static const LibcParam desc_params_3[] = {
 	{ libc_handle, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_3 = { "feof", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_3, nullptr };
+static const LibcSignature desc_sig_3 = { "fgetwc", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 1, false, desc_params_3, nullptr };
 
 static const LibcParam desc_params_4[] = {
-	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p1" },
+	{ libc_handle, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_4 = { "ferror", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_4, nullptr };
+static const LibcSignature desc_sig_4 = { "fgetws", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_bytes, 3, false, desc_params_4, nullptr };
 
 static const LibcParam desc_params_5[] = {
 	{ libc_handle, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_5 = { "fflush", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_5, nullptr };
+static const LibcSignature desc_sig_5 = { "flockfile", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_void, 1, false, desc_params_5, nullptr };
 
 static const LibcParam desc_params_6[] = {
-	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_void, libc_arg_in, "p0" },
+	{ libc_handle, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_6 = { "fgetc", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_6, nullptr };
+static const LibcSignature desc_sig_6 = { "fputwc", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 2, false, desc_params_6, nullptr };
 
 static const LibcParam desc_params_7[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_handle, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_7 = { "fgetpos", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 2, false, desc_params_7, nullptr };
+static const LibcSignature desc_sig_7 = { "fputws", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 2, false, desc_params_7, nullptr };
 
 static const LibcParam desc_params_8[] = {
 	{ libc_string, libc_arg_in, "p0" },
-	{ libc_int, libc_arg_in, "p1" },
+	{ libc_string, libc_arg_in, "p1" },
 	{ libc_handle, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_8 = { "fgets", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_string, 3, false, desc_params_8, nullptr };
+static const LibcSignature desc_sig_8 = { "freopen", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_resource | libc_flag_stateful | libc_flag_stdio, libc_handle, 3, false, desc_params_8, nullptr };
 
 static const LibcParam desc_params_9[] = {
 	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_9 = { "fgetwc", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 1, false, desc_params_9, nullptr };
+static const LibcSignature desc_sig_9 = { "fscanf", "stdio.h", "cstdio", "stdio", "descriptor: variadic", libc_flag_out | libc_flag_stdio | libc_flag_unsafe | libc_flag_variadic, libc_int, 3, false, desc_params_9, nullptr };
 
 static const LibcParam desc_params_10[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_handle, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
-	{ libc_handle, libc_arg_in, "p2" },
+	{ libc_int, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_10 = { "fgetws", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_bytes, 3, false, desc_params_10, nullptr };
+static const LibcSignature desc_sig_10 = { "fseeko", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 3, false, desc_params_10, nullptr };
 
 static const LibcParam desc_params_11[] = {
 	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_11 = { "fileno", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_11, nullptr };
+static const LibcSignature desc_sig_11 = { "fsetpos", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 2, false, desc_params_11, nullptr };
 
 static const LibcParam desc_params_12[] = {
 	{ libc_handle, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_12 = { "flockfile", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_void, 1, false, desc_params_12, nullptr };
+static const LibcSignature desc_sig_12 = { "ftello", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_12, nullptr };
 
 static const LibcParam desc_params_13[] = {
 	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_13 = { "fprintf", "stdio.h", "cstdio", "stdio", "descriptor: variadic", libc_flag_io | libc_flag_out | libc_flag_stdio | libc_flag_variadic, libc_int, 3, false, desc_params_13, nullptr };
+static const LibcSignature desc_sig_13 = { "ftrylockfile", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 1, false, desc_params_13, nullptr };
 
 static const LibcParam desc_params_14[] = {
-	{ libc_int, libc_arg_in, "p0" },
-	{ libc_handle, libc_arg_in, "p1" },
+	{ libc_handle, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_14 = { "fputc", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 2, false, desc_params_14, nullptr };
+static const LibcSignature desc_sig_14 = { "funlockfile", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_void, 1, false, desc_params_14, nullptr };
 
 static const LibcParam desc_params_15[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_handle, libc_arg_in, "p1" },
+	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_15 = { "fputs", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 2, false, desc_params_15, nullptr };
+static const LibcSignature desc_sig_15 = { "fwide", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 2, false, desc_params_15, nullptr };
 
 static const LibcParam desc_params_16[] = {
-	{ libc_void, libc_arg_in, "p0" },
-	{ libc_handle, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_16 = { "fputwc", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 2, false, desc_params_16, nullptr };
-
-static const LibcParam desc_params_17[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_handle, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_17 = { "fputws", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 2, false, desc_params_17, nullptr };
-
-static const LibcParam desc_params_18[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_uint, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
-	{ libc_handle, libc_arg_in, "p3" },
-};
-static const LibcSignature desc_sig_18 = { "fread", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_uint, 4, false, desc_params_18, nullptr };
-
-static const LibcParam desc_params_19[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
-	{ libc_handle, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_19 = { "freopen", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_resource | libc_flag_stateful | libc_flag_stdio, libc_handle, 3, false, desc_params_19, nullptr };
-
-static const LibcParam desc_params_20[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_20 = { "fscanf", "stdio.h", "cstdio", "stdio", "descriptor: variadic", libc_flag_out | libc_flag_stdio | libc_flag_unsafe | libc_flag_variadic, libc_int, 3, false, desc_params_20, nullptr };
-
-static const LibcParam desc_params_21[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_int, libc_arg_in, "p1" },
-	{ libc_int, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_21 = { "fseek", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 3, false, desc_params_21, nullptr };
-
-static const LibcParam desc_params_22[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_int, libc_arg_in, "p1" },
-	{ libc_int, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_22 = { "fseeko", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 3, false, desc_params_22, nullptr };
-
-static const LibcParam desc_params_23[] = {
 	{ libc_handle, libc_arg_in, "p0" },
 	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_23 = { "fsetpos", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 2, false, desc_params_23, nullptr };
+static const LibcSignature desc_sig_16 = { "fwprintf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_out | libc_flag_stdio | libc_flag_variadic, libc_int, 3, false, desc_params_16, nullptr };
+
+static const LibcParam desc_params_17[] = {
+	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_17 = { "fwscanf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_out | libc_flag_stdio | libc_flag_variadic, libc_int, 3, false, desc_params_17, nullptr };
+
+static const LibcParam desc_params_18[] = {
+	{ libc_handle, libc_arg_in, "p0" },
+};
+static const LibcSignature desc_sig_18 = { "getc", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_18, nullptr };
+
+static const LibcParam desc_params_19[] = {
+};
+static const LibcSignature desc_sig_19 = { "getchar", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_stateful | libc_flag_stdio, libc_int, 0, false, nullptr, nullptr };
+
+static const LibcParam desc_params_20[] = {
+	{ libc_string, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_int, libc_arg_in, "p2" },
+	{ libc_handle, libc_arg_in, "p3" },
+};
+static const LibcSignature desc_sig_20 = { "getdelim", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 4, false, desc_params_20, nullptr };
+
+static const LibcParam desc_params_21[] = {
+	{ libc_string, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_handle, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_21 = { "getline", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 3, false, desc_params_21, nullptr };
+
+static const LibcParam desc_params_22[] = {
+	{ libc_string, libc_arg_in, "p0" },
+	{ libc_uint, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_22 = { "gets", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_deprecated | libc_flag_out | libc_flag_stdio | libc_flag_unsafe, libc_string, 2, false, desc_params_22, nullptr };
+
+static const LibcParam desc_params_23[] = {
+	{ libc_string, libc_arg_in, "p0" },
+};
+static const LibcSignature desc_sig_23 = { "gets", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_deprecated | libc_flag_out | libc_flag_stdio | libc_flag_unsafe, libc_string, 1, false, desc_params_23, nullptr };
 
 static const LibcParam desc_params_24[] = {
 	{ libc_handle, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_24 = { "ftell", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_24, nullptr };
+static const LibcSignature desc_sig_24 = { "getw", "wchar.h", "cstdio", "wide_stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_24, nullptr };
 
 static const LibcParam desc_params_25[] = {
 	{ libc_handle, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_25 = { "ftello", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_25, nullptr };
+static const LibcSignature desc_sig_25 = { "getwc", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 1, false, desc_params_25, nullptr };
 
 static const LibcParam desc_params_26[] = {
-	{ libc_handle, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_26 = { "ftrylockfile", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 1, false, desc_params_26, nullptr };
+static const LibcSignature desc_sig_26 = { "getwchar", "wchar.h", "cstdio", "wide_stdio", "descriptor: no-auto", libc_flag_stdio, libc_int, 0, false, nullptr, nullptr };
 
 static const LibcParam desc_params_27[] = {
-	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_27 = { "funlockfile", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_void, 1, false, desc_params_27, nullptr };
+static const LibcSignature desc_sig_27 = { "perror", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_stdio, libc_void, 1, false, desc_params_27, nullptr };
 
 static const LibcParam desc_params_28[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_int, libc_arg_in, "p1" },
+	{ libc_int, libc_arg_in, "p0" },
+	{ libc_handle, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_28 = { "fwide", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 2, false, desc_params_28, nullptr };
+static const LibcSignature desc_sig_28 = { "putc", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 2, false, desc_params_28, nullptr };
 
 static const LibcParam desc_params_29[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
+	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_29 = { "fwprintf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_out | libc_flag_stdio | libc_flag_variadic, libc_int, 3, false, desc_params_29, nullptr };
+static const LibcSignature desc_sig_29 = { "putchar", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_29, nullptr };
 
 static const LibcParam desc_params_30[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_uint, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
-	{ libc_handle, libc_arg_in, "p3" },
+	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_30 = { "fwrite", "wchar.h", "cstdio", "wide_stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_uint, 4, false, desc_params_30, nullptr };
+static const LibcSignature desc_sig_30 = { "puts", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_stdio, libc_int, 1, false, desc_params_30, nullptr };
 
 static const LibcParam desc_params_31[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
+	{ libc_int, libc_arg_in, "p0" },
+	{ libc_handle, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_31 = { "fwscanf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_out | libc_flag_stdio | libc_flag_variadic, libc_int, 3, false, desc_params_31, nullptr };
+static const LibcSignature desc_sig_31 = { "putw", "wchar.h", "cstdio", "wide_stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 2, false, desc_params_31, nullptr };
 
 static const LibcParam desc_params_32[] = {
-	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_void, libc_arg_in, "p0" },
+	{ libc_handle, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_32 = { "getc", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_32, nullptr };
+static const LibcSignature desc_sig_32 = { "putwc", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 2, false, desc_params_32, nullptr };
 
 static const LibcParam desc_params_33[] = {
+	{ libc_void, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_33 = { "getchar", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_stateful | libc_flag_stdio, libc_int, 0, false, nullptr, nullptr };
+static const LibcSignature desc_sig_33 = { "putwchar", "wchar.h", "cstdio", "wide_stdio", "descriptor: no-auto", libc_flag_stdio, libc_int, 1, false, desc_params_33, nullptr };
 
 static const LibcParam desc_params_34[] = {
 	{ libc_string, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_int, libc_arg_in, "p2" },
-	{ libc_handle, libc_arg_in, "p3" },
-};
-static const LibcSignature desc_sig_34 = { "getdelim", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 4, false, desc_params_34, nullptr };
-
-static const LibcParam desc_params_35[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_handle, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_35 = { "getline", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 3, false, desc_params_35, nullptr };
-
-static const LibcParam desc_params_36[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_uint, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_36 = { "gets", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_deprecated | libc_flag_out | libc_flag_stdio | libc_flag_unsafe, libc_string, 2, false, desc_params_36, nullptr };
-
-static const LibcParam desc_params_37[] = {
-	{ libc_string, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_37 = { "gets", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_deprecated | libc_flag_out | libc_flag_stdio | libc_flag_unsafe, libc_string, 1, false, desc_params_37, nullptr };
-
-static const LibcParam desc_params_38[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_38 = { "getw", "wchar.h", "cstdio", "wide_stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_38, nullptr };
-
-static const LibcParam desc_params_39[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_39 = { "getwc", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 1, false, desc_params_39, nullptr };
-
-static const LibcParam desc_params_40[] = {
-};
-static const LibcSignature desc_sig_40 = { "getwchar", "wchar.h", "cstdio", "wide_stdio", "descriptor: no-auto", libc_flag_stdio, libc_int, 0, false, nullptr, nullptr };
-
-static const LibcParam desc_params_41[] = {
-	{ libc_string, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_41 = { "perror", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_stdio, libc_void, 1, false, desc_params_41, nullptr };
-
-static const LibcParam desc_params_42[] = {
-	{ libc_int, libc_arg_in, "p0" },
-	{ libc_handle, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_42 = { "putc", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 2, false, desc_params_42, nullptr };
-
-static const LibcParam desc_params_43[] = {
-	{ libc_int, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_43 = { "putchar", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_stateful | libc_flag_stdio, libc_int, 1, false, desc_params_43, nullptr };
-
-static const LibcParam desc_params_44[] = {
-	{ libc_string, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_44 = { "puts", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_stdio, libc_int, 1, false, desc_params_44, nullptr };
-
-static const LibcParam desc_params_45[] = {
-	{ libc_int, libc_arg_in, "p0" },
-	{ libc_handle, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_45 = { "putw", "wchar.h", "cstdio", "wide_stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 2, false, desc_params_45, nullptr };
-
-static const LibcParam desc_params_46[] = {
-	{ libc_void, libc_arg_in, "p0" },
-	{ libc_handle, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_46 = { "putwc", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 2, false, desc_params_46, nullptr };
-
-static const LibcParam desc_params_47[] = {
-	{ libc_void, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_47 = { "putwchar", "wchar.h", "cstdio", "wide_stdio", "descriptor: no-auto", libc_flag_stdio, libc_int, 1, false, desc_params_47, nullptr };
-
-static const LibcParam desc_params_48[] = {
-	{ libc_string, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_48 = { "remove", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_fs_write | libc_flag_stdio, libc_int, 1, false, desc_params_48, nullptr };
-
-static const LibcParam desc_params_49[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_49 = { "rename", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_fs_write | libc_flag_stdio, libc_int, 2, false, desc_params_49, nullptr };
-
-static const LibcParam desc_params_50[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_50 = { "rewind", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_void, 1, false, desc_params_50, nullptr };
-
-static const LibcParam desc_params_51[] = {
-	{ libc_string, libc_arg_in, "p0" },
 	{ libc_void, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_51 = { "scanf", "stdio.h", "cstdio", "stdio", "descriptor: variadic", libc_flag_stdio | libc_flag_unsafe | libc_flag_variadic, libc_int, 2, false, desc_params_51, nullptr };
+static const LibcSignature desc_sig_34 = { "scanf", "stdio.h", "cstdio", "stdio", "descriptor: variadic", libc_flag_stdio | libc_flag_unsafe | libc_flag_variadic, libc_int, 2, false, desc_params_34, nullptr };
 
-static const LibcParam desc_params_52[] = {
+static const LibcParam desc_params_35[] = {
 	{ libc_handle, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_52 = { "setbuf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_void, 2, false, desc_params_52, nullptr };
+static const LibcSignature desc_sig_35 = { "setbuf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_void, 2, false, desc_params_35, nullptr };
 
-static const LibcParam desc_params_53[] = {
+static const LibcParam desc_params_36[] = {
 	{ libc_handle, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
 	{ libc_uint, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_53 = { "setbuffer", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_void, 3, false, desc_params_53, nullptr };
+static const LibcSignature desc_sig_36 = { "setbuffer", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_void, 3, false, desc_params_36, nullptr };
 
-static const LibcParam desc_params_54[] = {
+static const LibcParam desc_params_37[] = {
 	{ libc_handle, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_54 = { "setlinebuf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_void, 1, false, desc_params_54, nullptr };
+static const LibcSignature desc_sig_37 = { "setlinebuf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_void, 1, false, desc_params_37, nullptr };
 
-static const LibcParam desc_params_55[] = {
+static const LibcParam desc_params_38[] = {
 	{ libc_handle, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
 	{ libc_int, libc_arg_in, "p2" },
 	{ libc_uint, libc_arg_in, "p3" },
 };
-static const LibcSignature desc_sig_55 = { "setvbuf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 4, false, desc_params_55, nullptr };
+static const LibcSignature desc_sig_38 = { "setvbuf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 4, false, desc_params_38, nullptr };
+
+static const LibcParam desc_params_39[] = {
+	{ libc_string, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_39 = { "sscanf", "stdio.h", "cstdio", "stdio", "descriptor: variadic", libc_flag_stdio | libc_flag_unsafe | libc_flag_variadic, libc_int, 3, false, desc_params_39, nullptr };
+
+static const LibcParam desc_params_40[] = {
+};
+static const LibcSignature desc_sig_40 = { "stderr", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct return", libc_flag_stdio, libc_handle, 0, false, nullptr, nullptr };
+
+static const LibcParam desc_params_41[] = {
+};
+static const LibcSignature desc_sig_41 = { "stdin", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct return", libc_flag_stdio, libc_handle, 0, false, nullptr, nullptr };
+
+static const LibcParam desc_params_42[] = {
+};
+static const LibcSignature desc_sig_42 = { "stdout", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct return", libc_flag_stdio, libc_handle, 0, false, nullptr, nullptr };
+
+static const LibcParam desc_params_43[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_uint, libc_arg_in, "p1" },
+	{ libc_bytes, libc_arg_in, "p2" },
+	{ libc_void, libc_arg_in, "p3" },
+};
+static const LibcSignature desc_sig_43 = { "swprintf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_out | libc_flag_stdio | libc_flag_variadic, libc_int, 4, false, desc_params_43, nullptr };
+
+static const LibcParam desc_params_44[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_44 = { "swscanf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_stdio | libc_flag_variadic, libc_int, 3, false, desc_params_44, nullptr };
+
+static const LibcParam desc_params_45[] = {
+	{ libc_string, libc_arg_in, "p0" },
+};
+static const LibcSignature desc_sig_45 = { "tmpnam", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_deprecated | libc_flag_fs_write | libc_flag_out | libc_flag_stdio | libc_flag_unsafe, libc_string, 1, false, desc_params_45, nullptr };
+
+static const LibcParam desc_params_46[] = {
+	{ libc_int, libc_arg_in, "p0" },
+	{ libc_handle, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_46 = { "ungetwc", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 2, false, desc_params_46, nullptr };
+
+static const LibcParam desc_params_47[] = {
+	{ libc_string, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_47 = { "vasprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_out | libc_flag_stdio, libc_int, 3, false, desc_params_47, nullptr };
+
+static const LibcParam desc_params_48[] = {
+	{ libc_int, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_48 = { "vdprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_stdio, libc_int, 3, false, desc_params_48, nullptr };
+
+static const LibcParam desc_params_49[] = {
+	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_49 = { "vfprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_out | libc_flag_stdio, libc_int, 3, false, desc_params_49, nullptr };
+
+static const LibcParam desc_params_50[] = {
+	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_50 = { "vfscanf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio | libc_flag_unsafe, libc_int, 3, false, desc_params_50, nullptr };
+
+static const LibcParam desc_params_51[] = {
+	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_51 = { "vfwprintf", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 3, false, desc_params_51, nullptr };
+
+static const LibcParam desc_params_52[] = {
+	{ libc_handle, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_52 = { "vfwscanf", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 3, false, desc_params_52, nullptr };
+
+static const LibcParam desc_params_53[] = {
+	{ libc_string, libc_arg_in, "p0" },
+	{ libc_void, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_53 = { "vprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_stdio, libc_int, 2, false, desc_params_53, nullptr };
+
+static const LibcParam desc_params_54[] = {
+	{ libc_string, libc_arg_in, "p0" },
+	{ libc_void, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_54 = { "vscanf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_stdio | libc_flag_unsafe, libc_int, 2, false, desc_params_54, nullptr };
+
+static const LibcParam desc_params_55[] = {
+	{ libc_string, libc_arg_in, "p0" },
+	{ libc_uint, libc_arg_in, "p1" },
+	{ libc_string, libc_arg_in, "p2" },
+	{ libc_void, libc_arg_in, "p3" },
+};
+static const LibcSignature desc_sig_55 = { "vsnprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_out | libc_flag_stdio, libc_int, 4, false, desc_params_55, nullptr };
 
 static const LibcParam desc_params_56[] = {
 	{ libc_string, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
 	{ libc_void, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_56 = { "sscanf", "stdio.h", "cstdio", "stdio", "descriptor: variadic", libc_flag_stdio | libc_flag_unsafe | libc_flag_variadic, libc_int, 3, false, desc_params_56, nullptr };
+static const LibcSignature desc_sig_56 = { "vsprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_out | libc_flag_stdio | libc_flag_unsafe, libc_int, 3, false, desc_params_56, nullptr };
 
 static const LibcParam desc_params_57[] = {
+	{ libc_string, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_57 = { "stderr", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct return", libc_flag_stdio, libc_handle, 0, false, nullptr, nullptr };
+static const LibcSignature desc_sig_57 = { "vsscanf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_stdio | libc_flag_unsafe, libc_int, 3, false, desc_params_57, nullptr };
 
 static const LibcParam desc_params_58[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_uint, libc_arg_in, "p1" },
+	{ libc_bytes, libc_arg_in, "p2" },
+	{ libc_void, libc_arg_in, "p3" },
 };
-static const LibcSignature desc_sig_58 = { "stdin", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct return", libc_flag_stdio, libc_handle, 0, false, nullptr, nullptr };
+static const LibcSignature desc_sig_58 = { "vswprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 4, false, desc_params_58, nullptr };
 
 static const LibcParam desc_params_59[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_void, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_59 = { "stdout", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct return", libc_flag_stdio, libc_handle, 0, false, nullptr, nullptr };
+static const LibcSignature desc_sig_59 = { "vswscanf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_stdio, libc_int, 3, false, desc_params_59, nullptr };
 
 static const LibcParam desc_params_60[] = {
 	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_uint, libc_arg_in, "p1" },
-	{ libc_bytes, libc_arg_in, "p2" },
-	{ libc_void, libc_arg_in, "p3" },
+	{ libc_void, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_60 = { "swprintf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_out | libc_flag_stdio | libc_flag_variadic, libc_int, 4, false, desc_params_60, nullptr };
+static const LibcSignature desc_sig_60 = { "vwprintf", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_stdio, libc_int, 2, false, desc_params_60, nullptr };
 
 static const LibcParam desc_params_61[] = {
 	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
+	{ libc_void, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_61 = { "swscanf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_stdio | libc_flag_variadic, libc_int, 3, false, desc_params_61, nullptr };
+static const LibcSignature desc_sig_61 = { "vwscanf", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_stdio, libc_int, 2, false, desc_params_61, nullptr };
 
 static const LibcParam desc_params_62[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_void, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_62 = { "tmpfile", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_fs_write | libc_flag_resource | libc_flag_stdio, libc_handle, 0, false, nullptr, nullptr };
+static const LibcSignature desc_sig_62 = { "wprintf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_stdio | libc_flag_variadic, libc_int, 2, false, desc_params_62, nullptr };
 
 static const LibcParam desc_params_63[] = {
-	{ libc_string, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_void, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_63 = { "tmpnam", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_deprecated | libc_flag_fs_write | libc_flag_out | libc_flag_stdio | libc_flag_unsafe, libc_string, 1, false, desc_params_63, nullptr };
+static const LibcSignature desc_sig_63 = { "wscanf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_stdio | libc_flag_variadic, libc_int, 2, false, desc_params_63, nullptr };
 
 static const LibcParam desc_params_64[] = {
 	{ libc_int, libc_arg_in, "p0" },
-	{ libc_handle, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_64 = { "ungetc", "stdio.h", "cstdio", "stdio", "descriptor: no-auto", libc_flag_io | libc_flag_out | libc_flag_stateful | libc_flag_stdio, libc_int, 2, false, desc_params_64, nullptr };
+static const LibcSignature desc_sig_64 = { "_Exit", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_void, 1, false, desc_params_64, nullptr };
 
 static const LibcParam desc_params_65[] = {
-	{ libc_int, libc_arg_in, "p0" },
-	{ libc_handle, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_65 = { "ungetwc", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 2, false, desc_params_65, nullptr };
+static const LibcSignature desc_sig_65 = { "abort", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_void, 0, false, nullptr, nullptr };
 
 static const LibcParam desc_params_66[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
+	{ libc_bytes, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_66 = { "vasprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_out | libc_flag_stdio, libc_int, 3, false, desc_params_66, nullptr };
+static const LibcSignature desc_sig_66 = { "at_quick_exit", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_int, 1, false, desc_params_66, nullptr };
 
 static const LibcParam desc_params_67[] = {
-	{ libc_int, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
+	{ libc_bytes, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_67 = { "vdprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_stdio, libc_int, 3, false, desc_params_67, nullptr };
+static const LibcSignature desc_sig_67 = { "atexit", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_int, 1, false, desc_params_67, nullptr };
 
 static const LibcParam desc_params_68[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_68 = { "vfprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_out | libc_flag_stdio, libc_int, 3, false, desc_params_68, nullptr };
-
-static const LibcParam desc_params_69[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_69 = { "vfscanf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio | libc_flag_unsafe, libc_int, 3, false, desc_params_69, nullptr };
-
-static const LibcParam desc_params_70[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_70 = { "vfwprintf", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 3, false, desc_params_70, nullptr };
-
-static const LibcParam desc_params_71[] = {
-	{ libc_handle, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_71 = { "vfwscanf", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 3, false, desc_params_71, nullptr };
-
-static const LibcParam desc_params_72[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_void, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_72 = { "vprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_stdio, libc_int, 2, false, desc_params_72, nullptr };
-
-static const LibcParam desc_params_73[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_void, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_73 = { "vscanf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_stdio | libc_flag_unsafe, libc_int, 2, false, desc_params_73, nullptr };
-
-static const LibcParam desc_params_74[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_uint, libc_arg_in, "p1" },
-	{ libc_string, libc_arg_in, "p2" },
-	{ libc_void, libc_arg_in, "p3" },
-};
-static const LibcSignature desc_sig_74 = { "vsnprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_out | libc_flag_stdio, libc_int, 4, false, desc_params_74, nullptr };
-
-static const LibcParam desc_params_75[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_75 = { "vsprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_io | libc_flag_out | libc_flag_stdio | libc_flag_unsafe, libc_int, 3, false, desc_params_75, nullptr };
-
-static const LibcParam desc_params_76[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_76 = { "vsscanf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_stdio | libc_flag_unsafe, libc_int, 3, false, desc_params_76, nullptr };
-
-static const LibcParam desc_params_77[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_uint, libc_arg_in, "p1" },
-	{ libc_bytes, libc_arg_in, "p2" },
-	{ libc_void, libc_arg_in, "p3" },
-};
-static const LibcSignature desc_sig_77 = { "vswprintf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_stdio, libc_int, 4, false, desc_params_77, nullptr };
-
-static const LibcParam desc_params_78[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_void, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_78 = { "vswscanf", "stdio.h", "cstdio", "stdio", "descriptor: pointer/struct/callback parameter", libc_flag_stdio, libc_int, 3, false, desc_params_78, nullptr };
-
-static const LibcParam desc_params_79[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_void, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_79 = { "vwprintf", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_stdio, libc_int, 2, false, desc_params_79, nullptr };
-
-static const LibcParam desc_params_80[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_void, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_80 = { "vwscanf", "wchar.h", "cstdio", "wide_stdio", "descriptor: pointer/struct/callback parameter", libc_flag_stdio, libc_int, 2, false, desc_params_80, nullptr };
-
-static const LibcParam desc_params_81[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_void, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_81 = { "wprintf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_stdio | libc_flag_variadic, libc_int, 2, false, desc_params_81, nullptr };
-
-static const LibcParam desc_params_82[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_void, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_82 = { "wscanf", "wchar.h", "cstdio", "wide_stdio", "descriptor: variadic", libc_flag_stdio | libc_flag_variadic, libc_int, 2, false, desc_params_82, nullptr };
-
-static const LibcParam desc_params_83[] = {
-	{ libc_int, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_83 = { "_Exit", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_void, 1, false, desc_params_83, nullptr };
-
-static const LibcParam desc_params_84[] = {
-};
-static const LibcSignature desc_sig_84 = { "abort", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_void, 0, false, nullptr, nullptr };
-
-static const LibcParam desc_params_85[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_85 = { "at_quick_exit", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_int, 1, false, desc_params_85, nullptr };
-
-static const LibcParam desc_params_86[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_86 = { "atexit", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_int, 1, false, desc_params_86, nullptr };
-
-static const LibcParam desc_params_87[] = {
 	{ libc_bytes, libc_arg_in, "p0" },
 	{ libc_bytes, libc_arg_in, "p1" },
 	{ libc_uint, libc_arg_in, "p2" },
@@ -3537,319 +3427,296 @@ static const LibcParam desc_params_87[] = {
 	{ libc_bytes, libc_arg_in, "p4" },
 	{ libc_bytes, libc_arg_in, "p5" },
 };
-static const LibcSignature desc_sig_87 = { "bsearch", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_memory, libc_bytes, 6, false, desc_params_87, nullptr };
+static const LibcSignature desc_sig_68 = { "bsearch", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_memory, libc_bytes, 6, false, desc_params_68, nullptr };
 
-static const LibcParam desc_params_88[] = {
+static const LibcParam desc_params_69[] = {
 	{ libc_int, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_88 = { "div", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct return", libc_flag_pure, libc_void, 2, false, desc_params_88, nullptr };
+static const LibcSignature desc_sig_69 = { "div", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct return", libc_flag_pure, libc_void, 2, false, desc_params_69, nullptr };
 
-static const LibcParam desc_params_89[] = {
+static const LibcParam desc_params_70[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_89 = { "exit", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_void, 1, false, desc_params_89, nullptr };
+static const LibcSignature desc_sig_70 = { "exit", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_void, 1, false, desc_params_70, nullptr };
 
-static const LibcParam desc_params_90[] = {
-	{ libc_string, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_90 = { "getenv", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct return", libc_flag_env, libc_string, 1, false, desc_params_90, nullptr };
-
-static const LibcParam desc_params_91[] = {
+static const LibcParam desc_params_71[] = {
 	{ libc_int, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_91 = { "ldiv", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct return", libc_flag_pure, libc_void, 2, false, desc_params_91, nullptr };
+static const LibcSignature desc_sig_71 = { "ldiv", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct return", libc_flag_pure, libc_void, 2, false, desc_params_71, nullptr };
 
-static const LibcParam desc_params_92[] = {
+static const LibcParam desc_params_72[] = {
 	{ libc_int, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_92 = { "lldiv", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct return", libc_flag_pure, libc_void, 2, false, desc_params_92, nullptr };
+static const LibcSignature desc_sig_72 = { "lldiv", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct return", libc_flag_pure, libc_void, 2, false, desc_params_72, nullptr };
 
-static const LibcParam desc_params_93[] = {
+static const LibcParam desc_params_73[] = {
 	{ libc_bytes, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
 	{ libc_uint, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_93 = { "mbstowcs", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_out | libc_flag_stateful, libc_uint, 3, false, desc_params_93, nullptr };
+static const LibcSignature desc_sig_73 = { "mbstowcs", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_out | libc_flag_stateful, libc_uint, 3, false, desc_params_73, nullptr };
 
-static const LibcParam desc_params_94[] = {
+static const LibcParam desc_params_74[] = {
 	{ libc_bytes, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
 	{ libc_uint, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_94 = { "mbtowc", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_out | libc_flag_stateful, libc_int, 3, false, desc_params_94, nullptr };
+static const LibcSignature desc_sig_74 = { "mbtowc", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_out | libc_flag_stateful, libc_int, 3, false, desc_params_74, nullptr };
 
-static const LibcParam desc_params_95[] = {
+static const LibcParam desc_params_75[] = {
 	{ libc_bytes, libc_arg_in, "p0" },
 	{ libc_uint, libc_arg_in, "p1" },
 	{ libc_uint, libc_arg_in, "p2" },
 	{ libc_bytes, libc_arg_in, "p3" },
 	{ libc_bytes, libc_arg_in, "p4" },
 };
-static const LibcSignature desc_sig_95 = { "qsort", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out, libc_void, 5, false, desc_params_95, nullptr };
+static const LibcSignature desc_sig_75 = { "qsort", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out, libc_void, 5, false, desc_params_75, nullptr };
 
-static const LibcParam desc_params_96[] = {
+static const LibcParam desc_params_76[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_96 = { "quick_exit", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_void, 1, false, desc_params_96, nullptr };
+static const LibcSignature desc_sig_76 = { "quick_exit", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_process, libc_void, 1, false, desc_params_76, nullptr };
 
-static const LibcParam desc_params_97[] = {
+static const LibcParam desc_params_77[] = {
 	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_97 = { "system", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_env | libc_flag_process | libc_flag_unsafe, libc_int, 1, false, desc_params_97, nullptr };
+static const LibcSignature desc_sig_77 = { "system", "stdlib.h", "cstdlib", "stdlib", "descriptor: no-auto", libc_flag_env | libc_flag_process | libc_flag_unsafe, libc_int, 1, false, desc_params_77, nullptr };
 
-static const LibcParam desc_params_98[] = {
+static const LibcParam desc_params_78[] = {
 	{ libc_string, libc_arg_in, "p0" },
 	{ libc_bytes, libc_arg_in, "p1" },
 	{ libc_uint, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_98 = { "wcstombs", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_out | libc_flag_stateful, libc_uint, 3, false, desc_params_98, nullptr };
+static const LibcSignature desc_sig_78 = { "wcstombs", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_out | libc_flag_stateful, libc_uint, 3, false, desc_params_78, nullptr };
 
-static const LibcParam desc_params_99[] = {
+static const LibcParam desc_params_79[] = {
 	{ libc_string, libc_arg_in, "p0" },
 	{ libc_void, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_99 = { "wctomb", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_out | libc_flag_stateful, libc_int, 2, false, desc_params_99, nullptr };
+static const LibcSignature desc_sig_79 = { "wctomb", "stdlib.h", "cstdlib", "stdlib", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_out | libc_flag_stateful, libc_int, 2, false, desc_params_79, nullptr };
 
-static const LibcParam desc_params_100[] = {
+static const LibcParam desc_params_80[] = {
 	{ libc_bytes, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_100 = { "asctime", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_stateful | libc_flag_time, libc_string, 1, false, desc_params_100, nullptr };
+static const LibcSignature desc_sig_80 = { "asctime", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_stateful | libc_flag_time, libc_string, 1, false, desc_params_80, nullptr };
 
-static const LibcParam desc_params_101[] = {
+static const LibcParam desc_params_81[] = {
 	{ libc_bytes, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_101 = { "ctime", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_stateful | libc_flag_time, libc_string, 1, false, desc_params_101, nullptr };
+static const LibcSignature desc_sig_81 = { "gmtime", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_stateful | libc_flag_time, libc_bytes, 1, false, desc_params_81, nullptr };
 
-static const LibcParam desc_params_102[] = {
+static const LibcParam desc_params_82[] = {
 	{ libc_bytes, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_102 = { "gmtime", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_stateful | libc_flag_time, libc_bytes, 1, false, desc_params_102, nullptr };
+static const LibcSignature desc_sig_82 = { "localtime", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_stateful | libc_flag_time, libc_bytes, 1, false, desc_params_82, nullptr };
 
-static const LibcParam desc_params_103[] = {
+static const LibcParam desc_params_83[] = {
 	{ libc_bytes, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_103 = { "localtime", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_stateful | libc_flag_time, libc_bytes, 1, false, desc_params_103, nullptr };
+static const LibcSignature desc_sig_83 = { "mktime", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_out | libc_flag_time, libc_int, 1, false, desc_params_83, nullptr };
 
-static const LibcParam desc_params_104[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_104 = { "mktime", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_out | libc_flag_time, libc_int, 1, false, desc_params_104, nullptr };
-
-static const LibcParam desc_params_105[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_uint, libc_arg_in, "p1" },
-	{ libc_string, libc_arg_in, "p2" },
-	{ libc_bytes, libc_arg_in, "p3" },
-};
-static const LibcSignature desc_sig_105 = { "strftime", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_out | libc_flag_time, libc_uint, 4, false, desc_params_105, nullptr };
-
-static const LibcParam desc_params_106[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_106 = { "time", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_time, libc_int, 1, false, desc_params_106, nullptr };
-
-static const LibcParam desc_params_107[] = {
+static const LibcParam desc_params_84[] = {
 	{ libc_bytes, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_107 = { "timespec_get", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_time, libc_int, 2, false, desc_params_107, nullptr };
+static const LibcSignature desc_sig_84 = { "timespec_get", "time.h", "ctime", "time", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_time, libc_int, 2, false, desc_params_84, nullptr };
+
+static const LibcParam desc_params_85[] = {
+	{ libc_string, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_85 = { "strtok", "string.h", "string", "string", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_unsafe, libc_string, 2, false, desc_params_85, nullptr };
+
+static const LibcParam desc_params_86[] = {
+	{ libc_string, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p1" },
+	{ libc_uint, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_86 = { "strxfrm", "string.h", "string", "string", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_unsafe, libc_uint, 3, false, desc_params_86, nullptr };
+
+static const LibcParam desc_params_87[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_87 = { "wcscat", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 2, false, desc_params_87, nullptr };
+
+static const LibcParam desc_params_88[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_void, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_88 = { "wcschr", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_bytes, 2, false, desc_params_88, nullptr };
+
+static const LibcParam desc_params_89[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_89 = { "wcscmp", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_int, 2, false, desc_params_89, nullptr };
+
+static const LibcParam desc_params_90[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_90 = { "wcscoll", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_memory | libc_flag_wide, libc_int, 2, false, desc_params_90, nullptr };
+
+static const LibcParam desc_params_91[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_91 = { "wcscpy", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 2, false, desc_params_91, nullptr };
+
+static const LibcParam desc_params_92[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_92 = { "wcscspn", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_uint, 2, false, desc_params_92, nullptr };
+
+static const LibcParam desc_params_93[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+};
+static const LibcSignature desc_sig_93 = { "wcslen", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_uint, 1, false, desc_params_93, nullptr };
+
+static const LibcParam desc_params_94[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_uint, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_94 = { "wcsncat", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 3, false, desc_params_94, nullptr };
+
+static const LibcParam desc_params_95[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_uint, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_95 = { "wcsncmp", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_int, 3, false, desc_params_95, nullptr };
+
+static const LibcParam desc_params_96[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_uint, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_96 = { "wcsncpy", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 3, false, desc_params_96, nullptr };
+
+static const LibcParam desc_params_97[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_97 = { "wcspbrk", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_bytes, 2, false, desc_params_97, nullptr };
+
+static const LibcParam desc_params_98[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_void, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_98 = { "wcsrchr", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_bytes, 2, false, desc_params_98, nullptr };
+
+static const LibcParam desc_params_99[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_99 = { "wcsspn", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_uint, 2, false, desc_params_99, nullptr };
+
+static const LibcParam desc_params_100[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+};
+static const LibcSignature desc_sig_100 = { "wcsstr", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_bytes, 2, false, desc_params_100, nullptr };
+
+static const LibcParam desc_params_101[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_uint, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_101 = { "wcsxfrm", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_memory | libc_flag_out | libc_flag_wide, libc_uint, 3, false, desc_params_101, nullptr };
+
+static const LibcParam desc_params_102[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_void, libc_arg_in, "p1" },
+	{ libc_uint, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_102 = { "wmemchr", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_bytes, 3, false, desc_params_102, nullptr };
+
+static const LibcParam desc_params_103[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_uint, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_103 = { "wmemcmp", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_int, 3, false, desc_params_103, nullptr };
+
+static const LibcParam desc_params_104[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_uint, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_104 = { "wmemcpy", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 3, false, desc_params_104, nullptr };
+
+static const LibcParam desc_params_105[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_uint, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_105 = { "wmemmove", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 3, false, desc_params_105, nullptr };
+
+static const LibcParam desc_params_106[] = {
+	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_void, libc_arg_in, "p1" },
+	{ libc_uint, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_106 = { "wmemset", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 3, false, desc_params_106, nullptr };
+
+static const LibcParam desc_params_107[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature desc_sig_107 = { "fpclassify", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_107, nullptr };
 
 static const LibcParam desc_params_108[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
+	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_108 = { "strtok", "string.h", "string", "string", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_unsafe, libc_string, 2, false, desc_params_108, nullptr };
+static const LibcSignature desc_sig_108 = { "fpclassify", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_108, nullptr };
 
 static const LibcParam desc_params_109[] = {
-	{ libc_string, libc_arg_in, "p0" },
-	{ libc_string, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_109 = { "strxfrm", "string.h", "string", "string", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_unsafe, libc_uint, 3, false, desc_params_109, nullptr };
+static const LibcSignature desc_sig_109 = { "frexp", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 2, false, desc_params_109, nullptr };
 
 static const LibcParam desc_params_110[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p0" },
 	{ libc_bytes, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_110 = { "wcscat", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 2, false, desc_params_110, nullptr };
+static const LibcSignature desc_sig_110 = { "modf", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 2, false, desc_params_110, nullptr };
 
 static const LibcParam desc_params_111[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_void, libc_arg_in, "p1" },
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+	{ libc_bytes, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_111 = { "wcschr", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_bytes, 2, false, desc_params_111, nullptr };
+static const LibcSignature desc_sig_111 = { "remquo", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_111, nullptr };
 
 static const LibcParam desc_params_112[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+	{ libc_bytes, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_112 = { "wcscmp", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_int, 2, false, desc_params_112, nullptr };
+static const LibcSignature desc_sig_112 = { "remquof", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_112, nullptr };
 
 static const LibcParam desc_params_113[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+	{ libc_bytes, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_113 = { "wcscoll", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_memory | libc_flag_wide, libc_int, 2, false, desc_params_113, nullptr };
+static const LibcSignature desc_sig_113 = { "remquol", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_113, nullptr };
 
 static const LibcParam desc_params_114[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
+	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_114 = { "wcscpy", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 2, false, desc_params_114, nullptr };
+static const LibcSignature desc_sig_114 = { "signbit", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_114, nullptr };
 
 static const LibcParam desc_params_115[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_115 = { "wcscspn", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_uint, 2, false, desc_params_115, nullptr };
-
-static const LibcParam desc_params_116[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_116 = { "wcslen", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_uint, 1, false, desc_params_116, nullptr };
-
-static const LibcParam desc_params_117[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_117 = { "wcsncat", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 3, false, desc_params_117, nullptr };
-
-static const LibcParam desc_params_118[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_118 = { "wcsncmp", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_int, 3, false, desc_params_118, nullptr };
-
-static const LibcParam desc_params_119[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_119 = { "wcsncpy", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 3, false, desc_params_119, nullptr };
-
-static const LibcParam desc_params_120[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_120 = { "wcspbrk", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_bytes, 2, false, desc_params_120, nullptr };
-
-static const LibcParam desc_params_121[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_void, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_121 = { "wcsrchr", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_bytes, 2, false, desc_params_121, nullptr };
-
-static const LibcParam desc_params_122[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_122 = { "wcsspn", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_uint, 2, false, desc_params_122, nullptr };
-
-static const LibcParam desc_params_123[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_123 = { "wcsstr", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_bytes, 2, false, desc_params_123, nullptr };
-
-static const LibcParam desc_params_124[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_124 = { "wcsxfrm", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_locale | libc_flag_memory | libc_flag_out | libc_flag_wide, libc_uint, 3, false, desc_params_124, nullptr };
-
-static const LibcParam desc_params_125[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_void, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_125 = { "wmemchr", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_bytes, 3, false, desc_params_125, nullptr };
-
-static const LibcParam desc_params_126[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_126 = { "wmemcmp", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_wide, libc_int, 3, false, desc_params_126, nullptr };
-
-static const LibcParam desc_params_127[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_127 = { "wmemcpy", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 3, false, desc_params_127, nullptr };
-
-static const LibcParam desc_params_128[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_128 = { "wmemmove", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 3, false, desc_params_128, nullptr };
-
-static const LibcParam desc_params_129[] = {
-	{ libc_bytes, libc_arg_in, "p0" },
-	{ libc_void, libc_arg_in, "p1" },
-	{ libc_uint, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_129 = { "wmemset", "wchar.h", "wchar", "wchar", "descriptor: pointer/struct/callback parameter", libc_flag_memory | libc_flag_out | libc_flag_wide, libc_bytes, 3, false, desc_params_129, nullptr };
-
-static const LibcParam desc_params_130[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature desc_sig_130 = { "fpclassify", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_130, nullptr };
-
-static const LibcParam desc_params_131[] = {
-	{ libc_real, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_131 = { "fpclassify", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_131, nullptr };
-
-static const LibcParam desc_params_132[] = {
-	{ libc_real, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_132 = { "frexp", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 2, false, desc_params_132, nullptr };
-
-static const LibcParam desc_params_133[] = {
-	{ libc_real, libc_arg_in, "p0" },
-	{ libc_bytes, libc_arg_in, "p1" },
-};
-static const LibcSignature desc_sig_133 = { "modf", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 2, false, desc_params_133, nullptr };
-
-static const LibcParam desc_params_134[] = {
-	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
-	{ libc_bytes, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_134 = { "remquo", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_134, nullptr };
-
-static const LibcParam desc_params_135[] = {
-	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
-	{ libc_bytes, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_135 = { "remquof", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_135, nullptr };
-
-static const LibcParam desc_params_136[] = {
-	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
-	{ libc_bytes, libc_arg_in, "p2" },
-};
-static const LibcSignature desc_sig_136 = { "remquol", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_136, nullptr };
-
-static const LibcParam desc_params_137[] = {
-	{ libc_real, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_137 = { "signbit", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_137, nullptr };
-
-static const LibcParam desc_params_138[] = {
-	{ libc_real, libc_arg_in, "p0" },
-};
-static const LibcSignature desc_sig_138 = { "signbit", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_138, nullptr };
+static const LibcSignature desc_sig_115 = { "signbit", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_115, nullptr };
 
 void libc_register_auto(ClibcRegistry &reg)
 {
@@ -4141,29 +4008,6 @@ void libc_register_auto(ClibcRegistry &reg)
 	reg.add(desc_sig_113);
 	reg.add(desc_sig_114);
 	reg.add(desc_sig_115);
-	reg.add(desc_sig_116);
-	reg.add(desc_sig_117);
-	reg.add(desc_sig_118);
-	reg.add(desc_sig_119);
-	reg.add(desc_sig_120);
-	reg.add(desc_sig_121);
-	reg.add(desc_sig_122);
-	reg.add(desc_sig_123);
-	reg.add(desc_sig_124);
-	reg.add(desc_sig_125);
-	reg.add(desc_sig_126);
-	reg.add(desc_sig_127);
-	reg.add(desc_sig_128);
-	reg.add(desc_sig_129);
-	reg.add(desc_sig_130);
-	reg.add(desc_sig_131);
-	reg.add(desc_sig_132);
-	reg.add(desc_sig_133);
-	reg.add(desc_sig_134);
-	reg.add(desc_sig_135);
-	reg.add(desc_sig_136);
-	reg.add(desc_sig_137);
-	reg.add(desc_sig_138);
 }
 
 } // namespace n_libc

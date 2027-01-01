@@ -34,7 +34,7 @@ MATRIX_DOC = ROOT / "doc" / "libc-class" / "data" / "libc_matrix.json"
 # Native signature count in src/libc/libc_native.cpp (strtol family has two
 # overloads each; abs has int/real).  Keep in sync with libc_suite's expected
 # registry total (auto + descriptors + native).
-NATIVE_SIGNATURES = 39
+NATIVE_SIGNATURES = 74
 
 # Aliases bound by hand in src/libc/libc_native.cpp (checked by --check as a
 # sanity signal; the generator never auto-binds them).
@@ -47,6 +47,10 @@ MANUAL_BOUND = {
     "malloc", "calloc", "realloc", "free",
     "fopen", "fclose",
     "sprintf", "snprintf", "asprintf",
+    "fread", "fwrite", "fgets", "fputs", "fgetc", "fputc", "ungetc",
+    "fflush", "fseek", "ftell", "rewind", "feof", "ferror", "clearerr",
+    "fileno", "fprintf", "tmpfile", "remove", "rename",
+    "getenv", "time", "ctime", "strftime",
 }
 
 # Never auto-bind: side effects/process/unsafe/stdio stream operations that

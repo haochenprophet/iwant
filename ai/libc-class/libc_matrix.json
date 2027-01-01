@@ -5,29 +5,29 @@
   "counts": {
     "methods": 348,
     "auto": 172,
-    "manual": 37,
-    "descriptor": 139,
+    "manual": 60,
+    "descriptor": 116,
     "linkable": 348,
-    "native_signatures": 39,
-    "bound_signatures": 211,
+    "native_signatures": 74,
+    "bound_signatures": 246,
     "by_package": {
       "cstdio": {
         "total": 89,
         "auto": 0,
-        "manual": 6,
-        "descriptor": 83
+        "manual": 25,
+        "descriptor": 64
       },
       "cstdlib": {
         "total": 38,
         "auto": 9,
-        "manual": 12,
-        "descriptor": 17
+        "manual": 13,
+        "descriptor": 16
       },
       "ctime": {
         "total": 10,
         "auto": 2,
-        "manual": 0,
-        "descriptor": 8
+        "manual": 3,
+        "descriptor": 5
       },
       "ctype": {
         "total": 32,
@@ -97,8 +97,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -193,8 +193,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -217,8 +217,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -241,8 +241,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -265,8 +265,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -316,8 +316,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -386,8 +386,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -459,8 +459,8 @@
       ],
       "variadic": true,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "variadic",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -484,8 +484,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -509,8 +509,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -582,8 +582,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -661,8 +661,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -736,8 +736,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -879,8 +879,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -1325,8 +1325,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "fs_write",
         "stdio"
@@ -1348,8 +1348,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "fs_write",
         "stdio"
@@ -1370,8 +1370,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -1696,8 +1696,8 @@
       "params_c": [],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "fs_write",
         "resource",
@@ -1745,8 +1745,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "no-auto",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "io",
         "out",
@@ -2499,8 +2499,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "pointer/struct return",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "env"
       ]
@@ -3090,8 +3090,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "pointer/struct/callback parameter",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "stateful",
         "time"
@@ -3205,8 +3205,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "pointer/struct/callback parameter",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "locale",
         "out",
@@ -3228,8 +3228,8 @@
       ],
       "variadic": false,
       "linkable": true,
-      "binding": "descriptor",
-      "reason": "pointer/struct/callback parameter",
+      "binding": "manual",
+      "reason": "manual",
       "flags": [
         "out",
         "time"

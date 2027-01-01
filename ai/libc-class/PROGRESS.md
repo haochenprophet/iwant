@@ -8,7 +8,7 @@
 | R2 | 值/签名/注册表核心 + `Cexpr_value` 共享扩展 | done |
 | R3 | 资源句柄 + 生成 thunk/矩阵 + 核心覆盖 | done |
 | R4 | printf/scanf 引擎与差分 | done |
-| R5 | stdio/内存资源操作与安全策略 | pending |
+| R5 | stdio/内存资源操作与安全策略 | done |
 | R6 | 解释级 I：扫描器/表达式/脚本 VM/预算 | pending |
 | R7 | 解释级 II + CLI + 其他包优化共享 + 文档数据 | pending |
 | R8 | fuzz/ASan/debug/bench 与修复 | pending |
@@ -39,3 +39,11 @@
 - `ClibcScan`（`libc_scan.h/.cpp`）：空白/字面量/`%%`/`%*` 抑制/宽度/长度/`d i u o x X f e E g G a A c s [...] n p`；类型化 `values` + `%n` counts + `eof`/`matched`/`consumed`；默认宽度与上限；范围检查；单步原生 sscanf 保持 base/浮点规则。
 - 测试：`libc_suite` 180/0；`libc_format_test` 54/0；修复 ASan EINVAL endptr 越界（范围校验）与 errno 捕获（`err_captured`）；生成器 catalog 更新为 350 签名 / 211 bound（native 39）。
 - 提交：`Add typed libc printf and scanf engines`（R4）；R5 stdio/resources。
+
+## R5（done）
+- FILE 句柄：`fopen/fclose/fgetc/fputc/ungetc/fgets/fputs/fread`（3 重载）/`fwrite`（2 重载）/`fflush/fseek/ftell/rewind/feof/ferror/clearerr/fileno/fprintf/tmpfile`；无效句柄 EBADF；`fgets` EOF 返回 void；`fread` 64MiB 上限；`fprintf` 走格式引擎并校验短写。
+- 内存句柄重载：`memcpy/memmove/memset`（handle dest + bytes/string/handle src）、`memcmp`、`memchr`、`strlen(handle)`；范围/无效句柄检查。
+- 路径/环境/时间：`remove/rename`（fs_write 标记）、`getenv`、`time`、`ctime`、`strftime`（缓冲自适应，防截断）。
+- Catalog：native 74 签名、手动方法 60、auto 172、descriptor 116、registry 362、可调用 246；`doc/04` 重新生成。
+- 测试：`libc_suite` 扩展（FILE/内存句柄/时间/环境/错误/句柄清理）；`libc_format_test` 54/0 保留；normal/ASan/debug 结果见最终提交说明。
+- 提交：`Add file handle IO and memory handle libc bindings`（R5）；R6 解释级。

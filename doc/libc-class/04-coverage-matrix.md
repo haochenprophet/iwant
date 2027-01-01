@@ -10,9 +10,9 @@
 | wrapper 方法数 | 348 |
 | 可链接（有 `C<Class>::<name>_c` 定义） | 348 |
 | 自动绑定 thunk（生成） | 172 |
-| 手写 native 方法登记 | 37（native 签名 39；strtol 族/abs 含重载） |
-| 仅描述（descriptor, thunk=nullptr） | 139 |
-| 可调用签名（auto + native） | **211**（172 auto + 39 native） |
+| 手写 native 方法登记 | 60（native 签名 74；strtol 族/abs 含重载） |
+| 仅描述（descriptor, thunk=nullptr） | 116 |
+| 可调用签名（auto + native） | **246**（172 auto + 74 native） |
 | 唯一重名 | `abs`（cstdlib int + math real；native 处理） |
 
 目标（R3/R4）：≥200 可调用签名、348/348 方法可 `describe`、全部 f/l 方法名可按别名解析（已实现：auto 中包含 math f/l 变体）。R4 新增 `printf` 引擎与 `sprintf/snprintf/asprintf/format` 适配绑定。
@@ -21,9 +21,9 @@
 
 | 包 | 方法 | 自动 | 手写 | 仅描述 | 说明 |
 | --- | ---: | ---: | ---: | ---: | --- |
-| cstdio | 89 | 0 | 6 | 83 | stdio 流/格式化/句柄；R5 接入核心子集，其余描述待 native |
-| cstdlib | 38 | 9 | 12 | 17 | malloc/calloc/realloc/free、strtol 族 native；qsort/bsearch/div/exit 等留描述/策略 |
-| ctime | 10 | 2 | 0 | 8 | clock/difftime auto；time/strftime/gmtime 等指针/结构体留 native R5 |
+| cstdio | 89 | 0 | 25 | 64 | stdio 流/格式化/句柄；R5 接入核心子集，其余描述待 native |
+| cstdlib | 38 | 9 | 13 | 16 | malloc/calloc/realloc/free、strtol 族 native；qsort/bsearch/div/exit 等留描述/策略 |
+| ctime | 10 | 2 | 3 | 5 | clock/difftime auto；time/strftime/gmtime 等指针/结构体留 native R5 |
 | ctype | 32 | 32 | 0 | 0 | 窄/宽分类与转换全 auto（含 wctype/wctrans/tow*） |
 | string | 22 | 5 | 15 | 2 | 纯比较/长度 auto；拷贝与查找 native；strtok/strxfrm 等留描述 |
 | wchar | 20 | 0 | 0 | 20 | 宽字符串/IO 暂为描述；R5+ 评估 UTF-8/wide 适配 |
@@ -40,10 +40,10 @@
 
 | 原因 | 数量 |
 | --- | ---: |
-| pointer/struct/callback parameter | 71 |
-| no-auto | 46 |
-| variadic | 11 |
-| pointer/struct return | 7 |
+| pointer/struct/callback parameter | 68 |
+| no-auto | 28 |
+| variadic | 10 |
+| pointer/struct return | 6 |
 | duplicate (narrower width) | 4 |
 
 ## 5. 主要手写签名（R3）

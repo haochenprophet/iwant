@@ -23,6 +23,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <cstdlib>
 #include <climits>
 #include <cerrno>
@@ -521,7 +522,7 @@ static void test_auto_and_native()
 	std::vector<LibcValue> args;
 
 	/* generated catalog + auto bindings (R3) */
-	check("R3 catalog size", reg.size() == 350 && reg.bound_size() == 211,
+	check("R3 catalog size", reg.size() == 362 && reg.bound_size() == 246,
 		std::to_string(reg.size()) + "/" + std::to_string(reg.bound_size()));
 	check("R3 auto count via package", reg.list(nullptr, nullptr, true, true).find("\"callable\":true") != std::string::npos);
 	check("R3 descriptor gets not callable", reg.find("gets", { LibcValue::makeString("x") }) == nullptr &&
@@ -656,6 +657,148 @@ static void test_auto_and_native()
 		check("R4 printf long string", reg.invoke("printf", fa, rr) == 0 &&
 			rr.output == big && rr.value.i == 700);
 	}
+
+	/* R5: FILE handles, memory-handle overloads, env/time */
+	{
+		const char *path = "/tmp/iwant_libc_stdio_r5.txt";
+		const char *path2 = "/tmp/iwant_libc_stdio_r5_renamed.txt";
+		LibcResult rr;
+		std::vector<LibcValue> fa;
+		long long fh;
+
+		std::remove(path);
+		std::remove(path2);
+		fa = { LibcValue::makeString(path), LibcValue::makeString("w+b") };
+		check("R5 fopen write handle", reg.invoke("fopen", fa, rr) == 0 && rr.value.type == libc_handle &&
+			rr.value.i > 0, rr.value.describe());
+		fh = rr.value.i;
+		fa = { LibcValue::makeHandle(fh), LibcValue::makeString("%d:%s"), LibcValue::makeInt(42), LibcValue::makeString("ok") };
+		check("R5 fprintf", reg.invoke("fprintf", fa, rr) == 0 && rr.value.i == 5, rr.value.describe());
+		fa = { LibcValue::makeHandle(fh) };
+		check("R5 fflush", reg.invoke("fflush", fa, rr) == 0 && rr.value.i == 0);
+		check("R5 ftell", reg.invoke("ftell", fa, rr) == 0 && rr.value.i == 5, rr.value.describe());
+		fa = { LibcValue::makeHandle(fh), LibcValue::makeUInt(0), LibcValue::makeInt(0) };
+		check("R5 fseek", reg.invoke("fseek", fa, rr) == 0 && rr.value.i == 0);
+		fa = { LibcValue::makeString("line1\nline2\n") };
+		LibcValue tfh = LibcValue::makeHandle(fh);
+		fa.push_back(tfh);
+		check("R5 fwrite string", reg.invoke("fwrite", fa, rr) == 0 && rr.value.u == 12, rr.value.describe());
+		fa = { LibcValue::makeHandle(fh), LibcValue::makeInt(0), LibcValue::makeInt(0) };
+		reg.invoke("fseek", fa, rr);
+		fa = { LibcValue::makeHandle(fh), LibcValue::makeUInt(16) };
+		check("R5 fgets line1", reg.invoke("fgets", fa, rr) == 0 && rr.value.type == libc_string &&
+			rr.value.s == "line1\n", rr.value.describe());
+		check("R5 fgets line2", reg.invoke("fgets", fa, rr) == 0 && rr.value.s == "line2\n", rr.value.describe());
+		fa = { LibcValue::makeHandle(fh) };
+		check("R5 fgetc EOF", reg.invoke("fgetc", fa, rr) == 0 && rr.value.i == EOF);
+		check("R5 feof", reg.invoke("feof", fa, rr) == 0 && rr.value.i != 0);
+		check("R5 ferror", reg.invoke("ferror", fa, rr) == 0 && rr.value.i == 0);
+		check("R5 fileno", reg.invoke("fileno", fa, rr) == 0 && rr.value.i >= 0);
+		check("R5 clearerr", reg.invoke("clearerr", fa, rr) == 0);
+		check("R5 feof cleared", reg.invoke("feof", fa, rr) == 0 && rr.value.i == 0);
+		check("R5 rewind", reg.invoke("rewind", fa, rr) == 0);
+		fa = { LibcValue::makeUInt(1), LibcValue::makeUInt(5), LibcValue::makeHandle(fh) };
+		check("R5 fread bytes", reg.invoke("fread", fa, rr) == 0 && rr.value.type == libc_bytes &&
+			rr.value.asString() == "line1", rr.value.describe());
+		fa = { LibcValue::makeHandle(fh), LibcValue::makeInt('X'), LibcValue::makeInt(0) };
+		reg.invoke("fseek", fa, rr);
+		fa = { LibcValue::makeInt('X'), LibcValue::makeHandle(fh) };
+		check("R5 ungetc", reg.invoke("ungetc", fa, rr) == 0 && rr.value.i == 'X');
+		fa = { LibcValue::makeHandle(fh) };
+		check("R5 fgetc after ungetc", reg.invoke("fgetc", fa, rr) == 0 && rr.value.i == 'X');
+		check("R5 fclose write", reg.invoke("fclose", fa, rr) == 0 && !reg.handles().valid(fh));
+		/* fread into memory handle + handle memory ops */
+		fa = { LibcValue::makeString(path), LibcValue::makeString("rb") };
+		check("R5 fopen read handle", reg.invoke("fopen", fa, rr) == 0 && rr.value.i > 0);
+		long long rh = rr.value.i;
+		fa = { LibcValue::makeUInt(64) };
+		reg.invoke("malloc", fa, rr);
+		long long mh = rr.value.i;
+		fa = { LibcValue::makeHandle(mh), LibcValue::makeUInt(1), LibcValue::makeUInt(5), LibcValue::makeHandle(rh) };
+		check("R5 fread into memory handle", reg.invoke("fread", fa, rr) == 0 && rr.value.u == 5, rr.value.describe());
+		fa = { LibcValue::makeHandle(mh), LibcValue::makeInt('l'), LibcValue::makeUInt(1) };
+		check("R5 memchr handle", reg.invoke("memchr", fa, rr) == 0 && rr.value.i == 0);
+		fa = { LibcValue::makeHandle(rh) };
+		{
+			int frc = reg.invoke("fread", fa, rr);
+			check("R5 fread all", frc == 0 && rr.value.type == libc_bytes &&
+				rr.value.asString() == "\nline2\n",
+				"rc=" + std::to_string(frc) + " st=" + std::to_string(rr.status) + " err=" + std::to_string(rr.err) +
+				" type=" + rr.value.typeName() + " v=" + rr.value.describe());
+		}
+		check("R5 fclose read", reg.invoke("fclose", fa, rr) == 0);
+		fa = { LibcValue::makeHandle(mh) };
+		reg.invoke("free", fa, rr);
+		/* memory handle copy/compare/fill */
+		fa = { LibcValue::makeUInt(16) };
+		reg.invoke("malloc", fa, rr);
+		long long h = rr.value.i;
+		fa = { LibcValue::makeHandle(h), LibcValue::makeInt('A'), LibcValue::makeUInt(4) };
+		check("R5 memset handle", reg.invoke("memset", fa, rr) == 0 && rr.value.type == libc_handle &&
+			rr.value.i == h, rr.value.describe());
+		fa = { LibcValue::makeHandle(h), LibcValue::makeString("xyz"), LibcValue::makeUInt(3) };
+		check("R5 memcpy handle", reg.invoke("memcpy", fa, rr) == 0 && rr.value.i == h, rr.value.describe());
+		fa = { LibcValue::makeHandle(h), LibcValue::makeInt('z'), LibcValue::makeUInt(4) };
+		check("R5 memchr handle 2", reg.invoke("memchr", fa, rr) == 0 && rr.value.i == 2);
+		fa = { LibcValue::makeHandle(h), LibcValue::makeHandle(h), LibcValue::makeUInt(4) };
+		check("R5 memcmp handle", reg.invoke("memcmp", fa, rr) == 0 && rr.value.i == 0);
+		fa = { LibcValue::makeHandle(h), LibcValue::makeString("X"), LibcValue::makeUInt(99) };
+		check("R5 memcpy handle range", reg.invoke("memcpy", fa, rr) == -1 && rr.err == ERANGE);
+		fa = { LibcValue::makeHandle(h), LibcValue::makeInt('B'), LibcValue::makeUInt(16) };
+		check("R5 memset handle full", reg.invoke("memset", fa, rr) == 0);
+		fa = { LibcValue::makeHandle(h), LibcValue::makeInt(0), LibcValue::makeUInt(16) };
+		reg.invoke("memset", fa, rr);
+		fa = { LibcValue::makeHandle(h), LibcValue::makeString(std::string("abc\0", 4)), LibcValue::makeUInt(4) };
+		reg.invoke("memcpy", fa, rr);
+		fa = { LibcValue::makeHandle(h) };
+		check("R5 strlen handle", reg.invoke("strlen", fa, rr) == 0 && rr.value.u == 3);
+		check("R5 free handle", reg.invoke("free", fa, rr) == 0);
+		/* tmpfile, rename, remove */
+		fa.clear();
+		check("R5 tmpfile handle", reg.invoke("tmpfile", fa, rr) == 0 && rr.value.type == libc_handle && rr.value.i > 0);
+		long long th = rr.value.i;
+		fa = { LibcValue::makeString("abc") };
+		LibcValue thv = LibcValue::makeHandle(th);
+		fa.push_back(thv);
+		check("R5 tmpfile fputs", reg.invoke("fputs", fa, rr) == 0 && rr.value.i >= 0);
+		fa = { LibcValue::makeHandle(th), LibcValue::makeUInt(0), LibcValue::makeInt(0) };
+		reg.invoke("fseek", fa, rr);
+		fa = { LibcValue::makeHandle(th) };
+		check("R5 tmpfile reread", reg.invoke("fread", fa, rr) == 0 && rr.value.asString() == "abc");
+		check("R5 tmpfile close", reg.invoke("fclose", fa, rr) == 0);
+		fa = { LibcValue::makeString(path), LibcValue::makeString(path2) };
+		check("R5 rename", reg.invoke("rename", fa, rr) == 0 && rr.value.i == 0 && std::ifstream(path2).good());
+		fa = { LibcValue::makeString(path) };
+		check("R5 remove old missing", reg.invoke("remove", fa, rr) == 0 && rr.value.i != 0 && rr.err != 0);
+		fa = { LibcValue::makeString(path2) };
+		check("R5 remove renamed", reg.invoke("remove", fa, rr) == 0 && rr.value.i == 0 && !std::ifstream(path2).good());
+		/* invalid handles */
+		fa = { LibcValue::makeHandle(999999), LibcValue::makeUInt(1), LibcValue::makeUInt(1), LibcValue::makeHandle(999999) };
+		check("R5 fread invalid handle", reg.invoke("fread", fa, rr) == -1 && rr.err == EBADF);
+		fa = { LibcValue::makeHandle(999999) };
+		check("R5 fgetc invalid handle", reg.invoke("fgetc", fa, rr) == -1 && rr.err == EBADF);
+		fa = { LibcValue::makeString(path), LibcValue::makeString("rb") };
+		check("R5 fopen missing handle 0", reg.invoke("fopen", fa, rr) == 0 && rr.value.i == 0 && rr.err != 0);
+	}
+	{
+		LibcResult rr;
+		std::vector<LibcValue> fa;
+
+		fa = { LibcValue::makeString("PATH") };
+		check("R5 getenv PATH", reg.invoke("getenv", fa, rr) == 0 && rr.value.type == libc_string && !rr.value.s.empty());
+		fa = { LibcValue::makeString("IWANT_SURELY_UNSET_VAR_12345") };
+		check("R5 getenv unset void", reg.invoke("getenv", fa, rr) == 0 && rr.value.type == libc_void);
+		fa.clear();
+		check("R5 time", reg.invoke("time", fa, rr) == 0 && rr.value.asInt() > 1000000000LL);
+		long long now = rr.value.i;
+		fa = { LibcValue::makeInt(now) };
+		check("R5 ctime", reg.invoke("ctime", fa, rr) == 0 && rr.value.type == libc_string &&
+			!rr.value.s.empty() && rr.value.s.back() == '\n');
+		fa = { LibcValue::makeString("%Y-%m-%d"), LibcValue::makeInt(now) };
+		check("R5 strftime", reg.invoke("strftime", fa, rr) == 0 && rr.value.type == libc_string &&
+			rr.value.s.size() == 10 && rr.value.s[4] == '-', rr.value.describe());
+	}
+	check("R5 handles clean", reg.handles().size() == 0, std::to_string(reg.handles().size()));
 
 	/* native memory/string bindings */
 	{

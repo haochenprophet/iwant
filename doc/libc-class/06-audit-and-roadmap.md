@@ -32,6 +32,11 @@
 - W11 已修复：`ClibcFormat` 引擎（flags/`*`/位置/长度/`%a`/`%p`/预算/`%n` 策略）+ `ClibcScan` 核心（抑制/宽度/scanset/EOF/范围）；`printf` 改走引擎并校验 `fwrite` 结果；新增 `sprintf/snprintf/asprintf/format` 适配绑定；`libc_format_test` 54/0。
 - 其他：R4 发现 `strtol` 在 ASan interceptor 下 EINVAL endptr 可能越界，`finish_endptr` 增加范围校验；errno 在 C 调用后立即捕获（`err_captured`）。
 
+## 1.2 R5 追加
+
+- R5 完成 FILE 句柄读写/定位/行 I/O/临时文件、`fread`/`fwrite`/`fprintf`/`fflush`/`fseek`/`ftell`/`feof`/`ferror`、`remove`/`rename`、`getenv`、`time`/`ctime`/`strftime`、内存句柄 `memcpy/memmove/memset/memcmp/memchr/strlen` 重载；句柄无效统一 EBADF；catalog 362 签名 / 246 可调用。
+- W16 仍未加 `src/libc/Makefile`/wchar Makefile；W8 libc 仍为显式 opt-in（不加入 global loader）；W17 策略在 R6；W7 22 类缺 f/l C 名仍待补（方法级 f/l 已暴露）。
+
 ## 2. R1–R3 已落地的共享/优化
 
 - **共享值层**：`Cexpr_value` 增 uint/bytes/handle、`typeName()`；`Cexpr_result.outputs`，libc/表达式双向映射。
@@ -44,7 +49,7 @@
 | 轮 | 工作 |
 | --- | --- |
 | R4 | `ClibcFormat` 完整 printf（`*`/位置/长度/`%a`/`%n` 策略/预算/截断）与 `ClibcScan`（sscanf 核心 + 差分）；`printf` 族迁移；`fwrite` 结果检查（**done**） |
-| R5 | FILE 句柄读写/定位/行 I/O/`fprintf`/`fgets`/`fread`/`fwrite`/`remove/rename/tmpfile`；内存句柄 `memcpy/memset` 重载；时间格式化；`getenv` |
+| R5 | FILE 句柄读写/定位/行 I/O/`fprintf`/`fgets`/`fread`/`fwrite`/`remove/rename/tmpfile`；内存句柄 `memcpy/memset` 重载；时间格式化；`getenv`（**done**） |
 | R6 | `ClibcScanner`（348 方法 + f/l 别名扫描、完整标识符边界、字符串模式、JSON）；脚本 VM（变量/嵌套/bytes/handle/print/赋值）；预算与策略 |
 | R7 | `libc` action table/CLI（call/exec/scan/describe/list/resolve/check）、JSON、示例；`src/libc/Makefile` + wchar Makefile；剩余 wrapper 缺口（f/l C 名、wchar 适配、回调/struct 策略）；文档/KB |
 | R8 | ASan/UBSan/`_GLIBCXX_DEBUG`、格式/扫描/解释器/CLI fuzz、差分、bench、错误注入与修复 |

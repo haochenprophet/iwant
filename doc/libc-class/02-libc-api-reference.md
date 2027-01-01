@@ -1,7 +1,7 @@
 # 02 超级 libc API 参考（R2）
 
 > 源文件：`src/libc/libc_registry.h`、`libc_handles.h`、`libc_bindings.h`、`libc.cpp`、`libc_native.cpp`；共享层 `src/object/object_expr.h/.cpp`。
-> 状态：R4 实装（值/签名/注册表/句柄/表达式 + auto/native 覆盖 + 完整 printf 引擎 + scanf 核心）；R5+ 增补 stdio/解释器/CLI；本文随轮次更新。
+> 状态：R5 实装（值/签名/注册表/句柄/表达式 + auto/native 覆盖 + printf/scanf 引擎 + FILE/内存句柄 I/O + 时间/环境）；R6+ 增补解释器/CLI；本文随轮次更新。
 
 ## 1. `LibcValue`（`src/libc/libc_registry.h`）
 
@@ -132,6 +132,16 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 - C 风格 out-pointer `scanf/sscanf` 仍保留在 wrapper 层/descriptor；解释级使用 `ClibcScan` 返回值，不写裸指针。
 - 测试：`libc_format_test.cpp` 54 断言（格式/旗标/`*`/位置/长度/`%p`/`%n` 策略/错误/长串；扫描空白/字面量/抑制/宽度/scanset/换算/EOF/`%n`/范围）。
 
+## 6.5 R5 资源/IO/时间绑定
+
+- **FILE 句柄 I/O**：`fopen`→handle、`fclose`、`fgetc`/`fputc`/`ungetc`、`fgets(handle,max)`→string（EOF 时 value 为 void）、`fputs`、`fread` 三个重载（`(dest_handle,size,count,file)`→元素数；`(size,count,file)`→bytes；`(file)`→剩余全部 bytes，上限 64MiB）、`fwrite` 两个重载（`(data,size,count,file)`→元素数，data 可为 bytes/string/memory handle；`(data,file)`→写入字节数）、`fflush`（handle 0 清空全部流）、`fseek`/`ftell`/`rewind`/`feof`/`ferror`/`clearerr`/`fileno`、`fprintf(file,fmt,...)`（走 `ClibcFormat` 并校验短写）、`tmpfile`→handle。
+- **内存句柄重载**：`memcpy/memmove/memset` 的 `(handle,...)` 版本（dest 为 memory handle，src 为 bytes/string/memory handle）；`memcmp` handle+data / handle+handle；`memchr` handle；`strlen(handle)`。返回 handle 或偏移，不暴露裸指针。
+- **路径/环境**：`remove`/`rename`（`fs_write` 标记；策略在 R6 默认拒绝）；`getenv`→string 或 void（未设置）。
+- **时间**：`time()`→time_t；`ctime(time)`→字符串（复制静态缓冲）；`strftime(fmt,time)`→本地时间字符串（分配合适缓冲，最大 1MiB，避免截断）。
+- **错误/句柄**：所有 FILE/memory 操作对无效句柄返回 `-1`/`EBADF`；C 返回值语义保留在 `value`（如 `remove` 失败返回非 0、参数设置 `errno`），`status` 仅在调用层失败时为 -1；`fclose` 后句柄移除，后续操作 EBADF。
+- **catalog**：native 签名 74（37→60 个手动方法登记），registry 总签名 **362**、可调用 **246**；descriptor 116。
+- 测试：`libc_suite` 追加 FILE 读写/定位/行 I/O/临时文件/内存句柄/remove/rename/getenv/time/ctime/strftime/无效句柄/句柄清理（见 R5 验证）。
+
 ## 7. 当前样本签名（R2，保留）
 
 | alias | header/package | 参数 | 返回 | flags |
@@ -142,9 +152,9 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 | `abs` | stdlib.h / cstdlib | int | int | pure |
 | `abs` | math.h / math | real | real | pure |
 
-## 8. R4 验证
+## 8. R5 验证（含 R4）
 
-- `libc_suite.cpp`：**180 断言**（R2 73 + R3 102 + R4 printf 引擎/sprintf/format/长串/`%n` 拒绝）。
+- `libc_suite.cpp`：**R4 180 断言 + R5 资源/IO/时间测试**（见 `PROGRESS.md` 实际结果）。
 - `libc_format_test.cpp`（独立快速构建）：**LIBC_FORMAT_SCAN pass=54 fail=0**。
 - 生成器门禁：`gen_libc_registry.py --check`、`gen_libc_report.py --check` 纳入 `libc_check.py`。
 - 全包编译：`libc_check.py` 现在把 7 个 wrapper 包全部 `.cpp` 编译并链接（348 方法 + 35 native 签名），验证 W1/W4/W6/W13 与真实链接；旧样本 `harness.cpp` 6/6；`object-expression` harness `EXPR 25/0`（Linux 手工，R9 整合）。
