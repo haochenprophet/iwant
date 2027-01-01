@@ -45,6 +45,4 @@ namespace n_libc {
 #define LIBC_POLICY_HELP "Show the default capability policy: policy [--json]"
 #define LIBC_BENCH_HELP "Run micro-benchmarks: bench [--iters N] [--json]"
 
-#define LIBC_ACTION_COUNT 13
-
 #endif

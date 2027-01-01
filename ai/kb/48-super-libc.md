@@ -26,7 +26,7 @@ src/libc/
   libc_policy.h/.cpp     ClibcPolicy（安全默认拒绝 fs/process/env/unsafe；名称开关）
   libc_scanner.h/.cpp    ClibcScanner（code/raw/strings；边界、最长匹配、call、text/JSON）
   libc_interp.h/.cpp     ClibcInterpreter（直线脚本、表达式、变量、内建、预算、错误/trace）
-  libc_action.h/.i       CLI 命令表（9 动作/11 词 + 锚点；`LIBC_ACTION_COUNT`）
+  libc_action.h/.i       CLI 命令表（9 动作/12 词 + 锚点；`LIBC_ACTION_COUNT` 由表长度计算）
   libc_cli.cpp           Clibc::deal_cmd + 独立 CLI main（`-DLIBC_CLI_TEST=1`）
   libc.cpp/.h            Clibc 命令对象 + Cexpr 互操作（root.addMe 显式 opt-in）
 ```

@@ -46,7 +46,7 @@ static std::string random_string()
 	std::string s;
 	int n = rnd_int(0, 12);
 
-	for (int i = 0; i < n; ++i) s.push_back(alphabet[rnd() % 15]);
+	for (int i = 0; i < n; ++i) s.push_back(alphabet[rnd() % (sizeof("abcXYZ 019_-+") - 1)]);
 	return s;
 }
 

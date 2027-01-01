@@ -1,21 +1,22 @@
 {
   "version": 1,
   "package": "libc",
-  "scope": "R2 legacy sample matrix; superseded by generated libc_matrix.json (R3: 348 methods / 172 auto / 35 native signatures / 142 descriptors)",
+  "scope": "R2 legacy sample matrix; superseded by generated libc_matrix.json (R8: 392 methods / 212 auto / 60 manual / 120 descriptor / 75 native signatures = 407 signatures / 287 callable)",
   "entries": 10,
   "tests": {
     "command": "python3 ai/libc-class/validation/libc_check.py",
-    "pass": 175,
+    "pass": 345,
     "fail": 0,
-    "note": "R3 normal; ASan/debug in PROGRESS"
+    "note": "R8 normal: suite 345/0, format 54/0, fuzz 3700/0, CLI 45/0, fuzzCLI 272/0, bench PASS"
   },
   "generated": "ai/libc-class/libc_matrix.json",
   "catalog": {
-    "methods": 348,
-    "auto": 172,
-    "native_signatures": 35,
-    "descriptors": 142,
-    "bound": 207,
-    "registry_total": 349
+    "methods": 392,
+    "auto": 212,
+    "manual": 60,
+    "native_signatures": 75,
+    "descriptors": 120,
+    "bound": 287,
+    "registry_total": 407
   }
 }

@@ -63,7 +63,7 @@
   `demo/run_demo.sh` + `expected_output.txt`（88 命令 / 189 行 golden）。
 - **KB/仓库**：`ai/kb/47-tree-algorithm-library.md`、KB README、`ai/README.md`、`AGENTS.md`；
   VS `winIwant`（7643 items / 7486 src；ClCompile 3671 / ClInclude 3872 / None 98）；
-  `codebase-map.json`（103 packages / 7412 文件 / 274,765 行 / 2846 class_decls / 468 action_rows / 258 docs）。
+  `codebase-map.json`（103 packages / 7412 文件 / 274,763 行 / 2846 class_decls / 468 action_rows / 258 docs）。
 
 ## 4. 关键证据（G18 审计复跑）
 

@@ -154,7 +154,7 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 
 ## 6.7 R7 CLI 与覆盖补全
 
-- CLI：`src/libc/libc_action.h/.i`（11 词 + 锚点，`LIBC_ACTION_COUNT=12`）、`src/libc/libc_cli.cpp`（`Clibc::deal_cmd` 实现 `help/list/describe/resolve/call/exec/scan/check/policy`）；`LIBC_CLI_TEST=1` 生成独立 `libc` 可执行；详见 [`05-cli-and-tooling.md`](05-cli-and-tooling.md)。
+- CLI：`src/libc/libc_action.h/.i`（12 词 + 锚点，`LIBC_ACTION_COUNT` 由表长度计算）、`src/libc/libc_cli.cpp`（`Clibc::deal_cmd` 实现 `help/list/describe/resolve/call/exec/scan/check/policy`）；`LIBC_CLI_TEST=1` 生成独立 `libc` 可执行；详见 [`05-cli-and-tooling.md`](05-cli-and-tooling.md)。
 - 类型化参数 `--int/--uint/--real/--str/--bool/--bytes-hex/--handle`；`--json` 输出；策略开关 `--allow-fs-read/--allow-fs-write/--allow-fs/--allow-env/--allow-process/--allow-unsafe/--allow-all`；退出码 0/1/2。
 - math f/l：22 个仅有 double 的类补 44 个方法（`acosf/acosl`、`sqrtf/sqrtl`、`powf/powl`、`fabsf/fabsl`、`frexpf/frexpl`、`modff/modfl`、`ldexpf/ldexpl` 等）；其中 `frexp/modf` 的 f/l 因指针出参为 descriptor。
 - catalog：**392 方法**（全部可链接）/ **212 auto / 60 manual / 120 descriptor**；native **75** 签名；registry **407** 签名、可调用 **287**。

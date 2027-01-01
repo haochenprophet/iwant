@@ -4,7 +4,7 @@
 
 ## 1. 设计
 
-- 遵循仓库 action-table 约定：`LibcAction` 位枚举 + `libc_action[]` 表（11 个词 + 全零锚点，`LIBC_ACTION_COUNT=12`）；`Clibc::deal_cmd` 是唯一入口，`get_action(libc_action, LIBC_ACTION_COUNT, argv[1])` 分发。
+- 遵循仓库 action-table 约定：`LibcAction` 位枚举 + `libc_action[]` 表（12 个词/13 行含全零锚点，`LIBC_ACTION_COUNT` 由表长度计算）；`Clibc::deal_cmd` 是唯一入口，`get_action(libc_action, LIBC_ACTION_COUNT, argv[1])` 分发。
 - 独立可执行：`libc_cli.cpp` 末尾 `#if LIBC_CLI_TEST` 的 `main`（默认 0；构建时 `-DLIBC_CLI_TEST=1`）；库构建链接 `libc_cli.cpp` 提供 `deal_cmd`，不产生 main。
 - 所有输出面向脚本/CI：`--json` 可机读；错误走 stderr、退出码 0/1/2（成功/运行或策略失败/用法错误）。
 - 能力策略与解释器一致：`exec` 的 `--allow-*` 只影响本次运行；默认安全策略拒绝文件/进程/环境/不安全调用。
@@ -93,4 +93,5 @@ remove("/tmp/demo.txt");
 - `ai/libc-class/validation/libc_fuzz_test.cpp`：2500 格式差分 + 1200 扫描差分，确定性 LCG；打印 `LIBC_FUZZ pass=3700 fail=0`。
 - `fuzz_check.py`：随机算术脚本对照 Python 求值、随机 scan/check JSON、畸形脚本、策略拒绝、`--allow-env`、随机 call/resolve。
 - `bench.py`：调用 `libc bench`，校验 ops/s > 0 与每轮校验和 `iters*2996`。
-- 经验：fuzz 首轮即发现扫描器抑制转换的返回值/`%n` 对齐问题（R4 已修）与 `%3s %d` 测试设计问题；差分测试比定向用例更快暴露契约偏差。
+- 经验：fuzz 首轮即发现扫描器抑制转换的返回值/`%n` 对齐问题（R4 已修）与 `%3s %d` 测试设计问题；ASan 又发现 fuzz 测试自身 `random_string` 的 alphabet 越界（已修，ASan fuzz 3700/0）。
+- R8 基准（`bench --iters 5000`，Linux x64 容器）：registry find ~263k ops/s、invoke ~266k、format ~445k、scan ~365k、interp ~62k；checksum=14,980,000（5000×2996）。

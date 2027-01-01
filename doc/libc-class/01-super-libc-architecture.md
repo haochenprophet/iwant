@@ -1,6 +1,6 @@
 # 01 超级 libc 架构：从 libc++/GNU libc 到 iwant
 
-> 状态：R1 初稿（2027-01-01），随 R2–R9 迭代。
+> 状态：R1 初稿，R2–R9 迭代；最终实现与验证见 [`07-final-report.md`](07-final-report.md)（catalog 392 方法 / 407 签名 / 287 可调用）。
 > 参考：[libc++ 文档](https://libcxx.llvm.org/)、[GNU C Library](https://www.gnu.org/software/libc/)、本地 [ai/kb/39-glibc-kb.md](../../ai/kb/39-glibc-kb.md)、[doc/cstdio-class/02-libc-classization-plan.md](../cstdio-class/02-libc-classization-plan.md)。
 
 ## 1. 学到的设计原则

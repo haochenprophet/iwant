@@ -57,7 +57,7 @@
 - 提交：`Add libc policy scanner and script interpreter`（R6）；R7 CLI。
 
 ## R7（done）
-- CLI：`libc_action.h/.i`（9 动作/11 词 + 锚点，`LIBC_ACTION_COUNT=12`）；`libc_cli.cpp` 实现 `Clibc::deal_cmd`：help/list/describe/resolve/call/exec/scan/check/policy；类型化参数、`--json`、策略开关、退出码 0/1/2；`LIBC_CLI_TEST=1` 独立可执行；`cli_smoke.py` 45 断言。
+- CLI：`libc_action.h/.i`（9 动作/12 词 + 锚点，`LIBC_ACTION_COUNT` 由表长度计算）；`libc_cli.cpp` 实现 `Clibc::deal_cmd`：help/list/describe/resolve/call/exec/scan/check/policy；类型化参数、`--json`、策略开关、退出码 0/1/2；`LIBC_CLI_TEST=1` 独立可执行；`cli_smoke.py` 45 断言。
 - math：22 个仅 double 类补 44 个 f/l 方法（`acosf/acosl` 等）；catalog 392 方法（全可链接）、212 auto、60 manual、120 descriptor、75 native、407 签名、287 可调用。
 - 构建：`src/libc/Makefile`、`src/wchar/Makefile`；`libc_check.py` 增加 CLI 构建与 smoke；`build.ps1`/`object-expression` 源列表同步。
 - 解释器：`ClibcInterpResult.print_output` 分离 print 输出，避免 CLI 与 `printf` stdout 重复；CLI uint 文本不带 `u` 后缀。
@@ -72,3 +72,10 @@
 - 门禁：`libc_check.py` normal 串起 suite/format/fuzz/CLI/cli_smoke/fuzz_check/bench；`--asan`/`--debug` 跑 suite/format/fuzz。
 - 文档：`05` 增补 bench/fuzz；`06` R8；`ai/kb/48-super-libc.md`；`AGENTS`/`ai/kb/README` 增补 libc 行与门禁；R9 收尾。
 - 提交：`Add libc fuzz tests benchmarks and integration`（R8）；R9 文档/全门禁。
+
+## R9（done）
+- 文档/报告：新增 `doc/libc-class/07-final-report.md`；`01/02/05/06/README`、`ai/kb/48-super-libc.md`、`AGENTS`/`ai/kb/README`、`ai/libc-class/README` 最终同步；全库计数 103 包 / 7412 文件 / 274,763 行 / 469 action rows / 261 文档；VS 7667/7510；Makefile 56。
+- 修复：差分 fuzz 测试 `random_string` alphabet 越界（ASan 发现；修复后 ASan fuzz 3700/0）；`libc_action.i` 按仓库风格补 `//end:0 is the table end anchor`、全零锚点与表长度 `LIBC_ACTION_COUNT`（`action_table_style` 16 表 0 error/0 warning）；fuzz_check 采用 C 取模语义并修正策略错误匹配。
+- R8 ASan 结果：suite 345/0、format 54/0 通过，fuzz 因测试自身越界失败；修复后 ASan fuzz 3700/0。R8 debug：suite 345/0、format 54/0、fuzz 3700/0 全通过。
+- 门禁：`object-expression` EXPR 25/0；tree actions/cli/demo/payload/generic/robustness/hardening/examples、file check 见 R9/R10 输出；静态门禁 codebase/VS/tree_matrix/objective/portability/keyword/file_action/kb/command/hygiene。
+- 提交：`Update super-libc docs and validation follow-ups`（R9）；R10 最终复跑/推送。

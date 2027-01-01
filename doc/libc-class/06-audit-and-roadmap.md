@@ -57,8 +57,15 @@
 - 差分 fuzz：format 2500 + scan 1200 = `LIBC_FUZZ 3700/0`；`--asan`/`--debug` 同步跑 fuzz（无 sanitizer 报错）。
 - CLI fuzz：`fuzz_check.py`（随机算术差分/随机 scan/check/畸形脚本/策略拒绝/allow-env/随机 call+resolve）；`LIBC_FUZZ_CLI pass/0`。
 - 微基准：`libc bench`（find/invoke/format/scan/interp 各 N 次，ops/s + 每轮 checksum 2996）；`bench.py` 校验；R8 实测见 PROGRESS。
-- 性能/加固：CLI bench 校验和与快路径无堆泄漏；`--asan`/`--debug` 全 green（R8 结果见 PROGRESS）；无新增缺陷。
+- 性能/加固：CLI bench 校验和（iters×2996）与快路径无堆泄漏；R8 基准 find 263k / invoke 266k / format 445k / scan 365k / interp 62k ops/s @5000；ASan 发现 fuzz 测试自身 `random_string` alphabet 越界（修复后 ASan fuzz 3700/0）；suite/format/CLI 在 ASan 下通过（345/54/45/272），debug 见 PROGRESS。
 - 仍开放：W18 Windows 实机；wchar descriptor；解释器无控制流；`%n` 仅记录模式。
+
+## 1.6 R9 收尾
+
+- 文档闭环：`07-final-report.md`、全库计数与 Makefile/VS/action-row 同步；`04` 生成物、`05` bench 实测、`KB48`。
+- 修复：ASan 暴露 fuzz 测试自身 `random_string` 越界；`libc_action.i` 对齐仓库锚点/COUNT 约定（`action_table_style` 16/0/0）；CLI fuzz 的 C 取模/策略断言修正。
+- 门禁：生成器、codebase、VS、tree_matrix、objective、portability、keyword、file action/style/catalog/kb、hygiene、object-expression（25/0）、tree 快速回归、CLI 最终构建（45/272/bench PASS）。
+- 残留：W18 Windows 实机、wchar descriptor、解释器无控制流、bench 非正式承诺；详见 `07` §6。
 
 ## 2. R1–R3 已落地的共享/优化
 
