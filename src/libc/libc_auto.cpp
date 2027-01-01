@@ -626,7 +626,7 @@ static int thunk_auto_49(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Cacosh::acosh_c(( double )args[0].asReal());
+	float r = Cacos::acosf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -638,7 +638,7 @@ static int thunk_auto_50(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	float r = Cacosh::acoshf_c(( float )args[0].asReal());
+	long double r = Cacos::acosl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -650,7 +650,7 @@ static int thunk_auto_51(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	long double r = Cacosh::acoshl_c(( long double )args[0].asReal());
+	double r = Cacosh::acosh_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -662,7 +662,7 @@ static int thunk_auto_52(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Casin::asin_c(( double )args[0].asReal());
+	float r = Cacosh::acoshf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -674,7 +674,7 @@ static int thunk_auto_53(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Casinh::asinh_c(( double )args[0].asReal());
+	long double r = Cacosh::acoshl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -686,7 +686,7 @@ static int thunk_auto_54(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	float r = Casinh::asinhf_c(( float )args[0].asReal());
+	double r = Casin::asin_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -698,7 +698,7 @@ static int thunk_auto_55(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	long double r = Casinh::asinhl_c(( long double )args[0].asReal());
+	float r = Casin::asinf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -710,7 +710,7 @@ static int thunk_auto_56(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Catan::atan_c(( double )args[0].asReal());
+	long double r = Casin::asinl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -721,8 +721,8 @@ static int thunk_auto_56(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_57(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	double r = Catan2::atan2_c(( double )args[0].asReal(), ( double )args[1].asReal());
+	if (args.size() != 1) return -1;
+	double r = Casinh::asinh_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -734,7 +734,7 @@ static int thunk_auto_58(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Catanh::atanh_c(( double )args[0].asReal());
+	float r = Casinh::asinhf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -746,7 +746,7 @@ static int thunk_auto_59(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	float r = Catanh::atanhf_c(( float )args[0].asReal());
+	long double r = Casinh::asinhl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -758,7 +758,7 @@ static int thunk_auto_60(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	long double r = Catanh::atanhl_c(( long double )args[0].asReal());
+	double r = Catan::atan_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -770,7 +770,7 @@ static int thunk_auto_61(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Ccbrt::cbrt_c(( double )args[0].asReal());
+	float r = Catan::atanf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -782,7 +782,7 @@ static int thunk_auto_62(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	float r = Ccbrt::cbrtf_c(( float )args[0].asReal());
+	long double r = Catan::atanl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -793,8 +793,8 @@ static int thunk_auto_62(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_63(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	long double r = Ccbrt::cbrtl_c(( long double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	double r = Catan2::atan2_c(( double )args[0].asReal(), ( double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -805,8 +805,8 @@ static int thunk_auto_63(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_64(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	double r = Cceil::ceil_c(( double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	float r = Catan2::atan2f_c(( float )args[0].asReal(), ( float )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -818,7 +818,7 @@ static int thunk_auto_65(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
-	double r = Ccopysign::copysign_c(( double )args[0].asReal(), ( double )args[1].asReal());
+	long double r = Catan2::atan2l_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -829,8 +829,8 @@ static int thunk_auto_65(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_66(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	float r = Ccopysign::copysignf_c(( float )args[0].asReal(), ( float )args[1].asReal());
+	if (args.size() != 1) return -1;
+	double r = Catanh::atanh_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -841,8 +841,8 @@ static int thunk_auto_66(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_67(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	long double r = Ccopysign::copysignl_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
+	if (args.size() != 1) return -1;
+	float r = Catanh::atanhf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -854,7 +854,7 @@ static int thunk_auto_68(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Ccos::cos_c(( double )args[0].asReal());
+	long double r = Catanh::atanhl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -866,7 +866,7 @@ static int thunk_auto_69(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Ccosh::cosh_c(( double )args[0].asReal());
+	double r = Ccbrt::cbrt_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -878,7 +878,7 @@ static int thunk_auto_70(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Cerf::erf_c(( double )args[0].asReal());
+	float r = Ccbrt::cbrtf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -890,7 +890,7 @@ static int thunk_auto_71(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	float r = Cerf::erff_c(( float )args[0].asReal());
+	long double r = Ccbrt::cbrtl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -902,7 +902,7 @@ static int thunk_auto_72(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	long double r = Cerf::erfl_c(( long double )args[0].asReal());
+	double r = Cceil::ceil_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -914,7 +914,7 @@ static int thunk_auto_73(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Cerfc::erfc_c(( double )args[0].asReal());
+	float r = Cceil::ceilf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -926,7 +926,7 @@ static int thunk_auto_74(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	float r = Cerfc::erfcf_c(( float )args[0].asReal());
+	long double r = Cceil::ceill_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -937,8 +937,8 @@ static int thunk_auto_74(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_75(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	long double r = Cerfc::erfcl_c(( long double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	double r = Ccopysign::copysign_c(( double )args[0].asReal(), ( double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -949,8 +949,8 @@ static int thunk_auto_75(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_76(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	double r = Cexp::exp_c(( double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	float r = Ccopysign::copysignf_c(( float )args[0].asReal(), ( float )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -961,8 +961,8 @@ static int thunk_auto_76(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_77(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	double r = Cexp2::exp2_c(( double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	long double r = Ccopysign::copysignl_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -974,7 +974,7 @@ static int thunk_auto_78(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	float r = Cexp2::exp2f_c(( float )args[0].asReal());
+	double r = Ccos::cos_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -986,7 +986,7 @@ static int thunk_auto_79(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	long double r = Cexp2::exp2l_c(( long double )args[0].asReal());
+	float r = Ccos::cosf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -998,7 +998,7 @@ static int thunk_auto_80(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Cexpm1::expm1_c(( double )args[0].asReal());
+	long double r = Ccos::cosl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1010,7 +1010,7 @@ static int thunk_auto_81(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	float r = Cexpm1::expm1f_c(( float )args[0].asReal());
+	double r = Ccosh::cosh_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1022,7 +1022,7 @@ static int thunk_auto_82(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	long double r = Cexpm1::expm1l_c(( long double )args[0].asReal());
+	float r = Ccosh::coshf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1034,7 +1034,7 @@ static int thunk_auto_83(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Cfabs::fabs_c(( double )args[0].asReal());
+	long double r = Ccosh::coshl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1045,8 +1045,8 @@ static int thunk_auto_83(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_84(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	double r = Cfdim::fdim_c(( double )args[0].asReal(), ( double )args[1].asReal());
+	if (args.size() != 1) return -1;
+	double r = Cerf::erf_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1057,8 +1057,8 @@ static int thunk_auto_84(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_85(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	float r = Cfdim::fdimf_c(( float )args[0].asReal(), ( float )args[1].asReal());
+	if (args.size() != 1) return -1;
+	float r = Cerf::erff_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1069,8 +1069,8 @@ static int thunk_auto_85(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_86(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	long double r = Cfdim::fdiml_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
+	if (args.size() != 1) return -1;
+	long double r = Cerf::erfl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1082,7 +1082,7 @@ static int thunk_auto_87(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Cfloor::floor_c(( double )args[0].asReal());
+	double r = Cerfc::erfc_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1093,8 +1093,8 @@ static int thunk_auto_87(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_88(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 3) return -1;
-	double r = Cfma::fma_c(( double )args[0].asReal(), ( double )args[1].asReal(), ( double )args[2].asReal());
+	if (args.size() != 1) return -1;
+	float r = Cerfc::erfcf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1105,8 +1105,8 @@ static int thunk_auto_88(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_89(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 3) return -1;
-	float r = Cfma::fmaf_c(( float )args[0].asReal(), ( float )args[1].asReal(), ( float )args[2].asReal());
+	if (args.size() != 1) return -1;
+	long double r = Cerfc::erfcl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1117,8 +1117,8 @@ static int thunk_auto_89(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_90(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 3) return -1;
-	long double r = Cfma::fmal_c(( long double )args[0].asReal(), ( long double )args[1].asReal(), ( long double )args[2].asReal());
+	if (args.size() != 1) return -1;
+	double r = Cexp::exp_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1129,8 +1129,8 @@ static int thunk_auto_90(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_91(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	double r = Cfmax::fmax_c(( double )args[0].asReal(), ( double )args[1].asReal());
+	if (args.size() != 1) return -1;
+	float r = Cexp::expf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1141,8 +1141,8 @@ static int thunk_auto_91(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_92(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	float r = Cfmax::fmaxf_c(( float )args[0].asReal(), ( float )args[1].asReal());
+	if (args.size() != 1) return -1;
+	long double r = Cexp::expl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1153,8 +1153,8 @@ static int thunk_auto_92(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_93(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	long double r = Cfmax::fmaxl_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
+	if (args.size() != 1) return -1;
+	double r = Cexp2::exp2_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1165,8 +1165,8 @@ static int thunk_auto_93(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_94(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	double r = Cfmin::fmin_c(( double )args[0].asReal(), ( double )args[1].asReal());
+	if (args.size() != 1) return -1;
+	float r = Cexp2::exp2f_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1177,8 +1177,8 @@ static int thunk_auto_94(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_95(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	float r = Cfmin::fminf_c(( float )args[0].asReal(), ( float )args[1].asReal());
+	if (args.size() != 1) return -1;
+	long double r = Cexp2::exp2l_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1189,8 +1189,8 @@ static int thunk_auto_95(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_96(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	long double r = Cfmin::fminl_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
+	if (args.size() != 1) return -1;
+	double r = Cexpm1::expm1_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1201,8 +1201,8 @@ static int thunk_auto_96(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_97(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	double r = Cfmod::fmod_c(( double )args[0].asReal(), ( double )args[1].asReal());
+	if (args.size() != 1) return -1;
+	float r = Cexpm1::expm1f_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1214,10 +1214,10 @@ static int thunk_auto_98(const std::vector<LibcValue> &args, LibcResult &result,
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	int r = Cfpclassify::fpclassify_c(( long double )args[0].asReal());
+	long double r = Cexpm1::expm1l_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
-	result.value = LibcValue::makeInt((long long)(r));
+	result.value = LibcValue::makeReal((long double)(r));
 	result.status = 0;
 	return 0;
 }
@@ -1225,8 +1225,8 @@ static int thunk_auto_98(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_99(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	double r = Chypot::hypot_c(( double )args[0].asReal(), ( double )args[1].asReal());
+	if (args.size() != 1) return -1;
+	double r = Cfabs::fabs_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1237,8 +1237,8 @@ static int thunk_auto_99(const std::vector<LibcValue> &args, LibcResult &result,
 static int thunk_auto_100(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	float r = Chypot::hypotf_c(( float )args[0].asReal(), ( float )args[1].asReal());
+	if (args.size() != 1) return -1;
+	float r = Cfabs::fabsf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1249,8 +1249,8 @@ static int thunk_auto_100(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_101(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	long double r = Chypot::hypotl_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
+	if (args.size() != 1) return -1;
+	long double r = Cfabs::fabsl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1261,11 +1261,11 @@ static int thunk_auto_101(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_102(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	int r = Cilogb::ilogb_c(( double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	double r = Cfdim::fdim_c(( double )args[0].asReal(), ( double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
-	result.value = LibcValue::makeInt((long long)(r));
+	result.value = LibcValue::makeReal((long double)(r));
 	result.status = 0;
 	return 0;
 }
@@ -1273,11 +1273,11 @@ static int thunk_auto_102(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_103(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	int r = Cilogb::ilogbf_c(( float )args[0].asReal());
+	if (args.size() != 2) return -1;
+	float r = Cfdim::fdimf_c(( float )args[0].asReal(), ( float )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
-	result.value = LibcValue::makeInt((long long)(r));
+	result.value = LibcValue::makeReal((long double)(r));
 	result.status = 0;
 	return 0;
 }
@@ -1285,11 +1285,11 @@ static int thunk_auto_103(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_104(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	int r = Cilogb::ilogbl_c(( long double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	long double r = Cfdim::fdiml_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
-	result.value = LibcValue::makeInt((long long)(r));
+	result.value = LibcValue::makeReal((long double)(r));
 	result.status = 0;
 	return 0;
 }
@@ -1297,8 +1297,8 @@ static int thunk_auto_104(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_105(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 2) return -1;
-	double r = Cldexp::ldexp_c(( double )args[0].asReal(), ( int )args[1].asInt());
+	if (args.size() != 1) return -1;
+	double r = Cfloor::floor_c(( double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1310,7 +1310,7 @@ static int thunk_auto_106(const std::vector<LibcValue> &args, LibcResult &result
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Clgamma::lgamma_c(( double )args[0].asReal());
+	float r = Cfloor::floorf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1322,7 +1322,7 @@ static int thunk_auto_107(const std::vector<LibcValue> &args, LibcResult &result
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	float r = Clgamma::lgammaf_c(( float )args[0].asReal());
+	long double r = Cfloor::floorl_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1333,8 +1333,8 @@ static int thunk_auto_107(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_108(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	long double r = Clgamma::lgammal_c(( long double )args[0].asReal());
+	if (args.size() != 3) return -1;
+	double r = Cfma::fma_c(( double )args[0].asReal(), ( double )args[1].asReal(), ( double )args[2].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1345,11 +1345,11 @@ static int thunk_auto_108(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_109(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	long long int r = Cllrint::llrint_c(( double )args[0].asReal());
+	if (args.size() != 3) return -1;
+	float r = Cfma::fmaf_c(( float )args[0].asReal(), ( float )args[1].asReal(), ( float )args[2].asReal());
 	result.err = errno;
 	result.err_captured = true;
-	result.value = LibcValue::makeInt((long long)(r));
+	result.value = LibcValue::makeReal((long double)(r));
 	result.status = 0;
 	return 0;
 }
@@ -1357,11 +1357,11 @@ static int thunk_auto_109(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_110(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	long long int r = Cllrint::llrintf_c(( float )args[0].asReal());
+	if (args.size() != 3) return -1;
+	long double r = Cfma::fmal_c(( long double )args[0].asReal(), ( long double )args[1].asReal(), ( long double )args[2].asReal());
 	result.err = errno;
 	result.err_captured = true;
-	result.value = LibcValue::makeInt((long long)(r));
+	result.value = LibcValue::makeReal((long double)(r));
 	result.status = 0;
 	return 0;
 }
@@ -1369,11 +1369,11 @@ static int thunk_auto_110(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_111(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	long long int r = Cllrint::llrintl_c(( long double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	double r = Cfmax::fmax_c(( double )args[0].asReal(), ( double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
-	result.value = LibcValue::makeInt((long long)(r));
+	result.value = LibcValue::makeReal((long double)(r));
 	result.status = 0;
 	return 0;
 }
@@ -1381,11 +1381,11 @@ static int thunk_auto_111(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_112(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	long long int r = Cllround::llround_c(( double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	float r = Cfmax::fmaxf_c(( float )args[0].asReal(), ( float )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
-	result.value = LibcValue::makeInt((long long)(r));
+	result.value = LibcValue::makeReal((long double)(r));
 	result.status = 0;
 	return 0;
 }
@@ -1393,11 +1393,11 @@ static int thunk_auto_112(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_113(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	long long int r = Cllround::llroundf_c(( float )args[0].asReal());
+	if (args.size() != 2) return -1;
+	long double r = Cfmax::fmaxl_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
-	result.value = LibcValue::makeInt((long long)(r));
+	result.value = LibcValue::makeReal((long double)(r));
 	result.status = 0;
 	return 0;
 }
@@ -1405,11 +1405,11 @@ static int thunk_auto_113(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_114(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	long long int r = Cllround::llroundl_c(( long double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	double r = Cfmin::fmin_c(( double )args[0].asReal(), ( double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
-	result.value = LibcValue::makeInt((long long)(r));
+	result.value = LibcValue::makeReal((long double)(r));
 	result.status = 0;
 	return 0;
 }
@@ -1417,8 +1417,8 @@ static int thunk_auto_114(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_115(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	double r = Clog::log_c(( double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	float r = Cfmin::fminf_c(( float )args[0].asReal(), ( float )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1429,8 +1429,8 @@ static int thunk_auto_115(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_116(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	double r = Clog10::log10_c(( double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	long double r = Cfmin::fminl_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1441,8 +1441,8 @@ static int thunk_auto_116(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_117(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	double r = Clog1p::log1p_c(( double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	double r = Cfmod::fmod_c(( double )args[0].asReal(), ( double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1453,8 +1453,8 @@ static int thunk_auto_117(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_118(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	float r = Clog1p::log1pf_c(( float )args[0].asReal());
+	if (args.size() != 2) return -1;
+	float r = Cfmod::fmodf_c(( float )args[0].asReal(), ( float )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1465,8 +1465,8 @@ static int thunk_auto_118(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_119(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	long double r = Clog1p::log1pl_c(( long double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	long double r = Cfmod::fmodl_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1478,10 +1478,10 @@ static int thunk_auto_120(const std::vector<LibcValue> &args, LibcResult &result
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
-	double r = Clog2::log2_c(( double )args[0].asReal());
+	int r = Cfpclassify::fpclassify_c(( long double )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
-	result.value = LibcValue::makeReal((long double)(r));
+	result.value = LibcValue::makeInt((long long)(r));
 	result.status = 0;
 	return 0;
 }
@@ -1489,8 +1489,8 @@ static int thunk_auto_120(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_121(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	float r = Clog2::log2f_c(( float )args[0].asReal());
+	if (args.size() != 2) return -1;
+	double r = Chypot::hypot_c(( double )args[0].asReal(), ( double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1501,8 +1501,8 @@ static int thunk_auto_121(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_122(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	long double r = Clog2::log2l_c(( long double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	float r = Chypot::hypotf_c(( float )args[0].asReal(), ( float )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1513,8 +1513,8 @@ static int thunk_auto_122(const std::vector<LibcValue> &args, LibcResult &result
 static int thunk_auto_123(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
-	if (args.size() != 1) return -1;
-	double r = Clogb::logb_c(( double )args[0].asReal());
+	if (args.size() != 2) return -1;
+	long double r = Chypot::hypotl_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeReal((long double)(r));
@@ -1526,6 +1526,342 @@ static int thunk_auto_124(const std::vector<LibcValue> &args, LibcResult &result
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
+	int r = Cilogb::ilogb_c(( double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_125(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	int r = Cilogb::ilogbf_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_126(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	int r = Cilogb::ilogbl_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_127(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 2) return -1;
+	double r = Cldexp::ldexp_c(( double )args[0].asReal(), ( int )args[1].asInt());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_128(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 2) return -1;
+	float r = Cldexp::ldexpf_c(( float )args[0].asReal(), ( int )args[1].asInt());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_129(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 2) return -1;
+	long double r = Cldexp::ldexpl_c(( long double )args[0].asReal(), ( int )args[1].asInt());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_130(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	double r = Clgamma::lgamma_c(( double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_131(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	float r = Clgamma::lgammaf_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_132(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long double r = Clgamma::lgammal_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_133(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long long int r = Cllrint::llrint_c(( double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_134(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long long int r = Cllrint::llrintf_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_135(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long long int r = Cllrint::llrintl_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_136(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long long int r = Cllround::llround_c(( double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_137(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long long int r = Cllround::llroundf_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_138(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long long int r = Cllround::llroundl_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeInt((long long)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_139(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	double r = Clog::log_c(( double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_140(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	float r = Clog::logf_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_141(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long double r = Clog::logl_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_142(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	double r = Clog10::log10_c(( double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_143(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	float r = Clog10::log10f_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_144(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long double r = Clog10::log10l_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_145(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	double r = Clog1p::log1p_c(( double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_146(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	float r = Clog1p::log1pf_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_147(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long double r = Clog1p::log1pl_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_148(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	double r = Clog2::log2_c(( double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_149(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	float r = Clog2::log2f_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_150(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long double r = Clog2::log2l_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_151(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	double r = Clogb::logb_c(( double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_152(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
 	float r = Clogb::logbf_c(( float )args[0].asReal());
 	result.err = errno;
 	result.err_captured = true;
@@ -1534,7 +1870,7 @@ static int thunk_auto_124(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_125(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_153(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1546,7 +1882,7 @@ static int thunk_auto_125(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_126(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_154(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1558,7 +1894,7 @@ static int thunk_auto_126(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_127(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_155(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1570,7 +1906,7 @@ static int thunk_auto_127(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_128(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_156(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1582,7 +1918,7 @@ static int thunk_auto_128(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_129(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_157(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1594,7 +1930,7 @@ static int thunk_auto_129(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_130(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_158(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1606,7 +1942,7 @@ static int thunk_auto_130(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_131(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_159(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1618,7 +1954,7 @@ static int thunk_auto_131(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_132(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_160(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1631,7 +1967,7 @@ static int thunk_auto_132(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_133(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_161(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1644,7 +1980,7 @@ static int thunk_auto_133(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_134(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_162(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1657,7 +1993,7 @@ static int thunk_auto_134(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_135(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_163(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1669,7 +2005,7 @@ static int thunk_auto_135(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_136(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_164(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1681,7 +2017,7 @@ static int thunk_auto_136(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_137(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_165(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1693,7 +2029,7 @@ static int thunk_auto_137(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_138(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_166(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1705,7 +2041,7 @@ static int thunk_auto_138(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_139(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_167(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1717,7 +2053,7 @@ static int thunk_auto_139(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_140(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_168(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1729,7 +2065,7 @@ static int thunk_auto_140(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_141(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_169(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1741,7 +2077,7 @@ static int thunk_auto_141(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_142(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_170(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1753,7 +2089,7 @@ static int thunk_auto_142(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_143(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_171(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1765,7 +2101,7 @@ static int thunk_auto_143(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_144(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_172(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1777,7 +2113,31 @@ static int thunk_auto_144(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_145(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_173(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 2) return -1;
+	float r = Cpow::powf_c(( float )args[0].asReal(), ( float )args[1].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_174(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 2) return -1;
+	long double r = Cpow::powl_c(( long double )args[0].asReal(), ( long double )args[1].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_175(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1789,7 +2149,7 @@ static int thunk_auto_145(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_146(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_176(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1801,7 +2161,7 @@ static int thunk_auto_146(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_147(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_177(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1813,7 +2173,7 @@ static int thunk_auto_147(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_148(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_178(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1825,7 +2185,7 @@ static int thunk_auto_148(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_149(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_179(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1837,7 +2197,7 @@ static int thunk_auto_149(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_150(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_180(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1849,7 +2209,7 @@ static int thunk_auto_150(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_151(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_181(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1861,7 +2221,7 @@ static int thunk_auto_151(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_152(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_182(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1873,7 +2233,7 @@ static int thunk_auto_152(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_153(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_183(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1885,7 +2245,7 @@ static int thunk_auto_153(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_154(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_184(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1897,7 +2257,7 @@ static int thunk_auto_154(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_155(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_185(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1909,7 +2269,7 @@ static int thunk_auto_155(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_156(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_186(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1921,7 +2281,7 @@ static int thunk_auto_156(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_157(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_187(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1933,7 +2293,7 @@ static int thunk_auto_157(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_158(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_188(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1945,7 +2305,7 @@ static int thunk_auto_158(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_159(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_189(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 2) return -1;
@@ -1957,7 +2317,7 @@ static int thunk_auto_159(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_160(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_190(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1969,7 +2329,7 @@ static int thunk_auto_160(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_161(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_191(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1981,7 +2341,31 @@ static int thunk_auto_161(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_162(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_192(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	float r = Csin::sinf_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_193(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long double r = Csin::sinl_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_194(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -1993,7 +2377,31 @@ static int thunk_auto_162(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_163(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_195(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	float r = Csinh::sinhf_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_196(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long double r = Csinh::sinhl_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_197(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -2005,7 +2413,31 @@ static int thunk_auto_163(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_164(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_198(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	float r = Csqrt::sqrtf_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_199(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long double r = Csqrt::sqrtl_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_200(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -2017,7 +2449,31 @@ static int thunk_auto_164(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_165(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_201(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	float r = Ctan::tanf_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_202(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long double r = Ctan::tanl_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_203(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -2029,7 +2485,31 @@ static int thunk_auto_165(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_166(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_204(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	float r = Ctanh::tanhf_c(( float )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_205(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	(void)ctx;
+	if (args.size() != 1) return -1;
+	long double r = Ctanh::tanhl_c(( long double )args[0].asReal());
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeReal((long double)(r));
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_auto_206(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -2041,7 +2521,7 @@ static int thunk_auto_166(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_167(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_207(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -2053,7 +2533,7 @@ static int thunk_auto_167(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_168(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_208(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -2065,7 +2545,7 @@ static int thunk_auto_168(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_169(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_209(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -2077,7 +2557,7 @@ static int thunk_auto_169(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_170(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_210(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -2089,7 +2569,7 @@ static int thunk_auto_170(const std::vector<LibcValue> &args, LibcResult &result
 	return 0;
 }
 
-static int thunk_auto_171(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+static int thunk_auto_211(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
 {
 	(void)ctx;
 	if (args.size() != 1) return -1;
@@ -2359,657 +2839,865 @@ static const LibcSignature auto_sig_48 = { "acos", "math.h", "math", "math", "au
 static const LibcParam auto_params_49[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_49 = { "acosh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_49, thunk_auto_49 };
+static const LibcSignature auto_sig_49 = { "acosf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_49, thunk_auto_49 };
 
 static const LibcParam auto_params_50[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_50 = { "acoshf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_50, thunk_auto_50 };
+static const LibcSignature auto_sig_50 = { "acosl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_50, thunk_auto_50 };
 
 static const LibcParam auto_params_51[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_51 = { "acoshl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_51, thunk_auto_51 };
+static const LibcSignature auto_sig_51 = { "acosh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_51, thunk_auto_51 };
 
 static const LibcParam auto_params_52[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_52 = { "asin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_52, thunk_auto_52 };
+static const LibcSignature auto_sig_52 = { "acoshf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_52, thunk_auto_52 };
 
 static const LibcParam auto_params_53[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_53 = { "asinh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_53, thunk_auto_53 };
+static const LibcSignature auto_sig_53 = { "acoshl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_53, thunk_auto_53 };
 
 static const LibcParam auto_params_54[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_54 = { "asinhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_54, thunk_auto_54 };
+static const LibcSignature auto_sig_54 = { "asin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_54, thunk_auto_54 };
 
 static const LibcParam auto_params_55[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_55 = { "asinhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_55, thunk_auto_55 };
+static const LibcSignature auto_sig_55 = { "asinf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_55, thunk_auto_55 };
 
 static const LibcParam auto_params_56[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_56 = { "atan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_56, thunk_auto_56 };
+static const LibcSignature auto_sig_56 = { "asinl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_56, thunk_auto_56 };
 
 static const LibcParam auto_params_57[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_57 = { "atan2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_57, thunk_auto_57 };
+static const LibcSignature auto_sig_57 = { "asinh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_57, thunk_auto_57 };
 
 static const LibcParam auto_params_58[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_58 = { "atanh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_58, thunk_auto_58 };
+static const LibcSignature auto_sig_58 = { "asinhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_58, thunk_auto_58 };
 
 static const LibcParam auto_params_59[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_59 = { "atanhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_59, thunk_auto_59 };
+static const LibcSignature auto_sig_59 = { "asinhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_59, thunk_auto_59 };
 
 static const LibcParam auto_params_60[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_60 = { "atanhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_60, thunk_auto_60 };
+static const LibcSignature auto_sig_60 = { "atan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_60, thunk_auto_60 };
 
 static const LibcParam auto_params_61[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_61 = { "cbrt", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_61, thunk_auto_61 };
+static const LibcSignature auto_sig_61 = { "atanf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_61, thunk_auto_61 };
 
 static const LibcParam auto_params_62[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_62 = { "cbrtf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_62, thunk_auto_62 };
+static const LibcSignature auto_sig_62 = { "atanl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_62, thunk_auto_62 };
 
 static const LibcParam auto_params_63[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_63 = { "cbrtl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_63, thunk_auto_63 };
+static const LibcSignature auto_sig_63 = { "atan2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_63, thunk_auto_63 };
 
 static const LibcParam auto_params_64[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_64 = { "ceil", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_64, thunk_auto_64 };
+static const LibcSignature auto_sig_64 = { "atan2f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_64, thunk_auto_64 };
 
 static const LibcParam auto_params_65[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_65 = { "copysign", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_65, thunk_auto_65 };
+static const LibcSignature auto_sig_65 = { "atan2l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_65, thunk_auto_65 };
 
 static const LibcParam auto_params_66[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_66 = { "copysignf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_66, thunk_auto_66 };
+static const LibcSignature auto_sig_66 = { "atanh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_66, thunk_auto_66 };
 
 static const LibcParam auto_params_67[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_67 = { "copysignl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_67, thunk_auto_67 };
+static const LibcSignature auto_sig_67 = { "atanhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_67, thunk_auto_67 };
 
 static const LibcParam auto_params_68[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_68 = { "cos", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_68, thunk_auto_68 };
+static const LibcSignature auto_sig_68 = { "atanhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_68, thunk_auto_68 };
 
 static const LibcParam auto_params_69[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_69 = { "cosh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_69, thunk_auto_69 };
+static const LibcSignature auto_sig_69 = { "cbrt", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_69, thunk_auto_69 };
 
 static const LibcParam auto_params_70[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_70 = { "erf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_70, thunk_auto_70 };
+static const LibcSignature auto_sig_70 = { "cbrtf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_70, thunk_auto_70 };
 
 static const LibcParam auto_params_71[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_71 = { "erff", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_71, thunk_auto_71 };
+static const LibcSignature auto_sig_71 = { "cbrtl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_71, thunk_auto_71 };
 
 static const LibcParam auto_params_72[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_72 = { "erfl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_72, thunk_auto_72 };
+static const LibcSignature auto_sig_72 = { "ceil", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_72, thunk_auto_72 };
 
 static const LibcParam auto_params_73[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_73 = { "erfc", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_73, thunk_auto_73 };
+static const LibcSignature auto_sig_73 = { "ceilf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_73, thunk_auto_73 };
 
 static const LibcParam auto_params_74[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_74 = { "erfcf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_74, thunk_auto_74 };
+static const LibcSignature auto_sig_74 = { "ceill", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_74, thunk_auto_74 };
 
 static const LibcParam auto_params_75[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_75 = { "erfcl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_75, thunk_auto_75 };
+static const LibcSignature auto_sig_75 = { "copysign", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_75, thunk_auto_75 };
 
 static const LibcParam auto_params_76[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_76 = { "exp", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_76, thunk_auto_76 };
+static const LibcSignature auto_sig_76 = { "copysignf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_76, thunk_auto_76 };
 
 static const LibcParam auto_params_77[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_77 = { "exp2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_77, thunk_auto_77 };
+static const LibcSignature auto_sig_77 = { "copysignl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_77, thunk_auto_77 };
 
 static const LibcParam auto_params_78[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_78 = { "exp2f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_78, thunk_auto_78 };
+static const LibcSignature auto_sig_78 = { "cos", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_78, thunk_auto_78 };
 
 static const LibcParam auto_params_79[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_79 = { "exp2l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_79, thunk_auto_79 };
+static const LibcSignature auto_sig_79 = { "cosf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_79, thunk_auto_79 };
 
 static const LibcParam auto_params_80[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_80 = { "expm1", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_80, thunk_auto_80 };
+static const LibcSignature auto_sig_80 = { "cosl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_80, thunk_auto_80 };
 
 static const LibcParam auto_params_81[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_81 = { "expm1f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_81, thunk_auto_81 };
+static const LibcSignature auto_sig_81 = { "cosh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_81, thunk_auto_81 };
 
 static const LibcParam auto_params_82[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_82 = { "expm1l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_82, thunk_auto_82 };
+static const LibcSignature auto_sig_82 = { "coshf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_82, thunk_auto_82 };
 
 static const LibcParam auto_params_83[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_83 = { "fabs", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_83, thunk_auto_83 };
+static const LibcSignature auto_sig_83 = { "coshl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_83, thunk_auto_83 };
 
 static const LibcParam auto_params_84[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_84 = { "fdim", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_84, thunk_auto_84 };
+static const LibcSignature auto_sig_84 = { "erf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_84, thunk_auto_84 };
 
 static const LibcParam auto_params_85[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_85 = { "fdimf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_85, thunk_auto_85 };
+static const LibcSignature auto_sig_85 = { "erff", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_85, thunk_auto_85 };
 
 static const LibcParam auto_params_86[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_86 = { "fdiml", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_86, thunk_auto_86 };
+static const LibcSignature auto_sig_86 = { "erfl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_86, thunk_auto_86 };
 
 static const LibcParam auto_params_87[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_87 = { "floor", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_87, thunk_auto_87 };
+static const LibcSignature auto_sig_87 = { "erfc", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_87, thunk_auto_87 };
 
 static const LibcParam auto_params_88[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
-	{ libc_real, libc_arg_in, "p2" },
 };
-static const LibcSignature auto_sig_88 = { "fma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_88, thunk_auto_88 };
+static const LibcSignature auto_sig_88 = { "erfcf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_88, thunk_auto_88 };
 
 static const LibcParam auto_params_89[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
-	{ libc_real, libc_arg_in, "p2" },
 };
-static const LibcSignature auto_sig_89 = { "fmaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_89, thunk_auto_89 };
+static const LibcSignature auto_sig_89 = { "erfcl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_89, thunk_auto_89 };
 
 static const LibcParam auto_params_90[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
-	{ libc_real, libc_arg_in, "p2" },
 };
-static const LibcSignature auto_sig_90 = { "fmal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_90, thunk_auto_90 };
+static const LibcSignature auto_sig_90 = { "exp", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_90, thunk_auto_90 };
 
 static const LibcParam auto_params_91[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_91 = { "fmax", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_91, thunk_auto_91 };
+static const LibcSignature auto_sig_91 = { "expf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_91, thunk_auto_91 };
 
 static const LibcParam auto_params_92[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_92 = { "fmaxf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_92, thunk_auto_92 };
+static const LibcSignature auto_sig_92 = { "expl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_92, thunk_auto_92 };
 
 static const LibcParam auto_params_93[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_93 = { "fmaxl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_93, thunk_auto_93 };
+static const LibcSignature auto_sig_93 = { "exp2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_93, thunk_auto_93 };
 
 static const LibcParam auto_params_94[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_94 = { "fmin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_94, thunk_auto_94 };
+static const LibcSignature auto_sig_94 = { "exp2f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_94, thunk_auto_94 };
 
 static const LibcParam auto_params_95[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_95 = { "fminf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_95, thunk_auto_95 };
+static const LibcSignature auto_sig_95 = { "exp2l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_95, thunk_auto_95 };
 
 static const LibcParam auto_params_96[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_96 = { "fminl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_96, thunk_auto_96 };
+static const LibcSignature auto_sig_96 = { "expm1", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_96, thunk_auto_96 };
 
 static const LibcParam auto_params_97[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_97 = { "fmod", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_97, thunk_auto_97 };
+static const LibcSignature auto_sig_97 = { "expm1f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_97, thunk_auto_97 };
 
 static const LibcParam auto_params_98[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_98 = { "fpclassify", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_98, thunk_auto_98 };
+static const LibcSignature auto_sig_98 = { "expm1l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_98, thunk_auto_98 };
 
 static const LibcParam auto_params_99[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_99 = { "hypot", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_99, thunk_auto_99 };
+static const LibcSignature auto_sig_99 = { "fabs", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_99, thunk_auto_99 };
 
 static const LibcParam auto_params_100[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_100 = { "hypotf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_100, thunk_auto_100 };
+static const LibcSignature auto_sig_100 = { "fabsf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_100, thunk_auto_100 };
 
 static const LibcParam auto_params_101[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_101 = { "hypotl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_101, thunk_auto_101 };
+static const LibcSignature auto_sig_101 = { "fabsl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_101, thunk_auto_101 };
 
 static const LibcParam auto_params_102[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_102 = { "ilogb", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_102, thunk_auto_102 };
+static const LibcSignature auto_sig_102 = { "fdim", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_102, thunk_auto_102 };
 
 static const LibcParam auto_params_103[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_103 = { "ilogbf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_103, thunk_auto_103 };
+static const LibcSignature auto_sig_103 = { "fdimf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_103, thunk_auto_103 };
 
 static const LibcParam auto_params_104[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_104 = { "ilogbl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_104, thunk_auto_104 };
+static const LibcSignature auto_sig_104 = { "fdiml", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_104, thunk_auto_104 };
 
 static const LibcParam auto_params_105[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_105 = { "ldexp", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_105, thunk_auto_105 };
+static const LibcSignature auto_sig_105 = { "floor", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_105, thunk_auto_105 };
 
 static const LibcParam auto_params_106[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_106 = { "lgamma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_106, thunk_auto_106 };
+static const LibcSignature auto_sig_106 = { "floorf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_106, thunk_auto_106 };
 
 static const LibcParam auto_params_107[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_107 = { "lgammaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_107, thunk_auto_107 };
+static const LibcSignature auto_sig_107 = { "floorl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_107, thunk_auto_107 };
 
 static const LibcParam auto_params_108[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+	{ libc_real, libc_arg_in, "p2" },
 };
-static const LibcSignature auto_sig_108 = { "lgammal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_108, thunk_auto_108 };
+static const LibcSignature auto_sig_108 = { "fma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_108, thunk_auto_108 };
 
 static const LibcParam auto_params_109[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+	{ libc_real, libc_arg_in, "p2" },
 };
-static const LibcSignature auto_sig_109 = { "llrint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_109, thunk_auto_109 };
+static const LibcSignature auto_sig_109 = { "fmaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_109, thunk_auto_109 };
 
 static const LibcParam auto_params_110[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+	{ libc_real, libc_arg_in, "p2" },
 };
-static const LibcSignature auto_sig_110 = { "llrintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_110, thunk_auto_110 };
+static const LibcSignature auto_sig_110 = { "fmal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_110, thunk_auto_110 };
 
 static const LibcParam auto_params_111[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_111 = { "llrintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_111, thunk_auto_111 };
+static const LibcSignature auto_sig_111 = { "fmax", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_111, thunk_auto_111 };
 
 static const LibcParam auto_params_112[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_112 = { "llround", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_112, thunk_auto_112 };
+static const LibcSignature auto_sig_112 = { "fmaxf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_112, thunk_auto_112 };
 
 static const LibcParam auto_params_113[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_113 = { "llroundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_113, thunk_auto_113 };
+static const LibcSignature auto_sig_113 = { "fmaxl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_113, thunk_auto_113 };
 
 static const LibcParam auto_params_114[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_114 = { "llroundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_114, thunk_auto_114 };
+static const LibcSignature auto_sig_114 = { "fmin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_114, thunk_auto_114 };
 
 static const LibcParam auto_params_115[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_115 = { "log", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_115, thunk_auto_115 };
+static const LibcSignature auto_sig_115 = { "fminf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_115, thunk_auto_115 };
 
 static const LibcParam auto_params_116[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_116 = { "log10", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_116, thunk_auto_116 };
+static const LibcSignature auto_sig_116 = { "fminl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_116, thunk_auto_116 };
 
 static const LibcParam auto_params_117[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_117 = { "log1p", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_117, thunk_auto_117 };
+static const LibcSignature auto_sig_117 = { "fmod", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_117, thunk_auto_117 };
 
 static const LibcParam auto_params_118[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_118 = { "log1pf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_118, thunk_auto_118 };
+static const LibcSignature auto_sig_118 = { "fmodf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_118, thunk_auto_118 };
 
 static const LibcParam auto_params_119[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_119 = { "log1pl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_119, thunk_auto_119 };
+static const LibcSignature auto_sig_119 = { "fmodl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_119, thunk_auto_119 };
 
 static const LibcParam auto_params_120[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_120 = { "log2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_120, thunk_auto_120 };
+static const LibcSignature auto_sig_120 = { "fpclassify", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_120, thunk_auto_120 };
 
 static const LibcParam auto_params_121[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_121 = { "log2f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_121, thunk_auto_121 };
+static const LibcSignature auto_sig_121 = { "hypot", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_121, thunk_auto_121 };
 
 static const LibcParam auto_params_122[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_122 = { "log2l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_122, thunk_auto_122 };
+static const LibcSignature auto_sig_122 = { "hypotf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_122, thunk_auto_122 };
 
 static const LibcParam auto_params_123[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_123 = { "logb", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_123, thunk_auto_123 };
+static const LibcSignature auto_sig_123 = { "hypotl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_123, thunk_auto_123 };
 
 static const LibcParam auto_params_124[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_124 = { "logbf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_124, thunk_auto_124 };
+static const LibcSignature auto_sig_124 = { "ilogb", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_124, thunk_auto_124 };
 
 static const LibcParam auto_params_125[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_125 = { "logbl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_125, thunk_auto_125 };
+static const LibcSignature auto_sig_125 = { "ilogbf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_125, thunk_auto_125 };
 
 static const LibcParam auto_params_126[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_126 = { "lrint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_126, thunk_auto_126 };
+static const LibcSignature auto_sig_126 = { "ilogbl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_126, thunk_auto_126 };
 
 static const LibcParam auto_params_127[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_127 = { "lrintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_127, thunk_auto_127 };
+static const LibcSignature auto_sig_127 = { "ldexp", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_127, thunk_auto_127 };
 
 static const LibcParam auto_params_128[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_128 = { "lrintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_128, thunk_auto_128 };
+static const LibcSignature auto_sig_128 = { "ldexpf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_128, thunk_auto_128 };
 
 static const LibcParam auto_params_129[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_129 = { "lround", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_129, thunk_auto_129 };
+static const LibcSignature auto_sig_129 = { "ldexpl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_129, thunk_auto_129 };
 
 static const LibcParam auto_params_130[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_130 = { "lroundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_130, thunk_auto_130 };
+static const LibcSignature auto_sig_130 = { "lgamma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_130, thunk_auto_130 };
 
 static const LibcParam auto_params_131[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_131 = { "lroundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_131, thunk_auto_131 };
+static const LibcSignature auto_sig_131 = { "lgammaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_131, thunk_auto_131 };
 
 static const LibcParam auto_params_132[] = {
-	{ libc_string, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_132 = { "nan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_132, thunk_auto_132 };
+static const LibcSignature auto_sig_132 = { "lgammal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_132, thunk_auto_132 };
 
 static const LibcParam auto_params_133[] = {
-	{ libc_string, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_133 = { "nanf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_133, thunk_auto_133 };
+static const LibcSignature auto_sig_133 = { "llrint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_133, thunk_auto_133 };
 
 static const LibcParam auto_params_134[] = {
-	{ libc_string, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_134 = { "nanl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_134, thunk_auto_134 };
+static const LibcSignature auto_sig_134 = { "llrintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_134, thunk_auto_134 };
 
 static const LibcParam auto_params_135[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_135 = { "nearbyint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_135, thunk_auto_135 };
+static const LibcSignature auto_sig_135 = { "llrintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_135, thunk_auto_135 };
 
 static const LibcParam auto_params_136[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_136 = { "nearbyintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_136, thunk_auto_136 };
+static const LibcSignature auto_sig_136 = { "llround", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_136, thunk_auto_136 };
 
 static const LibcParam auto_params_137[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_137 = { "nearbyintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_137, thunk_auto_137 };
+static const LibcSignature auto_sig_137 = { "llroundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_137, thunk_auto_137 };
 
 static const LibcParam auto_params_138[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_138 = { "nextafter", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_138, thunk_auto_138 };
+static const LibcSignature auto_sig_138 = { "llroundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_138, thunk_auto_138 };
 
 static const LibcParam auto_params_139[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_139 = { "nextafterf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_139, thunk_auto_139 };
+static const LibcSignature auto_sig_139 = { "log", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_139, thunk_auto_139 };
 
 static const LibcParam auto_params_140[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_140 = { "nextafterl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_140, thunk_auto_140 };
+static const LibcSignature auto_sig_140 = { "logf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_140, thunk_auto_140 };
 
 static const LibcParam auto_params_141[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_141 = { "nexttoward", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_141, thunk_auto_141 };
+static const LibcSignature auto_sig_141 = { "logl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_141, thunk_auto_141 };
 
 static const LibcParam auto_params_142[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_142 = { "nexttowardf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_142, thunk_auto_142 };
+static const LibcSignature auto_sig_142 = { "log10", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_142, thunk_auto_142 };
 
 static const LibcParam auto_params_143[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_143 = { "nexttowardl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_143, thunk_auto_143 };
+static const LibcSignature auto_sig_143 = { "log10f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_143, thunk_auto_143 };
 
 static const LibcParam auto_params_144[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_144 = { "pow", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_144, thunk_auto_144 };
+static const LibcSignature auto_sig_144 = { "log10l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_144, thunk_auto_144 };
 
 static const LibcParam auto_params_145[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_145 = { "remainder", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_145, thunk_auto_145 };
+static const LibcSignature auto_sig_145 = { "log1p", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_145, thunk_auto_145 };
 
 static const LibcParam auto_params_146[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_146 = { "remainderf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_146, thunk_auto_146 };
+static const LibcSignature auto_sig_146 = { "log1pf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_146, thunk_auto_146 };
 
 static const LibcParam auto_params_147[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_147 = { "remainderl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_147, thunk_auto_147 };
+static const LibcSignature auto_sig_147 = { "log1pl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_147, thunk_auto_147 };
 
 static const LibcParam auto_params_148[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_148 = { "rint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_148, thunk_auto_148 };
+static const LibcSignature auto_sig_148 = { "log2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_148, thunk_auto_148 };
 
 static const LibcParam auto_params_149[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_149 = { "rintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_149, thunk_auto_149 };
+static const LibcSignature auto_sig_149 = { "log2f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_149, thunk_auto_149 };
 
 static const LibcParam auto_params_150[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_150 = { "rintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_150, thunk_auto_150 };
+static const LibcSignature auto_sig_150 = { "log2l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_150, thunk_auto_150 };
 
 static const LibcParam auto_params_151[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_151 = { "round", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_151, thunk_auto_151 };
+static const LibcSignature auto_sig_151 = { "logb", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_151, thunk_auto_151 };
 
 static const LibcParam auto_params_152[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_152 = { "roundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_152, thunk_auto_152 };
+static const LibcSignature auto_sig_152 = { "logbf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_152, thunk_auto_152 };
 
 static const LibcParam auto_params_153[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_153 = { "roundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_153, thunk_auto_153 };
+static const LibcSignature auto_sig_153 = { "logbl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_153, thunk_auto_153 };
 
 static const LibcParam auto_params_154[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_154 = { "scalbln", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_154, thunk_auto_154 };
+static const LibcSignature auto_sig_154 = { "lrint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_154, thunk_auto_154 };
 
 static const LibcParam auto_params_155[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_155 = { "scalblnf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_155, thunk_auto_155 };
+static const LibcSignature auto_sig_155 = { "lrintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_155, thunk_auto_155 };
 
 static const LibcParam auto_params_156[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_156 = { "scalblnl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_156, thunk_auto_156 };
+static const LibcSignature auto_sig_156 = { "lrintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_156, thunk_auto_156 };
 
 static const LibcParam auto_params_157[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_157 = { "scalbn", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_157, thunk_auto_157 };
+static const LibcSignature auto_sig_157 = { "lround", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_157, thunk_auto_157 };
 
 static const LibcParam auto_params_158[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_158 = { "scalbnf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_158, thunk_auto_158 };
+static const LibcSignature auto_sig_158 = { "lroundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_158, thunk_auto_158 };
 
 static const LibcParam auto_params_159[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_159 = { "scalbnl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_159, thunk_auto_159 };
+static const LibcSignature auto_sig_159 = { "lroundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_159, thunk_auto_159 };
 
 static const LibcParam auto_params_160[] = {
-	{ libc_real, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_160 = { "signbit", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_160, thunk_auto_160 };
+static const LibcSignature auto_sig_160 = { "nan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_160, thunk_auto_160 };
 
 static const LibcParam auto_params_161[] = {
-	{ libc_real, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_161 = { "sin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_161, thunk_auto_161 };
+static const LibcSignature auto_sig_161 = { "nanf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_161, thunk_auto_161 };
 
 static const LibcParam auto_params_162[] = {
-	{ libc_real, libc_arg_in, "p0" },
+	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_162 = { "sinh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_162, thunk_auto_162 };
+static const LibcSignature auto_sig_162 = { "nanl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_162, thunk_auto_162 };
 
 static const LibcParam auto_params_163[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_163 = { "sqrt", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_163, thunk_auto_163 };
+static const LibcSignature auto_sig_163 = { "nearbyint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_163, thunk_auto_163 };
 
 static const LibcParam auto_params_164[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_164 = { "tan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_164, thunk_auto_164 };
+static const LibcSignature auto_sig_164 = { "nearbyintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_164, thunk_auto_164 };
 
 static const LibcParam auto_params_165[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_165 = { "tanh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_165, thunk_auto_165 };
+static const LibcSignature auto_sig_165 = { "nearbyintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_165, thunk_auto_165 };
 
 static const LibcParam auto_params_166[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_166 = { "tgamma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_166, thunk_auto_166 };
+static const LibcSignature auto_sig_166 = { "nextafter", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_166, thunk_auto_166 };
 
 static const LibcParam auto_params_167[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_167 = { "tgammaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_167, thunk_auto_167 };
+static const LibcSignature auto_sig_167 = { "nextafterf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_167, thunk_auto_167 };
 
 static const LibcParam auto_params_168[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_168 = { "tgammal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_168, thunk_auto_168 };
+static const LibcSignature auto_sig_168 = { "nextafterl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_168, thunk_auto_168 };
 
 static const LibcParam auto_params_169[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_169 = { "trunc", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_169, thunk_auto_169 };
+static const LibcSignature auto_sig_169 = { "nexttoward", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_169, thunk_auto_169 };
 
 static const LibcParam auto_params_170[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_170 = { "truncf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_170, thunk_auto_170 };
+static const LibcSignature auto_sig_170 = { "nexttowardf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_170, thunk_auto_170 };
 
 static const LibcParam auto_params_171[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_171 = { "truncl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_171, thunk_auto_171 };
+static const LibcSignature auto_sig_171 = { "nexttowardl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_171, thunk_auto_171 };
+
+static const LibcParam auto_params_172[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_172 = { "pow", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_172, thunk_auto_172 };
+
+static const LibcParam auto_params_173[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_173 = { "powf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_173, thunk_auto_173 };
+
+static const LibcParam auto_params_174[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_174 = { "powl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_174, thunk_auto_174 };
+
+static const LibcParam auto_params_175[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_175 = { "remainder", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_175, thunk_auto_175 };
+
+static const LibcParam auto_params_176[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_176 = { "remainderf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_176, thunk_auto_176 };
+
+static const LibcParam auto_params_177[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_177 = { "remainderl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_177, thunk_auto_177 };
+
+static const LibcParam auto_params_178[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_178 = { "rint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_178, thunk_auto_178 };
+
+static const LibcParam auto_params_179[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_179 = { "rintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_179, thunk_auto_179 };
+
+static const LibcParam auto_params_180[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_180 = { "rintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_180, thunk_auto_180 };
+
+static const LibcParam auto_params_181[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_181 = { "round", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_181, thunk_auto_181 };
+
+static const LibcParam auto_params_182[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_182 = { "roundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_182, thunk_auto_182 };
+
+static const LibcParam auto_params_183[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_183 = { "roundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_183, thunk_auto_183 };
+
+static const LibcParam auto_params_184[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_184 = { "scalbln", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_184, thunk_auto_184 };
+
+static const LibcParam auto_params_185[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_185 = { "scalblnf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_185, thunk_auto_185 };
+
+static const LibcParam auto_params_186[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_186 = { "scalblnl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_186, thunk_auto_186 };
+
+static const LibcParam auto_params_187[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_187 = { "scalbn", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_187, thunk_auto_187 };
+
+static const LibcParam auto_params_188[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_188 = { "scalbnf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_188, thunk_auto_188 };
+
+static const LibcParam auto_params_189[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_int, libc_arg_in, "p1" },
+};
+static const LibcSignature auto_sig_189 = { "scalbnl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_189, thunk_auto_189 };
+
+static const LibcParam auto_params_190[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_190 = { "signbit", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_190, thunk_auto_190 };
+
+static const LibcParam auto_params_191[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_191 = { "sin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_191, thunk_auto_191 };
+
+static const LibcParam auto_params_192[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_192 = { "sinf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_192, thunk_auto_192 };
+
+static const LibcParam auto_params_193[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_193 = { "sinl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_193, thunk_auto_193 };
+
+static const LibcParam auto_params_194[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_194 = { "sinh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_194, thunk_auto_194 };
+
+static const LibcParam auto_params_195[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_195 = { "sinhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_195, thunk_auto_195 };
+
+static const LibcParam auto_params_196[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_196 = { "sinhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_196, thunk_auto_196 };
+
+static const LibcParam auto_params_197[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_197 = { "sqrt", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_197, thunk_auto_197 };
+
+static const LibcParam auto_params_198[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_198 = { "sqrtf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_198, thunk_auto_198 };
+
+static const LibcParam auto_params_199[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_199 = { "sqrtl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_199, thunk_auto_199 };
+
+static const LibcParam auto_params_200[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_200 = { "tan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_200, thunk_auto_200 };
+
+static const LibcParam auto_params_201[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_201 = { "tanf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_201, thunk_auto_201 };
+
+static const LibcParam auto_params_202[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_202 = { "tanl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_202, thunk_auto_202 };
+
+static const LibcParam auto_params_203[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_203 = { "tanh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_203, thunk_auto_203 };
+
+static const LibcParam auto_params_204[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_204 = { "tanhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_204, thunk_auto_204 };
+
+static const LibcParam auto_params_205[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_205 = { "tanhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_205, thunk_auto_205 };
+
+static const LibcParam auto_params_206[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_206 = { "tgamma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_206, thunk_auto_206 };
+
+static const LibcParam auto_params_207[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_207 = { "tgammaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_207, thunk_auto_207 };
+
+static const LibcParam auto_params_208[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_208 = { "tgammal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_208, thunk_auto_208 };
+
+static const LibcParam auto_params_209[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_209 = { "trunc", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_209, thunk_auto_209 };
+
+static const LibcParam auto_params_210[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_210 = { "truncf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_210, thunk_auto_210 };
+
+static const LibcParam auto_params_211[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature auto_sig_211 = { "truncl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_211, thunk_auto_211 };
 
 static const LibcParam desc_params_0[] = {
 	{ libc_int, libc_arg_in, "p0" },
@@ -3685,38 +4373,62 @@ static const LibcParam desc_params_110[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_bytes, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_110 = { "modf", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 2, false, desc_params_110, nullptr };
+static const LibcSignature desc_sig_110 = { "frexpf", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 2, false, desc_params_110, nullptr };
 
 static const LibcParam desc_params_111[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
-	{ libc_bytes, libc_arg_in, "p2" },
+	{ libc_bytes, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_111 = { "remquo", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_111, nullptr };
+static const LibcSignature desc_sig_111 = { "frexpl", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 2, false, desc_params_111, nullptr };
 
 static const LibcParam desc_params_112[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
-	{ libc_bytes, libc_arg_in, "p2" },
+	{ libc_bytes, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_112 = { "remquof", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_112, nullptr };
+static const LibcSignature desc_sig_112 = { "modf", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 2, false, desc_params_112, nullptr };
 
 static const LibcParam desc_params_113[] = {
 	{ libc_real, libc_arg_in, "p0" },
-	{ libc_real, libc_arg_in, "p1" },
-	{ libc_bytes, libc_arg_in, "p2" },
+	{ libc_bytes, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_113 = { "remquol", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_113, nullptr };
+static const LibcSignature desc_sig_113 = { "modff", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 2, false, desc_params_113, nullptr };
 
 static const LibcParam desc_params_114[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_bytes, libc_arg_in, "p1" },
 };
-static const LibcSignature desc_sig_114 = { "signbit", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_114, nullptr };
+static const LibcSignature desc_sig_114 = { "modfl", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 2, false, desc_params_114, nullptr };
 
 static const LibcParam desc_params_115[] = {
 	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+	{ libc_bytes, libc_arg_in, "p2" },
 };
-static const LibcSignature desc_sig_115 = { "signbit", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_115, nullptr };
+static const LibcSignature desc_sig_115 = { "remquo", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_115, nullptr };
+
+static const LibcParam desc_params_116[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+	{ libc_bytes, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_116 = { "remquof", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_116, nullptr };
+
+static const LibcParam desc_params_117[] = {
+	{ libc_real, libc_arg_in, "p0" },
+	{ libc_real, libc_arg_in, "p1" },
+	{ libc_bytes, libc_arg_in, "p2" },
+};
+static const LibcSignature desc_sig_117 = { "remquol", "math.h", "math", "math", "descriptor: pointer/struct/callback parameter", libc_flag_out | libc_flag_pure, libc_real, 3, false, desc_params_117, nullptr };
+
+static const LibcParam desc_params_118[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature desc_sig_118 = { "signbit", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_118, nullptr };
+
+static const LibcParam desc_params_119[] = {
+	{ libc_real, libc_arg_in, "p0" },
+};
+static const LibcSignature desc_sig_119 = { "signbit", "math.h", "math", "math", "descriptor: duplicate (narrower width)", libc_flag_pure, libc_int, 1, false, desc_params_119, nullptr };
 
 void libc_register_auto(ClibcRegistry &reg)
 {
@@ -3892,6 +4604,46 @@ void libc_register_auto(ClibcRegistry &reg)
 	reg.add(auto_sig_169);
 	reg.add(auto_sig_170);
 	reg.add(auto_sig_171);
+	reg.add(auto_sig_172);
+	reg.add(auto_sig_173);
+	reg.add(auto_sig_174);
+	reg.add(auto_sig_175);
+	reg.add(auto_sig_176);
+	reg.add(auto_sig_177);
+	reg.add(auto_sig_178);
+	reg.add(auto_sig_179);
+	reg.add(auto_sig_180);
+	reg.add(auto_sig_181);
+	reg.add(auto_sig_182);
+	reg.add(auto_sig_183);
+	reg.add(auto_sig_184);
+	reg.add(auto_sig_185);
+	reg.add(auto_sig_186);
+	reg.add(auto_sig_187);
+	reg.add(auto_sig_188);
+	reg.add(auto_sig_189);
+	reg.add(auto_sig_190);
+	reg.add(auto_sig_191);
+	reg.add(auto_sig_192);
+	reg.add(auto_sig_193);
+	reg.add(auto_sig_194);
+	reg.add(auto_sig_195);
+	reg.add(auto_sig_196);
+	reg.add(auto_sig_197);
+	reg.add(auto_sig_198);
+	reg.add(auto_sig_199);
+	reg.add(auto_sig_200);
+	reg.add(auto_sig_201);
+	reg.add(auto_sig_202);
+	reg.add(auto_sig_203);
+	reg.add(auto_sig_204);
+	reg.add(auto_sig_205);
+	reg.add(auto_sig_206);
+	reg.add(auto_sig_207);
+	reg.add(auto_sig_208);
+	reg.add(auto_sig_209);
+	reg.add(auto_sig_210);
+	reg.add(auto_sig_211);
 	reg.add(desc_sig_0);
 	reg.add(desc_sig_1);
 	reg.add(desc_sig_2);
@@ -4008,6 +4760,10 @@ void libc_register_auto(ClibcRegistry &reg)
 	reg.add(desc_sig_113);
 	reg.add(desc_sig_114);
 	reg.add(desc_sig_115);
+	reg.add(desc_sig_116);
+	reg.add(desc_sig_117);
+	reg.add(desc_sig_118);
+	reg.add(desc_sig_119);
 }
 
 } // namespace n_libc

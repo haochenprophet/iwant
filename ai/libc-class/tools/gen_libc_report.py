@@ -35,7 +35,7 @@ def render(data):
     lines.append("| 可调用签名（auto + native） | **%d**（%d auto + %d native） |" % (c["bound_signatures"], c["auto"], c["native_signatures"]))
     lines.append("| 唯一重名 | `abs`（cstdlib int + math real；native 处理） |")
     lines.append("")
-    lines.append("目标（R3/R4）：≥200 可调用签名、348/348 方法可 `describe`、全部 f/l 方法名可按别名解析（已实现：auto 中包含 math f/l 变体）。R4 新增 `printf` 引擎与 `sprintf/snprintf/asprintf/format` 适配绑定。")
+    lines.append("目标（R3–R8）：≥200 可调用签名、348/348 方法可 `describe`、全部 f/l 方法名可按别名解析（已实现：auto 中包含 math f/l 变体）。R4 新增 `printf` 引擎与 `sprintf/snprintf/asprintf/format` 适配绑定；R7 补全 math f/l 并加 CLI；R8 加 fuzz/bench。")
     lines.append("")
     lines.append("## 2. 按包")
     lines.append("")

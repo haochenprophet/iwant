@@ -7,15 +7,15 @@
 
 | 指标 | 数值 |
 | --- | ---: |
-| wrapper 方法数 | 348 |
-| 可链接（有 `C<Class>::<name>_c` 定义） | 348 |
-| 自动绑定 thunk（生成） | 172 |
+| wrapper 方法数 | 392 |
+| 可链接（有 `C<Class>::<name>_c` 定义） | 392 |
+| 自动绑定 thunk（生成） | 212 |
 | 手写 native 方法登记 | 60（native 签名 75；strtol 族/abs 含重载） |
-| 仅描述（descriptor, thunk=nullptr） | 116 |
-| 可调用签名（auto + native） | **247**（172 auto + 75 native） |
+| 仅描述（descriptor, thunk=nullptr） | 120 |
+| 可调用签名（auto + native） | **287**（212 auto + 75 native） |
 | 唯一重名 | `abs`（cstdlib int + math real；native 处理） |
 
-目标（R3/R4）：≥200 可调用签名、348/348 方法可 `describe`、全部 f/l 方法名可按别名解析（已实现：auto 中包含 math f/l 变体）。R4 新增 `printf` 引擎与 `sprintf/snprintf/asprintf/format` 适配绑定。
+目标（R3–R8）：≥200 可调用签名、348/348 方法可 `describe`、全部 f/l 方法名可按别名解析（已实现：auto 中包含 math f/l 变体）。R4 新增 `printf` 引擎与 `sprintf/snprintf/asprintf/format` 适配绑定；R7 补全 math f/l 并加 CLI；R8 加 fuzz/bench。
 
 ## 2. 按包
 
@@ -27,7 +27,7 @@
 | ctype | 32 | 32 | 0 | 0 | 窄/宽分类与转换全 auto（含 wctype/wctrans/tow*） |
 | string | 22 | 5 | 15 | 2 | 纯比较/长度 auto；拷贝与查找 native；strtok/strxfrm 等留描述 |
 | wchar | 20 | 0 | 0 | 20 | 宽字符串/IO 暂为描述；R5+ 评估 UTF-8/wide 适配 |
-| math | 137 | 124 | 4 | 9 | 全部标量方法 auto（含 fpclassify/signbit 取宽重载、f/l 别名）；out-param 与 abs 手写/描述 |
+| math | 181 | 164 | 4 | 13 | 全部标量方法 auto（含 fpclassify/signbit 取宽重载、f/l 别名）；out-param 与 abs 手写/描述 |
 
 ## 3. 自动绑定规则
 
@@ -40,7 +40,7 @@
 
 | 原因 | 数量 |
 | --- | ---: |
-| pointer/struct/callback parameter | 68 |
+| pointer/struct/callback parameter | 72 |
 | no-auto | 28 |
 | variadic | 10 |
 | pointer/struct return | 6 |

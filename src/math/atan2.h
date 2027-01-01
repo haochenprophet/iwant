@@ -14,6 +14,8 @@ namespace n_atan2 {
 		size_t my_size() { return sizeof(Catan2); }
 		static double atan2_c(double y, double x);
 
+		static float atan2f_c(float y, float x);
+		static long double atan2l_c(long double y, long double x);
 	};
 }
 

@@ -20,6 +20,16 @@ double Ctanh::tanh_c(double x)
 {
 	return tanh(x);
 }
+
+float Ctanh::tanhf_c(float x)
+{
+	return tanhf(x);
+}
+
+long double Ctanh::tanhl_c(long double x)
+{
+	return tanhl(x);
+}
 #ifndef TANH_TEST
 #define TANH_TEST 0//1
 #endif

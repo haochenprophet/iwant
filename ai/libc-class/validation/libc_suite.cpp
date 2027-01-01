@@ -526,7 +526,7 @@ static void test_auto_and_native()
 	std::vector<LibcValue> args;
 
 	/* generated catalog + auto bindings (R3) */
-	check("R3 catalog size", reg.size() == 363 && reg.bound_size() == 247,
+	check("R3 catalog size", reg.size() == 407 && reg.bound_size() == 287,
 		std::to_string(reg.size()) + "/" + std::to_string(reg.bound_size()));
 	check("R3 auto count via package", reg.list(nullptr, nullptr, true, true).find("\"callable\":true") != std::string::npos);
 	check("R3 descriptor gets not callable", reg.find("gets", { LibcValue::makeString("x") }) == nullptr &&
@@ -1202,6 +1202,38 @@ static void test_r6_interp(ClibcRegistry &reg)
 	}
 }
 
+static void test_r7_math_fl(ClibcRegistry &reg)
+{
+	LibcResult r;
+	std::vector<LibcValue> a;
+	const double pi4 = 0.78539816339744830962;
+
+	a = { LibcValue::makeReal(9.0L) };
+	check("R7 sqrtf", reg.invoke("sqrtf", a, r) == 0 && std::fabs((double)r.value.r - 3.0) < 1e-6, r.value.describe());
+	check("R7 sqrtl", reg.invoke("sqrtl", a, r) == 0 && std::fabs((double)r.value.r - 3.0) < 1e-12, r.value.describe());
+	a = { LibcValue::makeReal(2.0L), LibcValue::makeReal(3.0L) };
+	check("R7 powf", reg.invoke("powf", a, r) == 0 && std::fabs((double)r.value.r - 8.0) < 1e-6, r.value.describe());
+	check("R7 powl", reg.invoke("powl", a, r) == 0 && std::fabs((double)r.value.r - 8.0) < 1e-12, r.value.describe());
+	a = { LibcValue::makeReal(-1.5L) };
+	check("R7 fabsf", reg.invoke("fabsf", a, r) == 0 && std::fabs((double)r.value.r - 1.5) < 1e-6);
+	check("R7 fabsl", reg.invoke("fabsl", a, r) == 0 && std::fabs((double)r.value.r - 1.5) < 1e-12);
+	a = { LibcValue::makeReal(1.0L) };
+	check("R7 acosf", reg.invoke("acosf", a, r) == 0 && std::fabs((double)r.value.r) < 1e-6);
+	check("R7 acosl", reg.invoke("acosl", a, r) == 0 && std::fabs((double)r.value.r) < 1e-12);
+	a = { LibcValue::makeReal(1.0L), LibcValue::makeReal(1.0L) };
+	check("R7 atan2f", reg.invoke("atan2f", a, r) == 0 && std::fabs((double)r.value.r - pi4) < 1e-6);
+	check("R7 atan2l", reg.invoke("atan2l", a, r) == 0 && std::fabs((double)r.value.r - pi4) < 1e-12);
+	a = { LibcValue::makeReal(1.0L), LibcValue::makeInt(3) };
+	check("R7 ldexpf", reg.invoke("ldexpf", a, r) == 0 && std::fabs((double)r.value.r - 8.0) < 1e-12);
+	check("R7 ldexpl", reg.invoke("ldexpl", a, r) == 0 && std::fabs((double)r.value.r - 8.0) < 1e-12);
+	std::vector<const LibcSignature *> fr = reg.find_all("frexpf");
+	check("R7 frexpf descriptor", fr.size() == 1 && fr[0]->thunk == nullptr);
+	std::vector<const LibcSignature *> fl = reg.find_all("modff");
+	check("R7 modff descriptor", fl.size() == 1 && fl[0]->thunk == nullptr);
+	check("R7 f/l catalog", reg.find_all("sqrtf").size() == 1 && reg.find_all("sqrtl").size() == 1 &&
+		reg.find_all("sqrt").size() == 1);
+}
+
 int main()
 {
 	test_values();
@@ -1213,6 +1245,7 @@ int main()
 	{
 		ClibcRegistry r6reg;
 
+		test_r7_math_fl(r6reg);
 		test_r6_policy();
 		test_r6_scanner(r6reg);
 		test_r6_interp(r6reg);

@@ -1,7 +1,7 @@
 # 02 超级 libc API 参考（R2）
 
 > 源文件：`src/libc/libc_registry.h`、`libc_handles.h`、`libc_bindings.h`、`libc.cpp`、`libc_native.cpp`；共享层 `src/object/object_expr.h/.cpp`。
-> 状态：R6 实装（值/签名/注册表/句柄 + 引擎 + FILE/内存句柄 I/O + 时间/环境 + 策略/扫描器/解释器）；R7+ 增补 CLI/其他包；本文随轮次更新。
+> 状态：R7 实装（值/签名/注册表/句柄 + 引擎 + FILE/内存句柄 I/O + 时间/环境 + 策略/扫描器/解释器 + CLI + math f/l 补全 + Makefile）；R8+ 加固/性能；本文随轮次更新。
 
 ## 1. `LibcValue`（`src/libc/libc_registry.h`）
 
@@ -152,6 +152,15 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 - 测试：R6 段 100+ 断言（策略/扫描/解释器/预算/错误/文件往返/句柄清理）；`libc_suite` 330/0；`libc_format_test` 54/0。
 - Catalog：native 签名 75；registry 363 签名、可调用 247。
 
+## 6.7 R7 CLI 与覆盖补全
+
+- CLI：`src/libc/libc_action.h/.i`（11 词 + 锚点，`LIBC_ACTION_COUNT=12`）、`src/libc/libc_cli.cpp`（`Clibc::deal_cmd` 实现 `help/list/describe/resolve/call/exec/scan/check/policy`）；`LIBC_CLI_TEST=1` 生成独立 `libc` 可执行；详见 [`05-cli-and-tooling.md`](05-cli-and-tooling.md)。
+- 类型化参数 `--int/--uint/--real/--str/--bool/--bytes-hex/--handle`；`--json` 输出；策略开关 `--allow-fs-read/--allow-fs-write/--allow-fs/--allow-env/--allow-process/--allow-unsafe/--allow-all`；退出码 0/1/2。
+- math f/l：22 个仅有 double 的类补 44 个方法（`acosf/acosl`、`sqrtf/sqrtl`、`powf/powl`、`fabsf/fabsl`、`frexpf/frexpl`、`modff/modfl`、`ldexpf/ldexpl` 等）；其中 `frexp/modf` 的 f/l 因指针出参为 descriptor。
+- catalog：**392 方法**（全部可链接）/ **212 auto / 60 manual / 120 descriptor**；native **75** 签名；registry **407** 签名、可调用 **287**。
+- 构建：`src/libc/Makefile`、`src/wchar/Makefile`；`libc_check.py` 增加 CLI 构建与 `cli_smoke.py`（45 断言）。
+- 测试：`libc_suite` 增加 R7 math f/l 20 断言；`libc_format_test` 54；`LIBC_CLI` 45；见 PROGRESS。
+
 ## 7. 当前样本签名（R2，保留）
 
 | alias | header/package | 参数 | 返回 | flags |
@@ -162,9 +171,10 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 | `abs` | stdlib.h / cstdlib | int | int | pure |
 | `abs` | math.h / math | real | real | pure |
 
-## 8. R6 验证（含 R4/R5）
+## 8. R7 验证（含 R4–R6）
 
-- `libc_suite.cpp`：**330 断言**（R2 73 + R3 102 + R4 5 + R5 48 + R6 102；含策略/扫描/解释器/预算/错误/文件往返）。
+- `libc_suite.cpp`：**330 断言**（R2 73 + R3 102 + R4 5 + R5 48 + R6 102；含策略/扫描/解释器/预算/错误/文件往返）；R7 追加 math f/l 20 断言 → **350**（实际以 `LIBC_SUITE` 输出为准）。
+- `libc_format_test.cpp`：54/0；`cli_smoke.py`：**LIBC_CLI pass=45 fail=0**（正常构建）。
 - `libc_format_test.cpp`（独立快速构建）：**LIBC_FORMAT_SCAN pass=54 fail=0**。
 - 生成器门禁：`gen_libc_registry.py --check`、`gen_libc_report.py --check` 纳入 `libc_check.py`。
 - 全包编译：`libc_check.py` 现在把 7 个 wrapper 包全部 `.cpp` 编译并链接（348 方法 + 35 native 签名），验证 W1/W4/W6/W13 与真实链接；旧样本 `harness.cpp` 6/6；`object-expression` harness `EXPR 25/0`（Linux 手工，R9 整合）。

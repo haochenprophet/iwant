@@ -14,6 +14,8 @@ namespace n_cosh {
 		size_t my_size() { return sizeof(Ccosh); }
 		static double cosh_c(double x);
 
+		static float coshf_c(float x);
+		static long double coshl_c(long double x);
 	};
 }
 

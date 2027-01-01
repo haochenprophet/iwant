@@ -14,6 +14,8 @@ namespace n_pow {
 		size_t my_size() { return sizeof(Cpow); }
 		static double pow_c(double base, double exponent);
 
+		static float powf_c(float base, float exponent);
+		static long double powl_c(long double base, long double exponent);
 	};
 }
 

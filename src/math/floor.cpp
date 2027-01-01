@@ -19,6 +19,16 @@ double Cfloor::floor_c(double x)
 {
 	return floor(x);
 }
+
+float Cfloor::floorf_c(float x)
+{
+	return floorf(x);
+}
+
+long double Cfloor::floorl_c(long double x)
+{
+	return floorl(x);
+}
 #ifndef FLOOR_TEST
 #define FLOOR_TEST 0//1
 #endif

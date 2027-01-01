@@ -29,13 +29,13 @@
 | 类型识别 | `src/data/data.cpp` | `unsigned int *` token 修正 |
 | ABI 一致性 | `src/object/object.h` | `set_main_ret` 由 `void` 改 `int`（`path.cpp` 68 处 `return set_main_ret`，真实头下才暴露） |
 | 聚合头 | `src/all/all_h_include.h` | 反斜杠 include 改 `/`、移除自包含，POSIX 可直接编译 |
-| 32 位 LFS | 54 个 `src/**/Makefile` | 增加 `-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64` |
+| 32 位 LFS | 56 个 `src/**/Makefile` | 增加 `-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64` |
 | VS Win32/x64 | `winIwant/winIwant/winIwant*.vcxproj`、`file.vcxproj` | Win32 补宏/相对 include/`MYSQL_LIB_SUPPORT=0`/`Ole32`；x64 第三方库加平台条件；新增 6 个关键字 `.obj` 重名映射 |
 
 ## 3. 验证
 
 - `portability64_audit.py --check` 硬规则全部通过：0 遗留 `fseek/ftell`、0 有符号高位移宏、0 指针差截断、
-  54/54 Makefile LFS/time64、聚合头可 POSIX 包含、Win32/x64 配置、payload/SQL 64 位整数。
+  56/56 Makefile LFS/time64、聚合头可 POSIX 包含、Win32/x64 配置、payload/SQL 64 位整数。
 - 32 位：`g++ -m32 -std=gnu++11 -fsyntax-only -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64` 真实框架头下，25 个
   已跟踪修改源（file/path/memory/display/http/insert/my_sql/stock/hardware/data/code/object/keywords）全部通过。
 - 64 位：288 个改动/新增 `.cpp` 在真实头下通过；全部 `src/keywords/*.cpp`（662 类 + 12 引擎）逐个通过。

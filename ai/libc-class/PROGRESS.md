@@ -55,3 +55,12 @@
 - 测试：`libc_suite` 330/0（R6 策略/扫描/解释器/错误/预算/文件往返/句柄清理）；`libc_format_test` 54/0；normal/ASan/debug 见提交。
 - Catalog：native 75 签名、registry 363、可调用 247；`doc/03` 新文档。
 - 提交：`Add libc policy scanner and script interpreter`（R6）；R7 CLI。
+
+## R7（done）
+- CLI：`libc_action.h/.i`（9 动作/11 词 + 锚点，`LIBC_ACTION_COUNT=12`）；`libc_cli.cpp` 实现 `Clibc::deal_cmd`：help/list/describe/resolve/call/exec/scan/check/policy；类型化参数、`--json`、策略开关、退出码 0/1/2；`LIBC_CLI_TEST=1` 独立可执行；`cli_smoke.py` 45 断言。
+- math：22 个仅 double 类补 44 个 f/l 方法（`acosf/acosl` 等）；catalog 392 方法（全可链接）、212 auto、60 manual、120 descriptor、75 native、407 签名、287 可调用。
+- 构建：`src/libc/Makefile`、`src/wchar/Makefile`；`libc_check.py` 增加 CLI 构建与 smoke；`build.ps1`/`object-expression` 源列表同步。
+- 解释器：`ClibcInterpResult.print_output` 分离 print 输出，避免 CLI 与 `printf` stdout 重复；CLI uint 文本不带 `u` 后缀。
+- 文档：`05-cli-and-tooling.md`；`02/06/README/04/libc_coverage` 同步；Makefile 54→56、catalog 计数更新。
+- 验证：suite R7 math 20 断言（总数见输出）；`LIBC_FORMAT_SCAN 54/0`；`LIBC_CLI 45/0`；normal/ASan/debug 计划见 R7 提交说明。
+- 提交：`Add libc CLI action table and math f/l wrappers`（R7）；R8 加固/性能。

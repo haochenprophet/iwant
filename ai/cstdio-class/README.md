@@ -20,7 +20,7 @@
 | ctype | 32 | 32 checked |
 | string | 22 | 22 已补 `_c`，已接入全局装载 |
 | wchar | 20/108 | 核心宽字符串/内存切片 |
-| math | 60 函数类 / 67 类 | 6 个工具/主类 + `Cmath`；R1 修 `Cabs`；R3 修 6 类 18 个缺 `C::` 定义、`nanl` 返回类型、`fpclassify/signbit` 窄化、头文件自足与 math 全局装载 |
+| math | 60 类 / 181 方法（168 可调用） | 6 个工具/主类 + `Cmath`；R1 修 `Cabs`；R3 修 6 类 18 个缺 `C::` 定义、`nanl`/`fpclassify/signbit`、头自足与全局装载；R7 补 22 类 44 个 f/l 方法（`acosf/acosl` 等） |
 
 ## 命令
 
@@ -33,7 +33,7 @@ powershell -File ai/cstdio-class/validation/build.ps1
 powershell -File ai/cstdio-class/validation/build_all.ps1
 powershell -File ai/cstdio-class/validation/smoke_all.ps1
 
-# 别名清单（281 条、11 缺 static、1 重名）
+# 别名清单（281 条 class/alias；R7 方法级 392 个 static _c、全部可链接、1 重名 abs）
 python ai/cstdio-class/tools/alias_inventory.py --check
 ```
 

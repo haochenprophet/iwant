@@ -61,6 +61,7 @@ def build(exe, cxx, asan=False, debug=False):
         "src/libc/libc_policy.cpp",
         "src/libc/libc_scanner.cpp",
         "src/libc/libc_interp.cpp",
+        "src/libc/libc_cli.cpp",
 
         "src/string/strlen.cpp",
         "src/string/memcpy.cpp",
@@ -84,6 +85,44 @@ def build(exe, cxx, asan=False, debug=False):
             rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
             if rel not in sources:
                 sources.append(rel)
+    cmd += [os.path.join(ROOT, s) for s in sources]
+    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if r.returncode != 0:
+        print(r.stdout[-4000:])
+        return False
+    print("build ok: %s" % exe)
+    return True
+
+
+def build_cli(exe, cxx):
+    os.makedirs(os.path.dirname(exe), exist_ok=True)
+    make_shadow()
+    sources = [
+        "src/object/object_expr.cpp",
+        "src/libc/libc.cpp",
+        "src/libc/libc_value.cpp",
+        "src/libc/libc_registry.cpp",
+        "src/libc/libc_handles.cpp",
+        "src/libc/libc_native.cpp",
+        "src/libc/libc_auto.cpp",
+        "src/libc/libc_format.cpp",
+        "src/libc/libc_scan.cpp",
+        "src/libc/libc_policy.cpp",
+        "src/libc/libc_scanner.cpp",
+        "src/libc/libc_interp.cpp",
+        "src/libc/libc_cli.cpp",
+        "ai/cstdio-class/validation/stub_impl.cpp",
+    ]
+    import glob
+    for pkg in ("cstdio", "cstdlib", "ctime", "ctype", "string", "wchar", "math"):
+        for p in sorted(glob.glob(os.path.join(SRC, pkg, "*.cpp"))):
+            rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+            if rel not in sources:
+                sources.append(rel)
+    cmd = [cxx, "-std=gnu++11", "-O1", "-g", "-Wall", "-Wextra",
+           "-Wno-unused-parameter", "-Wno-overloaded-virtual",
+           "-DLINUX_OS=1", "-DWINDOWS_OS=0", "-D_CRT_SECURE_NO_WARNINGS",
+           "-DLIBC_CLI_TEST=1", "-I", STUB, "-I", SHADOW, "-o", exe]
     cmd += [os.path.join(ROOT, s) for s in sources]
     r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode != 0:
@@ -140,6 +179,15 @@ def main():
             rr = subprocess.run([fmt_exe], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             print(rr.stdout, end="")
             ok = ok and rr.returncode == 0 and "fail=0" in rr.stdout
+    cli_exe = os.path.join(os.path.dirname(exe), "libc_cli")
+    if not args.skip_build and not args.asan and not args.debug:
+        if build_cli(cli_exe, cxx):
+            cr = subprocess.run([sys.executable, os.path.join(HERE, "cli_smoke.py"), "--exe", cli_exe],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            print(cr.stdout, end="")
+            ok = ok and cr.returncode == 0 and "fail=0" in cr.stdout
+        else:
+            ok = False
     print("libc validation: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 

@@ -21,6 +21,16 @@ double Casin::asin_c(double x)
 	return asin(x);
 }
 
+
+float Casin::asinf_c(float x)
+{
+	return asinf(x);
+}
+
+long double Casin::asinl_c(long double x)
+{
+	return asinl(x);
+}
 #ifndef ASIN_TEST
 #define ASIN_TEST 0//1
 #endif

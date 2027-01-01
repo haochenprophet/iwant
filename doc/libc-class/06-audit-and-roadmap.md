@@ -44,6 +44,14 @@
 - Catalog：native 75 签名、registry 363、可调用 247；测试 `libc_suite` 330/0 + `libc_format_test` 54/0。
 - 仍开放：W7 22 类缺 f/l C 名；W8 libc 未加入 global loader（显式 opt-in）；W16 `src/libc/Makefile`/wchar Makefile；W18 Windows 近似未实机；R7 CLI/action table 与 docs/KB。
 
+## 1.4 R7 追加
+
+- CLI/命令表：`libc_action.h/.i` + `Clibc::deal_cmd`（help/list/describe/resolve/call/exec/scan/check/policy）；`LIBC_CLI pass=45 fail=0`；`--json`/策略开关/退出码；`cli_smoke.py` 纳入 `libc_check.py`。
+- math f/l 缺口（W7）**fixed R7**：22 类补 44 个 f/l 方法（`acosf/acosl`、`sqrtf/sqrtl`、`powf/powl`、`fabsf/fabsl`、`frexpf/frexpl`、`modff/modfl`、`ldexpf/ldexpl` …）；其余 2 个（`fpclassify/signbit`）已有宽重载、`Cabs` 已有 f/l 重载。catalog 392 方法 / 407 签名 / 287 可调用。
+- W16 **fixed R7**：新增 `src/libc/Makefile`、`src/wchar/Makefile`；Makefile 54→56；portability 审计通过（errors=0 warnings=1 既有 uri 警告）。
+- W8：libc 仍显式 opt-in（不加入 global `g_code` 自动装载）；`all/all_h_include.h` 已含 libc/wchar 头；`Clibc::deal_cmd` 提供独立 CLI。
+- W18 仍未实机 Windows；wchar 仍 descriptor（20 方法）→ R8/R9 文档限制；R8 加固/性能；R9 文档/KB/全门禁。
+
 ## 2. R1–R3 已落地的共享/优化
 
 - **共享值层**：`Cexpr_value` 增 uint/bytes/handle、`typeName()`；`Cexpr_result.outputs`，libc/表达式双向映射。
@@ -58,7 +66,7 @@
 | R4 | `ClibcFormat` 完整 printf（`*`/位置/长度/`%a`/`%n` 策略/预算/截断）与 `ClibcScan`（sscanf 核心 + 差分）；`printf` 族迁移；`fwrite` 结果检查（**done**） |
 | R5 | FILE 句柄读写/定位/行 I/O/`fprintf`/`fgets`/`fread`/`fwrite`/`remove/rename/tmpfile`；内存句柄 `memcpy/memset` 重载；时间格式化；`getenv`（**done**） |
 | R6 | `ClibcScanner`（348 方法 + f/l 别名扫描、完整标识符边界、字符串模式、JSON）；脚本 VM（变量/嵌套/bytes/handle/print/赋值）；预算与策略（**done**） |
-| R7 | `libc` action table/CLI（call/exec/scan/describe/list/resolve/check）、JSON、示例；`src/libc/Makefile` + wchar Makefile；剩余 wrapper 缺口（f/l C 名、wchar 适配、回调/struct 策略）；文档/KB |
+| R7 | `libc` action table/CLI（call/exec/scan/describe/list/resolve/check）、JSON、示例；`src/libc/Makefile` + wchar Makefile；剩余 wrapper 缺口（f/l C 名、wchar 适配、回调/struct 策略）；文档/KB（**done**，wchar 适配留后续） |
 | R8 | ASan/UBSan/`_GLIBCXX_DEBUG`、格式/扫描/解释器/CLI fuzz、差分、bench、错误注入与修复 |
 | R9 | 文档 01–06、KB39/48、AGENTS/README、codebase/VS/Makefile/矩阵/objective 全门禁、审计报告与最终结果 |
 | R10 | 最终复跑、提交/推送、远端核对、目标关闭 |

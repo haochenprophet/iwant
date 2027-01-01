@@ -20,6 +20,16 @@ double Cfabs::fabs_c(double x)
 {
 	return fabs(x);
 }
+
+float Cfabs::fabsf_c(float x)
+{
+	return fabsf(x);
+}
+
+long double Cfabs::fabsl_c(long double x)
+{
+	return fabsl(x);
+}
 #ifndef FABS__TEST
 #define FABS__TEST 0//1
 #endif

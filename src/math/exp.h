@@ -13,6 +13,8 @@ namespace n_exp {
 		int my_init(void *p=nullptr);
 		size_t my_size() { return sizeof(Cexp); }
 		static double exp_c(double x);
+		static float expf_c(float x);
+		static long double expl_c(long double x);
 	};
 }
 

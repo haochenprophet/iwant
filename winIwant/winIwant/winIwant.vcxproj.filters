@@ -11385,6 +11385,9 @@
     <ClCompile Include="..\..\src\libc\libc_scanner.cpp">
       <Filter>src\libc</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\libc\libc_cli.cpp">
+      <Filter>src\libc</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h">
@@ -23027,6 +23030,9 @@
     <ClInclude Include="..\..\src\libc\libc_scanner.h">
       <Filter>src\libc</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\libc\libc_action.h">
+      <Filter>src\libc</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md">
@@ -23313,6 +23319,15 @@
     </None>
     <None Include="..\..\src\tree\tree_action.i">
       <Filter>src\tree</Filter>
+    </None>
+    <None Include="..\..\src\libc\Makefile">
+      <Filter>src\libc</Filter>
+    </None>
+    <None Include="..\..\src\libc\libc_action.i">
+      <Filter>src\libc</Filter>
+    </None>
+    <None Include="..\..\src\wchar\Makefile">
+      <Filter>src\wchar</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

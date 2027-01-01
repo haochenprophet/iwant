@@ -14,6 +14,8 @@ namespace n_tan {
 		size_t my_size() { return sizeof(Ctan); }
 		static double tan_c(double x);
 
+		static float tanf_c(float x);
+		static long double tanl_c(long double x);
 	};
 }
 

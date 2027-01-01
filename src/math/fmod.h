@@ -14,6 +14,8 @@ namespace n_fmod {
 		size_t my_size() { return sizeof(Cfmod); }
 		static double fmod_c(double numer, double denom);
 
+		static float fmodf_c(float numer, float denom);
+		static long double fmodl_c(long double numer, long double denom);
 	};
 }
 

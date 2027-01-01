@@ -10,7 +10,7 @@
   返回计数 `(int)values.size()`（API 返回 `int`，查询键值对数量受输入长度约束）。
 - 正确性修复：文件大小/偏移（>2 GiB、>4 GiB）、`size_t`/`long` 格式、JSON 64 位整数、SQL `LIMIT`、
   数据库 `BIGINT` id、VLA/位宏、端口地址截断、`set_main_ret` 返回类型不一致等共 20+ 处。
-- 平台配置：Linux 全部 54 个 Makefile 增加 `-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64`；
+- 平台配置：Linux 全部 56 个 Makefile 增加 `-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64`；
   `all_h_include.h` 改为 POSIX 可解析的 `/` include；VS 主工程 Win32/x64 配置与 x64 第三方库条件化。
 - 验证边界：本机无 MSVC，Windows 结论来自源码推演 + 桩编译；Linux 侧用 g++ 做了 64 位和 32 位
   `-m32 -fsyntax-only` 实测；全库 Linux 可执行文件构建仍依赖 MySQL 客户端开发库与 x86 硬件 I/O 环境。
@@ -74,7 +74,7 @@
 
 ### 3.4 32 位与构建配置
 
-- 54 个 `src/**/Makefile` 增加 `-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64`，使 32 位 glibc 下
+- 56 个 `src/**/Makefile` 增加 `-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64`，使 32 位 glibc 下
   `off_t`/`stat::st_size`/`time_t` 为 64 位；32 位 Windows 走 `_fseeki64`/`_stat64`/Win32 64 位文件 API。
 - `src/all/all_h_include.h`：3,069 条反斜杠 include 改 `/`，移除自包含；POSIX 编译器可直接编译
   `src/object/object.cpp`；Windows/MSVC 同样接受 `/`。
@@ -98,7 +98,7 @@ python ai/tools/portability64_audit.py --check
   check 64-bit seek: 0
   check 64-bit BIT macros: 0
   check pointer diff casts: 0
-  check Linux LFS Makefiles: 54
+  check Linux LFS Makefiles: 56
   check aggregate header: 1
   check Win32/x64 project config: 0
   check payload/SQL 64-bit ints: 0

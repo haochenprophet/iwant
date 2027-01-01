@@ -21,6 +21,16 @@ double Csin::sin_c(double x)
 	return sin(x);
 }
 
+
+float Csin::sinf_c(float x)
+{
+	return sinf(x);
+}
+
+long double Csin::sinl_c(long double x)
+{
+	return sinl(x);
+}
 #ifndef SIN_TEST
 #define SIN_TEST 0//1
 #endif

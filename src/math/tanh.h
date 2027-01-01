@@ -14,6 +14,8 @@ namespace n_tanh {
 		size_t my_size() { return sizeof(Ctanh); }
 		static double tanh_c(double x);
 
+		static float tanhf_c(float x);
+		static long double tanhl_c(long double x);
 	};
 }
 

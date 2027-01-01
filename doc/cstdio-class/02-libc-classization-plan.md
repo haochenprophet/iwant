@@ -1,5 +1,7 @@
 # libc 全函数类化与文本识别目标
 
+> **R7 状态更新（2027-01-01）**：super-libc 战役已把 7 个 wrapper 包统一为类型化 libc（`doc/libc-class/`）。当前方法级口径：**392 个 static `_c` 方法（全部可链接）**，其中 212 auto + 60 manual + 120 descriptor；native 75 签名；registry **407 签名 / 287 可调用**；唯一重名 `abs`。`math` 60 类/181 方法（168 可调用），22 个仅 double 类已补 44 个 f/l 方法；`wchar` 20 方法仍为 descriptor。本文以下为 R1 审计基线，部分计数（343 方法/61 math 等）保留历史语境；最新数据以 `doc/libc-class/04-coverage-matrix.md` 与 `ai/libc-class/libc_matrix.json` 为准。详见 `doc/libc-class/06-audit-and-roadmap.md`（W1–W19）。
+
 > 对象：`src/cstdio`、`src/cstdlib`、`src/ctime`、`src/ctype`、`src/string`、`src/wchar`、`src/libc`、`src/math` 及后续 `locale/signal/...` 包。
 > 参考实现：glibc 2.44（`E:\spec\glibc\glibc-2.44`）；知识库：[ai/kb/39-glibc-kb.md](../../ai/kb/39-glibc-kb.md)。
 > 目标不是“多写几个 wrapper”，而是建立 **类化 → 注册 → 索引 → 识别 → 调用** 的完整闭环。

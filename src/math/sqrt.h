@@ -14,6 +14,8 @@ namespace n_sqrt {
 		size_t my_size() { return sizeof(Csqrt); }
 		static double sqrt_c(double x);
 
+		static float sqrtf_c(float x);
+		static long double sqrtl_c(long double x);
 	};
 }
 

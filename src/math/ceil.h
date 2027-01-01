@@ -13,6 +13,8 @@ namespace n_ceil {
 		int my_init(void *p=nullptr);
 		size_t my_size() { return sizeof(Cceil); }
 		static double ceil_c(double x);
+		static float ceilf_c(float x);
+		static long double ceill_c(long double x);
 	};
 }
 

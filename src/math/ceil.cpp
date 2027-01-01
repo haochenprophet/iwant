@@ -19,6 +19,16 @@ double Cceil::ceil_c(double x)
 {
 	return ceil(x);
 }
+
+float Cceil::ceilf_c(float x)
+{
+	return ceilf(x);
+}
+
+long double Cceil::ceill_c(long double x)
+{
+	return ceill(x);
+}
 #ifndef CEIL_TEST
 #define CEIL_TEST 0//1
 #endif

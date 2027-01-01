@@ -14,6 +14,8 @@ namespace n_floor {
 		size_t my_size() { return sizeof(Cfloor); }
 		static double floor_c(double x);
 
+		static float floorf_c(float x);
+		static long double floorl_c(long double x);
 	};
 }
 

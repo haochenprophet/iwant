@@ -14,6 +14,8 @@ namespace n_frexp {
 		size_t my_size() { return sizeof(Cfrexp); }
 		static double frexp_c(double x, int* exp);
 
+		static float frexpf_c(float x, int* exp);
+		static long double frexpl_c(long double x, int* exp);
 	};
 }
 

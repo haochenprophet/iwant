@@ -21,6 +21,16 @@ double Catan2::atan2_c(double y, double x)
 	return atan2( y,  x);
 }
 
+
+float Catan2::atan2f_c(float y, float x)
+{
+	return atan2f(y, x);
+}
+
+long double Catan2::atan2l_c(long double y, long double x)
+{
+	return atan2l(y, x);
+}
 #ifndef ATAN2_TEST
 #define ATAN2_TEST 0//1
 #endif

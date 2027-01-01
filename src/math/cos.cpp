@@ -20,6 +20,16 @@ double Ccos::cos_c(double x)
 {
 	return cos(x);
 }
+
+float Ccos::cosf_c(float x)
+{
+	return cosf(x);
+}
+
+long double Ccos::cosl_c(long double x)
+{
+	return cosl(x);
+}
 #ifndef COS_TEST
 #define COS_TEST 0//1
 #endif

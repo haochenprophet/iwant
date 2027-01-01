@@ -14,6 +14,8 @@ namespace n_modf {
 		size_t my_size() { return sizeof(Cmodf); }
 		static double modf_c(double x, double* intpart);
 
+		static float modff_c(float x, float* intpart);
+		static long double modfl_c(long double x, long double* intpart);
 	};
 }
 

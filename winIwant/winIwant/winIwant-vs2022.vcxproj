@@ -3868,6 +3868,7 @@
     <ClCompile Include="..\..\src\libc\libc_interp.cpp" />
     <ClCompile Include="..\..\src\libc\libc_policy.cpp" />
     <ClCompile Include="..\..\src\libc\libc_scanner.cpp" />
+    <ClCompile Include="..\..\src\libc\libc_cli.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7750,6 +7751,7 @@
     <ClInclude Include="..\..\src\libc\libc_interp.h" />
     <ClInclude Include="..\..\src\libc\libc_policy.h" />
     <ClInclude Include="..\..\src\libc\libc_scanner.h" />
+    <ClInclude Include="..\..\src\libc\libc_action.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />
@@ -7847,6 +7849,9 @@
     <None Include="..\..\src\wchar\wchar_g_code.i" />
     <None Include="..\..\src\wchar\wchar_g_code_func.i" />
     <None Include="..\..\src\tree\tree_action.i" />
+    <None Include="..\..\src\libc\Makefile" />
+    <None Include="..\..\src\libc\libc_action.i" />
+    <None Include="..\..\src\wchar\Makefile" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\..\doc\think.txt" />

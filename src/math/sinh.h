@@ -14,6 +14,8 @@ namespace n_sinh {
 		size_t my_size() { return sizeof(Csinh); }
 		static double sinh_c(double x);
 
+		static float sinhf_c(float x);
+		static long double sinhl_c(long double x);
 	};
 }
 

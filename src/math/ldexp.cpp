@@ -20,6 +20,16 @@ double Cldexp::ldexp_c(double x, int exp)
 {
 	return ldexp( x,  exp);
 }
+
+float Cldexp::ldexpf_c(float x, int exp)
+{
+	return ldexpf(x, exp);
+}
+
+long double Cldexp::ldexpl_c(long double x, int exp)
+{
+	return ldexpl(x, exp);
+}
 #ifndef LDEXP_TEST
 #define LDEXP_TEST 0//1
 #endif

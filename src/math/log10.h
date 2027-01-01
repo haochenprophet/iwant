@@ -14,6 +14,8 @@ namespace n_log10 {
 		size_t my_size() { return sizeof(Clog10); }
 		static double log10_c(double x);
 
+		static float log10f_c(float x);
+		static long double log10l_c(long double x);
 	};
 }
 

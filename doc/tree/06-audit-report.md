@@ -62,8 +62,8 @@
 - **文档 `doc/tree`**：`01`、`02`、`03`、`04`、`05`（生成）、`06`（本文件）、`07`（通用负载 G1–G16）；
   `demo/run_demo.sh` + `expected_output.txt`（88 命令 / 189 行 golden）。
 - **KB/仓库**：`ai/kb/47-tree-algorithm-library.md`、KB README、`ai/README.md`、`AGENTS.md`；
-  VS `winIwant`（7643 items / 7486 src；ClCompile 3671 / ClInclude 3872 / None 95）；
-  `codebase-map.json`（103 packages / 7410 文件 / 272,811 行 / 2846 class_decls / 456 action_rows / 258 docs）。
+  VS `winIwant`（7643 items / 7486 src；ClCompile 3671 / ClInclude 3872 / None 98）；
+  `codebase-map.json`（103 packages / 7412 文件 / 274,619 行 / 2846 class_decls / 468 action_rows / 258 docs）。
 
 ## 4. 关键证据（G18 审计复跑）
 

@@ -21,6 +21,16 @@ double Ctan::tan_c(double x)
 	return tan(x);
 }
 
+
+float Ctan::tanf_c(float x)
+{
+	return tanf(x);
+}
+
+long double Ctan::tanl_c(long double x)
+{
+	return tanl(x);
+}
 #ifndef TAN_TEST
 #define TAN_TEST 0//1
 #endif

@@ -13,6 +13,8 @@ namespace n_fabs {
 		int my_init(void *p=nullptr);
 		size_t my_size() { return sizeof(Cfabs); }
 		static double fabs_c(double x);
+		static float fabsf_c(float x);
+		static long double fabsl_c(long double x);
 	};
 }
 

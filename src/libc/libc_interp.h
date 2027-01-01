@@ -34,6 +34,7 @@ namespace n_libc {
 		size_t column;
 		size_t steps;
 		std::string output;//print output + captured call output (printf etc.)
+		std::string print_output;//only the print statement output (already not on stdout)
 		std::string error;
 		LibcValue value;//value of the last statement
 		std::map<std::string, LibcValue> variables;

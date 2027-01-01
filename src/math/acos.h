@@ -13,6 +13,8 @@ namespace n_acos {
 		int my_init(void *p=nullptr);
 		size_t my_size() { return sizeof(Cacos); }
 		static double acos_c(double x);
+		static float acosf_c(float x);
+		static long double acosl_c(long double x);
 	};
 }
 

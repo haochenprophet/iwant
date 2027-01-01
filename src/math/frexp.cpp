@@ -21,6 +21,16 @@ double Cfrexp::frexp_c(double x, int* exp)
 	return frexp( x,  exp);
 }
 
+
+float Cfrexp::frexpf_c(float x, int* exp)
+{
+	return frexpf(x, exp);
+}
+
+long double Cfrexp::frexpl_c(long double x, int* exp)
+{
+	return frexpl(x, exp);
+}
 #ifndef FREXP_TEST
 #define FREXP_TEST 0//1
 #endif

@@ -14,6 +14,8 @@ namespace n_sin {
 		size_t my_size() { return sizeof(Csin); }
 		static double sin_c(double x);
 
+		static float sinf_c(float x);
+		static long double sinl_c(long double x);
 	};
 }
 

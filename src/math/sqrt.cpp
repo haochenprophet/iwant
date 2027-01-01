@@ -20,6 +20,16 @@ double Csqrt::sqrt_c(double x)
 {
 	return sqrt(x);
 }
+
+float Csqrt::sqrtf_c(float x)
+{
+	return sqrtf(x);
+}
+
+long double Csqrt::sqrtl_c(long double x)
+{
+	return sqrtl(x);
+}
 #ifndef SQRT_TEST
 #define SQRT_TEST 0//1
 #endif

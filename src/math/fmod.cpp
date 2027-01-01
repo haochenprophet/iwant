@@ -21,6 +21,16 @@ double Cfmod::fmod_c(double numer, double denom)
 	return fmod( numer,  denom);
 }
 
+
+float Cfmod::fmodf_c(float numer, float denom)
+{
+	return fmodf(numer, denom);
+}
+
+long double Cfmod::fmodl_c(long double numer, long double denom)
+{
+	return fmodl(numer, denom);
+}
 #ifndef FMOD_TEST
 #define FMOD_TEST 0//1
 #endif

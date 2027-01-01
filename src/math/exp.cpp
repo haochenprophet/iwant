@@ -21,6 +21,16 @@ double Cexp::exp_c(double x)
 	return exp(x);
 }
 
+
+float Cexp::expf_c(float x)
+{
+	return expf(x);
+}
+
+long double Cexp::expl_c(long double x)
+{
+	return expl(x);
+}
 #ifndef EXP_TEST
 #define EXP_TEST 0//1
 #endif

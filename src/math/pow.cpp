@@ -21,6 +21,16 @@ double Cpow::pow_c(double base, double exponent)
 	return pow( base,  exponent);
 }
 
+
+float Cpow::powf_c(float base, float exponent)
+{
+	return powf(base, exponent);
+}
+
+long double Cpow::powl_c(long double base, long double exponent)
+{
+	return powl(base, exponent);
+}
 #ifndef POW_TEST
 #define POW_TEST 0//1
 #endif

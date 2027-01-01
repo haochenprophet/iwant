@@ -3,13 +3,13 @@
   "generated_by": "ai/libc-class/tools/gen_libc_registry.py",
   "scope": "all static _c wrapper methods in cstdio/cstdlib/ctime/ctype/string/wchar/math",
   "counts": {
-    "methods": 348,
-    "auto": 172,
+    "methods": 392,
+    "auto": 212,
     "manual": 60,
-    "descriptor": 116,
-    "linkable": 348,
+    "descriptor": 120,
+    "linkable": 392,
     "native_signatures": 75,
-    "bound_signatures": 247,
+    "bound_signatures": 287,
     "by_package": {
       "cstdio": {
         "total": 89,
@@ -48,10 +48,10 @@
         "descriptor": 20
       },
       "math": {
-        "total": 137,
-        "auto": 124,
+        "total": 181,
+        "auto": 164,
         "manual": 4,
-        "descriptor": 9
+        "descriptor": 13
       }
     }
   },
@@ -5079,6 +5079,48 @@
     {
       "id": "217",
       "package": "math",
+      "class": "Cacos",
+      "method": "acosf_c",
+      "c_name": "acosf",
+      "alias": "acosf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "218",
+      "package": "math",
+      "class": "Cacos",
+      "method": "acosl_c",
+      "c_name": "acosl",
+      "alias": "acosl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "219",
+      "package": "math",
       "class": "Cacosh",
       "method": "acosh_c",
       "c_name": "acosh",
@@ -5098,7 +5140,7 @@
       ]
     },
     {
-      "id": "218",
+      "id": "220",
       "package": "math",
       "class": "Cacosh",
       "method": "acoshf_c",
@@ -5119,7 +5161,7 @@
       ]
     },
     {
-      "id": "219",
+      "id": "221",
       "package": "math",
       "class": "Cacosh",
       "method": "acoshl_c",
@@ -5140,7 +5182,7 @@
       ]
     },
     {
-      "id": "220",
+      "id": "222",
       "package": "math",
       "class": "Casin",
       "method": "asin_c",
@@ -5161,7 +5203,49 @@
       ]
     },
     {
-      "id": "221",
+      "id": "223",
+      "package": "math",
+      "class": "Casin",
+      "method": "asinf_c",
+      "c_name": "asinf",
+      "alias": "asinf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "224",
+      "package": "math",
+      "class": "Casin",
+      "method": "asinl_c",
+      "c_name": "asinl",
+      "alias": "asinl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "225",
       "package": "math",
       "class": "Casinh",
       "method": "asinh_c",
@@ -5182,7 +5266,7 @@
       ]
     },
     {
-      "id": "222",
+      "id": "226",
       "package": "math",
       "class": "Casinh",
       "method": "asinhf_c",
@@ -5203,7 +5287,7 @@
       ]
     },
     {
-      "id": "223",
+      "id": "227",
       "package": "math",
       "class": "Casinh",
       "method": "asinhl_c",
@@ -5224,7 +5308,7 @@
       ]
     },
     {
-      "id": "224",
+      "id": "228",
       "package": "math",
       "class": "Catan",
       "method": "atan_c",
@@ -5245,7 +5329,49 @@
       ]
     },
     {
-      "id": "225",
+      "id": "229",
+      "package": "math",
+      "class": "Catan",
+      "method": "atanf_c",
+      "c_name": "atanf",
+      "alias": "atanf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "230",
+      "package": "math",
+      "class": "Catan",
+      "method": "atanl_c",
+      "c_name": "atanl",
+      "alias": "atanl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "231",
       "package": "math",
       "class": "Catan2",
       "method": "atan2_c",
@@ -5267,7 +5393,51 @@
       ]
     },
     {
-      "id": "226",
+      "id": "232",
+      "package": "math",
+      "class": "Catan2",
+      "method": "atan2f_c",
+      "c_name": "atan2f",
+      "alias": "atan2f",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float y",
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "233",
+      "package": "math",
+      "class": "Catan2",
+      "method": "atan2l_c",
+      "c_name": "atan2l",
+      "alias": "atan2l",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double y",
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "234",
       "package": "math",
       "class": "Catanh",
       "method": "atanh_c",
@@ -5288,7 +5458,7 @@
       ]
     },
     {
-      "id": "227",
+      "id": "235",
       "package": "math",
       "class": "Catanh",
       "method": "atanhf_c",
@@ -5309,7 +5479,7 @@
       ]
     },
     {
-      "id": "228",
+      "id": "236",
       "package": "math",
       "class": "Catanh",
       "method": "atanhl_c",
@@ -5330,7 +5500,7 @@
       ]
     },
     {
-      "id": "229",
+      "id": "237",
       "package": "math",
       "class": "Ccbrt",
       "method": "cbrt_c",
@@ -5351,7 +5521,7 @@
       ]
     },
     {
-      "id": "230",
+      "id": "238",
       "package": "math",
       "class": "Ccbrt",
       "method": "cbrtf_c",
@@ -5372,7 +5542,7 @@
       ]
     },
     {
-      "id": "231",
+      "id": "239",
       "package": "math",
       "class": "Ccbrt",
       "method": "cbrtl_c",
@@ -5393,7 +5563,7 @@
       ]
     },
     {
-      "id": "232",
+      "id": "240",
       "package": "math",
       "class": "Cceil",
       "method": "ceil_c",
@@ -5414,7 +5584,49 @@
       ]
     },
     {
-      "id": "233",
+      "id": "241",
+      "package": "math",
+      "class": "Cceil",
+      "method": "ceilf_c",
+      "c_name": "ceilf",
+      "alias": "ceilf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "242",
+      "package": "math",
+      "class": "Cceil",
+      "method": "ceill_c",
+      "c_name": "ceill",
+      "alias": "ceill",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "243",
       "package": "math",
       "class": "Ccopysign",
       "method": "copysign_c",
@@ -5436,7 +5648,7 @@
       ]
     },
     {
-      "id": "234",
+      "id": "244",
       "package": "math",
       "class": "Ccopysign",
       "method": "copysignf_c",
@@ -5458,7 +5670,7 @@
       ]
     },
     {
-      "id": "235",
+      "id": "245",
       "package": "math",
       "class": "Ccopysign",
       "method": "copysignl_c",
@@ -5480,7 +5692,7 @@
       ]
     },
     {
-      "id": "236",
+      "id": "246",
       "package": "math",
       "class": "Ccos",
       "method": "cos_c",
@@ -5501,7 +5713,49 @@
       ]
     },
     {
-      "id": "237",
+      "id": "247",
+      "package": "math",
+      "class": "Ccos",
+      "method": "cosf_c",
+      "c_name": "cosf",
+      "alias": "cosf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "248",
+      "package": "math",
+      "class": "Ccos",
+      "method": "cosl_c",
+      "c_name": "cosl",
+      "alias": "cosl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "249",
       "package": "math",
       "class": "Ccosh",
       "method": "cosh_c",
@@ -5522,7 +5776,49 @@
       ]
     },
     {
-      "id": "238",
+      "id": "250",
+      "package": "math",
+      "class": "Ccosh",
+      "method": "coshf_c",
+      "c_name": "coshf",
+      "alias": "coshf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "251",
+      "package": "math",
+      "class": "Ccosh",
+      "method": "coshl_c",
+      "c_name": "coshl",
+      "alias": "coshl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "252",
       "package": "math",
       "class": "Cerf",
       "method": "erf_c",
@@ -5543,7 +5839,7 @@
       ]
     },
     {
-      "id": "239",
+      "id": "253",
       "package": "math",
       "class": "Cerf",
       "method": "erff_c",
@@ -5564,7 +5860,7 @@
       ]
     },
     {
-      "id": "240",
+      "id": "254",
       "package": "math",
       "class": "Cerf",
       "method": "erfl_c",
@@ -5585,7 +5881,7 @@
       ]
     },
     {
-      "id": "241",
+      "id": "255",
       "package": "math",
       "class": "Cerfc",
       "method": "erfc_c",
@@ -5606,7 +5902,7 @@
       ]
     },
     {
-      "id": "242",
+      "id": "256",
       "package": "math",
       "class": "Cerfc",
       "method": "erfcf_c",
@@ -5627,7 +5923,7 @@
       ]
     },
     {
-      "id": "243",
+      "id": "257",
       "package": "math",
       "class": "Cerfc",
       "method": "erfcl_c",
@@ -5648,7 +5944,7 @@
       ]
     },
     {
-      "id": "244",
+      "id": "258",
       "package": "math",
       "class": "Cexp",
       "method": "exp_c",
@@ -5669,7 +5965,49 @@
       ]
     },
     {
-      "id": "245",
+      "id": "259",
+      "package": "math",
+      "class": "Cexp",
+      "method": "expf_c",
+      "c_name": "expf",
+      "alias": "expf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "260",
+      "package": "math",
+      "class": "Cexp",
+      "method": "expl_c",
+      "c_name": "expl",
+      "alias": "expl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "261",
       "package": "math",
       "class": "Cexp2",
       "method": "exp2_c",
@@ -5690,7 +6028,7 @@
       ]
     },
     {
-      "id": "246",
+      "id": "262",
       "package": "math",
       "class": "Cexp2",
       "method": "exp2f_c",
@@ -5711,7 +6049,7 @@
       ]
     },
     {
-      "id": "247",
+      "id": "263",
       "package": "math",
       "class": "Cexp2",
       "method": "exp2l_c",
@@ -5732,7 +6070,7 @@
       ]
     },
     {
-      "id": "248",
+      "id": "264",
       "package": "math",
       "class": "Cexpm1",
       "method": "expm1_c",
@@ -5753,7 +6091,7 @@
       ]
     },
     {
-      "id": "249",
+      "id": "265",
       "package": "math",
       "class": "Cexpm1",
       "method": "expm1f_c",
@@ -5774,7 +6112,7 @@
       ]
     },
     {
-      "id": "250",
+      "id": "266",
       "package": "math",
       "class": "Cexpm1",
       "method": "expm1l_c",
@@ -5795,7 +6133,7 @@
       ]
     },
     {
-      "id": "251",
+      "id": "267",
       "package": "math",
       "class": "Cfabs",
       "method": "fabs_c",
@@ -5816,7 +6154,49 @@
       ]
     },
     {
-      "id": "252",
+      "id": "268",
+      "package": "math",
+      "class": "Cfabs",
+      "method": "fabsf_c",
+      "c_name": "fabsf",
+      "alias": "fabsf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "269",
+      "package": "math",
+      "class": "Cfabs",
+      "method": "fabsl_c",
+      "c_name": "fabsl",
+      "alias": "fabsl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "270",
       "package": "math",
       "class": "Cfdim",
       "method": "fdim_c",
@@ -5838,7 +6218,7 @@
       ]
     },
     {
-      "id": "253",
+      "id": "271",
       "package": "math",
       "class": "Cfdim",
       "method": "fdimf_c",
@@ -5860,7 +6240,7 @@
       ]
     },
     {
-      "id": "254",
+      "id": "272",
       "package": "math",
       "class": "Cfdim",
       "method": "fdiml_c",
@@ -5882,7 +6262,7 @@
       ]
     },
     {
-      "id": "255",
+      "id": "273",
       "package": "math",
       "class": "Cfloor",
       "method": "floor_c",
@@ -5903,7 +6283,49 @@
       ]
     },
     {
-      "id": "256",
+      "id": "274",
+      "package": "math",
+      "class": "Cfloor",
+      "method": "floorf_c",
+      "c_name": "floorf",
+      "alias": "floorf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "275",
+      "package": "math",
+      "class": "Cfloor",
+      "method": "floorl_c",
+      "c_name": "floorl",
+      "alias": "floorl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "276",
       "package": "math",
       "class": "Cfma",
       "method": "fma_c",
@@ -5926,7 +6348,7 @@
       ]
     },
     {
-      "id": "257",
+      "id": "277",
       "package": "math",
       "class": "Cfma",
       "method": "fmaf_c",
@@ -5949,7 +6371,7 @@
       ]
     },
     {
-      "id": "258",
+      "id": "278",
       "package": "math",
       "class": "Cfma",
       "method": "fmal_c",
@@ -5972,7 +6394,7 @@
       ]
     },
     {
-      "id": "259",
+      "id": "279",
       "package": "math",
       "class": "Cfmax",
       "method": "fmax_c",
@@ -5994,7 +6416,7 @@
       ]
     },
     {
-      "id": "260",
+      "id": "280",
       "package": "math",
       "class": "Cfmax",
       "method": "fmaxf_c",
@@ -6016,7 +6438,7 @@
       ]
     },
     {
-      "id": "261",
+      "id": "281",
       "package": "math",
       "class": "Cfmax",
       "method": "fmaxl_c",
@@ -6038,7 +6460,7 @@
       ]
     },
     {
-      "id": "262",
+      "id": "282",
       "package": "math",
       "class": "Cfmin",
       "method": "fmin_c",
@@ -6060,7 +6482,7 @@
       ]
     },
     {
-      "id": "263",
+      "id": "283",
       "package": "math",
       "class": "Cfmin",
       "method": "fminf_c",
@@ -6082,7 +6504,7 @@
       ]
     },
     {
-      "id": "264",
+      "id": "284",
       "package": "math",
       "class": "Cfmin",
       "method": "fminl_c",
@@ -6104,7 +6526,7 @@
       ]
     },
     {
-      "id": "265",
+      "id": "285",
       "package": "math",
       "class": "Cfmod",
       "method": "fmod_c",
@@ -6126,7 +6548,51 @@
       ]
     },
     {
-      "id": "266",
+      "id": "286",
+      "package": "math",
+      "class": "Cfmod",
+      "method": "fmodf_c",
+      "c_name": "fmodf",
+      "alias": "fmodf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float numer",
+        "float denom"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "287",
+      "package": "math",
+      "class": "Cfmod",
+      "method": "fmodl_c",
+      "c_name": "fmodl",
+      "alias": "fmodl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double numer",
+        "long double denom"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "288",
       "package": "math",
       "class": "Cfpclassify",
       "method": "fpclassify_c",
@@ -6147,7 +6613,7 @@
       ]
     },
     {
-      "id": "267",
+      "id": "289",
       "package": "math",
       "class": "Cfpclassify",
       "method": "fpclassify_c",
@@ -6168,7 +6634,7 @@
       ]
     },
     {
-      "id": "268",
+      "id": "290",
       "package": "math",
       "class": "Cfpclassify",
       "method": "fpclassify_c",
@@ -6189,7 +6655,7 @@
       ]
     },
     {
-      "id": "269",
+      "id": "291",
       "package": "math",
       "class": "Cfrexp",
       "method": "frexp_c",
@@ -6212,7 +6678,53 @@
       ]
     },
     {
-      "id": "270",
+      "id": "292",
+      "package": "math",
+      "class": "Cfrexp",
+      "method": "frexpf_c",
+      "c_name": "frexpf",
+      "alias": "frexpf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "int* exp"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "293",
+      "package": "math",
+      "class": "Cfrexp",
+      "method": "frexpl_c",
+      "c_name": "frexpl",
+      "alias": "frexpl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "int* exp"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "294",
       "package": "math",
       "class": "Chypot",
       "method": "hypot_c",
@@ -6234,7 +6746,7 @@
       ]
     },
     {
-      "id": "271",
+      "id": "295",
       "package": "math",
       "class": "Chypot",
       "method": "hypotf_c",
@@ -6256,7 +6768,7 @@
       ]
     },
     {
-      "id": "272",
+      "id": "296",
       "package": "math",
       "class": "Chypot",
       "method": "hypotl_c",
@@ -6278,7 +6790,7 @@
       ]
     },
     {
-      "id": "273",
+      "id": "297",
       "package": "math",
       "class": "Cilogb",
       "method": "ilogb_c",
@@ -6299,7 +6811,7 @@
       ]
     },
     {
-      "id": "274",
+      "id": "298",
       "package": "math",
       "class": "Cilogb",
       "method": "ilogbf_c",
@@ -6320,7 +6832,7 @@
       ]
     },
     {
-      "id": "275",
+      "id": "299",
       "package": "math",
       "class": "Cilogb",
       "method": "ilogbl_c",
@@ -6341,7 +6853,7 @@
       ]
     },
     {
-      "id": "276",
+      "id": "300",
       "package": "math",
       "class": "Cldexp",
       "method": "ldexp_c",
@@ -6363,7 +6875,51 @@
       ]
     },
     {
-      "id": "277",
+      "id": "301",
+      "package": "math",
+      "class": "Cldexp",
+      "method": "ldexpf_c",
+      "c_name": "ldexpf",
+      "alias": "ldexpf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "int exp"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "302",
+      "package": "math",
+      "class": "Cldexp",
+      "method": "ldexpl_c",
+      "c_name": "ldexpl",
+      "alias": "ldexpl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "int exp"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "303",
       "package": "math",
       "class": "Clgamma",
       "method": "lgamma_c",
@@ -6384,7 +6940,7 @@
       ]
     },
     {
-      "id": "278",
+      "id": "304",
       "package": "math",
       "class": "Clgamma",
       "method": "lgammaf_c",
@@ -6405,7 +6961,7 @@
       ]
     },
     {
-      "id": "279",
+      "id": "305",
       "package": "math",
       "class": "Clgamma",
       "method": "lgammal_c",
@@ -6426,7 +6982,7 @@
       ]
     },
     {
-      "id": "280",
+      "id": "306",
       "package": "math",
       "class": "Cllrint",
       "method": "llrint_c",
@@ -6447,7 +7003,7 @@
       ]
     },
     {
-      "id": "281",
+      "id": "307",
       "package": "math",
       "class": "Cllrint",
       "method": "llrintf_c",
@@ -6468,7 +7024,7 @@
       ]
     },
     {
-      "id": "282",
+      "id": "308",
       "package": "math",
       "class": "Cllrint",
       "method": "llrintl_c",
@@ -6489,7 +7045,7 @@
       ]
     },
     {
-      "id": "283",
+      "id": "309",
       "package": "math",
       "class": "Cllround",
       "method": "llround_c",
@@ -6510,7 +7066,7 @@
       ]
     },
     {
-      "id": "284",
+      "id": "310",
       "package": "math",
       "class": "Cllround",
       "method": "llroundf_c",
@@ -6531,7 +7087,7 @@
       ]
     },
     {
-      "id": "285",
+      "id": "311",
       "package": "math",
       "class": "Cllround",
       "method": "llroundl_c",
@@ -6552,7 +7108,7 @@
       ]
     },
     {
-      "id": "286",
+      "id": "312",
       "package": "math",
       "class": "Clog",
       "method": "log_c",
@@ -6573,7 +7129,49 @@
       ]
     },
     {
-      "id": "287",
+      "id": "313",
+      "package": "math",
+      "class": "Clog",
+      "method": "logf_c",
+      "c_name": "logf",
+      "alias": "logf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "314",
+      "package": "math",
+      "class": "Clog",
+      "method": "logl_c",
+      "c_name": "logl",
+      "alias": "logl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "315",
       "package": "math",
       "class": "Clog10",
       "method": "log10_c",
@@ -6594,7 +7192,49 @@
       ]
     },
     {
-      "id": "288",
+      "id": "316",
+      "package": "math",
+      "class": "Clog10",
+      "method": "log10f_c",
+      "c_name": "log10f",
+      "alias": "log10f",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "317",
+      "package": "math",
+      "class": "Clog10",
+      "method": "log10l_c",
+      "c_name": "log10l",
+      "alias": "log10l",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "318",
       "package": "math",
       "class": "Clog1p",
       "method": "log1p_c",
@@ -6615,7 +7255,7 @@
       ]
     },
     {
-      "id": "289",
+      "id": "319",
       "package": "math",
       "class": "Clog1p",
       "method": "log1pf_c",
@@ -6636,7 +7276,7 @@
       ]
     },
     {
-      "id": "290",
+      "id": "320",
       "package": "math",
       "class": "Clog1p",
       "method": "log1pl_c",
@@ -6657,7 +7297,7 @@
       ]
     },
     {
-      "id": "291",
+      "id": "321",
       "package": "math",
       "class": "Clog2",
       "method": "log2_c",
@@ -6678,7 +7318,7 @@
       ]
     },
     {
-      "id": "292",
+      "id": "322",
       "package": "math",
       "class": "Clog2",
       "method": "log2f_c",
@@ -6699,7 +7339,7 @@
       ]
     },
     {
-      "id": "293",
+      "id": "323",
       "package": "math",
       "class": "Clog2",
       "method": "log2l_c",
@@ -6720,7 +7360,7 @@
       ]
     },
     {
-      "id": "294",
+      "id": "324",
       "package": "math",
       "class": "Clogb",
       "method": "logb_c",
@@ -6741,7 +7381,7 @@
       ]
     },
     {
-      "id": "295",
+      "id": "325",
       "package": "math",
       "class": "Clogb",
       "method": "logbf_c",
@@ -6762,7 +7402,7 @@
       ]
     },
     {
-      "id": "296",
+      "id": "326",
       "package": "math",
       "class": "Clogb",
       "method": "logbl_c",
@@ -6783,7 +7423,7 @@
       ]
     },
     {
-      "id": "297",
+      "id": "327",
       "package": "math",
       "class": "Clrint",
       "method": "lrint_c",
@@ -6804,7 +7444,7 @@
       ]
     },
     {
-      "id": "298",
+      "id": "328",
       "package": "math",
       "class": "Clrint",
       "method": "lrintf_c",
@@ -6825,7 +7465,7 @@
       ]
     },
     {
-      "id": "299",
+      "id": "329",
       "package": "math",
       "class": "Clrint",
       "method": "lrintl_c",
@@ -6846,7 +7486,7 @@
       ]
     },
     {
-      "id": "300",
+      "id": "330",
       "package": "math",
       "class": "Clround",
       "method": "lround_c",
@@ -6867,7 +7507,7 @@
       ]
     },
     {
-      "id": "301",
+      "id": "331",
       "package": "math",
       "class": "Clround",
       "method": "lroundf_c",
@@ -6888,7 +7528,7 @@
       ]
     },
     {
-      "id": "302",
+      "id": "332",
       "package": "math",
       "class": "Clround",
       "method": "lroundl_c",
@@ -6909,7 +7549,7 @@
       ]
     },
     {
-      "id": "303",
+      "id": "333",
       "package": "math",
       "class": "Cmodf",
       "method": "modf_c",
@@ -6932,7 +7572,53 @@
       ]
     },
     {
-      "id": "304",
+      "id": "334",
+      "package": "math",
+      "class": "Cmodf",
+      "method": "modff_c",
+      "c_name": "modff",
+      "alias": "modff",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x",
+        "float* intpart"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "335",
+      "package": "math",
+      "class": "Cmodf",
+      "method": "modfl_c",
+      "c_name": "modfl",
+      "alias": "modfl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x",
+        "long double* intpart"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "descriptor",
+      "reason": "pointer/struct/callback parameter",
+      "flags": [
+        "out",
+        "pure"
+      ]
+    },
+    {
+      "id": "336",
       "package": "math",
       "class": "Cnan",
       "method": "nan_c",
@@ -6953,7 +7639,7 @@
       ]
     },
     {
-      "id": "305",
+      "id": "337",
       "package": "math",
       "class": "Cnan",
       "method": "nanf_c",
@@ -6974,7 +7660,7 @@
       ]
     },
     {
-      "id": "306",
+      "id": "338",
       "package": "math",
       "class": "Cnan",
       "method": "nanl_c",
@@ -6995,7 +7681,7 @@
       ]
     },
     {
-      "id": "307",
+      "id": "339",
       "package": "math",
       "class": "Cnearbyint",
       "method": "nearbyint_c",
@@ -7016,7 +7702,7 @@
       ]
     },
     {
-      "id": "308",
+      "id": "340",
       "package": "math",
       "class": "Cnearbyint",
       "method": "nearbyintf_c",
@@ -7037,7 +7723,7 @@
       ]
     },
     {
-      "id": "309",
+      "id": "341",
       "package": "math",
       "class": "Cnearbyint",
       "method": "nearbyintl_c",
@@ -7058,7 +7744,7 @@
       ]
     },
     {
-      "id": "310",
+      "id": "342",
       "package": "math",
       "class": "Cnextafter",
       "method": "nextafter_c",
@@ -7080,7 +7766,7 @@
       ]
     },
     {
-      "id": "311",
+      "id": "343",
       "package": "math",
       "class": "Cnextafter",
       "method": "nextafterf_c",
@@ -7102,7 +7788,7 @@
       ]
     },
     {
-      "id": "312",
+      "id": "344",
       "package": "math",
       "class": "Cnextafter",
       "method": "nextafterl_c",
@@ -7124,7 +7810,7 @@
       ]
     },
     {
-      "id": "313",
+      "id": "345",
       "package": "math",
       "class": "Cnexttoward",
       "method": "nexttoward_c",
@@ -7146,7 +7832,7 @@
       ]
     },
     {
-      "id": "314",
+      "id": "346",
       "package": "math",
       "class": "Cnexttoward",
       "method": "nexttowardf_c",
@@ -7168,7 +7854,7 @@
       ]
     },
     {
-      "id": "315",
+      "id": "347",
       "package": "math",
       "class": "Cnexttoward",
       "method": "nexttowardl_c",
@@ -7190,7 +7876,7 @@
       ]
     },
     {
-      "id": "316",
+      "id": "348",
       "package": "math",
       "class": "Cpow",
       "method": "pow_c",
@@ -7212,7 +7898,51 @@
       ]
     },
     {
-      "id": "317",
+      "id": "349",
+      "package": "math",
+      "class": "Cpow",
+      "method": "powf_c",
+      "c_name": "powf",
+      "alias": "powf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float base",
+        "float exponent"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "350",
+      "package": "math",
+      "class": "Cpow",
+      "method": "powl_c",
+      "c_name": "powl",
+      "alias": "powl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double base",
+        "long double exponent"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "351",
       "package": "math",
       "class": "Cremainder",
       "method": "remainder_c",
@@ -7234,7 +7964,7 @@
       ]
     },
     {
-      "id": "318",
+      "id": "352",
       "package": "math",
       "class": "Cremainder",
       "method": "remainderf_c",
@@ -7256,7 +7986,7 @@
       ]
     },
     {
-      "id": "319",
+      "id": "353",
       "package": "math",
       "class": "Cremainder",
       "method": "remainderl_c",
@@ -7278,7 +8008,7 @@
       ]
     },
     {
-      "id": "320",
+      "id": "354",
       "package": "math",
       "class": "Cremquo",
       "method": "remquo_c",
@@ -7302,7 +8032,7 @@
       ]
     },
     {
-      "id": "321",
+      "id": "355",
       "package": "math",
       "class": "Cremquo",
       "method": "remquof_c",
@@ -7326,7 +8056,7 @@
       ]
     },
     {
-      "id": "322",
+      "id": "356",
       "package": "math",
       "class": "Cremquo",
       "method": "remquol_c",
@@ -7350,7 +8080,7 @@
       ]
     },
     {
-      "id": "323",
+      "id": "357",
       "package": "math",
       "class": "Crint",
       "method": "rint_c",
@@ -7371,7 +8101,7 @@
       ]
     },
     {
-      "id": "324",
+      "id": "358",
       "package": "math",
       "class": "Crint",
       "method": "rintf_c",
@@ -7392,7 +8122,7 @@
       ]
     },
     {
-      "id": "325",
+      "id": "359",
       "package": "math",
       "class": "Crint",
       "method": "rintl_c",
@@ -7413,7 +8143,7 @@
       ]
     },
     {
-      "id": "326",
+      "id": "360",
       "package": "math",
       "class": "Cround",
       "method": "round_c",
@@ -7434,7 +8164,7 @@
       ]
     },
     {
-      "id": "327",
+      "id": "361",
       "package": "math",
       "class": "Cround",
       "method": "roundf_c",
@@ -7455,7 +8185,7 @@
       ]
     },
     {
-      "id": "328",
+      "id": "362",
       "package": "math",
       "class": "Cround",
       "method": "roundl_c",
@@ -7476,7 +8206,7 @@
       ]
     },
     {
-      "id": "329",
+      "id": "363",
       "package": "math",
       "class": "Cscalbln",
       "method": "scalbln_c",
@@ -7498,7 +8228,7 @@
       ]
     },
     {
-      "id": "330",
+      "id": "364",
       "package": "math",
       "class": "Cscalbln",
       "method": "scalblnf_c",
@@ -7520,7 +8250,7 @@
       ]
     },
     {
-      "id": "331",
+      "id": "365",
       "package": "math",
       "class": "Cscalbln",
       "method": "scalblnl_c",
@@ -7542,7 +8272,7 @@
       ]
     },
     {
-      "id": "332",
+      "id": "366",
       "package": "math",
       "class": "Cscalbn",
       "method": "scalbn_c",
@@ -7564,7 +8294,7 @@
       ]
     },
     {
-      "id": "333",
+      "id": "367",
       "package": "math",
       "class": "Cscalbn",
       "method": "scalbnf_c",
@@ -7586,7 +8316,7 @@
       ]
     },
     {
-      "id": "334",
+      "id": "368",
       "package": "math",
       "class": "Cscalbn",
       "method": "scalbnl_c",
@@ -7608,7 +8338,7 @@
       ]
     },
     {
-      "id": "335",
+      "id": "369",
       "package": "math",
       "class": "Csignbit",
       "method": "signbit_c",
@@ -7629,7 +8359,7 @@
       ]
     },
     {
-      "id": "336",
+      "id": "370",
       "package": "math",
       "class": "Csignbit",
       "method": "signbit_c",
@@ -7650,7 +8380,7 @@
       ]
     },
     {
-      "id": "337",
+      "id": "371",
       "package": "math",
       "class": "Csignbit",
       "method": "signbit_c",
@@ -7671,7 +8401,7 @@
       ]
     },
     {
-      "id": "338",
+      "id": "372",
       "package": "math",
       "class": "Csin",
       "method": "sin_c",
@@ -7692,7 +8422,49 @@
       ]
     },
     {
-      "id": "339",
+      "id": "373",
+      "package": "math",
+      "class": "Csin",
+      "method": "sinf_c",
+      "c_name": "sinf",
+      "alias": "sinf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "374",
+      "package": "math",
+      "class": "Csin",
+      "method": "sinl_c",
+      "c_name": "sinl",
+      "alias": "sinl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "375",
       "package": "math",
       "class": "Csinh",
       "method": "sinh_c",
@@ -7713,7 +8485,49 @@
       ]
     },
     {
-      "id": "340",
+      "id": "376",
+      "package": "math",
+      "class": "Csinh",
+      "method": "sinhf_c",
+      "c_name": "sinhf",
+      "alias": "sinhf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "377",
+      "package": "math",
+      "class": "Csinh",
+      "method": "sinhl_c",
+      "c_name": "sinhl",
+      "alias": "sinhl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "378",
       "package": "math",
       "class": "Csqrt",
       "method": "sqrt_c",
@@ -7734,7 +8548,49 @@
       ]
     },
     {
-      "id": "341",
+      "id": "379",
+      "package": "math",
+      "class": "Csqrt",
+      "method": "sqrtf_c",
+      "c_name": "sqrtf",
+      "alias": "sqrtf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "380",
+      "package": "math",
+      "class": "Csqrt",
+      "method": "sqrtl_c",
+      "c_name": "sqrtl",
+      "alias": "sqrtl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "381",
       "package": "math",
       "class": "Ctan",
       "method": "tan_c",
@@ -7755,7 +8611,49 @@
       ]
     },
     {
-      "id": "342",
+      "id": "382",
+      "package": "math",
+      "class": "Ctan",
+      "method": "tanf_c",
+      "c_name": "tanf",
+      "alias": "tanf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "383",
+      "package": "math",
+      "class": "Ctan",
+      "method": "tanl_c",
+      "c_name": "tanl",
+      "alias": "tanl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "384",
       "package": "math",
       "class": "Ctanh",
       "method": "tanh_c",
@@ -7776,7 +8674,49 @@
       ]
     },
     {
-      "id": "343",
+      "id": "385",
+      "package": "math",
+      "class": "Ctanh",
+      "method": "tanhf_c",
+      "c_name": "tanhf",
+      "alias": "tanhf",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "float",
+      "params_c": [
+        "float x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "386",
+      "package": "math",
+      "class": "Ctanh",
+      "method": "tanhl_c",
+      "c_name": "tanhl",
+      "alias": "tanhl",
+      "header": "math.h",
+      "category": "math",
+      "ret_c": "long double",
+      "params_c": [
+        "long double x"
+      ],
+      "variadic": false,
+      "linkable": true,
+      "binding": "auto",
+      "reason": "auto",
+      "flags": [
+        "pure"
+      ]
+    },
+    {
+      "id": "387",
       "package": "math",
       "class": "Ctgamma",
       "method": "tgamma_c",
@@ -7797,7 +8737,7 @@
       ]
     },
     {
-      "id": "344",
+      "id": "388",
       "package": "math",
       "class": "Ctgamma",
       "method": "tgammaf_c",
@@ -7818,7 +8758,7 @@
       ]
     },
     {
-      "id": "345",
+      "id": "389",
       "package": "math",
       "class": "Ctgamma",
       "method": "tgammal_c",
@@ -7839,7 +8779,7 @@
       ]
     },
     {
-      "id": "346",
+      "id": "390",
       "package": "math",
       "class": "Ctrunc",
       "method": "trunc_c",
@@ -7860,7 +8800,7 @@
       ]
     },
     {
-      "id": "347",
+      "id": "391",
       "package": "math",
       "class": "Ctrunc",
       "method": "truncf_c",
@@ -7881,7 +8821,7 @@
       ]
     },
     {
-      "id": "348",
+      "id": "392",
       "package": "math",
       "class": "Ctrunc",
       "method": "truncl_c",

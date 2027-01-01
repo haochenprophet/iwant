@@ -13,6 +13,8 @@ namespace n_cos {
 		int my_init(void *p=nullptr);
 		size_t my_size() { return sizeof(Ccos); }
 		static double cos_c(double x);
+		static float cosf_c(float x);
+		static long double cosl_c(long double x);
 	};
 }
 

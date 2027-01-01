@@ -21,6 +21,16 @@ double Cacos::acos_c(double x)
 	return acos( x);
 }
 
+
+float Cacos::acosf_c(float x)
+{
+	return acosf(x);
+}
+
+long double Cacos::acosl_c(long double x)
+{
+	return acosl(x);
+}
 #ifndef ACOS_TEST
 #define ACOS_TEST 0//1
 #endif

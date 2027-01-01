@@ -14,6 +14,8 @@ namespace n_asin {
 		size_t my_size() { return sizeof(Casin); }
 		static double asin_c(double x);
 
+		static float asinf_c(float x);
+		static long double asinl_c(long double x);
 	};
 }
 

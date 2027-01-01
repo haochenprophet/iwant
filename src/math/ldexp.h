@@ -14,6 +14,8 @@ namespace n_ldexp {
 		size_t my_size() { return sizeof(Cldexp); }
 		static double ldexp_c(double x, int exp);
 
+		static float ldexpf_c(float x, int exp);
+		static long double ldexpl_c(long double x, int exp);
 	};
 }
 

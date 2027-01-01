@@ -20,6 +20,16 @@ double Clog::log_c(double x)
 {
 	return log(x);
 }
+
+float Clog::logf_c(float x)
+{
+	return logf(x);
+}
+
+long double Clog::logl_c(long double x)
+{
+	return logl(x);
+}
 #ifndef LOG_TEST
 #define LOG_TEST 0//1
 #endif

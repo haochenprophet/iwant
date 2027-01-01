@@ -1509,7 +1509,10 @@ int ClibcInterpreter::run(const std::string &script, ClibcRegistry &registry,
 		}
 		else if (st.kind == ParsedStatement::Print)
 		{
-			if (!rt.append_output(print_text(v) + "\n", raw.offset + st.pos)) return -1;
+			std::string text = print_text(v) + "\n";
+
+			if (!rt.append_output(text, raw.offset + st.pos)) return -1;
+			rt.res.print_output += text;
 		}
 		else
 		{
