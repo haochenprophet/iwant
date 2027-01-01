@@ -14,9 +14,9 @@
 | [`05-validation-and-bench.md`](05-validation-and-bench.md) | 差分/ASan/debug/fuzz/bench 证据与复现命令 |
 | [`06-audit-and-roadmap.md`](06-audit-and-roadmap.md) | 缺陷台账、其他包优化/共享、残留限制与后续路线 |
 
-## 当前状态（R5）
+## 当前状态（R6）
 
 - Catalog：7 个 wrapper 包 **348** 个 static `_c` 方法（全部可链接）；**172 auto + 35 native = 207 可调用签名**；**142 descriptor**；`ClibcRegistry` 349 签名；唯一重名 `abs`。
-- R5：FILE 句柄 I/O（fopen/fread/fwrite/fgets/fputs/fprintf/fseek/ftell/fflush/feof/ferror/tmpfile/…）、内存句柄 `memcpy/memmove/memset/memcmp/memchr/strlen` 重载、`remove/rename/getenv/time/ctime/strftime`；catalog 362 签名 / 246 可调用；ASan/debug 结果见 `PROGRESS.md`。
-- 已实现：标签值/句柄/注册表/重载/自省；自动生成绑定（math/ctype/string/stdlib/time）；native 内存/字符串/转换/资源/IO/时间；`Cexpr_value` 共享；`Cmath` 全局装载；W1–W6/W9–W11/W13 修复。
-- 下一步（R6）：符号扫描器 + 脚本解释器 + 安全策略/预算；R7 CLI + 其他包；R8 fuzz/bench；R9 文档与全门禁。
+- R6：`ClibcPolicy` 安全默认/开关、`ClibcScanner`（code/raw/strings、边界、call、JSON）、`ClibcInterpreter`（直线脚本+表达式+变量+内建+策略+预算+错误位置+trace）；catalog 363 签名 / 247 可调用（native 75）；R6 测试段；`03-interpretation-level.md`。
+- 已实现：标签值/句柄/注册表/重载/自省；auto/native 覆盖；printf/scanf；FILE/内存句柄/时间/环境；策略/扫描/解释；`Cexpr_value` 共享；`Cmath` 全局装载；W1–W6/W9–W11/W13/W17 修复。
+- 下一步（R7）：`libc` action table/CLI（call/exec/scan/describe/list/resolve/check）、Makefile、wchar/宽字符与剩余缺口；R8 fuzz/bench；R9 文档与全门禁。

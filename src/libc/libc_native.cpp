@@ -652,7 +652,6 @@ static int thunk_format_string(const std::vector<LibcValue> &args, LibcResult &r
 	std::vector<LibcValue> rest(args.begin() + 1, args.end());
 	n = ClibcFormat::format(args[0].s, rest, out, &err);
 	if (n < 0) { errno = err; return -1; }
-	result.output = out;
 	result.value = LibcValue::makeString(out);
 	result.err = 0;
 	result.err_captured = true;
@@ -903,6 +902,28 @@ static int thunk_fread_bytes(const std::vector<LibcValue> &args, LibcResult &res
 	out.resize(total);
 	elems = Cfread::fread_c(total == 0 ? nullptr : out.data(), size, count, f);
 	out.resize(elems * size);
+	result.err = errno;
+	result.err_captured = true;
+	result.value = LibcValue::makeBytes(out);
+	result.status = 0;
+	return 0;
+}
+
+static int thunk_fread_count(const std::vector<LibcValue> &args, LibcResult &result, LibcContext *ctx)
+{
+	FILE *f;
+	size_t count;
+	std::vector<unsigned char> out;
+	size_t elems;
+
+	if (args.size() != 2 || args[0].type != libc_handle) return -1;
+	f = libc_file(ctx, args[0]);
+	if (f == nullptr) { errno = EBADF; return -1; }
+	count = (size_t)args[1].asUInt();
+	if (count > 64u * 1024u * 1024u) { errno = EOVERFLOW; return -1; }
+	out.resize(count);
+	elems = Cfread::fread_c(count == 0 ? nullptr : out.data(), 1, count, f);
+	out.resize(elems);
 	result.err = errno;
 	result.err_captured = true;
 	result.value = LibcValue::makeBytes(out);
@@ -1532,6 +1553,8 @@ void libc_register_native(ClibcRegistry &reg)
 		libc_flag_stdio | libc_flag_memory, libc_bytes, 3, false, params_fread_bytes, thunk_fread_bytes });
 	reg.add({ "fread", "stdio.h", "cstdio", "stdio", "read all remaining bytes from a stream",
 		libc_flag_stdio | libc_flag_memory, libc_bytes, 1, false, params_fgetc, thunk_fread_all });
+	reg.add({ "fread", "stdio.h", "cstdio", "stdio", "read up to count bytes from a stream",
+		libc_flag_stdio | libc_flag_memory, libc_bytes, 2, false, params_fgets, thunk_fread_count });
 	reg.add({ "fwrite", "stdio.h", "cstdio", "stdio", "write elements from data to a stream; returns elements",
 		libc_flag_stdio, libc_uint, 4, false, params_fwrite_h, thunk_fwrite_h });
 	reg.add({ "fwrite", "stdio.h", "cstdio", "stdio", "write all bytes to a stream; returns bytes written",

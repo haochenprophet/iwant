@@ -1,6 +1,10 @@
 //R2 super-libc core suite: values, registry, handles, expression dispatch,
 //shared Cexpr_value extensions, wrapper audit fixes.
 #include "libc/libc.h"
+#include "libc/libc_format.h"
+#include "libc/libc_policy.h"
+#include "libc/libc_scanner.h"
+#include "libc/libc_interp.h"
 #include "math/abs.h"
 #include "math/_math.h"
 #include "math/cmath.h"
@@ -522,7 +526,7 @@ static void test_auto_and_native()
 	std::vector<LibcValue> args;
 
 	/* generated catalog + auto bindings (R3) */
-	check("R3 catalog size", reg.size() == 362 && reg.bound_size() == 246,
+	check("R3 catalog size", reg.size() == 363 && reg.bound_size() == 247,
 		std::to_string(reg.size()) + "/" + std::to_string(reg.bound_size()));
 	check("R3 auto count via package", reg.list(nullptr, nullptr, true, true).find("\"callable\":true") != std::string::npos);
 	check("R3 descriptor gets not callable", reg.find("gets", { LibcValue::makeString("x") }) == nullptr &&
@@ -641,7 +645,7 @@ static void test_auto_and_native()
 		fa.push_back(LibcValue::makeString("%s=%d"));
 		fa.push_back(LibcValue::makeString("v"));
 		fa.push_back(LibcValue::makeInt(7));
-		check("R4 sprintf adapted", reg.invoke("sprintf", fa, rr) == 0 && rr.output == "v=7" &&
+		check("R4 sprintf adapted", reg.invoke("sprintf", fa, rr) == 0 && rr.output.empty() &&
 			rr.value.type == libc_string && rr.value.s == "v=7");
 		check("R4 format adapted", reg.invoke("format", fa, rr) == 0 && rr.value.s == "v=7");
 		fa.clear();
@@ -700,6 +704,11 @@ static void test_auto_and_native()
 		fa = { LibcValue::makeUInt(1), LibcValue::makeUInt(5), LibcValue::makeHandle(fh) };
 		check("R5 fread bytes", reg.invoke("fread", fa, rr) == 0 && rr.value.type == libc_bytes &&
 			rr.value.asString() == "line1", rr.value.describe());
+		fa = { LibcValue::makeHandle(fh) };
+		reg.invoke("rewind", fa, rr);
+		fa = { LibcValue::makeHandle(fh), LibcValue::makeUInt(3) };
+		check("R5 fread count", reg.invoke("fread", fa, rr) == 0 && rr.value.type == libc_bytes &&
+			rr.value.asString() == "lin", rr.value.describe());
 		fa = { LibcValue::makeHandle(fh), LibcValue::makeInt('X'), LibcValue::makeInt(0) };
 		reg.invoke("fseek", fa, rr);
 		fa = { LibcValue::makeInt('X'), LibcValue::makeHandle(fh) };
@@ -974,6 +983,225 @@ static void test_auto_and_native()
 	}
 }
 
+static void test_r6_policy()
+{
+	ClibcPolicy p;
+	unsigned int bit = 0;
+
+	check("R6 policy default pure", p.allows(libc_flag_pure) && p.allows(libc_flag_memory) && p.allows(libc_flag_stdio));
+	check("R6 policy default denies fs", !p.allows(libc_flag_fs_read) && !p.allows(libc_flag_fs_write));
+	check("R6 policy default denies env/process/unsafe", !p.allows(libc_flag_env) && !p.allows(libc_flag_process) && !p.allows(libc_flag_unsafe));
+	check("R6 policy all allows", ClibcPolicy::allow_all().allows(libc_flag_fs_write | libc_flag_process | libc_flag_env));
+	check("R6 policy enable fs-read", p.enable_name("fs_read") && p.allows(libc_flag_fs_read) && !p.allows(libc_flag_fs_write));
+	check("R6 policy disable", p.disable_name("fs-read") && !p.allows(libc_flag_fs_read));
+	check("R6 policy names", ClibcPolicy::name_to_bit("all", bit) && bit == ClibcPolicy::all_mask());
+	check("R6 policy bad name", !ClibcPolicy::name_to_bit("nope", bit) && !p.enable_name("nope"));
+	check("R6 policy describe", p.describe().find("allow=") == 0 && p.describe().find("pure") != std::string::npos);
+	check("R6 policy dangerous", ClibcPolicy::dangerous_mask() ==
+		(libc_flag_fs_read | libc_flag_fs_write | libc_flag_process | libc_flag_env | libc_flag_unsafe));
+}
+
+static void test_r6_scanner(ClibcRegistry &reg)
+{
+	ClibcScannerOptions o;
+	std::vector<ClibcScanMatch> m;
+
+	m = ClibcScanner::scan("int x = abs(-7); printf(\"%d\", strlen(\"hi\")); /* abs */ // time\n", reg, o);
+	check("R6 scan code count", m.size() == 3, std::to_string(m.size()));
+	if (m.size() == 3)
+	{
+		check("R6 scan abs", m[0].alias == "abs" && m[0].call && m[0].line == 1 && m[0].column == 9 && m[0].callable,
+			m[0].alias + "@" + std::to_string(m[0].line) + ":" + std::to_string(m[0].column));
+		check("R6 scan printf", m[1].alias == "printf" && m[1].call);
+		check("R6 scan strlen", m[2].alias == "strlen" && m[2].call);
+	}
+	m = ClibcScanner::scan("abs(); xabs; fabs; abs", reg, o);
+	check("R6 scan boundaries", m.size() == 3 && m[0].call && m[0].alias == "abs" &&
+		m[1].alias == "fabs" && m[2].alias == "abs" && !m[2].call, std::to_string(m.size()));
+	ClibcScannerOptions raw = o;
+	raw.mode = libc_scan_raw;
+	m = ClibcScanner::scan("x = \"abs strlen\"; // printf", reg, raw);
+	check("R6 scan raw", m.size() >= 3, std::to_string(m.size()));
+	ClibcScannerOptions strs = o;
+	strs.mode = libc_scan_strings;
+	m = ClibcScanner::scan("\"call abs and strlen, not xabs\"; \"fread fwrite\"", reg, strs);
+	check("R6 scan strings", m.size() == 4 && m[0].alias == "abs" && m[1].alias == "strlen" &&
+		m[2].alias == "fread" && m[3].alias == "fwrite", std::to_string(m.size()));
+	ClibcScannerOptions calls = o;
+	calls.require_call = true;
+	m = ClibcScanner::scan("abs + abs(1) + abs", reg, calls);
+	check("R6 scan require call", m.size() == 1 && m[0].alias == "abs" && m[0].call);
+	ClibcScannerOptions nodesc = o;
+	nodesc.include_descriptors = false;
+	m = ClibcScanner::scan("gets abs", reg, nodesc);
+	check("R6 scan descriptor filter", m.size() == 1 && m[0].alias == "abs", std::to_string(m.size()));
+	m = ClibcScanner::scan("abs", reg, o);
+	check("R6 scan json", ClibcScanner::to_json(m).find("\"alias\":\"abs\"") != std::string::npos &&
+		ClibcScanner::to_json(m).find("\"count\":1") != std::string::npos);
+	check("R6 scan text", ClibcScanner::to_text(m).find("1:1 abs ref") != std::string::npos);
+	ClibcScannerOptions cap = o;
+	cap.max_matches = 1;
+	m = ClibcScanner::scan("abs strlen printf", reg, cap);
+	check("R6 scan max matches", m.size() == 1);
+}
+
+static void test_r6_interp(ClibcRegistry &reg)
+{
+	ClibcInterpResult r;
+	ClibcInterpOptions o;
+	auto run = [&](const char *script, const char *name, int expect = 0) -> bool
+	{
+		ClibcInterpOptions opt = o;
+		int rc = ClibcInterpreter::run(script, reg, r, opt);
+		bool ok = rc == expect;
+		check(name, ok, "rc=" + std::to_string(rc) + " err=" + r.error + " out=[" + r.output + "]");
+		return ok;
+	};
+
+	run("let x = 2 + 3 * 4; print x;", "R6 interp arith");
+	check("R6 interp arith out", r.output == "14\n" && r.status == 0 && r.variables["x"].i == 14, r.output);
+	run("let a = (2 + 3) * 4; print a; print 8 / 3; print 8 % 3; print -a;", "R6 interp parens");
+	check("R6 interp parens out", r.output == "20\n2\n2\n-20\n", r.output);
+	run("print 2 + 3 * 4 == 14; print 1 < 2; print \"a\" < \"b\"; print 2 == 2.0;", "R6 interp cmp");
+	check("R6 interp cmp out", r.output == "true\ntrue\ntrue\ntrue\n", r.output);
+	run("print true && !false; print false || true; print 0 && (1 / 0); print true || (1 / 0);", "R6 interp logic");
+	check("R6 interp logic out", r.output == "true\ntrue\nfalse\ntrue\n", r.output);
+	run("let s = \"a\" + \"b\"; print s; print len(s); print type(s); print type(42); print type(2.5); print type(bytes(1)); print type(true);", "R6 interp types");
+	check("R6 interp types out", r.output == "ab\n2\nstring\nint\nreal\nbytes\nbool\n", r.output);
+	run("print 0x10; print 010; print 5u; print 'A'; print null; print 1.5 + 1;", "R6 interp literals");
+	check("R6 interp literals out", r.output == "16\n8\n5\n65\nvoid\n2.5\n", r.output);
+	run("print strlen(\"hello\"); print abs(strlen(\"xyz\")); print format(\"%05d|%s\", 7, \"ok\");", "R6 interp nested calls");
+	check("R6 interp nested out", r.output == "5\n3\n00007|ok\n", r.output);
+	run("printf(\"%d/%s\", 5, \"x\"); print \" after\";", "R6 interp printf capture");
+	check("R6 interp printf out", r.output == "5/x after\n" && r.value.type == libc_string && r.value.s == " after", r.output);
+	run("let b = bytes(8); print len(b); let s = strcpy(b, \"abc\"); print strlen(s); print hex(s);", "R6 interp bytes");
+	check("R6 interp bytes out", r.output == "8\n3\n6162630000000000\n", r.output);
+	run("let h = malloc(16); memset(h, 0, 16); memcpy(h, \"hi\", 2); print len(h); print hex(h); free(h);", "R6 interp handle memory");
+	check("R6 interp handle out", r.output == "16\n68690000000000000000000000000000\n", r.output);
+	run("let m = bytes_hex(\"4142\"); print m; print len(m); print hex(m); print int(\"42\"); print str(42); print real(\"2.5\") + 1; print bool(0);", "R6 interp builtins");
+	check("R6 interp builtins out", r.output == "4142\n2\n4142\n42\n42\n3.5\nfalse\n", r.output);
+	run("x = 5; x = x + 1; print x; let y = x == 6; print y;", "R6 interp assign");
+	check("R6 interp assign out", r.output == "6\ntrue\n", r.output);
+	run("print abs(\n-7\n);", "R6 interp multiline call");
+	check("R6 interp multiline out", r.output == "7\n", r.output);
+	run("let a = 1; /* multi\nline */ print a;", "R6 interp block comment");
+	check("R6 interp block comment out", r.output == "1\n", r.output);
+	run("", "R6 interp empty");
+	check("R6 interp empty out", r.output.empty() && r.status == 0);
+	run("// only comment\n", "R6 interp comment only");
+	check("R6 interp comment only", r.output.empty() && r.status == 0);
+
+	/* policy: default denies file/env; allows pure/stdio/time */
+	run("printf(\"ok\"); print abs(-1);", "R6 interp default allowed");
+	check("R6 interp default out", r.output == "ok1\n", r.output);
+	run("let f = fopen(\"/tmp/x\", \"rb\");", "R6 interp fopen denied", -1);
+	check("R6 interp fopen denied msg", r.error.find("policy denies") != std::string::npos &&
+		r.error.find("fs-read") != std::string::npos && r.err == EPERM, r.error);
+	run("remove(\"/tmp/x\");", "R6 interp remove denied", -1);
+	check("R6 interp remove denied msg", r.error.find("fs-write") != std::string::npos, r.error);
+	run("getenv(\"PATH\");", "R6 interp getenv denied", -1);
+	check("R6 interp getenv denied msg", r.error.find("env") != std::string::npos, r.error);
+	run("tmpfile();", "R6 interp tmpfile denied", -1);
+	run("gets(\"x\");", "R6 interp gets unknown", -1);
+	check("R6 interp gets unknown msg", r.error.find("unknown or unbound") != std::string::npos, r.error);
+
+	/* policy: allow fs-read only -> read ok, write mode denied */
+	{
+		ClibcInterpOptions opt = o;
+		opt.policy.enable_name("fs-read");
+		int rc = ClibcInterpreter::run("let f = fopen(\"/nonexistent-iwant\", \"rb\"); print type(f);", reg, r, opt);
+		check("R6 interp fs-read read mode", rc == 0 && r.output == "handle\n", r.error + r.output);
+		rc = ClibcInterpreter::run("let f = fopen(\"/tmp/iwant_r6_deny.txt\", \"wb\");", reg, r, opt);
+		check("R6 interp fs-read write denied", rc == -1 && r.error.find("write mode") != std::string::npos, r.error);
+	}
+	/* policy: allow fs read+write -> file round-trip */
+	{
+		const char *p = "/tmp/iwant_libc_r6.txt";
+		ClibcInterpOptions opt = o;
+		opt.policy.enable_name("fs-read");
+		opt.policy.enable_name("fs-write");
+		std::remove(p);
+		std::string script = "let f = fopen(\"" + std::string(p) + "\", \"wb\"); fprintf(f, \"n=%d\", 42); fclose(f); "
+			"let g = fopen(\"" + std::string(p) + "\", \"rb\"); print fread(g, 4); fclose(g); remove(\"" + std::string(p) + "\");";
+		int rc = ClibcInterpreter::run(script, reg, r, opt);
+		check("R6 interp fs roundtrip", rc == 0 && r.output == "6e3d3432\n" && !std::ifstream(p).good(),
+			"rc=" + std::to_string(rc) + " " + r.error + " out=" + r.output);
+	}
+	/* policy: env allowed */
+	{
+		ClibcInterpOptions opt = o;
+		opt.policy.enable_name("env");
+		int rc = ClibcInterpreter::run("let v = getenv(\"PATH\"); print len(v) > 0;", reg, r, opt);
+		check("R6 interp env allowed", rc == 0 && r.output == "true\n", r.error + r.output);
+	}
+
+	/* errors */
+	run("let = 5;", "R6 interp bad let", -1);
+	check("R6 interp bad let msg", r.error.find("variable name") != std::string::npos && r.line == 1, r.error);
+	run("print 1 + ;", "R6 interp bad expr", -1);
+	run("print @;", "R6 interp bad char", -1);
+	run("print \"abc;", "R6 interp unterminated string", -1);
+	run("/* unclosed", "R6 interp unterminated comment", -1);
+	run("print y;", "R6 interp undefined var", -1);
+	check("R6 interp undefined msg", r.error.find("undefined variable") != std::string::npos && r.err == ENOENT, r.error);
+	run("print nope(1);", "R6 interp unknown fn", -1);
+	run("print strlen();", "R6 interp bad arity", -1);
+	check("R6 interp bad arity msg", r.error.find("unknown or unbound") != std::string::npos, r.error);
+	run("print 1 + \"a\";", "R6 interp type error", -1);
+	run("print 1 / 0;", "R6 interp div zero", -1);
+	check("R6 interp div zero msg", r.error.find("division by zero") != std::string::npos && r.err == EINVAL, r.error);
+	run("print 9223372036854775807 + 1;", "R6 interp overflow", -1);
+	check("R6 interp overflow msg", r.error.find("overflow") != std::string::npos && r.err == ERANGE, r.error);
+	run("print bytes(-1);", "R6 interp bytes negative", -1);
+	run("print bytes_hex(\"4\");", "R6 interp bytes_hex odd", -1);
+	run("print len(5);", "R6 interp len bad", -1);
+	run("print 1; print b;", "R6 interp line 2 error", -1);
+	check("R6 interp error line", r.line == 1 && r.column >= 1, r.error);
+	run("let a = 1;\nprint b;", "R6 interp line 2 error 2", -1);
+	check("R6 interp error line 2", r.line == 2 && r.column == 7, r.error);
+	run("print \"x\"; print nope();", "R6 interp partial output", -1);
+	check("R6 interp partial output kept", r.output == "x\n", r.output);
+
+	/* budgets */
+	{
+		ClibcInterpOptions opt = o;
+		opt.max_steps = 3;
+		int rc = ClibcInterpreter::run("let a = 1 + 2 + 3;", reg, r, opt);
+		check("R6 interp step budget", rc == -1 && r.error.find("step budget") != std::string::npos, r.error);
+	}
+	{
+		ClibcInterpOptions opt = o;
+		opt.max_depth = 2;
+		int rc = ClibcInterpreter::run("print abs(abs(abs(1)));", reg, r, opt);
+		check("R6 interp depth budget", rc == -1 && r.error.find("depth") != std::string::npos, r.error);
+	}
+	{
+		ClibcInterpOptions opt = o;
+		opt.max_output = 5;
+		int rc = ClibcInterpreter::run("print \"abcdefgh\";", reg, r, opt);
+		check("R6 interp output budget", rc == -1 && r.error.find("output budget") != std::string::npos, r.error);
+	}
+	{
+		ClibcInterpOptions opt = o;
+		opt.max_variables = 2;
+		int rc = ClibcInterpreter::run("let a = 1; let b = 2; let c = 3;", reg, r, opt);
+		check("R6 interp variable budget", rc == -1 && r.error.find("variable budget") != std::string::npos, r.error);
+	}
+	{
+		ClibcInterpOptions opt = o;
+		opt.max_value_bytes = 4;
+		int rc = ClibcInterpreter::run("let a = \"abcdef\";", reg, r, opt);
+		check("R6 interp value budget", rc == -1 && r.error.find("exceeds budget") != std::string::npos, r.error);
+	}
+	{
+		ClibcInterpOptions opt = o;
+		opt.trace = true;
+		int rc = ClibcInterpreter::run("print abs(-3);", reg, r, opt);
+		check("R6 interp trace", rc == 0 && r.trace.size() >= 1 && r.trace[0].find("abs") != std::string::npos,
+			std::to_string(r.trace.size()));
+	}
+}
+
 int main()
 {
 	test_values();
@@ -982,6 +1210,14 @@ int main()
 	test_expression();
 	test_auto_and_native();
 	test_shared_and_wrappers();
+	{
+		ClibcRegistry r6reg;
+
+		test_r6_policy();
+		test_r6_scanner(r6reg);
+		test_r6_interp(r6reg);
+		check("R6 handles clean", r6reg.handles().size() == 0, std::to_string(r6reg.handles().size()));
+	}
 	std::cout << "LIBC_SUITE pass=" << g_pass << " fail=" << g_fail << "\n";
 	return g_fail == 0 ? 0 : 1;
 }

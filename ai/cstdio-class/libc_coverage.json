@@ -230,7 +230,7 @@
     "alias inventory has 281 entries (275 callable) across 7 packages; abs is declared in both cstdlib and math",
     "src/libc is a 5-function call-layer sample; super-libc R2+ replaces it with typed registry/handles/format/scan/interpreter layers"
   ],
-  "next_phase": "super-libc R5: FILE handles I/O, memory-handle copy overloads, remove/rename, time formatting; R6 scanner/VM; R7 CLI; R8 fuzz/bench; R9-R10 docs/gates/close",
+  "next_phase": "super-libc R7: action table/CLI, Makefiles, wchar/coverage gaps; R8 fuzz/bench; R9-R10 docs/gates/close",
   "alias_inventory": {
     "entries": 281,
     "missing_static": 11,
@@ -262,8 +262,8 @@
       "printf",
       "abs"
     ],
-    "tests": "R4: LIBC_SUITE 180/0; LIBC_FORMAT_SCAN 54/0; 7 wrapper packages compile+link; generator checks",
-    "scope": "R4: 348-method catalog (172 auto + 39 native signatures = 211 callable; 139 descriptors); typed printf/scanf engines; R5 stdio/resources; R6 interpreter",
+    "tests": "R6: LIBC_SUITE 330/0; LIBC_FORMAT_SCAN 54/0; 7 wrapper packages compile+link; generator checks",
+    "scope": "R6: 348-method catalog (172 auto + 75 native signatures = 247 callable; 116 descriptors); printf/scanf; FILE/memory handles; policy/scanner/interpreter; R7 CLI; R8 fuzz/bench",
     "expression_parser": {
       "source": "src/object/object_expr.cpp",
       "tests": "EXPR pass=17 fail=0",

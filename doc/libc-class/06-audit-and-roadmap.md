@@ -37,6 +37,13 @@
 - R5 完成 FILE 句柄读写/定位/行 I/O/临时文件、`fread`/`fwrite`/`fprintf`/`fflush`/`fseek`/`ftell`/`feof`/`ferror`、`remove`/`rename`、`getenv`、`time`/`ctime`/`strftime`、内存句柄 `memcpy/memmove/memset/memcmp/memchr/strlen` 重载；句柄无效统一 EBADF；catalog 362 签名 / 246 可调用。
 - W16 仍未加 `src/libc/Makefile`/wchar Makefile；W8 libc 仍为显式 opt-in（不加入 global loader）；W17 策略在 R6；W7 22 类缺 f/l C 名仍待补（方法级 f/l 已暴露）。
 
+## 1.3 R6 追加
+
+- R6 解释层：`ClibcPolicy`（安全默认 + 按名称开关）、`ClibcScanner`（code/raw/strings 三模式、trie 最长匹配、边界、call 识别、text/JSON）、`ClibcInterpreter`（直线脚本、表达式、变量、内建、策略、预算、错误位置、trace、`printf` 输出捕获）；新增 `fread(stream,count)` 重载。
+- W17（不安全/状态/危险操作策略）**done R6**（解释器/CLI 层；直接 C++ 调用仍可信）；`sprintf/snprintf/asprintf/format` 纯返回值不再写 `output`（避免解释器重复捕获）。
+- Catalog：native 75 签名、registry 363、可调用 247；测试 `libc_suite` 330/0 + `libc_format_test` 54/0。
+- 仍开放：W7 22 类缺 f/l C 名；W8 libc 未加入 global loader（显式 opt-in）；W16 `src/libc/Makefile`/wchar Makefile；W18 Windows 近似未实机；R7 CLI/action table 与 docs/KB。
+
 ## 2. R1–R3 已落地的共享/优化
 
 - **共享值层**：`Cexpr_value` 增 uint/bytes/handle、`typeName()`；`Cexpr_result.outputs`，libc/表达式双向映射。
@@ -50,7 +57,7 @@
 | --- | --- |
 | R4 | `ClibcFormat` 完整 printf（`*`/位置/长度/`%a`/`%n` 策略/预算/截断）与 `ClibcScan`（sscanf 核心 + 差分）；`printf` 族迁移；`fwrite` 结果检查（**done**） |
 | R5 | FILE 句柄读写/定位/行 I/O/`fprintf`/`fgets`/`fread`/`fwrite`/`remove/rename/tmpfile`；内存句柄 `memcpy/memset` 重载；时间格式化；`getenv`（**done**） |
-| R6 | `ClibcScanner`（348 方法 + f/l 别名扫描、完整标识符边界、字符串模式、JSON）；脚本 VM（变量/嵌套/bytes/handle/print/赋值）；预算与策略 |
+| R6 | `ClibcScanner`（348 方法 + f/l 别名扫描、完整标识符边界、字符串模式、JSON）；脚本 VM（变量/嵌套/bytes/handle/print/赋值）；预算与策略（**done**） |
 | R7 | `libc` action table/CLI（call/exec/scan/describe/list/resolve/check）、JSON、示例；`src/libc/Makefile` + wchar Makefile；剩余 wrapper 缺口（f/l C 名、wchar 适配、回调/struct 策略）；文档/KB |
 | R8 | ASan/UBSan/`_GLIBCXX_DEBUG`、格式/扫描/解释器/CLI fuzz、差分、bench、错误注入与修复 |
 | R9 | 文档 01–06、KB39/48、AGENTS/README、codebase/VS/Makefile/矩阵/objective 全门禁、审计报告与最终结果 |

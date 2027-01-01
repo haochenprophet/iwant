@@ -8,8 +8,8 @@
     "manual": 60,
     "descriptor": 116,
     "linkable": 348,
-    "native_signatures": 74,
-    "bound_signatures": 246,
+    "native_signatures": 75,
+    "bound_signatures": 247,
     "by_package": {
       "cstdio": {
         "total": 89,

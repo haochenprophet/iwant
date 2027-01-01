@@ -58,6 +58,9 @@ def build(exe, cxx, asan=False, debug=False):
         "src/libc/libc_auto.cpp",
         "src/libc/libc_format.cpp",
         "src/libc/libc_scan.cpp",
+        "src/libc/libc_policy.cpp",
+        "src/libc/libc_scanner.cpp",
+        "src/libc/libc_interp.cpp",
 
         "src/string/strlen.cpp",
         "src/string/memcpy.cpp",

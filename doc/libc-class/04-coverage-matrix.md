@@ -10,9 +10,9 @@
 | wrapper 方法数 | 348 |
 | 可链接（有 `C<Class>::<name>_c` 定义） | 348 |
 | 自动绑定 thunk（生成） | 172 |
-| 手写 native 方法登记 | 60（native 签名 74；strtol 族/abs 含重载） |
+| 手写 native 方法登记 | 60（native 签名 75；strtol 族/abs 含重载） |
 | 仅描述（descriptor, thunk=nullptr） | 116 |
-| 可调用签名（auto + native） | **246**（172 auto + 74 native） |
+| 可调用签名（auto + native） | **247**（172 auto + 75 native） |
 | 唯一重名 | `abs`（cstdlib int + math real；native 处理） |
 
 目标（R3/R4）：≥200 可调用签名、348/348 方法可 `describe`、全部 f/l 方法名可按别名解析（已实现：auto 中包含 math f/l 变体）。R4 新增 `printf` 引擎与 `sprintf/snprintf/asprintf/format` 适配绑定。

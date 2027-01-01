@@ -34,7 +34,7 @@ MATRIX_DOC = ROOT / "doc" / "libc-class" / "data" / "libc_matrix.json"
 # Native signature count in src/libc/libc_native.cpp (strtol family has two
 # overloads each; abs has int/real).  Keep in sync with libc_suite's expected
 # registry total (auto + descriptors + native).
-NATIVE_SIGNATURES = 74
+NATIVE_SIGNATURES = 75
 
 # Aliases bound by hand in src/libc/libc_native.cpp (checked by --check as a
 # sanity signal; the generator never auto-binds them).

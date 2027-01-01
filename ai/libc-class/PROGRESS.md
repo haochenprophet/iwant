@@ -47,3 +47,11 @@
 - Catalog：native 74 签名、手动方法 60、auto 172、descriptor 116、registry 362、可调用 246；`doc/04` 重新生成。
 - 测试：`libc_suite` 扩展（FILE/内存句柄/时间/环境/错误/句柄清理）；`libc_format_test` 54/0 保留；normal/ASan/debug 结果见最终提交说明。
 - 提交：`Add file handle IO and memory handle libc bindings`（R5）；R6 解释级。
+
+## R6（done）
+- `libc_policy.h/.cpp`：能力位策略；安全默认拒绝 fs-read/fs-write/process/env/unsafe；名称开关/all/default；`fopen` 写模式模式检查。
+- `libc_scanner.h/.cpp`：`code`/`raw`/`strings` 三模式；整词边界；trie 最长匹配；`call`/`callable`/headers/packages；require_call/include_descriptors/max_matches；text/JSON。
+- `libc_interp.h/.cpp`：直线脚本（分号/换行；括号与块注释内换行不切分）、`let`/赋值/`print`/表达式；C 风格表达式（+-*/%、比较、&&/||/!、字符串/bytes 拼接、整数溢出与除零检查）；嵌套调用；内建 `bytes/bytes_hex/hex/len/type/int/uint/real/str/bool`；策略强制执行；预算（steps/depth/output/variables/value_bytes）；`line:col` 错误与 trace；`printf` 输出捕获；`fread(stream,count)` 便捷重载。
+- 测试：`libc_suite` 330/0（R6 策略/扫描/解释器/错误/预算/文件往返/句柄清理）；`libc_format_test` 54/0；normal/ASan/debug 见提交。
+- Catalog：native 75 签名、registry 363、可调用 247；`doc/03` 新文档。
+- 提交：`Add libc policy scanner and script interpreter`（R6）；R7 CLI。

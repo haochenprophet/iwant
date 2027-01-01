@@ -1,7 +1,7 @@
 # 02 超级 libc API 参考（R2）
 
 > 源文件：`src/libc/libc_registry.h`、`libc_handles.h`、`libc_bindings.h`、`libc.cpp`、`libc_native.cpp`；共享层 `src/object/object_expr.h/.cpp`。
-> 状态：R5 实装（值/签名/注册表/句柄/表达式 + auto/native 覆盖 + printf/scanf 引擎 + FILE/内存句柄 I/O + 时间/环境）；R6+ 增补解释器/CLI；本文随轮次更新。
+> 状态：R6 实装（值/签名/注册表/句柄 + 引擎 + FILE/内存句柄 I/O + 时间/环境 + 策略/扫描器/解释器）；R7+ 增补 CLI/其他包；本文随轮次更新。
 
 ## 1. `LibcValue`（`src/libc/libc_registry.h`）
 
@@ -142,6 +142,16 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 - **catalog**：native 签名 74（37→60 个手动方法登记），registry 总签名 **362**、可调用 **246**；descriptor 116。
 - 测试：`libc_suite` 追加 FILE 读写/定位/行 I/O/临时文件/内存句柄/remove/rename/getenv/time/ctime/strftime/无效句柄/句柄清理（见 R5 验证）。
 
+## 6.6 R6 解释层（策略/扫描器/解释器）
+
+完整设计见 [`03-interpretation-level.md`](03-interpretation-level.md)。要点：
+
+- `ClibcPolicy`：安全默认拒绝 `fs-read/fs-write/process/env/unsafe`；`enable_name/disable_name`；`fopen` 写模式额外要求 `fs-write`；解释器/CLI 强制，直接 `invoke` 不受限。
+- `ClibcScanner`：`code`（跳过注释/字符串，整词匹配，`call` 检测）、`raw`、`strings`（trie 最长匹配+边界）；`require_call`/`include_descriptors`/`max_matches`；`to_text`/`to_json`。
+- `ClibcInterpreter`：直线语句（`let`/赋值/`print`/表达式）、C 风格表达式（算术/比较/逻辑/字符串与 bytes 拼接）、嵌套调用、内建 `bytes/bytes_hex/hex/len/type/int/uint/real/str/bool`、预算（步数/深度/输出/变量/值大小）、`line:col` 错误、`trace`、`printf` 输出捕获；无控制流（R6 范围）。`fread(stream,count)` 增加便捷重载。
+- 测试：R6 段 100+ 断言（策略/扫描/解释器/预算/错误/文件往返/句柄清理）；`libc_suite` 330/0；`libc_format_test` 54/0。
+- Catalog：native 签名 75；registry 363 签名、可调用 247。
+
 ## 7. 当前样本签名（R2，保留）
 
 | alias | header/package | 参数 | 返回 | flags |
@@ -152,9 +162,9 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 | `abs` | stdlib.h / cstdlib | int | int | pure |
 | `abs` | math.h / math | real | real | pure |
 
-## 8. R5 验证（含 R4）
+## 8. R6 验证（含 R4/R5）
 
-- `libc_suite.cpp`：**R4 180 断言 + R5 资源/IO/时间测试**（见 `PROGRESS.md` 实际结果）。
+- `libc_suite.cpp`：**330 断言**（R2 73 + R3 102 + R4 5 + R5 48 + R6 102；含策略/扫描/解释器/预算/错误/文件往返）。
 - `libc_format_test.cpp`（独立快速构建）：**LIBC_FORMAT_SCAN pass=54 fail=0**。
 - 生成器门禁：`gen_libc_registry.py --check`、`gen_libc_report.py --check` 纳入 `libc_check.py`。
 - 全包编译：`libc_check.py` 现在把 7 个 wrapper 包全部 `.cpp` 编译并链接（348 方法 + 35 native 签名），验证 W1/W4/W6/W13 与真实链接；旧样本 `harness.cpp` 6/6；`object-expression` harness `EXPR 25/0`（Linux 手工，R9 整合）。
