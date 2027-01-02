@@ -20,6 +20,8 @@ using std::string;
 using std::wstring;
 using std::endl;
 
+typedef int(*MyFunc)(void *p);
+
 union Udata
 {
 	struct { long l; } data;
@@ -36,6 +38,22 @@ public:
 };
 
 namespace n_object {
+
+	class Cmyfunc
+	{
+	public:
+		string name;
+		string alias;
+		MyFunc p_func;
+		long long priority;
+		long long order;
+	public:
+		Cmyfunc(string fun_name, MyFunc func, string alias_name = "", long long order_value = 0);
+		int isMe(char *identifier);
+		int isMe(string *identifier);
+		int isMe(string identifier);
+		int runMe(void *p, bool new_thread = false);
+	};
 
 	class Object
 	{
@@ -56,6 +74,9 @@ namespace n_object {
 		Udata range_start;
 		Udata range_amount;
 		std::list<void *> family;
+		std::list<Cmyfunc> ex_func;
+		Action *action_table;
+		int count_of_action_table;
 	public:
 		Object();
 		virtual ~Object();
@@ -77,8 +98,9 @@ namespace n_object {
 		int action_help(Action *a, int count);
 		ACTION_T get_action(Action *a, int count, char *name);
 		int get_cmd(int argc, char *argv[], char *cmd);
-		// cstdio package registration hooks
+		// cstdio package registration hooks + R11 runtime bridge surface
 		void addMe(Object *o=nullptr);
+		bool add_ex_func(string fun_name, MyFunc func, string alias = "", long long order = 0);
 		int parse_call_expression(const std::string &text, Cexpr_node &out,
 			std::string *error = nullptr) const;
 		int eval_call_expression(const std::string &text, Cexpr_result &result,

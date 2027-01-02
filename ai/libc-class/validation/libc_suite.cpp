@@ -239,13 +239,13 @@ static void test_registry()
 	check("registry unknown alias", reg.invoke("missing_fn", args, r) == -1 && r.status == -1 && r.err == ENOENT);
 
 	/* errno capture and custom overload scoring */
-	reg.add({ "errno_probe", "test.h", "test", "test", "sets errno", 0, libc_void, 0, false, nullptr, thunk_errno });
-	reg.add({ "errno_fail", "test.h", "test", "test", "fails with errno", 0, libc_void, 0, false, nullptr, thunk_fail_errno });
+	reg.add({ "errno_probe", "test.h", "test", "test", "sets errno", 0, libc_void, 0, false, nullptr, thunk_errno, nullptr });
+	reg.add({ "errno_fail", "test.h", "test", "test", "fails with errno", 0, libc_void, 0, false, nullptr, thunk_fail_errno, nullptr });
 	args.clear();
 	check("registry errno success", reg.invoke("errno_probe", args, r) == 0 && r.err == ENOENT);
 	check("registry errno failure", reg.invoke("errno_fail", args, r) == -1 && r.status == -1 && r.err == EACCES);
-	reg.add({ "probe", "test.h", "test", "test", "int overload", 0, libc_int, 1, false, params_one_int, thunk_probe_int });
-	reg.add({ "probe", "test.h", "test", "test", "bytes overload", 0, libc_int, 1, false, params_one_bytes, thunk_probe_bytes });
+	reg.add({ "probe", "test.h", "test", "test", "int overload", 0, libc_int, 1, false, params_one_int, thunk_probe_int, nullptr });
+	reg.add({ "probe", "test.h", "test", "test", "bytes overload", 0, libc_int, 1, false, params_one_bytes, thunk_probe_bytes, nullptr });
 	args.clear();
 	args.push_back(LibcValue::makeInt(4));
 	check("registry overload int", reg.invoke("probe", args, r) == 0 && r.value.i == 5);
@@ -1234,6 +1234,178 @@ static void test_r7_math_fl(ClibcRegistry &reg)
 		reg.find_all("sqrt").size() == 1);
 }
 
+/* ---- R11: runtime function hub, function-name CLI/scripts, object bridge ---- */
+static Action rt_action_table[] = {
+	{ 1, (ACTION_T)1, EatcionRelation::equal, nullptr, (char *)"ping", (char *)"ping test" },
+	{ 1, (ACTION_T)2, EatcionRelation::equal, nullptr, (char *)"echo", (char *)"echo test" },
+	{ 0, 0, EatcionRelation::none, nullptr, nullptr, nullptr }
+};
+
+class CruntimeActionObject : public Object
+{
+public:
+	int hits;
+	int action_rc;
+	std::string last_class;
+	std::string last_word;
+	std::vector<std::string> last_args;
+
+	CruntimeActionObject()
+	{
+		this->name = "runtime-test";
+		this->alias = "rt";
+		this->hits = 0;
+		this->action_rc = 7;
+		this->action_table = rt_action_table;
+		this->count_of_action_table = 3;
+	}
+	int set_action_parameter(int argc, char *argv[]) override
+	{
+		this->last_class = (argc > 0 && argv[0] != nullptr) ? argv[0] : "";
+		this->last_word = (argc > 1 && argv[1] != nullptr) ? argv[1] : "";
+		this->last_args.clear();
+		for (int i = 2; i < argc; ++i) this->last_args.push_back(argv[i] ? argv[i] : "");
+		return 0;
+	}
+	int do_action(void *a) override
+	{
+		(void)a;
+		++this->hits;
+		return this->action_rc;
+	}
+};
+
+static int rt_len_fn(void *p)
+{
+	const char *s = (const char *)p;
+
+	return s == nullptr ? -1 : (int)std::strlen(s);
+}
+
+static int rt_zero_fn(void *p)
+{
+	(void)p;
+	return 42;
+}
+
+static void test_r11_functions()
+{
+	Clibc cli;
+	ClibcRegistry &reg = cli.get_registry();
+	LibcResult r;
+	std::vector<LibcValue> a;
+
+	check("R11 builtins count", cli.functions().size() == 6, std::to_string(cli.functions().size()));
+	check("R11 registry size", reg.size() == 407 + 6 && reg.bound_size() == 287 + 6,
+		std::to_string(reg.size()) + "/" + std::to_string(reg.bound_size()));
+	check("R11 builtins registered", reg.find_all("libc_add").size() == 1 && reg.find_all("libc_call").size() == 1 &&
+		reg.find_all("libc_version").size() == 1 && cli.functions().has("libc_functions"));
+	check("R11 list runtime", reg.list("runtime", nullptr, false, true).find("\"libc_add\"") != std::string::npos);
+	check("R11 functions json", cli.functions().list(&reg, true).find("\"count\":6") != std::string::npos &&
+		cli.functions().list(&reg, true).find("\"kind\":\"runtime\"") != std::string::npos);
+	check("R11 functions text", cli.functions().list(&reg, false).find("fn libc_add") != std::string::npos);
+	check("R11 describe runtime", reg.describe("libc_add", true).find("\"callable\":true") != std::string::npos);
+
+	a.clear();
+	check("R11 libc_version", reg.invoke("libc_version", a, r) == 0 && r.value.type == libc_string && !r.value.s.empty());
+	a = { LibcValue::makeString("hi") };
+	check("R11 libc_echo", reg.invoke("libc_echo", a, r) == 0 && r.value.s == "hi", r.value.describe());
+	a = { LibcValue::makeInt(2), LibcValue::makeInt(3) };
+	check("R11 libc_add", reg.invoke("libc_add", a, r) == 0 && r.value.i == 5);
+	a = { LibcValue::makeInt(LLONG_MAX), LibcValue::makeInt(1) };
+	check("R11 libc_add overflow", reg.invoke("libc_add", a, r) == -1 && r.err == ERANGE);
+	a = { LibcValue::makeString("aBc z") };
+	check("R11 libc_upper", reg.invoke("libc_upper", a, r) == 0 && r.value.s == "ABC Z", r.value.s);
+	a.clear();
+	check("R11 libc_functions", reg.invoke("libc_functions", a, r) == 0 && r.value.type == libc_string &&
+		r.value.s.find("libc_add") != std::string::npos && r.value.s.find("libc_call") != std::string::npos);
+
+	a = { LibcValue::makeString("libc_add"), LibcValue::makeInt(2), LibcValue::makeInt(3) };
+	check("R11 libc_call runtime", reg.invoke("libc_call", a, r) == 0 && r.value.i == 5, r.value.describe());
+	a = { LibcValue::makeString("strlen"), LibcValue::makeString("hello") };
+	check("R11 libc_call libc", reg.invoke("libc_call", a, r) == 0 && r.value.type == libc_uint && r.value.u == 5);
+	a = { LibcValue::makeString("libc_echo"), LibcValue::makeString("x") };
+	check("R11 libc_call echo", reg.invoke("libc_call", a, r) == 0 && r.value.type == libc_string && r.value.s == "x");
+	a = { LibcValue::makeString("fopen"), LibcValue::makeString("/tmp/iwant_r11"), LibcValue::makeString("rb") };
+	check("R11 libc_call dangerous denied", reg.invoke("libc_call", a, r) == -1 && r.err == EPERM, std::to_string(r.err));
+	a = { LibcValue::makeString("no_such_runtime_fn") };
+	check("R11 libc_call unknown", reg.invoke("libc_call", a, r) == -1 && r.err == ENOENT, std::to_string(r.err));
+	a.clear();
+	a.push_back(LibcValue::makeString("libc_call"));
+	for (int i = 0; i < 20; ++i) a.push_back(LibcValue::makeString("libc_call"));
+	a.push_back(LibcValue::makeString("libc_add"));
+	a.push_back(LibcValue::makeInt(2));
+	a.push_back(LibcValue::makeInt(3));
+	check("R11 libc_call depth", reg.invoke("libc_call", a, r) == -1 && r.err == EOVERFLOW, std::to_string(r.err));
+
+	/* interpreter scripts resolve runtime functions directly and dynamically */
+	{
+		ClibcInterpOptions opt;
+		ClibcInterpResult ir;
+
+		check("R11 interp libc_add", ClibcInterpreter::run("print libc_add(2, 3);", reg, ir, opt) == 0 &&
+			ir.output == "5\n", ir.error + ir.output);
+		check("R11 interp libc_echo", ClibcInterpreter::run("print libc_echo(\"hi\");", reg, ir, opt) == 0 &&
+			ir.output == "hi\n", ir.error + ir.output);
+		check("R11 interp libc_call", ClibcInterpreter::run("print libc_call(\"libc_add\", 2, 3);", reg, ir, opt) == 0 &&
+			ir.output == "5\n", ir.error + ir.output);
+		check("R11 interp libc_call libc", ClibcInterpreter::run("print libc_call(\"strlen\", \"hello\");", reg, ir, opt) == 0 &&
+			ir.output == "5\n", ir.error + ir.output);
+		check("R11 interp libc_call dangerous", ClibcInterpreter::run(
+			"libc_call(\"fopen\", \"/tmp/iwant_r11\", \"rb\");", reg, ir, opt) == -1 &&
+			ir.err == EPERM && ir.error.find("libc_call") != std::string::npos, ir.error);
+		check("R11 interp libc_functions", ClibcInterpreter::run("print libc_functions();", reg, ir, opt) == 0 &&
+			ir.output.find("libc_add") != std::string::npos);
+	}
+
+	/* object bridge: ex_func + action words exposed by function name */
+	{
+		Clibc cli2;
+		ClibcRegistry &reg2 = cli2.get_registry();
+		CruntimeActionObject obj;
+		int added;
+
+		obj.add_ex_func("rt_len", rt_len_fn);
+		obj.add_ex_func("rt_zero", rt_zero_fn);
+		added = cli2.functions().bind_object(&obj, "t_");
+		check("R11 bind_object count", added == 4, std::to_string(added));
+		check("R11 bind_object names", cli2.functions().has("t_rt_len") && cli2.functions().has("t_rt_zero") &&
+			cli2.functions().has("t_ping") && cli2.functions().has("t_echo"));
+		check("R11 bind_object collision", cli2.functions().bind_object(&obj, "t_") == 0 &&
+			cli2.functions().bind_object(nullptr) == -1);
+		check("R11 cold collision", !cli2.functions().add("libc_add", 0, nullptr, libc_int, nullptr) &&
+			!cli2.functions().add_raw("strlen", rt_len_fn));
+
+		a = { LibcValue::makeString("hello") };
+		check("R11 ex_func bridge", reg2.invoke("t_rt_len", a, r) == 0 && r.value.i == 5, r.value.describe());
+		a.clear();
+		check("R11 ex_func zero arg", reg2.invoke("t_rt_zero", a, r) == 0 && r.value.i == 42);
+		a = { LibcValue::makeString("a"), LibcValue::makeString("b") };
+		check("R11 action bridge", reg2.invoke("t_ping", a, r) == 0 && r.value.i == 7 && obj.hits == 1 &&
+			obj.last_word == "ping" && obj.last_class == "rt" && obj.last_args.size() == 2 &&
+			obj.last_args[0] == "a" && obj.last_args[1] == "b",
+			r.value.describe() + " " + obj.last_word);
+		a = { LibcValue::makeString("x") };
+		check("R11 add_raw", cli2.functions().add_raw("t_raw_len", rt_len_fn) &&
+			reg2.invoke("t_raw_len", a, r) == 0 && r.value.i == 1, std::to_string(r.value.i));
+
+		ClibcInterpOptions opt;
+		ClibcInterpResult ir;
+
+		check("R11 interp unsafe default denied", ClibcInterpreter::run("print t_ping(\"x\");", reg2, ir, opt) == -1 &&
+			ir.err == EPERM && ir.error.find("unsafe") != std::string::npos, ir.error);
+		opt.policy.enable_name("unsafe");
+		check("R11 interp bound action allowed", ClibcInterpreter::run("print t_ping(\"x\");", reg2, ir, opt) == 0 &&
+			ir.output == "7\n" && obj.hits == 2, ir.error + ir.output);
+		check("R11 interp bound ex_func", ClibcInterpreter::run("print t_rt_len(\"abc\");", reg2, ir, opt) == 0 &&
+			ir.output == "3\n", ir.error + ir.output);
+	}
+
+	/* registry alias index sanity after dynamic additions */
+	check("R11 index lookup", reg.find_all("sqrt").size() == 1 && reg.find_all("sqrtf").size() == 1 &&
+		reg.find_all("libc_add").size() == 1 && reg.find_all("nope").empty());
+}
+
 int main()
 {
 	test_values();
@@ -1250,6 +1422,7 @@ int main()
 		test_r6_scanner(r6reg);
 		test_r6_interp(r6reg);
 		check("R6 handles clean", r6reg.handles().size() == 0, std::to_string(r6reg.handles().size()));
+		test_r11_functions();
 	}
 	std::cout << "LIBC_SUITE pass=" << g_pass << " fail=" << g_fail << "\n";
 	return g_fail == 0 ? 0 : 1;

@@ -28,7 +28,7 @@ def main():
         "src/object/object_expr.cpp",
         "src/libc/libc.cpp", "src/libc/libc_value.cpp", "src/libc/libc_registry.cpp", "src/libc/libc_handles.cpp",
         "src/libc/libc_native.cpp", "src/libc/libc_auto.cpp", "src/libc/libc_format.cpp", "src/libc/libc_scan.cpp",
-        "src/libc/libc_policy.cpp", "src/libc/libc_scanner.cpp", "src/libc/libc_interp.cpp", "src/libc/libc_cli.cpp",
+        "src/libc/libc_policy.cpp", "src/libc/libc_scanner.cpp", "src/libc/libc_interp.cpp", "src/libc/libc_function.cpp", "src/libc/libc_runtime.cpp", "src/libc/libc_cli.cpp",
         "ai/cstdio-class/validation/stub_impl.cpp",
         "ai/object-expression/validation/harness.cpp",
     ]

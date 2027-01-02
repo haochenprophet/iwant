@@ -60,7 +60,7 @@ def build(exe, cxx, asan=False, debug=False):
         "src/libc/libc_scan.cpp",
         "src/libc/libc_policy.cpp",
         "src/libc/libc_scanner.cpp",
-        "src/libc/libc_interp.cpp",
+        "src/libc/libc_interp.cpp", "src/libc/libc_function.cpp", "src/libc/libc_runtime.cpp",
         "src/libc/libc_cli.cpp",
 
         "src/string/strlen.cpp",
@@ -110,6 +110,8 @@ def build_cli(exe, cxx):
         "src/libc/libc_policy.cpp",
         "src/libc/libc_scanner.cpp",
         "src/libc/libc_interp.cpp",
+        "src/libc/libc_function.cpp",
+        "src/libc/libc_runtime.cpp",
         "src/libc/libc_cli.cpp",
         "ai/cstdio-class/validation/stub_impl.cpp",
     ]
@@ -138,6 +140,7 @@ def main():
     ap.add_argument("--skip-build", action="store_true")
     ap.add_argument("--asan", action="store_true")
     ap.add_argument("--debug", action="store_true")
+    ap.add_argument("--no-cli", action="store_true")
     args = ap.parse_args()
     exe = os.path.abspath(args.exe)
     for tool in ("gen_libc_registry.py", "gen_libc_report.py"):
@@ -203,7 +206,7 @@ def main():
             ok = ok and rr.returncode == 0 and "fail=0" in rr.stdout
 
     cli_exe = os.path.join(os.path.dirname(exe), "libc_cli")
-    if not args.skip_build and not args.asan and not args.debug:
+    if not args.skip_build and not args.asan and not args.debug and not args.no_cli:
         if build_cli(cli_exe, cxx):
             for script_name in ("cli_smoke.py", "fuzz_check.py", "bench.py"):
                 cr = subprocess.run([sys.executable, os.path.join(HERE, script_name), "--exe", cli_exe],

@@ -166,7 +166,9 @@ static void print_help(std::ostream &os)
 	os << "  scan --file F|--text T     " << LIBC_SCAN_HELP << "\n";
 	os << "  check --file F|--text T    " << LIBC_CHECK_HELP << "\n";
 	os << "  policy [--json]            " << LIBC_POLICY_HELP << "\n";
-	os << "  bench [--iters N] [--json] " << LIBC_BENCH_HELP << "\n\n";
+	os << "  bench [--iters N] [--json] " << LIBC_BENCH_HELP << "\n";
+	os << "  functions [--json]         " << LIBC_FUNCTIONS_HELP << "\n";
+	os << "  <function> [typed args]    call a registered/libc function directly, e.g. libc abs --int -7\n\n";
 	os << "Typed args: --int N --uint N --real X --str S --bool 0|1 --bytes-hex HEX --handle ID\n";
 	os << "Examples:\n";
 	os << "  libc call abs --int -7\n";
@@ -681,6 +683,21 @@ static int cli_policy(const std::vector<std::string> &args)
 	return 0;
 }
 
+static int cli_functions(ClibcFunctionHub &hub, ClibcRegistry &reg, const std::vector<std::string> &args)
+{
+	bool json = false;
+
+	for (size_t i = 0; i < args.size(); ++i)
+	{
+		if (args[i] == "--json") { json = true; continue; }
+		std::cerr << "usage: functions [--json]\n";
+		return 2;
+	}
+	std::cout << hub.list(&reg, json);
+	if (!json) std::cout << "\n";
+	return 0;
+}
+
 static int cli_bench(ClibcRegistry &reg, const std::vector<std::string> &args)
 {
 	size_t iters = 5000;
@@ -721,6 +738,7 @@ static int cli_bench(ClibcRegistry &reg, const std::vector<std::string> &args)
 	double format_s = 0;
 	double scan_s = 0;
 	double interp_s = 0;
+	double handle_s = 0;
 
 	t0 = Clock::now();
 	for (size_t i = 0; i < iters; ++i)
@@ -788,8 +806,29 @@ static int cli_bench(ClibcRegistry &reg, const std::vector<std::string> &args)
 	}
 	t1 = Clock::now();
 	interp_s = std::chrono::duration<double>(t1 - t0).count();
-	// per-iter checksum = 1 + 3000 + 19 + (12-34-4=-26) + 2 = 2996
-	if (checksum != (long long)(iters * 2996))
+	/* Handle lookup: keep 256 live memory handles and look up the middle one. */
+	{
+		std::vector<long long> ids;
+		long long target;
+
+		for (int i = 0; i < 256; ++i) ids.push_back(reg.handles().allocate_memory(8));
+		target = ids[128];
+		t0 = Clock::now();
+		for (size_t i = 0; i < iters; ++i)
+		{
+			if (reg.handles().lookup(target, libc_handle_memory) == nullptr)
+			{
+				std::cerr << "bench: handle lookup failed\n";
+				return 1;
+			}
+			checksum += 1;
+		}
+		t1 = Clock::now();
+		handle_s = std::chrono::duration<double>(t1 - t0).count();
+		reg.handles().release_all();
+	}
+	// per-iter checksum = 1 + 3000 + 19 + (12-34-4=-26) + 2 + 1 = 2997
+	if (checksum != (long long)(iters * 2997))
 	{
 		std::cerr << "bench: checksum mismatch " << checksum << "\n";
 		return 1;
@@ -804,7 +843,8 @@ static int cli_bench(ClibcRegistry &reg, const std::vector<std::string> &args)
 			<< ",\"registry_invoke_ops_per_sec\":" << (invoke_s > 0 ? inv / invoke_s : 0.0)
 			<< ",\"format_ops_per_sec\":" << (format_s > 0 ? inv / format_s : 0.0)
 			<< ",\"scan_ops_per_sec\":" << (scan_s > 0 ? inv / scan_s : 0.0)
-			<< ",\"interp_ops_per_sec\":" << (interp_s > 0 ? inv / interp_s : 0.0) << "}\n";
+			<< ",\"interp_ops_per_sec\":" << (interp_s > 0 ? inv / interp_s : 0.0)
+			<< ",\"handle_lookup_ops_per_sec\":" << (handle_s > 0 ? inv / handle_s : 0.0) << "}\n";
 	}
 	else
 	{
@@ -815,6 +855,7 @@ static int cli_bench(ClibcRegistry &reg, const std::vector<std::string> &args)
 		std::cout << "  format          " << (format_s > 0 ? inv / format_s : 0.0) << " ops/s\n";
 		std::cout << "  scan            " << (scan_s > 0 ? inv / scan_s : 0.0) << " ops/s\n";
 		std::cout << "  interp          " << (interp_s > 0 ? inv / interp_s : 0.0) << " ops/s\n";
+		std::cout << "  handle_lookup   " << (handle_s > 0 ? inv / handle_s : 0.0) << " ops/s\n";
 	}
 	return 0;
 }
@@ -856,10 +897,25 @@ int Clibc::deal_cmd(int argc, char *argv[])
 		return cli_policy(args);
 	case (ACTION_T)LibcAction::bench:
 		return cli_bench(this->registry, args);
+	case (ACTION_T)LibcAction::functions:
+		return cli_functions(this->functions_, this->registry, args);
 	default:
-		std::cerr << "unknown libc command: " << argv[1] << "\n";
+	{
+		//Function-name CLI association: a registered function (libc or runtime)
+		//can be called directly by its name, e.g. `libc abs --int -7` or
+		//`libc libc_add --int 2 --int 3`, without the `call` verb.
+		if (!this->registry.find_all(argv[1]).empty() || this->functions_.has(argv[1]))
+		{
+			std::vector<std::string> call_args;
+
+			call_args.push_back(argv[1]);
+			for (size_t i = 0; i < args.size(); ++i) call_args.push_back(args[i]);
+			return cli_call(this->registry, call_args);
+		}
+		std::cerr << "unknown libc command or function: " << argv[1] << "\n";
 		print_help(std::cerr);
 		return 2;
+	}
 	}
 }
 

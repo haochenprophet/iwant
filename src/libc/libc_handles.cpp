@@ -29,23 +29,39 @@ const char *ClibcHandles::kind_name(int kind)
 	}
 }
 
+//R11: entries are kept sorted by monotonic id (append-only, erase preserves
+//order), so lookup is O(log n) instead of O(n).
 ClibcHandles::Entry *ClibcHandles::find_entry(long long id)
 {
 	if (id <= 0) return nullptr;
-	for (size_t i = 0; i < this->entries.size(); ++i)
+	size_t lo = 0;
+	size_t hi = this->entries.size();
+
+	while (lo < hi)
 	{
-		if (this->entries[i].id == id) return &this->entries[i];
+		size_t mid = lo + (hi - lo) / 2;
+
+		if (this->entries[mid].id < id) lo = mid + 1;
+		else hi = mid;
 	}
+	if (lo < this->entries.size() && this->entries[lo].id == id) return &this->entries[lo];
 	return nullptr;
 }
 
 const ClibcHandles::Entry *ClibcHandles::find_entry(long long id) const
 {
 	if (id <= 0) return nullptr;
-	for (size_t i = 0; i < this->entries.size(); ++i)
+	size_t lo = 0;
+	size_t hi = this->entries.size();
+
+	while (lo < hi)
 	{
-		if (this->entries[i].id == id) return &this->entries[i];
+		size_t mid = lo + (hi - lo) / 2;
+
+		if (this->entries[mid].id < id) lo = mid + 1;
+		else hi = mid;
 	}
+	if (lo < this->entries.size() && this->entries[lo].id == id) return &this->entries[lo];
 	return nullptr;
 }
 

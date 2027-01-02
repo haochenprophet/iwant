@@ -3869,6 +3869,8 @@
     <ClCompile Include="..\..\src\libc\libc_policy.cpp" />
     <ClCompile Include="..\..\src\libc\libc_scanner.cpp" />
     <ClCompile Include="..\..\src\libc\libc_cli.cpp" />
+    <ClCompile Include="..\..\src\libc\libc_function.cpp" />
+    <ClCompile Include="..\..\src\libc\libc_runtime.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h" />
@@ -7752,6 +7754,7 @@
     <ClInclude Include="..\..\src\libc\libc_policy.h" />
     <ClInclude Include="..\..\src\libc\libc_scanner.h" />
     <ClInclude Include="..\..\src\libc\libc_action.h" />
+    <ClInclude Include="..\..\src\libc\libc_function.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" />

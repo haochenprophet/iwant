@@ -64,7 +64,7 @@
 
 - 文档闭环：`07-final-report.md`、全库计数与 Makefile/VS/action-row 同步；`04` 生成物、`05` bench 实测、`KB48`。
 - 修复：ASan 暴露 fuzz 测试自身 `random_string` 越界；`libc_action.i` 对齐仓库锚点/COUNT 约定（`action_table_style` 16/0/0）；CLI fuzz 的 C 取模/策略断言修正。
-- 门禁：生成器、codebase、VS、tree_matrix、objective、portability、keyword、file action/style/catalog/kb、hygiene、object-expression（25/0）、tree 快速回归、CLI 最终构建（45/272/bench PASS）。
+- 门禁：生成器、codebase、VS、tree_matrix、objective、portability、keyword、file action/style/catalog/kb、hygiene、object-expression（25/0）、tree 快速回归、CLI 最终构建（R8 时点 45/272；R11 起 61/287/bench PASS，见下）。
 - 残留：W18 Windows 实机、wchar descriptor、解释器无控制流、bench 非正式承诺；详见 `07` §6。
 
 ## 2. R1–R3 已落地的共享/优化
@@ -93,3 +93,12 @@
 - `gets` C ABI 已改为安全失败/有界重载（非 C11 原语义）。
 - Windows 分支仅语法审查；W18 近似行为未实机验证。
 - libc 不加入 `global/g_code_func.i`（避免全包链接依赖）；使用 `root.addMe(&libc)` / CLI 显式入口。
+
+
+## R11 更新（2026-01-02）
+
+- 新能力：`ClibcFunctionHub` + 6 builtins + CLI `functions`/直呼 + 脚本/`libc_call` 动态 + `bind_object`（ex_func/action）+ 反射；安全：绑定默认 `io|unsafe`、动态拒绝危险内层、递归 ≤16、冲突 libc 优先。
+- 新优化：`ClibcRegistry` alias 哈希索引；`ClibcHandles` 二分；bench `handle_lookup` 项。
+- 新文件：`src/libc/libc_function.h/.cpp`、`src/libc/libc_runtime.cpp`（+3 src；VS 同步 7670/7513，Makefile 仍 56）；CLI action 行 +1（`functions`）。
+- 仍未做（保留限制）：进程内注册无 `dlopen`；构造后全局注册需重新 import；`LibcType` 无 struct/回调；ex_func 0/1 字符串；action 不捕获 stdout；runtime 名唯一；Windows 未实机；并发注册无锁。
+- R12 候选：长驻 JSON-RPC/stdio 服务（复用 hub，预计 200–400 行）、更多包 `bind_object` 示例、并发注册锁、`libc_call` 策略细化、dlopen ABI（1–2 周，风险中高）、Windows 实机。

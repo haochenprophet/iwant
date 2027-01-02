@@ -87,3 +87,21 @@
   - 回归：EXPR 25/0；tree smoke/bench PASS、actions_check ok、cli_smoke PASS、demo/payload/generic/robustness/hardening/examples PASS；file tree 225/0、legacy 63/0；codebase/VS/tree_matrix/objective/portability/keyword/file_action/action_style/kb/command/hygiene 静态门禁通过。
 - 推送：R1–R7 已在 origin/master（45366c61）；R8–R10 本地提交（724edd05、03d59d66、R10 本提交）；R8 起 3 次推送失败（GnuTLS/超时/GnuTLS），按仓库规则停止重试并报告。
 - 文档：`07-final-report.md`、本 PROGRESS 与 KB48 最终状态同步；无未提交/未跟踪交付物。
+
+---
+
+## R11（2026-01-02）函数名关联与运行时 API + 查找优化
+
+**任务**：继续优化一轮 libc；提出并落地“除 class name 外，用 function name 关联 CLI/解释器脚本，让外部脚本或 CLI 字串调用编译期运行时的内部 lib 或函数（类似 Python/PHP API）”；启动 5 轮思考，完善思维库，提交与推算。
+
+- 设计/思考：`ai/libc-class/thinking/00-five-round-thinking.md`（五轮：建模→架构→安全/边界→实现/测量→复盘/思维库/推算）；`doc/libc-class/08-function-name-runtime-api.md`；`ai/kb/50-function-name-runtime-api.md`。
+- 新增 `src/libc/libc_function.h/.cpp`：`ClibcFunctionHub`（global/import/attach/add/add_raw/bind_object/list/all/has/import；`ClibcRuntimeAdapter` + ex_func/action 适配器）；`src/libc/libc_runtime.cpp`：6 builtins（`libc_version/libc_echo/libc_add/libc_upper/libc_functions/libc_call`）+ `LIBC_REGISTER_FUNCTION`/`LIBC_REGISTER_VARIADIC_FUNCTION`。
+- `Clibc`：`functions_` 成员 + `functions()`；构造 `import(global())+attach(&registry)`；`LibcContext` 增加 `registry/user`；`LibcSignature` 末尾 `user`（生成器/native/测试初始化同步）。
+- CLI：action `functions [--json]`；action 未命中时按函数名直呼（`libc abs --int -7`、`libc libc_add --int 2 --int 3`）；`call/describe/resolve/list runtime/exec` 自动覆盖运行时函数；未知命令消息改 `unknown libc command or function`（仍 rc2）。
+- 脚本：运行时函数与 libc 同构；`libc_call("name", ...)` 动态按名调用（危险 flags 拒绝 EPERM，递归 ≤16 EOVERFLOW）；`libc_functions()` 反射；`bind_object` 函数默认 `io|unsafe`，脚本需 `--allow-unsafe`。
+- Object 桥：`bind_object(obj, prefix="")` 默认 `<alias>_`，ex_func（0/1 字符串）与 action 表（argv=class/action/args）暴露为函数；扩展 `ai/cstdio-class/validation/stub/object/object.h`/`stub_impl.cpp` 以镜像 `MyFunc/Cmyfunc/ex_func/action_table`（libc 门禁仍用最小 Object stub）。
+- 性能：`ClibcRegistry` alias 哈希索引（find/find_all）；`ClibcHandles` 二分查找；bench 增 `handle_lookup_ops_per_sec`（checksum 2997）。
+- 门禁：`LIBC_SUITE pass=382 fail=0`（R10 334 + R11 48）；format/scan 54；fuzz 3700；CLI smoke/fuzz/bench 见 `04/08` 与门禁日志；`--asan`/`--debug` 全绿；object-expression 25/0。
+- 实测性能（`bench --iters 5000`，Linux x64 容器）：find **13,496,078 ops/s**（R8 ~263k → ~51×）、invoke **3,254,115**（R8 ~266k → ~12×）、format 396k、scan 413k、interp 107k、handle_lookup **44,089,767**（新增，256 活跃句柄）；checksum=14,985,000（5000×2997）；`LIBC_BENCH PASS`。
+- 全量结果：`LIBC_SUITE 382/0`、`LIBC_FORMAT_SCAN 54/0`、`LIBC_FUZZ 3700/0`、`LIBC_CLI 61/0`、`LIBC_FUZZ_CLI 287/0`、`LIBC_BENCH PASS`；`--asan`：`LIBC_SUITE 382/0`、`LIBC_FORMAT_SCAN 54/0`、`LIBC_FUZZ 3700/0`、`libc validation: PASS`；`--debug`：`LIBC_SUITE 382/0`、`LIBC_FORMAT_SCAN 54/0`、`LIBC_FUZZ 3700/0`、`libc validation: PASS`；`object-expression`：`EXPR pass=25 fail=0` / PASS。
+- 限制/推算：见 `08` §7 与思考轮 5；R12 候选：常驻 JSON-RPC/stdio 服务、更多包 bind_object 示例、并发注册锁、dlopen ABI、Windows 实机。

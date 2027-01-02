@@ -197,6 +197,26 @@ def main():
         rc, out, err = run(exe, ["resolve", "abs", "--int", str(v)])
         check("fuzz resolve abs", rc == 0 and "abs" in out, "v=%s rc=%s err=%s" % (v, rc, err[:80]))
 
+    # 7. R11: direct function-name dispatch and dynamic libc_call stay safe
+    for v in (0, 7, -13, 123456):
+        rc, out, err = run(exe, ["libc_add", "--int", str(v), "--int", str(-v)])
+        check("fuzz direct libc_add", rc == 0 and out.strip() == "0", "v=%s rc=%s out=%r err=%s" % (v, rc, out, err[:80]))
+        rc, out, err = run(exe, ["libc_call", "--str", "libc_add", "--int", str(v), "--int", str(v)])
+        check("fuzz dynamic libc_call", rc == 0 and out.strip() == str(2 * v), "v=%s rc=%s out=%r" % (v, rc, out))
+        rc, out, err = run(exe, ["exec", "--script", 'print libc_call("libc_add", %d, %d);' % (v, -v)])
+        check("fuzz script dynamic", rc == 0 and out == "0\n", "v=%s rc=%s out=%r" % (v, rc, out))
+    rc, out, err = run(exe, ["exec", "--script", 'libc_call("remove", "/tmp/iwant_fuzz_r11_never");'])
+    check("fuzz dynamic danger", rc == 1 and "errno=1" in err and "libc_call" in err, "rc=%s err=%s" % (rc, err[:100]))
+    rc, out, err = run(exe, ["no_such_runtime_function"])
+    check("fuzz unknown direct", rc == 2 and "unknown libc command" in err, "rc=%s err=%s" % (rc, err[:100]))
+    rc, out, err = run(exe, ["functions", "--json"])
+    try:
+        j = json.loads(out)
+    except Exception:
+        j = {}
+    check("fuzz functions json", rc == 0 and j.get("count", 0) >= 6 and
+          any(f.get("alias") == "libc_call" for f in j.get("functions", [])), out[:100])
+
     print("LIBC_FUZZ_CLI pass=%d fail=%d" % (PASS, FAIL))
     return 0 if FAIL == 0 else 1
 

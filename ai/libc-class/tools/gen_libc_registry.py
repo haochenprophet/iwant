@@ -494,7 +494,7 @@ def emit_cpp(entries):
         ret_ty = SCALAR_PARAM[e["r_kind"][1]][0] if e["r_kind"][0] == "scalar" else "libc_void"
         flags = " | ".join("libc_flag_" + f for f in sorted(e["flags"])) or "libc_flag_none"
         sm = c_escape("auto wrapper binding")
-        lines.append('static const LibcSignature auto_sig_%d = { "%s", "%s", "%s", "%s", "%s", %s, %s, %d, false, %s, thunk_auto_%d };' % (
+        lines.append('static const LibcSignature auto_sig_%d = { "%s", "%s", "%s", "%s", "%s", %s, %s, %d, false, %s, thunk_auto_%d, nullptr };' % (
             i, e["alias"], e["header"], e["package"], e["category"], sm, flags, ret_ty,
             len(params), ("auto_params_%d" % i) if params else "nullptr", i))
         lines.append("")

@@ -185,3 +185,25 @@
 - 页码顺序与文件编号不一致（`IMG_4107` 标 p.22、`IMG_4106` 标 p.23），本文按内容归类，不按文件顺序。
 - 手稿与代码之间**没有作者写下的对照材料**；本文所有"理论→代码"映射均为语义推定，已逐条标注【推测】的条目请视为待作者确认。
 - 本文只覆盖 `ai-treatise.7z` 中的 27 张手稿；`doc/treatise/` 还有若干 JPG 与 `ai-treatise.7z` 外的材料未逐页纳入（见 `IMG_4102–4128` 为本次范围）。
+
+
+---
+
+## 附：可调用性分层（R11 补充，2026-01-02）
+
+> 关联：`doc/think.txt` 的 “code tree: main/package/class/function/command/action” 与 “I know anywhere, I can find anywhere, I arrive at any time any space”；Object-R1（对象按 name/where/uuid 定位）与 libc-R11（函数按 function name 定位/调用）把“名字—时空—调用”闭环。
+
+```
+对象层  name / where / uuid / id              → locate / where_text
+组合层  add / family / relation / ex_func / action
+调用层  class name (command) → action word     → dispatch_cmd / deal_cmd
+        function name (libc/runtime/ex_func/action bridge) → typed call
+        动态 name 数据 (libc_call)             → 二次分派
+反射层  functions / list / describe / resolve / where_text / libc_functions
+```
+
+设计规则（新增）：
+1. 任何“可调用物”尽量落入同一个类型化注册表（`ClibcRegistry`），用 flags/签名/策略统一治理，不另造平行 VM；
+2. 命名入口分层：class name 保兼容，function name 做运行时 API；动作词优先、函数名 fallback；
+3. 默认安全：绑定类功能默认 `unsafe`，动态按名调用拒绝危险内层并限深；反射可发现、策略可解释；
+4. 名字即接口：`functions`/`list`/`describe`/`resolve` 与 `where_text` 一样，是“可定位/可解释”的一等能力。

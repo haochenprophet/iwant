@@ -23,7 +23,7 @@ def main():
         print("bench json error:", e, r.stdout[:200])
         return 1
     keys = ["registry_find_ops_per_sec", "registry_invoke_ops_per_sec", "format_ops_per_sec",
-            "scan_ops_per_sec", "interp_ops_per_sec"]
+            "scan_ops_per_sec", "interp_ops_per_sec", "handle_lookup_ops_per_sec"]
     ok = True
     for k in keys:
         v = j.get(k)
@@ -32,8 +32,8 @@ def main():
         print("  %-32s %s" % (k, v))
     print("  %-32s %s" % ("iterations", j.get("iters")))
     print("  %-32s %s" % ("checksum", j.get("checksum")))
-    if j.get("checksum") != int(a.iters) * 2996:
-        print("  checksum mismatch: expected", int(a.iters) * 2996)
+    if j.get("checksum") != int(a.iters) * 2997:
+        print("  checksum mismatch: expected", int(a.iters) * 2997)
         ok = False
     print("LIBC_BENCH %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1

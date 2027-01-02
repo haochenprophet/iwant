@@ -164,6 +164,61 @@ def main():
     finally:
         os.unlink(path)
 
+    # R11: runtime functions, direct function-name dispatch, dynamic call
+    rc, out, err = run(exe, ["functions", "--json"])
+    try:
+        j = json.loads(out)
+    except Exception:
+        j = {}
+    names = [f.get("alias") for f in j.get("functions", [])]
+    check("functions json", rc == 0 and j.get("count", 0) >= 6 and "libc_add" in names and
+          "libc_call" in names and "libc_version" in names and
+          all(f.get("kind") == "runtime" for f in j.get("functions", [])), out[:160])
+    rc, out, err = run(exe, ["functions"])
+    check("functions text", rc == 0 and "fn libc_add" in out and "fn libc_call" in out, out[:160])
+    rc, out, err = run(exe, ["libc_add", "--int", "2", "--int", "3"])
+    check("direct function name", rc == 0 and out.strip() == "5", out + err)
+    rc, out, err = run(exe, ["abs", "--int", "-7"])
+    check("direct libc name", rc == 0 and out.strip() == "7", out + err)
+    rc, out, err = run(exe, ["strlen", "--str", "hello"])
+    check("direct libc strlen", rc == 0 and out.strip() == "5", out + err)
+    rc, out, err = run(exe, ["libc_echo", "--str", "hi"])
+    check("direct echo", rc == 0 and out.strip() == '"hi"', out + err)
+    rc, out, err = run(exe, ["libc_call", "--str", "libc_add", "--int", "2", "--int", "3"])
+    check("direct dynamic call", rc == 0 and out.strip() == "5", out + err)
+    rc, out, err = run(exe, ["libc_call", "--str", "strlen", "--str", "hello"])
+    check("direct dynamic libc", rc == 0 and out.strip() == "5", out + err)
+    rc, out, err = run(exe, ["libc_call", "--str", "fopen", "--str", "/tmp/x", "--str", "rb", "--json"])
+    try:
+        j = json.loads(out)
+    except Exception:
+        j = {}
+    check("dynamic call dangerous denied", rc == 1 and j.get("err") == 1, out[:120] + err)
+    rc, out, err = run(exe, ["describe", "libc_add", "--json"])
+    try:
+        j = json.loads(out)
+    except Exception:
+        j = {}
+    check("describe runtime", rc == 0 and j.get("alias") == "libc_add" and
+          any(x.get("callable") for x in j.get("signatures", [])), out[:120])
+    rc, out, err = run(exe, ["resolve", "libc_add", "--int", "1", "--int", "2"])
+    check("resolve runtime", rc == 0 and "libc_add" in out, out + err)
+    rc, out, err = run(exe, ["list", "runtime", "--json"])
+    try:
+        j = json.loads(out)
+    except Exception:
+        j = []
+    check("list runtime", rc == 0 and isinstance(j, list) and any(x.get("alias") == "libc_add" for x in j),
+          out[:120])
+    rc, out, err = run(exe, ["exec", "--script", "print libc_add(2, 3);"])
+    check("script runtime call", rc == 0 and out == "5\n", out + err)
+    rc, out, err = run(exe, ["exec", "--script", 'print libc_call("strlen", "hello");'])
+    check("script dynamic call", rc == 0 and out == "5\n", out + err)
+    rc, out, err = run(exe, ["exec", "--script", 'print libc_upper("abc");'])
+    check("script upper", rc == 0 and out == "ABC\n", out + err)
+    rc, out, err = run(exe, ["exec", "--script", 'libc_call("fopen", "/tmp/x", "rb");'])
+    check("script dynamic denied", rc == 1 and "errno=1" in err and "libc_call" in err, out + err)
+
     rc, out, err = run(exe, ["policy"])
     check("policy text", rc == 0 and "allow=pure" in out and "deny  fs-read" in out, out[:100])
     rc, out, err = run(exe, ["policy", "--json"])

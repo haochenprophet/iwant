@@ -184,6 +184,7 @@ ClibcRegistry::ClibcRegistry()
 void ClibcRegistry::add(const LibcSignature &sig)
 {
 	this->sigs.push_back(sig);
+	if (sig.alias != nullptr) this->alias_index[std::string(sig.alias)].push_back(this->sigs.size() - 1);
 }
 
 const LibcSignature *ClibcRegistry::find(const char *alias, const std::vector<LibcValue> &args,
@@ -194,11 +195,18 @@ const LibcSignature *ClibcRegistry::find(const char *alias, const std::vector<Li
 	unsigned int best_score = 0xffffffffu;
 	size_t best_index = 0;
 
-	for (size_t i = 0; i < this->sigs.size(); ++i)
+	//R11: alias hash index; candidates stay in add order for stable tie-breaks.
+	std::unordered_map<std::string, std::vector<size_t> >::const_iterator bucket =
+		this->alias_index.find(std::string(alias));
+
+	if (bucket == this->alias_index.end()) return nullptr;
+	for (size_t k = 0; k < bucket->second.size(); ++k)
 	{
+		size_t i = bucket->second[k];
+		if (i >= this->sigs.size()) continue;
 		const LibcSignature &s = this->sigs[i];
 
-		if (std::strcmp(s.alias, alias) != 0) continue;
+		if (s.alias == nullptr || std::strcmp(s.alias, alias) != 0) continue;
 		if (header != nullptr && (s.header == nullptr || std::strcmp(s.header, header) != 0)) continue;
 		if (package != nullptr && (s.package == nullptr || std::strcmp(s.package, package) != 0)) continue;
 		unsigned int score = match_score(s, args);
@@ -220,11 +228,17 @@ std::vector<const LibcSignature *> ClibcRegistry::find_all(const char *alias,
 	std::vector<const LibcSignature *> out;
 
 	if (alias == nullptr) return out;
-	for (size_t i = 0; i < this->sigs.size(); ++i)
+	std::unordered_map<std::string, std::vector<size_t> >::const_iterator bucket =
+		this->alias_index.find(std::string(alias));
+
+	if (bucket == this->alias_index.end()) return out;
+	for (size_t k = 0; k < bucket->second.size(); ++k)
 	{
+		size_t i = bucket->second[k];
+		if (i >= this->sigs.size()) continue;
 		const LibcSignature &s = this->sigs[i];
 
-		if (std::strcmp(s.alias, alias) != 0) continue;
+		if (s.alias == nullptr || std::strcmp(s.alias, alias) != 0) continue;
 		if (header != nullptr && (s.header == nullptr || std::strcmp(s.header, header) != 0)) continue;
 		if (package != nullptr && (s.package == nullptr || std::strcmp(s.package, package) != 0)) continue;
 		out.push_back(&s);
@@ -249,6 +263,8 @@ int ClibcRegistry::invoke(const char *alias, const std::vector<LibcValue> &args,
 
 	ctx.handles = &this->handles_;
 	ctx.max_output = 16u * 1024u * 1024u;
+	ctx.registry = const_cast<ClibcRegistry *>(this);
+	ctx.user = sig->user;
 	/* Canonicalise fixed arguments exactly once so thunks can rely on the
 	   declared parameter types (W9: find/invoke/can_call consistency). */
 	for (int i = 0; i < sig->argc && i < (int)coerced.size(); ++i)

@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "libc_handles.h"
@@ -129,15 +130,19 @@ namespace n_libc {
 		LibcResult() :status(-1), err(0), err_captured(false) {}
 	};
 
-	//Per-invocation context.  Thunks use ctx->handles for FILE*/memory handles
-	//and future fields (policy, output sinks, budgets) without changing the
-	//LibcThunk signature.
+	class ClibcRegistry;
+
+	//Per-invocation context.  Thunks use ctx->handles for FILE*/memory handles,
+	//ctx->registry for dynamic function-name dispatch (libc_call) and
+	//ctx->user for the owning signature's adapter context (R11).
 	struct LibcContext
 	{
 		ClibcHandles *handles;
 		size_t max_output;
+		ClibcRegistry *registry;
+		void *user;
 
-		LibcContext() :handles(nullptr), max_output(0) {}
+		LibcContext() :handles(nullptr), max_output(0), registry(nullptr), user(nullptr) {}
 	};
 
 	typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcContext *);
@@ -155,6 +160,7 @@ namespace n_libc {
 		bool variadic;
 		const LibcParam *params;
 		LibcThunk thunk;
+		void *user;//optional per-signature context (used by runtime adapters)
 	};
 
 	class ClibcRegistry
@@ -193,6 +199,7 @@ namespace n_libc {
 
 	private:
 		std::vector<LibcSignature> sigs;
+		std::unordered_map<std::string, std::vector<size_t> > alias_index;
 		ClibcHandles handles_;
 	};
 

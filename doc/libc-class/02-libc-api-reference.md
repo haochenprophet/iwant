@@ -174,9 +174,22 @@ typedef int (*LibcThunk)(const std::vector<LibcValue> &, LibcResult &, LibcConte
 ## 8. R7 验证（含 R4–R6）
 
 - `libc_suite.cpp`：**330 断言**（R2 73 + R3 102 + R4 5 + R5 48 + R6 102；含策略/扫描/解释器/预算/错误/文件往返）；R7 追加 math f/l 20 断言 → **350**（实际以 `LIBC_SUITE` 输出为准）。
-- `libc_format_test.cpp`：54/0；`cli_smoke.py`：**LIBC_CLI pass=45 fail=0**（正常构建）。
+- `libc_format_test.cpp`：54/0；`cli_smoke.py`：R8 时点 45/0，R11 最新 **LIBC_CLI pass=61 fail=0**（正常构建）。
 - `libc_format_test.cpp`（独立快速构建）：**LIBC_FORMAT_SCAN pass=54 fail=0**。
 - 生成器门禁：`gen_libc_registry.py --check`、`gen_libc_report.py --check` 纳入 `libc_check.py`。
 - 全包编译：`libc_check.py` 现在把 7 个 wrapper 包全部 `.cpp` 编译并链接（348 方法 + 35 native 签名），验证 W1/W4/W6/W13 与真实链接；旧样本 `harness.cpp` 6/6；`object-expression` harness `EXPR 25/0`（Linux 手工，R9 整合）。
 - ASan/UBSan 与 `_GLIBCXX_DEBUG`：R3 均 `LIBC_SUITE pass=175 fail=0`；errno 在 C 调用后立即捕获（`LibcResult.err_captured`），ASan interceptor 下的 EINVAL endptr 越界已防御。
 - 覆盖矩阵：[`04-coverage-matrix.md`](04-coverage-matrix.md)（生成）。
+
+
+## 9. R11 运行时函数 API（2026-01-02）
+
+> 详见 `08-function-name-runtime-api.md`；头文件 `libc_function.h`。
+
+- `ClibcFunctionHub`：`global()`、`attach(reg)`、`add(name, argc, params, ret, thunk, flags, summary, variadic, package, category, header, user, adapter)`、`add(name, vector<LibcParam>, ...)`、`add_raw(name, int(*)(void*), ...)`、`bind_object(Object*, prefix="", flags=io|unsafe, bind_actions, bind_ex_func)`、`import(src)`、`has/size/all/list(reg,json)`。
+- 宏：`LIBC_REGISTER_FUNCTION(name, argc, params, ret, thunk, flags, summary)`、`LIBC_REGISTER_VARIADIC_FUNCTION(...)`。
+- `LibcContext` 新增 `registry`（动态再分派）与 `user`（适配器上下文）；`LibcSignature` 末尾新增 `user`。
+- `Clibc` 新增 `functions()`；构造时 `import(global())+attach(&registry)`，因此 `call/describe/resolve/list/exec` 自动支持运行时函数。
+- 内置 6 个：`libc_version() -> string`、`libc_echo(s) -> string`、`libc_add(a,b) -> int`（溢出 `ERANGE`）、`libc_upper(s) -> string`、`libc_functions() -> string(JSON)`、`libc_call(name, ...) -> dynamic`（内层无危险 flags、递归 ≤16）。
+- 错误：未知函数 `ENOENT`，危险内层 `EPERM`，递归超限 `EOVERFLOW`，参数错误 `EINVAL`；运行时函数注册于 registry，计数 `407 + 6`（约 413）/可调用 `287 + 6`（约 293）。
+- 查找优化：`ClibcRegistry` alias 哈希索引；`ClibcHandles` 二分查找；语义与旧版一致（add 顺序 tie-break 保持）。

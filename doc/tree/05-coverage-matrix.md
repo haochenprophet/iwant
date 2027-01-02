@@ -19,8 +19,8 @@
 | Fuzz（普通 / ASan） | 28260 / 7644 |
 | Bench（检查 / n / 总耗时） | 219 / 50000 / 2350-2950 (typical 2490; load-dependent; new payload benches ~0.29s) ms |
 | 严格告警加固文件 | 29 |
-| VS 主工程 items / src | 7667 / 7510（ClCompile 3683 / ClInclude 3881 / None 98） |
-| codebase-map | 103 packages / 7412 files / 275213 lines / 2846 class_decls / 469 action_rows / 265 docs |
+| VS 主工程 items / src | 7670 / 7513（ClCompile 3685 / ClInclude 3882 / None 98） |
+| codebase-map | 103 packages / 7415 files / 276034 lines / 2846 class_decls / 470 action_rows / 266 docs |
 
 ## 2. 组件覆盖（29 个组件，覆盖全部 `src/tree` 文件）
 

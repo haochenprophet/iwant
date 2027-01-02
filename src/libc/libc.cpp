@@ -47,6 +47,10 @@ int Clibc::my_init(void *p)
 Clibc::Clibc()
 {
 	this->my_init();
+	//R11: expose compiled runtime functions (built-ins + registered modules)
+	//through the same typed registry used by call/exec/describe/resolve.
+	this->functions_.import(ClibcFunctionHub::global());
+	this->functions_.attach(&this->registry);
 }
 
 Clibc::~Clibc()

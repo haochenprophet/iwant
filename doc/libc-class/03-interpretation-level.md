@@ -133,3 +133,18 @@ remove("/tmp/demo.txt");
 ## 6. R6 验证
 
 见 `PROGRESS.md` 与 `02` 第 8 节：`libc_suite` R6 段（策略/扫描/解释器/预算/错误/文件往返/句柄清理）+ `libc_format_test` 54/0；normal / ASan+UBSan / `_GLIBCXX_DEBUG` 三模式。
+
+
+## 7. R11 运行时函数与动态按名调用
+
+脚本里运行时函数与 libc 函数同构（`libc_add(2,3)`、`libc_upper("abc")`）；`libc_call("name", args...)` 让函数名成为数据；`libc_functions()` 返回运行时目录 JSON。
+
+```
+print libc_add(2, 3);                 // 5
+print libc_upper("abc");               // ABC
+print libc_call("strlen", "hello");    // 5
+print libc_call("libc_add", 2, 3);     // 5
+libc_call("fopen", "/tmp/x", "rb");    // rc=-1 errno=1 (EPERM)
+```
+
+安全：脚本调用仍经 `ClibcPolicy`；`libc_call` 内层拒绝 `fs-read/fs-write/process/env/unsafe`，递归 `libc_call` 深度 ≤16；`bind_object` 绑定的 ex_func/action 默认 `io|unsafe`，需 `--allow-unsafe`（或绑定方显式传低 flags）。`libc_call` 成功时把内层 `output/outputs/value` 回传，失败时返回 `-1` 并保留内层 errno。`libc_functions()` 输出 package=`runtime` 的 JSON（含 libc 运行时 builtins 与绑定函数）。

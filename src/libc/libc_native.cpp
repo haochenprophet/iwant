@@ -1450,157 +1450,157 @@ void libc_register_native(ClibcRegistry &reg)
 {
 	/* core sample */
 	reg.add({ "strlen", "string.h", "string", "string", "length of a C string",
-		libc_flag_pure, libc_uint, 1, false, params_strlen, thunk_strlen });
+		libc_flag_pure, libc_uint, 1, false, params_strlen, thunk_strlen, nullptr });
 	reg.add({ "memcpy", "string.h", "string", "memory", "copy n bytes into a byte buffer",
-		libc_flag_memory, libc_bytes, 3, false, params_memcpy, thunk_memcpy });
+		libc_flag_memory, libc_bytes, 3, false, params_memcpy, thunk_memcpy, nullptr });
 	reg.add({ "memmove", "string.h", "string", "memory", "overlap-safe copy of n bytes",
-		libc_flag_memory, libc_bytes, 3, false, params_memcpy, thunk_memmove });
+		libc_flag_memory, libc_bytes, 3, false, params_memcpy, thunk_memmove, nullptr });
 	reg.add({ "memset", "string.h", "string", "memory", "fill n bytes",
-		libc_flag_memory, libc_bytes, 3, false, params_memset, thunk_memset });
+		libc_flag_memory, libc_bytes, 3, false, params_memset, thunk_memset, nullptr });
 	reg.add({ "memcmp", "string.h", "string", "memory", "compare n bytes",
-		libc_flag_pure, libc_int, 3, false, params_memcmp, thunk_memcmp });
+		libc_flag_pure, libc_int, 3, false, params_memcmp, thunk_memcmp, nullptr });
 	reg.add({ "memchr", "string.h", "string", "memory", "byte offset of first match (-1 if none)",
-		libc_flag_pure, libc_int, 3, false, params_memchr, thunk_memchr });
+		libc_flag_pure, libc_int, 3, false, params_memchr, thunk_memchr, nullptr });
 	reg.add({ "strcpy", "string.h", "string", "string", "copy string into byte buffer",
-		libc_flag_memory, libc_bytes, 2, false, params_strcpy, thunk_strcpy });
+		libc_flag_memory, libc_bytes, 2, false, params_strcpy, thunk_strcpy, nullptr });
 	reg.add({ "strncpy", "string.h", "string", "string", "copy at most n bytes into byte buffer",
-		libc_flag_memory, libc_bytes, 3, false, params_strncpy, thunk_strncpy });
+		libc_flag_memory, libc_bytes, 3, false, params_strncpy, thunk_strncpy, nullptr });
 	reg.add({ "strcat", "string.h", "string", "string", "append string to byte buffer",
-		libc_flag_memory, libc_bytes, 2, false, params_strcpy, thunk_strcat });
+		libc_flag_memory, libc_bytes, 2, false, params_strcpy, thunk_strcat, nullptr });
 	reg.add({ "strncat", "string.h", "string", "string", "append at most n bytes",
-		libc_flag_memory, libc_bytes, 3, false, params_strncpy, thunk_strncat });
+		libc_flag_memory, libc_bytes, 3, false, params_strncpy, thunk_strncat, nullptr });
 	reg.add({ "strchr", "string.h", "string", "string", "offset of first c (-1 if none)",
-		libc_flag_pure, libc_int, 2, false, params_strchr, thunk_strchr });
+		libc_flag_pure, libc_int, 2, false, params_strchr, thunk_strchr, nullptr });
 	reg.add({ "strrchr", "string.h", "string", "string", "offset of last c (-1 if none)",
-		libc_flag_pure, libc_int, 2, false, params_strchr, thunk_strrchr });
+		libc_flag_pure, libc_int, 2, false, params_strchr, thunk_strrchr, nullptr });
 	reg.add({ "strpbrk", "string.h", "string", "string", "offset of first accept byte (-1 if none)",
-		libc_flag_pure, libc_int, 2, false, params_strstr, thunk_strpbrk });
+		libc_flag_pure, libc_int, 2, false, params_strstr, thunk_strpbrk, nullptr });
 	reg.add({ "strstr", "string.h", "string", "string", "offset of substring (-1 if none)",
-		libc_flag_pure, libc_int, 2, false, params_strstr, thunk_strstr });
+		libc_flag_pure, libc_int, 2, false, params_strstr, thunk_strstr, nullptr });
 	reg.add({ "strerror", "string.h", "string", "string", "error message for errno",
-		libc_flag_pure | libc_flag_locale | libc_flag_stateful, libc_string, 1, false, params_strerror, thunk_strerror });
+		libc_flag_pure | libc_flag_locale | libc_flag_stateful, libc_string, 1, false, params_strerror, thunk_strerror, nullptr });
 	reg.add({ "strtol", "stdlib.h", "cstdlib", "stdlib", "parse long; end offset in outputs[0]",
-		libc_flag_pure | libc_flag_out, libc_int, 2, false, params_strtol, thunk_strtol });
+		libc_flag_pure | libc_flag_out, libc_int, 2, false, params_strtol, thunk_strtol, nullptr });
 	reg.add({ "strtol", "stdlib.h", "cstdlib", "stdlib", "parse long (base 10)",
-		libc_flag_pure | libc_flag_out, libc_int, 1, false, params_strtod, thunk_strtol });
+		libc_flag_pure | libc_flag_out, libc_int, 1, false, params_strtod, thunk_strtol, nullptr });
 	reg.add({ "strtoul", "stdlib.h", "cstdlib", "stdlib", "parse unsigned long; end offset in outputs[0]",
-		libc_flag_pure | libc_flag_out, libc_uint, 2, false, params_strtol, thunk_strtoul });
+		libc_flag_pure | libc_flag_out, libc_uint, 2, false, params_strtol, thunk_strtoul, nullptr });
 	reg.add({ "strtoul", "stdlib.h", "cstdlib", "stdlib", "parse unsigned long (base 10)",
-		libc_flag_pure | libc_flag_out, libc_uint, 1, false, params_strtod, thunk_strtoul });
+		libc_flag_pure | libc_flag_out, libc_uint, 1, false, params_strtod, thunk_strtoul, nullptr });
 	reg.add({ "strtoll", "stdlib.h", "cstdlib", "stdlib", "parse long long; end offset in outputs[0]",
-		libc_flag_pure | libc_flag_out, libc_int, 2, false, params_strtol, thunk_strtoll });
+		libc_flag_pure | libc_flag_out, libc_int, 2, false, params_strtol, thunk_strtoll, nullptr });
 	reg.add({ "strtoll", "stdlib.h", "cstdlib", "stdlib", "parse long long (base 10)",
-		libc_flag_pure | libc_flag_out, libc_int, 1, false, params_strtod, thunk_strtoll });
+		libc_flag_pure | libc_flag_out, libc_int, 1, false, params_strtod, thunk_strtoll, nullptr });
 	reg.add({ "strtoull", "stdlib.h", "cstdlib", "stdlib", "parse unsigned long long; end offset in outputs[0]",
-		libc_flag_pure | libc_flag_out, libc_uint, 2, false, params_strtol, thunk_strtoull });
+		libc_flag_pure | libc_flag_out, libc_uint, 2, false, params_strtol, thunk_strtoull, nullptr });
 	reg.add({ "strtoull", "stdlib.h", "cstdlib", "stdlib", "parse unsigned long long (base 10)",
-		libc_flag_pure | libc_flag_out, libc_uint, 1, false, params_strtod, thunk_strtoull });
+		libc_flag_pure | libc_flag_out, libc_uint, 1, false, params_strtod, thunk_strtoull, nullptr });
 	reg.add({ "strtod", "stdlib.h", "cstdlib", "stdlib", "parse double; end offset in outputs[0]",
-		libc_flag_pure | libc_flag_out, libc_real, 1, false, params_strtod, thunk_strtod });
+		libc_flag_pure | libc_flag_out, libc_real, 1, false, params_strtod, thunk_strtod, nullptr });
 	reg.add({ "strtof", "stdlib.h", "cstdlib", "stdlib", "parse float; end offset in outputs[0]",
-		libc_flag_pure | libc_flag_out, libc_real, 1, false, params_strtod, thunk_strtof });
+		libc_flag_pure | libc_flag_out, libc_real, 1, false, params_strtod, thunk_strtof, nullptr });
 	reg.add({ "strtold", "stdlib.h", "cstdlib", "stdlib", "parse long double; end offset in outputs[0]",
-		libc_flag_pure | libc_flag_out, libc_real, 1, false, params_strtod, thunk_strtold });
+		libc_flag_pure | libc_flag_out, libc_real, 1, false, params_strtod, thunk_strtold, nullptr });
 	reg.add({ "malloc", "stdlib.h", "cstdlib", "stdlib", "allocate a memory handle",
-		libc_flag_memory | libc_flag_resource, libc_handle, 1, false, params_malloc, thunk_malloc });
+		libc_flag_memory | libc_flag_resource, libc_handle, 1, false, params_malloc, thunk_malloc, nullptr });
 	reg.add({ "calloc", "stdlib.h", "cstdlib", "stdlib", "allocate zeroed memory handle",
-		libc_flag_memory | libc_flag_resource, libc_handle, 2, false, params_calloc, thunk_calloc });
+		libc_flag_memory | libc_flag_resource, libc_handle, 2, false, params_calloc, thunk_calloc, nullptr });
 	reg.add({ "realloc", "stdlib.h", "cstdlib", "stdlib", "resize memory handle",
-		libc_flag_memory | libc_flag_resource, libc_handle, 2, false, params_realloc, thunk_realloc });
+		libc_flag_memory | libc_flag_resource, libc_handle, 2, false, params_realloc, thunk_realloc, nullptr });
 	reg.add({ "free", "stdlib.h", "cstdlib", "stdlib", "release memory handle",
-		libc_flag_memory, libc_void, 1, false, params_free, thunk_free });
+		libc_flag_memory, libc_void, 1, false, params_free, thunk_free, nullptr });
 	reg.add({ "fopen", "stdio.h", "cstdio", "stdio", "open a stream handle",
-		libc_flag_stdio | libc_flag_resource | libc_flag_fs_read, libc_handle, 2, false, params_fopen, thunk_fopen });
+		libc_flag_stdio | libc_flag_resource | libc_flag_fs_read, libc_handle, 2, false, params_fopen, thunk_fopen, nullptr });
 	reg.add({ "fclose", "stdio.h", "cstdio", "stdio", "close a stream handle",
-		libc_flag_stdio, libc_int, 1, false, params_fclose, thunk_fclose });
+		libc_flag_stdio, libc_int, 1, false, params_fclose, thunk_fclose, nullptr });
 	reg.add({ "sprintf", "stdio.h", "cstdio", "stdio", "format to string (value-model adaptation of C sprintf)",
-		libc_flag_pure, libc_string, 1, true, params_printf, thunk_format_string });
+		libc_flag_pure, libc_string, 1, true, params_printf, thunk_format_string, nullptr });
 	reg.add({ "snprintf", "stdio.h", "cstdio", "stdio", "format to string (value-model adaptation of C snprintf)",
-		libc_flag_pure, libc_string, 1, true, params_printf, thunk_format_string });
+		libc_flag_pure, libc_string, 1, true, params_printf, thunk_format_string, nullptr });
 	reg.add({ "asprintf", "stdio.h", "cstdio", "stdio", "format to string (value-model adaptation of C asprintf)",
-		libc_flag_pure | libc_flag_memory, libc_string, 1, true, params_printf, thunk_format_string });
+		libc_flag_pure | libc_flag_memory, libc_string, 1, true, params_printf, thunk_format_string, nullptr });
 	reg.add({ "format", "libc.h", "libc", "format", "pure typed printf engine",
-		libc_flag_pure, libc_string, 1, true, params_printf, thunk_format_string });
+		libc_flag_pure, libc_string, 1, true, params_printf, thunk_format_string, nullptr });
 	reg.add({ "printf", "stdio.h", "cstdio", "stdio", "format to stdout (ClibcFormat engine)",
-		libc_flag_stdio | libc_flag_io, libc_int, 1, true, params_printf, thunk_printf });
+		libc_flag_stdio | libc_flag_io, libc_int, 1, true, params_printf, thunk_printf, nullptr });
 	reg.add({ "abs", "stdlib.h", "cstdlib", "stdlib", "integer absolute value",
-		libc_flag_pure, libc_int, 1, false, params_abs_int, thunk_abs });
+		libc_flag_pure, libc_int, 1, false, params_abs_int, thunk_abs, nullptr });
 	reg.add({ "abs", "math.h", "math", "math", "floating-point absolute value",
-		libc_flag_pure, libc_real, 1, false, params_abs_real, thunk_abs });
+		libc_flag_pure, libc_real, 1, false, params_abs_real, thunk_abs, nullptr });
 
 	/* R5: FILE handles, memory-handle overloads, env/time */
 	reg.add({ "memcpy", "string.h", "string", "memory", "copy into a memory handle (handle, data, n)",
-		libc_flag_memory, libc_handle, 3, false, params_memcpy_h, thunk_memcpy_h });
+		libc_flag_memory, libc_handle, 3, false, params_memcpy_h, thunk_memcpy_h, nullptr });
 	reg.add({ "memcpy", "string.h", "string", "memory", "copy between memory handles",
-		libc_flag_memory, libc_handle, 3, false, params_memcpy_hh, thunk_memcpy_h });
+		libc_flag_memory, libc_handle, 3, false, params_memcpy_hh, thunk_memcpy_h, nullptr });
 	reg.add({ "memmove", "string.h", "string", "memory", "overlap-safe copy into a memory handle",
-		libc_flag_memory, libc_handle, 3, false, params_memcpy_h, thunk_memmove_h });
+		libc_flag_memory, libc_handle, 3, false, params_memcpy_h, thunk_memmove_h, nullptr });
 	reg.add({ "memmove", "string.h", "string", "memory", "overlap-safe copy between memory handles",
-		libc_flag_memory, libc_handle, 3, false, params_memcpy_hh, thunk_memmove_h });
+		libc_flag_memory, libc_handle, 3, false, params_memcpy_hh, thunk_memmove_h, nullptr });
 	reg.add({ "memset", "string.h", "string", "memory", "fill a memory handle",
-		libc_flag_memory, libc_handle, 3, false, params_memset_h, thunk_memset_h });
+		libc_flag_memory, libc_handle, 3, false, params_memset_h, thunk_memset_h, nullptr });
 	reg.add({ "memcmp", "string.h", "string", "memory", "compare memory handle with data",
-		libc_flag_pure, libc_int, 3, false, params_memcmp_h, thunk_memcmp_h });
+		libc_flag_pure, libc_int, 3, false, params_memcmp_h, thunk_memcmp_h, nullptr });
 	reg.add({ "memcmp", "string.h", "string", "memory", "compare two memory handles",
-		libc_flag_pure, libc_int, 3, false, params_memcmp_hh, thunk_memcmp_h });
+		libc_flag_pure, libc_int, 3, false, params_memcmp_hh, thunk_memcmp_h, nullptr });
 	reg.add({ "memchr", "string.h", "string", "memory", "byte offset in memory handle (-1 if none)",
-		libc_flag_pure, libc_int, 3, false, params_memchr_h, thunk_memchr_h });
+		libc_flag_pure, libc_int, 3, false, params_memchr_h, thunk_memchr_h, nullptr });
 	reg.add({ "strlen", "string.h", "string", "string", "C-string length inside a memory handle",
-		libc_flag_pure, libc_uint, 1, false, params_strlen_h, thunk_strlen_h });
+		libc_flag_pure, libc_uint, 1, false, params_strlen_h, thunk_strlen_h, nullptr });
 	reg.add({ "fread", "stdio.h", "cstdio", "stdio", "read elements into a memory handle; returns elements",
-		libc_flag_stdio, libc_uint, 4, false, params_fread_h, thunk_fread_h });
+		libc_flag_stdio, libc_uint, 4, false, params_fread_h, thunk_fread_h, nullptr });
 	reg.add({ "fread", "stdio.h", "cstdio", "stdio", "read size*count bytes from a stream into bytes",
-		libc_flag_stdio | libc_flag_memory, libc_bytes, 3, false, params_fread_bytes, thunk_fread_bytes });
+		libc_flag_stdio | libc_flag_memory, libc_bytes, 3, false, params_fread_bytes, thunk_fread_bytes, nullptr });
 	reg.add({ "fread", "stdio.h", "cstdio", "stdio", "read all remaining bytes from a stream",
-		libc_flag_stdio | libc_flag_memory, libc_bytes, 1, false, params_fgetc, thunk_fread_all });
+		libc_flag_stdio | libc_flag_memory, libc_bytes, 1, false, params_fgetc, thunk_fread_all, nullptr });
 	reg.add({ "fread", "stdio.h", "cstdio", "stdio", "read up to count bytes from a stream",
-		libc_flag_stdio | libc_flag_memory, libc_bytes, 2, false, params_fgets, thunk_fread_count });
+		libc_flag_stdio | libc_flag_memory, libc_bytes, 2, false, params_fgets, thunk_fread_count, nullptr });
 	reg.add({ "fwrite", "stdio.h", "cstdio", "stdio", "write elements from data to a stream; returns elements",
-		libc_flag_stdio, libc_uint, 4, false, params_fwrite_h, thunk_fwrite_h });
+		libc_flag_stdio, libc_uint, 4, false, params_fwrite_h, thunk_fwrite_h, nullptr });
 	reg.add({ "fwrite", "stdio.h", "cstdio", "stdio", "write all bytes to a stream; returns bytes written",
-		libc_flag_stdio, libc_uint, 2, false, params_fwrite_all, thunk_fwrite_all_h });
+		libc_flag_stdio, libc_uint, 2, false, params_fwrite_all, thunk_fwrite_all_h, nullptr });
 	reg.add({ "fgets", "stdio.h", "cstdio", "stdio", "read a line from a stream (value void on EOF)",
-		libc_flag_stdio, libc_string, 2, false, params_fgets, thunk_fgets });
+		libc_flag_stdio, libc_string, 2, false, params_fgets, thunk_fgets, nullptr });
 	reg.add({ "fputs", "stdio.h", "cstdio", "stdio", "write a string to a stream",
-		libc_flag_stdio | libc_flag_io, libc_int, 2, false, params_fputs, thunk_fputs });
+		libc_flag_stdio | libc_flag_io, libc_int, 2, false, params_fputs, thunk_fputs, nullptr });
 	reg.add({ "fputc", "stdio.h", "cstdio", "stdio", "write one byte to a stream",
-		libc_flag_stdio | libc_flag_io, libc_int, 2, false, params_fputc, thunk_fputc });
+		libc_flag_stdio | libc_flag_io, libc_int, 2, false, params_fputc, thunk_fputc, nullptr });
 	reg.add({ "fgetc", "stdio.h", "cstdio", "stdio", "read one byte from a stream",
-		libc_flag_stdio | libc_flag_io, libc_int, 1, false, params_fgetc, thunk_fgetc });
+		libc_flag_stdio | libc_flag_io, libc_int, 1, false, params_fgetc, thunk_fgetc, nullptr });
 	reg.add({ "ungetc", "stdio.h", "cstdio", "stdio", "push back one byte onto a stream",
-		libc_flag_stdio, libc_int, 2, false, params_fputc, thunk_ungetc });
+		libc_flag_stdio, libc_int, 2, false, params_fputc, thunk_ungetc, nullptr });
 	reg.add({ "fflush", "stdio.h", "cstdio", "stdio", "flush a stream (handle 0 flushes all)",
-		libc_flag_stdio | libc_flag_io, libc_int, 1, false, params_fgetc, thunk_fflush });
+		libc_flag_stdio | libc_flag_io, libc_int, 1, false, params_fgetc, thunk_fflush, nullptr });
 	reg.add({ "fseek", "stdio.h", "cstdio", "stdio", "seek a stream",
-		libc_flag_stdio, libc_int, 3, false, params_fseek, thunk_fseek });
+		libc_flag_stdio, libc_int, 3, false, params_fseek, thunk_fseek, nullptr });
 	reg.add({ "ftell", "stdio.h", "cstdio", "stdio", "current stream position",
-		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_ftell });
+		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_ftell, nullptr });
 	reg.add({ "rewind", "stdio.h", "cstdio", "stdio", "rewind a stream",
-		libc_flag_stdio, libc_void, 1, false, params_fgetc, thunk_rewind });
+		libc_flag_stdio, libc_void, 1, false, params_fgetc, thunk_rewind, nullptr });
 	reg.add({ "feof", "stdio.h", "cstdio", "stdio", "stream EOF indicator",
-		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_feof });
+		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_feof, nullptr });
 	reg.add({ "ferror", "stdio.h", "cstdio", "stdio", "stream error indicator",
-		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_ferror });
+		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_ferror, nullptr });
 	reg.add({ "clearerr", "stdio.h", "cstdio", "stdio", "clear stream indicators",
-		libc_flag_stdio, libc_void, 1, false, params_fgetc, thunk_clearerr });
+		libc_flag_stdio, libc_void, 1, false, params_fgetc, thunk_clearerr, nullptr });
 	reg.add({ "fileno", "stdio.h", "cstdio", "stdio", "file descriptor of a stream",
-		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_fileno });
+		libc_flag_stdio, libc_int, 1, false, params_fgetc, thunk_fileno, nullptr });
 	reg.add({ "fprintf", "stdio.h", "cstdio", "stdio", "format and write to a stream",
-		libc_flag_stdio | libc_flag_io, libc_int, 2, true, params_fprintf, thunk_fprintf });
+		libc_flag_stdio | libc_flag_io, libc_int, 2, true, params_fprintf, thunk_fprintf, nullptr });
 	reg.add({ "tmpfile", "stdio.h", "cstdio", "stdio", "create an anonymous temporary stream handle",
-		libc_flag_stdio | libc_flag_resource | libc_flag_fs_write, libc_handle, 0, false, nullptr, thunk_tmpfile });
+		libc_flag_stdio | libc_flag_resource | libc_flag_fs_write, libc_handle, 0, false, nullptr, thunk_tmpfile, nullptr });
 	reg.add({ "remove", "stdio.h", "cstdio", "stdio", "remove a file or directory",
-		libc_flag_fs_write, libc_int, 1, false, params_remove, thunk_remove });
+		libc_flag_fs_write, libc_int, 1, false, params_remove, thunk_remove, nullptr });
 	reg.add({ "rename", "stdio.h", "cstdio", "stdio", "rename a path",
-		libc_flag_fs_write, libc_int, 2, false, params_rename, thunk_rename });
+		libc_flag_fs_write, libc_int, 2, false, params_rename, thunk_rename, nullptr });
 	reg.add({ "getenv", "stdlib.h", "cstdlib", "stdlib", "read an environment variable (void if unset)",
-		libc_flag_env, libc_string, 1, false, params_getenv, thunk_getenv });
+		libc_flag_env, libc_string, 1, false, params_getenv, thunk_getenv, nullptr });
 	reg.add({ "time", "time.h", "ctime", "time", "current time",
-		libc_flag_time | libc_flag_nondeterministic, libc_int, 0, false, nullptr, thunk_time });
+		libc_flag_time | libc_flag_nondeterministic, libc_int, 0, false, nullptr, thunk_time, nullptr });
 	reg.add({ "ctime", "time.h", "ctime", "time", "formatted local time string",
-		libc_flag_time | libc_flag_stateful | libc_flag_locale, libc_string, 1, false, params_time1, thunk_ctime });
+		libc_flag_time | libc_flag_stateful | libc_flag_locale, libc_string, 1, false, params_time1, thunk_ctime, nullptr });
 	reg.add({ "strftime", "time.h", "ctime", "time", "format a time_t using localtime",
-		libc_flag_time | libc_flag_locale | libc_flag_stateful, libc_string, 2, false, params_strftime, thunk_strftime });
+		libc_flag_time | libc_flag_locale | libc_flag_stateful, libc_string, 2, false, params_strftime, thunk_strftime, nullptr });
 }
 
 }

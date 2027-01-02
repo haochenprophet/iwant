@@ -1,6 +1,6 @@
 # 48 超级 libc 类库（super libc）
 
-> 10 轮战役 R1–R10 的知识浓缩；入口文档 `doc/libc-class/`（01 架构、02 API、03 解释层、04 覆盖矩阵、05 CLI/工具链、06 审计台账与路线）。
+> 10 轮战役 R1–R10 + R11 函数名运行时 API 的知识浓缩；入口文档 `doc/libc-class/`（01 架构、02 API、03 解释层、04 覆盖矩阵、05 CLI/工具链、06 审计台账与路线）。
 > 验证门禁：`python3 ai/libc-class/validation/libc_check.py`（normal/`--asan`/`--debug`）、`cli_smoke.py`、`fuzz_check.py`、`bench.py`、`ai/object-expression/validation/check.py`；生成器 `ai/libc-class/tools/gen_libc_registry.py` / `gen_libc_report.py`。
 
 ## 1. 定位
@@ -73,3 +73,16 @@ CLI 示例见 `doc/libc-class/05-cli-and-tooling.md`；解释器语法见 `doc/l
 - 解释器控制流与模块：仅在确有脚本需求时扩展，避免形成第二门语言；
 - Windows 实机 + MSVC 构建（`build.ps1` 仅列表同步）；CLI 的管道/终端集成；
 - fuzz 扩展：随机格式串解析（非法格式）、随机扫描集、解释器 AST 生成、差分 libc 实现（glibc/musl）。
+
+
+---
+
+## 6. R11（2026-01-02）：函数名关联与运行时 API
+
+> 详文 `doc/libc-class/08-function-name-runtime-api.md`；五轮思考 `ai/libc-class/thinking/00-five-round-thinking.md`；KB 浓缩 `ai/kb/50-function-name-runtime-api.md`。
+
+- **思路**：除 class name → CLI 外，任意编译期函数/libc/Object 动作可按 function name 被 CLI 直呼、解释器脚本调用、反射发现、动态再分派（Python/PHP 式运行时 API）。
+- **实现**：`ClibcFunctionHub`（`libc_function.h/.cpp`）注册/导入/适配/`bind_object`/`list`；`libc_runtime.cpp` 6 builtins（`libc_version/libc_echo/libc_add/libc_upper/libc_functions/libc_call`）；`Clibc` 构造 `import(global())+attach(&registry)`；`ClibcRegistry` 复用 coercion/策略；`LibcContext.registry/user`、`LibcSignature.user`；CLI `functions` + 直接函数名 fallback（action 优先）；脚本自动可调 + `libc_call`；`bind_object` 把 ex_func/action 暴露为 `alias_action` 函数（默认 `io|unsafe`）；`libc_call` 拒绝危险内层 + 递归 ≤16。
+- **性能**：`ClibcRegistry` alias 哈希索引；`ClibcHandles` 二分查找；bench 增 `handle_lookup_ops_per_sec`（checksum 2997）。
+- **验证**：`LIBC_SUITE 382/0`（R10 334 + R11 48）、cli_smoke/fuzz/bench、ASan/debug、object-expression；数字见 `PROGRESS.md`。
+- **限制/推算**：进程内注册（无 dlopen）；构造后注册需重新 import；LibcType 无 struct/回调；ex_func 0/1 字符串；action argv 文本/不捕获 stdout；runtime 名唯一。R12 候选：常驻 JSON-RPC/stdio 服务、更多包绑定示例、并发注册锁、dlopen ABI、Windows 实机。

@@ -30,6 +30,7 @@ namespace n_libc {
 		check = 1ull << 7,
 		policy = 1ull << 8,
 		bench = 1ull << 9,
+		functions = 1ull << 10,
 	};
 
 }
@@ -44,5 +45,6 @@ namespace n_libc {
 #define LIBC_CHECK_HELP "Audit calls: check (--file PATH | --text TEXT) [--strict] [--json]"
 #define LIBC_POLICY_HELP "Show the default capability policy: policy [--json]"
 #define LIBC_BENCH_HELP "Run micro-benchmarks: bench [--iters N] [--json]"
+#define LIBC_FUNCTIONS_HELP "List runtime functions (compiled by name): functions [--json]"
 
 #endif

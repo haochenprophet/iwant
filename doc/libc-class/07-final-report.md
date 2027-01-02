@@ -19,9 +19,9 @@
 | 唯一重名 | `abs`（cstdlib int + math real） |
 | 自动生成 | `src/libc/libc_auto.cpp`（392 方法目录 + 212 thunk）；`ai/libc-class/libc_matrix.json`、`doc/libc-class/data/libc_matrix.json` |
 | 其他包修复 | W1–W19 台账（P0 全部修复：缺 `C::` 定义、getdelim/getline、gets 溢出、g_abs/g_exit 重名等）；math f/l 补 44 方法 |
-| 测试 | `LIBC_SUITE 345/0`；`LIBC_FORMAT_SCAN 54/0`；`LIBC_FUZZ 3700/0`；`LIBC_CLI 45/0`；`LIBC_FUZZ_CLI 272/0`；`LIBC_BENCH PASS`；`EXPR 25/0` |
+| 测试（R11 最新） | `LIBC_SUITE 382/0`；`LIBC_FORMAT_SCAN 54/0`；`LIBC_FUZZ 3700/0`；`LIBC_CLI 61/0`；`LIBC_FUZZ_CLI 287/0`；`LIBC_BENCH PASS`；`EXPR 25/0`（R8 时点为 345/45/272） |
 | 门禁模式 | normal；ASan+UBSan；`_GLIBCXX_DEBUG`（suite/format/fuzz；CLI normal） |
-| 基准（@5000 次） | find ~263k/s、invoke ~266k/s、format ~445k/s、scan ~365k/s、interp ~62k/s（校验和 14,980,000） |
+| 基准（@5000 次，R11 最新） | find 13.50M/s、invoke 3.25M/s、format 396k/s、scan 413k/s、interp 107k/s、handle 44.09M/s（校验和 14,985,000）；R8 基线 find ~263k/invoke ~266k/format ~445k/scan ~365k/interp ~62k |
 | 文档 / KB | `doc/libc-class/01–07` + README + 数据；`ai/kb/48-super-libc.md`；`ai/libc-class/PROGRESS.md`、notes 00/01 |
 | 全库计数 | 103 包 / 7412 文件 / 274,763 行 / 2846 类 / 469 action rows / 261 文档；VS 7667 条目 / 7510 src；Makefile 56 |
 
@@ -54,9 +54,9 @@
 
 | 门禁 | 结果 |
 | --- | --- |
-| `libc_check.py`（normal） | suite 345/0、format 54/0、fuzz 3700/0、CLI 45/0、fuzzCLI 272/0、bench PASS |
-| `libc_check.py --asan` | 修复 fuzz 测试自身越界后：ASan suite 345/0、ASan format 54/0、ASan fuzz 3700/0（独立二进制复跑）；无 sanitizer 报错 |
-| `libc_check.py --debug` | suite 345/0、format 54/0、fuzz 3700/0（`_GLIBCXX_DEBUG`） |
+| `libc_check.py`（normal，R11） | suite 382/0、format 54/0、fuzz 3700/0、CLI 61/0、fuzzCLI 287/0、bench PASS |
+| `libc_check.py --asan`（R11） | ASan/UBSan：suite 382/0、format 54/0、fuzz 3700/0；`libc validation: PASS` |
+| `libc_check.py --debug`（R11） | `_GLIBCXX_DEBUG`：suite 382/0、format 54/0、fuzz 3700/0；`libc validation: PASS` |
 | `object-expression/validation/check.py` | EXPR 25/0 |
 | 生成器 `--check` | methods=392 auto=212 manual=60 desc=120 linkable=392；report ok |
 | `codebase_survey --check` | packages=103 files=7412 actions=469 |
@@ -99,3 +99,13 @@ python3 ai/tree-class/tools/tree_matrix.py --check
 python3 ai/tree-class/tools/objective_check.py
 python3 ai/tools/check_hygiene.py
 ```
+
+
+---
+
+## 9. R11 追加报告（2026-01-02）：函数名关联/运行时 API
+
+- 任务：继续优化一轮 libc；提出并实现 function name 关联 CLI/解释器脚本，使外部脚本或 CLI 字串调用编译期运行时的内部函数（Python/PHP 式 API）；5 轮思考与思维库更新。
+- 交付：`src/libc/libc_function.h/.cpp`、`libc_runtime.cpp`、`Clibc`/`ClibcRegistry`/`ClibcHandles`/CLI 增强；CLI `functions`/直呼/脚本/`libc_call`/`bind_object`；6 builtins；alias 索引与句柄二分；文档 `08`、KB50、五轮思考。
+- 验证：`LIBC_SUITE 382/0`（+48 R11 断言）、format/scan 54、fuzz 3700、CLI smoke/fuzz/bench、ASan/debug、object-expression；实测数字见 PROGRESS/08。
+- 推算：复用 registry 使 R11 仅约 1.1k 行新增即获五入口；每包接入 `bind_object` 0.5–1 人日；R12 常驻 JSON-RPC 200–400 行、dlopen ABI 1–2 周；风险与限制见 `08` §7。

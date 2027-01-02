@@ -11388,6 +11388,12 @@
     <ClCompile Include="..\..\src\libc\libc_cli.cpp">
       <Filter>src\libc</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\libc\libc_function.cpp">
+      <Filter>src\libc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\libc\libc_runtime.cpp">
+      <Filter>src\libc</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\action\action.h">
@@ -23031,6 +23037,9 @@
       <Filter>src\libc</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\libc\libc_action.h">
+      <Filter>src\libc</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\libc\libc_function.h">
       <Filter>src\libc</Filter>
     </ClInclude>
   </ItemGroup>

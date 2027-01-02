@@ -2586,1118 +2586,1118 @@ static int thunk_auto_211(const std::vector<LibcValue> &args, LibcResult &result
 static const LibcParam auto_params_0[] = {
 	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_0 = { "atof", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_0, thunk_auto_0 };
+static const LibcSignature auto_sig_0 = { "atof", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_0, thunk_auto_0, nullptr };
 
 static const LibcParam auto_params_1[] = {
 	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_1 = { "atoi", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_1, thunk_auto_1 };
+static const LibcSignature auto_sig_1 = { "atoi", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_1, thunk_auto_1, nullptr };
 
 static const LibcParam auto_params_2[] = {
 	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_2 = { "atol", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_2, thunk_auto_2 };
+static const LibcSignature auto_sig_2 = { "atol", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_2, thunk_auto_2, nullptr };
 
 static const LibcParam auto_params_3[] = {
 	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_3 = { "atoll", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_3, thunk_auto_3 };
+static const LibcSignature auto_sig_3 = { "atoll", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_3, thunk_auto_3, nullptr };
 
 static const LibcParam auto_params_4[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_4 = { "labs", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_4, thunk_auto_4 };
+static const LibcSignature auto_sig_4 = { "labs", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_4, thunk_auto_4, nullptr };
 
 static const LibcParam auto_params_5[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_5 = { "llabs", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_5, thunk_auto_5 };
+static const LibcSignature auto_sig_5 = { "llabs", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_5, thunk_auto_5, nullptr };
 
 static const LibcParam auto_params_6[] = {
 	{ libc_string, libc_arg_in, "p0" },
 	{ libc_uint, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_6 = { "mblen", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_locale | libc_flag_stateful, libc_int, 2, false, auto_params_6, thunk_auto_6 };
+static const LibcSignature auto_sig_6 = { "mblen", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_locale | libc_flag_stateful, libc_int, 2, false, auto_params_6, thunk_auto_6, nullptr };
 
 static const LibcParam auto_params_7[] = {
 };
-static const LibcSignature auto_sig_7 = { "rand", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_nondeterministic | libc_flag_stateful, libc_int, 0, false, nullptr, thunk_auto_7 };
+static const LibcSignature auto_sig_7 = { "rand", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_nondeterministic | libc_flag_stateful, libc_int, 0, false, nullptr, thunk_auto_7, nullptr };
 
 static const LibcParam auto_params_8[] = {
 	{ libc_uint, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_8 = { "srand", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_nondeterministic | libc_flag_stateful, libc_void, 1, false, auto_params_8, thunk_auto_8 };
+static const LibcSignature auto_sig_8 = { "srand", "stdlib.h", "cstdlib", "stdlib", "auto wrapper binding", libc_flag_nondeterministic | libc_flag_stateful, libc_void, 1, false, auto_params_8, thunk_auto_8, nullptr };
 
 static const LibcParam auto_params_9[] = {
 };
-static const LibcSignature auto_sig_9 = { "clock", "time.h", "ctime", "time", "auto wrapper binding", libc_flag_time, libc_int, 0, false, nullptr, thunk_auto_9 };
+static const LibcSignature auto_sig_9 = { "clock", "time.h", "ctime", "time", "auto wrapper binding", libc_flag_time, libc_int, 0, false, nullptr, thunk_auto_9, nullptr };
 
 static const LibcParam auto_params_10[] = {
 	{ libc_int, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_10 = { "difftime", "time.h", "ctime", "time", "auto wrapper binding", libc_flag_pure | libc_flag_time, libc_real, 2, false, auto_params_10, thunk_auto_10 };
+static const LibcSignature auto_sig_10 = { "difftime", "time.h", "ctime", "time", "auto wrapper binding", libc_flag_pure | libc_flag_time, libc_real, 2, false, auto_params_10, thunk_auto_10, nullptr };
 
 static const LibcParam auto_params_11[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_11 = { "isalnum", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_11, thunk_auto_11 };
+static const LibcSignature auto_sig_11 = { "isalnum", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_11, thunk_auto_11, nullptr };
 
 static const LibcParam auto_params_12[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_12 = { "isalpha", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_12, thunk_auto_12 };
+static const LibcSignature auto_sig_12 = { "isalpha", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_12, thunk_auto_12, nullptr };
 
 static const LibcParam auto_params_13[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_13 = { "isblank", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_13, thunk_auto_13 };
+static const LibcSignature auto_sig_13 = { "isblank", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_13, thunk_auto_13, nullptr };
 
 static const LibcParam auto_params_14[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_14 = { "iscntrl", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_14, thunk_auto_14 };
+static const LibcSignature auto_sig_14 = { "iscntrl", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_14, thunk_auto_14, nullptr };
 
 static const LibcParam auto_params_15[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_15 = { "isdigit", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_15, thunk_auto_15 };
+static const LibcSignature auto_sig_15 = { "isdigit", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_15, thunk_auto_15, nullptr };
 
 static const LibcParam auto_params_16[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_16 = { "isgraph", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_16, thunk_auto_16 };
+static const LibcSignature auto_sig_16 = { "isgraph", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_16, thunk_auto_16, nullptr };
 
 static const LibcParam auto_params_17[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_17 = { "islower", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_17, thunk_auto_17 };
+static const LibcSignature auto_sig_17 = { "islower", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_17, thunk_auto_17, nullptr };
 
 static const LibcParam auto_params_18[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_18 = { "isprint", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_18, thunk_auto_18 };
+static const LibcSignature auto_sig_18 = { "isprint", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_18, thunk_auto_18, nullptr };
 
 static const LibcParam auto_params_19[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_19 = { "ispunct", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_19, thunk_auto_19 };
+static const LibcSignature auto_sig_19 = { "ispunct", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_19, thunk_auto_19, nullptr };
 
 static const LibcParam auto_params_20[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_20 = { "isspace", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_20, thunk_auto_20 };
+static const LibcSignature auto_sig_20 = { "isspace", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_20, thunk_auto_20, nullptr };
 
 static const LibcParam auto_params_21[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_21 = { "isupper", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_21, thunk_auto_21 };
+static const LibcSignature auto_sig_21 = { "isupper", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_21, thunk_auto_21, nullptr };
 
 static const LibcParam auto_params_22[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_22 = { "iswalnum", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_22, thunk_auto_22 };
+static const LibcSignature auto_sig_22 = { "iswalnum", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_22, thunk_auto_22, nullptr };
 
 static const LibcParam auto_params_23[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_23 = { "iswalpha", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_23, thunk_auto_23 };
+static const LibcSignature auto_sig_23 = { "iswalpha", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_23, thunk_auto_23, nullptr };
 
 static const LibcParam auto_params_24[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_24 = { "iswblank", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_24, thunk_auto_24 };
+static const LibcSignature auto_sig_24 = { "iswblank", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_24, thunk_auto_24, nullptr };
 
 static const LibcParam auto_params_25[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_25 = { "iswcntrl", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_25, thunk_auto_25 };
+static const LibcSignature auto_sig_25 = { "iswcntrl", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_25, thunk_auto_25, nullptr };
 
 static const LibcParam auto_params_26[] = {
 	{ libc_int, libc_arg_in, "p0" },
 	{ libc_uint, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_26 = { "iswctype", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 2, false, auto_params_26, thunk_auto_26 };
+static const LibcSignature auto_sig_26 = { "iswctype", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 2, false, auto_params_26, thunk_auto_26, nullptr };
 
 static const LibcParam auto_params_27[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_27 = { "iswdigit", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_27, thunk_auto_27 };
+static const LibcSignature auto_sig_27 = { "iswdigit", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_27, thunk_auto_27, nullptr };
 
 static const LibcParam auto_params_28[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_28 = { "iswgraph", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_28, thunk_auto_28 };
+static const LibcSignature auto_sig_28 = { "iswgraph", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_28, thunk_auto_28, nullptr };
 
 static const LibcParam auto_params_29[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_29 = { "iswlower", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_29, thunk_auto_29 };
+static const LibcSignature auto_sig_29 = { "iswlower", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_29, thunk_auto_29, nullptr };
 
 static const LibcParam auto_params_30[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_30 = { "iswprint", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_30, thunk_auto_30 };
+static const LibcSignature auto_sig_30 = { "iswprint", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_30, thunk_auto_30, nullptr };
 
 static const LibcParam auto_params_31[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_31 = { "iswpunct", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_31, thunk_auto_31 };
+static const LibcSignature auto_sig_31 = { "iswpunct", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_31, thunk_auto_31, nullptr };
 
 static const LibcParam auto_params_32[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_32 = { "iswspace", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_32, thunk_auto_32 };
+static const LibcSignature auto_sig_32 = { "iswspace", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_32, thunk_auto_32, nullptr };
 
 static const LibcParam auto_params_33[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_33 = { "iswupper", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_33, thunk_auto_33 };
+static const LibcSignature auto_sig_33 = { "iswupper", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_33, thunk_auto_33, nullptr };
 
 static const LibcParam auto_params_34[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_34 = { "iswxdigit", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_34, thunk_auto_34 };
+static const LibcSignature auto_sig_34 = { "iswxdigit", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_34, thunk_auto_34, nullptr };
 
 static const LibcParam auto_params_35[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_35 = { "isxdigit", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_35, thunk_auto_35 };
+static const LibcSignature auto_sig_35 = { "isxdigit", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_35, thunk_auto_35, nullptr };
 
 static const LibcParam auto_params_36[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_36 = { "tolower", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_36, thunk_auto_36 };
+static const LibcSignature auto_sig_36 = { "tolower", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_36, thunk_auto_36, nullptr };
 
 static const LibcParam auto_params_37[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_37 = { "toupper", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_37, thunk_auto_37 };
+static const LibcSignature auto_sig_37 = { "toupper", "ctype.h", "ctype", "ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 1, false, auto_params_37, thunk_auto_37, nullptr };
 
 static const LibcParam auto_params_38[] = {
 	{ libc_int, libc_arg_in, "p0" },
 	{ libc_uint, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_38 = { "towctrans", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 2, false, auto_params_38, thunk_auto_38 };
+static const LibcSignature auto_sig_38 = { "towctrans", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 2, false, auto_params_38, thunk_auto_38, nullptr };
 
 static const LibcParam auto_params_39[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_39 = { "towlower", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_39, thunk_auto_39 };
+static const LibcSignature auto_sig_39 = { "towlower", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_39, thunk_auto_39, nullptr };
 
 static const LibcParam auto_params_40[] = {
 	{ libc_int, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_40 = { "towupper", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_40, thunk_auto_40 };
+static const LibcSignature auto_sig_40 = { "towupper", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_int, 1, false, auto_params_40, thunk_auto_40, nullptr };
 
 static const LibcParam auto_params_41[] = {
 	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_41 = { "wctrans", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_uint, 1, false, auto_params_41, thunk_auto_41 };
+static const LibcSignature auto_sig_41 = { "wctrans", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_uint, 1, false, auto_params_41, thunk_auto_41, nullptr };
 
 static const LibcParam auto_params_42[] = {
 	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_42 = { "wctype", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_uint, 1, false, auto_params_42, thunk_auto_42 };
+static const LibcSignature auto_sig_42 = { "wctype", "wctype.h", "ctype", "wide_ctype", "auto wrapper binding", libc_flag_locale | libc_flag_pure | libc_flag_wide, libc_uint, 1, false, auto_params_42, thunk_auto_42, nullptr };
 
 static const LibcParam auto_params_43[] = {
 	{ libc_string, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_43 = { "strcmp", "string.h", "string", "string", "auto wrapper binding", libc_flag_pure, libc_int, 2, false, auto_params_43, thunk_auto_43 };
+static const LibcSignature auto_sig_43 = { "strcmp", "string.h", "string", "string", "auto wrapper binding", libc_flag_pure, libc_int, 2, false, auto_params_43, thunk_auto_43, nullptr };
 
 static const LibcParam auto_params_44[] = {
 	{ libc_string, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_44 = { "strcoll", "string.h", "string", "string", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 2, false, auto_params_44, thunk_auto_44 };
+static const LibcSignature auto_sig_44 = { "strcoll", "string.h", "string", "string", "auto wrapper binding", libc_flag_locale | libc_flag_pure, libc_int, 2, false, auto_params_44, thunk_auto_44, nullptr };
 
 static const LibcParam auto_params_45[] = {
 	{ libc_string, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_45 = { "strcspn", "string.h", "string", "string", "auto wrapper binding", libc_flag_pure, libc_uint, 2, false, auto_params_45, thunk_auto_45 };
+static const LibcSignature auto_sig_45 = { "strcspn", "string.h", "string", "string", "auto wrapper binding", libc_flag_pure, libc_uint, 2, false, auto_params_45, thunk_auto_45, nullptr };
 
 static const LibcParam auto_params_46[] = {
 	{ libc_string, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
 	{ libc_uint, libc_arg_in, "p2" },
 };
-static const LibcSignature auto_sig_46 = { "strncmp", "string.h", "string", "string", "auto wrapper binding", libc_flag_pure, libc_int, 3, false, auto_params_46, thunk_auto_46 };
+static const LibcSignature auto_sig_46 = { "strncmp", "string.h", "string", "string", "auto wrapper binding", libc_flag_pure, libc_int, 3, false, auto_params_46, thunk_auto_46, nullptr };
 
 static const LibcParam auto_params_47[] = {
 	{ libc_string, libc_arg_in, "p0" },
 	{ libc_string, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_47 = { "strspn", "string.h", "string", "string", "auto wrapper binding", libc_flag_pure, libc_uint, 2, false, auto_params_47, thunk_auto_47 };
+static const LibcSignature auto_sig_47 = { "strspn", "string.h", "string", "string", "auto wrapper binding", libc_flag_pure, libc_uint, 2, false, auto_params_47, thunk_auto_47, nullptr };
 
 static const LibcParam auto_params_48[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_48 = { "acos", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_48, thunk_auto_48 };
+static const LibcSignature auto_sig_48 = { "acos", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_48, thunk_auto_48, nullptr };
 
 static const LibcParam auto_params_49[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_49 = { "acosf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_49, thunk_auto_49 };
+static const LibcSignature auto_sig_49 = { "acosf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_49, thunk_auto_49, nullptr };
 
 static const LibcParam auto_params_50[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_50 = { "acosl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_50, thunk_auto_50 };
+static const LibcSignature auto_sig_50 = { "acosl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_50, thunk_auto_50, nullptr };
 
 static const LibcParam auto_params_51[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_51 = { "acosh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_51, thunk_auto_51 };
+static const LibcSignature auto_sig_51 = { "acosh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_51, thunk_auto_51, nullptr };
 
 static const LibcParam auto_params_52[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_52 = { "acoshf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_52, thunk_auto_52 };
+static const LibcSignature auto_sig_52 = { "acoshf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_52, thunk_auto_52, nullptr };
 
 static const LibcParam auto_params_53[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_53 = { "acoshl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_53, thunk_auto_53 };
+static const LibcSignature auto_sig_53 = { "acoshl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_53, thunk_auto_53, nullptr };
 
 static const LibcParam auto_params_54[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_54 = { "asin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_54, thunk_auto_54 };
+static const LibcSignature auto_sig_54 = { "asin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_54, thunk_auto_54, nullptr };
 
 static const LibcParam auto_params_55[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_55 = { "asinf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_55, thunk_auto_55 };
+static const LibcSignature auto_sig_55 = { "asinf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_55, thunk_auto_55, nullptr };
 
 static const LibcParam auto_params_56[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_56 = { "asinl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_56, thunk_auto_56 };
+static const LibcSignature auto_sig_56 = { "asinl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_56, thunk_auto_56, nullptr };
 
 static const LibcParam auto_params_57[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_57 = { "asinh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_57, thunk_auto_57 };
+static const LibcSignature auto_sig_57 = { "asinh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_57, thunk_auto_57, nullptr };
 
 static const LibcParam auto_params_58[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_58 = { "asinhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_58, thunk_auto_58 };
+static const LibcSignature auto_sig_58 = { "asinhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_58, thunk_auto_58, nullptr };
 
 static const LibcParam auto_params_59[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_59 = { "asinhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_59, thunk_auto_59 };
+static const LibcSignature auto_sig_59 = { "asinhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_59, thunk_auto_59, nullptr };
 
 static const LibcParam auto_params_60[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_60 = { "atan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_60, thunk_auto_60 };
+static const LibcSignature auto_sig_60 = { "atan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_60, thunk_auto_60, nullptr };
 
 static const LibcParam auto_params_61[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_61 = { "atanf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_61, thunk_auto_61 };
+static const LibcSignature auto_sig_61 = { "atanf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_61, thunk_auto_61, nullptr };
 
 static const LibcParam auto_params_62[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_62 = { "atanl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_62, thunk_auto_62 };
+static const LibcSignature auto_sig_62 = { "atanl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_62, thunk_auto_62, nullptr };
 
 static const LibcParam auto_params_63[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_63 = { "atan2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_63, thunk_auto_63 };
+static const LibcSignature auto_sig_63 = { "atan2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_63, thunk_auto_63, nullptr };
 
 static const LibcParam auto_params_64[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_64 = { "atan2f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_64, thunk_auto_64 };
+static const LibcSignature auto_sig_64 = { "atan2f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_64, thunk_auto_64, nullptr };
 
 static const LibcParam auto_params_65[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_65 = { "atan2l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_65, thunk_auto_65 };
+static const LibcSignature auto_sig_65 = { "atan2l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_65, thunk_auto_65, nullptr };
 
 static const LibcParam auto_params_66[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_66 = { "atanh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_66, thunk_auto_66 };
+static const LibcSignature auto_sig_66 = { "atanh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_66, thunk_auto_66, nullptr };
 
 static const LibcParam auto_params_67[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_67 = { "atanhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_67, thunk_auto_67 };
+static const LibcSignature auto_sig_67 = { "atanhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_67, thunk_auto_67, nullptr };
 
 static const LibcParam auto_params_68[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_68 = { "atanhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_68, thunk_auto_68 };
+static const LibcSignature auto_sig_68 = { "atanhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_68, thunk_auto_68, nullptr };
 
 static const LibcParam auto_params_69[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_69 = { "cbrt", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_69, thunk_auto_69 };
+static const LibcSignature auto_sig_69 = { "cbrt", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_69, thunk_auto_69, nullptr };
 
 static const LibcParam auto_params_70[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_70 = { "cbrtf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_70, thunk_auto_70 };
+static const LibcSignature auto_sig_70 = { "cbrtf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_70, thunk_auto_70, nullptr };
 
 static const LibcParam auto_params_71[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_71 = { "cbrtl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_71, thunk_auto_71 };
+static const LibcSignature auto_sig_71 = { "cbrtl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_71, thunk_auto_71, nullptr };
 
 static const LibcParam auto_params_72[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_72 = { "ceil", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_72, thunk_auto_72 };
+static const LibcSignature auto_sig_72 = { "ceil", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_72, thunk_auto_72, nullptr };
 
 static const LibcParam auto_params_73[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_73 = { "ceilf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_73, thunk_auto_73 };
+static const LibcSignature auto_sig_73 = { "ceilf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_73, thunk_auto_73, nullptr };
 
 static const LibcParam auto_params_74[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_74 = { "ceill", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_74, thunk_auto_74 };
+static const LibcSignature auto_sig_74 = { "ceill", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_74, thunk_auto_74, nullptr };
 
 static const LibcParam auto_params_75[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_75 = { "copysign", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_75, thunk_auto_75 };
+static const LibcSignature auto_sig_75 = { "copysign", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_75, thunk_auto_75, nullptr };
 
 static const LibcParam auto_params_76[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_76 = { "copysignf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_76, thunk_auto_76 };
+static const LibcSignature auto_sig_76 = { "copysignf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_76, thunk_auto_76, nullptr };
 
 static const LibcParam auto_params_77[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_77 = { "copysignl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_77, thunk_auto_77 };
+static const LibcSignature auto_sig_77 = { "copysignl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_77, thunk_auto_77, nullptr };
 
 static const LibcParam auto_params_78[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_78 = { "cos", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_78, thunk_auto_78 };
+static const LibcSignature auto_sig_78 = { "cos", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_78, thunk_auto_78, nullptr };
 
 static const LibcParam auto_params_79[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_79 = { "cosf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_79, thunk_auto_79 };
+static const LibcSignature auto_sig_79 = { "cosf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_79, thunk_auto_79, nullptr };
 
 static const LibcParam auto_params_80[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_80 = { "cosl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_80, thunk_auto_80 };
+static const LibcSignature auto_sig_80 = { "cosl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_80, thunk_auto_80, nullptr };
 
 static const LibcParam auto_params_81[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_81 = { "cosh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_81, thunk_auto_81 };
+static const LibcSignature auto_sig_81 = { "cosh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_81, thunk_auto_81, nullptr };
 
 static const LibcParam auto_params_82[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_82 = { "coshf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_82, thunk_auto_82 };
+static const LibcSignature auto_sig_82 = { "coshf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_82, thunk_auto_82, nullptr };
 
 static const LibcParam auto_params_83[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_83 = { "coshl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_83, thunk_auto_83 };
+static const LibcSignature auto_sig_83 = { "coshl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_83, thunk_auto_83, nullptr };
 
 static const LibcParam auto_params_84[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_84 = { "erf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_84, thunk_auto_84 };
+static const LibcSignature auto_sig_84 = { "erf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_84, thunk_auto_84, nullptr };
 
 static const LibcParam auto_params_85[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_85 = { "erff", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_85, thunk_auto_85 };
+static const LibcSignature auto_sig_85 = { "erff", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_85, thunk_auto_85, nullptr };
 
 static const LibcParam auto_params_86[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_86 = { "erfl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_86, thunk_auto_86 };
+static const LibcSignature auto_sig_86 = { "erfl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_86, thunk_auto_86, nullptr };
 
 static const LibcParam auto_params_87[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_87 = { "erfc", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_87, thunk_auto_87 };
+static const LibcSignature auto_sig_87 = { "erfc", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_87, thunk_auto_87, nullptr };
 
 static const LibcParam auto_params_88[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_88 = { "erfcf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_88, thunk_auto_88 };
+static const LibcSignature auto_sig_88 = { "erfcf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_88, thunk_auto_88, nullptr };
 
 static const LibcParam auto_params_89[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_89 = { "erfcl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_89, thunk_auto_89 };
+static const LibcSignature auto_sig_89 = { "erfcl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_89, thunk_auto_89, nullptr };
 
 static const LibcParam auto_params_90[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_90 = { "exp", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_90, thunk_auto_90 };
+static const LibcSignature auto_sig_90 = { "exp", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_90, thunk_auto_90, nullptr };
 
 static const LibcParam auto_params_91[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_91 = { "expf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_91, thunk_auto_91 };
+static const LibcSignature auto_sig_91 = { "expf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_91, thunk_auto_91, nullptr };
 
 static const LibcParam auto_params_92[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_92 = { "expl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_92, thunk_auto_92 };
+static const LibcSignature auto_sig_92 = { "expl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_92, thunk_auto_92, nullptr };
 
 static const LibcParam auto_params_93[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_93 = { "exp2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_93, thunk_auto_93 };
+static const LibcSignature auto_sig_93 = { "exp2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_93, thunk_auto_93, nullptr };
 
 static const LibcParam auto_params_94[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_94 = { "exp2f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_94, thunk_auto_94 };
+static const LibcSignature auto_sig_94 = { "exp2f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_94, thunk_auto_94, nullptr };
 
 static const LibcParam auto_params_95[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_95 = { "exp2l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_95, thunk_auto_95 };
+static const LibcSignature auto_sig_95 = { "exp2l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_95, thunk_auto_95, nullptr };
 
 static const LibcParam auto_params_96[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_96 = { "expm1", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_96, thunk_auto_96 };
+static const LibcSignature auto_sig_96 = { "expm1", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_96, thunk_auto_96, nullptr };
 
 static const LibcParam auto_params_97[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_97 = { "expm1f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_97, thunk_auto_97 };
+static const LibcSignature auto_sig_97 = { "expm1f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_97, thunk_auto_97, nullptr };
 
 static const LibcParam auto_params_98[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_98 = { "expm1l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_98, thunk_auto_98 };
+static const LibcSignature auto_sig_98 = { "expm1l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_98, thunk_auto_98, nullptr };
 
 static const LibcParam auto_params_99[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_99 = { "fabs", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_99, thunk_auto_99 };
+static const LibcSignature auto_sig_99 = { "fabs", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_99, thunk_auto_99, nullptr };
 
 static const LibcParam auto_params_100[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_100 = { "fabsf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_100, thunk_auto_100 };
+static const LibcSignature auto_sig_100 = { "fabsf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_100, thunk_auto_100, nullptr };
 
 static const LibcParam auto_params_101[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_101 = { "fabsl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_101, thunk_auto_101 };
+static const LibcSignature auto_sig_101 = { "fabsl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_101, thunk_auto_101, nullptr };
 
 static const LibcParam auto_params_102[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_102 = { "fdim", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_102, thunk_auto_102 };
+static const LibcSignature auto_sig_102 = { "fdim", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_102, thunk_auto_102, nullptr };
 
 static const LibcParam auto_params_103[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_103 = { "fdimf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_103, thunk_auto_103 };
+static const LibcSignature auto_sig_103 = { "fdimf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_103, thunk_auto_103, nullptr };
 
 static const LibcParam auto_params_104[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_104 = { "fdiml", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_104, thunk_auto_104 };
+static const LibcSignature auto_sig_104 = { "fdiml", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_104, thunk_auto_104, nullptr };
 
 static const LibcParam auto_params_105[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_105 = { "floor", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_105, thunk_auto_105 };
+static const LibcSignature auto_sig_105 = { "floor", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_105, thunk_auto_105, nullptr };
 
 static const LibcParam auto_params_106[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_106 = { "floorf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_106, thunk_auto_106 };
+static const LibcSignature auto_sig_106 = { "floorf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_106, thunk_auto_106, nullptr };
 
 static const LibcParam auto_params_107[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_107 = { "floorl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_107, thunk_auto_107 };
+static const LibcSignature auto_sig_107 = { "floorl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_107, thunk_auto_107, nullptr };
 
 static const LibcParam auto_params_108[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 	{ libc_real, libc_arg_in, "p2" },
 };
-static const LibcSignature auto_sig_108 = { "fma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_108, thunk_auto_108 };
+static const LibcSignature auto_sig_108 = { "fma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_108, thunk_auto_108, nullptr };
 
 static const LibcParam auto_params_109[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 	{ libc_real, libc_arg_in, "p2" },
 };
-static const LibcSignature auto_sig_109 = { "fmaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_109, thunk_auto_109 };
+static const LibcSignature auto_sig_109 = { "fmaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_109, thunk_auto_109, nullptr };
 
 static const LibcParam auto_params_110[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 	{ libc_real, libc_arg_in, "p2" },
 };
-static const LibcSignature auto_sig_110 = { "fmal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_110, thunk_auto_110 };
+static const LibcSignature auto_sig_110 = { "fmal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 3, false, auto_params_110, thunk_auto_110, nullptr };
 
 static const LibcParam auto_params_111[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_111 = { "fmax", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_111, thunk_auto_111 };
+static const LibcSignature auto_sig_111 = { "fmax", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_111, thunk_auto_111, nullptr };
 
 static const LibcParam auto_params_112[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_112 = { "fmaxf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_112, thunk_auto_112 };
+static const LibcSignature auto_sig_112 = { "fmaxf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_112, thunk_auto_112, nullptr };
 
 static const LibcParam auto_params_113[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_113 = { "fmaxl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_113, thunk_auto_113 };
+static const LibcSignature auto_sig_113 = { "fmaxl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_113, thunk_auto_113, nullptr };
 
 static const LibcParam auto_params_114[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_114 = { "fmin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_114, thunk_auto_114 };
+static const LibcSignature auto_sig_114 = { "fmin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_114, thunk_auto_114, nullptr };
 
 static const LibcParam auto_params_115[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_115 = { "fminf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_115, thunk_auto_115 };
+static const LibcSignature auto_sig_115 = { "fminf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_115, thunk_auto_115, nullptr };
 
 static const LibcParam auto_params_116[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_116 = { "fminl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_116, thunk_auto_116 };
+static const LibcSignature auto_sig_116 = { "fminl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_116, thunk_auto_116, nullptr };
 
 static const LibcParam auto_params_117[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_117 = { "fmod", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_117, thunk_auto_117 };
+static const LibcSignature auto_sig_117 = { "fmod", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_117, thunk_auto_117, nullptr };
 
 static const LibcParam auto_params_118[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_118 = { "fmodf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_118, thunk_auto_118 };
+static const LibcSignature auto_sig_118 = { "fmodf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_118, thunk_auto_118, nullptr };
 
 static const LibcParam auto_params_119[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_119 = { "fmodl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_119, thunk_auto_119 };
+static const LibcSignature auto_sig_119 = { "fmodl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_119, thunk_auto_119, nullptr };
 
 static const LibcParam auto_params_120[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_120 = { "fpclassify", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_120, thunk_auto_120 };
+static const LibcSignature auto_sig_120 = { "fpclassify", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_120, thunk_auto_120, nullptr };
 
 static const LibcParam auto_params_121[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_121 = { "hypot", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_121, thunk_auto_121 };
+static const LibcSignature auto_sig_121 = { "hypot", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_121, thunk_auto_121, nullptr };
 
 static const LibcParam auto_params_122[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_122 = { "hypotf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_122, thunk_auto_122 };
+static const LibcSignature auto_sig_122 = { "hypotf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_122, thunk_auto_122, nullptr };
 
 static const LibcParam auto_params_123[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_123 = { "hypotl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_123, thunk_auto_123 };
+static const LibcSignature auto_sig_123 = { "hypotl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_123, thunk_auto_123, nullptr };
 
 static const LibcParam auto_params_124[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_124 = { "ilogb", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_124, thunk_auto_124 };
+static const LibcSignature auto_sig_124 = { "ilogb", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_124, thunk_auto_124, nullptr };
 
 static const LibcParam auto_params_125[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_125 = { "ilogbf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_125, thunk_auto_125 };
+static const LibcSignature auto_sig_125 = { "ilogbf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_125, thunk_auto_125, nullptr };
 
 static const LibcParam auto_params_126[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_126 = { "ilogbl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_126, thunk_auto_126 };
+static const LibcSignature auto_sig_126 = { "ilogbl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_126, thunk_auto_126, nullptr };
 
 static const LibcParam auto_params_127[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_127 = { "ldexp", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_127, thunk_auto_127 };
+static const LibcSignature auto_sig_127 = { "ldexp", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_127, thunk_auto_127, nullptr };
 
 static const LibcParam auto_params_128[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_128 = { "ldexpf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_128, thunk_auto_128 };
+static const LibcSignature auto_sig_128 = { "ldexpf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_128, thunk_auto_128, nullptr };
 
 static const LibcParam auto_params_129[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_129 = { "ldexpl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_129, thunk_auto_129 };
+static const LibcSignature auto_sig_129 = { "ldexpl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_129, thunk_auto_129, nullptr };
 
 static const LibcParam auto_params_130[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_130 = { "lgamma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_130, thunk_auto_130 };
+static const LibcSignature auto_sig_130 = { "lgamma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_130, thunk_auto_130, nullptr };
 
 static const LibcParam auto_params_131[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_131 = { "lgammaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_131, thunk_auto_131 };
+static const LibcSignature auto_sig_131 = { "lgammaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_131, thunk_auto_131, nullptr };
 
 static const LibcParam auto_params_132[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_132 = { "lgammal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_132, thunk_auto_132 };
+static const LibcSignature auto_sig_132 = { "lgammal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_132, thunk_auto_132, nullptr };
 
 static const LibcParam auto_params_133[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_133 = { "llrint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_133, thunk_auto_133 };
+static const LibcSignature auto_sig_133 = { "llrint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_133, thunk_auto_133, nullptr };
 
 static const LibcParam auto_params_134[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_134 = { "llrintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_134, thunk_auto_134 };
+static const LibcSignature auto_sig_134 = { "llrintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_134, thunk_auto_134, nullptr };
 
 static const LibcParam auto_params_135[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_135 = { "llrintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_135, thunk_auto_135 };
+static const LibcSignature auto_sig_135 = { "llrintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_135, thunk_auto_135, nullptr };
 
 static const LibcParam auto_params_136[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_136 = { "llround", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_136, thunk_auto_136 };
+static const LibcSignature auto_sig_136 = { "llround", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_136, thunk_auto_136, nullptr };
 
 static const LibcParam auto_params_137[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_137 = { "llroundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_137, thunk_auto_137 };
+static const LibcSignature auto_sig_137 = { "llroundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_137, thunk_auto_137, nullptr };
 
 static const LibcParam auto_params_138[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_138 = { "llroundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_138, thunk_auto_138 };
+static const LibcSignature auto_sig_138 = { "llroundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_138, thunk_auto_138, nullptr };
 
 static const LibcParam auto_params_139[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_139 = { "log", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_139, thunk_auto_139 };
+static const LibcSignature auto_sig_139 = { "log", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_139, thunk_auto_139, nullptr };
 
 static const LibcParam auto_params_140[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_140 = { "logf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_140, thunk_auto_140 };
+static const LibcSignature auto_sig_140 = { "logf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_140, thunk_auto_140, nullptr };
 
 static const LibcParam auto_params_141[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_141 = { "logl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_141, thunk_auto_141 };
+static const LibcSignature auto_sig_141 = { "logl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_141, thunk_auto_141, nullptr };
 
 static const LibcParam auto_params_142[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_142 = { "log10", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_142, thunk_auto_142 };
+static const LibcSignature auto_sig_142 = { "log10", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_142, thunk_auto_142, nullptr };
 
 static const LibcParam auto_params_143[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_143 = { "log10f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_143, thunk_auto_143 };
+static const LibcSignature auto_sig_143 = { "log10f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_143, thunk_auto_143, nullptr };
 
 static const LibcParam auto_params_144[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_144 = { "log10l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_144, thunk_auto_144 };
+static const LibcSignature auto_sig_144 = { "log10l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_144, thunk_auto_144, nullptr };
 
 static const LibcParam auto_params_145[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_145 = { "log1p", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_145, thunk_auto_145 };
+static const LibcSignature auto_sig_145 = { "log1p", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_145, thunk_auto_145, nullptr };
 
 static const LibcParam auto_params_146[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_146 = { "log1pf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_146, thunk_auto_146 };
+static const LibcSignature auto_sig_146 = { "log1pf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_146, thunk_auto_146, nullptr };
 
 static const LibcParam auto_params_147[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_147 = { "log1pl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_147, thunk_auto_147 };
+static const LibcSignature auto_sig_147 = { "log1pl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_147, thunk_auto_147, nullptr };
 
 static const LibcParam auto_params_148[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_148 = { "log2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_148, thunk_auto_148 };
+static const LibcSignature auto_sig_148 = { "log2", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_148, thunk_auto_148, nullptr };
 
 static const LibcParam auto_params_149[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_149 = { "log2f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_149, thunk_auto_149 };
+static const LibcSignature auto_sig_149 = { "log2f", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_149, thunk_auto_149, nullptr };
 
 static const LibcParam auto_params_150[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_150 = { "log2l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_150, thunk_auto_150 };
+static const LibcSignature auto_sig_150 = { "log2l", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_150, thunk_auto_150, nullptr };
 
 static const LibcParam auto_params_151[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_151 = { "logb", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_151, thunk_auto_151 };
+static const LibcSignature auto_sig_151 = { "logb", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_151, thunk_auto_151, nullptr };
 
 static const LibcParam auto_params_152[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_152 = { "logbf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_152, thunk_auto_152 };
+static const LibcSignature auto_sig_152 = { "logbf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_152, thunk_auto_152, nullptr };
 
 static const LibcParam auto_params_153[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_153 = { "logbl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_153, thunk_auto_153 };
+static const LibcSignature auto_sig_153 = { "logbl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_153, thunk_auto_153, nullptr };
 
 static const LibcParam auto_params_154[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_154 = { "lrint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_154, thunk_auto_154 };
+static const LibcSignature auto_sig_154 = { "lrint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_154, thunk_auto_154, nullptr };
 
 static const LibcParam auto_params_155[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_155 = { "lrintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_155, thunk_auto_155 };
+static const LibcSignature auto_sig_155 = { "lrintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_155, thunk_auto_155, nullptr };
 
 static const LibcParam auto_params_156[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_156 = { "lrintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_156, thunk_auto_156 };
+static const LibcSignature auto_sig_156 = { "lrintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_156, thunk_auto_156, nullptr };
 
 static const LibcParam auto_params_157[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_157 = { "lround", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_157, thunk_auto_157 };
+static const LibcSignature auto_sig_157 = { "lround", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_157, thunk_auto_157, nullptr };
 
 static const LibcParam auto_params_158[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_158 = { "lroundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_158, thunk_auto_158 };
+static const LibcSignature auto_sig_158 = { "lroundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_158, thunk_auto_158, nullptr };
 
 static const LibcParam auto_params_159[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_159 = { "lroundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_159, thunk_auto_159 };
+static const LibcSignature auto_sig_159 = { "lroundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_159, thunk_auto_159, nullptr };
 
 static const LibcParam auto_params_160[] = {
 	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_160 = { "nan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_160, thunk_auto_160 };
+static const LibcSignature auto_sig_160 = { "nan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_160, thunk_auto_160, nullptr };
 
 static const LibcParam auto_params_161[] = {
 	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_161 = { "nanf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_161, thunk_auto_161 };
+static const LibcSignature auto_sig_161 = { "nanf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_161, thunk_auto_161, nullptr };
 
 static const LibcParam auto_params_162[] = {
 	{ libc_string, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_162 = { "nanl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_162, thunk_auto_162 };
+static const LibcSignature auto_sig_162 = { "nanl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_162, thunk_auto_162, nullptr };
 
 static const LibcParam auto_params_163[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_163 = { "nearbyint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_163, thunk_auto_163 };
+static const LibcSignature auto_sig_163 = { "nearbyint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_163, thunk_auto_163, nullptr };
 
 static const LibcParam auto_params_164[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_164 = { "nearbyintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_164, thunk_auto_164 };
+static const LibcSignature auto_sig_164 = { "nearbyintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_164, thunk_auto_164, nullptr };
 
 static const LibcParam auto_params_165[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_165 = { "nearbyintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_165, thunk_auto_165 };
+static const LibcSignature auto_sig_165 = { "nearbyintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_165, thunk_auto_165, nullptr };
 
 static const LibcParam auto_params_166[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_166 = { "nextafter", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_166, thunk_auto_166 };
+static const LibcSignature auto_sig_166 = { "nextafter", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_166, thunk_auto_166, nullptr };
 
 static const LibcParam auto_params_167[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_167 = { "nextafterf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_167, thunk_auto_167 };
+static const LibcSignature auto_sig_167 = { "nextafterf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_167, thunk_auto_167, nullptr };
 
 static const LibcParam auto_params_168[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_168 = { "nextafterl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_168, thunk_auto_168 };
+static const LibcSignature auto_sig_168 = { "nextafterl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_168, thunk_auto_168, nullptr };
 
 static const LibcParam auto_params_169[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_169 = { "nexttoward", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_169, thunk_auto_169 };
+static const LibcSignature auto_sig_169 = { "nexttoward", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_169, thunk_auto_169, nullptr };
 
 static const LibcParam auto_params_170[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_170 = { "nexttowardf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_170, thunk_auto_170 };
+static const LibcSignature auto_sig_170 = { "nexttowardf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_170, thunk_auto_170, nullptr };
 
 static const LibcParam auto_params_171[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_171 = { "nexttowardl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_171, thunk_auto_171 };
+static const LibcSignature auto_sig_171 = { "nexttowardl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_171, thunk_auto_171, nullptr };
 
 static const LibcParam auto_params_172[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_172 = { "pow", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_172, thunk_auto_172 };
+static const LibcSignature auto_sig_172 = { "pow", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_172, thunk_auto_172, nullptr };
 
 static const LibcParam auto_params_173[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_173 = { "powf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_173, thunk_auto_173 };
+static const LibcSignature auto_sig_173 = { "powf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_173, thunk_auto_173, nullptr };
 
 static const LibcParam auto_params_174[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_174 = { "powl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_174, thunk_auto_174 };
+static const LibcSignature auto_sig_174 = { "powl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_174, thunk_auto_174, nullptr };
 
 static const LibcParam auto_params_175[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_175 = { "remainder", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_175, thunk_auto_175 };
+static const LibcSignature auto_sig_175 = { "remainder", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_175, thunk_auto_175, nullptr };
 
 static const LibcParam auto_params_176[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_176 = { "remainderf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_176, thunk_auto_176 };
+static const LibcSignature auto_sig_176 = { "remainderf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_176, thunk_auto_176, nullptr };
 
 static const LibcParam auto_params_177[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_real, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_177 = { "remainderl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_177, thunk_auto_177 };
+static const LibcSignature auto_sig_177 = { "remainderl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_177, thunk_auto_177, nullptr };
 
 static const LibcParam auto_params_178[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_178 = { "rint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_178, thunk_auto_178 };
+static const LibcSignature auto_sig_178 = { "rint", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_178, thunk_auto_178, nullptr };
 
 static const LibcParam auto_params_179[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_179 = { "rintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_179, thunk_auto_179 };
+static const LibcSignature auto_sig_179 = { "rintf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_179, thunk_auto_179, nullptr };
 
 static const LibcParam auto_params_180[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_180 = { "rintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_180, thunk_auto_180 };
+static const LibcSignature auto_sig_180 = { "rintl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_180, thunk_auto_180, nullptr };
 
 static const LibcParam auto_params_181[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_181 = { "round", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_181, thunk_auto_181 };
+static const LibcSignature auto_sig_181 = { "round", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_181, thunk_auto_181, nullptr };
 
 static const LibcParam auto_params_182[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_182 = { "roundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_182, thunk_auto_182 };
+static const LibcSignature auto_sig_182 = { "roundf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_182, thunk_auto_182, nullptr };
 
 static const LibcParam auto_params_183[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_183 = { "roundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_183, thunk_auto_183 };
+static const LibcSignature auto_sig_183 = { "roundl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_183, thunk_auto_183, nullptr };
 
 static const LibcParam auto_params_184[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_184 = { "scalbln", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_184, thunk_auto_184 };
+static const LibcSignature auto_sig_184 = { "scalbln", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_184, thunk_auto_184, nullptr };
 
 static const LibcParam auto_params_185[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_185 = { "scalblnf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_185, thunk_auto_185 };
+static const LibcSignature auto_sig_185 = { "scalblnf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_185, thunk_auto_185, nullptr };
 
 static const LibcParam auto_params_186[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_186 = { "scalblnl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_186, thunk_auto_186 };
+static const LibcSignature auto_sig_186 = { "scalblnl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_186, thunk_auto_186, nullptr };
 
 static const LibcParam auto_params_187[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_187 = { "scalbn", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_187, thunk_auto_187 };
+static const LibcSignature auto_sig_187 = { "scalbn", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_187, thunk_auto_187, nullptr };
 
 static const LibcParam auto_params_188[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_188 = { "scalbnf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_188, thunk_auto_188 };
+static const LibcSignature auto_sig_188 = { "scalbnf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_188, thunk_auto_188, nullptr };
 
 static const LibcParam auto_params_189[] = {
 	{ libc_real, libc_arg_in, "p0" },
 	{ libc_int, libc_arg_in, "p1" },
 };
-static const LibcSignature auto_sig_189 = { "scalbnl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_189, thunk_auto_189 };
+static const LibcSignature auto_sig_189 = { "scalbnl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 2, false, auto_params_189, thunk_auto_189, nullptr };
 
 static const LibcParam auto_params_190[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_190 = { "signbit", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_190, thunk_auto_190 };
+static const LibcSignature auto_sig_190 = { "signbit", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_int, 1, false, auto_params_190, thunk_auto_190, nullptr };
 
 static const LibcParam auto_params_191[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_191 = { "sin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_191, thunk_auto_191 };
+static const LibcSignature auto_sig_191 = { "sin", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_191, thunk_auto_191, nullptr };
 
 static const LibcParam auto_params_192[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_192 = { "sinf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_192, thunk_auto_192 };
+static const LibcSignature auto_sig_192 = { "sinf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_192, thunk_auto_192, nullptr };
 
 static const LibcParam auto_params_193[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_193 = { "sinl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_193, thunk_auto_193 };
+static const LibcSignature auto_sig_193 = { "sinl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_193, thunk_auto_193, nullptr };
 
 static const LibcParam auto_params_194[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_194 = { "sinh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_194, thunk_auto_194 };
+static const LibcSignature auto_sig_194 = { "sinh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_194, thunk_auto_194, nullptr };
 
 static const LibcParam auto_params_195[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_195 = { "sinhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_195, thunk_auto_195 };
+static const LibcSignature auto_sig_195 = { "sinhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_195, thunk_auto_195, nullptr };
 
 static const LibcParam auto_params_196[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_196 = { "sinhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_196, thunk_auto_196 };
+static const LibcSignature auto_sig_196 = { "sinhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_196, thunk_auto_196, nullptr };
 
 static const LibcParam auto_params_197[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_197 = { "sqrt", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_197, thunk_auto_197 };
+static const LibcSignature auto_sig_197 = { "sqrt", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_197, thunk_auto_197, nullptr };
 
 static const LibcParam auto_params_198[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_198 = { "sqrtf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_198, thunk_auto_198 };
+static const LibcSignature auto_sig_198 = { "sqrtf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_198, thunk_auto_198, nullptr };
 
 static const LibcParam auto_params_199[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_199 = { "sqrtl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_199, thunk_auto_199 };
+static const LibcSignature auto_sig_199 = { "sqrtl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_199, thunk_auto_199, nullptr };
 
 static const LibcParam auto_params_200[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_200 = { "tan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_200, thunk_auto_200 };
+static const LibcSignature auto_sig_200 = { "tan", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_200, thunk_auto_200, nullptr };
 
 static const LibcParam auto_params_201[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_201 = { "tanf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_201, thunk_auto_201 };
+static const LibcSignature auto_sig_201 = { "tanf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_201, thunk_auto_201, nullptr };
 
 static const LibcParam auto_params_202[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_202 = { "tanl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_202, thunk_auto_202 };
+static const LibcSignature auto_sig_202 = { "tanl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_202, thunk_auto_202, nullptr };
 
 static const LibcParam auto_params_203[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_203 = { "tanh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_203, thunk_auto_203 };
+static const LibcSignature auto_sig_203 = { "tanh", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_203, thunk_auto_203, nullptr };
 
 static const LibcParam auto_params_204[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_204 = { "tanhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_204, thunk_auto_204 };
+static const LibcSignature auto_sig_204 = { "tanhf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_204, thunk_auto_204, nullptr };
 
 static const LibcParam auto_params_205[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_205 = { "tanhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_205, thunk_auto_205 };
+static const LibcSignature auto_sig_205 = { "tanhl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_205, thunk_auto_205, nullptr };
 
 static const LibcParam auto_params_206[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_206 = { "tgamma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_206, thunk_auto_206 };
+static const LibcSignature auto_sig_206 = { "tgamma", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_206, thunk_auto_206, nullptr };
 
 static const LibcParam auto_params_207[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_207 = { "tgammaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_207, thunk_auto_207 };
+static const LibcSignature auto_sig_207 = { "tgammaf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_207, thunk_auto_207, nullptr };
 
 static const LibcParam auto_params_208[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_208 = { "tgammal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_208, thunk_auto_208 };
+static const LibcSignature auto_sig_208 = { "tgammal", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_208, thunk_auto_208, nullptr };
 
 static const LibcParam auto_params_209[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_209 = { "trunc", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_209, thunk_auto_209 };
+static const LibcSignature auto_sig_209 = { "trunc", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_209, thunk_auto_209, nullptr };
 
 static const LibcParam auto_params_210[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_210 = { "truncf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_210, thunk_auto_210 };
+static const LibcSignature auto_sig_210 = { "truncf", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_210, thunk_auto_210, nullptr };
 
 static const LibcParam auto_params_211[] = {
 	{ libc_real, libc_arg_in, "p0" },
 };
-static const LibcSignature auto_sig_211 = { "truncl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_211, thunk_auto_211 };
+static const LibcSignature auto_sig_211 = { "truncl", "math.h", "math", "math", "auto wrapper binding", libc_flag_pure, libc_real, 1, false, auto_params_211, thunk_auto_211, nullptr };
 
 static const LibcParam desc_params_0[] = {
 	{ libc_int, libc_arg_in, "p0" },

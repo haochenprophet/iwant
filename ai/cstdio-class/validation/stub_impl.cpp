@@ -2,6 +2,43 @@
 // closely enough for dispatch/exit-code tests; it is not a general Object.
 #include "object/object.h"
 
+Cmyfunc::Cmyfunc(string fun_name, MyFunc func, string alias_name, long long order_value)
+{
+	this->name = fun_name;
+	this->alias = alias_name.empty() ? fun_name : alias_name;
+	this->p_func = func;
+	this->priority = 0;
+	this->order = order_value;
+}
+
+int Cmyfunc::isMe(char *identifier)
+{
+	if (this->name == identifier) return (int)this->name.length();
+	if (this->alias == identifier) return (int)this->alias.length();
+	return 0;
+}
+
+int Cmyfunc::isMe(string *identifier)
+{
+	if (identifier == nullptr) return 0;
+	return this->isMe(*identifier);
+}
+
+int Cmyfunc::isMe(string identifier)
+{
+	if (this->name == identifier) return (int)this->name.length();
+	if (this->alias == identifier) return (int)this->alias.length();
+	return 0;
+}
+
+int Cmyfunc::runMe(void *p, bool new_thread)
+{
+	(void)new_thread;
+	if (this->p_func == nullptr) return -1;
+	this->priority++;
+	return this->p_func(p);
+}
+
 Object::Object()
 {
 	this->name = "Object";
@@ -14,6 +51,8 @@ Object::Object()
 	this->after = nullptr;
 	this->range_start.ull = 0;
 	this->range_amount.ull = 0;
+	this->action_table = nullptr;
+	this->count_of_action_table = 0;
 }
 
 Object::~Object()
@@ -168,4 +207,21 @@ void Object::addMe(Object *o)
 Object * Object::where()
 {
 	return this;
+}
+
+bool Object::add_ex_func(string fun_name, MyFunc func, string alias, long long order)
+{
+	if (fun_name.empty() || func == nullptr) return false;
+	if (alias.empty()) alias = fun_name;
+	for (std::list<Cmyfunc>::iterator it = this->ex_func.begin(); it != this->ex_func.end(); ++it)
+	{
+		if (it->name == fun_name && it->alias == alias)
+		{
+			it->p_func = func;
+			it->order = order;
+			return true;
+		}
+	}
+	this->ex_func.push_back(Cmyfunc(fun_name, func, alias, order));
+	return true;
 }
