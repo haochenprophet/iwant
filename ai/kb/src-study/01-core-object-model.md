@@ -1,5 +1,7 @@
 # 01 · iwant 内核层：Object 对象模型源码研究
 
+> **2026-01-02 object-R1 更新**：本文为历史基线/思维起点；其中 `removeMe` 不对称、`dispatch_runme`/`dispatch_cmd` 无环保护、`get_action` 自增表指针、`sort_family` 不排序、`Otime` localtime 三别名、`dispatch_cmd` 恒返 -1 等已在 object-R1 修复；同时新增统一 `add`/`remove`、函数库 alias/order、`name`/`where`/`uuid`/`id` 时空定位（`locate_*`、`locate_at_time`、`where_text`）。最新 API/状态见 `doc/object-class/01-object-library.md`、`02-object-add-and-space-time.md`、`04-validation.md` 与 `ai/kb/49-object-dynamic-extension.md`。
+
 > 范围：`src/object`、`src/action`、`src/bit`、`src/data`、`src/command`、`src/global`、`src/uuid`、`src/time`、`src/relation`、`src/os`、`src/memory`、`src/register`、`src/status`、`src/error`。
 > 证据口径：每条结论给 `path:line`；未实测的标 **未确认**。行号基于 2026-12-10 本地工作树（HEAD `f9eeae5`，另有未提交改动 `src/class/*`、`src/template/temp_def.h`，并行编辑可能使行号漂移）。
 

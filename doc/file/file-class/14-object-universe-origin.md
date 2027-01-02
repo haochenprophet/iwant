@@ -1,5 +1,7 @@
 # 14 — 思维起点：从现实到 Object，再到“我就是你，你中有我”
 
+> **2026-01-02 object-R1 更新**：本文为历史基线/思维起点；其中 `removeMe` 不对称、`dispatch_runme`/`dispatch_cmd` 无环保护、`get_action` 自增表指针、`sort_family` 不排序、`Otime` localtime 三别名、`dispatch_cmd` 恒返 -1 等已在 object-R1 修复；同时新增统一 `add`/`remove`、函数库 alias/order、`name`/`where`/`uuid`/`id` 时空定位（`locate_*`、`locate_at_time`、`where_text`）。最新 API/状态见 `doc/object-class/01-object-library.md`、`02-object-add-and-space-time.md`、`04-validation.md` 与 `ai/kb/49-object-dynamic-extension.md`。
+
 > 定位：本篇是 file-class 的**思维起点**（不是 API 手册）。它回答一个比 file 命令更底层的问题：
 > 现实世界如何被抽象成 `Object`？`add_objects`/`addMe` 为什么能让“任意类”把自己的类库动态挂到
 > 任意对象上？子类怎样通过覆盖 `Object` 的公共功能长出自己的独特能力？

@@ -1,5 +1,7 @@
 # 16 Object 规格说明书
 
+> **2026-01-02 object-R1 更新**：本文为历史基线/思维起点；其中 `removeMe` 不对称、`dispatch_runme`/`dispatch_cmd` 无环保护、`get_action` 自增表指针、`sort_family` 不排序、`Otime` localtime 三别名、`dispatch_cmd` 恒返 -1 等已在 object-R1 修复；同时新增统一 `add`/`remove`、函数库 alias/order、`name`/`where`/`uuid`/`id` 时空定位（`locate_*`、`locate_at_time`、`where_text`）。最新 API/状态见 `doc/object-class/01-object-library.md`、`02-object-add-and-space-time.md`、`04-validation.md` 与 `ai/kb/49-object-dynamic-extension.md`。
+
 > 依据：`src/object/object.h`（532 行）与 `object.cpp`（1666 行）逐函数通读，行号均可在源码核对。
 > 定位：这是**内核的权威规格**——所有 3117 个类都继承自它，所以它的合同就是全库的合同。风格约束见 `17-object-style.md`，缺陷清单见 `13-defects.md`。
 
@@ -119,13 +121,13 @@ exist_list    : 谁把我记在 my_mem 里（反向）
 | 操作 | 正向 | 反向 | 是否对称 |
 | --- | --- | --- | --- |
 | `addMe(o)`（`object.cpp:216`） | `family.push_back(o)` | `o->exist_family.push_back(this)` | ✅ |
-| `removeMe(item)`（`:235`） | `family.remove(item)` | **不动** `exist_family` | ❌ 不对称 |
+| `removeMe(item)`（`:235`） | `family.remove(item)`；R1 起同步 remove `this` from `item->exist_family` | 对称（R1 修复） | ✅ |
 | `remove_exist_family()`（`:240`） | 对每个父调 `o->removeMe(this)` | 清空 `exist_family` | ✅ 正确的解绑路径 |
 | `add_memory(m)`（`:302`） | `my_mem.push_back(m)` | `m->exist_list.push_back(this)` | ✅ |
 | `clear_my_memory()`（`:308`） | 清空 `my_mem` | `p->exist_list.remove(this)` | ✅ |
 | `clear_exist()`（`:326`） | 清空 `exist_list` | `o->my_mem.remove(this)` | ✅ |
 
-**结论**：解绑要用 `remove_exist_family()` / `clear_exist()`，**不要直接 `removeMe()`**（会在对方留下悬挂反指针）。
+**结论**（R1 更新）：`removeMe()` 已改为对称（同步反向账本），`remove(Object*)`/`clear_family()` 可作为显式拆除入口；析构仍不自动反拆（生命周期仍由调用方保证），详见 `doc/object-class/02-object-add-and-space-time.md`。
 
 ### 派发（`object.cpp:1437`）
 

@@ -1,5 +1,7 @@
 # 42 全库深读（src 103 包 / 214k 行）：架构、证据与对代码生成的结论
 
+> **2026-01-02 object-R1 更新**：本文为历史基线/思维起点；其中 `removeMe` 不对称、`dispatch_runme`/`dispatch_cmd` 无环保护、`get_action` 自增表指针、`sort_family` 不排序、`Otime` localtime 三别名、`dispatch_cmd` 恒返 -1 等已在 object-R1 修复；同时新增统一 `add`/`remove`、函数库 alias/order、`name`/`where`/`uuid`/`id` 时空定位（`locate_*`、`locate_at_time`、`where_text`）。最新 API/状态见 `doc/object-class/01-object-library.md`、`02-object-add-and-space-time.md`、`04-validation.md` 与 `ai/kb/49-object-dynamic-extension.md`。
+
 > 目的：回应"真正理解全部代码"的要求。五个研究代理分域通读 `E:\github\iwant\src`，每域产出
 > 带 `path:line` 证据的独立报告；本文是总纲与交叉结论。分域原文：
 > [01 内核对象模型](src-study/01-core-object-model.md)、

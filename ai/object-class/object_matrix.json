@@ -1,0 +1,461 @@
+{
+  "round": "object-R1",
+  "date": "2026-01-02",
+  "source": {
+    "object_h": "src/object/object.h",
+    "object_cpp": "src/object/object.cpp",
+    "object_expr_cpp": "src/object/object_expr.cpp",
+    "data_cpp": "src/data/data.cpp",
+    "uuid": "src/uuid/uuid.h",
+    "stub": "ai/object-class/validation/stub"
+  },
+  "counts": {
+    "capabilities": 24,
+    "tests": 129,
+    "fixed": 10,
+    "limits": 7,
+    "assertions": 134
+  },
+  "capabilities": [
+    {
+      "id": "identity.name",
+      "group": "identity",
+      "title": "name 个体名（构造=Object+id，可被 load_row 改写）",
+      "source": "src/object/object.cpp:122",
+      "tests": [
+        "identity name prefix",
+        "identity isMe name",
+        "locate name deep",
+        "locate name depth cap"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "identity.alias",
+      "group": "identity",
+      "title": "alias 角色名与 isMe 认领",
+      "source": "src/object/object.cpp:122",
+      "tests": [
+        "identity alias role",
+        "execute by alias",
+        "locate alias first"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "identity.uuid",
+      "group": "identity",
+      "title": "uuid 跨进程存在与 operator== 判等",
+      "source": "src/object/object.cpp:122",
+      "tests": [
+        "identity uuid",
+        "identity operator== object",
+        "locate uuid",
+        "locate uuid precedence"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "identity.id",
+      "group": "identity",
+      "title": "id 进程内序号（原子自增）",
+      "source": "src/object/object.cpp:91",
+      "tests": [
+        "identity id",
+        "identity isMe id",
+        "locate id"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "identity.where",
+      "group": "identity",
+      "title": "where 空间身份（虚函数可代理）与 who/when/get_class",
+      "source": "src/object/object.cpp:1488",
+      "tests": [
+        "identity where/get_class",
+        "identity proxy where",
+        "locate where",
+        "locate where proxy"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "identity.where_text",
+      "group": "identity",
+      "title": "where_text 一行时空定位文本（name/alias/id/uuid/where/coord/time）",
+      "source": "src/object/object.cpp:1178",
+      "tests": [
+        "identity where_text name",
+        "identity where_text uuid",
+        "identity where_text where",
+        "identity where_text coord/time",
+        "locate where_text proxy"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "add.object",
+      "group": "extension",
+      "title": "add(Object*) 家族扩展（链式、幂等、自引用）",
+      "source": "src/object/object.cpp:305",
+      "tests": [
+        "add object returns this",
+        "add object idempotent",
+        "operator+ chains",
+        "self family allowed",
+        "add object idempotent"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "add.relation",
+      "group": "extension",
+      "title": "add(Object*,Orelation*) 语义关系扩展",
+      "source": "src/object/object.cpp:216",
+      "tests": [
+        "add relation",
+        "clear relation"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "add.func",
+      "group": "extension",
+      "title": "add(fun_name,MyFunc[,alias[,order]]) 动态函数库 + 优先级执行",
+      "source": "src/object/object.cpp:489",
+      "tests": [
+        "add func",
+        "add func alias",
+        "add func replace same name+alias",
+        "add func order high first",
+        "add func same order stable",
+        "ext corrected alias runs",
+        "execute increments run count",
+        "ext historical typo alias"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "remove.family",
+      "group": "extension",
+      "title": "remove/removeMe/clear_family/remove_exist_family 对称拆除",
+      "source": "src/object/object.cpp:329",
+      "tests": [
+        "operator- symmetric",
+        "remove present",
+        "remove absent",
+        "removeMe reverse cleanup",
+        "remove_exist_family setup",
+        "remove_exist_family",
+        "clear_family",
+        "self clear_family",
+        "self remove"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "remove.func",
+      "group": "extension",
+      "title": "remove_ex_func/find_ex_func/ex_func_count 函数库管理",
+      "source": "src/object/object.cpp:508",
+      "tests": [
+        "remove func alias",
+        "remove func by name",
+        "remove func missing",
+        "remove func pair",
+        "add func invalid",
+        "ext default count"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "locate.name",
+      "group": "locator",
+      "title": "locate_by_name + locate(key) 名称定位（深度/环保护）",
+      "source": "src/object/object.cpp:1106",
+      "tests": [
+        "locate name self",
+        "locate name deep",
+        "locate name missing",
+        "locate name depth cap",
+        "locate key name",
+        "locate key missing"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "locate.alias",
+      "group": "locator",
+      "title": "locate_by_alias（共享 alias 取 DFS 首个）",
+      "source": "src/object/object.cpp:1111",
+      "tests": [
+        "locate alias first",
+        "locate alias",
+        "locate key alias"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "locate.uuid",
+      "group": "locator",
+      "title": "locate_by_uuid + 优先级高于 name/alias",
+      "source": "src/object/object.cpp:1116",
+      "tests": [
+        "locate uuid",
+        "locate uuid missing",
+        "locate key uuid",
+        "locate uuid precedence"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "locate.id",
+      "group": "locator",
+      "title": "locate_by_id / 数字 key",
+      "source": "src/object/object.cpp:1121",
+      "tests": [
+        "locate id",
+        "locate key id"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "locate.where",
+      "group": "locator",
+      "title": "locate_by_where（匹配虚 where()，支持代理）/ 0x、where=、@ 形式",
+      "source": "src/object/object.cpp:1126",
+      "tests": [
+        "locate where",
+        "locate key where",
+        "locate key where=",
+        "locate key @",
+        "locate where proxy",
+        "locate key where proxy"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "time.window",
+      "group": "space-time",
+      "title": "Otime 自有时区缓冲、set_time_window/touch_time/in_time/set_time 空指针",
+      "source": "src/object/object.cpp:101",
+      "tests": [
+        "identity Otime owned tm",
+        "time default window",
+        "time set window",
+        "time in window",
+        "time set window invalid",
+        "time tm updated",
+        "time touch",
+        "time touch now",
+        "time set_time null",
+        "time set_time",
+        "time cmp_time"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "time.locate",
+      "group": "space-time",
+      "title": "locate_at_time(key,when) 时空窗定位（uuid/name/alias/where）",
+      "source": "src/object/object.cpp:1173",
+      "tests": [
+        "time locate key",
+        "time locate uuid",
+        "time locate at start/end",
+        "time locate outside",
+        "time locate moved",
+        "time default locate_at_time",
+        "time default in family"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "dispatch.cmd",
+      "group": "dispatch",
+      "title": "dispatch_cmd 子对象命中返回 0 + 环/深度保护",
+      "source": "src/object/object.cpp:1951",
+      "tests": [
+        "dispatch child",
+        "dispatch direct",
+        "dispatch root",
+        "dispatch missing",
+        "dispatch short argc",
+        "dispatch cycle",
+        "dispatch self cycle"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "dispatch.runme",
+      "group": "dispatch",
+      "title": "dispatch_runme 家族 DFS 环/深度保护 + 子分支 -2 继续",
+      "source": "src/object/object.cpp:1815",
+      "tests": [
+        "runme direct leaf",
+        "runme family hit",
+        "runme family miss",
+        "runme cycle",
+        "runme self cycle"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "family.sort",
+      "group": "dispatch",
+      "title": "sort_family 真按 id 排序 + sort_family_by 比较器",
+      "source": "src/object/object.cpp:407",
+      "tests": [
+        "sort_family count",
+        "sort_family default id order",
+        "sort_family_by name order",
+        "sort_family_by null",
+        "sort_family reverse ledger intact"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "action.get",
+      "group": "dispatch",
+      "title": "get_action 不再移动 action_table；null 保护",
+      "source": "src/object/object.cpp:1428",
+      "tests": [
+        "action set",
+        "action get first",
+        "action get second",
+        "action table pointer stable",
+        "action get missing",
+        "action get out",
+        "action get out missing",
+        "action null guards",
+        "action relation",
+        "action clear"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "factory.payload",
+      "group": "persistence",
+      "title": "class factory / load_row / load_family / payload",
+      "source": "src/object/object.cpp:1255",
+      "tests": [
+        "factory class count",
+        "factory create",
+        "factory unknown",
+        "factory load_row",
+        "factory load_row payload",
+        "load_family",
+        "payload text"
+      ],
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "helpers.guards",
+      "group": "robustness",
+      "title": "is_path/is_identifier/is_definable 空指针；add_global_objects 安全",
+      "source": "src/object/object.cpp:1690",
+      "tests": [
+        "identity null guards",
+        "identity path helpers",
+        "add_global_objects safe"
+      ],
+      "status": "done",
+      "note": ""
+    }
+  ],
+  "fixed_defects": [
+    {
+      "id": "S2-1",
+      "title": "dispatch_cmd 恒返 -1",
+      "status": "fixed",
+      "test": "dispatch child"
+    },
+    {
+      "id": "S2-3",
+      "title": "removeMe 不对称（exist_family 残留）",
+      "status": "fixed",
+      "test": "removeMe reverse cleanup"
+    },
+    {
+      "id": "S2-4",
+      "title": "dispatch_runme/dispatch_cmd 环无保护",
+      "status": "fixed",
+      "test": "runme cycle"
+    },
+    {
+      "id": "S1-3",
+      "title": "Otime localtime 三别名",
+      "status": "fixed",
+      "test": "identity Otime owned tm"
+    },
+    {
+      "id": "S2-getaction",
+      "title": "get_action 自增 action_table 指针",
+      "status": "fixed",
+      "test": "action table pointer stable"
+    },
+    {
+      "id": "sort-family",
+      "title": "sort_family 只打印不排序",
+      "status": "fixed",
+      "test": "sort_family_by name order"
+    },
+    {
+      "id": "null-guards",
+      "title": "set_time/is_path/get_action 空指针",
+      "status": "fixed",
+      "test": "identity null guards"
+    },
+    {
+      "id": "typo-func",
+      "title": "objec_func 拼写兼容 + object_func 正确别名",
+      "status": "fixed",
+      "test": "ext historical typo alias"
+    },
+    {
+      "id": "object-id",
+      "title": "object_id 非原子自增",
+      "status": "fixed",
+      "note": "atomic fetch_add；并发压测未做"
+    },
+    {
+      "id": "load-row-tm",
+      "title": "load_row 未刷新 tm 缓冲",
+      "status": "fixed",
+      "test": "factory load_row payload"
+    }
+  ],
+  "limitations": [
+    "family/exist_family 不拥有生命周期；析构不自动反拆，需 clear_family/remove_exist_family",
+    "非线程安全：family/ex_func/action 无锁",
+    "is_action 的 and_/or_/not_/bit_or/bit_not 语义沿用历史，未改（仓库仅用 equal/bit_and/none）",
+    "Otime 增加 3×struct tm 体积；Object 未禁拷贝",
+    "locate 对共享 alias/name 返回 DFS 首个；uuid 最可靠",
+    "空间坐标 Ocoord/Orange 仅记录与输出，未实现坐标范围查询",
+    "runme strcmp 分派、family O(n) 遍历无索引"
+  ]
+}

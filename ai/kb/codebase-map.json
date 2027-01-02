@@ -27,6 +27,7 @@
       "math",
       "money",
       "net-class",
+      "object-class",
       "openssl",
       "path-class",
       "pcie",
@@ -48,7 +49,7 @@
       "winIwant",
       "xml"
     ],
-    "doc_markdown": 261,
+    "doc_markdown": 265,
     "kb_files": [
       "00-readme.md",
       "01-overview.md",
@@ -99,6 +100,7 @@
       "46-portability64.md",
       "47-tree-algorithm-library.md",
       "48-super-libc.md",
+      "49-object-dynamic-extension.md",
       "README.md"
     ],
     "skills": [
@@ -124,7 +126,7 @@
     "action_rows": 469,
     "action_tables": 16,
     "cpp_h_files": 7412,
-    "cpp_h_lines": 274763,
+    "cpp_h_lines": 275213,
     "deal_cmd_overrides": 18,
     "do_action_overrides": 15,
     "object_class_declarations": 2846,

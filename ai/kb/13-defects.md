@@ -405,3 +405,10 @@ if (this->silent == 0) std::cout << "is_exist=" << ret << endl;
 | 拷贝双重释放 | `Object a; Object b = a;` 在 ASan 下必报 |
 
 > 本文件是 `ai/kb/` 的第 13 篇，与 `10-pitfalls.md`（工程/构建坑）互补：那里是"怎么用会踩坑"，这里是"代码本身哪里写错了"。
+
+
+---
+
+## object-R1 修复状态（2026-01-02）
+
+以下 Object 缺陷已在 object-R1 修复并加入 `ai/object-class/validation/object_core_test.cpp` 回归：S1-3（Otime localtime 三别名）、S2-1（dispatch_cmd 子命中恒返 -1）、S2-3（removeMe 不对称）、`get_action` 自增 action_table 指针、`sort_family` 不排序、`set_time`/`is_path`/`is_identifier`/`is_definable` 空指针、`object_id` 原子自增、`load_row` 刷新 tm、`dispatch_runme`/`dispatch_cmd` visited+深度 128 环保护；另新增统一 `add`/`remove`、`locate_*`/`locate_at_time`/`where_text` 时空定位与 `add_ex_func` alias/order/幂等替换。未改：`is_action` 的 `and_/or_/not_/bit_or/bit_not` 语义、析构反拆、拷贝控制、family 并发锁（见 `doc/object-class/04-validation.md` 残余风险）。

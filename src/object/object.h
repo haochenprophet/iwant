@@ -16,6 +16,7 @@
 #include <exception>
 #include <csignal> 
 #include <math.h>
+#include <set>
 
 #include "template/temp_def.h"
 #include "syntax/syntax_def.h"
@@ -94,9 +95,10 @@ namespace n_object {
 		string name; //function name
 		string alias;//Alias function name
 		MyFunc p_func;
-		long long priority;
+		long long priority;//run counter (kept for compatibility)
+		long long order;//dispatch order: higher order runs first
 	public:
-		Cmyfunc(string fun_name, MyFunc func);
+		Cmyfunc(string fun_name, MyFunc func, string alias_name = "", long long order_value = 0);
 		int isMe(char *identifier);
 		int isMe(string * identifier);
 		int isMe(string identifier);
@@ -134,6 +136,7 @@ namespace n_object {
 	{
 	public://time and clock
 		struct tm * tm_start, *tm_at, *tm_end;
+		struct tm tm_start_buf, tm_at_buf, tm_end_buf;//owned storage: tm_* no longer alias localtime static
 		time_t start_time;//for class memory time
 		time_t at_time;
 		time_t end_time;
@@ -214,7 +217,7 @@ namespace n_object {
 		string s_rep;
 		string upper_str;
 
-		long locate;//0 start , -1 end , n :locate value 
+		long locate_value;//0 start , -1 end , n :locate value (field renamed in R1; method locate() is the locator)
 		int language;
 		int direction;
 		int value;
@@ -272,20 +275,50 @@ namespace n_object {
 			const std::vector<Cexpr_value> &args, Cexpr_result &result);
 		void removeMe(void * item); //from other class
 		void remove_exist_family();
-		int  sort_family(void *p=nullptr);//p point cmpare function : bool cmp_family(Object & first, Object & second)
+		int  sort_family(void *p=nullptr);//sort by id ascending, then list family (p reserved for compatibility)
+		int  sort_family_by(bool (*cmp)(Object & first, Object & second));//sort family with caller comparator
 
 		int isMe(char *identifier);
 		int isMe(string * identifier);
 		int isMe(string identifier);
 		int isMe(int id);
 
-		bool add_ex_func(string fun_name, MyFunc func);
+		// --- R1 object extension: unified add/remove (dynamic class library) ---
+		// add(Object*) == addMe, returns this for chaining; add(Object*, Orelation*)
+		// == add_relation; add(fun_name, func[, alias[, order]]) == add_ex_func with
+		// alias + dispatch order.  remove(Object*) is the symmetric detach.
+		Object *add(Object *o);
+		int add(Object *o, Orelation *r);
+		bool add(const string &fun_name, MyFunc func, const string &alias = "", long long order = 0);
+		int remove(Object *o);
+		int clear_family();//detach all children symmetrically (live children only)
+
+		bool add_ex_func(string fun_name, MyFunc func, string alias = "", long long order = 0);
+		int remove_ex_func(const string &name);
+		int remove_ex_func(const string &name, const string &alias);
+		Cmyfunc *find_ex_func(const string &name, const string &alias = "");
+		int ex_func_count() const { return (int)this->ex_func.size(); }
 		void add_memory(Object *m);
 		void clear_my_memory(Object *m=nullptr);//if null clear all item in my_mem list
 		void clear_exist();//clear me in exsit list;
 
 		long my_id();
 		char* my_uuid();
+
+		// --- R1 space-time locator: name / where / uuid / id within the family tree ---
+		enum class ObjectLocateBy { any, name, alias, uuid, id, where };
+		Object *locate_by_name(const std::string &name, int max_depth = 128);
+		Object *locate_by_alias(const std::string &alias, int max_depth = 128);
+		Object *locate_by_uuid(const std::string &uuid, int max_depth = 128);
+		Object *locate_by_id(long id, int max_depth = 128);
+		Object *locate_by_where(Object *where, int max_depth = 128);
+		Object *locate(const std::string &key, int max_depth = 128);
+		Object *locate_at_time(const std::string &key, time_t when, int max_depth = 128);//key + time window filter
+		std::string where_text();//name/alias/id/uuid/where/coord/time one-line locator
+		int in_time(time_t t) const;//start_time <= t <= end_time
+		int set_time_window(time_t start, time_t at, time_t end);
+		int touch_time(time_t at = 0);//update at_time/tm_at (0 = now)
+
 		std::string payload();//Round 012: rebuildable state -> payload JSON
 		static Object *load_row(const char *class_name, const char *name, const char *uuid,
 			unsigned long long action, const char *payload_json);//Round 013: row -> object
@@ -455,9 +488,9 @@ namespace n_object {
 		virtual int after_object(void* p = nullptr);//can use for object action after action list or sequence
 		int register_all_signal(int signum=-1);
 		//Arithmetic Operators
-		void  operator+(Object *o) { this->addMe(o); }
+		Object&  operator+(Object *o) { this->addMe(o); return *this; }
 		void  operator+(Udata *o) { this->udata.data.ull += o->data.ull; }
-		void  operator-(Object *o) { this->removeMe(o);}
+		Object&  operator-(Object *o) { this->removeMe(o); return *this; }
 		void  operator-(Udata *o) { this->udata.data.ull -= o->data.ull; }
 		void  operator*(Object *o) { this->udata.data.ull *= o->udata.data.ull; }
 		void  operator/(Object *o) { if(o->udata.data.ull) this->udata.data.ull /= o->udata.data.ull; }
@@ -548,6 +581,14 @@ namespace n_object {
 		 operator short int() const {}
 		 operator long long() const {}
 		 */
+	private:
+		Object *locate_match(const std::string &key, ObjectLocateBy field, Object *where,
+			const time_t *when, int max_depth, std::set<const Object*> &visited, int depth);
+		Object *locate_field(ObjectLocateBy field, const std::string &key, Object *where,
+			int max_depth, const time_t *when);
+		Object *locate_key(const std::string &key, int max_depth, const time_t *when);
+		int dispatch_runme_guard(void *myname, void *p, std::set<const Object*> &visited, int depth);
+		int dispatch_cmd_guard(int argc, char *argv[], std::set<const Object*> &visited, int depth);
 	};
 
 	class Cobject:public Object

@@ -3,6 +3,14 @@
 #include "object_family.h"
 #include "global/g_code.i"//for Object::add_global_objects()
 
+#include <algorithm>
+#include <atomic>
+#include <climits>
+#include <cstdint>
+#include <cstdlib>
+#include <sstream>
+#include <vector>
+
 #ifndef OBJECT_TEST
 #define OBJECT_TEST 0//1
 #endif
@@ -26,12 +34,13 @@ CtagItem::CtagItem(char* tag,char* temp,char* replace)
 	this->tag=tag;this->temp=temp;this->replace=replace;	this->status = 0;
 }
 
-Cmyfunc::Cmyfunc(string fun_name, MyFunc  func)
+Cmyfunc::Cmyfunc(string fun_name, MyFunc func, string alias_name, long long order_value)
 {
 	this->name = fun_name;
-	this->alias = this->name;
+	this->alias = alias_name.empty() ? this->name : alias_name;
 	this->p_func = func;
 	this->priority = 0;
+	this->order = order_value;
 }
 
 int Cmyfunc::isMe(char *identifier)
@@ -74,37 +83,61 @@ int object_func(void *p)//this ext function for object class
 	return 0;
 }
 
+static bool object_fill_tm(time_t t, struct tm &out)
+{
+#if WINDOWS_OS
+	return localtime_s(&out, &t) == 0;
+#elif LINUX_OS
+	return localtime_r(&t, &out) != nullptr;
+#else
+	struct tm *p = localtime(&t);
+
+	if (p == nullptr) return false;
+	out = *p;
+	return true;
+#endif
+}
+
 Otime::Otime()
 {
 	time(&this->at_time);
 	this->start_time = this->at_time;
 	this->end_time = this->at_time;
-	this->tm_start = localtime(&this->start_time);//init tm
-	this->tm_at = localtime(&this->at_time);
-	this->tm_end = localtime(&this->end_time);
+	memset(&this->tm_start_buf, 0, sizeof(this->tm_start_buf));
+	memset(&this->tm_at_buf, 0, sizeof(this->tm_at_buf));
+	memset(&this->tm_end_buf, 0, sizeof(this->tm_end_buf));
+	if (!object_fill_tm(this->start_time, this->tm_start_buf)) this->tm_start_buf = *localtime(&this->start_time);
+	if (!object_fill_tm(this->at_time, this->tm_at_buf)) this->tm_at_buf = *localtime(&this->at_time);
+	if (!object_fill_tm(this->end_time, this->tm_end_buf)) this->tm_end_buf = *localtime(&this->end_time);
+	this->tm_start = &this->tm_start_buf;
+	this->tm_at = &this->tm_at_buf;
+	this->tm_end = &this->tm_end_buf;
 
 	this->at_clock = clock();
 	this->start_clock = at_clock;
 	this->end_clock = at_clock;
 }
 
-long object_id = 0;
+static std::atomic<long> object_id(0);
 Object::Object()
 {
-	this->id = ++object_id;
+	long new_id = object_id.fetch_add(1) + 1;
+
+	this->id = new_id;
 	this->silent =0;
 	this->priority = 0;
 	this->action=0;
 	this->error=0;
-	this->locate = -1;
+	this->locate_value = -1;
 	this->package = "";
 	this->name = "Object";
 	this->alias = this->name;
 	this->symbol = this->name;
 	this->s_tag="[tag]";
-	this->name += std::to_string(object_id);//change name for nam +=id
+	this->name += std::to_string(new_id);//change name for nam +=id
 	this->description=this->name;
-	this->add_ex_func("objec_func", object_func);
+	//Keep the historical "objec_func" spelling and expose the corrected alias too.
+	this->add_ex_func("objec_func", object_func, "object_func");
 	this->add_ex_func("runcmd", runcmd);
 	//this->addMe();//remove add this to family list
 
@@ -295,7 +328,56 @@ void Object::add_global_objects()
 
 void Object::removeMe(void * item)
 {
+	if (item == nullptr) return;
 	this->family.remove(item);
+	Object *o = (Object *)item;
+
+	if (o != this) o->exist_family.remove(this);//keep the reverse ledger symmetric
+}
+
+int Object::remove(Object *o)
+{
+	if (o == nullptr) return 0;
+
+	bool found = false;
+	for (std::list<void *>::const_iterator it = this->family.begin(); it != this->family.end(); ++it)
+	{
+		if (*it == o) { found = true; break; }
+	}
+	if (!found) return 0;
+	this->removeMe(o);
+	return 1;
+}
+
+Object *Object::add(Object *o)
+{
+	this->addMe(o);
+	return this;
+}
+
+int Object::add(Object *o, Orelation *r)
+{
+	return this->add_relation(o, r);
+}
+
+bool Object::add(const string &fun_name, MyFunc func, const string &alias, long long order)
+{
+	return this->add_ex_func(fun_name, func, alias, order);
+}
+
+int Object::clear_family()
+{
+	int removed = 0;
+
+	while (!this->family.empty())
+	{
+		Object *o = (Object *)this->family.back();
+
+		this->family.pop_back();
+		if (o != nullptr && o != this) o->exist_family.remove(this);
+		++removed;
+	}
+	return removed;
 }
 
 void Object::remove_exist_family()
@@ -307,19 +389,70 @@ void Object::remove_exist_family()
 	while (!this->exist_family.empty())
 	{
 		o=(Object *)this->exist_family.back();
-		o->removeMe(this);
-		this->exist_family.pop_back();
+		if (o == nullptr)
+		{
+			this->exist_family.pop_back();
+			continue;
+		}
+		if (o == this)
+		{
+			this->family.remove(this);
+			this->exist_family.pop_back();
+			continue;
+		}
+		o->removeMe(this);//removeMe also removes this from exist_family
 	}
 }
 
 int Object::sort_family(void *p) 
 {
-	int count = 0;
+	std::vector<Object *> v;
 	LIST_FAMILY::iterator it;
-	Object *op;
+
+	(void)p;
 	for (it = this->family.begin(); it != this->family.end(); ++it)
 	{
-		op = (Object *)*it;
+		Object *op = (Object *)*it;
+
+		if (op != nullptr) v.push_back(op);
+	}
+	std::stable_sort(v.begin(), v.end(), [](Object *a, Object *b) { return a->id < b->id; });
+	this->family.clear();
+	for (size_t i = 0; i < v.size(); ++i) this->family.push_back(v[i]);
+
+	int count = 0;
+	for (it = this->family.begin(); it != this->family.end(); ++it)
+	{
+		Object *op = (Object *)*it;
+
+		std::cout << this->name << ":" << ++count << ":" << op->name << ":" << op->where() << endl;
+	}
+	std::cout << this->name << " my_family count : " << count << endl;
+	return count;
+}
+
+int Object::sort_family_by(bool (*cmp)(Object & first, Object & second))
+{
+	if (cmp == nullptr) return this->sort_family();
+
+	std::vector<Object *> v;
+	LIST_FAMILY::iterator it;
+
+	for (it = this->family.begin(); it != this->family.end(); ++it)
+	{
+		Object *op = (Object *)*it;
+
+		if (op != nullptr) v.push_back(op);
+	}
+	std::stable_sort(v.begin(), v.end(), [cmp](Object *a, Object *b) { return cmp(*a, *b); });
+	this->family.clear();
+	for (size_t i = 0; i < v.size(); ++i) this->family.push_back(v[i]);
+
+	int count = 0;
+	for (it = this->family.begin(); it != this->family.end(); ++it)
+	{
+		Object *op = (Object *)*it;
+
 		std::cout << this->name << ":" << ++count << ":" << op->name << ":" << op->where() << endl;
 	}
 	std::cout << this->name << " my_family count : " << count << endl;
@@ -353,11 +486,72 @@ int Object::isMe(int id)
 	return 0;
 }
 
-bool Object::add_ex_func(string fun_name, MyFunc func)
+bool Object::add_ex_func(string fun_name, MyFunc func, string alias, long long order)
 {
-	Cmyfunc f(fun_name, func);
-	this->ex_func.push_back(f);
+	if (fun_name.empty() || func == nullptr) return false;
+	if (alias.empty()) alias = fun_name;
+
+	LIST_CMYFUNC::iterator it;
+	for (it = this->ex_func.begin(); it != this->ex_func.end(); ++it)
+	{
+		if (it->name == fun_name && it->alias == alias)
+		{
+			it->p_func = func;//idempotent replace on the same (name, alias)
+			it->order = order;
+			return true;
+		}
+	}
+	this->ex_func.push_back(Cmyfunc(fun_name, func, alias, order));
 	return true;
+}
+
+int Object::remove_ex_func(const string &name)
+{
+	int removed = 0;
+	LIST_CMYFUNC::iterator it = this->ex_func.begin();
+
+	while (it != this->ex_func.end())
+	{
+		if (it->name == name || it->alias == name)
+		{
+			it = this->ex_func.erase(it);
+			++removed;
+		}
+		else ++it;
+	}
+	return removed;
+}
+
+int Object::remove_ex_func(const string &name, const string &alias)
+{
+	int removed = 0;
+	LIST_CMYFUNC::iterator it = this->ex_func.begin();
+
+	while (it != this->ex_func.end())
+	{
+		if (it->name == name && it->alias == alias)
+		{
+			it = this->ex_func.erase(it);
+			++removed;
+		}
+		else ++it;
+	}
+	return removed;
+}
+
+Cmyfunc *Object::find_ex_func(const string &name, const string &alias)
+{
+	LIST_CMYFUNC::iterator it;
+	for (it = this->ex_func.begin(); it != this->ex_func.end(); ++it)
+	{
+		if (!alias.empty())
+		{
+			if (it->name == name && it->alias == alias) return &(*it);
+			continue;
+		}
+		if (it->name == name || it->alias == name) return &(*it);
+	}
+	return nullptr;
 }
 
 void Object::add_memory(Object *m)
@@ -415,7 +609,8 @@ int Object::my_ex_func()
 	LIST_CMYFUNC::iterator it;
 	for (it = this->ex_func.begin(); it != this->ex_func.end(); ++it)
 	{
-		std::cout <<this->name<<":"<<++count << ":" << it->name << it->p_func << endl;
+		std::cout << this->name << ":" << ++count << ":" << it->name << " alias=" << it->alias
+			<< " order=" << it->order << " run=" << it->priority << " func=" << it->p_func << endl;
 	}
 	std::cout << this->name << " my_ex_func count : " << count << endl;
 	return count;
@@ -611,17 +806,22 @@ int Object::execute(char* fun_name, void * p, bool new_thread)
 
 int Object::execute(string fun_name, void * p, bool new_thread) //execute this->ex_func 
 {
-	int ret=-1;
+	int ret = -1;
 	if (this->ex_func.empty()) return -1;
+
+	//Collect all matching handlers and run them from the highest order to the
+	//lowest.  Stable sort keeps list order for equal orders: this preserves the
+	//historical "run every match" contract while making add(..., order) useful.
+	std::vector<Cmyfunc *> matches;
 	LIST_CMYFUNC::iterator it;
 
 	for (it = this->ex_func.begin(); it != this->ex_func.end(); ++it)
 	{
-		if (it->isMe(fun_name))
-		{
-			ret = it->runMe(p, new_thread);
-		}
+		if (it->isMe(fun_name)) matches.push_back(&(*it));
 	}
+	if (matches.empty()) return -1;
+	std::stable_sort(matches.begin(), matches.end(), [](Cmyfunc *a, Cmyfunc *b) { return a->order > b->order; });
+	for (size_t i = 0; i < matches.size(); ++i) ret = matches[i]->runMe(p, new_thread);
 	return ret;
 }
 
@@ -849,6 +1049,182 @@ char * Object::my_uuid()
 	return (char *)this->uuid.c_str();
 }
 
+// ---- R1 space-time locator -------------------------------------------------
+// Search starts at this object, then depth-first over family with a visited set
+// and a depth cap (family may contain self/cycles).  Matching precedence for
+// locate(key): uuid -> name -> alias -> id -> where (0x... / where=0x...).
+Object *Object::locate_match(const std::string &key, ObjectLocateBy field, Object *where,
+	const time_t *when, int max_depth, std::set<const Object*> &visited, int depth)
+{
+	if (depth > max_depth) return nullptr;
+	if (visited.count(this) != 0) return nullptr;
+	visited.insert(this);
+
+	bool hit = false;
+	switch (field)
+	{
+	case ObjectLocateBy::name: hit = (this->name == key); break;
+	case ObjectLocateBy::alias: hit = (this->alias == key); break;
+	case ObjectLocateBy::uuid: hit = (this->uuid == key); break;
+	case ObjectLocateBy::id:
+	{
+		char *end = nullptr;
+		long long id = strtoll(key.c_str(), &end, 10);
+
+		hit = (end != nullptr && *end == '\0' && (long long)this->id == id);
+		break;
+	}
+	case ObjectLocateBy::where: hit = (where != nullptr && this->where() == where); break;
+	case ObjectLocateBy::any:
+	default: break;
+	}
+	if (hit && when != nullptr && this->in_time(*when) == 0) hit = false;
+	if (hit) return this;
+
+	LIST_FAMILY::iterator it;
+	for (it = this->family.begin(); it != this->family.end(); ++it)
+	{
+		Object *o = (Object *)*it;
+
+		if (o == nullptr) continue;
+		Object *found = o->locate_match(key, field, where, when, max_depth, visited, depth + 1);
+
+		if (found != nullptr) return found;
+	}
+	return nullptr;
+}
+
+Object *Object::locate_field(ObjectLocateBy field, const std::string &key, Object *where,
+	int max_depth, const time_t *when)
+{
+	std::set<const Object *> visited;
+
+	if (max_depth < 0) max_depth = 0;
+	return this->locate_match(key, field, where, when, max_depth, visited, 0);
+}
+
+Object *Object::locate_by_name(const std::string &name, int max_depth)
+{
+	return this->locate_field(ObjectLocateBy::name, name, nullptr, max_depth, nullptr);
+}
+
+Object *Object::locate_by_alias(const std::string &alias, int max_depth)
+{
+	return this->locate_field(ObjectLocateBy::alias, alias, nullptr, max_depth, nullptr);
+}
+
+Object *Object::locate_by_uuid(const std::string &uuid, int max_depth)
+{
+	return this->locate_field(ObjectLocateBy::uuid, uuid, nullptr, max_depth, nullptr);
+}
+
+Object *Object::locate_by_id(long id, int max_depth)
+{
+	return this->locate_field(ObjectLocateBy::id, std::to_string(id), nullptr, max_depth, nullptr);
+}
+
+Object *Object::locate_by_where(Object *where, int max_depth)
+{
+	if (where == nullptr) return nullptr;
+	return this->locate_field(ObjectLocateBy::where, std::string(), where, max_depth, nullptr);
+}
+
+Object *Object::locate_key(const std::string &key, int max_depth, const time_t *when)
+{
+	if (key.empty()) return nullptr;
+
+	Object *found = this->locate_field(ObjectLocateBy::uuid, key, nullptr, max_depth, when);
+	if (found != nullptr) return found;
+	found = this->locate_field(ObjectLocateBy::name, key, nullptr, max_depth, when);
+	if (found != nullptr) return found;
+	found = this->locate_field(ObjectLocateBy::alias, key, nullptr, max_depth, when);
+	if (found != nullptr) return found;
+
+	char *end = nullptr;
+	long long id = strtoll(key.c_str(), &end, 10);
+	if (end != key.c_str() && end != nullptr && *end == '\0' && id > 0)
+	{
+		found = this->locate_field(ObjectLocateBy::id, key, nullptr, max_depth, when);
+		if (found != nullptr) return found;
+	}
+
+	// where locator: "0xADDR", "where=0xADDR" or "where:0xADDR"
+	std::string w = key;
+	if (w.compare(0, 6, "where=") == 0) w = w.substr(6);
+	else if (w.compare(0, 6, "where:") == 0) w = w.substr(6);
+	else if (w.compare(0, 1, "@") == 0) w = w.substr(1);
+	if (w.size() > 2 && w[0] == '0' && (w[1] == 'x' || w[1] == 'X'))
+	{
+		char *pend = nullptr;
+		unsigned long long addr = strtoull(w.c_str(), &pend, 0);
+
+		if (pend != w.c_str() && pend != nullptr && *pend == '\0')
+			return this->locate_field(ObjectLocateBy::where, std::string(), (Object *)(uintptr_t)addr,
+				max_depth, when);
+	}
+	return nullptr;
+}
+
+Object *Object::locate(const std::string &key, int max_depth)
+{
+	return this->locate_key(key, max_depth, nullptr);
+}
+
+Object *Object::locate_at_time(const std::string &key, time_t when, int max_depth)
+{
+	return this->locate_key(key, max_depth, &when);
+}
+
+std::string Object::where_text()
+{
+	std::ostringstream os;
+	Object *w = this->where();
+
+	os << "name=" << this->name << " alias=" << this->alias << " id=" << this->id
+		<< " uuid=" << this->uuid << " where=0x" << std::hex << (unsigned long long)(uintptr_t)w
+		<< std::dec;
+	os << " self=0x" << std::hex << (unsigned long long)(uintptr_t)this << std::dec;
+	os << " coord=(" << this->coord.x << "," << this->coord.y << "," << this->coord.z << ")";
+	os << " time=[" << (long long)this->start_time << "," << (long long)this->at_time << ","
+		<< (long long)this->end_time << "]";
+	return os.str();
+}
+
+int Object::in_time(time_t t) const
+{
+	if (this->start_time > this->end_time) return 0;
+	return (t >= this->start_time && t <= this->end_time) ? 1 : 0;
+}
+
+int Object::set_time_window(time_t start, time_t at, time_t end)
+{
+	if (start > end) return -1;
+	this->start_time = start;
+	this->at_time = at;
+	this->end_time = end;
+	memset(&this->tm_start_buf, 0, sizeof(this->tm_start_buf));
+	memset(&this->tm_at_buf, 0, sizeof(this->tm_at_buf));
+	memset(&this->tm_end_buf, 0, sizeof(this->tm_end_buf));
+	if (!object_fill_tm(this->start_time, this->tm_start_buf)) this->tm_start_buf = *localtime(&this->start_time);
+	if (!object_fill_tm(this->at_time, this->tm_at_buf)) this->tm_at_buf = *localtime(&this->at_time);
+	if (!object_fill_tm(this->end_time, this->tm_end_buf)) this->tm_end_buf = *localtime(&this->end_time);
+	this->tm_start = &this->tm_start_buf;
+	this->tm_at = &this->tm_at_buf;
+	this->tm_end = &this->tm_end_buf;
+	return 0;
+}
+
+int Object::touch_time(time_t at)
+{
+	if (at == 0) time(&at);
+	this->at_time = at;
+	this->at_clock = clock();
+	memset(&this->tm_at_buf, 0, sizeof(this->tm_at_buf));
+	if (!object_fill_tm(this->at_time, this->tm_at_buf)) this->tm_at_buf = *localtime(&this->at_time);
+	this->tm_at = &this->tm_at_buf;
+	return 0;
+}
+
 std::string Object::payload()
 {
 	return n_object_payload::object_payload(this->coord.x, this->coord.y, this->coord.z,
@@ -894,9 +1270,12 @@ Object *Object::load_row(const char *class_name, const char *name, const char *u
 			o->coord.x = st.x;
 			o->coord.y = st.y;
 			o->coord.z = st.z;
-			o->start_time = (time_t)st.start;
-			o->at_time = (time_t)st.at;
-			o->end_time = (time_t)st.end;
+			if (o->set_time_window((time_t)st.start, (time_t)st.at, (time_t)st.end) != 0)
+			{
+				o->start_time = (time_t)st.start;
+				o->at_time = (time_t)st.at;
+				o->end_time = (time_t)st.end;
+			}
 		}
 	}
 	return o;
@@ -904,6 +1283,7 @@ Object *Object::load_row(const char *class_name, const char *name, const char *u
 
 int Object::set_time(struct tm *t,int tm_mon,int tm_mday,int tm_year,int tm_hour,int tm_min,int tm_sec,int tm_wday,int tm_yday)//mon/day/year/hour/min/sec/week/yday
 {
+	if (t == nullptr) return -1;
 	if(tm_mon>12||tm_mon<1\
 	|| tm_mday>31||tm_mday<1\
 	|| tm_hour>23||tm_hour<0\
@@ -1047,25 +1427,28 @@ int Object::action_help(Action * a, int count)
 
 ACTION_T Object::get_action(Action * a, int count, char * name)
 {
+	if (a == nullptr || name == nullptr) return (ACTION_T)0;
 	for (int i = 0; i < count; i++)
 	{
 		if (is_action_end(&a[i])) break;
-		if (0 == strcmp(a[i].name, name)) return a[i].t;
+		if (a[i].name != nullptr && 0 == strcmp(a[i].name, name)) return a[i].t;
 	}
 	return (ACTION_T)0;//not find return  none_action 
 }
 
 ACTION_T Object::get_action(char* name)
 {
-	if(this->action_table==nullptr) return (ACTION_T)0;//not find return  none_action 
-	do
-	{
-		if (is_action_end(this->action_table)) break;
-		if (0 == strcmp(this->action_table->name, name)) return this->action_table->t;
-		this->action_table++;
-	} while (1);
+	if (this->action_table == nullptr || name == nullptr) return (ACTION_T)0;
+	Action *a = this->action_table;
+	int count = this->count_of_action_table;
 
-	return (ACTION_T)0;//not find return  none_action 
+	for (int i = 0; i < count; ++i)
+	{
+		if (is_action_end(&a[i])) break;
+		if (a[i].name == nullptr) continue;
+		if (0 == strcmp(a[i].name, name)) return a[i].t;
+	}
+	return (ACTION_T)0;//not find return none_action; do not mutate action_table
 }
 
 bool Object::get_action(Action * a, int count, char * name, ACTION_T * out)
@@ -1084,13 +1467,16 @@ bool Object::get_action(Action * a, int count, char * name, ACTION_T * out)
 
 bool Object::get_action(char* name, ACTION_T * out)
 {
-	if (this->action_table == nullptr) return (ACTION_T)0;//not find return  none_action 
-	do
+	if (this->action_table == nullptr || name == nullptr || out == nullptr) return false;
+	Action *a = this->action_table;
+	int count = this->count_of_action_table;
+
+	for (int i = 0; i < count; ++i)
 	{
-		if (is_action_end(this->action_table)) break;
-		if (0 == strcmp(this->action_table->name, name)) { * out = this->action_table->t; return true; }
-		this->action_table++;
-	} while (1);
+		if (is_action_end(&a[i])) break;
+		if (a[i].name == nullptr) continue;
+		if (0 == strcmp(a[i].name, name)) { *out = a[i].t; return true; }
+	}
 	return false;//not find return false
 }
 
@@ -1424,10 +1810,15 @@ int Object::after_object(void* p)
 }
 
 //return{<0 do nothing -1:nofind -2 empty ;  =0 pass ; >0 error}
-int Object::dispatch_runme(void * myname, void *p)
+//Cycle/depth guarded family search: visited prevents addMe(self)/cycles from
+//stack-overflowing; max depth 128 bounds deep worlds.
+int Object::dispatch_runme_guard(void * myname, void *p, std::set<const Object*> &visited, int depth)
 {
-	int ret = 0;
-	ret=this->runme(myname, p);
+	if (depth > 128) return -1;
+	if (visited.count(this) != 0) return -1;
+	visited.insert(this);
+
+	int ret = this->runme(myname, p);
 	if (ret != -1) return ret;//has find and execute function and return dispatch
 	if (this->family.empty()) return -2;//check family list is empty
 
@@ -1436,14 +1827,22 @@ int Object::dispatch_runme(void * myname, void *p)
 	for (it = this->family.begin(); it != this->family.end(); ++it)
 	{
 		o = (Object *)*it;
+		if (o == nullptr) continue;
 #if OBJECT_DEBUG
 		AT_LINE o->myName();
 #endif
-		ret = o->dispatch_runme(myname, p);
-		if (ret == -1) continue;//do-nothing or not find , find next object runme()
-		return ret; //ret >=0  
+		ret = o->dispatch_runme_guard(myname, p, visited, depth + 1);
+		if (ret == -1 || ret == -2) continue;//not found in this branch: keep searching
+		return ret; //ret >=0 or >0
 	}
 	return -1;
+}
+
+int Object::dispatch_runme(void * myname, void *p)
+{
+	std::set<const Object *> visited;
+
+	return this->dispatch_runme_guard(myname, p, visited, 0);
 }
 
 int Object::transfer(void * myname, void *p, Object *o)
@@ -1497,7 +1896,8 @@ int Object::runme(void * myname, void *p) //p:parameter
 
 	if (strcmp((char *)myname, (char *)"system") == 0)
 	{
-		if(p) return system((char *)p);AT_LINE;
+		if (p) return system((char *)p);
+		AT_LINE;
 		return -1;
 	}
 	return -1;
@@ -1548,11 +1948,10 @@ int Object::list_cmd(int argc, char *argv[])
 	return 0;
 }
 
-int Object::dispatch_cmd(int argc, char *argv[])//argv[1] = class name
+int Object::dispatch_cmd_guard(int argc, char *argv[], std::set<const Object*> &visited, int depth)
 {
-	int ret = 0;
-	if (argc < 2) return ++ret;//return error 1
-	if (argc > 2&&strcmp(argv[1], (char *)"runme") == 0) return 	this->dispatch_runme(argv[2], &this->cmd);//!!magical
+	if (depth > 128 || visited.count(this) != 0) return -1;
+	visited.insert(this);
 
 	if (this->isMe(argv[1]))
 	{
@@ -1570,15 +1969,24 @@ int Object::dispatch_cmd(int argc, char *argv[])//argv[1] = class name
 	for (it = this->family.begin(); it != this->family.end(); ++it)
 	{
 		o = (Object *)*it;
+		if (o == nullptr) continue;
 #if OBJECT_DEBUG
 		AT_LINE this->myName();
 #endif
-		ret= o->dispatch_cmd(argc, argv);
-		if (ret) continue;
-		break;
+		int ret = o->dispatch_cmd_guard(argc, argv, visited, depth + 1);
+		if (ret == 0) return 0;
 	}
-
 	return -1;
+}
+
+int Object::dispatch_cmd(int argc, char *argv[])//argv[1] = class name
+{
+	if (argc < 2) return 1;//return error 1
+	if (argc > 2 && strcmp(argv[1], (char *)"runme") == 0)
+		return this->dispatch_runme(argv[2], &this->cmd);//!!magical
+	std::set<const Object *> visited;
+
+	return this->dispatch_cmd_guard(argc, argv, visited, 0);
 }
 
 int Object::deal_cmd(int argc, char *argv[],Action * action, int action_count,int min_input)
@@ -1689,6 +2097,7 @@ bool Object::is_identifier(char *str,void ** o_addr)
 
 bool Object::is_path(char *str,void ** o_addr)
 {
+	if (str == nullptr) return false;
 	if(strstr(str,"/")) return true;
 
 #if WINDOWS_OS

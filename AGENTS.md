@@ -48,6 +48,7 @@ Tag `file-class-baseline` marks the pre-change state.
 | Repository maintenance rules (AI autonomous hygiene) | `ai/kb/34-repo-maintenance.md`; gate `python ai/tools/check_hygiene.py` |
 | Whole-code comprehension + systemic thinking | `ai/kb/36-code-comprehension-map.md`, `ai/kb/35-accumulation-thinking.md`; skills `ai/skills/iwant-code-comprehension`, `iwant-accumulation-thinking`; machine map `ai/kb/codebase-map.json` |
 | Hardware/firmware SPEC knowledge stack (local capture + deep reading) | `ai/kb/37-spec-library.md`, `ai/kb/38-spec-deep-reading.md`; notes `ai/kb/spec-notes/`; skill `ai/skills/iwant-spec-library`; files at `E:\spec`; tools `ai/tools/spec_fetch.py`, `spec_learn.py`, `spec_deepread.py` |
+| Object 类库（object-R1） | `doc/object-class/`（01 学习/架构、02 本轮 add/时空定位 API、04 验证）；`ai/kb/49-object-dynamic-extension.md`；`src/object/object.h/.cpp`（138+ 方法的 Object 内核：四层身份/时空、family/exist_family、ex_func、action、dispatch、locate、payload）；门禁 `ai/object-class/validation/check.py`（`OBJECT_CORE 134/0`，`--asan`/`--debug`，`object.cpp` `-Werror`）、`ai/object-class/tools/object_matrix.py --check`、`ai/object-expression/validation/check.py`（EXPR 25/0） |
 | Super libc 类库（R1–R10） | `doc/libc-class/`（01 架构、02 API、03 解释层、04 覆盖矩阵、05 CLI/工具链、06 审计台账、07 最终报告）；`ai/kb/48-super-libc.md`；`src/libc`（值/句柄/注册表/生成绑定/native 75 签名/格式/扫描/策略/扫描器/解释器/CLI/action 表）；catalog 392 方法（407 签名/287 可调用）；门禁 `ai/libc-class/validation/libc_check.py`（suite + format/scan + fuzz + CLI + cli_smoke + fuzz_check + bench；`--asan`/`--debug`）、`ai/object-expression/validation/check.py`；生成器 `ai/libc-class/tools/gen_libc_registry.py` / `gen_libc_report.py` |
 | C stdio wrapper package (cstdio) | `doc/cstdio-class/01-cstdio-wrapper.md`; matrix `ai/cstdio-class/cstdio_matrix.json`; validation `ai/cstdio-class/validation` (81 wrappers, 91 assertions) |
 | iwant class library + self-generation pipeline | `doc/iwant-class/01-iwant-class-library.md`, `ai/kb/40-iwant-selfgen.md`; generator `ai/tools/iwant_selfgen.py`; batch `batch/iwant.bat`, `batch/iwant_loop.bat`; validation `ai/iwant-class/validation`; generated package `src/iwant` |
@@ -143,6 +144,13 @@ powershell -File ai/path-class/validation/build.ps1      # path_test.exe + path_
 # cstdio package (C stdio wrappers)
 powershell -File ai/cstdio-class/validation/build.ps1    # cstdio_test.exe, 0 warning
 & ai/cstdio-class/validation/cstdio_test.exe             # CSTDIO pass=91 fail=0
+
+# object class library (src/object; see doc/object-class/ and ai/kb/49-object-dynamic-extension.md)
+python3 ai/object-class/validation/check.py            # OBJECT_CORE pass=134 fail=0 (normal)
+python3 ai/object-class/validation/check.py --asan     # ASan/UBSan
+python3 ai/object-class/validation/check.py --debug    # _GLIBCXX_DEBUG
+python3 ai/object-class/tools/object_matrix.py --check
+python3 ai/object-expression/validation/check.py       # shared expression layer (EXPR 25/0)
 
 # super-libc (src/libc; see doc/libc-class/ and ai/kb/48-super-libc.md)
 python3 ai/libc-class/validation/libc_check.py            # suite + format/scan + fuzz + CLI (cli_smoke/fuzz_check/bench)
